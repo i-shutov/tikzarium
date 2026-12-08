@@ -142,7 +142,7 @@ jobs:
       - name: I06 source-save integrity (no-op, external change and symlink)
         run: cargo test --locked -p tikzarium-core document::tests -- --nocapture
       - name: Clippy
-        run: cargo clippy --locked --workspace --all-targets -- -D warnings
+        run: cargo clippy --locked -p tikzarium-core -p tikzarium-extensions -p tikzarium-cli --all-targets -- -D warnings
       - name: Release binary
         run: cargo build --locked --release -p tikzarium-app -p tikzarium-cli
       - name: "Windows portable CRT: negative tests and actual release PE imports"

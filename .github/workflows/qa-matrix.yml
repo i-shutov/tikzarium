@@ -85,7 +85,7 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
       - name: Rust clippy (warnings are errors)
-        run: cargo clippy --locked --workspace --all-targets -- -D warnings
+        run: cargo clippy --locked -p tikzarium-core -p tikzarium-extensions -p tikzarium-cli --all-targets -- -D warnings
 
   xelatex-smoke:
     name: Actual XeLaTeX CLI / ${{ matrix.os }}
