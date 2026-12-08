@@ -5,15 +5,20 @@ import {
   createAdaptiveEngineAdapter,
   isTauriRuntime,
   subscribeTauriExternalFileChanges,
+  tauriCloseTexDocument,
   tauriDoctorEnvironment,
+  tauriExportAuthoritativePdf,
+  tauriPickAndOpenTexFile,
+  tauriPlanScientificLiteralEdit,
   tauriSaveTexDocument,
+  tauriScanScientificSource,
 } from './tauriNativeBridge';
 
 test('Adaptive EngineAdapter selects web-express-gs-xelatex when __TAURI_INTERNALS__ is absent', () => {
   assert.equal(isTauriRuntime({}), false);
   const webAdapter = createAdaptiveEngineAdapter('', {});
   assert.equal(webAdapter.adapterId, 'web-express-gs-xelatex');
-  assert.equal(TAURI_V2_IPC_CATALOG.length, 9);
+  assert.equal(TAURI_V2_IPC_CATALOG.length, 13);
 });
 
 test('Adaptive EngineAdapter routes renderPdfUnderlay, doctor, save, and file watcher via Tauri v2 IPC', async () => {
@@ -50,13 +55,32 @@ test('Adaptive EngineAdapter routes renderPdfUnderlay, doctor, save, and file wa
         if (cmd === 'plugin:dialog|save') {
           return '/tmp/circuit_filter.tex';
         }
+        if (cmd === 'plugin:dialog|open') {
+          return '/tmp/opened.tex';
+        }
+        if (cmd === 'tz_open_document') {
+          return {
+            docId: String(args?.docId ?? ''),
+            path: String(args?.path ?? ''),
+            filename: 'opened.tex',
+            source: '\\documentclass{standalone}',
+            sourceSha256: 'a'.repeat(64),
+            classDeclared: true,
+            lineEnding: 'LF',
+          };
+        }
         if (cmd === 'tz_save_document') {
           return {
             ok: true,
+            docId: typeof args?.docId === 'string' ? args.docId : undefined,
             path: String(args?.path ?? ''),
             dirty: false,
             sha256Short: '0123456789abcdef',
+            sha256: '0123456789abcdef'.repeat(4),
           };
+        }
+        if (cmd === 'tz_close_document') {
+          return true;
         }
         if (cmd === 'plugin:event|listen') {
           return 99;
@@ -85,23 +109,41 @@ test('Adaptive EngineAdapter routes renderPdfUnderlay, doctor, save, and file wa
   const docReport = await tauriDoctorEnvironment<{ doctor: { exitCode: number } }>(mockTauriGlobal);
   assert.equal(docReport.doctor.exitCode, 0);
 
+  const opened = await tauriPickAndOpenTexFile(mockTauriGlobal, 'doc-1');
+  assert.equal(opened?.docId, 'doc-1');
+  assert.equal(opened?.path, '/tmp/opened.tex');
+  const openCall = calls.find((c) => c.cmd === 'tz_open_document');
+  assert.deepEqual(openCall?.args, { path: '/tmp/opened.tex', docId: 'doc-1' });
+
   const saved = await tauriSaveTexDocument(
     '\\documentclass{standalone}',
     null,
     'circuit_filter.tex',
-    mockTauriGlobal
+    mockTauriGlobal,
+    { docId: 'doc-1', expectedBaselineSha256: 'b'.repeat(64) }
   );
   assert.ok(saved?.ok);
+  assert.equal(saved?.docId, 'doc-1');
   assert.equal(saved?.path, '/tmp/circuit_filter.tex');
+  const saveCall = calls.find((c) => c.cmd === 'tz_save_document');
+  assert.deepEqual(saveCall?.args, {
+    path: '/tmp/circuit_filter.tex',
+    source: '\\documentclass{standalone}',
+    docId: 'doc-1',
+    expectedBaselineSha256: 'b'.repeat(64),
+  });
 
   let receivedExternalFilename = '';
+  let receivedExternalDocId: string | undefined;
   const unlisten = await subscribeTauriExternalFileChanges((ev) => {
     receivedExternalFilename = ev.filename;
+    receivedExternalDocId = ev.docId;
   }, mockTauriGlobal);
 
   assert.ok(callbackBox.fn, 'Callback must be registered with transformCallback');
   callbackBox.fn({
     payload: {
+      docId: 'doc-1',
       filename: 'circuit_filter.tex',
       path: '/tmp/circuit_filter.tex',
       diskSource: '% updated externally',
@@ -109,7 +151,171 @@ test('Adaptive EngineAdapter routes renderPdfUnderlay, doctor, save, and file wa
     },
   });
   assert.equal(receivedExternalFilename, 'circuit_filter.tex');
+  assert.equal(receivedExternalDocId, 'doc-1');
+
+  const closed = await tauriCloseTexDocument('doc-1', mockTauriGlobal);
+  assert.equal(closed, true);
+  assert.deepEqual(
+    calls.find((c) => c.cmd === 'tz_close_document')?.args,
+    { docId: 'doc-1' }
+  );
 
   unlisten();
   assert.ok(calls.some((c) => c.cmd === 'plugin:event|unlisten'));
+});
+
+test('Cancelling Save As dialog returns null without invoking tz_save_document', async () => {
+  const calls: string[] = [];
+  const cancelGlobal: Record<string, unknown> = {
+    __TAURI_INTERNALS__: {
+      async invoke(cmd: string) {
+        calls.push(cmd);
+        if (cmd === 'plugin:dialog|save') return null;
+        throw new Error(`Unexpected IPC command: ${cmd}`);
+      },
+    },
+  };
+
+  const res = await tauriSaveTexDocument(
+    '\\documentclass{standalone}',
+    null,
+    'cancelled.tex',
+    cancelGlobal,
+    { docId: 'doc-cancel' }
+  );
+  assert.equal(res, null);
+  assert.deepEqual(calls, ['plugin:dialog|save']);
+  assert.equal(await tauriCloseTexDocument('doc-cancel', {}), false);
+});
+
+test('tauriExportAuthoritativePdf exports current PDF via tz_export_pdf and returns null on dialog cancel', async () => {
+  const calls: Array<{ cmd: string; args?: Record<string, unknown> }> = [];
+  const sha = 'a'.repeat(64);
+  const pdfB64 = 'JVBERi0xLjU=';
+  const okGlobal: Record<string, unknown> = {
+    __TAURI_INTERNALS__: {
+      async invoke(cmd: string, args?: Record<string, unknown>) {
+        calls.push({ cmd, args });
+        if (cmd === 'plugin:dialog|save') return '/tmp/diagram.pdf';
+        if (cmd === 'tz_export_pdf') {
+          return {
+            ok: true,
+            path: String(args?.destinationPath ?? ''),
+            bytes: 128,
+            pdfSha256: 'f'.repeat(64),
+          };
+        }
+        throw new Error(`Unexpected IPC command: ${cmd}`);
+      },
+    },
+  };
+
+  const exported = await tauriExportAuthoritativePdf(pdfB64, 'diagram.pdf', sha, sha, okGlobal);
+  assert.deepEqual(exported, {
+    ok: true,
+    path: '/tmp/diagram.pdf',
+    bytes: 128,
+    pdfSha256: 'f'.repeat(64),
+  });
+  assert.equal(calls.length, 2);
+  assert.equal(calls[0]?.cmd, 'plugin:dialog|save');
+  assert.deepEqual(calls[1], {
+    cmd: 'tz_export_pdf',
+    args: {
+      destinationPath: '/tmp/diagram.pdf',
+      pdfBase64: pdfB64,
+      expectedSourceSha256: sha,
+      builtSourceSha256: sha,
+    },
+  });
+
+  const cancelCalls: string[] = [];
+  const cancelGlobal: Record<string, unknown> = {
+    __TAURI_INTERNALS__: {
+      async invoke(cmd: string) {
+        cancelCalls.push(cmd);
+        if (cmd === 'plugin:dialog|save') return null;
+        throw new Error(`Unexpected IPC command: ${cmd}`);
+      },
+    },
+  };
+  const cancelled = await tauriExportAuthoritativePdf(pdfB64, 'diagram.pdf', sha, sha, cancelGlobal);
+  assert.equal(cancelled, null);
+  assert.deepEqual(cancelCalls, ['plugin:dialog|save']);
+
+  await assert.rejects(
+    tauriExportAuthoritativePdf(pdfB64, 'diagram.pdf', sha, 'b'.repeat(64), okGlobal),
+    /устарел/
+  );
+});
+
+test('tauriScanScientificSource and tauriPlanScientificLiteralEdit use exact Tauri v2 camelCase IPC args', async () => {
+  const calls: Array<{ cmd: string; args?: Record<string, unknown> }> = [];
+  const mockGlobal: Record<string, unknown> = {
+    __TAURI_INTERNALS__: {
+      async invoke(cmd: string, args?: Record<string, unknown>) {
+        calls.push({ cmd, args });
+        if (cmd === 'tz_scan_scientific_source') {
+          return {
+            ok: true,
+            revision: 12,
+            sourceSha256: 'a'.repeat(64),
+            refusalCode: null,
+            refusalRu: null,
+            instances: [],
+            resources: [],
+            resourcesRefusalRu: null,
+          };
+        }
+        if (cmd === 'tz_plan_scientific_literal_edit') {
+          return {
+            ok: true,
+            refusalCode: null,
+            refusalRu: null,
+            sourceRevision: 12,
+            beforeSha256: 'a'.repeat(64),
+            byteStart: 10,
+            byteEnd: 12,
+            utf16Start: 10,
+            utf16End: 12,
+            expectedOld: '21',
+            replacement: '35',
+            descriptionRu: 'CP09: изменено samples',
+          };
+        }
+        throw new Error(`Unexpected IPC command: ${cmd}`);
+      },
+    },
+  };
+
+  const scanRes = await tauriScanScientificSource('\\addplot[samples=21]{x};', 12, mockGlobal);
+  assert.equal(scanRes.ok, true);
+  assert.deepEqual(calls[0], {
+    cmd: 'tz_scan_scientific_source',
+    args: { source: '\\addplot[samples=21]{x};', revision: 12 },
+  });
+
+  const patchRes = await tauriPlanScientificLiteralEdit(
+    {
+      source: '\\addplot[samples=21]{x};',
+      revision: 12,
+      instanceIndex: 1,
+      key: 'samples',
+      expectedOld: '21',
+      replacement: '35',
+    },
+    mockGlobal
+  );
+  assert.equal(patchRes.ok, true);
+  assert.deepEqual(calls[1], {
+    cmd: 'tz_plan_scientific_literal_edit',
+    args: {
+      source: '\\addplot[samples=21]{x};',
+      revision: 12,
+      instanceIndex: 1,
+      key: 'samples',
+      expectedOld: '21',
+      replacement: '35',
+    },
+  });
 });

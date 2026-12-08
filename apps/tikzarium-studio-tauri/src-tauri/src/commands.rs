@@ -4,13 +4,16 @@
 
 use crate::patch_engine::{
     CheckedSourcePatchResult, SourcePatchSpan, apply_checked_source_patch, sha256_hex,
-    sha256_short_hex,
 };
+use crate::session_store::DocumentSessionStore;
 use base64::{Engine as _, engine::general_purpose::STANDARD as BASE64};
 use notify::{RecommendedWatcher, RecursiveMode, Watcher};
 use serde::{Deserialize, Serialize};
+use sha2::{Digest, Sha256};
 use std::{
+    collections::HashMap,
     fs,
+    io::Write,
     path::{Path, PathBuf},
     process::{Command, Stdio},
     sync::{Arc, Mutex},
@@ -18,23 +21,23 @@ use std::{
 };
 use tauri::{AppHandle, Emitter, State};
 use tikzarium_core::{
-    BuildError, BuildOptions, BuildRequest, BuildService, Document, PackageProbe, Severity,
-    TexEnvironment, find_executable,
+    BuildDiagnostic, BuildError, BuildOptions, BuildRequest, BuildService, PackageProbe, Severity,
+    TexEngineKind, TexEnvironment, discover_tex_engine, find_executable,
 };
-use tikzarium_extensions::{manual_anchors::ManualAnchorCatalog, project_imports};
+use tikzarium_extensions::manual_anchors::ManualAnchorCatalog;
 
 pub struct StudioSessionInner {
-    pub active_document: Option<Document>,
+    pub sessions: DocumentSessionStore,
     pub active_build: Arc<BuildService>,
-    pub fs_watcher: Option<RecommendedWatcher>,
+    pub fs_watchers: HashMap<String, RecommendedWatcher>,
 }
 
 impl Default for StudioSessionInner {
     fn default() -> Self {
         Self {
-            active_document: None,
+            sessions: DocumentSessionStore::default(),
             active_build: Arc::new(BuildService::new()),
-            fs_watcher: None,
+            fs_watchers: HashMap::new(),
         }
     }
 }
@@ -61,6 +64,19 @@ pub struct PdfUnderlayRenderRequest {
     pub min_y_cm: f64,
     pub max_y_cm: f64,
     pub dpi: Option<u32>,
+    #[serde(default)]
+    pub engine: Option<String>,
+    #[serde(default)]
+    pub source_path: Option<String>,
+}
+
+#[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BuildDiagnosticDto {
+    pub file: Option<String>,
+    pub line: Option<usize>,
+    pub severity: &'static str,
+    pub message: String,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -91,6 +107,9 @@ pub struct PdfUnderlayRenderResponse {
     pub render_ms: u64,
     pub objects_rendered: usize,
     pub hitboxes: Vec<PdfUnderlayHitboxDto>,
+    pub diagnostics: Vec<BuildDiagnosticDto>,
+    pub dependencies_count: usize,
+    pub dependency_hashes_verified: bool,
     pub error_ru: Option<String>,
 }
 
@@ -103,8 +122,19 @@ pub struct TauriRuntimeInfoDto {
     pub arch: &'static str,
     pub xelatex_present: bool,
     pub xelatex_version: Option<String>,
+    pub lualatex_present: bool,
+    pub lualatex_version: Option<String>,
     pub pdftoppm_present: bool,
     pub kpsewhich_present: bool,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ExportPdfResultDto {
+    pub ok: bool,
+    pub path: String,
+    pub bytes: usize,
+    pub pdf_sha256: String,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -132,9 +162,11 @@ pub struct TexPackageAuditDto {
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OpenedDocumentDto {
+    pub doc_id: String,
     pub path: String,
     pub filename: String,
     pub source: String,
+    pub source_sha256: String,
     pub class_declared: bool,
     pub line_ending: &'static str,
 }
@@ -143,14 +175,17 @@ pub struct OpenedDocumentDto {
 #[serde(rename_all = "camelCase")]
 pub struct SavedDocumentDto {
     pub ok: bool,
+    pub doc_id: String,
     pub path: String,
     pub dirty: bool,
+    pub sha256: String,
     pub sha256_short: String,
 }
 
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ExternalFileChangePayload {
+    pub doc_id: String,
     pub filename: String,
     pub path: String,
     pub disk_source: String,
@@ -239,6 +274,7 @@ fn rasterize_pdf_page_at_dpi(
 #[tauri::command]
 pub fn tz_runtime_info() -> TauriRuntimeInfoDto {
     let env = TexEnvironment::discover();
+    let (lualatex, lualatex_version) = discover_tex_engine(TexEngineKind::LuaLaTeX);
     TauriRuntimeInfoDto {
         runtime: "tauri-v2-rust-native",
         tauri_version: "2.5",
@@ -246,8 +282,65 @@ pub fn tz_runtime_info() -> TauriRuntimeInfoDto {
         arch: std::env::consts::ARCH,
         xelatex_present: env.xelatex.is_some(),
         xelatex_version: env.xelatex_version,
+        lualatex_present: lualatex.is_some(),
+        lualatex_version,
         pdftoppm_present: env.pdf_renderer.is_some(),
         kpsewhich_present: env.kpsewhich.is_some(),
+    }
+}
+
+fn parse_tex_engine_kind(raw: Option<&str>) -> Result<TexEngineKind, String> {
+    match raw {
+        None | Some("xelatex") => Ok(TexEngineKind::XeLaTeX),
+        Some("lualatex") => Ok(TexEngineKind::LuaLaTeX),
+        Some(other) => Err(other.to_owned()),
+    }
+}
+
+fn map_diagnostics(items: &[BuildDiagnostic]) -> Vec<BuildDiagnosticDto> {
+    items
+        .iter()
+        .map(|diag| BuildDiagnosticDto {
+            file: diag.source.as_ref().map(|p| p.display().to_string()),
+            line: diag.line,
+            severity: match diag.severity {
+                Severity::Error => "error",
+                Severity::Warning => "warning",
+            },
+            message: diag.message.clone(),
+        })
+        .collect()
+}
+
+#[allow(clippy::too_many_arguments)]
+fn render_failure_response(
+    revision: u64,
+    source_digest: String,
+    engine: String,
+    engine_label_ru: String,
+    page_width_pt: f64,
+    page_height_pt: f64,
+    render_ms: u64,
+    diagnostics: Vec<BuildDiagnosticDto>,
+    error_ru: String,
+) -> PdfUnderlayRenderResponse {
+    PdfUnderlayRenderResponse {
+        ok: false,
+        revision,
+        source_digest,
+        engine,
+        engine_label_ru,
+        png_data_url: None,
+        pdf_base64: None,
+        page_width_pt,
+        page_height_pt,
+        render_ms,
+        objects_rendered: 0,
+        hitboxes: Vec::new(),
+        diagnostics,
+        dependencies_count: 0,
+        dependency_hashes_verified: false,
+        error_ru: Some(error_ru),
     }
 }
 
@@ -259,6 +352,28 @@ pub async fn tz_render_pdf_underlay(
     let started = Instant::now();
     let dpi = req.dpi.unwrap_or(144).clamp(96, 240);
     let source_digest = sha256_hex(&req.source);
+    let width_pt = ((req.max_x_cm - req.min_x_cm).abs().max(1.0)) * 28.346_456_7;
+    let height_pt = ((req.max_y_cm - req.min_y_cm).abs().max(1.0)) * 28.346_456_7;
+    let revision = req.revision;
+
+    let engine_kind = match parse_tex_engine_kind(req.engine.as_deref()) {
+        Ok(kind) => kind,
+        Err(other) => {
+            return Ok(render_failure_response(
+                revision,
+                source_digest,
+                other.clone(),
+                format!("Неизвестный профиль компилятора: {other}"),
+                width_pt,
+                height_pt,
+                started.elapsed().as_millis() as u64,
+                Vec::new(),
+                format!(
+                    "Неподдерживаемый движок '{other}'. Допустимы только 'xelatex' и 'lualatex' (без скрытого отката)."
+                ),
+            ));
+        }
+    };
 
     let build_service = {
         let mut guard = state
@@ -272,79 +387,92 @@ pub async fn tz_render_pdf_underlay(
         fresh
     };
 
-    let width_pt = ((req.max_x_cm - req.min_x_cm).abs().max(1.0)) * 28.346_456_7;
-    let height_pt = ((req.max_y_cm - req.min_y_cm).abs().max(1.0)) * 28.346_456_7;
     let source_clone = req.source.clone();
-    let revision = req.revision;
+    let source_path_clone = req.source_path.clone();
     let digest_clone = source_digest.clone();
 
     let blocking_out = tauri::async_runtime::spawn_blocking(move || {
         let env = TexEnvironment::discover();
-        let Some(xelatex_bin) = env.xelatex.clone() else {
-            return PdfUnderlayRenderResponse {
-                ok: false,
+        let Some(engine_bin) = env.engine_executable(engine_kind) else {
+            let name = engine_kind.display_name();
+            return render_failure_response(
                 revision,
-                source_digest: digest_clone,
-                engine: "svg-vector-fallback".to_owned(),
-                engine_label_ru: "Внешний XeLaTeX не найден в PATH (используется векторный контур холста)".to_owned(),
-                png_data_url: None,
-                pdf_base64: None,
-                page_width_pt: width_pt,
-                page_height_pt: height_pt,
-                render_ms: started.elapsed().as_millis() as u64,
-                objects_rendered: 0,
-                hitboxes: Vec::new(),
-                error_ru: Some(
-                    "XeLaTeX не установлен локально (TikZarium соблюдает строгую офлайн-политику и не скачивает пакеты скрытно).".to_owned(),
+                digest_clone,
+                engine_kind.as_str().to_owned(),
+                format!("Внешний {name} не найден"),
+                width_pt,
+                height_pt,
+                started.elapsed().as_millis() as u64,
+                Vec::new(),
+                format!(
+                    "{name} не установлен локально (TikZarium соблюдает строгую офлайн-политику и не подменяет движок)."
                 ),
-            };
+            );
         };
 
         let Ok(work_dir) = tempfile::tempdir() else {
-            return PdfUnderlayRenderResponse {
-                ok: false,
+            return render_failure_response(
                 revision,
-                source_digest: digest_clone,
-                engine: "svg-vector-fallback".to_owned(),
-                engine_label_ru: "Ошибка создания временного каталога сборки".to_owned(),
-                png_data_url: None,
-                pdf_base64: None,
-                page_width_pt: width_pt,
-                page_height_pt: height_pt,
-                render_ms: started.elapsed().as_millis() as u64,
-                objects_rendered: 0,
-                hitboxes: Vec::new(),
-                error_ru: Some("Не удалось выделить временную директорию ОС.".to_owned()),
-            };
+                digest_clone,
+                engine_kind.as_str().to_owned(),
+                "Ошибка создания временного каталога сборки".to_owned(),
+                width_pt,
+                height_pt,
+                started.elapsed().as_millis() as u64,
+                Vec::new(),
+                "Не удалось выделить временную директорию ОС.".to_owned(),
+            );
         };
 
-        let tex_path = work_dir.path().join("figure.tex");
-        if let Err(err) = fs::write(&tex_path, source_clone.as_bytes()) {
-            return PdfUnderlayRenderResponse {
-                ok: false,
-                revision,
-                source_digest: digest_clone,
-                engine: "svg-vector-fallback".to_owned(),
-                engine_label_ru: "Ошибка записи figure.tex".to_owned(),
-                png_data_url: None,
-                pdf_base64: None,
-                page_width_pt: width_pt,
-                page_height_pt: height_pt,
-                render_ms: started.elapsed().as_millis() as u64,
-                objects_rendered: 0,
-                hitboxes: Vec::new(),
-                error_ru: Some(err.to_string()),
-            };
-        }
+        let saved_source = source_path_clone
+            .as_deref()
+            .map(Path::new)
+            .filter(|path| {
+                path.extension()
+                    .and_then(|ext| ext.to_str())
+                    .is_some_and(|ext| ext.eq_ignore_ascii_case("tex"))
+                    && path.is_file()
+                    && fs::read(path)
+                        .map(|disk| disk == source_clone.as_bytes())
+                        .unwrap_or(false)
+            })
+            .map(Path::to_path_buf);
+
+        let compile_from_saved = saved_source.is_some();
+        let (compile_source, project_root) = match saved_source {
+            Some(saved_path) => {
+                let root = saved_path.parent().map(Path::to_path_buf);
+                (saved_path, root)
+            }
+            None => {
+                let tex_path = work_dir.path().join("figure.tex");
+                if let Err(err) = fs::write(&tex_path, source_clone.as_bytes()) {
+                    return render_failure_response(
+                        revision,
+                        digest_clone,
+                        engine_kind.as_str().to_owned(),
+                        "Ошибка записи figure.tex".to_owned(),
+                        width_pt,
+                        height_pt,
+                        started.elapsed().as_millis() as u64,
+                        Vec::new(),
+                        err.to_string(),
+                    );
+                }
+                (tex_path, None)
+            }
+        };
 
         let build_req = BuildRequest {
-            source: tex_path,
-            xelatex: xelatex_bin,
+            source: compile_source,
+            xelatex: engine_bin,
             pdf_renderer: env.pdf_renderer.clone(),
             options: BuildOptions {
                 timeout: Duration::from_secs(25),
                 rasterize_first_page: false,
                 log_path: None,
+                project_root,
+                engine: engine_kind,
             },
         };
 
@@ -356,17 +484,23 @@ pub async fn tz_render_pdf_underlay(
                     rasterize_pdf_page_at_dpi(env.pdf_renderer.as_deref(), &pdf_path, 1, dpi)
                         .ok()
                         .map(|bytes| format!("data:image/png;base64,{}", BASE64.encode(bytes)));
+                let diagnostics = map_diagnostics(&artifact.diagnostics);
+                let dependencies_count = artifact.dependencies.len();
+                let dependency_hashes_verified = compile_from_saved
+                    && artifact.project_dependencies.recorder_complete()
+                    && artifact.project_dependencies.build_inputs_verified();
+                let engine_ver = env
+                    .engine_version(engine_kind)
+                    .unwrap_or_else(|| "-no-shell-escape".to_owned());
 
                 PdfUnderlayRenderResponse {
                     ok: png_data_url.is_some(),
                     revision,
                     source_digest: digest_clone,
-                    engine: "xelatex".to_owned(),
+                    engine: engine_kind.as_str().to_owned(),
                     engine_label_ru: format!(
-                        "Точный нативный XeLaTeX ({})",
-                        env.xelatex_version
-                            .as_deref()
-                            .unwrap_or("-no-shell-escape")
+                        "Точный нативный {} ({engine_ver})",
+                        engine_kind.display_name()
                     ),
                     png_data_url,
                     pdf_base64: Some(BASE64.encode(&artifact.pdf)),
@@ -375,10 +509,14 @@ pub async fn tz_render_pdf_underlay(
                     render_ms: artifact.elapsed.as_millis() as u64,
                     objects_rendered: 1,
                     hitboxes: Vec::new(),
+                    diagnostics,
+                    dependencies_count,
+                    dependency_hashes_verified,
                     error_ru: None,
                 }
             }
             Err(build_err) => {
+                let diagnostics = map_diagnostics(build_err.diagnostics());
                 let first_diag = build_err
                     .diagnostics()
                     .iter()
@@ -391,21 +529,17 @@ pub async fn tz_render_pdf_underlay(
                     BuildError::Cancelled => "Сборка отменена пользователем.".to_owned(),
                     _ => first_diag.unwrap_or_else(|| build_err.to_string()),
                 };
-                PdfUnderlayRenderResponse {
-                    ok: false,
+                render_failure_response(
                     revision,
-                    source_digest: digest_clone,
-                    engine: "svg-vector-fallback".to_owned(),
-                    engine_label_ru: "Ошибка компиляции XeLaTeX".to_owned(),
-                    png_data_url: None,
-                    pdf_base64: None,
-                    page_width_pt: width_pt,
-                    page_height_pt: height_pt,
-                    render_ms: started.elapsed().as_millis() as u64,
-                    objects_rendered: 0,
-                    hitboxes: Vec::new(),
-                    error_ru: Some(detail),
-                }
+                    digest_clone,
+                    engine_kind.as_str().to_owned(),
+                    format!("Ошибка компиляции {}", engine_kind.display_name()),
+                    width_pt,
+                    height_pt,
+                    started.elapsed().as_millis() as u64,
+                    diagnostics,
+                    detail,
+                )
             }
         }
     })
@@ -430,6 +564,7 @@ pub async fn tz_doctor_environment() -> Result<serde_json::Value, String> {
     let started = Instant::now();
     tauri::async_runtime::spawn_blocking(move || {
         let env = TexEnvironment::discover();
+        let (lualatex_bin, lualatex_version) = discover_tex_engine(TexEngineKind::LuaLaTeX);
         let probes = vec![
             BinaryProbeDto {
                 id: "xelatex".to_owned(),
@@ -445,6 +580,20 @@ pub async fn tz_doctor_environment() -> Result<serde_json::Value, String> {
                     .as_ref()
                     .map(|p| format!("Обнаружен: {}", p.display()))
                     .unwrap_or_else(|| "Не установлен локально (требуется MiKTeX или TeX Live)".to_owned()),
+            },
+            BinaryProbeDto {
+                id: "lualatex".to_owned(),
+                label: "Движок LuaLaTeX (tikzarium-core)".to_owned(),
+                binary: "lualatex".to_owned(),
+                role: "Явный профиль LuaLaTeX (AI88 кейсы 65/68/86)".to_owned(),
+                required_for_release: false,
+                status: if lualatex_bin.is_some() { "PRESENT" } else { "MISSING" },
+                path: lualatex_bin.as_ref().map(|p| p.display().to_string()),
+                version: lualatex_version,
+                detail: lualatex_bin
+                    .as_ref()
+                    .map(|p| format!("Обнаружен: {}", p.display()))
+                    .unwrap_or_else(|| "Не установлен локально (опциональный профиль LuaLaTeX)".to_owned()),
             },
             BinaryProbeDto {
                 id: "kpsewhich".to_owned(),
@@ -557,32 +706,19 @@ pub async fn tz_doctor_environment() -> Result<serde_json::Value, String> {
     .map_err(|e| format!("doctor task failed: {e}"))
 }
 
-#[tauri::command]
-pub fn tz_open_document(
-    path: String,
-    app: AppHandle,
-    state: State<'_, StudioTauriState>,
-) -> Result<OpenedDocumentDto, String> {
-    let target = PathBuf::from(&path);
-    let doc = Document::load(&target).map_err(|e| format!("Не удалось открыть {path}: {e}"))?;
-    let imports = project_imports::inspect(&doc.source);
-    let line_ending = if doc.source.contains("\r\n") {
-        "CRLF"
-    } else {
-        "LF"
-    };
-    let filename = target
-        .file_name()
-        .and_then(|n| n.to_str())
-        .unwrap_or("figure.tex")
-        .to_owned();
-    let source_copy = doc.source.clone();
-
-    let watched_path = target.clone();
-    let watched_filename = filename.clone();
+fn attach_fs_watcher(
+    app: &AppHandle,
+    guard: &mut StudioSessionInner,
+    doc_id: &str,
+    target: &Path,
+    filename: &str,
+) {
+    let watched_doc_id = doc_id.to_owned();
+    let watched_path = target.to_path_buf();
+    let watched_filename = filename.to_owned();
     let app_for_watch = app.clone();
 
-    let watcher = notify::recommended_watcher(move |res: notify::Result<notify::Event>| {
+    if let Some(watcher) = notify::recommended_watcher(move |res: notify::Result<notify::Event>| {
         if let Ok(event) = res
             && event.kind.is_modify()
             && let Ok(disk_source) = fs::read_to_string(&watched_path)
@@ -590,6 +726,7 @@ pub fn tz_open_document(
             let _ = app_for_watch.emit(
                 "tz://external-file-change",
                 ExternalFileChangePayload {
+                    doc_id: watched_doc_id.clone(),
                     filename: watched_filename.clone(),
                     path: watched_path.display().to_string(),
                     disk_source,
@@ -600,23 +737,39 @@ pub fn tz_open_document(
     })
     .ok()
     .and_then(|mut w| {
-        w.watch(&target, RecursiveMode::NonRecursive).ok()?;
+        w.watch(target, RecursiveMode::NonRecursive).ok()?;
         Some(w)
-    });
+    }) {
+        guard.fs_watchers.insert(doc_id.to_owned(), watcher);
+    } else {
+        guard.fs_watchers.remove(doc_id);
+    }
+}
 
+#[tauri::command]
+pub fn tz_open_document(
+    path: String,
+    doc_id: Option<String>,
+    app: AppHandle,
+    state: State<'_, StudioTauriState>,
+) -> Result<OpenedDocumentDto, String> {
+    let target = PathBuf::from(&path);
     let mut guard = state
         .inner
         .lock()
         .map_err(|_| "Блокировка сессии повреждена".to_owned())?;
-    guard.active_document = Some(doc);
-    guard.fs_watcher = watcher;
+
+    let opened = guard.sessions.open_document(doc_id, &target)?;
+    attach_fs_watcher(&app, &mut guard, &opened.doc_id, &target, &opened.filename);
 
     Ok(OpenedDocumentDto {
-        path,
-        filename,
-        source: source_copy,
-        class_declared: imports.class_declared,
-        line_ending,
+        doc_id: opened.doc_id,
+        path: opened.path,
+        filename: opened.filename,
+        source: opened.source,
+        source_sha256: opened.source_sha256,
+        class_declared: opened.class_declared,
+        line_ending: opened.line_ending,
     })
 }
 
@@ -624,6 +777,9 @@ pub fn tz_open_document(
 pub fn tz_save_document(
     path: String,
     source: String,
+    doc_id: Option<String>,
+    expected_baseline_sha256: Option<String>,
+    app: AppHandle,
     state: State<'_, StudioTauriState>,
 ) -> Result<SavedDocumentDto, String> {
     let target = PathBuf::from(&path);
@@ -632,28 +788,43 @@ pub fn tz_save_document(
         .lock()
         .map_err(|_| "Блокировка сессии повреждена".to_owned())?;
 
-    let mut doc = guard
-        .active_document
-        .take()
-        .unwrap_or_else(|| Document::scratch(source.clone()));
-    doc.source = source.clone();
+    let saved = guard.sessions.save_document(
+        doc_id,
+        &target,
+        source,
+        expected_baseline_sha256.as_deref(),
+    )?;
 
-    let save_res = doc.save_to(&target);
-    let dirty = doc.dirty();
-    guard.active_document = Some(doc);
-
-    save_res.map_err(|e| {
-        format!(
-            "Сохранение отклонено защитой целостности tikzarium_core::Document::save_to ({path}): {e}"
-        )
-    })?;
+    let saved_filename = target
+        .file_name()
+        .and_then(|n| n.to_str())
+        .unwrap_or("figure.tex");
+    attach_fs_watcher(&app, &mut guard, &saved.doc_id, &target, saved_filename);
 
     Ok(SavedDocumentDto {
-        ok: true,
-        path,
-        dirty,
-        sha256_short: sha256_short_hex(&source),
+        ok: saved.ok,
+        doc_id: saved.doc_id,
+        path: saved.path,
+        dirty: saved.dirty,
+        sha256: saved.sha256,
+        sha256_short: saved.sha256_short,
     })
+}
+
+#[tauri::command]
+pub fn tz_close_document(
+    doc_id: String,
+    state: State<'_, StudioTauriState>,
+) -> Result<bool, String> {
+    let mut guard = state
+        .inner
+        .lock()
+        .map_err(|_| "Блокировка сессии повреждена".to_owned())?;
+
+    let key = doc_id.trim();
+    let removed = guard.sessions.close_document(key);
+    guard.fs_watchers.remove(key);
+    Ok(removed)
 }
 
 #[tauri::command]
@@ -745,5 +916,243 @@ pub fn tz_resolve_manual_token(token: String) -> Result<serde_json::Value, Strin
             "matched": false,
             "anchor": serde_json::Value::Null,
         })),
+    }
+}
+
+fn is_valid_sha256_hex(value: &str) -> bool {
+    value.len() == 64
+        && value
+            .bytes()
+            .all(|byte| matches!(byte, b'0'..=b'9' | b'a'..=b'f'))
+}
+
+fn sha256_bytes_hex(bytes: &[u8]) -> String {
+    let mut hasher = Sha256::new();
+    hasher.update(bytes);
+    format!("{:x}", hasher.finalize())
+}
+
+/// Fail-closed PDF export: requires matching 64-hex SHA-256 revisions,
+/// valid `%PDF-` magic bytes, and an ordinary writable target path.
+pub fn export_pdf_bytes(
+    pdf_base64: &str,
+    destination: &Path,
+    expected_source_sha256: &str,
+    built_source_sha256: &str,
+) -> Result<ExportPdfResultDto, String> {
+    if !is_valid_sha256_hex(expected_source_sha256) || !is_valid_sha256_hex(built_source_sha256) {
+        return Err("Экспорт отклонён: некорректный формат SHA-256 ревизии исходника.".to_owned());
+    }
+    if expected_source_sha256 != built_source_sha256 {
+        return Err(
+            "Экспорт отклонён: PDF устарел относительно текущей ревизии исходника.".to_owned(),
+        );
+    }
+    if destination.as_os_str().is_empty() || destination.file_name().is_none() {
+        return Err("Экспорт отклонён: не указан корректный путь назначения PDF.".to_owned());
+    }
+
+    let pdf_bytes = BASE64
+        .decode(pdf_base64.trim())
+        .map_err(|err| format!("Экспорт отклонён: некорректный base64 PDF ({err})."))?;
+    if !pdf_bytes.starts_with(b"%PDF-") {
+        return Err("Экспорт отклонён: декодированные данные не имеют заголовка %PDF-.".to_owned());
+    }
+
+    match fs::symlink_metadata(destination) {
+        Ok(info) => {
+            if info.file_type().is_symlink() {
+                return Err(
+                    "Экспорт отклонён: путь назначения является символической ссылкой.".to_owned(),
+                );
+            }
+            if !info.is_file() {
+                return Err(
+                    "Экспорт отклонён: путь назначения не является обычным файлом.".to_owned(),
+                );
+            }
+            if info.permissions().readonly() {
+                return Err(
+                    "Экспорт отклонён: файл назначения доступен только для чтения.".to_owned(),
+                );
+            }
+        }
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound => {}
+        Err(err) => {
+            return Err(format!(
+                "Экспорт отклонён: не удалось проверить путь {}: {err}",
+                destination.display()
+            ));
+        }
+    }
+
+    let dir = destination
+        .parent()
+        .filter(|path| !path.as_os_str().is_empty())
+        .unwrap_or_else(|| Path::new("."));
+    fs::create_dir_all(dir).map_err(|err| format!("Не удалось создать каталог экспорта: {err}"))?;
+    let mut temp = tempfile::NamedTempFile::new_in(dir)
+        .map_err(|err| format!("Не удалось создать временный файл экспорта: {err}"))?;
+    temp.write_all(&pdf_bytes)
+        .map_err(|err| format!("Ошибка записи PDF во временный файл: {err}"))?;
+    temp.flush()
+        .map_err(|err| format!("Ошибка сброса буфера PDF: {err}"))?;
+    temp.as_file()
+        .sync_all()
+        .map_err(|err| format!("Ошибка синхронизации PDF на диск: {err}"))?;
+    temp.persist(destination).map_err(|err| {
+        format!(
+            "Не удалось сохранить PDF в {}: {}",
+            destination.display(),
+            err.error
+        )
+    })?;
+
+    Ok(ExportPdfResultDto {
+        ok: true,
+        path: destination.display().to_string(),
+        bytes: pdf_bytes.len(),
+        pdf_sha256: sha256_bytes_hex(&pdf_bytes),
+    })
+}
+
+#[tauri::command]
+pub fn tz_export_pdf(
+    pdf_base64: String,
+    destination_path: String,
+    expected_source_sha256: String,
+    built_source_sha256: String,
+) -> Result<ExportPdfResultDto, String> {
+    export_pdf_bytes(
+        &pdf_base64,
+        Path::new(&destination_path),
+        &expected_source_sha256,
+        &built_source_sha256,
+    )
+}
+
+/// Сканирует научный исходник `.tex`/`.tikz` и возвращает распознанные конструкции,
+/// безопасные литеральные свойства и лексические ссылки на внешние ресурсы.
+#[tauri::command]
+pub fn tz_scan_scientific_source(
+    source: String,
+    revision: u64,
+) -> crate::scientific_bridge::ScientificScanResponseDto {
+    crate::scientific_bridge::scan_scientific_source_dto(&source, revision)
+}
+
+/// Планирует минимальный ревизионно-проверенный `SourcePatch` для литерального ключа
+/// распознанной научной конструкции (CP09 / PGFPlots / TableTypeset).
+///
+/// Примечание по именованию параметров Tauri IPC (snake_case -> camelCase):
+/// - Rust `instance_index` -> JS `instanceIndex`
+/// - Rust `expected_old` -> JS `expectedOld`
+#[tauri::command]
+pub fn tz_plan_scientific_literal_edit(
+    source: String,
+    revision: u64,
+    instance_index: usize,
+    key: String,
+    expected_old: String,
+    replacement: String,
+) -> crate::scientific_bridge::ScientificLiteralPatchResponseDto {
+    crate::scientific_bridge::plan_scientific_literal_edit_dto(
+        &source,
+        revision,
+        instance_index,
+        &key,
+        &expected_old,
+        &replacement,
+    )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn export_pdf_bytes_writes_valid_pdf_atomically() {
+        let dir = tempfile::tempdir().unwrap();
+        let target = dir.path().join("nested").join("figure.pdf");
+        let sha = "a".repeat(64);
+        let payload = b"%PDF-1.7\n% minimal body\n";
+        let encoded = BASE64.encode(payload);
+
+        let result = export_pdf_bytes(&encoded, &target, &sha, &sha).unwrap();
+        assert!(result.ok);
+        assert_eq!(result.bytes, payload.len());
+        assert_eq!(result.pdf_sha256, sha256_bytes_hex(payload));
+        assert_eq!(fs::read(&target).unwrap(), payload);
+    }
+
+    #[test]
+    fn export_pdf_bytes_rejects_stale_or_invalid_source_sha() {
+        let dir = tempfile::tempdir().unwrap();
+        let target = dir.path().join("stale.pdf");
+        let expected = "a".repeat(64);
+        let built = "b".repeat(64);
+        let encoded = BASE64.encode(b"%PDF-1.4\n");
+
+        let stale_err = export_pdf_bytes(&encoded, &target, &expected, &built).unwrap_err();
+        assert_eq!(
+            stale_err,
+            "Экспорт отклонён: PDF устарел относительно текущей ревизии исходника."
+        );
+        assert!(!target.exists());
+
+        let bad_hex_err = export_pdf_bytes(&encoded, &target, "ABC", &built).unwrap_err();
+        assert!(bad_hex_err.contains("некорректный формат SHA-256"));
+    }
+
+    #[test]
+    fn export_pdf_bytes_rejects_non_pdf_payload_and_unsafe_targets() {
+        let dir = tempfile::tempdir().unwrap();
+        let sha = "c".repeat(64);
+
+        let non_pdf = BASE64.encode(b"<html>not a pdf</html>");
+        let target = dir.path().join("bad.pdf");
+        let err = export_pdf_bytes(&non_pdf, &target, &sha, &sha).unwrap_err();
+        assert!(err.contains("%PDF-"));
+        assert!(!target.exists());
+
+        let valid_pdf = BASE64.encode(b"%PDF-1.5\n");
+        let dir_err = export_pdf_bytes(&valid_pdf, dir.path(), &sha, &sha).unwrap_err();
+        assert!(dir_err.contains("не является обычным файлом"));
+
+        let ro_path = dir.path().join("readonly.pdf");
+        fs::write(&ro_path, b"%PDF-1.4\nold").unwrap();
+        let mut perms = fs::metadata(&ro_path).unwrap().permissions();
+        perms.set_readonly(true);
+        fs::set_permissions(&ro_path, perms).unwrap();
+        let ro_err = export_pdf_bytes(&valid_pdf, &ro_path, &sha, &sha).unwrap_err();
+        assert!(ro_err.contains("только для чтения"));
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let _ = fs::set_permissions(&ro_path, fs::Permissions::from_mode(0o644));
+        }
+        #[cfg(not(unix))]
+        {
+            let mut restore = fs::metadata(&ro_path).unwrap().permissions();
+            restore.set_readonly(false);
+            let _ = fs::set_permissions(&ro_path, restore);
+        }
+    }
+
+    #[test]
+    fn parse_tex_engine_kind_rejects_unknown_and_accepts_explicit_profiles() {
+        assert_eq!(parse_tex_engine_kind(None), Ok(TexEngineKind::XeLaTeX));
+        assert_eq!(
+            parse_tex_engine_kind(Some("xelatex")),
+            Ok(TexEngineKind::XeLaTeX)
+        );
+        assert_eq!(
+            parse_tex_engine_kind(Some("lualatex")),
+            Ok(TexEngineKind::LuaLaTeX)
+        );
+        assert_eq!(
+            parse_tex_engine_kind(Some("pdflatex")),
+            Err("pdflatex".to_owned())
+        );
     }
 }

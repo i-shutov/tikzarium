@@ -48,7 +48,33 @@ fn candidate(path: &Path) -> Option<PathBuf> {
     }
 }
 
-/// The distribution can only be trusted when XeLaTeX itself reports it.
+/// Explicitly selected TeX compiler profile. Never silently cross-falls back.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
+pub enum TexEngineKind {
+    #[default]
+    XeLaTeX,
+    LuaLaTeX,
+}
+
+impl TexEngineKind {
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::XeLaTeX => "xelatex",
+            Self::LuaLaTeX => "lualatex",
+        }
+    }
+
+    #[must_use]
+    pub const fn display_name(self) -> &'static str {
+        match self {
+            Self::XeLaTeX => "XeLaTeX",
+            Self::LuaLaTeX => "LuaLaTeX",
+        }
+    }
+}
+
+/// The distribution can only be trusted when the engine itself reports it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum TexDistribution {
     MiKTeX,
@@ -62,7 +88,7 @@ impl TexDistribution {
         let lower = version.to_ascii_lowercase();
         if lower.contains("miktex") {
             Self::MiKTeX
-        } else if lower.contains("tex live") {
+        } else if lower.contains("tex live") || lower.contains("texlive") {
             Self::TeXLive
         } else {
             Self::Unknown
@@ -79,7 +105,7 @@ pub struct TexEngineIdentity {
 
 /// The first nonempty version line is displayed, but the full output is used
 /// for classification because distributors may put the name on a later line.
-pub fn inspect_xelatex(path: &Path) -> std::io::Result<TexEngineIdentity> {
+pub fn inspect_tex_engine(path: &Path) -> std::io::Result<TexEngineIdentity> {
     require_safe_tex_child()?;
     // An executable still being published on Unix can temporarily refuse
     // execve() with ETXTBSY (26). Retry only that OS condition, with a
@@ -97,7 +123,7 @@ pub fn inspect_xelatex(path: &Path) -> std::io::Result<TexEngineIdentity> {
     };
     if !output.status.success() {
         return Err(std::io::Error::other(format!(
-            "XeLaTeX --version exited with {}",
+            "TeX engine --version exited with {}",
             output.status
         )));
     }
@@ -115,6 +141,11 @@ pub fn inspect_xelatex(path: &Path) -> std::io::Result<TexEngineIdentity> {
     })
 }
 
+/// Backwards-compatible wrapper around [`inspect_tex_engine`].
+pub fn inspect_xelatex(path: &Path) -> std::io::Result<TexEngineIdentity> {
+    inspect_tex_engine(path)
+}
+
 /// An unavailable lookup is not evidence that a package is missing.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum PackageProbe {
@@ -123,7 +154,7 @@ pub enum PackageProbe {
     Unavailable,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Default)]
 pub struct TexEnvironment {
     pub xelatex: Option<PathBuf>,
     pub xelatex_version: Option<String>,
@@ -131,40 +162,70 @@ pub struct TexEnvironment {
     pub pdf_renderer: Option<PathBuf>,
 }
 
+fn discover_engine(env_var: &str, program: &str) -> (Option<PathBuf>, Option<String>) {
+    // An explicitly selected MiKTeX/TeX Live installation is authoritative.
+    // A typo or removed installation must NOT silently switch to a different
+    // PATH engine (including a different TeX distribution or another engine).
+    let executable = match env::var_os(env_var) {
+        Some(path) => candidate(Path::new(&path)),
+        None => find_executable(program),
+    };
+    let version = executable
+        .as_deref()
+        .and_then(|p| inspect_tex_engine(p).ok())
+        .map(|identity| {
+            if TexDistribution::from_version(&identity.version) != TexDistribution::Unknown {
+                identity.version
+            } else {
+                // Preserve the identity if the distributor only named itself
+                // after the first version line, without adding a struct field.
+                let suffix = match identity.distribution {
+                    TexDistribution::MiKTeX => "MiKTeX",
+                    TexDistribution::TeXLive => "TeX Live",
+                    TexDistribution::Unknown => "unknown",
+                };
+                format!("{} [{suffix}]", identity.version)
+            }
+        });
+    (executable, version)
+}
+
+/// Discover an explicit TeX engine (`XeLaTeX` or `LuaLaTeX`) without cross-engine fallback.
+#[must_use]
+pub fn discover_tex_engine(kind: TexEngineKind) -> (Option<PathBuf>, Option<String>) {
+    match kind {
+        TexEngineKind::XeLaTeX => discover_engine("TIKZARIUM_XELATEX", "xelatex"),
+        TexEngineKind::LuaLaTeX => discover_engine("TIKZARIUM_LUALATEX", "lualatex"),
+    }
+}
+
 impl TexEnvironment {
     #[must_use]
     pub fn discover() -> Self {
-        // An explicitly selected MiKTeX/XeLaTeX installation is authoritative.
-        // A typo or removed installation must NOT silently switch to a different
-        // PATH engine (including a different TeX distribution).
-        let xelatex = match env::var_os("TIKZARIUM_XELATEX") {
-            Some(path) => candidate(Path::new(&path)),
-            None => find_executable("xelatex"),
-        };
-        let xelatex_version =
-            xelatex
-                .as_ref()
-                .and_then(|p| inspect_xelatex(p).ok())
-                .map(|identity| {
-                    if TexDistribution::from_version(&identity.version) != TexDistribution::Unknown
-                    {
-                        identity.version
-                    } else {
-                        // Preserve the identity if the distributor only named itself
-                        // after the first version line, without adding a struct field.
-                        let suffix = match identity.distribution {
-                            TexDistribution::MiKTeX => "MiKTeX",
-                            TexDistribution::TeXLive => "TeX Live",
-                            TexDistribution::Unknown => "unknown",
-                        };
-                        format!("{} [{suffix}]", identity.version)
-                    }
-                });
+        let (xelatex, xelatex_version) = discover_tex_engine(TexEngineKind::XeLaTeX);
         Self {
             xelatex,
             xelatex_version,
             kpsewhich: find_executable("kpsewhich"),
             pdf_renderer: find_executable("pdftoppm"),
+        }
+    }
+
+    /// Return the executable path for `kind`, with zero cross-engine fallback.
+    #[must_use]
+    pub fn engine_executable(&self, kind: TexEngineKind) -> Option<PathBuf> {
+        match kind {
+            TexEngineKind::XeLaTeX => self.xelatex.clone(),
+            TexEngineKind::LuaLaTeX => discover_tex_engine(TexEngineKind::LuaLaTeX).0,
+        }
+    }
+
+    /// Return the probed version line for `kind`, with zero cross-engine fallback.
+    #[must_use]
+    pub fn engine_version(&self, kind: TexEngineKind) -> Option<String> {
+        match kind {
+            TexEngineKind::XeLaTeX => self.xelatex_version.clone(),
+            TexEngineKind::LuaLaTeX => discover_tex_engine(TexEngineKind::LuaLaTeX).1,
         }
     }
 
@@ -399,5 +460,37 @@ echo 'MiKTeX-XeTeX 4.20 (MiKTeX 25.12)'
         };
         assert!(env.package_file("../../secrets.tex").is_none());
         assert!(env.package_file("a; echo").is_none());
+    }
+
+    #[test]
+    fn lualatex_version_strings_and_per_engine_lookup_have_no_cross_fallback() {
+        assert_eq!(TexEngineKind::default(), TexEngineKind::XeLaTeX);
+        assert_eq!(TexEngineKind::XeLaTeX.as_str(), "xelatex");
+        assert_eq!(TexEngineKind::LuaLaTeX.as_str(), "lualatex");
+        assert_eq!(TexEngineKind::XeLaTeX.display_name(), "XeLaTeX");
+        assert_eq!(TexEngineKind::LuaLaTeX.display_name(), "LuaLaTeX");
+        assert_eq!(
+            TexDistribution::from_version("This is LuaHBTeX, Version 1.18.0 (TeX Live 2025)"),
+            TexDistribution::TeXLive
+        );
+        assert_eq!(
+            TexDistribution::from_version("MiKTeX-LuaTeX 24.4 (MiKTeX 24.4)"),
+            TexDistribution::MiKTeX
+        );
+
+        let xelatex_only = TexEnvironment {
+            xelatex: Some(PathBuf::from("/usr/bin/xelatex")),
+            xelatex_version: Some("XeTeX 0.999996 (TeX Live 2025)".to_owned()),
+            kpsewhich: None,
+            pdf_renderer: None,
+        };
+        assert_eq!(
+            xelatex_only.engine_executable(TexEngineKind::XeLaTeX),
+            Some(PathBuf::from("/usr/bin/xelatex"))
+        );
+        assert_eq!(
+            xelatex_only.engine_version(TexEngineKind::XeLaTeX),
+            Some("XeTeX 0.999996 (TeX Live 2025)".to_owned())
+        );
     }
 }

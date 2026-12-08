@@ -47,8 +47,12 @@ export function normalizeFragmentEol(fragment: string, targetEol: '\r\n' | '\n')
 function offsetToLine1(source: string, offset: number): number {
   const clamped = Math.max(0, Math.min(source.length, offset));
   let line = 1;
-  for (let i = 0; i < clamped; i++) {
-    if (source[i] === '\n') line++;
+  let pos = 0;
+  while (true) {
+    const nl = source.indexOf('\n', pos);
+    if (nl === -1 || nl >= clamped) break;
+    line++;
+    pos = nl + 1;
   }
   return line;
 }
@@ -120,13 +124,18 @@ export function applyCheckedSourcePatch(
     patch.startOffset + normalizedReplacement.length
   );
 
+  const byteDelta =
+    normalizedReplacement === oldSlice
+      ? 0
+      : utf8ByteLength(normalizedReplacement) - utf8ByteLength(oldSlice);
+
   return {
     ok: true,
     nextSource,
     lineEnding,
     beforeDigest,
     afterDigest,
-    byteDelta: utf8ByteLength(nextSource) - utf8ByteLength(source),
+    byteDelta,
     changedStartLine,
     changedEndLine,
     descriptionRu: patch.descriptionRu,
@@ -155,7 +164,13 @@ export function applyCheckedLineRangePatch(
   const lineEnding = detectDocumentLineEnding(source);
   // Offsets come from actual terminators, never from a document-wide EOL guess.
   const starts = [0];
-  for (let i = 0; i < source.length; i++) if (source[i] === '\n') starts.push(i + 1);
+  let scanPos = 0;
+  while (true) {
+    const nl = source.indexOf('\n', scanPos);
+    if (nl === -1) break;
+    starts.push(nl + 1);
+    scanPos = nl + 1;
+  }
   const contentEnd = (line: number) => {
     const next = starts[line + 1];
     if (next === undefined) return source.length;
@@ -199,6 +214,15 @@ export interface PdfUnderlayHitbox {
   maxYCm: number;
 }
 
+export type TexEngineId = 'xelatex' | 'lualatex';
+
+export interface BuildDiagnosticItem {
+  file?: string | null;
+  line?: number | null;
+  severity: 'error' | 'warning' | 'info';
+  message: string;
+}
+
 export interface PdfUnderlayRenderRequest {
   source: string;
   revision: number;
@@ -207,13 +231,15 @@ export interface PdfUnderlayRenderRequest {
   minYCm: number;
   maxYCm: number;
   dpi?: number;
+  engine?: TexEngineId;
+  sourcePath?: string | null;
 }
 
 export interface PdfUnderlayRenderResponse {
   ok: boolean;
   revision: number;
   sourceDigest: string;
-  engine: 'xelatex' | 'gs-pdfwrite-9.55' | 'svg-vector-fallback';
+  engine: TexEngineId | 'gs-pdfwrite-9.55' | 'svg-vector-fallback';
   engineLabelRu: string;
   pngDataUrl: string | null;
   pdfBase64: string | null;
@@ -222,6 +248,9 @@ export interface PdfUnderlayRenderResponse {
   renderMs: number;
   objectsRendered: number;
   hitboxes: PdfUnderlayHitbox[];
+  diagnostics?: BuildDiagnosticItem[];
+  dependenciesCount?: number;
+  dependencyHashesVerified?: boolean;
   errorRu?: string;
 }
 

@@ -17,12 +17,14 @@ pub use build::{
     parse_fls_with_cwd,
 };
 pub use dependencies::{
-    MAX_TRACKED_FILE_BYTES, ProjectDependencySnapshot, ProjectInputOrigin, ProjectInputRecord,
+    BaselineAbort, BaselineCaptureError, BuildInputVerification, MAX_BUILD_INVENTORY_BYTES,
+    MAX_BUILD_INVENTORY_FILES, MAX_TRACKED_FILE_BYTES, ProjectBuildBaseline,
+    ProjectDependencySnapshot, ProjectInputOrigin, ProjectInputRecord,
 };
 pub use diagnostics::{BuildDiagnostic, Severity, extract_diagnostics};
 pub use discovery::{
-    PackageProbe, TexDistribution, TexEngineIdentity, TexEnvironment, find_executable,
-    inspect_xelatex,
+    PackageProbe, TexDistribution, TexEngineIdentity, TexEngineKind, TexEnvironment,
+    discover_tex_engine, find_executable, inspect_tex_engine, inspect_xelatex,
 };
 pub use document::Document;
 pub use font_audit::{FontIssue, FontIssueKind, FontLogAudit, audit_font_log};

@@ -1,3 +1,14 @@
+## Owner gate update — 2026-12-08: Tauri v1.0.0, shiny239 QA contour, Server 2025 W2b removed
+
+**Эта запись актуализирует перечень обязательных ворот перед `v1.0.0` GO, сохраняя все исторические записи ниже неизменными:**
+- **Основной контур разработки и прогонов:** перенесён на **`shiny239`** (Ubuntu 24.04 x86_64, Tauri v2 + Rust, Xvfb GUI, `XeLaTeX`/`LuaLaTeX`, `SCI142`/`AI88`). Результаты `shiny239` являются Linux-доказательством и **не заменяют** нативный Windows 10 gate.
+- **Server 2025 `W2b`:** **исключён** из обязательных ворот релиза `v1.0.0` (исторические артефакты W2a/W2b и WTS сохраняются как архивные).
+- **Обязательный финальный Windows 10 Pro x64 gate (Tauri/WebView2):**
+  - `W0 / W1`: exact-final-SHA release PE (`tikzarium-studio-tauri.exe`, `tikzarium-cli.exe`), portable ZIP + `MANIFEST.sha256` + `PROVENANCE.json` (`webviewInstallMode: skip`), реальный MiKTeX PDF/Arial/ToUnicode/кириллица.
+  - `W3`: короткий интерактивный прогон на физическом Windows 10 Pro x64 — реальный IME composition, масштабы **100%/125%/200% (`96/120/192 DPI`)**, Open → Edit → Undo → Save → Build → current PDF → F1 → Export + 6 инструментов с оригинальными PNG/PDF/логами/SHA.
+  - `W4`: чистое развёртывание portable-сборки, удаление и откат.
+- **Текущий вердикт `v1.0.0`:** **NO-GO** (вехи `M0–M3` и UI-полировка закрыты на `shiny239`; подготовлены `M4` Kit, `Invoke-TikZarium-Tauri-W3-Interactive.ps1`, read-only Win10 preflight `PASS_M4_PREFLIGHT` [`build 19045`, WebView2 `158.0.4370.61`, MiKTeX `26.5`] и полный прогон Win10 MiKTeX с `Charis SIL` + пакетами `AI88` [**`142/142 SCI142 PASS`**, **`17/17 AT4 PASS`**, **`LuaHBTeX 1.25.7 PASS`**], добавлен workflow `tauri-win11-runner-build.yml`, но физические `W0/W1`, `W3` и `W4` на exact-SHA PE ещё не пройдены — см. [2026-12-08_RELEASE_1_0_PLAN_RU.md](../plans/2026-12-08_RELEASE_1_0_PLAN_RU.md)).
+
 ## Owner gate amendment — 10.11.2026 / UIX-first Windows 1.0
 
 # LATEST OWNER RELEASE DECISION 11.11.2026 — FULL SCIENTIFIC STUDIO v1.0.0

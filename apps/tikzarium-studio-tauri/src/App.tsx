@@ -231,17 +231,25 @@ import { PdfManualAnchorModal } from './components/PdfManualAnchorModal';
 import type { ManualModalTabId } from './components/PdfManualAnchorModal';
 import type { StudioControlSnapshot } from './domain/studioControlApi';
 import type { TikzExtensionId } from './domain/tikzExtensionsSuite';
-import type { PdfUnderlayRenderResponse } from './domain/sourcePatchEngine';
-import { NativeBuildGate, LiveBuildAdmission, requestAuthoritativePdf, assertAuthoritativePdf, saveThenContinue } from './domain/nativeBuildGate';
+import { applyCheckedSourcePatch } from './domain/sourcePatchEngine';
+import type { PdfUnderlayRenderRequest, PdfUnderlayRenderResponse, TexEngineId } from './domain/sourcePatchEngine';
+import { NativeBuildGate, LiveBuildAdmission, assertAuthoritativePdf, saveThenContinue, formatBuildStatusBadge, canExportCurrentPdf } from './domain/nativeBuildGate';
+import { computeSourceDigest } from './domain/sourceDigest';
 import {
   createAdaptiveEngineAdapter,
   isTauriRuntime,
   subscribeTauriExternalFileChanges,
   tauriCancelActiveBuild,
+  tauriCloseTexDocument,
   tauriDoctorEnvironment,
+  tauriExportAuthoritativePdf,
   tauriPickAndOpenTexFile,
+  tauriPlanScientificLiteralEdit,
+  tauriReloadTexDocument,
   tauriSaveTexDocument,
+  tauriScanScientificSource,
 } from './domain/tauriNativeBridge';
+import type { TauriScientificScanResponse } from './domain/tauriNativeBridge';
 import {
   PACKAGE_CANVAS_TOOLS,
   deletePackageObjectFromSource,
@@ -324,7 +332,10 @@ export default function App() {
 
   // Document & History state
   const [createdDocs, setCreatedDocs] = useState<SpecimenDocument[]>([]);
-  const allDocuments = useMemo(() => [...createdDocs, ...specimens], [createdDocs, specimens]);
+  const allDocuments = useMemo(() => {
+    const createdIds = new Set(createdDocs.map((d) => d.id));
+    return [...createdDocs, ...specimens.filter((s) => !createdIds.has(s.id))];
+  }, [createdDocs, specimens]);
   const [specimenId, setSpecimenId] = useState<string>(specimens[0].id);
   const [filename, setFilename] = useState<string>(specimens[0].filename);
   const [savedDirectory, setSavedDirectory] = useState<string | null>(null);
@@ -371,6 +382,7 @@ export default function App() {
   const [inspectorTabOverride, setInspectorTabOverride] = useState<InspectorTabId | null>(null);
 
   // Build, PDF triad & Modals state (P13, P15, P16, P18, P19, P20)
+  const [texEngine, setTexEngine] = useState<TexEngineId>('xelatex');
   const [buildStatus, setBuildStatus] = useState<BuildStatus>('idle');
   const [builtRevision, setBuiltRevision] = useState<number | null>(null);
   const [builtAt, setBuiltAt] = useState<string | null>(null);
@@ -464,6 +476,7 @@ export default function App() {
     };
   }, [helpEnvMenuOpen]);
   const [externalDiskChange, setExternalDiskChange] = useState<{
+    docId?: string;
     filename: string;
     diskSource: string;
     updatedAt: string;
@@ -474,6 +487,15 @@ export default function App() {
   const liveAdmissionRef = useRef(new LiveBuildAdmission());
   const documentEpochRef = useRef(0);
   const saveInFlightRef = useRef(false);
+  const activeDocIdRef = useRef(specimenId);
+  activeDocIdRef.current = specimenId;
+  const nativeDocSessionsRef = useRef<Record<string, { path: string; baselineSha256: string }>>({});
+  const externalChangesByDocRef = useRef<
+    Record<
+      string,
+      { docId?: string; filename: string; diskSource: string; updatedAt: string; externalEditor: string }
+    >
+  >({});
   const liveDebounceRef = useRef<number | null>(null);
   const studioRowRef = useRef<HTMLDivElement | null>(null);
   const splitterDragRef = useRef<{
@@ -497,6 +519,38 @@ export default function App() {
 
   const ownedPrimitives = useMemo(() => parseOwnedPrimitives(source), [source]);
   const packageObjects = useMemo(() => parseScenePackageObjects(source), [source]);
+  const [scientificScan, setScientificScan] = useState<TauriScientificScanResponse | null>(null);
+  useEffect(() => {
+    if (!isTauriRuntime()) {
+      setScientificScan(null);
+      return;
+    }
+    const targetSource = source;
+    const targetRev = sourceRevision;
+    const targetSha = computeSourceDigest(targetSource);
+    let cancelled = false;
+    const timer = window.setTimeout(() => {
+      void tauriScanScientificSource(targetSource, targetRev)
+        .then((res) => {
+          if (cancelled) return;
+          if (
+            liveSourceRef.current.revision !== targetRev ||
+            liveSourceRef.current.source !== targetSource ||
+            res.sourceSha256 !== targetSha
+          ) {
+            return;
+          }
+          setScientificScan(res);
+        })
+        .catch(() => {
+          if (!cancelled) setScientificScan(null);
+        });
+    }, 180);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [source, sourceRevision]);
   const selectedPackageObject = useMemo(
     () => packageObjects.find((obj) => obj.objectId === selectedPackageObjectId) ?? null,
     [packageObjects, selectedPackageObjectId]
@@ -662,12 +716,29 @@ export default function App() {
     if (isTauriRuntime()) {
       void subscribeTauriExternalFileChanges((payload) => {
         if (cancelled) return;
-        setExternalDiskChange({
+        const targetDocId =
+          payload.docId ??
+          Object.entries(nativeDocSessionsRef.current).find(([, s]) => s.path === payload.path)?.[0];
+        if (!targetDocId) return;
+        const trackedBaseline = nativeDocSessionsRef.current[targetDocId]?.baselineSha256;
+        if (
+          (targetDocId === activeDocIdRef.current &&
+            payload.diskSource === liveSourceRef.current.source) ||
+          (trackedBaseline && computeSourceDigest(payload.diskSource) === trackedBaseline)
+        ) {
+          return;
+        }
+        const entry = {
+          docId: targetDocId,
           filename: payload.filename,
           diskSource: payload.diskSource,
           updatedAt: new Date().toLocaleTimeString('ru-RU'),
           externalEditor: payload.externalEditor,
-        });
+        };
+        externalChangesByDocRef.current[targetDocId] = entry;
+        if (targetDocId === activeDocIdRef.current) {
+          setExternalDiskChange(entry);
+        }
       }).then((fn) => {
         if (cancelled) fn();
         else unlistenTauri = fn;
@@ -730,28 +801,125 @@ export default function App() {
     [history, historyIndex, source]
   );
 
+  const handleApplyScientificLiteralEdit = useCallback(
+    async (instanceIndex: number, key: string, expectedOld: string, replacement: string) => {
+      if (!isTauriRuntime()) return;
+      const targetSource = liveSourceRef.current.source;
+      const targetRevision = liveSourceRef.current.revision;
+      const expectedDigest = computeSourceDigest(targetSource);
+      try {
+        const plan = await tauriPlanScientificLiteralEdit({
+          source: targetSource,
+          revision: targetRevision,
+          instanceIndex,
+          key,
+          expectedOld,
+          replacement,
+        });
+        if (
+          liveSourceRef.current.source !== targetSource ||
+          liveSourceRef.current.revision !== targetRevision
+        ) {
+          setToastBanner('Правка CP09 отклонена: документ успел измениться (устаревшая ревизия).');
+          return;
+        }
+        if (!plan.ok) {
+          setToastBanner(plan.refusalRu ?? 'Правка свойства CP09 отклонена.');
+          return;
+        }
+        if (plan.beforeSha256 !== expectedDigest) {
+          setToastBanner('Правка CP09 отклонена: расхождение SHA-256 буфера перед применением патча.');
+          return;
+        }
+        const patchResult = applyCheckedSourcePatch(
+          targetSource,
+          {
+            startOffset: plan.utf16Start,
+            endOffset: plan.utf16End,
+            replacement: plan.replacement,
+            expectedText: plan.expectedOld,
+            descriptionRu: plan.descriptionRu,
+          },
+          expectedDigest
+        );
+        if (!patchResult.ok) {
+          setToastBanner(patchResult.errorRu ?? 'Не удалось применить патч CP09.');
+          return;
+        }
+        const label = plan.descriptionRu || patchResult.descriptionRu;
+        pushSourceChange(patchResult.nextSource, label);
+        setToastBanner(label);
+      } catch (err) {
+        setToastBanner(
+          `Ошибка CP09: ${err instanceof Error ? err.message : String(err)}`
+        );
+      }
+    },
+    [pushSourceChange]
+  );
+
   const executeBuildCycle = useCallback(
     async (targetRev: number, targetSource: string, switchToPdfTab = true) => {
       const ticket = buildGateRef.current.begin(targetSource, targetRev, documentEpochRef.current);
       liveAdmissionRef.current.remember(targetSource, targetRev, documentEpochRef.current);
       const current = () => buildGateRef.current.isCurrent(ticket,
         liveSourceRef.current.source, liveSourceRef.current.revision, documentEpochRef.current);
+      const activeEngine = texEngine;
+      const engineDisplay = activeEngine === 'lualatex' ? 'LuaLaTeX' : 'XeLaTeX';
       setBuildStatus('running');
       setPdfUnderlayLoading(true);
       try {
-        const result = await requestAuthoritativePdf(engineAdapter, {
-          source: targetSource, revision: targetRev, ...stageBoundsCm, dpi: 144,
-        });
+        if (engineAdapter.adapterId !== 'rust-tauri-v2-ipc') {
+          throw new Error('Browser preview не подтверждает нативную сборку. Откройте Studio в Tauri.');
+        }
+        const buildReq: PdfUnderlayRenderRequest = {
+          source: targetSource,
+          revision: targetRev,
+          ...stageBoundsCm,
+          dpi: 144,
+          engine: activeEngine,
+          sourcePath: nativeFilePath,
+        };
+        const result = await engineAdapter.renderPdfUnderlay(buildReq);
         if (!current()) return;
+        if (!result.ok && result.diagnostics && result.diagnostics.length > 0) {
+          const firstErr =
+            result.diagnostics.find((d) => d.severity === 'error') ?? result.diagnostics[0];
+          const normPath = (p: string) => p.replace(/\\/g, '/').replace(/^\.\//, '');
+          const diagNorm = firstErr?.file ? normPath(firstErr.file) : null;
+          const isActiveBuffer = !diagNorm
+            ? true
+            : nativeFilePath
+              ? (diagNorm.includes('/')
+                  ? normPath(nativeFilePath) === diagNorm
+                  : normPath(nativeFilePath).split('/').pop() === diagNorm)
+              : (diagNorm === 'figure.tex' || diagNorm === normPath(filename).split('/').pop());
+          if (firstErr?.line && isActiveBuffer) {
+            setActiveLine(firstErr.line);
+          }
+          if (firstErr) {
+            const loc = firstErr.file && !isActiveBuffer
+              ? `${firstErr.file}${firstErr.line ? `:${firstErr.line}` : ''}`
+              : firstErr.line
+                ? `стр. ${firstErr.line}`
+                : '';
+            setBuildStatus('failed');
+            setToastBanner(
+              `${engineDisplay} ошибка${loc ? ` (${loc})` : ''}: ${firstErr.message}`
+            );
+            return;
+          }
+        }
+        assertAuthoritativePdf(buildReq, result);
         setPdfUnderlayResponse(result);
         setBuildStatus('succeeded');
         setBuiltRevision(targetRev);
         setBuiltSource(targetSource);
-        setBuiltAt(`XeLaTeX · rev #${targetRev} · ${new Date().toLocaleTimeString('ru-RU')}`);
+        setBuiltAt(`${engineDisplay} · rev #${targetRev} · ${new Date().toLocaleTimeString('ru-RU')}`);
         setLastGoodPrimitives(parseOwnedPrimitives(targetSource));
         if (switchToPdfTab) {
           setCanvasMode((prev) => prev === 'onion' || prev === 'split' ? prev : 'pdf');
-          setToastBanner(`PDF ${filename}: внешний XeLaTeX подтвердил ревизию #${targetRev}.`);
+          setToastBanner(`PDF ${filename}: внешний ${engineDisplay} подтвердил ревизию #${targetRev}.`);
         }
       } catch (error) {
         if (!current()) return;
@@ -761,7 +929,7 @@ export default function App() {
         if (current()) setPdfUnderlayLoading(false);
       }
     },
-    [engineAdapter, filename, stageBoundsCm.minXCm, stageBoundsCm.maxXCm, stageBoundsCm.minYCm, stageBoundsCm.maxYCm]
+    [engineAdapter, filename, nativeFilePath, stageBoundsCm.minXCm, stageBoundsCm.maxXCm, stageBoundsCm.minYCm, stageBoundsCm.maxYCm, texEngine]
   );
 
   // P15: Debounced Live Auto-Build on idle (900ms) when enabled
@@ -791,15 +959,16 @@ export default function App() {
       buildGateRef.current.invalidate();
       documentEpochRef.current++;
       liveSourceRef.current = { source: doc.source, revision: 1 };
-      setNativeFilePath(null);
-      setSavedDirectory(null);
+      const trackedSession = nativeDocSessionsRef.current[doc.id] ?? null;
+      setNativeFilePath(trackedSession?.path ?? null);
+      setSavedDirectory(trackedSession ? trackedSession.path.replace(/[\\/][^\\/]+$/, '') : null);
       setLiveAutoBuild(false);
       setPdfUnderlayLoading(false);
       setPdfUnderlayResponse(null);
       setBuiltSource(null);
       setSpecimenId(doc.id);
       setFilename(doc.filename);
-      setExternalDiskChange(null);
+      setExternalDiskChange(externalChangesByDocRef.current[doc.id] ?? null);
       setFigureProfileOverride(null);
       setActiveBeamerSlide(null);
       recordRecentFile(doc.filename, doc.titleRu);
@@ -984,12 +1153,23 @@ export default function App() {
   );
 
   const handleDownloadRenderedPdf = useCallback(() => {
-    if (pdfStatus !== 'current' || !pdfUnderlayResponse) {
-      setToastBanner('Экспорт отклонён: нет актуального PDF внешнего XeLaTeX.');
+    const builtSha = builtSource ? computeSourceDigest(builtSource) : null;
+    const exportGuard = canExportCurrentPdf(
+      pdfStatus,
+      pdfUnderlayResponse?.pdfBase64,
+      builtSha,
+      source
+    );
+    if (!exportGuard.allowed || !pdfUnderlayResponse) {
+      setToastBanner(exportGuard.reasonRu ?? 'Экспорт отклонён: нет актуального PDF.');
       return;
     }
-    try { assertAuthoritativePdf({ source, revision: sourceRevision, ...stageBoundsCm }, pdfUnderlayResponse); }
-    catch (error) { setToastBanner(String(error)); return; }
+    try {
+      assertAuthoritativePdf(
+        { source, revision: sourceRevision, ...stageBoundsCm, engine: texEngine },
+        pdfUnderlayResponse
+      );
+    } catch (error) { setToastBanner(String(error)); return; }
     const b64 = pdfUnderlayResponse.pdfBase64!;
     const binary = window.atob(b64);
     const bytes = new Uint8Array(binary.length);
@@ -1007,7 +1187,7 @@ export default function App() {
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
     setToastBanner(`Скачан отрендеренный PDF «${stem}.pdf» (${pdfUnderlayResponse.engineLabelRu}).`);
-  }, [filename, pdfUnderlayResponse, pdfStatus, source, sourceRevision, stageBoundsCm]);
+  }, [builtSource, filename, pdfUnderlayResponse, pdfStatus, source, sourceRevision, stageBoundsCm, texEngine]);
 
   const handleSelectMultiplePrimitives = useCallback((ids: number[]) => {
     setSelectedPrimitiveIds(ids);
@@ -2192,6 +2372,13 @@ export default function App() {
       buildGateRef.current.invalidate();
       documentEpochRef.current++;
       liveSourceRef.current = { source: s.activeSource, revision: 1 };
+      if (isTauriRuntime()) {
+        for (const oldDocId of Object.keys(nativeDocSessionsRef.current)) {
+          void tauriCloseTexDocument(oldDocId);
+        }
+      }
+      nativeDocSessionsRef.current = {};
+      externalChangesByDocRef.current = {};
       setLiveAutoBuild(false);
       setNativeFilePath(null);
       setSavedDirectory(null);
@@ -2676,10 +2863,12 @@ export default function App() {
   const handleOpenOrPathDialogClick = useCallback(async () => {
     if (isTauriRuntime()) {
       try {
-        const opened = await tauriPickAndOpenTexFile();
+        const nextDocId = `native-${Date.now()}`;
+        const opened = await tauriPickAndOpenTexFile(undefined, nextDocId);
         if (!opened) return;
+        const resolvedDocId = opened.docId ?? nextDocId;
         const customDoc: SpecimenDocument = {
-          id: `native-${Date.now()}`,
+          id: resolvedDocId,
           filename: opened.filename,
           titleRu: `${opened.filename} (диск ОС)`,
           subtitleRu: `Открыт напрямую с диска ОС: ${opened.path} (${opened.lineEnding})`,
@@ -2687,10 +2876,24 @@ export default function App() {
           dataDependencies: [],
           source: opened.source,
         };
-        setCreatedDocs((prev) => [customDoc, ...prev.filter((d) => d.filename !== opened.filename)]);
+        nativeDocSessionsRef.current[resolvedDocId] = {
+          path: opened.path,
+          baselineSha256: opened.sourceSha256 ?? computeSourceDigest(opened.source),
+        };
+        delete externalChangesByDocRef.current[resolvedDocId];
+        const evicted = createdDocs.filter(
+          (d) => d.id !== resolvedDocId && d.filename === opened.filename
+        );
+        for (const oldDoc of evicted) {
+          delete nativeDocSessionsRef.current[oldDoc.id];
+          delete externalChangesByDocRef.current[oldDoc.id];
+          void tauriCloseTexDocument(oldDoc.id);
+        }
+        setCreatedDocs((prev) => [
+          customDoc,
+          ...prev.filter((d) => d.id !== resolvedDocId && d.filename !== opened.filename),
+        ]);
         loadDocumentObject(customDoc);
-        setNativeFilePath(opened.path);
-        setSavedDirectory(opened.path.replace(/[\\/][^\\/]+$/, ''));
         setToastBanner(`Открыт локальный файл ${opened.path} (${opened.lineEnding}).`);
       } catch (err) {
         setToastBanner(
@@ -2700,7 +2903,7 @@ export default function App() {
       return;
     }
     setSaveModalOpen(true);
-  }, [loadDocumentObject]);
+  }, [createdDocs, loadDocumentObject]);
 
   const handleSaveAndBuildClick = useCallback(async () => {
     if (!isTauriRuntime()) {
@@ -2710,6 +2913,8 @@ export default function App() {
     if (saveInFlightRef.current) return;
     saveInFlightRef.current = true;
     const epoch = documentEpochRef.current;
+    const activeDocId = specimenId;
+    const baselineSha = nativeDocSessionsRef.current[activeDocId]?.baselineSha256 ?? null;
     let buildSrc = source;
     let buildRev = sourceRevision;
     if (formatOnSave) {
@@ -2722,12 +2927,50 @@ export default function App() {
     }
     try {
       const outcome = await saveThenContinue(buildSrc,
-        () => tauriSaveTexDocument(buildSrc, nativeFilePath, filename),
+        () => tauriSaveTexDocument(buildSrc, nativeFilePath, filename, undefined, {
+          docId: activeDocId,
+          expectedBaselineSha256: baselineSha,
+        }),
         () => epoch === documentEpochRef.current && liveSourceRef.current.source === buildSrc &&
           liveSourceRef.current.revision === buildRev,
         (saved) => {
+          const savedDocId = saved.docId ?? activeDocId;
+          const savedFilename = saved.path.split(/[\\/]/).pop() || filename;
+          nativeDocSessionsRef.current[savedDocId] = {
+            path: saved.path,
+            baselineSha256: saved.sha256 ?? computeSourceDigest(buildSrc),
+          };
+          delete externalChangesByDocRef.current[savedDocId];
+          setCreatedDocs((prev) => {
+            const exists = prev.some((d) => d.id === savedDocId);
+            if (exists) {
+              return prev.map((d) =>
+                d.id === savedDocId
+                  ? {
+                      ...d,
+                      filename: savedFilename,
+                      titleRu: `${savedFilename} (диск ОС)`,
+                      subtitleRu: `Сохранён на диск ОС: ${saved.path}`,
+                      source: buildSrc,
+                    }
+                  : d
+              );
+            }
+            const base = allDocuments.find((d) => d.id === savedDocId);
+            return base
+              ? [
+                  {
+                    ...base,
+                    filename: savedFilename,
+                    subtitleRu: `Сохранён на диск ОС: ${saved.path}`,
+                    source: buildSrc,
+                  },
+                  ...prev,
+                ]
+              : prev;
+          });
           setNativeFilePath(saved.path);
-          setFilename(saved.path.split(/[\\/]/).pop() || filename);
+          setFilename(savedFilename);
           setSavedDirectory(saved.path.replace(/[\\/][^\\/]+$/, ''));
           setSavedRevision(buildRev);
         },
@@ -2739,8 +2982,51 @@ export default function App() {
     } catch (error) {
       if (epoch === documentEpochRef.current) setToastBanner(`Сохранение/сборка: ${error instanceof Error ? error.message : String(error)}`);
     } finally { saveInFlightRef.current = false; }
-  }, [executeBuildCycle, filename, formatOnSave, history, indentSpaces, nativeFilePath,
-      pushSourceChange, source, sourceRevision]);
+  }, [allDocuments, executeBuildCycle, filename, formatOnSave, history, indentSpaces, nativeFilePath,
+      pushSourceChange, source, sourceRevision, specimenId]);
+
+  const handleAcceptExternalDiskChange = useCallback(async () => {
+    if (!externalDiskChange) return;
+    const epoch = documentEpochRef.current;
+    const targetDocId = externalDiskChange.docId ?? specimenId;
+    const currentSource = liveSourceRef.current.source;
+    const currentRev = liveSourceRef.current.revision;
+    let nextSource = externalDiskChange.diskSource;
+    if (isTauriRuntime() && nativeFilePath) {
+      try {
+        const reloaded = await tauriReloadTexDocument(nativeFilePath, targetDocId);
+        if (epoch !== documentEpochRef.current) return;
+        nextSource = reloaded.source;
+        nativeDocSessionsRef.current[reloaded.docId ?? targetDocId] = {
+          path: reloaded.path,
+          baselineSha256: reloaded.sourceSha256 ?? computeSourceDigest(reloaded.source),
+        };
+        setCreatedDocs((prev) =>
+          prev.map((d) => (d.id === targetDocId ? { ...d, source: reloaded.source } : d))
+        );
+      } catch (err) {
+        if (epoch === documentEpochRef.current) {
+          setToastBanner(
+            `Не удалось перечитать файл с диска: ${err instanceof Error ? err.message : String(err)}`
+          );
+        }
+        return;
+      }
+    }
+    if (epoch !== documentEpochRef.current) return;
+    const nextRev =
+      nextSource === currentSource ? currentRev : history[history.length - 1].revision + 1;
+    if (nextSource !== currentSource) {
+      pushSourceChange(nextSource, `Перезагружено с диска (${externalDiskChange.externalEditor})`);
+    }
+    if (isTauriRuntime() && nativeFilePath) {
+      setSavedRevision(nextRev);
+    }
+    clearServerExternalDiskChange(externalDiskChange.filename);
+    delete externalChangesByDocRef.current[targetDocId];
+    setExternalDiskChange(null);
+    setToastBanner(`Принята внешняя версия файла ${filename} с диска.`);
+  }, [externalDiskChange, filename, history, nativeFilePath, pushSourceChange, specimenId]);
 
   // Global desktop-grade keyboard shortcuts
   useEffect(() => {
@@ -3740,16 +4026,16 @@ export default function App() {
         </div>
       </header>
 
-      {/* WORKSPACE TOOLBAR & SEPARATED 3-STATE TRIAD (Single-row ergonomic layout for 1280-1440px) */}
+      {/* WORKSPACE TOOLBAR & SEPARATED 3-STATE TRIAD (Clean wrap on <=1180px, single-row on >=1280px) */}
       <div
-        className={`flex flex-wrap lg:flex-nowrap items-center justify-between gap-2 px-3 py-1.5 bg-[var(--tz-window)] border-b border-[var(--tz-outline)] text-xs shrink-0 ${
+        className={`flex flex-wrap xl:flex-nowrap items-center justify-between gap-x-2 gap-y-1.5 px-3 py-1.5 bg-[var(--tz-window)] border-b border-[var(--tz-outline)] text-xs shrink-0 ${
           highlightedZone === 'toolbar' || highlightedZone === 'status-triad'
             ? 'ring-2 ring-inset ring-sky-500'
             : ''
         }`}
       >
         {/* Left: Document & History Group + Authoring Hubs Group */}
-        <div className="flex flex-wrap lg:flex-nowrap items-center gap-1.5 min-w-0">
+        <div className="flex flex-wrap items-center gap-1.5">
           <button
             type="button"
             onClick={() => {
@@ -3767,7 +4053,7 @@ export default function App() {
             aria-label="Выбор образца или созданного файла .tex"
             value={specimenId}
             onChange={(e) => handleSelectSpecimen(e.target.value)}
-            className="max-w-[180px] xl:max-w-[225px] truncate px-2 py-1 rounded bg-[var(--tz-button)] text-[var(--tz-text)] border border-[var(--tz-outline)] font-medium shrink"
+            className="max-w-[165px] xl:max-w-[155px] 2xl:max-w-[215px] truncate px-2 py-1 rounded bg-[var(--tz-button)] text-[var(--tz-text)] border border-[var(--tz-outline)] font-medium shrink-0"
           >
             {allDocuments.map((doc) => (
               <option key={doc.id} value={doc.id}>
@@ -3906,25 +4192,20 @@ export default function App() {
           <span aria-hidden="true">·</span>
           <span>
             Сборка:{' '}
-            <strong
-              className={
-                buildStatus === 'running'
+            {(() => {
+              const badge = formatBuildStatusBadge(buildStatus, pdfStatus, diagnostics.length);
+              const toneClass =
+                badge.tone === 'running'
                   ? 'text-sky-400'
-                  : buildStatus === 'failed'
+                  : badge.tone === 'error'
                     ? 'text-rose-500'
-                    : buildStatus === 'cancelled'
+                    : badge.tone === 'warning'
                       ? 'text-amber-500'
-                      : 'text-[var(--tz-text)]'
-              }
-            >
-              {buildStatus === 'running'
-                ? 'Идёт…'
-                : buildStatus === 'failed'
-                  ? `Сбой(${diagnostics.length})`
-                  : buildStatus === 'cancelled'
-                    ? 'Отмена'
-                    : 'ОК'}
-            </strong>
+                      : badge.tone === 'success'
+                        ? 'text-emerald-500'
+                        : 'text-[var(--tz-muted)]';
+              return <strong className={toneClass}>{badge.labelRu}</strong>;
+            })()}
           </span>
           <span aria-hidden="true">·</span>
           <span>
@@ -3947,8 +4228,34 @@ export default function App() {
           </span>
         </div>
 
-        {/* Right: Build / Live-AutoBuild, Publication Export Master + Layout & Theme */}
+        {/* Right: Engine Profile + Build / Live-AutoBuild, Publication Export Master + Layout & Theme */}
         <div className="flex items-center gap-1 shrink-0">
+          <select
+            aria-label="Явный профиль движка TeX"
+            title="Явный профиль компиляции без скрытой подмены движка (XeLaTeX / LuaLaTeX)"
+            value={texEngine}
+            onChange={(e) => {
+              const nextEngine: TexEngineId = e.target.value === 'lualatex' ? 'lualatex' : 'xelatex';
+              if (nextEngine === texEngine) return;
+              buildGateRef.current.invalidate();
+              if (buildStatus === 'running' || pdfUnderlayLoading) {
+                setPdfUnderlayLoading(false);
+                if (isTauriRuntime()) {
+                  void tauriCancelActiveBuild().catch(() => {});
+                }
+              }
+              setTexEngine(nextEngine);
+              setPdfUnderlayResponse(null);
+              setBuiltRevision(null);
+              setBuiltSource(null);
+              setBuiltAt(null);
+              setBuildStatus('idle');
+            }}
+            className="px-1.5 py-1 rounded border text-[11px] font-mono shrink-0"
+          >
+            <option value="xelatex">XeLaTeX</option>
+            <option value="lualatex">LuaLaTeX</option>
+          </select>
           {buildStatus === 'running' ? (
             <button
               type="button"
@@ -4081,13 +4388,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => {
-                pushSourceChange(
-                  externalDiskChange.diskSource,
-                  `Перезагружено с диска (${externalDiskChange.externalEditor})`
-                );
-                clearServerExternalDiskChange(externalDiskChange.filename);
-                setExternalDiskChange(null);
-                setToastBanner(`Принята внешняя версия файла ${filename} с диска.`);
+                void handleAcceptExternalDiskChange();
               }}
               className="px-2.5 py-0.5 rounded bg-[var(--tz-accent)] text-white font-medium whitespace-nowrap"
             >
@@ -4096,7 +4397,9 @@ export default function App() {
             <button
               type="button"
               onClick={() => {
+                const targetDocId = externalDiskChange.docId ?? specimenId;
                 clearServerExternalDiskChange(externalDiskChange.filename);
+                delete externalChangesByDocRef.current[targetDocId];
                 setExternalDiskChange(null);
               }}
               className="px-2 py-0.5 text-[var(--tz-muted)] hover:text-[var(--tz-text)] whitespace-nowrap"
@@ -4473,6 +4776,10 @@ export default function App() {
                     onHoverPrimitive={setHoveredPrimitiveId}
                     onDuplicatePrimitiveById={handleDuplicatePrimitive}
                     onDeletePrimitiveById={handleDeletePrimitive}
+                    scientificScan={scientificScan}
+                    onApplyScientificLiteralEdit={
+                      isTauriRuntime() ? handleApplyScientificLiteralEdit : undefined
+                    }
                   />
                 </div>
               )}
@@ -4550,13 +4857,7 @@ export default function App() {
         }}
         externalDiskChange={externalDiskChange}
         onAcceptExternalDiskChange={() => {
-          if (!externalDiskChange) return;
-          pushSourceChange(
-            externalDiskChange.diskSource,
-            `Перезагружено с диска (${externalDiskChange.externalEditor})`
-          );
-          setExternalDiskChange(null);
-          setToastBanner(`Принята внешняя версия файла ${filename} с диска.`);
+          void handleAcceptExternalDiskChange();
         }}
       />
 
@@ -4567,6 +4868,50 @@ export default function App() {
         source={source}
         ownedPrimitives={ownedPrimitives}
         pdfStatus={pdfStatus}
+        hasAuthoritativePdf={
+          pdfUnderlayResponse?.engine === texEngine &&
+          canExportCurrentPdf(
+            pdfStatus,
+            pdfUnderlayResponse?.pdfBase64,
+            builtSource ? computeSourceDigest(builtSource) : null,
+            source
+          ).allowed
+        }
+        onExportAuthoritativePdf={async () => {
+          const builtSha = builtSource ? computeSourceDigest(builtSource) : '';
+          const guard = canExportCurrentPdf(
+            pdfStatus,
+            pdfUnderlayResponse?.pdfBase64,
+            builtSha,
+            source
+          );
+          if (!guard.allowed || !pdfUnderlayResponse?.pdfBase64 || pdfUnderlayResponse.engine !== texEngine) {
+            setToastBanner(guard.reasonRu ?? 'Экспорт актуального PDF заблокирован.');
+            return;
+          }
+          if (!isTauriRuntime()) {
+            handleDownloadRenderedPdf();
+            return;
+          }
+          try {
+            const stem = filename.replace(/\.(tex|tikz)$/i, '') || 'figure';
+            const res = await tauriExportAuthoritativePdf(
+              pdfUnderlayResponse.pdfBase64,
+              `${stem}.pdf`,
+              computeSourceDigest(source),
+              builtSha
+            );
+            if (!res) {
+              setToastBanner('Экспорт PDF отменён пользователем.');
+              return;
+            }
+            setToastBanner(`Авторитетный PDF сохранён: ${res.path} (${res.bytes} Б).`);
+          } catch (err) {
+            setToastBanner(
+              `Ошибка экспорта PDF: ${err instanceof Error ? err.message : String(err)}`
+            );
+          }
+        }}
         onNotify={(msg) => setToastBanner(msg)}
       />
 
@@ -4874,13 +5219,57 @@ export default function App() {
           if (saveInFlightRef.current) return;
           const next = pendingSpecimenId;
           const epoch = documentEpochRef.current;
+          const activeDocId = specimenId;
+          const baselineSha = nativeDocSessionsRef.current[activeDocId]?.baselineSha256 ?? null;
           saveInFlightRef.current = true;
           try {
             const outcome = await saveThenContinue(source,
-              () => tauriSaveTexDocument(source, nativeFilePath, filename),
+              () => tauriSaveTexDocument(source, nativeFilePath, filename, undefined, {
+                docId: activeDocId,
+                expectedBaselineSha256: baselineSha,
+              }),
               () => epoch === documentEpochRef.current && liveSourceRef.current.source === source &&
                 liveSourceRef.current.revision === sourceRevision,
-              (saved) => { setNativeFilePath(saved.path); setSavedRevision(sourceRevision); },
+              (saved) => {
+                const savedDocId = saved.docId ?? activeDocId;
+                const savedFilename = saved.path.split(/[\\/]/).pop() || filename;
+                nativeDocSessionsRef.current[savedDocId] = {
+                  path: saved.path,
+                  baselineSha256: saved.sha256 ?? computeSourceDigest(source),
+                };
+                delete externalChangesByDocRef.current[savedDocId];
+                setCreatedDocs((prev) => {
+                  const exists = prev.some((d) => d.id === savedDocId);
+                  if (exists) {
+                    return prev.map((d) =>
+                      d.id === savedDocId
+                        ? {
+                            ...d,
+                            filename: savedFilename,
+                            titleRu: `${savedFilename} (диск ОС)`,
+                            subtitleRu: `Сохранён на диск ОС: ${saved.path}`,
+                            source,
+                          }
+                        : d
+                    );
+                  }
+                  const base = allDocuments.find((d) => d.id === savedDocId);
+                  return base
+                    ? [
+                        {
+                          ...base,
+                          filename: savedFilename,
+                          subtitleRu: `Сохранён на диск ОС: ${saved.path}`,
+                          source,
+                        },
+                        ...prev,
+                      ]
+                    : prev;
+                });
+                setNativeFilePath(saved.path);
+                setFilename(savedFilename);
+                setSavedRevision(sourceRevision);
+              },
               async () => {
                 setPendingSpecimenId(null);
                 if (next) loadSpecimenNow(next);

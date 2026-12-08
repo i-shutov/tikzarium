@@ -2,6 +2,8 @@
 
 pub mod commands;
 pub mod patch_engine;
+pub mod scientific_bridge;
+pub mod session_store;
 
 use commands::StudioTauriState;
 
@@ -17,9 +19,13 @@ pub fn run() {
             commands::tz_doctor_environment,
             commands::tz_open_document,
             commands::tz_save_document,
+            commands::tz_close_document,
             commands::tz_apply_checked_patch,
             commands::tz_render_manual_page,
             commands::tz_resolve_manual_token,
+            commands::tz_export_pdf,
+            commands::tz_scan_scientific_source,
+            commands::tz_plan_scientific_literal_edit,
         ])
         .run(tauri::generate_context!())
         .expect("ошибка запуска нативного окна TikZarium Studio (Tauri v2)");

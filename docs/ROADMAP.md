@@ -1,5 +1,12 @@
 # TikZarium Studio — единый roadmap: научная графика первой, данные последними
 
+## Current release & QA update — 2026-12-08
+
+- **v1.0.0 target (updated 2026-12-08):** Full **TikZ/PGFPlots Scientific Studio** on **Tauri v2 + Rust** (`UX-F01…F14`, `G3`, 4 themes, `UI-01/02/03`, multi-document Save/Build/PDF/Export, CP09 parity, `PGFPlots SC3/AT4`, `SCI142 142/103`, scientific `AI88` `85 XeLaTeX + 3 LuaLaTeX` `65/68/86`).
+- **v1.1.0 (inside `ST-SCI`, before `ST-UML`):** **Asymptote** and **Typst/CeTZ** (+ Penrose feasibility).
+- **Testing & gates:** Primary daily build/QA contour is **`shiny239`** (Ubuntu 24.04 x86_64, latest stable Rust); mandatory **Server 2025 `W2b`** is removed from `v1.0.0` hard gates; physical **Windows 10 Pro x64** (`W0/W1/W3` IME + `96/120/192 DPI` + `W4`) remains mandatory before stable `v1.0.0` GO.
+- **Canonical execution plan:** [2026-12-08_RELEASE_1_0_PLAN_RU.md](../plans/2026-12-08_RELEASE_1_0_PLAN_RU.md) · [2026-12-08_REPO_REVIEW_AND_SHINY239_AUDIT_RU.md](../insights/2026-12-08_REPO_REVIEW_AND_SHINY239_AUDIT_RU.md).
+
 ## Current UI override — 17.11.2026
 
 **Tauri + Rust is the owner-selected primary interface.** The code is in `apps/tikzarium-studio-tauri/`, merged into main at `2a59631e`. egui is retained only as the tagged legacy/CP09 donor. Earlier egui-only or no-web-shell wording below is historical for the shell choice, not an instruction to reverse this transition. Source integrity, scientific scope, offline/trust requirements and independent platform evidence are unchanged.

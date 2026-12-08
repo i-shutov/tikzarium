@@ -1,6 +1,14 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { NativeBuildGate, LiveBuildAdmission, requestAuthoritativePdf, assertAuthoritativePdf, saveThenContinue } from './nativeBuildGate';
+import {
+  NativeBuildGate,
+  LiveBuildAdmission,
+  requestAuthoritativePdf,
+  assertAuthoritativePdf,
+  canExportCurrentPdf,
+  saveThenContinue,
+  formatBuildStatusBadge,
+} from './nativeBuildGate';
 import { computeSourceDigest } from './sourceDigest';
 import { tauriApplyCheckedSourcePatch } from './tauriNativeBridge';
 import type { EngineAdapter, PdfUnderlayRenderResponse } from './sourcePatchEngine';
@@ -45,9 +53,10 @@ test('Cancelled, rejected, superseded and mismatched saves never trigger Build',
   assert.equal(await saveThenContinue(req.source,async()=>null,()=>true,onSaved,build),'cancelled');
   await assert.rejects(saveThenContinue(req.source,async()=>{throw new Error('disk');},()=>true,onSaved,build));
   await assert.rejects(saveThenContinue(req.source,async()=>({...saved,sha256Short:'wrong'}),()=>true,onSaved,build));
+  await assert.rejects(saveThenContinue(req.source,async()=>({...saved,sha256:'0'.repeat(64)}),()=>true,onSaved,build));
   assert.equal(await saveThenContinue(req.source,async()=>saved,()=>false,onSaved,build),'superseded');
   assert.equal(savedCalls,0);assert.equal(buildCalls,0);
-  assert.equal(await saveThenContinue(req.source,async()=>saved,()=>true,onSaved,build),'continued');
+  assert.equal(await saveThenContinue(req.source,async()=>({...saved,sha256:computeSourceDigest(req.source)}),()=>true,onSaved,build),'continued');
   assert.equal(savedCalls,1);assert.equal(buildCalls,1);
 });
 
@@ -82,4 +91,72 @@ test('Live build does not retry the same failed or cancelled revision in a loop'
   assert.equal(gate.shouldSchedule('a', 1, 1), true);
   gate.reset();
   assert.equal(gate.shouldSchedule('a', 1, 0), true);
+});
+
+test('formatBuildStatusBadge never shows OK when idle or PDF is absent', () => {
+  for (const pdfStatus of ['absent', 'current', 'stale'] as const) {
+    assert.deepEqual(formatBuildStatusBadge('idle', pdfStatus, 0), {
+      labelRu: 'Не собиралось',
+      tone: 'muted',
+    });
+    assert.deepEqual(formatBuildStatusBadge('running', pdfStatus, 2), {
+      labelRu: 'Идёт…',
+      tone: 'running',
+    });
+    assert.deepEqual(formatBuildStatusBadge('failed', pdfStatus, 3), {
+      labelRu: 'Сбой(3)',
+      tone: 'error',
+    });
+    assert.deepEqual(formatBuildStatusBadge('cancelled', pdfStatus, 1), {
+      labelRu: 'Отмена',
+      tone: 'warning',
+    });
+  }
+
+  assert.deepEqual(formatBuildStatusBadge('succeeded', 'absent', 0), {
+    labelRu: 'Не собиралось',
+    tone: 'muted',
+  });
+  assert.deepEqual(formatBuildStatusBadge('succeeded', 'current', 0), {
+    labelRu: 'ОК',
+    tone: 'success',
+  });
+  assert.deepEqual(formatBuildStatusBadge('succeeded', 'stale', 0), {
+    labelRu: 'ОК',
+    tone: 'success',
+  });
+});
+
+test('assertAuthoritativePdf accepts explicit lualatex and rejects silent engine fallback', () => {
+  const luaReq = { ...req, engine: 'lualatex' as const };
+  const luaResp: PdfUnderlayRenderResponse = { ...valid(), engine: 'lualatex' };
+  assert.doesNotThrow(() => assertAuthoritativePdf(luaReq, luaResp));
+  assert.throws(() => assertAuthoritativePdf(luaReq, valid()));
+  assert.throws(() => assertAuthoritativePdf(req, luaResp));
+});
+
+test('canExportCurrentPdf allows current matching %PDF- artifact and blocks stale/absent/mismatched ones', () => {
+  const validPdfB64 = btoa('%PDF-1.7\n1 0 obj\n<<>>\nendobj\n');
+  const currentSha = computeSourceDigest(req.source);
+
+  assert.deepEqual(canExportCurrentPdf('current', validPdfB64, currentSha, req.source), {
+    allowed: true,
+    reasonRu: null,
+  });
+
+  for (const [status, b64, sha, src] of [
+    ['stale', validPdfB64, currentSha, req.source],
+    ['absent', validPdfB64, currentSha, req.source],
+    ['current', null, currentSha, req.source],
+    ['current', '   ', currentSha, req.source],
+    ['current', '%%%not-base64%%%', currentSha, req.source],
+    ['current', btoa('not-a-pdf-header'), currentSha, req.source],
+    ['current', validPdfB64, null, req.source],
+    ['current', validPdfB64, '0'.repeat(64), req.source],
+    ['current', validPdfB64, currentSha, `${req.source} `],
+  ] as const) {
+    const verdict = canExportCurrentPdf(status, b64, sha, src);
+    assert.equal(verdict.allowed, false);
+    assert.ok(verdict.reasonRu && verdict.reasonRu.length > 0);
+  }
 });

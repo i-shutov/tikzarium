@@ -2,7 +2,7 @@ name: Tauri primary - locked source and build contracts
 
 on:
   push:
-    branches: [main]
+    branches: [main, develop]
     paths:
       - 'apps/tikzarium-studio-tauri/**'
       - '.github/workflows/tauri-primary.yml'
@@ -10,7 +10,7 @@ on:
       - 'crates/tikzarium-core/**'
       - 'crates/tikzarium-extensions/**'
   pull_request:
-    branches: [main]
+    branches: [main, develop]
     paths:
       - 'apps/tikzarium-studio-tauri/**'
       - '.github/workflows/tauri-primary.yml'
@@ -93,7 +93,7 @@ jobs:
           persist-credentials: false
       - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec
         with:
-          toolchain: '1.91.0'
+          toolchain: '1.100.1'
           components: rustfmt, clippy
       - name: Cache compiled dependencies without replacing locked verification
         uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830
@@ -104,9 +104,9 @@ jobs:
             ~/.cargo/registry/cache/
             ~/.cargo/git/db/
             apps/tikzarium-studio-tauri/src-tauri/target/
-          key: ${{ runner.os }}-tauri191-${{ hashFiles('apps/tikzarium-studio-tauri/src-tauri/Cargo.lock') }}-${{ env.TIKZARIUM_SOURCE_SHA }}
+          key: ${{ runner.os }}-tauri1100-${{ hashFiles('apps/tikzarium-studio-tauri/src-tauri/Cargo.lock') }}-${{ env.TIKZARIUM_SOURCE_SHA }}
           restore-keys: |
-            ${{ runner.os }}-tauri191-${{ hashFiles('apps/tikzarium-studio-tauri/src-tauri/Cargo.lock') }}-
+            ${{ runner.os }}-tauri1100-${{ hashFiles('apps/tikzarium-studio-tauri/src-tauri/Cargo.lock') }}-
       - name: Disposable hosted dependencies, not owner workstation changes
         run: |
           set -euo pipefail
@@ -185,5 +185,133 @@ jobs:
         with:
           name: tauri-primary-native-linux-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/tauri-native/
+          retention-days: 14
+          if-no-files-found: error
+
+  windows-portable:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ env.TIKZARIUM_SOURCE_SHA }}
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec
+        with:
+          toolchain: '1.100.1'
+          components: rustfmt, clippy
+      - name: Cache compiled dependencies without replacing locked verification
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830
+        id: rust-cache
+        with:
+          path: |
+            ~/.cargo/registry/index/
+            ~/.cargo/registry/cache/
+            ~/.cargo/git/db/
+            target/
+            apps/tikzarium-studio-tauri/src-tauri/target/
+          key: ${{ runner.os }}-tauri1100-${{ hashFiles('Cargo.lock', 'apps/tikzarium-studio-tauri/src-tauri/Cargo.lock') }}-${{ env.TIKZARIUM_SOURCE_SHA }}
+          restore-keys: |
+            ${{ runner.os }}-tauri1100-${{ hashFiles('Cargo.lock', 'apps/tikzarium-studio-tauri/src-tauri/Cargo.lock') }}-
+      - name: Exact checkout, Windows environment, and packager self-test
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $head = (git rev-parse HEAD).Trim()
+          if ($head -ne $env:TIKZARIUM_SOURCE_SHA) {
+            throw "Checked out HEAD $head does not match TIKZARIUM_SOURCE_SHA $env:TIKZARIUM_SOURCE_SHA"
+          }
+          $outDir = Join-Path $env:RUNNER_TEMP 'tauri-windows-portable'
+          New-Item -ItemType Directory -Path $outDir -Force | Out-Null
+          @(
+            $head
+            (rustc -vV | Out-String).Trim()
+            (cargo --version)
+            (node --version)
+            (npm --version)
+            (python --version)
+          ) | Set-Content -LiteralPath (Join-Path $outDir 'environment.log') -Encoding UTF8
+          python -B scripts/package_tauri_windows_portable.py --self-test
+          if ($LASTEXITCODE -ne 0) { throw 'package_tauri_windows_portable.py --self-test failed' }
+      - name: Build exact embedded frontend
+        working-directory: apps/tikzarium-studio-tauri
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $outDir = Join-Path $env:RUNNER_TEMP 'tauri-windows-portable'
+          npm ci --no-audit --no-fund 2>&1 | Tee-Object -FilePath (Join-Path $outDir 'npm-ci.log')
+          if ($LASTEXITCODE -ne 0) { throw 'npm ci failed' }
+          npm run build 2>&1 | Tee-Object -FilePath (Join-Path $outDir 'frontend-build.log')
+          if ($LASTEXITCODE -ne 0) { throw 'npm run build failed' }
+      - name: Build release tikzarium-studio-tauri.exe
+        id: app_binary
+        working-directory: apps/tikzarium-studio-tauri/src-tauri
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $outDir = Join-Path $env:RUNNER_TEMP 'tauri-windows-portable'
+          cargo build --locked --release --features tauri/custom-protocol --bin tikzarium-studio-tauri 2>&1 | Tee-Object -FilePath (Join-Path $outDir 'app-build.log')
+          if ($LASTEXITCODE -ne 0) { throw 'cargo build tikzarium-studio-tauri failed' }
+      - name: Build release tikzarium-cli.exe
+        id: cli_binary
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $outDir = Join-Path $env:RUNNER_TEMP 'tauri-windows-portable'
+          cargo build --locked --release -p tikzarium-cli 2>&1 | Tee-Object -FilePath (Join-Path $outDir 'cli-build.log')
+          if ($LASTEXITCODE -ne 0) { throw 'cargo build tikzarium-cli failed' }
+      - name: Verify lockfiles untouched
+        if: steps.app_binary.outcome == 'success' && steps.cli_binary.outcome == 'success'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          git diff --exit-code -- Cargo.lock apps/tikzarium-studio-tauri/src-tauri/Cargo.lock apps/tikzarium-studio-tauri/package-lock.json
+          if ($LASTEXITCODE -ne 0) { throw 'Lockfiles were modified during Windows build' }
+      - name: Save build cache after successful binary builds
+        if: steps.app_binary.outcome == 'success' && steps.cli_binary.outcome == 'success' && steps.rust-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: |
+            ~/.cargo/registry/index/
+            ~/.cargo/registry/cache/
+            ~/.cargo/git/db/
+            target/
+            apps/tikzarium-studio-tauri/src-tauri/target/
+          key: ${{ steps.rust-cache.outputs.cache-primary-key }}
+      - name: Package and audit Windows portable ZIP
+        if: steps.app_binary.outcome == 'success' && steps.cli_binary.outcome == 'success'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $outDir = Join-Path $env:RUNNER_TEMP 'tauri-windows-portable'
+          $appExe = 'apps/tikzarium-studio-tauri/src-tauri/target/release/tikzarium-studio-tauri.exe'
+          $cliExe = 'target/release/tikzarium-cli.exe'
+          $zipPath = Join-Path $outDir 'Tikzarium-Studio-Tauri-windows-x86_64-portable.zip'
+          $reportPath = Join-Path $outDir 'windows-portable-audit.json'
+          python -B scripts/package_tauri_windows_portable.py `
+            --package `
+            --app $appExe `
+            --cli $cliExe `
+            --source-sha $env:TIKZARIUM_SOURCE_SHA `
+            --out-zip $zipPath `
+            --version 1.0.0-rc.1
+          if ($LASTEXITCODE -ne 0) { throw 'Windows portable ZIP packaging failed' }
+          python -B scripts/package_tauri_windows_portable.py `
+            --audit `
+            --zip $zipPath `
+            --app $appExe `
+            --cli $cliExe `
+            --source-sha $env:TIKZARIUM_SOURCE_SHA `
+            --out-report $reportPath `
+            --run-extracted-cli
+          if ($LASTEXITCODE -ne 0) { throw 'Windows portable ZIP audit failed' }
+          ((Get-FileHash -LiteralPath $zipPath -Algorithm SHA256).Hash.ToLowerInvariant() + '  ' + (Split-Path -Leaf $zipPath)) |
+            Set-Content -LiteralPath (Join-Path $outDir 'archive.sha256') -Encoding UTF8
+      - name: Preserve Windows portable package, audit report, and build logs
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: tauri-primary-windows-portable-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/tauri-windows-portable/
           retention-days: 14
           if-no-files-found: error

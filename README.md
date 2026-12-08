@@ -1,5 +1,9 @@
 # TikZarium Scientific Studio — Tauri + Rust
 
+> **Актуальный статус и план v1.0.0 (2026-12-08):** **NO-GO** (в манифестах сохраняется `1.0.0-rc.1`). По решению владельца от 08.12.2026 стабильный **v1.0.0** сфокусирован на полноценной **TikZ/PGFPlots Scientific Studio** на базе Tauri v2 + Rust (`UX-F01…F14/G3`, CP09, `PGFPlots SC3/AT4`, `SCI142 142/103`, научный `AI88` `85 XeLaTeX + 3 LuaLaTeX`), а **Asymptote** и **Typst/CeTZ** перенесены в **v1.1.0**. Основной контур сборки и автотестов — **`shiny239`** (Ubuntu 24.04 x86_64, latest stable Rust), финальный обязательный gate перед релизом — физический **Windows 10 Pro x64** (`W0/W1/W3` IME + `96/120/192 DPI` + `W4`); `Server 2025 W2b` снят с выпускных ворот `1.0.0`.
+>
+> - [Актуальный план выпуска v1.0.0](plans/2026-12-08_RELEASE_1_0_PLAN_RU.md) · [Аудит репозитория и baseline `shiny239`](insights/2026-12-08_REPO_REVIEW_AND_SHINY239_AUDIT_RU.md)
+
 Основной интерфейс по решению владельца от 17.11.2026: `apps/tikzarium-studio-tauri/`. Исторический egui-срез сохранён тегом `archive/egui-cp09-20261117`; его научные операции переносятся по отдельной матрице, без возврата старой оболочки.
 
 ```sh

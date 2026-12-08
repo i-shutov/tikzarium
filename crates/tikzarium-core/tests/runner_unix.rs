@@ -1,16 +1,21 @@
 #![cfg(unix)]
 //! Fake executable integration tests. The production runner never invokes a shell.
 use std::{
+    ffi::OsString,
     fs,
     os::unix::fs::PermissionsExt,
     path::{Path, PathBuf},
+    process::Command,
+    sync::Mutex,
     thread,
     time::{Duration, Instant},
 };
-use tikzarium_core::{BuildError, BuildOptions, BuildRequest, BuildService, Severity};
+use tikzarium_core::{
+    BuildError, BuildOptions, BuildRequest, BuildService, Severity, TexEngineKind, TexEnvironment,
+};
 
-fn fake_xelatex_with_version(directory: &Path, version: &str) -> PathBuf {
-    let executable = directory.join("fake xelatex");
+fn fake_engine_named(directory: &Path, executable_name: &str, version: &str) -> PathBuf {
+    let executable = directory.join(executable_name);
     let script = r#"#!/bin/sh
 set -eu
 if [ "$#" -eq 1 ] && [ "$1" = "--version" ]; then
@@ -28,6 +33,19 @@ done
 name=$(basename "$last")
 stem=$(printf '%s' "$name" | sed 's/\.tex$//')
 case "$name" in
+    mutate-data.tex)
+        cat ../data/curve.dat >/dev/null
+        printf '1 2\n' > ../data/curve.dat
+        printf 'PWD %s\nINPUT ./%s\nINPUT ../data/curve.dat\n' "$PWD" "$name" > "$out/$stem.fls"
+        printf '%%PDF-1.4\n' > "$out/$stem.pdf"
+        exit 0
+        ;;
+    read-parent-data.tex)
+        cat ../data/curve.dat >/dev/null
+        printf 'PWD %s\nINPUT ./%s\nINPUT ../data/curve.dat\n' "$PWD" "$name" > "$out/$stem.fls"
+        printf '%%PDF-1.4\n' > "$out/$stem.pdf"
+        exit 0
+        ;;
     broken.tex)
         printf '! Undefined control sequence.\nl.9 \\badmacro\n' > "$out/$stem.log"
         printf 'simulated engine failure\n' >&2
@@ -55,6 +73,14 @@ case "$name" in
         printf 'ready\n' > "$PWD/fake-engine-ready"
         while :; do :; done
         ;;
+    slow-grandchild.tex)
+        printf 'Starting slow grandchild compilation\n' > "$out/$stem.log"
+        sleep 30 &
+        grandchild_pid=$!
+        printf '%s\n' "$grandchild_pid" > "$PWD/grandchild.pid"
+        printf 'ready\n' > "$PWD/fake-engine-ready"
+        wait "$grandchild_pid"
+        ;;
 esac
 printf 'LaTeX Warning: Integration fixture.\nCommand: %s\n' "$*" > "$out/$stem.log"
 printf 'PWD %s\nINPUT ./%s\nINPUT ./assets/shape.tex\nINPUT %s/%s.aux\n' "$PWD" "$name" "$out" "$stem" > "$out/$stem.fls"
@@ -65,13 +91,17 @@ printf '%%PDF-1.4\n' > "$out/$stem.pdf"
     // immutable, permissioned script by rename keeps version probes away from
     // a partially written executable, even on heavily loaded CI hosts.
     let script = script.replace("XeTeX 0.999996 (TeX Live 2025)", version);
-    let staging = directory.join("fake xelatex.pending");
+    let staging = directory.join(format!("{executable_name}.pending"));
     fs::write(&staging, script).unwrap();
     let mut permissions = fs::metadata(&staging).unwrap().permissions();
     permissions.set_mode(0o755);
     fs::set_permissions(&staging, permissions).unwrap();
     fs::rename(&staging, &executable).unwrap();
     executable
+}
+
+fn fake_xelatex_with_version(directory: &Path, version: &str) -> PathBuf {
+    fake_engine_named(directory, "fake xelatex", version)
 }
 
 fn fake_xelatex(directory: &Path) -> PathBuf {
@@ -88,6 +118,12 @@ fn request(source: &Path, engine: &Path) -> BuildRequest {
             ..BuildOptions::default()
         },
     }
+}
+
+fn request_with_project_root(source: &Path, engine: &Path, root: &Path) -> BuildRequest {
+    let mut request = request(source, engine);
+    request.options.project_root = Some(root.to_path_buf());
+    request
 }
 
 fn wait_for_engine_start(directory: &Path) {
@@ -131,6 +167,79 @@ fn dotted_job_name_dependencies_and_direct_argv_are_preserved() {
             .contains(&assets.join("shape.tex").canonicalize().unwrap())
     );
     assert_eq!(artifact.dependencies.len(), 2);
+}
+
+#[test]
+fn build_rejects_same_length_data_changed_after_engine_read() {
+    let project = tempfile::tempdir().unwrap();
+    let source_dir = project.path().join("figures");
+    let data_dir = project.path().join("data");
+    fs::create_dir_all(&source_dir).unwrap();
+    fs::create_dir_all(&data_dir).unwrap();
+    let source = source_dir.join("mutate-data.tex");
+    let data = data_dir.join("curve.dat");
+    fs::write(
+        &source,
+        b"\\pgfplotstableread{../data/curve.dat}\\table\r\n",
+    )
+    .unwrap();
+    fs::write(&data, b"1 1\n").unwrap();
+    let engine = fake_xelatex(project.path());
+
+    let artifact = BuildService::new()
+        .run(&request_with_project_root(&source, &engine, project.path()))
+        .unwrap();
+    assert_eq!(artifact.pdf, b"%PDF-1.4\n");
+    assert!(artifact.project_dependencies.is_project_fresh());
+    assert!(!artifact.project_dependencies.build_inputs_verified());
+    assert_eq!(fs::read(&data).unwrap(), b"1 2\n");
+}
+
+#[test]
+fn explicit_project_root_verifies_source_parent_resource() {
+    let project = tempfile::tempdir().unwrap();
+    let source_dir = project.path().join("figures");
+    let data_dir = project.path().join("data");
+    fs::create_dir_all(&source_dir).unwrap();
+    fs::create_dir_all(&data_dir).unwrap();
+    let source = source_dir.join("read-parent-data.tex");
+    let data = data_dir.join("curve.dat");
+    fs::write(
+        &source,
+        b"\\pgfplotstableread{../data/curve.dat}\\table\r\n",
+    )
+    .unwrap();
+    fs::write(&data, b"1 1\n").unwrap();
+    let engine = fake_xelatex(project.path());
+
+    let artifact = BuildService::new()
+        .run(&request_with_project_root(&source, &engine, project.path()))
+        .unwrap();
+    assert!(artifact.project_dependencies.is_project_fresh());
+    assert!(artifact.project_dependencies.build_inputs_verified());
+    assert!(
+        artifact
+            .dependencies
+            .contains(&data.canonicalize().unwrap())
+    );
+}
+
+#[test]
+fn project_root_that_does_not_contain_source_is_rejected_before_compilation() {
+    let directory = tempfile::tempdir().unwrap();
+    let source_dir = directory.path().join("source");
+    let other_root = directory.path().join("other-project");
+    fs::create_dir_all(&source_dir).unwrap();
+    fs::create_dir_all(&other_root).unwrap();
+    let source = source_dir.join("figure.tex");
+    fs::write(&source, "% source").unwrap();
+    let engine = fake_xelatex(directory.path());
+
+    let error = BuildService::new()
+        .run(&request_with_project_root(&source, &engine, &other_root))
+        .unwrap_err();
+    assert!(matches!(error, BuildError::InvalidProjectRoot { .. }));
+    assert!(!other_root.join("fake-engine-ready").exists());
 }
 
 #[test]
@@ -429,4 +538,134 @@ fn retargeted_author_file_symlink_invalidates_compiled_snapshot() {
     symlink(&second, &link).unwrap();
     assert!(!artifact.project_dependencies.is_project_fresh());
     assert_eq!(fs::read(&first).unwrap(), b"% original\r\n");
+}
+
+#[test]
+fn cancelling_active_compilation_kills_grandchild_process_group() {
+    let directory = tempfile::tempdir().unwrap();
+    let source = directory.path().join("slow-grandchild.tex");
+    fs::write(&source, "% wait for grandchild").unwrap();
+    let engine = fake_xelatex(directory.path());
+    let mut build = request(&source, &engine);
+    build.options.timeout = Duration::from_secs(10);
+    let service = BuildService::new();
+    let worker = service.clone();
+    let handle = thread::spawn(move || worker.run(&build));
+    wait_for_engine_start(directory.path());
+    service.cancel();
+    assert!(matches!(handle.join().unwrap(), Err(BuildError::Cancelled)));
+
+    let pid_text = fs::read_to_string(directory.path().join("grandchild.pid")).unwrap();
+    let grandchild_pid: u32 = pid_text.trim().parse().unwrap();
+    assert!(grandchild_pid > 0);
+    let deadline = Instant::now() + Duration::from_secs(2);
+    loop {
+        let alive = Command::new("kill")
+            .args(["-0", &grandchild_pid.to_string()])
+            .stdin(std::process::Stdio::null())
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null())
+            .status()
+            .map(|status| status.success())
+            .unwrap_or(false);
+        if !alive {
+            break;
+        }
+        assert!(
+            Instant::now() < deadline,
+            "grandchild process {grandchild_pid} survived process-group cancellation"
+        );
+        thread::sleep(Duration::from_millis(20));
+    }
+}
+
+static ENV_LOCK: Mutex<()> = Mutex::new(());
+
+struct EnvVarRestore {
+    key: &'static str,
+    previous: Option<OsString>,
+}
+
+impl EnvVarRestore {
+    fn set(key: &'static str, value: &Path) -> Self {
+        let previous = std::env::var_os(key);
+        // SAFETY: tests using this guard hold `ENV_LOCK` for their entire lifetime.
+        unsafe {
+            std::env::set_var(key, value);
+        }
+        Self { key, previous }
+    }
+}
+
+impl Drop for EnvVarRestore {
+    fn drop(&mut self) {
+        // SAFETY: `ENV_LOCK` is still held until after all guards in the test drop.
+        unsafe {
+            match &self.previous {
+                Some(val) => std::env::set_var(self.key, val),
+                None => std::env::remove_var(self.key),
+            }
+        }
+    }
+}
+
+#[test]
+fn explicit_lualatex_discovery_and_invocation_never_falls_back_to_xelatex() {
+    let _lock = ENV_LOCK.lock().unwrap();
+    let directory = tempfile::tempdir().unwrap();
+    let assets = directory.path().join("assets");
+    fs::create_dir_all(&assets).unwrap();
+    fs::write(assets.join("shape.tex"), "% shape").unwrap();
+    let source = directory.path().join("lualatex-fig.tex");
+    fs::write(&source, "% lualatex explicit fixture\n").unwrap();
+
+    let xelatex_bin = fake_engine_named(
+        directory.path(),
+        "fake-xelatex",
+        "XeTeX 0.999996 (TeX Live 2025)",
+    );
+    let lualatex_bin = fake_engine_named(
+        directory.path(),
+        "fake-lualatex",
+        "This is LuaHBTeX, Version 1.18.0 (TeX Live 2025)",
+    );
+
+    let _xe_guard = EnvVarRestore::set("TIKZARIUM_XELATEX", &xelatex_bin);
+    {
+        let _lua_guard = EnvVarRestore::set("TIKZARIUM_LUALATEX", &lualatex_bin);
+        let env = TexEnvironment::discover();
+        assert_eq!(
+            env.engine_executable(TexEngineKind::XeLaTeX),
+            Some(xelatex_bin.clone())
+        );
+        assert_eq!(
+            env.engine_executable(TexEngineKind::LuaLaTeX),
+            Some(lualatex_bin.clone())
+        );
+        assert!(
+            env.engine_version(TexEngineKind::LuaLaTeX)
+                .unwrap()
+                .contains("LuaHBTeX")
+        );
+
+        let mut build = request(&source, &lualatex_bin);
+        build.options.engine = TexEngineKind::LuaLaTeX;
+        let artifact = BuildService::new().run(&build).unwrap();
+        assert_eq!(artifact.pdf, b"%PDF-1.4\n");
+    }
+
+    let missing_lualatex = directory.path().join("missing-lualatex");
+    let _missing_guard = EnvVarRestore::set("TIKZARIUM_LUALATEX", &missing_lualatex);
+    let env_missing = TexEnvironment::discover();
+    assert_eq!(
+        env_missing.engine_executable(TexEngineKind::XeLaTeX),
+        Some(xelatex_bin.clone())
+    );
+    assert_eq!(env_missing.engine_executable(TexEngineKind::LuaLaTeX), None);
+    assert_eq!(env_missing.engine_version(TexEngineKind::LuaLaTeX), None);
+
+    let mut missing_build = request(&source, &missing_lualatex);
+    missing_build.options.engine = TexEngineKind::LuaLaTeX;
+    let err = BuildService::new().run(&missing_build).unwrap_err();
+    assert!(matches!(err, BuildError::MissingEngine(_)));
 }

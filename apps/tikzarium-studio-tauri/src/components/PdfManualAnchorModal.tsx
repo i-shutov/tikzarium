@@ -903,16 +903,19 @@ export const PdfManualAnchorModal: React.FC<PdfManualAnchorModalProps> = ({
 
               <div className="rounded border border-[var(--tz-outline)] bg-[var(--tz-window)] p-3 text-[11px] text-[var(--tz-muted)] space-y-1.5">
                 <div className="font-semibold text-[var(--tz-text)]">
-                  Как это работает в нативном Rust/egui (без коммита 50 МБ PDF в Git):
+                  Как это работает в TikZarium Studio (Tauri v2 + Rust, без коммита 50 МБ PDF в Git):
                 </div>
                 <p>
                   По правилу <code className="font-mono text-[var(--tz-text)]">AGENTS.md #5</code> полные PDF не
                   перераспределяются пачкой в репозитории: приложение хранит компактный предразмеченный
                   индекс <code className="font-mono text-[var(--tz-text)]">manual_anchors.index.json</code>, находит
                   локальный <code className="font-mono text-[var(--tz-text)]">{activeDocMeta.filename}</code> через{' '}
-                  <code className="font-mono text-[var(--tz-text)]">kpsewhich</code>, рендерит ровно одну страницу{' '}
-                  <code className="font-mono text-[var(--tz-text)]">pdftoppm -f {activeAnchor.page} -l {activeAnchor.page}</code>{' '}
-                  и подсвечивает декларацию рамкой <code className="font-mono text-[var(--tz-text)]">egui::Painter::rect_stroke</code>.
+                  <code className="font-mono text-[var(--tz-text)]">kpsewhich</code> /{' '}
+                  <code className="font-mono text-[var(--tz-text)]">findtexmf</code>, растеризует ровно одну страницу
+                  через Tauri IPC{' '}
+                  <code className="font-mono text-[var(--tz-text)]">tz_render_manual_page</code> (
+                  <code className="font-mono text-[var(--tz-text)]">pdftoppm -f {activeAnchor.page} -l {activeAnchor.page}</code>
+                  ) и подсвечивает целевую декларацию поверх страницы через SVG/HTML-оверлей.
                 </p>
               </div>
             </div>

@@ -257,6 +257,8 @@ interface PublicationExportModalProps {
   source: string;
   ownedPrimitives: OwnedPrimitive[];
   pdfStatus: 'absent' | 'current' | 'stale';
+  hasAuthoritativePdf?: boolean;
+  onExportAuthoritativePdf?: () => Promise<void> | void;
   onNotify: (msg: string) => void;
 }
 
@@ -427,6 +429,8 @@ export const PublicationExportModal: React.FC<PublicationExportModalProps> = ({
   source,
   ownedPrimitives,
   pdfStatus,
+  hasAuthoritativePdf = false,
+  onExportAuthoritativePdf,
   onNotify,
 }) => {
   const [copiedMode, setCopiedMode] = useState<string | null>(null);
@@ -457,6 +461,8 @@ export const PublicationExportModal: React.FC<PublicationExportModalProps> = ({
   if (!open) return null;
 
   const baseName = filename.replace(/\.tex$/i, '');
+  const canExportCurrentPdf =
+    pdfStatus === 'current' && Boolean(hasAuthoritativePdf) && Boolean(onExportAuthoritativePdf);
 
   const triggerBlobDownload = (content: BlobPart, mime: string, targetName: string) => {
     const blob = new Blob([content], { type: mime });
@@ -535,16 +541,43 @@ export const PublicationExportModal: React.FC<PublicationExportModalProps> = ({
         </div>
 
         <div className="p-4 overflow-y-auto flex flex-col gap-4">
-          {/* Export Options Grid */}
+          {/* 0. Authoritative TeX PDF Export (Stale-Export Guard) */}
+          <div
+            data-testid="export-authoritative-pdf-card"
+            className="p-3.5 rounded border border-[var(--tz-outline)] bg-[var(--tz-panel)] flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+          >
+            <div className="min-w-0">
+              <div className="text-xs font-semibold text-[var(--tz-text)] flex items-center gap-1.5">
+                <Download className="w-3.5 h-3.5 text-[var(--tz-link)] shrink-0" />
+                <span>0. Авторитетный PDF (XeLaTeX / LuaLaTeX)</span>
+              </div>
+              <p className="text-[11.5px] text-[var(--tz-muted)] mt-1">
+                {canExportCurrentPdf
+                  ? `Актуальный PDF подтверждён для текущей ревизии исходника ${filename}.`
+                  : 'Экспорт актуального PDF заблокирован: PDF отсутствует или устарел. Пересоберите документ перед экспортом.'}
+              </p>
+            </div>
+            <button
+              type="button"
+              data-testid="export-authoritative-pdf-btn"
+              disabled={!canExportCurrentPdf}
+              onClick={() => void onExportAuthoritativePdf?.()}
+              className="px-3 py-1.5 text-xs font-medium rounded bg-[var(--tz-accent)] text-white hover:opacity-95 disabled:opacity-45 disabled:cursor-not-allowed whitespace-nowrap shrink-0"
+            >
+              Экспортировать актуальный PDF…
+            </button>
+          </div>
+
+          {/* Export Options Grid (Source & Client SVG/PNG-Canvas Exports) */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             <div className="p-3.5 rounded border border-[var(--tz-outline)] bg-[var(--tz-panel)] flex flex-col justify-between gap-3">
               <div>
                 <div className="text-xs font-semibold text-[var(--tz-text)] flex items-center gap-1.5">
                   <FileCode2 className="w-3.5 h-3.5 text-[var(--tz-link)]" />
-                  <span>1. Чистый .tex для статьи / Overleaf</span>
+                  <span>1. Чистый исходник .tex для статьи / Overleaf</span>
                 </div>
                 <p className="text-[11.5px] text-[var(--tz-muted)] mt-1">
-                  Полный файл XeLaTeX со всеми вашими макросами, но без комментариев <code className="font-mono">% tikzarium:n1:…</code>.
+                  Исходный файл TeX со всеми вашими макросами, но без комментариев <code className="font-mono">% tikzarium:n1:…</code>.
                 </p>
               </div>
               <div className="flex items-center gap-2">
@@ -573,10 +606,10 @@ export const PublicationExportModal: React.FC<PublicationExportModalProps> = ({
               <div>
                 <div className="text-xs font-semibold text-[var(--tz-text)] flex items-center gap-1.5">
                   <Copy className="w-3.5 h-3.5 text-[var(--tz-link)]" />
-                  <span>2. Только окружение tikzpicture для \input</span>
+                  <span>2. Фрагмент исходника tikzpicture для \input</span>
                 </div>
                 <p className="text-[11.5px] text-[var(--tz-muted)] mt-1">
-                  Готовый фрагмент <code className="font-mono">\begin&#123;tikzpicture&#125;…\end&#123;tikzpicture&#125;</code> для вставки внутрь <code className="font-mono">figure</code>.
+                  Исходный фрагмент <code className="font-mono">\begin&#123;tikzpicture&#125;…\end&#123;tikzpicture&#125;</code> для вставки внутрь <code className="font-mono">figure</code>.
                 </p>
               </div>
               <div className="flex items-center gap-2">
@@ -595,10 +628,10 @@ export const PublicationExportModal: React.FC<PublicationExportModalProps> = ({
               <div>
                 <div className="text-xs font-semibold text-[var(--tz-text)] flex items-center gap-1.5">
                   <ImageIcon className="w-3.5 h-3.5 text-[var(--tz-link)]" />
-                  <span>3. Векторный SVG + Растровый PNG (300 / 600 DPI)</span>
+                  <span>3. Векторный SVG + Растровый PNG-холст (300 / 600 DPI)</span>
                 </div>
                 <p className="text-[11.5px] text-[var(--tz-muted)] mt-1">
-                  Для слайдов презентаций, препринтов и быстрой вставки в Word / LibreOffice.
+                  Клиентский экспорт SVG/PNG-канвы примитивов (не PDF-вывод TeX) для слайдов, препринтов и вставки в Word / LibreOffice.
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2">

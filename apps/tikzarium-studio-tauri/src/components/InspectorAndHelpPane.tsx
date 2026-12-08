@@ -83,6 +83,7 @@ import type {
   PackageObjectSemanticPatch,
   RecognizedPackageObject,
 } from '../domain/packageCanvasSemantics';
+import type { TauriScientificScanResponse } from '../domain/tauriNativeBridge';
 import {
   PackageSchematicIcon,
   formatRecognizedPackageObjectLabelRu,
@@ -178,6 +179,13 @@ interface InspectorAndHelpPaneProps {
   onHoverPrimitive?: (id: number | null) => void;
   onDuplicatePrimitiveById?: (id: number) => void;
   onDeletePrimitiveById?: (id: number) => void;
+  scientificScan?: TauriScientificScanResponse | null;
+  onApplyScientificLiteralEdit?: (
+    instanceIndex: number,
+    key: string,
+    expectedOld: string,
+    replacement: string
+  ) => Promise<void> | void;
 }
 
 const STROKE_WIDTH_LABELS_RU: Record<string, string> = {
@@ -313,6 +321,8 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
   onHoverPrimitive,
   onDuplicatePrimitiveById,
   onDeletePrimitiveById,
+  scientificScan = null,
+  onApplyScientificLiteralEdit,
 }) => {
   const [manualInsertToolId, setManualInsertToolId] = useState<ToolId>('line');
   const [selectedLayerTarget, setSelectedLayerTarget] = useState<
@@ -352,6 +362,8 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
   const [autoApplySteps, setAutoApplySteps] = useState<boolean>(true);
   const [activeTab, setActiveTab] = useState<InspectorTabId>('object');
   const [showEmptyCoordForm, setShowEmptyCoordForm] = useState<boolean>(false);
+  const [sciDrafts, setSciDrafts] = useState<Record<string, string>>({});
+  const [sciExpanded, setSciExpanded] = useState<boolean>(true);
 
   useEffect(() => {
     if (highlightedZone === 'help') {
@@ -615,8 +627,8 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                 </div>
 
                 {selectedPackageObject.kind === 'pgfplots-axis' && (
-                  <div className="grid grid-cols-2 gap-2 text-[11px]">
-                    <label className="flex flex-col gap-0.5">
+                  <div className="grid grid-cols-1 xl:grid-cols-2 gap-2 text-[11px]">
+                    <label className="flex flex-col gap-0.5 min-w-0">
                       <span className="text-[var(--tz-muted)]">Шкала осей</span>
                       <select
                         value={selectedPackageObject.axisEnv ?? 'axis'}
@@ -675,7 +687,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                         className="px-2 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] font-mono text-xs"
                       />
                     </label>
-                    <label className="flex flex-col gap-0.5">
+                    <label className="flex flex-col gap-0.5 min-w-0">
                       <span className="text-[var(--tz-muted)]">Ширина width (см)</span>
                       <input
                         type="number"
@@ -689,10 +701,10 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                             widthCm: Number(e.target.value) || 4.2,
                           })
                         }
-                        className="px-2 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] font-mono tabular-nums text-xs"
+                        className="w-full min-w-0 px-2 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] font-mono tabular-nums text-xs"
                       />
                     </label>
-                    <label className="flex flex-col gap-0.5">
+                    <label className="flex flex-col gap-0.5 min-w-0">
                       <span className="text-[var(--tz-muted)]">Высота height (см)</span>
                       <input
                         type="number"
@@ -706,7 +718,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                             heightCm: Number(e.target.value) || 2.6,
                           })
                         }
-                        className="px-2 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] font-mono tabular-nums text-xs"
+                        className="w-full min-w-0 px-2 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] font-mono tabular-nums text-xs"
                       />
                     </label>
                   </div>
@@ -1251,6 +1263,176 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
             </div>
           )}
 
+          {/* M2-B: CP09 Rust Scientific Inspector & External Resources */}
+          {scientificScan &&
+            (!scientificScan.ok ||
+              scientificScan.instances.length > 0 ||
+              scientificScan.resources.length > 0) && (
+              <div
+                data-testid="cp09-scientific-inspector-card"
+                className="px-3 py-2 border-b border-[var(--tz-outline)] bg-[var(--tz-inset)]/40 flex flex-col gap-1.5"
+              >
+                <button
+                  type="button"
+                  onClick={() => setSciExpanded((v) => !v)}
+                  className="flex items-center justify-between gap-2 text-left text-[11px] font-semibold text-[var(--tz-text)]"
+                >
+                  <span className="truncate">
+                    Научный инспектор CP09 (Rust) ·{' '}
+                    <span className="font-mono text-[var(--tz-link)]">
+                      {scientificScan.instances.length}
+                    </span>
+                    {scientificScan.resources.length > 0 && (
+                      <span className="text-[var(--tz-muted)] font-normal">
+                        {' '}
+                        · рес. {scientificScan.resources.length}
+                      </span>
+                    )}
+                  </span>
+                  <span className="text-[10px] font-mono text-[var(--tz-muted)] shrink-0">
+                    {sciExpanded ? '−' : '+'}
+                  </span>
+                </button>
+
+                {sciExpanded && !scientificScan.ok && (
+                  <div className="p-2 rounded border border-amber-500/40 bg-amber-500/10 text-[10.5px] text-[var(--tz-text)]">
+                    <span className="font-mono font-semibold text-amber-400">SOURCE-ONLY:</span>{' '}
+                    {scientificScan.refusalRu ?? 'Неподдерживаемая конструкция TeX.'}
+                  </div>
+                )}
+
+                {sciExpanded && scientificScan.ok && scientificScan.instances.length > 0 && (
+                  <div className="max-h-60 overflow-y-auto flex flex-col gap-1.5 pr-0.5">
+                    {scientificScan.instances.map((inst) => (
+                      <div
+                        key={`${inst.index}-${inst.utf16Start}`}
+                        className="rounded border border-[var(--tz-outline)] bg-[var(--tz-window)] p-1.5 flex flex-col gap-1"
+                      >
+                        <div className="flex items-center justify-between gap-1.5 text-[10.5px]">
+                          <div className="flex items-center gap-1 min-w-0">
+                            <span
+                              className={`px-1 py-0 rounded font-mono text-[9.5px] uppercase shrink-0 ${
+                                inst.confidence === 'lexical'
+                                  ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
+                                  : 'bg-amber-500/15 text-amber-400 border border-amber-500/30'
+                              }`}
+                            >
+                              {inst.confidence === 'lexical' ? 'Lexical' : 'OPAQUE'}
+                            </span>
+                            <span className="font-medium text-[var(--tz-text)] truncate">
+                              #{inst.index} {inst.kindLabelRu}
+                            </span>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => onJumpToLine(inst.lineStart)}
+                            className="px-1 py-0.5 rounded text-[10px] font-mono tabular-nums text-[var(--tz-muted)] hover:text-[var(--tz-text)] hover:bg-[var(--tz-button)] shrink-0"
+                          >
+                            Стр.{inst.lineStart}
+                          </button>
+                        </div>
+
+                        {inst.properties.length > 0 && (
+                          <div className="flex flex-col gap-1 pt-0.5 border-t border-[var(--tz-outline)]/60">
+                            {inst.properties.map((prop) => {
+                              const draftKey = `${scientificScan.revision}:${inst.index}:${prop.key}`;
+                              const draftVal = sciDrafts[draftKey] ?? prop.currentValue;
+                              const dirtyProp = draftVal !== prop.currentValue;
+                              const titleHint = prop.help
+                                ? `${prop.help.effect}\nОграничение: ${prop.help.editorLimit}\nDefault: ${prop.help.verifiedTexDefault} (${prop.help.manualSection})`
+                                : prop.key;
+                              return (
+                                <div
+                                  key={prop.key}
+                                  title={titleHint}
+                                  className="flex flex-wrap items-center gap-1 text-[10.5px]"
+                                >
+                                  <span className="font-mono text-[var(--tz-muted)] min-w-[68px] truncate">
+                                    {prop.key}
+                                  </span>
+                                  <input
+                                    type="text"
+                                    value={draftVal}
+                                    onChange={(e) =>
+                                      setSciDrafts((prev) => ({
+                                        ...prev,
+                                        [draftKey]: e.target.value,
+                                      }))
+                                    }
+                                    onKeyDown={(e) => {
+                                      if (e.key === 'Enter' && dirtyProp && onApplyScientificLiteralEdit) {
+                                        e.preventDefault();
+                                        void onApplyScientificLiteralEdit(
+                                          inst.index,
+                                          prop.key,
+                                          prop.currentValue,
+                                          draftVal
+                                        );
+                                      }
+                                    }}
+                                    className="flex-1 min-w-0 px-1.5 py-0.5 rounded bg-[var(--tz-inset)] text-[var(--tz-text)] border border-[var(--tz-outline)] font-mono text-[10.5px]"
+                                  />
+                                  <button
+                                    type="button"
+                                    disabled={!dirtyProp || !onApplyScientificLiteralEdit}
+                                    onClick={() =>
+                                      void onApplyScientificLiteralEdit?.(
+                                        inst.index,
+                                        prop.key,
+                                        prop.currentValue,
+                                        draftVal
+                                      )
+                                    }
+                                    className="px-1.5 py-0.5 rounded bg-[var(--tz-accent)] text-white text-[10px] font-medium disabled:opacity-35 shrink-0"
+                                  >
+                                    Применить
+                                  </button>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {sciExpanded && scientificScan.resources.length > 0 && (
+                  <div className="rounded border border-[var(--tz-outline)] bg-[var(--tz-window)] p-1.5 flex flex-col gap-1">
+                    <div className="text-[10px] font-semibold text-[var(--tz-muted)]">
+                      Внешние научные ресурсы ({scientificScan.resources.length})
+                    </div>
+                    {scientificScan.resources.map((res, rIdx) => (
+                      <div
+                        key={`${res.kind}-${res.line}-${rIdx}`}
+                        className="flex items-center justify-between gap-1 text-[10.5px]"
+                      >
+                        <span className="truncate font-mono text-[var(--tz-text)]">
+                          <span
+                            className={`mr-1 px-1 rounded text-[9.5px] ${
+                              res.status === 'unresolved_literal'
+                                ? 'bg-sky-500/15 text-sky-400'
+                                : 'bg-amber-500/15 text-amber-400'
+                            }`}
+                          >
+                            {res.status === 'unresolved_literal' ? 'literal' : 'macro'}
+                          </span>
+                          {res.path}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => onJumpToLine(res.line)}
+                          className="px-1 py-0.5 rounded text-[10px] font-mono tabular-nums text-[var(--tz-muted)] hover:text-[var(--tz-text)] hover:bg-[var(--tz-button)] shrink-0"
+                        >
+                          Стр.{res.line}
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
           {/* Single-Primitive CAD Inspector OR Clean Disclosure Button when nothing is selected */}
           {isEmptySelectMode && (
             <button
@@ -1453,7 +1635,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
             </div>
           )}
 
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-1 xl:grid-cols-2 gap-2">
             {toolSpec.parameters.map((param) => {
               const val = draftValues[param.id] ?? param.defaultValue;
               const err = validationErrors[param.id];
@@ -1462,7 +1644,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
               if (param.kind === 'dimension') {
                 const { numPart, unitPart } = splitDimensionValue(val, param.units[0] ?? 'cm');
                 return (
-                  <div key={param.id} className="flex flex-col gap-1">
+                  <div key={param.id} className="flex flex-col gap-1 min-w-0">
                     <label
                       htmlFor={`param-${param.id}`}
                       title={`Параметр TikZ: ${param.id}`}
@@ -1470,14 +1652,14 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                     >
                       {param.labelRu}
                     </label>
-                    <div className="flex items-center">
+                    <div className="flex items-center min-w-0">
                       <button
                         type="button"
                         onClick={(e) =>
                           applyStepToParam(param.id, val, -1, e.shiftKey, Boolean(param.positive))
                         }
                         aria-label={`Уменьшить ${param.labelRu}`}
-                        className="px-1.5 py-1 text-xs rounded-l bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[var(--tz-text)] border border-r-0 border-[var(--tz-outline)]"
+                        className="shrink-0 px-1.5 py-1 text-xs rounded-l bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[var(--tz-text)] border border-r-0 border-[var(--tz-outline)]"
                       >
                         <Minus className="w-2.5 h-2.5" />
                       </button>
@@ -1505,7 +1687,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                             setDraftValues((prev) => ({ ...prev, [param.id]: `${raw}${unitPart}` }));
                           }
                         }}
-                        className={`w-full min-w-0 px-1.5 py-1 text-xs font-mono tabular-nums text-center bg-[var(--tz-window)] text-[var(--tz-text)] border ${
+                        className={`w-full min-w-[2.5rem] flex-1 px-1.5 py-1 text-xs font-mono tabular-nums text-center bg-[var(--tz-window)] text-[var(--tz-text)] border ${
                           err ? 'border-rose-500' : 'border-[var(--tz-outline)]'
                         }`}
                       />
@@ -1515,7 +1697,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                           applyStepToParam(param.id, val, 1, e.shiftKey, Boolean(param.positive))
                         }
                         aria-label={`Увеличить ${param.labelRu}`}
-                        className="px-1.5 py-1 text-xs bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[var(--tz-text)] border border-l-0 border-[var(--tz-outline)]"
+                        className="shrink-0 px-1.5 py-1 text-xs bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[var(--tz-text)] border border-l-0 border-[var(--tz-outline)]"
                       >
                         <Plus className="w-2.5 h-2.5" />
                       </button>
@@ -1526,7 +1708,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                           const nextUnit = e.target.value;
                           setDraftValues((prev) => ({ ...prev, [param.id]: `${numPart}${nextUnit}` }));
                         }}
-                        className="px-1 py-1 text-[11px] font-mono rounded-r bg-[var(--tz-button)] text-[var(--tz-text)] border border-l-0 border-[var(--tz-outline)]"
+                        className="shrink-0 px-1 py-1 text-[11px] font-mono rounded-r bg-[var(--tz-button)] text-[var(--tz-text)] border border-l-0 border-[var(--tz-outline)]"
                       >
                         {param.units.map((u) => (
                           <option key={u} value={u}>
@@ -1542,7 +1724,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
 
               if (param.kind === 'choice') {
                 return (
-                  <div key={param.id} className={isFullWidth ? 'col-span-2 flex flex-col gap-1' : 'flex flex-col gap-1'}>
+                  <div key={param.id} className={isFullWidth ? 'xl:col-span-2 flex flex-col gap-1 min-w-0' : 'flex flex-col gap-1 min-w-0'}>
                     <label
                       htmlFor={`param-${param.id}`}
                       title={`Параметр TikZ: ${param.id}`}
@@ -1554,7 +1736,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                       id={`param-${param.id}`}
                       value={val}
                       onChange={(e) => updateOptionalField(param.id, e.target.value)}
-                      className="w-full px-2 py-1 text-xs font-mono rounded bg-[var(--tz-window)] text-[var(--tz-text)] border border-[var(--tz-outline)]"
+                      className="w-full min-w-0 px-2 py-1 text-xs font-mono rounded bg-[var(--tz-window)] text-[var(--tz-text)] border border-[var(--tz-outline)]"
                     >
                       {param.allowedValues.map((opt) => (
                         <option key={opt} value={opt}>
@@ -1567,7 +1749,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
               }
 
               return (
-                <div key={param.id} className="col-span-2 flex flex-col gap-1">
+                <div key={param.id} className="xl:col-span-2 flex flex-col gap-1 min-w-0">
                   <label
                     htmlFor={`param-${param.id}`}
                     title={`Параметр TikZ: ${param.id}`}

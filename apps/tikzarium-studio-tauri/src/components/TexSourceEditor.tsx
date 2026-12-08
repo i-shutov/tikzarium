@@ -167,6 +167,15 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
   const [quickStyleName, setQuickStyleName] = useState('tzBlock');
   const [quickStyleDef, setQuickStyleDef] = useState('thick,draw=blue!75!black,fill=blue!8');
 
+  // Caret-aware autocomplete state (tracks global source offsets)
+  const [acMenu, setAcMenu] = useState<{
+    pane: 'preamble' | 'body';
+    replaceStart: number;
+    replaceEnd: number;
+    items: AutocompleteSuggestion[];
+    activeIndex: number;
+  } | null>(null);
+
   // Compact overflow menu in Figure Code header ("Код ▾") with outside-click & Escape dismissal
   const [moreMenuOpen, setMoreMenuOpen] = useState(false);
   const moreMenuContainerRef = useRef<HTMLDivElement | null>(null);
@@ -194,6 +203,19 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
     };
   }, [moreMenuOpen]);
 
+  useEffect(() => {
+    if (!searchBarOpen || acMenu || moreMenuOpen) return;
+    const onKeyDown = (ev: KeyboardEvent) => {
+      if (ev.key !== 'Escape' || ev.defaultPrevented) return;
+      if (document.querySelector('[role="dialog"], [aria-modal="true"]')) return;
+      onToggleSearchBar(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [searchBarOpen, acMenu, moreMenuOpen, onToggleSearchBar]);
+
   const [compactMetaPreview, setCompactMetaPreview] = useState(true);
   const [outlineOpen, setOutlineOpen] = useState(false);
   const [findQuery, setFindQuery] = useState('');
@@ -208,14 +230,6 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
   const [caretOffset, setCaretOffset] = useState<number>(0);
   const [virtualWindowStart, setVirtualWindowStart] = useState<number>(0);
 
-  // Caret-aware autocomplete state (tracks global source offsets)
-  const [acMenu, setAcMenu] = useState<{
-    pane: 'preamble' | 'body';
-    replaceStart: number;
-    replaceEnd: number;
-    items: AutocompleteSuggestion[];
-    activeIndex: number;
-  } | null>(null);
 
   const splitDoc = useMemo(() => splitTexDocumentIntoPreambleAndBody(source), [source]);
   const packagePassport = useMemo(() => inspectFigurePackagePassport(source), [source]);
@@ -2200,23 +2214,23 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
         )}
       </div>
 
-      {/* Compact Single-Row Author Status Bar (Zero Telemetry Noise) */}
+      {/* Compact Author Status Bar (Zero Telemetry Noise) */}
       <div
         data-testid="editor-status-footer"
-        className="flex items-center justify-between gap-2 px-2.5 py-1 text-[10.5px] font-mono tabular-nums text-[var(--tz-muted)] bg-[var(--tz-panel)] border-t border-[var(--tz-outline)] overflow-x-auto whitespace-nowrap shrink-0"
+        className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-2.5 py-1 text-[10.5px] font-mono tabular-nums text-[var(--tz-muted)] bg-[var(--tz-panel)] border-t border-[var(--tz-outline)] shrink-0"
       >
-        <div className="flex items-center gap-1.5 min-w-0">
-          <span className="truncate text-[var(--tz-text)]">{filename}</span>
+        <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 min-w-0">
+          <span className="truncate max-w-[14rem] text-[var(--tz-text)]">{filename}</span>
           <span aria-hidden="true">·</span>
-          <span>{lines.length} стр.</span>
+          <span className="whitespace-nowrap">{lines.length} стр.</span>
           <span aria-hidden="true">·</span>
-          <span>{lineEndingLabel}</span>
+          <span className="whitespace-nowrap">{lineEndingLabel}</span>
           <span aria-hidden="true">·</span>
-          <span>{byteCount} Б</span>
+          <span className="whitespace-nowrap">{byteCount} Б</span>
           <span aria-hidden="true">·</span>
-          <span>Объектов: {metaStats.ownedCount}</span>
+          <span className="whitespace-nowrap">Объектов: {metaStats.ownedCount}</span>
         </div>
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-2 min-w-0 max-w-full shrink-0">
           {matchingPair ? (
             <button
               type="button"
@@ -2229,16 +2243,16 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
                 )
               }
               title="Перейти к парной скобке или окружению \begin…\end (Alt+])"
-              className="inline-flex items-center gap-1 text-[var(--tz-link)] hover:underline"
+              className="inline-flex items-center gap-1 min-w-0 max-w-full text-[var(--tz-link)] hover:underline"
             >
-              <Braces className="w-3 h-3" />
-              <span>
+              <Braces className="w-3 h-3 shrink-0" />
+              <span className="truncate">
                 {matchingPair.openLabel}…{matchingPair.closeLabel} ({matchingPair.openLine}↔
                 {matchingPair.closeLine})
               </span>
             </button>
           ) : (
-            <span>Shift+Alt+F</span>
+            <span className="truncate whitespace-nowrap">Shift+Alt+F</span>
           )}
         </div>
       </div>

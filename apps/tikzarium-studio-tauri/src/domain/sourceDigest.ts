@@ -12,43 +12,171 @@ const K = new Uint32Array([
   0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
   0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2,
 ]);
-const rotr = (n: number, s: number) => (n >>> s) | (n << (32 - s));
-export function computeSourceDigest(source: string): string {
-  const input = new TextEncoder().encode(source);
-  const data = new Uint8Array(Math.ceil((input.length + 9) / 64) * 64);
-  data.set(input); data[input.length] = 0x80;
-  const view = new DataView(data.buffer);
-  const bits = input.length * 8;
-  view.setUint32(data.length - 8, Math.floor(bits / 0x100000000));
-  view.setUint32(data.length - 4, bits >>> 0);
-  const h = new Uint32Array([0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19]);
-  const w = new Uint32Array(64);
-  for (let offset = 0; offset < data.length; offset += 64) {
-    for (let i = 0; i < 16; i++) w[i] = view.getUint32(offset + i * 4);
-    for (let i = 16; i < 64; i++) {
-      const x = w[i - 15], y = w[i - 2];
-      w[i] = (w[i - 16] + (rotr(x,7)^rotr(x,18)^(x>>>3)) + w[i - 7] + (rotr(y,17)^rotr(y,19)^(y>>>10))) >>> 0;
-    }
-    let [a,b,c,d,e,f,g,z] = h;
-    for (let i = 0; i < 64; i++) {
-      const t1 = (z + (rotr(e,6)^rotr(e,11)^rotr(e,25)) + ((e&f)^(~e&g)) + K[i] + w[i]) >>> 0;
-      const t2 = ((rotr(a,2)^rotr(a,13)^rotr(a,22)) + ((a&b)^(a&c)^(b&c))) >>> 0;
-      z=g; g=f; f=e; e=(d+t1)>>>0; d=c; c=b; b=a; a=(t1+t2)>>>0;
-    }
-    for (const [i,n] of [a,b,c,d,e,f,g,z].entries()) h[i] = (h[i]+n)>>>0;
+const UTF8_ENCODER = new TextEncoder();
+const W = new Uint32Array(64);
+let scratch = new Uint8Array(4096);
+
+// 2-slot MRU cache (`===`) so immediate repeat checks on the same document revision are O(1).
+let digestCacheSrc0: string | undefined;
+let digestCacheVal0 = '';
+let digestCacheSrc1: string | undefined;
+let digestCacheVal1 = '';
+
+// 1-slot cache for repeated well-formedness checks on the active document revision.
+let wellFormedCacheSrc: string | undefined;
+let wellFormedCacheVal = true;
+
+const HAS_NATIVE_IS_WELL_FORMED =
+  typeof (String.prototype as { isWellFormed?: () => boolean }).isWellFormed === 'function';
+
+function hexWord(n: number): string {
+  return (n >>> 0).toString(16).padStart(8, '0');
+}
+
+function sha256Utf8Uncached(source: string): string {
+  // Worst case is 3 UTF-8 bytes per UTF-16 code unit, plus up to 72 bytes for SHA-256 padding/length.
+  const needed = source.length * 3 + 72;
+  if (scratch.length < needed) {
+    scratch = new Uint8Array(Math.max(needed, scratch.length * 2));
   }
-  return Array.from(h, n => n.toString(16).padStart(8,'0')).join('');
+
+  const { written } = UTF8_ENCODER.encodeInto(source, scratch);
+  const byteLen = written;
+  const paddedLen = Math.ceil((byteLen + 9) / 64) * 64;
+
+  scratch[byteLen] = 0x80;
+  scratch.fill(0, byteLen + 1, paddedLen - 8);
+
+  const bits = byteLen * 8;
+  const hi = Math.floor(bits / 0x100000000);
+  const lo = bits >>> 0;
+  const lenOff = paddedLen - 8;
+  scratch[lenOff] = (hi >>> 24) & 0xff;
+  scratch[lenOff + 1] = (hi >>> 16) & 0xff;
+  scratch[lenOff + 2] = (hi >>> 8) & 0xff;
+  scratch[lenOff + 3] = hi & 0xff;
+  scratch[lenOff + 4] = (lo >>> 24) & 0xff;
+  scratch[lenOff + 5] = (lo >>> 16) & 0xff;
+  scratch[lenOff + 6] = (lo >>> 8) & 0xff;
+  scratch[lenOff + 7] = lo & 0xff;
+
+  let h0 = 0x6a09e667 | 0;
+  let h1 = 0xbb67ae85 | 0;
+  let h2 = 0x3c6ef372 | 0;
+  let h3 = 0xa54ff53a | 0;
+  let h4 = 0x510e527f | 0;
+  let h5 = 0x9b05688c | 0;
+  let h6 = 0x1f83d9ab | 0;
+  let h7 = 0x5be0cd19 | 0;
+
+  for (let offset = 0; offset < paddedLen; offset += 64) {
+    for (let i = 0, o = offset; i < 16; i++, o += 4) {
+      W[i] =
+        (scratch[o] << 24) |
+        (scratch[o + 1] << 16) |
+        (scratch[o + 2] << 8) |
+        scratch[o + 3];
+    }
+    for (let i = 16; i < 64; i++) {
+      const x = W[i - 15];
+      const y = W[i - 2];
+      const s0 = ((x >>> 7) | (x << 25)) ^ ((x >>> 18) | (x << 14)) ^ (x >>> 3);
+      const s1 = ((y >>> 17) | (y << 15)) ^ ((y >>> 19) | (y << 13)) ^ (y >>> 10);
+      W[i] = (W[i - 16] + s0 + W[i - 7] + s1) | 0;
+    }
+
+    let a = h0;
+    let b = h1;
+    let c = h2;
+    let d = h3;
+    let e = h4;
+    let f = h5;
+    let g = h6;
+    let z = h7;
+
+    for (let i = 0; i < 64; i++) {
+      const S1 = ((e >>> 6) | (e << 26)) ^ ((e >>> 11) | (e << 21)) ^ ((e >>> 25) | (e << 7));
+      const ch = (e & f) ^ (~e & g);
+      const temp1 = (z + S1 + ch + K[i] + W[i]) | 0;
+      const S0 = ((a >>> 2) | (a << 30)) ^ ((a >>> 13) | (a << 19)) ^ ((a >>> 22) | (a << 10));
+      const maj = (a & b) ^ (a & c) ^ (b & c);
+      const temp2 = (S0 + maj) | 0;
+
+      z = g;
+      g = f;
+      f = e;
+      e = (d + temp1) | 0;
+      d = c;
+      c = b;
+      b = a;
+      a = (temp1 + temp2) | 0;
+    }
+
+    h0 = (h0 + a) | 0;
+    h1 = (h1 + b) | 0;
+    h2 = (h2 + c) | 0;
+    h3 = (h3 + d) | 0;
+    h4 = (h4 + e) | 0;
+    h5 = (h5 + f) | 0;
+    h6 = (h6 + g) | 0;
+    h7 = (h7 + z) | 0;
+  }
+
+  return (
+    hexWord(h0) +
+    hexWord(h1) +
+    hexWord(h2) +
+    hexWord(h3) +
+    hexWord(h4) +
+    hexWord(h5) +
+    hexWord(h6) +
+    hexWord(h7)
+  );
+}
+
+export function computeSourceDigest(source: string): string {
+  if (source === digestCacheSrc0) return digestCacheVal0;
+  if (source === digestCacheSrc1) {
+    const hitSrc = digestCacheSrc1;
+    const hitVal = digestCacheVal1;
+    digestCacheSrc1 = digestCacheSrc0;
+    digestCacheVal1 = digestCacheVal0;
+    digestCacheSrc0 = hitSrc;
+    digestCacheVal0 = hitVal;
+    return hitVal;
+  }
+
+  const digest = sha256Utf8Uncached(source);
+  digestCacheSrc1 = digestCacheSrc0;
+  digestCacheVal1 = digestCacheVal0;
+  digestCacheSrc0 = source;
+  digestCacheVal0 = digest;
+  return digest;
 }
 
 export function isWellFormedUnicode(source: string): boolean {
-  for (let i = 0; i < source.length; i++) {
-    const c = source.charCodeAt(i);
-    if (c >= 0xd800 && c <= 0xdbff) {
-      const next = source.charCodeAt(++i);
-      if (!(next >= 0xdc00 && next <= 0xdfff)) return false;
-    } else if (c >= 0xdc00 && c <= 0xdfff) return false;
+  if (source === wellFormedCacheSrc) return wellFormedCacheVal;
+  let ok = true;
+  if (HAS_NATIVE_IS_WELL_FORMED) {
+    ok = (source as unknown as { isWellFormed(): boolean }).isWellFormed();
+  } else {
+    for (let i = 0; i < source.length; i++) {
+      const c = source.charCodeAt(i);
+      if (c >= 0xd800 && c <= 0xdbff) {
+        const next = source.charCodeAt(++i);
+        if (!(next >= 0xdc00 && next <= 0xdfff)) {
+          ok = false;
+          break;
+        }
+      } else if (c >= 0xdc00 && c <= 0xdfff) {
+        ok = false;
+        break;
+      }
+    }
   }
-  return true;
+  wellFormedCacheSrc = source;
+  wellFormedCacheVal = ok;
+  return ok;
 }
 
 /** Neither UTF-16 surrogate pairs nor CRLF tokens may be split by a patch. */

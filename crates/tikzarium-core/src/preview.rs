@@ -162,16 +162,37 @@ mod tests {
     }
 
     #[cfg(unix)]
+    fn render_fake_poppler(
+        tool: &Path,
+        pdf: &Path,
+        timeout: Duration,
+        png_limit: u64,
+    ) -> Result<Preview, PreviewError> {
+        // Linux concurrent `fork()` + `O_WRONLY` script creation in sibling tests can
+        // transiently yield ETXTBSY (`ExecutableFileBusy`) before `execve` closes FDs.
+        for attempt in 0..5 {
+            match render_first_page_with_limits(tool, pdf, timeout, png_limit) {
+                Err(PreviewError::Io(ref err))
+                    if err.kind() == io::ErrorKind::ExecutableFileBusy && attempt < 4 =>
+                {
+                    thread::sleep(Duration::from_millis(15));
+                }
+                other => return other,
+            }
+        }
+        unreachable!()
+    }
+
+    #[cfg(unix)]
     #[test]
     fn fake_poppler_success_preserves_pdf_source_and_returns_png() {
         let (_dir, tool, pdf) = fake_poppler("for last; do :; done\nprintf 'PNG' > \"$last.png\"");
         let original = fs::read(&pdf).unwrap();
-        let preview =
-            render_first_page_with_limits(&tool, &pdf, Duration::from_secs(2), 3).unwrap();
+        let preview = render_fake_poppler(&tool, &pdf, Duration::from_secs(2), 3).unwrap();
         assert_eq!(preview.png, b"PNG");
         assert_eq!(fs::read(&pdf).unwrap(), original);
         assert!(matches!(
-            render_first_page_with_limits(&tool, &pdf, Duration::from_secs(2), 2),
+            render_fake_poppler(&tool, &pdf, Duration::from_secs(2), 2),
             Err(PreviewError::OversizedPng { bytes: 3, limit: 2 })
         ));
     }
@@ -180,10 +201,11 @@ mod tests {
     #[test]
     fn nonzero_renderer_exit_is_not_treated_as_a_valid_pdf_preview() {
         let (_dir, tool, pdf) = fake_poppler("exit 9");
-        assert!(matches!(
-            render_first_page_with_limits(&tool, &pdf, Duration::from_secs(2), 100),
-            Err(PreviewError::ToolExit(Some(9)))
-        ));
+        let result = render_fake_poppler(&tool, &pdf, Duration::from_secs(2), 100);
+        assert!(
+            matches!(result, Err(PreviewError::ToolExit(Some(9)))),
+            "unexpected result: {result:?}"
+        );
     }
 
     #[cfg(unix)]
@@ -193,7 +215,7 @@ mod tests {
         // with the renderer timeout watcher on hosted Linux CI.
         let (_dir, tool, pdf) = fake_poppler("exec sleep 10");
         let started = Instant::now();
-        let result = render_first_page_with_limits(&tool, &pdf, Duration::from_millis(150), 100);
+        let result = render_fake_poppler(&tool, &pdf, Duration::from_millis(150), 100);
         assert!(
             matches!(result, Err(PreviewError::Timeout(_))),
             "hung renderer must be killed on timeout; got {result:?}"

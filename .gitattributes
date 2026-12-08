@@ -10,3 +10,16 @@ examples/windows-cyrillic.tex text eol=lf
 # Windows git checkout must NOT convert their TeX or .dat LF to CRLF.
 /roadmap/Tikzarium_Scientific_142_R4/fixtures/** -text
 /roadmap/Tikzarium_Scientific_142_R4/provenance/** -text
+/roadmap/AI_TIKZ_SKILLS_2026-11-10/** -text
+
+# Generated Russian ledger/insights docs are byte-compared against LF TypeScript generators.
+docs/INSIGHTS_AND_PLANS_RU.md text eol=lf
+docs/REQUIREMENTS_AND_FE_LEDGER_RU.md text eol=lf
+# Shell scripts executed on Linux/shiny239 must stay LF.
+scripts/shiny239_qa.sh text eol=lf
+scripts/qa_tauri_ui_viewports.py text eol=lf
+scripts/qa_tauri_visual_guide.py text eol=lf
+scripts/qa_ux_f01_f14_audit.py text eol=lf
+scripts/package_tauri_windows_portable.py text eol=lf
+scripts/qa_shiny239_corpus.py text eol=lf
+scripts/qa_tauri_g3_bench.py text eol=lf

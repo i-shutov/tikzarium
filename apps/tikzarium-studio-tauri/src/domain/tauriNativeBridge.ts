@@ -33,23 +33,36 @@ export interface TauriRuntimeInfo {
   arch: string;
   xelatexPresent: boolean;
   xelatexVersion: string | null;
+  lualatexPresent?: boolean;
+  lualatexVersion?: string | null;
   pdftoppmPresent: boolean;
   kpsewhichPresent: boolean;
 }
 
+export interface TauriExportPdfResult {
+  ok: boolean;
+  path: string;
+  bytes: number;
+  pdfSha256: string;
+}
+
 export interface TauriOpenedDocument {
+  docId?: string;
   path: string;
   filename: string;
   source: string;
+  sourceSha256?: string;
   classDeclared: boolean;
   lineEnding: 'CRLF' | 'LF';
 }
 
 export interface TauriSavedDocument {
   ok: boolean;
+  docId?: string;
   path: string;
   dirty: boolean;
   sha256Short: string;
+  sha256?: string;
 }
 
 export interface TauriManualPageRaster {
@@ -59,6 +72,84 @@ export interface TauriManualPageRaster {
   resolvedPdfPath: string | null;
   pngDataUrl: string | null;
   errorRu?: string | null;
+}
+
+export interface TauriScientificPropertyHelp {
+  key: string;
+  valueType: string;
+  effect: string;
+  editorLimit: string;
+  example: string;
+  package: string;
+  verifiedTexDefault: string;
+  manualSection: string;
+}
+
+export interface TauriScientificPropertyItem {
+  key: string;
+  currentValue: string;
+  help: TauriScientificPropertyHelp | null;
+}
+
+export interface TauriScientificInstance {
+  index: number;
+  kind: string;
+  kindLabelRu: string;
+  confidence: 'lexical' | 'opaque';
+  parentAxis: number | null;
+  byteStart: number;
+  byteEnd: number;
+  utf16Start: number;
+  utf16End: number;
+  lineStart: number;
+  lineEnd: number;
+  optionUtf16Start: number | null;
+  optionUtf16End: number | null;
+  properties: TauriScientificPropertyItem[];
+}
+
+export interface TauriScientificResource {
+  kind: 'tikz_plot_file' | 'tex_input' | 'tex_include';
+  path: string;
+  line: number;
+  status: 'unresolved_literal' | 'macro_containing';
+  utf16Start: number;
+  utf16End: number;
+}
+
+export interface TauriScientificScanResponse {
+  ok: boolean;
+  revision: number;
+  sourceSha256: string;
+  refusalCode: string | null;
+  refusalRu: string | null;
+  instances: TauriScientificInstance[];
+  resources: TauriScientificResource[];
+  resourcesRefusalRu: string | null;
+}
+
+export interface TauriScientificLiteralPatchResponse {
+  ok: boolean;
+  refusalCode: string | null;
+  refusalRu: string | null;
+  sourceRevision: number;
+  beforeSha256: string;
+  byteStart: number;
+  byteEnd: number;
+  utf16Start: number;
+  utf16End: number;
+  expectedOld: string;
+  replacement: string;
+  descriptionRu: string;
+}
+
+export interface TauriScientificLiteralEditRequest {
+  source: string;
+  revision: number;
+  instanceIndex: number;
+  key: string;
+  expectedOld: string;
+  replacement: string;
 }
 
 export interface TauriIpcCommandSpec {
@@ -113,6 +204,13 @@ export const TAURI_V2_IPC_CATALOG: readonly TauriIpcCommandSpec[] = [
     securityInvariantRu: 'Отклоняет перезапись файла, если другой редактор изменил его на диске после открытия.',
   },
   {
+    command: 'tz_close_document',
+    rustHandler: 'commands::tz_close_document',
+    upstreamCrateBinding: 'AppState::watchers.remove(&doc_id)',
+    purposeRu: 'Закрытие вкладки документа с остановкой и удалением watcher-наблюдателя по docId.',
+    securityInvariantRu: 'Освобождает ресурсы notify::RecommendedWatcher без изменения файла на диске.',
+  },
+  {
     command: 'tz_apply_checked_patch',
     rustHandler: 'commands::tz_apply_checked_patch',
     upstreamCrateBinding: 'patch_engine::apply_checked_source_patch',
@@ -132,6 +230,27 @@ export const TAURI_V2_IPC_CATALOG: readonly TauriIpcCommandSpec[] = [
     upstreamCrateBinding: 'tikzarium_extensions::manual_anchors::ManualAnchorCatalog',
     purposeRu: 'Мгновенное разрешение команды LaTeX/TikZ в секцию, NamedDest и нормализованный bbox [0..1].',
     securityInvariantRu: 'Статический встроенный TOML-реестр с ограничением длины поискового запроса 256 байт.',
+  },
+  {
+    command: 'tz_export_pdf',
+    rustHandler: 'commands::tz_export_pdf',
+    upstreamCrateBinding: 'std::fs::write + sha2::Sha256',
+    purposeRu: 'Экспорт подтверждённого актуального PDF на диск с проверкой SHA-256 исходника и сигнатуры %PDF-.',
+    securityInvariantRu: 'Запрещает экспорт устаревшего или неподтверждённого PDF-буфера при расхождении SHA-256.',
+  },
+  {
+    command: 'tz_scan_scientific_source',
+    rustHandler: 'commands::tz_scan_scientific_source',
+    upstreamCrateBinding: 'tikzarium_extensions::{scientific_scan,scientific_resources}',
+    purposeRu: 'Лексическое распознавание научных конструкций CP09 (PGFPlots/TableTypeset/NativePlot) и ресурсов .dat/.csv с UTF-16 диапазонами.',
+    securityInvariantRu: 'Только чтение исходника без макрораскрытия, записи и запуска внешних процессов TeX.',
+  },
+  {
+    command: 'tz_plan_scientific_literal_edit',
+    rustHandler: 'commands::tz_plan_scientific_literal_edit',
+    upstreamCrateBinding: 'tikzarium_extensions::scientific_scan::plan_literal_key_edit',
+    purposeRu: 'Планирование минимального ревизионно-проверенного SourcePatch для безопасного литерального свойства научной конструкции.',
+    securityInvariantRu: 'Отклоняет OPAQUE-макросы, неоднозначные ключи и конфликты ревизии без модификации байтов исходника.',
   },
 ] as const;
 
@@ -220,7 +339,8 @@ export async function tauriDoctorEnvironment<T = unknown>(
 }
 
 export async function tauriPickAndOpenTexFile(
-  explicitGlobal?: Record<string, unknown>
+  explicitGlobal?: Record<string, unknown>,
+  docId?: string
 ): Promise<TauriOpenedDocument | null> {
   const selected = await invokeTauriCommand<string | string[] | null>(
     'plugin:dialog|open',
@@ -238,7 +358,7 @@ export async function tauriPickAndOpenTexFile(
   if (!pickedPath || typeof pickedPath !== 'string') return null;
   return invokeTauriCommand<TauriOpenedDocument>(
     'tz_open_document',
-    { path: pickedPath },
+    { path: pickedPath, ...(docId ? { docId } : {}) },
     explicitGlobal
   );
 }
@@ -247,7 +367,8 @@ export async function tauriSaveTexDocument(
   source: string,
   existingPath: string | null,
   defaultFilename: string,
-  explicitGlobal?: Record<string, unknown>
+  explicitGlobal?: Record<string, unknown>,
+  options?: { docId?: string; expectedBaselineSha256?: string | null }
 ): Promise<TauriSavedDocument | null> {
   let targetPath = existingPath;
   if (!targetPath) {
@@ -267,9 +388,36 @@ export async function tauriSaveTexDocument(
   }
   return invokeTauriCommand<TauriSavedDocument>(
     'tz_save_document',
-    { path: targetPath, source },
+    {
+      path: targetPath,
+      source,
+      ...(options?.docId ? { docId: options.docId } : {}),
+      ...(options?.expectedBaselineSha256
+        ? { expectedBaselineSha256: options.expectedBaselineSha256 }
+        : {}),
+    },
     explicitGlobal
   );
+}
+
+export async function tauriReloadTexDocument(
+  path: string,
+  docId?: string,
+  explicitGlobal?: Record<string, unknown>
+): Promise<TauriOpenedDocument> {
+  return invokeTauriCommand<TauriOpenedDocument>(
+    'tz_open_document',
+    { path, ...(docId ? { docId } : {}) },
+    explicitGlobal
+  );
+}
+
+export async function tauriCloseTexDocument(
+  docId: string,
+  explicitGlobal?: Record<string, unknown>
+): Promise<boolean> {
+  if (!isTauriRuntime(explicitGlobal)) return false;
+  return invokeTauriCommand<boolean>('tz_close_document', { docId }, explicitGlobal);
 }
 
 export async function tauriRenderLocalManualPage(
@@ -287,6 +435,7 @@ export async function tauriRenderLocalManualPage(
 
 export async function subscribeTauriExternalFileChanges(
   onExternalChange: (payload: {
+    docId?: string;
     filename: string;
     path: string;
     diskSource: string;
@@ -304,6 +453,7 @@ export async function subscribeTauriExternalFileChanges(
     const p = wrapper?.payload;
     if (p && typeof p.filename === 'string' && typeof p.diskSource === 'string') {
       onExternalChange({
+        ...(typeof p.docId === 'string' ? { docId: p.docId } : {}),
         filename: p.filename,
         path: typeof p.path === 'string' ? p.path : p.filename,
         diskSource: p.diskSource,
@@ -336,4 +486,69 @@ export async function tauriApplyCheckedSourcePatch(
 ): Promise<CheckedSourcePatchResult> {
   return invokeTauriCommand<CheckedSourcePatchResult>('tz_apply_checked_patch',
     { source, patch, expectedDigest }, explicitGlobal);
+}
+
+/** Exports an authoritative current PDF after verifying source SHA-256 match and user Save dialog selection. */
+export async function tauriExportAuthoritativePdf(
+  pdfBase64: string,
+  defaultPdfFilename: string,
+  expectedSourceSha256: string,
+  builtSourceSha256: string,
+  explicitGlobal?: Record<string, unknown>
+): Promise<TauriExportPdfResult | null> {
+  if (!pdfBase64.trim() || !expectedSourceSha256 || expectedSourceSha256 !== builtSourceSha256) {
+    throw new Error('Экспорт PDF заблокирован: артефакт отсутствует или устарел для текущей ревизии исходника.');
+  }
+  const picked = await invokeTauriCommand<string | null>(
+    'plugin:dialog|save',
+    {
+      options: {
+        defaultPath: defaultPdfFilename,
+        title: 'Экспортировать актуальный PDF',
+        filters: [{ name: 'Документ PDF', extensions: ['pdf'] }],
+      },
+    },
+    explicitGlobal
+  );
+  if (!picked) return null;
+  return invokeTauriCommand<TauriExportPdfResult>(
+    'tz_export_pdf',
+    {
+      destinationPath: picked,
+      pdfBase64,
+      expectedSourceSha256,
+      builtSourceSha256,
+    },
+    explicitGlobal
+  );
+}
+
+export async function tauriScanScientificSource(
+  source: string,
+  revision: number,
+  explicitGlobal?: Record<string, unknown>
+): Promise<TauriScientificScanResponse> {
+  return invokeTauriCommand<TauriScientificScanResponse>(
+    'tz_scan_scientific_source',
+    { source, revision },
+    explicitGlobal
+  );
+}
+
+export async function tauriPlanScientificLiteralEdit(
+  request: TauriScientificLiteralEditRequest,
+  explicitGlobal?: Record<string, unknown>
+): Promise<TauriScientificLiteralPatchResponse> {
+  return invokeTauriCommand<TauriScientificLiteralPatchResponse>(
+    'tz_plan_scientific_literal_edit',
+    {
+      source: request.source,
+      revision: request.revision,
+      instanceIndex: request.instanceIndex,
+      key: request.key,
+      expectedOld: request.expectedOld,
+      replacement: request.replacement,
+    },
+    explicitGlobal
+  );
 }

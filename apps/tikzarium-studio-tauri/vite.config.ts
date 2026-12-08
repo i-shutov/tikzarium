@@ -10,7 +10,52 @@ export default defineConfig({
   clearScreen: false,
   resolve: {
     alias: {
-      '@': path.resolve(__dirname, '.'),
+      '@': path.resolve(import.meta.dirname, '.'),
+    },
+  },
+  build: {
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            {
+              name: 'vendor-react',
+              test: /node_modules[\\/](react|react-dom|scheduler)/,
+              priority: 30,
+            },
+            {
+              name: 'vendor-ui',
+              test: /node_modules[\\/](lucide-react|motion|framer-motion)/,
+              priority: 25,
+            },
+            {
+              name: 'domain-ledgers',
+              test: /src[\\/]domain[\\/](requirementsLedger|insightsAndPlans|workspaceAndEngineeringStageBundle|tikzExtensionsSuite|scientificNotationsAndAuditBundle)/,
+              priority: 20,
+            },
+            {
+              name: 'studio-canvas',
+              test: /src[\\/]components[\\/]CanvasStage/,
+              priority: 15,
+            },
+            {
+              name: 'studio-inspector',
+              test: /src[\\/]components[\\/]InspectorAndHelpPane/,
+              priority: 15,
+            },
+            {
+              name: 'studio-editor',
+              test: /src[\\/]components[\\/]TexSourceEditor/,
+              priority: 15,
+            },
+            {
+              name: 'studio-modals',
+              test: /src[\\/]components[\\/](StudioWorkshopsHubModal|PdfManualAnchorModal|PublicationAndHistoryModals|NewDocumentTemplateModal|AdvancedCadAndLayersModal|FormatterRefactorAndCadModal|ScientificAndProjectModals|ScientificNotationsAndOutlinerModal)/,
+              priority: 15,
+            },
+          ],
+        },
+      },
     },
   },
   envPrefix: ['VITE_', 'TAURI_ENV_*'],

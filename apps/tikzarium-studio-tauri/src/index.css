@@ -10,6 +10,8 @@
    Application chrome NEVER alters figure source or PDF colors. */
 :root,
 [data-tikz-theme="light"] {
+  color-scheme: light;
+  --tz-select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%2352667a' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E");
   --tz-panel: rgb(243, 247, 251);
   --tz-window: rgb(255, 255, 255);
   --tz-inset: rgb(237, 244, 249);
@@ -32,6 +34,8 @@
 }
 
 [data-tikz-theme="paper"] {
+  color-scheme: light;
+  --tz-select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%2352667a' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E");
   --tz-panel: rgb(247, 245, 239);
   --tz-window: rgb(255, 253, 248);
   --tz-inset: rgb(239, 236, 226);
@@ -54,6 +58,8 @@
 }
 
 [data-tikz-theme="dark"] {
+  color-scheme: dark;
+  --tz-select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%2398abc0' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E");
   --tz-panel: rgb(24, 33, 46);
   --tz-window: rgb(30, 42, 58);
   --tz-inset: rgb(17, 26, 38);
@@ -76,6 +82,8 @@
 }
 
 [data-tikz-theme="midnight"] {
+  color-scheme: dark;
+  --tz-select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%2398abc0' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E");
   --tz-panel: rgb(19, 26, 39);
   --tz-window: rgb(26, 36, 53);
   --tz-inset: rgb(12, 19, 31);
@@ -133,6 +141,25 @@ a:focus-visible,
 summary:focus-visible {
   outline: 2px solid var(--tz-accent);
   outline-offset: 1px;
+}
+
+select {
+  appearance: none;
+  -webkit-appearance: none;
+  background-color: var(--tz-button);
+  color: var(--tz-text);
+  border-color: var(--tz-outline);
+  background-image: var(--tz-select-chevron);
+  background-repeat: no-repeat;
+  background-position: right 0.45rem center;
+  background-size: 0.85rem 0.85rem;
+  padding-right: 1.65rem;
+}
+
+select option,
+select optgroup {
+  background-color: var(--tz-window);
+  color: var(--tz-text);
 }
 
 @media (prefers-reduced-motion: reduce) {

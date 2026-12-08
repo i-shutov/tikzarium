@@ -1,0 +1,173 @@
+# Manual trusted build for Windows x64 portable PE on the owner's Win11 Pro runner.
+# NEVER attach pull_request or pull_request_target triggers on this self-hosted runner.
+name: Windows 11 self-hosted Tauri portable build
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_sha:
+        description: Exact 40-char lowercase Git SHA to build (defaults to ref HEAD)
+        required: false
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tauri-win11-runner-build-${{ github.repository }}
+  cancel-in-progress: false
+
+env:
+  APP: apps/tikzarium-studio-tauri
+  CARGO_INCREMENTAL: '0'
+  CARGO_BUILD_JOBS: '2'
+
+jobs:
+  win11-portable-build:
+    if: ${{ github.event_name == 'workflow_dispatch' && github.repository == 'i-shutov/tikzarium' }}
+    runs-on: [self-hosted, Windows, X64, win11-tikzarium]
+    timeout-minutes: 45
+    steps:
+      - name: Verify runner host identity and resolve exact source SHA
+        shell: powershell
+        env:
+          EXPECTED_RUNNER: win11-tikzarium
+          INPUT_SHA: ${{ inputs.source_sha }}
+          EVENT_SHA: ${{ github.sha }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $os = Get-CimInstance Win32_OperatingSystem
+          if ($env:RUNNER_NAME -ine $env:EXPECTED_RUNNER) {
+            throw "Unexpected runner name: $env:RUNNER_NAME"
+          }
+          if ($os.Caption -notmatch 'Windows 11') {
+            throw "Expected Windows 11 host, got: $($os.Caption)"
+          }
+          if ($os.OSArchitecture -notmatch '64') {
+            throw "Expected 64-bit OS, got: $($os.OSArchitecture)"
+          }
+          $targetSha = if ([string]::IsNullOrWhiteSpace($env:INPUT_SHA)) {
+            $env:EVENT_SHA
+          } else {
+            $env:INPUT_SHA.Trim()
+          }
+          if ($targetSha -cnotmatch '^[0-9a-f]{40}$') {
+            throw "Expected exact 40-char lowercase hex SHA, got: '$targetSha'"
+          }
+          Add-Content -LiteralPath $env:GITHUB_ENV -Value ("TIKZARIUM_SOURCE_SHA=" + $targetSha)
+          Write-Host "RUNNER_VERIFIED: $env:RUNNER_NAME ($($os.Caption) build $($os.BuildNumber))"
+          Write-Host "TARGET_SOURCE_SHA: $targetSha"
+
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ env.TIKZARIUM_SOURCE_SHA }}
+          persist-credentials: false
+
+      - name: Exact checkout, preinstalled toolchain probe, and packager self-test
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $head = (git rev-parse HEAD).Trim()
+          if ($head -cne $env:TIKZARIUM_SOURCE_SHA) {
+            throw "Checked out HEAD $head does not match TIKZARIUM_SOURCE_SHA $env:TIKZARIUM_SOURCE_SHA"
+          }
+          foreach ($tool in @('rustc.exe', 'cargo.exe', 'node.exe', 'npm.cmd', 'python.exe')) {
+            $cmd = Get-Command $tool -ErrorAction SilentlyContinue | Select-Object -First 1
+            if ($null -eq $cmd) {
+              throw "REQUIRED_TOOLCHAIN_MISSING: $tool must be preinstalled on $env:RUNNER_NAME"
+            }
+            Write-Host "TOOL_FOUND: $tool @ $($cmd.Source)"
+          }
+          $outDir = Join-Path $env:RUNNER_TEMP 'tauri-win11-portable'
+          New-Item -ItemType Directory -Path $outDir -Force | Out-Null
+          @(
+            "head=$head"
+            "runner=$($env:RUNNER_NAME)"
+            (rustc -vV | Out-String).Trim()
+            (cargo --version)
+            (node --version)
+            (npm --version)
+            (python --version)
+          ) | Set-Content -LiteralPath (Join-Path $outDir 'environment.log') -Encoding UTF8
+          python -B scripts/package_tauri_windows_portable.py --self-test
+          if ($LASTEXITCODE -ne 0) {
+            throw 'package_tauri_windows_portable.py --self-test failed'
+          }
+
+      - name: Build exact embedded frontend
+        working-directory: apps/tikzarium-studio-tauri
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $outDir = Join-Path $env:RUNNER_TEMP 'tauri-win11-portable'
+          npm ci --no-audit --no-fund 2>&1 | Tee-Object -FilePath (Join-Path $outDir 'npm-ci.log')
+          if ($LASTEXITCODE -ne 0) { throw 'npm ci failed' }
+          npm run build 2>&1 | Tee-Object -FilePath (Join-Path $outDir 'frontend-build.log')
+          if ($LASTEXITCODE -ne 0) { throw 'npm run build failed' }
+
+      - name: Build release tikzarium-studio-tauri.exe
+        id: app_binary
+        working-directory: apps/tikzarium-studio-tauri/src-tauri
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $outDir = Join-Path $env:RUNNER_TEMP 'tauri-win11-portable'
+          cargo build --locked --release --features tauri/custom-protocol --bin tikzarium-studio-tauri 2>&1 | Tee-Object -FilePath (Join-Path $outDir 'app-build.log')
+          if ($LASTEXITCODE -ne 0) { throw 'cargo build tikzarium-studio-tauri failed' }
+
+      - name: Build release tikzarium-cli.exe
+        id: cli_binary
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $outDir = Join-Path $env:RUNNER_TEMP 'tauri-win11-portable'
+          cargo build --locked --release -p tikzarium-cli 2>&1 | Tee-Object -FilePath (Join-Path $outDir 'cli-build.log')
+          if ($LASTEXITCODE -ne 0) { throw 'cargo build tikzarium-cli failed' }
+
+      - name: Verify lockfiles untouched
+        if: steps.app_binary.outcome == 'success' && steps.cli_binary.outcome == 'success'
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          git diff --exit-code -- Cargo.lock apps/tikzarium-studio-tauri/src-tauri/Cargo.lock apps/tikzarium-studio-tauri/package-lock.json
+          if ($LASTEXITCODE -ne 0) { throw 'Lockfiles were modified during Windows build' }
+
+      - name: Package and audit Windows portable ZIP
+        if: steps.app_binary.outcome == 'success' && steps.cli_binary.outcome == 'success'
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $outDir = Join-Path $env:RUNNER_TEMP 'tauri-win11-portable'
+          $appExe = 'apps/tikzarium-studio-tauri/src-tauri/target/release/tikzarium-studio-tauri.exe'
+          $cliExe = 'target/release/tikzarium-cli.exe'
+          $zipPath = Join-Path $outDir 'Tikzarium-Studio-Tauri-windows-x86_64-portable.zip'
+          $reportPath = Join-Path $outDir 'windows-portable-audit.json'
+          python -B scripts/package_tauri_windows_portable.py `
+            --package `
+            --app $appExe `
+            --cli $cliExe `
+            --source-sha $env:TIKZARIUM_SOURCE_SHA `
+            --out-zip $zipPath `
+            --version 1.0.0-rc.1
+          if ($LASTEXITCODE -ne 0) { throw 'Windows portable ZIP packaging failed' }
+          python -B scripts/package_tauri_windows_portable.py `
+            --audit `
+            --zip $zipPath `
+            --app $appExe `
+            --cli $cliExe `
+            --source-sha $env:TIKZARIUM_SOURCE_SHA `
+            --out-report $reportPath `
+            --run-extracted-cli
+          if ($LASTEXITCODE -ne 0) { throw 'Windows portable ZIP audit failed' }
+          ((Get-FileHash -LiteralPath $zipPath -Algorithm SHA256).Hash.ToLowerInvariant() + '  ' + (Split-Path -Leaf $zipPath)) |
+            Set-Content -LiteralPath (Join-Path $outDir 'archive.sha256') -Encoding UTF8
+
+      - name: Preserve Windows portable package, audit report, and build logs
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: tauri-win11-runner-portable-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/tauri-win11-portable/
+          retention-days: 14
+          if-no-files-found: error
