@@ -1,5 +1,12 @@
 import { computeSourceDigest } from './sourceDigest';
-import type { EngineAdapter, PdfUnderlayRenderRequest, PdfUnderlayRenderResponse } from './sourcePatchEngine';
+import type {
+  BuildDiagnosticItem,
+  EngineAdapter,
+  PdfUnderlayRenderRequest,
+  PdfUnderlayRenderResponse,
+  TexEngineId,
+} from './sourcePatchEngine';
+import type { TexDiagnostic } from './tikzEngine';
 
 export interface BuildTicket { generation: number; source: string; revision: number; documentEpoch: number }
 /** Prevents old documents/jobs, edit-undo cycles and cancelled jobs publishing a result. */
@@ -133,4 +140,77 @@ export class LiveBuildAdmission {
     const p = this.previous;
     return !p || p.source !== source || p.revision !== revision || p.epoch !== epoch;
   }
+}
+
+function normDiagPath(p: string): string {
+  return p.replace(/\\/g, '/').replace(/^\.\//, '');
+}
+
+/** Determine whether a compiler diagnostic's file path matches the active editor buffer. */
+export function isDiagnosticInActiveBuffer(
+  diagFile: string | null | undefined,
+  nativeFilePath: string | null | undefined,
+  filename: string
+): boolean {
+  const diagNorm = diagFile ? normDiagPath(diagFile) : null;
+  if (!diagNorm) return true;
+  if (nativeFilePath) {
+    const nativeNorm = normDiagPath(nativeFilePath);
+    return diagNorm.includes('/')
+      ? nativeNorm === diagNorm
+      : nativeNorm.split('/').pop() === diagNorm;
+  }
+  return diagNorm === 'figure.tex' || diagNorm === normDiagPath(filename).split('/').pop();
+}
+
+/** Map compiler diagnostics (plus optional fallback error message) into TexDiagnostic items. */
+export function mapBuildDiagnosticsToTexDiagnostics(params: {
+  engine: TexEngineId;
+  diagnostics?: BuildDiagnosticItem[] | null;
+  errorMessage?: string | null;
+  nativeFilePath: string | null | undefined;
+  filename: string;
+}): TexDiagnostic[] {
+  const engineDisplay = params.engine === 'lualatex' ? 'LuaLaTeX' : 'XeLaTeX';
+  const errCode = params.engine === 'lualatex' ? 'LUALATEX-ERR' : 'XELATEX-ERR';
+  const failCode = params.engine === 'lualatex' ? 'LUALATEX-FAIL' : 'XELATEX-FAIL';
+  const rawList = params.diagnostics ?? [];
+
+  if (rawList.length > 0) {
+    return rawList.map((diag) => {
+      const inActive = isDiagnosticInActiveBuffer(diag.file, params.nativeFilePath, params.filename);
+      const line = typeof diag.line === 'number' && diag.line > 0 ? diag.line : 0;
+      const severity = diag.severity === 'warning' ? 'warning' : 'error';
+      const fileLabel = diag.file ? normDiagPath(diag.file) : undefined;
+      return {
+        severity,
+        lineNumber: line,
+        code: severity === 'warning' ? 'TEX-WARN' : errCode,
+        messageRu: `${engineDisplay}: ${diag.message}`,
+        hintRu: !inActive && fileLabel
+          ? `Ошибка во внешнем/подключённом файле ${fileLabel}${line > 0 ? ` (стр. ${line})` : ''}.`
+          : line > 0
+            ? `Ошибка компилятора ${engineDisplay} в активном документе на строке ${line}.`
+            : `Сообщение компилятора ${engineDisplay}.`,
+        file: fileLabel,
+        isActiveBuffer: inActive,
+        sourceKind: 'compiler',
+      };
+    });
+  }
+
+  const trimmed = params.errorMessage?.trim();
+  if (!trimmed) return [];
+
+  return [
+    {
+      severity: 'error',
+      lineNumber: 0,
+      code: failCode,
+      messageRu: trimmed,
+      hintRu: `Сбой запуска/выполнения ${engineDisplay} без привязки к строке исходника.`,
+      isActiveBuffer: false,
+      sourceKind: 'compiler',
+    },
+  ];
 }

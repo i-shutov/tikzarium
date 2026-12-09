@@ -162,6 +162,13 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
   const editorBufferMode: 'split' | 'single' = activeEditorTab === 'full' ? 'single' : 'split';
   const preambleCollapsed = activeEditorTab !== 'preamble';
 
+  // Ensure Ctrl+F / Search bar becomes visible even if triggered while viewing the collapsed Preamble tab.
+  useEffect(() => {
+    if (searchBarOpen && activeEditorTab === 'preamble') {
+      setActiveEditorTab('full');
+    }
+  }, [searchBarOpen, activeEditorTab]);
+
   // Quick \tikzset inline creator in Preamble bar
   const [quickStyleOpen, setQuickStyleOpen] = useState(false);
   const [quickStyleName, setQuickStyleName] = useState('tzBlock');

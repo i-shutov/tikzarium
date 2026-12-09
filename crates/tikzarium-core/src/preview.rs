@@ -55,7 +55,14 @@ fn render_first_page_with_limits(
     require_safe_tex_child()?;
     let temp = tempfile::tempdir()?;
     let prefix = temp.path().join("page1");
-    let mut child = Command::new(pdftoppm)
+    let mut command = Command::new(pdftoppm);
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        // CREATE_NO_WINDOW prevents flashing Windows Terminal/conhost over Tauri GUI.
+        command.creation_flags(0x0800_0000);
+    }
+    let mut child = command
         .arg("-f")
         .arg("1")
         .arg("-singlefile")

@@ -74,16 +74,17 @@ pub struct BuildArtifact {
 pub enum BuildError {
     #[error("Source file does not exist: {0}")]
     MissingSource(PathBuf),
-    #[error("XeLaTeX executable is missing: {0}")]
+    #[error("TeX engine executable is missing: {0}")]
     MissingEngine(PathBuf),
     #[error("Build cancelled")]
     Cancelled,
-    #[error("Cannot verify XeLaTeX distribution at {path}: {details}; offline build refused")]
+    #[error("Cannot verify TeX engine distribution at {path}: {details}; offline build refused")]
     UnverifiedEngine { path: PathBuf, details: String },
-    #[error("XeLaTeX exceeded timeout of {0:?}")]
+    #[error("TeX engine exceeded timeout of {0:?}")]
     Timeout(Duration),
-    #[error("XeLaTeX exited with {code:?}: {details}")]
+    #[error("{engine} exited with {code:?}: {details}")]
     TeXFailure {
+        engine: &'static str,
         code: Option<i32>,
         details: String,
         /// Bounded in-memory TeX log for GUI error navigation (not the full persistent log).
@@ -238,6 +239,12 @@ impl BuildService {
             use std::os::unix::process::CommandExt;
             command.process_group(0);
         }
+        #[cfg(windows)]
+        {
+            use std::os::windows::process::CommandExt;
+            // CREATE_NO_WINDOW prevents flashing Windows Terminal/conhost over Tauri GUI.
+            command.creation_flags(0x0800_0000);
+        }
         let mut child = command
             .current_dir(cwd)
             .arg("-interaction=nonstopmode")
@@ -293,6 +300,7 @@ impl BuildService {
                 details.push_str(&format!("\nLog persistence also failed: {error}"));
             }
             return Err(BuildError::TeXFailure {
+                engine: engine_display_name(request.options.engine),
                 code: status.code(),
                 details,
                 log_excerpt: log,
@@ -305,7 +313,11 @@ impl BuildService {
         // but do not discard it from GUI evidence or the CLI's stderr stream.
         if !stderr.trim().is_empty() {
             retain_successful_stderr(&mut log, &stderr);
-            eprintln!("XeLaTeX stderr (successful process):\n{}", stderr.trim());
+            eprintln!(
+                "{} stderr (successful process):\n{}",
+                engine_display_name(request.options.engine),
+                stderr.trim()
+            );
         }
 
         if !pdf_path.is_file() {
@@ -373,6 +385,11 @@ impl BuildService {
             elapsed: started.elapsed(),
         })
     }
+}
+
+/// Map explicit engine profile to its human-readable label.
+fn engine_display_name(engine: TexEngineKind) -> &'static str {
+    engine.display_name()
 }
 
 /// Preserve native filename bytes while using an unambiguous TeX operand on
@@ -719,5 +736,26 @@ mod tests {
             options: BuildOptions::default(),
         };
         assert!(matches!(svc.run(&req), Err(BuildError::Cancelled)));
+    }
+
+    #[test]
+    fn tex_failure_formats_selected_engine_label() {
+        let lua_err = BuildError::TeXFailure {
+            engine: engine_display_name(TexEngineKind::LuaLaTeX),
+            code: Some(1),
+            details: "module 'lua-uni-data' not found".to_owned(),
+            log_excerpt: String::new(),
+            diagnostics: Vec::new(),
+        };
+        assert!(lua_err.to_string().starts_with("LuaLaTeX exited with Some(1): "));
+
+        let xe_err = BuildError::TeXFailure {
+            engine: engine_display_name(TexEngineKind::XeLaTeX),
+            code: Some(1),
+            details: "Undefined control sequence".to_owned(),
+            log_excerpt: String::new(),
+            diagnostics: Vec::new(),
+        };
+        assert!(xe_err.to_string().starts_with("XeLaTeX exited with Some(1): "));
     }
 }

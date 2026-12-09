@@ -233,7 +233,16 @@ import type { StudioControlSnapshot } from './domain/studioControlApi';
 import type { TikzExtensionId } from './domain/tikzExtensionsSuite';
 import { applyCheckedSourcePatch } from './domain/sourcePatchEngine';
 import type { PdfUnderlayRenderRequest, PdfUnderlayRenderResponse, TexEngineId } from './domain/sourcePatchEngine';
-import { NativeBuildGate, LiveBuildAdmission, assertAuthoritativePdf, saveThenContinue, formatBuildStatusBadge, canExportCurrentPdf } from './domain/nativeBuildGate';
+import {
+  NativeBuildGate,
+  LiveBuildAdmission,
+  assertAuthoritativePdf,
+  saveThenContinue,
+  formatBuildStatusBadge,
+  canExportCurrentPdf,
+  isDiagnosticInActiveBuffer,
+  mapBuildDiagnosticsToTexDiagnostics,
+} from './domain/nativeBuildGate';
 import { computeSourceDigest } from './domain/sourceDigest';
 import {
   createAdaptiveEngineAdapter,
@@ -384,6 +393,7 @@ export default function App() {
   // Build, PDF triad & Modals state (P13, P15, P16, P18, P19, P20)
   const [texEngine, setTexEngine] = useState<TexEngineId>('xelatex');
   const [buildStatus, setBuildStatus] = useState<BuildStatus>('idle');
+  const [buildDiagnostics, setBuildDiagnostics] = useState<TexDiagnostic[]>([]);
   const [builtRevision, setBuiltRevision] = useState<number | null>(null);
   const [builtAt, setBuiltAt] = useState<string | null>(null);
   const [lastGoodPrimitives, setLastGoodPrimitives] = useState<OwnedPrimitive[]>([]);
@@ -555,7 +565,18 @@ export default function App() {
     () => packageObjects.find((obj) => obj.objectId === selectedPackageObjectId) ?? null,
     [packageObjects, selectedPackageObjectId]
   );
-  const diagnostics = useMemo(() => analyzeTexDiagnostics(source), [source]);
+  const staticDiagnostics = useMemo(() => analyzeTexDiagnostics(source), [source]);
+  const diagnostics = useMemo(
+    () =>
+      buildDiagnostics.length > 0
+        ? [...buildDiagnostics, ...staticDiagnostics]
+        : staticDiagnostics,
+    [buildDiagnostics, staticDiagnostics]
+  );
+  const editorDiagnostics = useMemo(
+    () => diagnostics.filter((d) => d.isActiveBuffer !== false),
+    [diagnostics]
+  );
   const preambleInfo = useMemo(() => inspectPreambleConnections(source), [source]);
   const packagePassport = useMemo(() => inspectFigurePackagePassport(source), [source]);
   const effectiveFigureProfileId: AtomicFigureProfileId =
@@ -867,6 +888,7 @@ export default function App() {
       const activeEngine = texEngine;
       const engineDisplay = activeEngine === 'lualatex' ? 'LuaLaTeX' : 'XeLaTeX';
       setBuildStatus('running');
+      setBuildDiagnostics([]);
       setPdfUnderlayLoading(true);
       try {
         if (engineAdapter.adapterId !== 'rust-tauri-v2-ipc') {
@@ -882,35 +904,44 @@ export default function App() {
         };
         const result = await engineAdapter.renderPdfUnderlay(buildReq);
         if (!current()) return;
-        if (!result.ok && result.diagnostics && result.diagnostics.length > 0) {
-          const firstErr =
-            result.diagnostics.find((d) => d.severity === 'error') ?? result.diagnostics[0];
-          const normPath = (p: string) => p.replace(/\\/g, '/').replace(/^\.\//, '');
-          const diagNorm = firstErr?.file ? normPath(firstErr.file) : null;
-          const isActiveBuffer = !diagNorm
-            ? true
-            : nativeFilePath
-              ? (diagNorm.includes('/')
-                  ? normPath(nativeFilePath) === diagNorm
-                  : normPath(nativeFilePath).split('/').pop() === diagNorm)
-              : (diagNorm === 'figure.tex' || diagNorm === normPath(filename).split('/').pop());
-          if (firstErr?.line && isActiveBuffer) {
-            setActiveLine(firstErr.line);
-          }
+        if (!result.ok) {
+          const mapped = mapBuildDiagnosticsToTexDiagnostics({
+            engine: activeEngine,
+            diagnostics: result.diagnostics,
+            errorMessage: result.errorRu,
+            nativeFilePath,
+            filename,
+          });
+          setBuildDiagnostics(mapped);
+          const rawDiags = result.diagnostics ?? [];
+          const firstErr = rawDiags.find((d) => d.severity === 'error') ?? rawDiags[0];
           if (firstErr) {
-            const loc = firstErr.file && !isActiveBuffer
-              ? `${firstErr.file}${firstErr.line ? `:${firstErr.line}` : ''}`
-              : firstErr.line
-                ? `стр. ${firstErr.line}`
-                : '';
+            const isActiveBuffer = isDiagnosticInActiveBuffer(
+              firstErr.file,
+              nativeFilePath,
+              filename
+            );
+            if (firstErr.line && isActiveBuffer) {
+              setActiveLine(firstErr.line);
+            }
+            const loc =
+              firstErr.file && !isActiveBuffer
+                ? `${firstErr.file}${firstErr.line ? `:${firstErr.line}` : ''}`
+                : firstErr.line
+                  ? `стр. ${firstErr.line}`
+                  : '';
             setBuildStatus('failed');
             setToastBanner(
               `${engineDisplay} ошибка${loc ? ` (${loc})` : ''}: ${firstErr.message}`
             );
             return;
           }
+          setBuildStatus('failed');
+          setToastBanner(result.errorRu || `${engineDisplay}: ошибка сборки.`);
+          return;
         }
         assertAuthoritativePdf(buildReq, result);
+        setBuildDiagnostics([]);
         setPdfUnderlayResponse(result);
         setBuildStatus('succeeded');
         setBuiltRevision(targetRev);
@@ -923,8 +954,18 @@ export default function App() {
         }
       } catch (error) {
         if (!current()) return;
+        const msg = error instanceof Error ? error.message : String(error);
+        setBuildDiagnostics(
+          mapBuildDiagnosticsToTexDiagnostics({
+            engine: activeEngine,
+            diagnostics: [],
+            errorMessage: msg,
+            nativeFilePath,
+            filename,
+          })
+        );
         setBuildStatus('failed');
-        setToastBanner(error instanceof Error ? error.message : String(error));
+        setToastBanner(msg);
       } finally {
         if (current()) setPdfUnderlayLoading(false);
       }
@@ -984,6 +1025,7 @@ export default function App() {
 
       // No source-analysis timer or sample document can stand in for a real build.
       setBuildStatus('idle');
+      setBuildDiagnostics([]);
       setBuiltRevision(null);
       setBuiltAt(null);
       setLastGoodPrimitives([]);
@@ -2386,6 +2428,7 @@ export default function App() {
       setPdfUnderlayLoading(false);
       setPdfUnderlayResponse(null);
       setBuildStatus('idle');
+      setBuildDiagnostics([]);
       setBuiltRevision(null);
       setBuiltSource(null);
       setBuiltAt(null);
@@ -4250,6 +4293,7 @@ export default function App() {
               setBuiltSource(null);
               setBuiltAt(null);
               setBuildStatus('idle');
+              setBuildDiagnostics([]);
             }}
             className="px-1.5 py-1 rounded border text-[11px] font-mono shrink-0"
           >
@@ -4561,6 +4605,7 @@ export default function App() {
                       setInspectorCollapsed(false);
                       setInspectorTabOverride('layers-objects');
                     }}
+                    texEngine={texEngine}
                   />
                 </div>
               )}
@@ -4598,7 +4643,7 @@ export default function App() {
                     onChangeSource={pushSourceChange}
                     activeLine={activeLine}
                     onChangeActiveLine={setActiveLine}
-                    diagnostics={diagnostics}
+                    diagnostics={editorDiagnostics}
                     ownedPrimitives={ownedPrimitives}
                     hoveredPrimitiveId={hoveredPrimitiveId}
                     onHoverPrimitive={setHoveredPrimitiveId}

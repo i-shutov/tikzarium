@@ -1,0 +1,59 @@
+# TikZarium Studio (`v1.0.0` Tauri) — прогон exact-SHA portable-сборки на `win11-cloud` и Win10 (`M4`)
+
+**Дата:** `2026-12-09`  
+**Ветка разработки:** `develop` (`main` сохранена на базовом `7397e681b03fe90fbe605f8118bbdeff8a55ac40` до релиза)  
+**Проверенный portable-артефакт:** `2754234969620ee7e73fb55575a7efdd2f5f0777` (GitHub Actions `Tauri primary` run `48086534556`)  
+**Вердикт `v1.0.0`:** **`NO-GO`** (по решению владельца от `2026-12-09` целевыми настольными воротами `v1.0.0` назначена **Windows 11 Pro x64 (`build 22631`)**, а физический `W3` на Windows 10 перенесён в пост-`v1.0.0` бэклог; на `win11-cloud` пройдены **`Preflight`**, `AuditPortable`, **`W4DeployRollback`** и реальный `tikzarium-cli doctor/build`; остаётся интерактивный **`W3`** на Windows 11 Pro x64 по заданию [WIN11_W3_TESTER_BRIEF_RU.md](../docs/WIN11_W3_TESTER_BRIEF_RU.md)).
+
+---
+
+## 1. Зелёный статус Node 24 GitHub Actions на `develop` (`3519ff4eca657eb19c40833545fdfa607b780808`)
+
+- Все **25/25** файлов `.github/workflows/*.yml` переведены на проверенные commit-SHA версии GitHub Actions c runtime `node24` (`actions/checkout`, `actions/cache/restore`, `actions/cache/save`, `actions/upload-artifact`, `actions/download-artifact`, `actions/setup-python`).
+- Автоматические прогоны на `develop`:
+  - `Tauri primary` (`48254017347`): `frontend` = `success`, `windows-portable` = `success`, `native-linux` = `success` (`0` предупреждений `Node.js 20 is deprecated`).
+  - `TikZarium CI` (`48254017356`): `macos-15` = `success`, `Linux` = `success`, `windows-2022` = `success` (`0` предупреждений `Node.js 20 is deprecated`).
+
+---
+
+## 2. Целевая станция Windows 11 Pro x64 (`win11-cloud` / `VM-326272`, `build 22631`) — `Preflight`, `AuditPortable`, `W4DeployRollback`, `CLI` и подготовка `W3`
+
+**Область свидетельства:** **PRIMARY_V1_0_DESKTOP_GATE (`2026-12-09`)** — по решению владельца от `2026-12-09` именно `Windows 11 Pro x64` (`build 22631`) является обязательным настольным gate перед `v1.0.0 GO`.  
+Окружение: `Майкрософт Windows 11 Pro` (`23H2`, `build 22631`), elevated `Admin`, `WebView2 158.0.4370.61`, `rustc 1.100.0`, `Node v24.22.3`, `MiKTeX-XeTeX 4.16 (MiKTeX 25.12)`, `LuaHBTeX 1.24.0`, `poppler`. В изолированном каталоге `C:\Users\Admin\Documents\TikZarium-QA\Win11-Tauri-27542349\` (без изменения реестра, PATH, MiKTeX и FlowBridge) получены:
+1. **`Preflight` (обновлённый скрипт `Invoke-TikZarium-Tauri-M4-Gate.ps1`):** **`PASS_M4_PREFLIGHT`** — `os_caption="Майкрософт Windows 11 Pro"`, `win11_pro_x64_supported=true`, `windows_desktop_x64_supported=true`, `webview2.present=true` (`158.0.4370.61`), `xelatex`/`lualatex`/`pdftoppm`/`pdftotext`/`pdffonts` и `tikz`/`pgfplots`/`fontspec`/`booktabs` найдены; оба контрольных компил-чека `windows-cyrillic` (UTF-8 + `"Точка"` + `"Кириллица"` + embedded fonts) и `surface-gaussian` = **`PASS`**.
+2. **`AuditPortable`:** `PASS` для `89c69d2d...` (`tikzarium-studio-tauri.exe`, subsystem `2`) / `1b758db0...` (`tikzarium-cli.exe`, subsystem `3`) и 6 файлов архива, `webview_install_mode: "skip"`.
+3. **`W4DeployRollback`:** **`PASS_W4_DEPLOY_ROLLBACK`** (`manifest_entries_verified=5`, `doctor_exit_code=0`, `rollback_clean_removal=true`, в `stderr` зафиксировано реальное предупреждение о повышенных правах Administrator по `AGENTS.md #9`).
+4. **Реальный `tikzarium-cli.exe` (`PASS_WIN11_CLI_DOCTOR_AND_BUILD_SUPPLEMENTARY`):**
+   - `doctor`: `exit_code=0`, `MiKTeX 25.12`, `--disable-installer`, read-only `findtexmf`.
+   - `build windows-cyrillic.tex`: `exit_code=0` (`16 447` байт за `2.22s`, SHA-256 `324d7c8df6ee03ec170ef3ce327b82c42884f6754cd66c036d0e0818ae714bca`), `1` страница, `1` встроенный шрифт с ToUnicode (`font_bad_rows=0`), `pdftotext` подтвердил валидный UTF-8 и токены `"Точка"`, `"кириллица"`.
+   - `build surface-gaussian.tex`: `exit_code=0` (`13 484` байт за `2.22s`, SHA-256 `38d7db99e0b1974ec6feb0e84f07c642a7705f42dfe6af066600baa1bce575b8`), `1` страница, `3` встроенных шрифта с ToUnicode (`font_bad_rows=0`).
+5. **`W3 PrepareWorkspace`:** **`PASS_W3_WORKSPACE_PREPARED`** (`C:\Users\Admin\Documents\TikZarium-QA\Win11-Tauri-27542349\w3-rdp`, `system_dpi=96`, выложено задание тестировщику `ЗАДАНИЕ_ТЕСТИРОВЩИКУ_WIN11_RU.md`).
+6. **Интерактивный прогон №1 `W3` на `VM-326272` (`TikZarium-W3-Win11-1.0.0-rc.1-27542349.zip`, SHA-256 `aafa1c2e7402...`, `2026-12-09 11:19 UTC`, оператор `Codex (OpenAI)`):** **`INCOMPLETE_W3_EVIDENCE` (`FAIL` / блокеры)**:
+   - **Пройдено (`96 DPI`):** запуск/4 темы (`Light`/`Paper`/`Dark`/`Midnight`), `evidence/dpi-96.png` (`2202×832`), сквозной маршрут `Open → Edit → Undo → Redo → Save → Build → Stale Guard → Export → Reopen` (`evidence/saved-source.tex`, `evidence/exported.pdf` `16 140` Б с `Arial emb=yes, uni=yes` и кириллицей), 6 прямых инструментов (`line`/`arrow`/`rectangle`/`circle`/`node`/`cubic`), `CP09`, `F1` (`evidence/tools-and-f1.png`), `Ctrl+K`, `Shift+F1`, 3D PGFPlots `surface-gaussian.tex`.
+   - **Найденные дефекты приложения (исправлены и покрыты тестами на `develop` сразу после прогона):**
+     - `W3-01` (Major): ошибки компилятора не попадали в список «Диагностика TeX / PGF» и счётчик `Сбой(N)` (`App.tsx` + `nativeBuildGate.ts` + `InspectorAndHelpPane.tsx`).
+     - `W3-02` (Minor): мигание окна Windows Terminal при сборке/рендере из-за отсутствия `CREATE_NO_WINDOW` (`0x0800_0000`) в `build.rs`, `preview.rs`, `commands.rs`.
+     - `W3-03` (Minor): захардкоженная подпись `XeLaTeX` в заголовке `Предпросмотр PDF (...)` (`CanvasStage.tsx`) и в `BuildError::TeXFailure` (`build.rs`) при выбранном `LuaLaTeX`.
+     - UX-замечание: `Ctrl+F` на вкладке «Шапка» не переключал редактор на «Весь `.tex`» (`TexSourceEditor.tsx`).
+   - **Внешние/стендовые блокеры прогона №1:**
+     - Внутри RDP-сеанса `125%`/`200%` заблокированы стандартными параметрами дисплея Windows (`Параметры → Дисплей`) — нужен клиентский RDP `desktopscalefactor:i:125` / `200` или консоль гипервизора.
+     - Раскладка `US-International` не формирует окно композиции `IME` — нужен **Microsoft Japanese IME** или **Microsoft Pinyin**.
+     - `LuaLaTeX` на `win11-cloud` действительно запускался (подмены не было), но в MiKTeX 25.12 отсутствовал пакет `lua-uni-algos` (`module 'lua-uni-data' not found`) для сборки `lualatex.fmt`.
+   - **Повторный `W3` на новой portable-сборке с фиксами `W3-01`–`W3-03`:** **`PENDING`**. **`v1.0.0` остаётся `NO-GO`.**
+
+---
+
+## 3. Ранее выполненная проверка на Windows 10 Pro x64 (`build 19045`, перенесена в пост-`v1.0.0` бэклог)
+
+**Статус в релизе:** по решению владельца от `2026-12-09` финальный интерактивный прогон `W3` на Windows 10 перенесён в **пост-релизный бэклог**; полученные ранее результаты сохранены как валидные свидетельства:  
+На локальной станции `Windows 10 Pro 22H2 (build 19045)` x64 (`WebView2 158.0.4370.61`, `MiKTeX-XeTeX 4.18 (MiKTeX 26.5)`) по архиву `Tikzarium-Studio-Tauri-windows-x86_64-portable.zip` (SHA-256 `d21b0ca80baa9a0dd2d0b6e7b783602ee90f5851874cf3eb1948ee3b5966fd14`) пройдены:
+- **`AuditPortable` (`W0/W1`):** `PASS` (`89c69d2d...` / `1b758db0...`, `members_verified=6`, `webview_install_mode: "skip"`, `tex_or_fonts_bundled: false`).
+- **`W4DeployRollback` (`W4`):** **`PASS_W4_DEPLOY_ROLLBACK`** — развёртывание в каталог с пробелом и кириллицей (`Тест с пробелом`), `manifest_entries_verified=5`, `tikzarium-cli.exe doctor` с `MiKTeX-XeTeX 4.18` (`exit_code=0`), `rollback_clean_removal=true`.
+- **`W3 PrepareWorkspace`:** **`PASS_W3_WORKSPACE_PREPARED`** в `C:\Users\Ilya\Documents\TikZarium-QA\W3-Tauri-27542349` (интерактивный `W3` ожидает в пост-`v1.0.0` очереди).
+
+---
+
+## 4. Единственный следующий шаг перед `v1.0.0 GO`
+
+1. Пересобрать и проверить в CI (`shiny239` + GitHub Actions `windows-portable`) исправленную сборку с фиксами **`W3-01`–`W3-03`** и `Ctrl+F`, затем выложить свежий portable ZIP на `win11-cloud` (и при необходимости доустановить `lua-uni-algos` в MiKTeX 25.12).
+2. Передать тестировщику обновлённое задание [WIN11_W3_TESTER_BRIEF_RU.md](../docs/WIN11_W3_TESTER_BRIEF_RU.md) и пройти повторный прогон **`W3`** на **Windows 11 Pro x64 (`build 22631`)** с проверкой `125%/200%` через `.rdp` (`desktopscalefactor`) или консоль, реальным `Microsoft Japanese IME / Microsoft Pinyin` и контролем устранённых дефектов `W3-01`–`W3-03` до `PASS_W3_EVIDENCE_COLLECTED`, после чего поднять версию до `1.0.0`, смержить `develop → main` и выпустить тег `v1.0.0`.

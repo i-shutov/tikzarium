@@ -203,6 +203,19 @@ pub struct ManualPageRasterDto {
     pub error_ru: Option<String>,
 }
 
+fn apply_no_window(command: &mut Command) {
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        // CREATE_NO_WINDOW prevents flashing Windows Terminal/conhost over Tauri GUI.
+        command.creation_flags(0x0800_0000);
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = command;
+    }
+}
+
 fn rasterize_pdf_page_at_dpi(
     pdftoppm: Option<&Path>,
     pdf_path: &Path,
@@ -216,7 +229,9 @@ fn rasterize_pdf_page_at_dpi(
         && ppm_bin.is_file()
     {
         let out_prefix = temp.path().join("underlay");
-        let status = Command::new(ppm_bin)
+        let mut command = Command::new(ppm_bin);
+        apply_no_window(&mut command);
+        let status = command
             .arg("-f")
             .arg(page.to_string())
             .arg("-l")
@@ -242,7 +257,9 @@ fn rasterize_pdf_page_at_dpi(
     // Резервный локальный растеризатор Ghostscript (`gs -sDEVICE=pngalpha`), если `pdftoppm` не установлен
     if let Some(gs_bin) = find_executable("gs") {
         let png_path = temp.path().join("underlay_gs.png");
-        let status = Command::new(gs_bin)
+        let mut command = Command::new(gs_bin);
+        apply_no_window(&mut command);
+        let status = command
             .args([
                 "-q",
                 "-dNOPAUSE",
@@ -848,7 +865,9 @@ pub async fn tz_render_manual_page(
     tauri::async_runtime::spawn_blocking(move || {
         let env = TexEnvironment::discover();
         let resolved_pdf = if let Some(kpse) = &env.kpsewhich {
-            Command::new(kpse)
+            let mut command = Command::new(kpse);
+            apply_no_window(&mut command);
+            command
                 .arg("--format=TeX system documentation")
                 .arg(&filename)
                 .output()

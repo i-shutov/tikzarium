@@ -98,7 +98,7 @@ import type {
   PackageToolId,
   RecognizedPackageObject,
 } from '../domain/packageCanvasSemantics';
-import type { PdfUnderlayRenderResponse } from '../domain/sourcePatchEngine';
+import type { PdfUnderlayRenderResponse, TexEngineId } from '../domain/sourcePatchEngine';
 import {
   PACKAGE_FAMILY_META,
   PACKAGE_TOOL_TECH_BADGE,
@@ -243,6 +243,7 @@ interface CanvasStageProps {
   compositeLayers?: CompositeCanvasLayersState;
   onChangeCompositeLayers?: (patch: Partial<CompositeCanvasLayersState>) => void;
   onOpenLayersObjectsDock?: () => void;
+  texEngine?: TexEngineId;
 }
 
 const TOOL_ICONS: Record<ToolId, React.ComponentType<{ className?: string }>> = {
@@ -414,6 +415,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
   },
   onChangeCompositeLayers,
   onOpenLayersObjectsDock,
+  texEngine = 'xelatex',
 }) => {
   const svgRef = useRef<SVGSVGElement | null>(null);
   const pdfSvgRef = useRef<SVGSVGElement | null>(null);
@@ -3932,7 +3934,9 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
           <div className="flex-1 min-h-[240px] flex flex-col rounded border border-[var(--tz-outline)] bg-[var(--tz-window)] overflow-hidden">
             <div className="flex items-center justify-between gap-3 px-3 py-1.5 text-xs border-b border-[var(--tz-outline)] bg-[var(--tz-panel)]">
               <div className="flex items-center gap-2">
-                <span className="font-medium text-[var(--tz-text)]">Предпросмотр PDF (XeLaTeX)</span>
+                <span className="font-medium text-[var(--tz-text)]">
+                  Предпросмотр PDF ({texEngine === 'lualatex' ? 'LuaLaTeX' : 'XeLaTeX'})
+                </span>
                 <span aria-hidden="true">·</span>
                 {pdfState.status === 'current' && (
                   <span className="inline-flex items-center gap-1 text-emerald-500 font-medium">

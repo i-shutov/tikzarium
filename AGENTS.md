@@ -1,12 +1,16 @@
 # TikZarium Studio — engineering instructions
 
+## Owner release gate update — 2026-12-09: Windows 11 Pro x64 primary desktop gate (Win10 moved to backlog)
+
+By explicit owner decision on **2026-12-09**, **Windows 11 Pro x64** (`win11-cloud` / `VM-326272`, `build 22631`) replaces Windows 10 Pro x64 as the mandatory physical/RDP desktop release gate (`W0/W1/W3/W4`) for stable **`v1.0.0`**. Physical **Windows 10 Pro x64** interactive `W3` qualification is moved to the post-`v1.0.0` backlog (all existing Win10 `AuditPortable` / `W4DeployRollback` / MiKTeX evidence is retained without discarding it). Tester assignment: [WIN11_W3_TESTER_BRIEF_RU.md](docs/WIN11_W3_TESTER_BRIEF_RU.md).
+
 ## Owner release & QA update — 2026-12-08: TikZ/PGFPlots v1.0.0, shiny239 QA, Win10 final gate
 
 By explicit owner decision on **2026-12-08**, the release scope and testing contour are updated (superseding ONLY those specific points below; all source/Undo, offline/trust, scientific quality, UX-F01…F14/G3 and domain-order obligations remain intact):
 
 1. **Narrowed `v1.0.0` scope:** Stable `v1.0.0` targets the complete **TikZ/PGFPlots Scientific Studio on Tauri v2 + Rust** (`UX-F01…F14`, `G3`, 4 themes, `UI-01/02/03` fixes, multi-document Save/Build/PDF/Export, CP09 parity, `PGFPlots SC3/AT4`, `SCI142 = 142/103`, scientific `AI88` with explicit `85 XeLaTeX + 3 LuaLaTeX` `65/68/86`). **Asymptote** and **Typst/CeTZ** (+ Penrose research) move to **`v1.1.0`** inside `ST-SCI`, before `ST-UML`.
 2. **Primary build & QA contour — `shiny239`:** Day-to-day Rust/frontend builds, unit/contract tests, TeX/corpus (`SCI142`/`AI88`) runs and Linux/Xvfb Tauri GUI checks run on `shiny239` (Ubuntu 24.04 x86_64) in `/ext/ruser/sandbox/` (`jobs <= 6`), targeting **latest stable Rust**. Linux/Xvfb passes are development/regression evidence, NOT Windows 10 qualification.
-3. **Final Windows 10 Pro x64 gate (Server 2025 `W2b` removed):** Mandatory **Windows Server 2025 `W2b`** is removed from `v1.0.0` hard release gates (historical evidence retained). Before stable `v1.0.0` GO, a clean physical **Windows 10 Pro x64** gate (`W0/W1` exact-SHA build + MiKTeX PDF/font audit, `W3` interactive Tauri/WebView2 GUI + real IME + `96/120/192 DPI`, `W4` portable deploy/remove/rollback) remains mandatory. Legacy `egui` stays frozen as scientific donor without new GUI runs.
+3. **Final Windows desktop gate (Server 2025 `W2b` removed; updated 2026-12-09 to Windows 11 Pro x64):** Mandatory **Windows Server 2025 `W2b`** is removed from `v1.0.0` hard release gates (historical evidence retained). Under the 2026-12-09 owner update, before stable `v1.0.0` GO, a clean **Windows 11 Pro x64** gate (`W0/W1` exact-SHA build + MiKTeX PDF/font audit, `W3` interactive Tauri/WebView2 GUI + real IME + `96/120/192 DPI`, `W4` portable deploy/remove/rollback) is mandatory; physical **Windows 10 Pro x64** `W3` moves to post-`v1.0.0` backlog. Legacy `egui` stays frozen as scientific donor without new GUI runs.
 4. **Branching discipline (`main` / `develop`):** All ongoing development runs on `develop` or feature branches branched off `develop`. Only verified releases are merged into `main`.
 
 Canonical execution plan: [2026-12-08_RELEASE_1_0_PLAN_RU.md](plans/2026-12-08_RELEASE_1_0_PLAN_RU.md). Latest audit & `shiny239` baseline: [2026-12-08_REPO_REVIEW_AND_SHINY239_AUDIT_RU.md](insights/2026-12-08_REPO_REVIEW_AND_SHINY239_AUDIT_RU.md).

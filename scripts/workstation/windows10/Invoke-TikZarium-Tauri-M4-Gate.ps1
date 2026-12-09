@@ -1,4 +1,4 @@
-﻿# Read-only / non-destructive Windows 10 Pro x64 M4 Gate helper for TikZarium Studio (Tauri v2).
+﻿# Read-only / non-destructive Windows 11 Pro x64 (with Win10 fallback) M4 Gate helper for TikZarium Studio (Tauri v2).
 # Never installs TeX, WebView2, packages, or modifies registry, UAC, PATH, or FlowBridge.
 [CmdletBinding()]
 param(
@@ -174,10 +174,26 @@ function Invoke-M4Preflight {
         $displayVersion = Get-RegPropertyValue -Path $cvPath -Name 'ReleaseId'
     }
     $productName = Get-RegPropertyValue -Path $cvPath -Name 'ProductName'
+    $osCaption = $null
+    try {
+        $cimOs = Get-CimInstance -ClassName Win32_OperatingSystem -ErrorAction Stop
+        if ($null -ne $cimOs -and -not [string]::IsNullOrWhiteSpace($cimOs.Caption)) {
+            $osCaption = [string]$cimOs.Caption
+        }
+    } catch {
+        $osCaption = $null
+    }
+    if ([string]::IsNullOrWhiteSpace($osCaption)) {
+        $osCaption = $productName
+    }
+    $effectiveOsLabel = if (-not [string]::IsNullOrWhiteSpace($osCaption)) { $osCaption } else { [string]$productName }
 
     $buildInt = 0
     $buildValid = (-not [string]::IsNullOrWhiteSpace($currentBuild)) -and ([int]::TryParse($currentBuild, [ref]$buildInt))
-    $isWin10Supported = ($buildValid -and ($buildInt -ge 19045) -and ($buildInt -lt 22000) -and ($productName -notmatch 'Windows Server') -and [Environment]::Is64BitOperatingSystem)
+    $isNotServer = ($effectiveOsLabel -notmatch 'Windows Server') -and ($productName -notmatch 'Windows Server')
+    $isWin10Supported = ($buildValid -and ($buildInt -ge 19045) -and ($buildInt -lt 22000) -and $isNotServer -and [Environment]::Is64BitOperatingSystem)
+    $isWin11Supported = ($buildValid -and ($buildInt -ge 22000) -and $isNotServer -and [Environment]::Is64BitOperatingSystem)
+    $isDesktopSupported = ($isWin11Supported -or $isWin10Supported)
 
     $wv2Guid = '{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}'
     $wv2MachineKey = "HKLM:\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\$wv2Guid"
@@ -369,7 +385,7 @@ function Invoke-M4Preflight {
         if ($compileResults[$fx.id].status -ne 'PASS') { $allCompileOk = $false }
     }
     $toolsOk = ($tools['xelatex'].found -and $tools['lualatex'].found -and $tools['pdftoppm'].found -and $tools['pdftotext'].found -and $tools['pdffonts'].found)
-    $overallPass = ($isWin10Supported -and $wv2Present -and $toolsOk -and $allPkgsOk -and $allCompileOk)
+    $overallPass = ($isDesktopSupported -and $wv2Present -and $toolsOk -and $allPkgsOk -and $allCompileOk)
 
     $report = [ordered]@{
         schema = 'tikzarium.tauri.m4.preflight.v1'
@@ -377,10 +393,13 @@ function Invoke-M4Preflight {
         status = if ($overallPass) { 'PASS_M4_PREFLIGHT' } else { 'FAIL_M4_PREFLIGHT' }
         windows = [ordered]@{
             product_name = $productName
+            os_caption = $osCaption
             display_version = $displayVersion
             current_build = $currentBuild
             is_64bit_os = [Environment]::Is64BitOperatingSystem
+            win11_pro_x64_supported = $isWin11Supported
             win10_pro_x64_supported = $isWin10Supported
+            windows_desktop_x64_supported = $isDesktopSupported
         }
         webview2 = [ordered]@{
             present = $wv2Present

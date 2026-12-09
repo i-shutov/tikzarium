@@ -84,6 +84,9 @@ export interface TexDiagnostic {
   hintRu: string;
   quickFixId?: QuickFixKind;
   quickFixLabelRu?: string;
+  file?: string;
+  isActiveBuffer?: boolean;
+  sourceKind?: 'static' | 'compiler';
 }
 
 export function utf8ByteLength(text: string): number {

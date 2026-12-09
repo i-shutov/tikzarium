@@ -3192,16 +3192,26 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                           }`}
                         >
                           <AlertCircle className="w-3.5 h-3.5 shrink-0" />
-                          <span>Строка {diag.lineNumber} · {diag.code}</span>
+                          <span>
+                            {diag.isActiveBuffer === false && diag.file
+                              ? `${diag.file}${diag.lineNumber > 0 ? `:${diag.lineNumber}` : ''}`
+                              : diag.lineNumber > 0
+                                ? `Строка ${diag.lineNumber}`
+                                : 'Сборка'}
+                            {' · '}
+                            {diag.code}
+                          </span>
                         </span>
-                        <button
-                          type="button"
-                          onClick={() => onJumpToLine(diag.lineNumber)}
-                          className="inline-flex items-center gap-1 text-[11px] font-medium text-[var(--tz-link)] hover:underline whitespace-nowrap shrink-0"
-                        >
-                          <span>К строке {diag.lineNumber}</span>
-                          <ArrowRight className="w-3 h-3" />
-                        </button>
+                        {diag.isActiveBuffer !== false && diag.lineNumber > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => onJumpToLine(diag.lineNumber)}
+                            className="inline-flex items-center gap-1 text-[11px] font-medium text-[var(--tz-link)] hover:underline whitespace-nowrap shrink-0"
+                          >
+                            <span>К строке {diag.lineNumber}</span>
+                            <ArrowRight className="w-3 h-3" />
+                          </button>
+                        )}
                       </div>
                       <p className="text-[var(--tz-text)] leading-snug">{diag.messageRu}</p>
                       <p className="text-[11px] text-[var(--tz-muted)]">{diag.hintRu}</p>

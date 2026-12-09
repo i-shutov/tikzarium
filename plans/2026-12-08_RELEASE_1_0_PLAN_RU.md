@@ -17,9 +17,10 @@
 3. **Основной контур сборки и тестирования — `shiny239` (Ubuntu 24.04 x86_64):**
    - Вся повседневная разработка, unit/contract-тесты, строгий Clippy, Rust/frontend-сборка, прогон `XeLaTeX`/`LuaLaTeX`, `SCI142`/`AI88` и Linux/Xvfb GUI-прогоны Tauri выполняются на `shiny239` под `ruser` строго в `/ext/ruser/sandbox/` (`CARGO_BUILD_JOBS <= 6`).
    - Целевой Rust toolchain обновляется с `1.91.0` до **latest stable** (на момент аудита `rustc 1.100.1`).
-4. **Финальные ворота Windows 10 и снятие `Server 2025 W2b`:**
+4. **Финальные ворота Windows 11 Pro x64 и снятие `Server 2025 W2b` (обновлено 2026-12-09):**
    - Обязательный **Windows Server 2025 `W2b`** исключён из выпускных ворот `v1.0.0` (исторические свидетельства сохраняются).
-   - Перед финальным `v1.0.0` GO обязателен чистый нативный **Windows 10 Pro x64** gate: `W0/W1` (exact-SHA release PE + portable ZIP + SHA-256 + реальный MiKTeX PDF/Arial/ToUnicode), `W3` (интерактивный Tauri/WebView2 GUI, реальный IME, `96/120/192 DPI`, Open→Edit→Undo→Save→Build→Export), `W4` (clean deploy/remove/rollback).
+   - По решению владельца от **2026-12-09** базовыми настольными воротами перед `v1.0.0 GO` является **Windows 11 Pro x64** (`win11-cloud` / `VM-326272`, `build 22631`): `W0/W1` (exact-SHA release PE + portable ZIP + SHA-256 + реальный MiKTeX PDF/Arial/ToUnicode), `W3` (интерактивный Tauri/WebView2 GUI, реальный IME, `96/120/192 DPI`, Open→Edit→Undo→Save→Build→Export, см. [WIN11_W3_TESTER_BRIEF_RU.md](../docs/WIN11_W3_TESTER_BRIEF_RU.md)), `W4` (clean deploy/remove/rollback).
+   - Физический интерактивный `W3` на **Windows 10 Pro x64** перенесён в пост-релизный бэклог (уже полученные на Win10 `build 19045` результаты `AuditPortable` и `W4DeployRollback` сохранены).
 
 ---
 
@@ -99,32 +100,34 @@ sudo apt-get update && sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --
   5. Снять с работающего Tauri новый **Tauri Visual Guide** (Open → Edit → Apply → Undo → Build → current PDF → error → stale → Cancel → F1 → Save/reopen → Export) с точным SHA, ОС и исходными PNG; legacy `egui` Guide сохранить отдельно.
 - **Критерий приёмки (DoD):** отчёты G3 (`p95 <= 50 ms`), UX-F01…F14 matrix и полный комплект Tauri Visual Guide на `shiny239` с верифицированными SHA.
 
-### Веха M4 — Финальный Windows 10 Pro x64 Gate и выпуск `v1.0.0` GO
-- **Статус:** `READY_FOR_EXACT_SHA_PE_BUILD (WIN10_CORPUS_AND_W3_KIT_READY)` — готовы `package_tauri_windows_portable.py` (`--self-test PASS`), `Invoke-TikZarium-Tauri-M4-Gate.ps1` (`PASS_M4_PREFLIGHT`), `Invoke-TikZarium-Tauri-W3-Interactive.ps1` (`PASS_W3_SELFTEST`), полный прогон корпусов на **Win10 MiKTeX 26.5** (`142/142 SCI142 + 17/17 AT4 + LuaHBTeX PASS`), CI `windows-portable` ([tauri-primary.yml](../.github/workflows/tauri-primary.yml)) и self-hosted Win11 workflow ([tauri-win11-runner-build.yml](../.github/workflows/tauri-win11-runner-build.yml)); физические **`W0/W1` (exact-SHA PE), `W3` и `W4` `NOT_RUN`** (`Server 2025 W2b` **не требуется**). **`v1.0.0`: `NO-GO`.**
+### Веха M4 — Финальный Windows 11 Pro x64 Gate и выпуск `v1.0.0` GO
+- **Статус:** `IN_PROGRESS_WIN11_W4_PASSED_W3_READY` — Node 24 CI зелёный на `develop` (`3519ff4e`: `Tauri primary` `48254017347` и `TikZarium CI` `48254017356`). Для portable ZIP `27542349` (`48086534556`) на целевой станции **`Windows 11 Pro x64` (`win11-cloud` / `VM-326272`, `build 22631`, elevated Admin)** пройдены **`AuditPortable`**, **`W4DeployRollback` (`PASS_W4_DEPLOY_ROLLBACK`)**, реальный **`tikzarium-cli doctor/build`** (`windows-cyrillic` + `surface-gaussian`) и развёрнут стенд **`W3`** (`PASS_W3_WORKSPACE_PREPARED`, [отчёт 2026-12-09](../insights/2026-12-09_M4_WIN10_AND_WIN11_PORTABLE_QA_RU.md)); также сохранены пройденные на **Win10 Pro x64 (`build 19045`)** `AuditPortable` и `W4DeployRollback` (физический `W3` на Win10 перенесён в пост-`v1.0.0` бэклог; `Server 2025 W2b` **не требуется**). Интерактивный **`W3`** на **Windows 11 Pro x64** остаётся **`NOT_RUN (WORKSPACE_PREPARED)`**. **`v1.0.0`: `NO-GO`.**
 - **Работы:**
   1. **Exact-SHA freeze:** зафиксировать кандидатный commit SHA; прогнать полный CI на `shiny239` и Windows GitHub Actions.
-  2. **W0 / W1 (Windows x64 native build & TeX audit):** собрать release `tikzarium-studio-tauri.exe` и `tikzarium-cli.exe` на exact SHA, упаковать portable ZIP (`MANIFEST.sha256`, `PROVENANCE.json`, `README_RU.md`, политика `webviewInstallMode: skip`), подтвердить реальный MiKTeX XeLaTeX/LuaLaTeX PDF со встроенным `Arial`/ToUnicode и кириллицей.
-  3. **W3 (Физический Windows 10 Pro x64 GUI gate):** короткая интерактивная приёмка Tauri/WebView2 на физическом Windows 10 Pro x64:
+  2. **W0 / W1 (Windows x64 native build & TeX audit):** собрать release `tikzarium-studio-tauri.exe` и `tikzarium-cli.exe` на exact SHA, упаковать portable ZIP (`MANIFEST.sha256`, `PROVENANCE.json`, `README_RU.md`, политика `webviewInstallMode: skip`), подтвердить реальный MiKTeX XeLaTeX/LuaLaTeX PDF со встроенным шрифтом/ToUnicode и кириллицей.
+  3. **W3 (Windows 11 Pro x64 GUI gate):** интерактивная приёмка Tauri/WebView2 на `Windows 11 Pro x64` (`win11-cloud` / `VM-326272`, `build 22631`) по заданию [WIN11_W3_TESTER_BRIEF_RU.md](../docs/WIN11_W3_TESTER_BRIEF_RU.md):
      - реальный ввод с клавиатуры и **IME composition**;
      - масштабы **100% / 125% / 200%** (`96 / 120 / 192 DPI`);
      - сквозной маршрут: Open → Edit → Undo → Save → Build → current PDF → F1 → Export → Reopen + 6 прямых инструментов;
-     - оригинальные скриншоты, `.tex`, `.pdf`, логи MiKTeX и SHA-256.
-  4. **W4 (Deploy/Rollback & GO):** чистое развёртывание portable-сборки, проверка удаления и отката; финализация `CHANGELOG.md` / release notes; подписание **GO** владельцем, повышение версии с `1.0.0-rc.1` на `1.0.0` и создание release-тега `v1.0.0`.
+     - оригинальные скриншоты, `.tex`, `.pdf`, логи MiKTeX и SHA-256 + `CollectEvidence`.
+  4. **W4 (Deploy/Rollback & GO):** чистое развёртывание portable-сборки, проверка удаления и отката (`PASS_W4_DEPLOY_ROLLBACK` пройден для `27542349`); финализация `CHANGELOG.md` / release notes; подписание **GO** владельцем, повышение версии с `1.0.0-rc.1` на `1.0.0`, мерж `develop → main` и создание release-тега `v1.0.0`.
 
 ---
 
 ## 4. Очередь после `v1.0.0`
 
-1. **`v1.1.0` (завершение расширенных профилей `ST-SCI`, до `ST-UML`):**
+1. **Платформенный бэклог (`QUEUED_POST_1_0`):**
+   - **Windows 10 Pro x64 (`build 19045`):** дозакрыть ручной интерактивный прогон `W3` (перенесён с `v1.0.0` в пост-релизный бэклог по решению владельца от `2026-12-09`; `AuditPortable` и `W4DeployRollback` уже пройдены, стенд подготовлен в `C:\Users\Ilya\Documents\TikZarium-QA\W3-Tauri-27542349`).
+2. **`v1.1.0` (завершение расширенных профилей `ST-SCI`, до `ST-UML`):**
    - **Asymptote:** upstream-аудит версий/лицензий/вывода, профиль сборки, ME-L2/L3 научные операции, негативные тесты.
    - **Typst / CeTZ:** upstream-аудит, локальный `typst`, научные фигуры/формулы, ME-L2/L3.
    - **Penrose:** исследовательский кандидат ограниченных математических операций (включается только при утверждении операций и независимом QA).
-2. **Дальнейшие домены строго в порядке владельца:** `ST-UML` → `ST-BPMN` → `ST-ENG` → `ST-CHEMBIO` → `ST-ANIM` → `ST-OTHER` → `ST-DATA` (строго последним).
+3. **Дальнейшие домены строго в порядке владельца:** `ST-UML` → `ST-BPMN` → `ST-ENG` → `ST-CHEMBIO` → `ST-ANIM` → `ST-OTHER` → `ST-DATA` (строго последним).
 
 ---
 
 ## 5. Следующее немедленное действие (Next Executable Task)
 
-Вехи **M0–M3** и весь подготовительный контур **M4** (Win10 `PASS_M4_PREFLIGHT`, **Win10 MiKTeX 26.5 `142/142 SCI142 + 17/17 AT4 + LuaHBTeX PASS`**, `Invoke-TikZarium-Tauri-W3-Interactive.ps1` `PASS_W3_SELFTEST`, workflow для Win11 runner `win11-tikzarium` и перепроверка `shiny239` `v4/v2`) завершены ([отчёт M4 Win10 MiKTeX & W3 Kit](../insights/2026-12-08_M4_WIN10_MIKTEX_W1_AND_W3_KIT_RU.md)); **`v1.0.0` остаётся `NO-GO`** до получения exact-SHA Windows x64 PE и физического **`M4`**:
-1. По подтверждению владельца на commit/push: собрать exact-SHA release portable PE + ZIP через [.github/workflows/tauri-win11-runner-build.yml](../.github/workflows/tauri-win11-runner-build.yml) (после push в `main`, на раннере `win11-tikzarium` `192.177.26.134`) **или** через `windows-portable` ([.github/workflows/tauri-primary.yml](../.github/workflows/tauri-primary.yml)) на отдельной ветке `release/...`.
-2. Скачать собранный exact-SHA portable ZIP на эту машину **Windows 10 Pro x64 (`build 19045`)** и выполнить `Invoke-TikZarium-Tauri-M4-Gate.ps1` (`AuditPortable`, `W4DeployRollback`) + `Invoke-TikZarium-Tauri-W3-Interactive.ps1` (`PrepareWorkspace` → ручной прогон IME + `100%/125%/200%` DPI → `CollectEvidence`) для решения о **`v1.0.0 GO`**.
+`AuditPortable`, `W4DeployRollback` и `tikzarium-cli doctor/build` для portable-сборки `27542349` пройдены на целевом **`Windows 11 Pro x64` (`win11-cloud` / `VM-326272`, `build 22631`)**, Node 24 CI зелёный на `develop` ([отчёт 2026-12-09](../insights/2026-12-09_M4_WIN10_AND_WIN11_PORTABLE_QA_RU.md)); **`v1.0.0` остаётся `NO-GO`** до интерактивного **`W3`** на Windows 11 Pro x64:
+1. Передать тестировщику задание [WIN11_W3_TESTER_BRIEF_RU.md](../docs/WIN11_W3_TESTER_BRIEF_RU.md) (копия уже разложена на `win11-cloud` как `C:\Users\Admin\Documents\TikZarium-QA\Win11-Tauri-27542349\w3-rdp\ЗАДАНИЕ_ТЕСТИРОВЩИКУ_WIN11_RU.md`) и пройти интерактивный маршрут **`W3`** (реальный **IME**, масштабы **`100%/125%/200%` (`96/120/192 DPI`)**, `Open → Edit → Undo → Save → Build → F1 → Export → Reopen + 6 tools`).
+2. Запустить `Invoke-TikZarium-Tauri-W3-Interactive.ps1 -Action CollectEvidence` на `win11-cloud` для финальной верификации артефактов `W3` (`PASS_W3_EVIDENCE_COLLECTED`), после чего подписать **`v1.0.0 GO`**, поднять версию до `1.0.0`, смержить `develop → main` и создать тег `v1.0.0`.

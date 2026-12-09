@@ -8,6 +8,7 @@ import {
   canExportCurrentPdf,
   saveThenContinue,
   formatBuildStatusBadge,
+  mapBuildDiagnosticsToTexDiagnostics,
 } from './nativeBuildGate';
 import { computeSourceDigest } from './sourceDigest';
 import { tauriApplyCheckedSourcePatch } from './tauriNativeBridge';
@@ -159,4 +160,42 @@ test('canExportCurrentPdf allows current matching %PDF- artifact and blocks stal
     assert.equal(verdict.allowed, false);
     assert.ok(verdict.reasonRu && verdict.reasonRu.length > 0);
   }
+});
+
+test('mapBuildDiagnosticsToTexDiagnostics maps active buffer, included file, and LuaLaTeX fallback', () => {
+  const active = mapBuildDiagnosticsToTexDiagnostics({
+    engine: 'xelatex',
+    diagnostics: [{ file: 'surface-gaussian.tex', line: 7, severity: 'error', message: 'Undefined control sequence.' }],
+    nativeFilePath: 'C:\\QA\\surface-gaussian.tex',
+    filename: 'surface-gaussian.tex',
+  });
+  assert.equal(active.length, 1);
+  assert.equal(active[0].code, 'XELATEX-ERR');
+  assert.equal(active[0].lineNumber, 7);
+  assert.equal(active[0].isActiveBuffer, true);
+  assert.equal(active[0].sourceKind, 'compiler');
+
+  const included = mapBuildDiagnosticsToTexDiagnostics({
+    engine: 'xelatex',
+    diagnostics: [{ file: 'chapters/chapter2.tex', line: 42, severity: 'error', message: 'Missing $ inserted.' }],
+    nativeFilePath: 'C:\\QA\\main.tex',
+    filename: 'main.tex',
+  });
+  assert.equal(included.length, 1);
+  assert.equal(included[0].lineNumber, 42);
+  assert.equal(included[0].file, 'chapters/chapter2.tex');
+  assert.equal(included[0].isActiveBuffer, false);
+
+  const luaFallback = mapBuildDiagnosticsToTexDiagnostics({
+    engine: 'lualatex',
+    diagnostics: [],
+    errorMessage: "LuaLaTeX exited with Some(1): module 'lua-uni-data' not found",
+    nativeFilePath: 'C:\\QA\\surface-gaussian.tex',
+    filename: 'surface-gaussian.tex',
+  });
+  assert.equal(luaFallback.length, 1);
+  assert.equal(luaFallback[0].code, 'LUALATEX-FAIL');
+  assert.equal(luaFallback[0].lineNumber, 0);
+  assert.equal(luaFallback[0].isActiveBuffer, false);
+  assert.equal(formatBuildStatusBadge('failed', 'absent', luaFallback.length).labelRu, 'Сбой(1)');
 });

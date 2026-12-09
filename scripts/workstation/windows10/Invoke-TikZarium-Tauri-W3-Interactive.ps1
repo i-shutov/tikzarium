@@ -1,4 +1,4 @@
-﻿# Interactive Windows 10 Pro x64 W3 Gate helper for TikZarium Studio (Tauri v2).
+﻿# Interactive Windows 11 Pro x64 (desktop W3) Gate helper for TikZarium Studio (Tauri v2).
 # Never modifies registry, UAC, PATH, MiKTeX, FlowBridge, or installs tools/packages.
 [CmdletBinding()]
 param(
@@ -624,7 +624,7 @@ function Invoke-W3PrepareWorkspace {
     $exePath = Join-Path $bundleRoot 'tikzarium-studio-tauri.exe'
     $instructionsPath = Join-Path $outFull 'W3_INSTRUCTIONS_RU.md'
     $instructionsTemplate = @'
-# Инструкция оператора для физической приёмки W3 (Windows 10 Pro x64)
+# Инструкция оператора для физической приёмки W3 (Windows 11 Pro x64)
 
 - Целевой Git SHA (`SourceSha`): `__SOURCE_SHA__`
 - Распакованное приложение: `__EXE_PATH__`
@@ -634,7 +634,7 @@ function Invoke-W3PrepareWorkspace {
 
 ## 1. Проверка масштабирования DPI (100% / 125% / 200%)
 
-Поочерёдно проверьте окно приложения на физической сессии Windows 10 при трёх системных масштабах экрана и сохраните скриншоты в `__EVIDENCE_DIR__`:
+Поочерёдно проверьте окно приложения на физической/RDP-сессии Windows 11 Pro x64 при трёх системных масштабах экрана и сохраните скриншоты в `__EVIDENCE_DIR__`:
 
 1. `100%` (`96 DPI`) -> `__EVIDENCE_DIR__\dpi-96.png`
 2. `125%` (`120 DPI`) -> `__EVIDENCE_DIR__\dpi-120.png`
