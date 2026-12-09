@@ -26,7 +26,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       # Build exact review HEAD, not GitHub's synthetic PR merge ref.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
@@ -36,7 +36,7 @@ jobs:
           components: rustfmt, clippy
       - name: Toolchain and native target
         run: rustc -vV
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
         with:
           python-version: '3.13'
       - name: Verify exact HEAD checkout for release provenance
@@ -96,7 +96,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'MEDIUM child claims contradict actual tokens' }
       - name: Preserve original hosted MEDIUM child JSON even on failure
         if: always() && runner.os == 'Windows'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: tikzarium-medium-restricted-child-research
           path: .qa-artifacts/windows-medium-child-candidate.json
@@ -132,7 +132,7 @@ jobs:
           python scripts/tests/test_qa_control_matrix.py --report .qa-artifacts/qa-control-matrix-${{ matrix.target_name }}.json
       - name: Upload headless GUI API contract evidence
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: tikzarium-qa-control-${{ matrix.target_name }}
           path: |
@@ -221,7 +221,7 @@ jobs:
         if: runner.os == 'Windows' && github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.w2_pal1000_escrow.outcome == 'success'
         # This transport-only QA channel cannot fail the native product build.
         continue-on-error: true
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: tikzarium-private-w2-pal1000-qa-only
           retention-days: 2
@@ -231,21 +231,21 @@ jobs:
             .qa-artifacts/windows-private-gl/qa-mesa-escrow.json
       - name: Upload independent trusted Windows transfer report (not personal Server acceptance)
         if: always() && runner.os == 'Windows'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: tikzarium-windows-trusted-transfer
           path: .qa-artifacts/windows-trusted-transfer/windows-server-hosted-artifact.json
           if-no-files-found: warn
       - name: Upload Windows portable ZIP and original audit (NOT Win10 GUI proof)
         if: always() && runner.os == 'Windows'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: tikzarium-windows-x64-portable-candidate
           path: .qa-artifacts/windows-portable/
           if-no-files-found: warn
       - name: Upload Windows binaries
         if: runner.os == 'Windows'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: tikzarium-windows-server-build
           path: |
@@ -259,7 +259,7 @@ jobs:
           if-no-files-found: error
       - name: Upload macOS ARM64 binaries
         if: runner.os == 'macOS'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: tikzarium-macos-arm64-build
           path: |
@@ -272,7 +272,7 @@ jobs:
     name: XeLaTeX real fixtures / Linux
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - uses: dtolnay/rust-toolchain@stable
         with:
           toolchain: 1.100.1
@@ -356,7 +356,7 @@ jobs:
             --report /tmp/tikzarium-ci/extensions-c03/audit.json
       - name: Upload smoke PDFs and Unicode evidence
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: tikzarium-xelatex-linux-fixtures
           path: /tmp/tikzarium-ci/

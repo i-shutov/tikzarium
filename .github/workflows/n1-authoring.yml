@@ -35,7 +35,7 @@ jobs:
     env:
       TIKZARIUM_SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - name: I56 verify exact checkout SHA on PR and main
@@ -91,7 +91,7 @@ jobs:
           git diff --exit-code -- Cargo.lock
       - name: Preserve actual source and evidence
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: n1-app-authoring-linux
           path: |

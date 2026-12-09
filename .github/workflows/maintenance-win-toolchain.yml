@@ -18,7 +18,7 @@ jobs:
     runs-on: windows-2022
     timeout-minutes: 6
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
@@ -28,7 +28,7 @@ jobs:
       - name: Non-elevated XeLaTeX gate regression; token fixtures only, no TeX
         shell: powershell
         run: ./scripts/maintenance/test_tex_launch_gate.ps1
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()
         with:
           name: tikzarium-native-ps51-${{ github.run_id }}
@@ -45,7 +45,7 @@ jobs:
           $dir='C:\Program Files\Git\cmd'
           if(-not (Test-Path -LiteralPath "$dir\git.exe")){throw 'Existing Git missing'}
           [IO.File]::AppendAllText($env:GITHUB_PATH,"$dir`n",(New-Object Text.UTF8Encoding($false)))
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
@@ -79,7 +79,7 @@ jobs:
         if: ${{ !cancelled() && steps.lease.outcome == 'success' }}
         shell: powershell
         run: ./scripts/maintenance/summarize_toolchain.ps1 -OutputDir "$env:RUNNER_TEMP\tikzarium-toolchain-repair"
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()
         with:
           name: tikzarium-personal-toolchain-${{ github.run_id }}

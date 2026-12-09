@@ -25,7 +25,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           fetch-depth: 0
           persist-credentials: true
@@ -99,7 +99,7 @@ jobs:
           PY
       - name: Preserve archive receipts and source snapshot
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: tauri-bootstrap-source-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/tauri-bootstrap/
@@ -114,7 +114,7 @@ jobs:
       run:
         working-directory: apps/tikzarium-studio-tauri
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
       - name: Record environment and resolve application dependencies
@@ -143,7 +143,7 @@ jobs:
           npm run build 2>&1 | tee "$RUNNER_TEMP/tauri-frontend/build.log"
       - name: Preserve frontend evidence and resolved lock
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: tauri-frontend-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
@@ -162,7 +162,7 @@ jobs:
       CARGO_PROFILE_TEST_DEBUG: '0'
       CARGO_BUILD_JOBS: '2'
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
       - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec
@@ -187,7 +187,7 @@ jobs:
           fi
       - name: Preserve Rust evidence and resolved lock
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: tauri-rust-${{ github.run_id }}-${{ github.run_attempt }}
           path: |

@@ -70,7 +70,7 @@ jobs:
           if (-not (Get-Command pwsh -ErrorAction SilentlyContinue)) {
             Write-Host 'PowerShell 7 (pwsh) is not installed; Windows PowerShell 5.1 is used by this workflow.'
           }
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           ref: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || inputs.expected_main_sha }}
           persist-credentials: false
@@ -99,14 +99,14 @@ jobs:
           }
           Write-Host "Trusted source: $actual; reviewed CI: $env:SOURCE_RUN_ID"
       - name: Download original native release EXE from successful main CI
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           name: tikzarium-windows-server-build
           run-id: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.id || inputs.source_ci_run_id }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
           path: ${{ runner.temp }}/tikzarium-hosted/native
       - name: Download original portable ZIP and audit from same main CI
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           name: tikzarium-windows-x64-portable-candidate
           run-id: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.id || inputs.source_ci_run_id }}
@@ -116,7 +116,7 @@ jobs:
         id: qa_mesa_escrow
         if: ${{ !cancelled() && steps.exact_main_sha.outcome == 'success' }}
         continue-on-error: true
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           name: tikzarium-private-w2-pal1000-qa-only
           run-id: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.id || inputs.source_ci_run_id }}
@@ -262,7 +262,7 @@ jobs:
           ./scripts/tools/qa_windows_server_transport_probe.ps1 -OutputDir "$env:RUNNER_TEMP\tikzarium-user-miktex" -Stage after-w2
       - name: Upload original W2 result before independent server rebuild
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: tikzarium-w2-early-${{ github.run_id }}
           path: |
@@ -294,7 +294,7 @@ jobs:
           ./scripts/tools/qa_windows_server_transport_probe.ps1 -OutputDir "$env:RUNNER_TEMP\tikzarium-user-miktex" -Stage after-w1
       - name: Upload honest evidence including failure
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: tikzarium-user-winserver-${{ github.run_id }}
           path: ${{ runner.temp }}/tikzarium-user-miktex/
