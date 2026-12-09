@@ -1,23 +1,24 @@
 # Задание тестировщику на физическую / RDP приёмку `W3` (Windows 11 Pro x64)
 
 **Статус ворот:** обязательный финальный интерактивный контур `W3` перед `v1.0.0 GO` (по решению владельца от `2026-12-09` базовой настольной системой для релиза `v1.0.0` назначена **Windows 11 Pro x64**, а физическая квалификация Windows 10 перенесена в пост-релизный бэклог).  
-**Кандидатная сборка (`SourceSha`):** `2754234969620ee7e73fb55575a7efdd2f5f0777` (GitHub Actions `Tauri primary` run `48086534556`)  
-**Целевой стенд:** **Windows 11 Pro x64** (`win11-cloud` / `VM-326272`, `build 22631`)  
-**Связанные документы:** [План релиза 1.0](../plans/2026-12-08_RELEASE_1_0_PLAN_RU.md) · [Контроль выпуска Windows](WINDOWS_1_0_RELEASE_CONTROL_RU.md) · [Критерии UX (STUDIO_UX_WINDOWS_QA)](STUDIO_UX_WINDOWS_QA.md)
+**Кандидатная сборка (`SourceSha`):** `0c8d9864d5230a17def6e0224665837f251d2416` (`develop`, GitHub Actions `Tauri primary` `48304877478` = `success`, все фиксы `W3-01`/`W3-02`/`W3-03` + `Ctrl+F` включены)  
+**Целевой стенд:** **Windows 11 Pro x64** (`win11-cloud` / `VM-326272`, `build 22631`, MiKTeX 25.12 + `lua-uni-algos` / `lualatex.fmt` уже настроены)  
+**Связанные документы:** [Пререквизиты Windows 11](WINDOWS_PREREQUISITES_RU.md) · [План релиза 1.0](../plans/2026-12-08_RELEASE_1_0_PLAN_RU.md) · [Контроль выпуска Windows](WINDOWS_1_0_RELEASE_CONTROL_RU.md) · [Критерии UX (STUDIO_UX_WINDOWS_QA)](STUDIO_UX_WINDOWS_QA.md)
 
 ---
 
 ## 0. Что уже развёрнуто и проверено на стенде (повторять не нужно, если нет обновления архива)
 
-1. На станции `VM-326272` в каталоге **`C:\Users\Admin\Documents\TikZarium-QA\Win11-Tauri-27542349\`** уже подготовлены:
+1. На станции `VM-326272` в каталоге **`C:\Users\Admin\Documents\TikZarium-QA\Win11-Tauri-0c8d9864\`** уже развёрнуты и проверены:
    - скрипты ворот: `kit\scripts\workstation\windows10\Invoke-TikZarium-Tauri-M4-Gate.ps1` и `Invoke-TikZarium-Tauri-W3-Interactive.ps1`;
+   - exact-SHA portable-архив `Tikzarium-Studio-Tauri-windows-x86_64-portable.zip` (SHA-256 `50f58e8a57c687976fea0a696ae1fe78bd31197a23478e4147df3095587ad1be`, `AuditPortable` и `W4DeployRollback` пройдены);
    - готовый стенд `W3`: **`w3-rdp\`**:
-     - приложение: `w3-rdp\app\Tikzarium-Studio-Tauri\tikzarium-studio-tauri.exe` (и `tikzarium-cli.exe`);
+     - приложение: `w3-rdp\app\Tikzarium-Studio-Tauri\tikzarium-studio-tauri.exe` (SHA-256 `bc4ece45d980d3932626f84ca09bbd486f4a1caad5dff3ed7ccc12ae0c6c8c2a`) и `tikzarium-cli.exe` (SHA-256 `d4288a7b8cadbac31adfa95eaed9f690dc3a991c4a576e5b81300a541c817439`);
      - контрольные фикстуры: `w3-rdp\fixtures\windows-cyrillic.tex` и `w3-rdp\fixtures\surface-gaussian.tex`;
      - каталог артефактов: `w3-rdp\evidence\`;
      - шаблон чек-листа оператора: `w3-rdp\w3-operator-checklist.json`;
      - краткая инструкция стенда: `w3-rdp\W3_INSTRUCTIONS_RU.md` и копия этого задания `w3-rdp\ЗАДАНИЕ_ТЕСТИРОВЩИКУ_WIN11_RU.md`.
-2. Если тестирование выполняется на **другом** чистом ПК с Windows 11 Pro x64, предварительно распакуйте архив `Tikzarium-Studio-Tauri-windows-x86_64-portable.zip` (SHA-256 `d21b0ca80baa9a0dd2d0b6e7b783602ee90f5851874cf3eb1948ee3b5966fd14`) и выполните на нём `Preflight`, `AuditPortable`, `W4DeployRollback` и `W3 -Action PrepareWorkspace`.
+2. Если тестирование выполняется на **другом** чистом ПК с Windows 11 Pro x64, предварительно проверьте [пререквизиты Windows 11](WINDOWS_PREREQUISITES_RU.md), распакуйте `Tikzarium-Studio-Tauri-windows-x86_64-portable.zip` (SHA-256 `50f58e8a57c687976fea0a696ae1fe78bd31197a23478e4147df3095587ad1be`) и выполните на нём `Preflight`, `AuditPortable`, `W4DeployRollback` и `W3 -Action PrepareWorkspace`.
 
 > **Важно по доверию и окружению:**
 > - **Не изменяйте** реестр Windows, UAC, системный `PATH`, настройки MiKTeX (`--disable-installer` должен сохраняться), системные шрифты и службы/каталоги `FlowBridge`.
@@ -28,14 +29,14 @@
 
 ## Блок A. Предпроверка перед запуском GUI
 
-1. Убедитесь, что перед вами оригинальный стенд `C:\Users\Admin\Documents\TikZarium-QA\Win11-Tauri-27542349\w3-rdp\`.
+1. Убедитесь, что перед вами оригинальный стенд `C:\Users\Admin\Documents\TikZarium-QA\Win11-Tauri-0c8d9864\w3-rdp\`.
 2. При необходимости убедитесь, что `Preflight` на этой машине зелёный (`PASS_M4_PREFLIGHT`):
    ```powershell
-   powershell -NoProfile -ExecutionPolicy Bypass -File "C:\Users\Admin\Documents\TikZarium-QA\Win11-Tauri-27542349\kit\scripts\workstation\windows10\Invoke-TikZarium-Tauri-M4-Gate.ps1" -Action Preflight -Workspace "C:\Users\Admin\Documents\TikZarium-QA\Win11-Tauri-27542349\w3-rdp" -OutDir "C:\Users\Admin\Documents\TikZarium-QA\Win11-Tauri-27542349\reports\preflight"
+   powershell -NoProfile -ExecutionPolicy Bypass -File "C:\Users\Admin\Documents\TikZarium-QA\Win11-Tauri-0c8d9864\kit\scripts\workstation\windows10\Invoke-TikZarium-Tauri-M4-Gate.ps1" -Action Preflight -Workspace "C:\Users\Admin\Documents\TikZarium-QA\Win11-Tauri-0c8d9864\kit" -OutDir "C:\Users\Admin\Documents\TikZarium-QA\Win11-Tauri-0c8d9864\reports\preflight"
    ```
 3. Запустите приложение двойным кликом или из PowerShell:
    ```powershell
-   & "C:\Users\Admin\Documents\TikZarium-QA\Win11-Tauri-27542349\w3-rdp\app\Tikzarium-Studio-Tauri\tikzarium-studio-tauri.exe"
+   & "C:\Users\Admin\Documents\TikZarium-QA\Win11-Tauri-0c8d9864\w3-rdp\app\Tikzarium-Studio-Tauri\tikzarium-studio-tauri.exe"
    ```
 4. **Ожидаемый результат Блока A:**
    - Окно Tauri / WebView2 запускается без запроса установки WebView2 (`webviewInstallMode: skip`) и без ошибок отсутствующих DLL.
@@ -49,7 +50,16 @@
 
 > **Важно при работе по RDP (`VM-326272`):** внутри активного RDP-сеанса Windows блокирует пункт `Параметры → Система → Дисплей → Масштаб` (*«Параметры дисплея невозможно изменить во время удалённого сеанса»*). Чтобы протестировать **честные `125%` (`120 DPI`)** и **`200%` (`192 DPI`)**, используйте один из двух способов:
 > 1. **Консоль гипервизора (предпочтительно):** откройте VNC/консоль ВМ без RDP и переключите масштаб в `Параметры → Система → Дисплей → Масштаб` (`125%` и `200%`).
-> 2. **Клиентский масштаб RDP (`.rdp`-файл):** задайте на стороне клиента масштаб `125%` или `200%` (в `.rdp`: `desktopscalefactor:i:125` или `desktopscalefactor:i:200`, `smart sizing:i:0`), отключитесь и войдите заново; перед снятием скриншота убедитесь, что `GetDpiForSystem` / масштаб окна действительно изменился (`120` и `192 DPI`).
+> 2. **Клиентский масштаб RDP (готовый `.rdp`-профиль на стороне клиента):** создайте локальный `.rdp`-файл со строками:
+>    ```ini
+>    full address:s:192.177.26.134
+>    desktopscalefactor:i:125
+>    smart sizing:i:0
+>    use multimon:i:0
+>    ```
+>    (для второго прогона замените `125` на `200`), отключитесь и войдите заново.
+>
+> **Если сменить масштаб невозможно ни через консоль гипервизора, ни клиентским `.rdp`:** **не подделывайте** `dpi-120.png`/`dpi-192.png` и **не ставьте `true`** в чек-листе! Сохраните скриншот заблокированных параметров дисплея (`blocker-rdp-display.png`), установите `dpi_120_confirmed=false`, `dpi_192_confirmed=false`, `all_steps_confirmed=false`, укажите в `notes`: `BLOCKED_BY_RDP_SCALING` и переходите к Блокам C и D на `96 DPI`.
 
 Для каждого масштаба откройте `w3-rdp\fixtures\windows-cyrillic.tex`, выполните `Build`, откройте инспектор/панель инструментов и сделайте **полноэкранный или оконный PNG-скриншот**:
 
@@ -111,10 +121,17 @@
    *(Убедитесь, что если вы после шага 5 вносили правки — сначала выполнили `Save` и `Build`, чтобы `saved-source.tex` и `exported.pdf` относились к актуальному состоянию.)*
 7. **Reopen:** закройте вкладку/приложение и **заново откройте** сохранённый `.tex` файл (`w3-rdp\evidence\saved-source.tex` или исходный сохранённый файл). Убедитесь, что UTF-8, кириллица, комментарии и переносы строк сохранились без искажений (`CRLF`/Unicode целы).
 
-### Часть D.2. Проверка 3D / PGFPlots на `surface-gaussian.tex`
-1. Откройте **`w3-rdp\fixtures\surface-gaussian.tex`**.
-2. Выполните **`Build`** и убедитесь, что 3D-поверхность (`PGFPlots`) рендерится без ошибок и без искажения осей/подписей.
-3. Проверьте **диагностику ошибок**: временно внесите очевидную синтаксическую ошибку в одну из строк, нажмите `Build` — клик по диагностике должен вести на корректную строку, а после `Ctrl+Z` и `Build` сборка снова должна стать зелёной. *(Восстановите `surface-gaussian.tex` или не сохраняйте поломку в `saved-source.tex`.)*
+### Часть D.2. Проверка 3D / PGFPlots на `surface-gaussian.tex` и регресс-контроль фиксов `W3-01`–`W3-03` + `Ctrl+F`
+1. **Отсутствие всплывающей консоли (`W3-02`):** откройте **`w3-rdp\fixtures\surface-gaussian.tex`**, нажмите **`Собрать` (`XeLaTeX`)** и убедитесь, что 3D-поверхность (`PGFPlots`) рендерится без ошибок, а окно Windows Terminal / `cmd` **не всплывает** поверх студии.
+2. **Панель диагностики + `Сбой(N)` + переход к строке (`W3-01`):**
+   - Временно допишите `\nonexistentTikzCommandTest{}` на **строку 7** после `\begin{tikzpicture}[>=Stealth]`, нажмите `Собрать`.
+   - Проверьте, что в шапке появился бейдж **`Сбой(1)`** (или больше с учётом статических замечаний), последний удачный PDF остался виден с пометкой `Устарел`, а на вкладке **`F1 · Аудит`** в разделе **`Диагностика TeX / PGF`** появилась карточка ошибки по строке 7 с кнопкой **`К строке 7`** — нажмите её и убедитесь в переходе к строке 7.
+   - Нажмите `Ctrl+Z` (`Undo`) и соберите заново до зелёного статуса `ОК`. *(Не сохраняйте поломку в `surface-gaussian.tex`.)*
+3. **Реальный `LuaLaTeX` и подпись движка (`W3-03`):**
+   - Переключите селектор движка на **`LuaLaTeX`** — заголовок превью должен показывать **`Предпросмотр PDF (LuaLaTeX)`**.
+   - Нажмите **`Собрать`** на `surface-gaussian.tex`: после доустановки `lua-uni-algos`/`luatexbase`/`ctablestack` и `lualatex.fmt` сборка через `LuaLaTeX` должна завершиться успешно и показать 3D-график (консоль не всплывает). При тестовой синтаксической ошибке текст сбоя также должен упоминать `LuaLaTeX`, а не `XeLaTeX`.
+   - Верните селектор обратно на `XeLaTeX`.
+4. **`Ctrl+F` с вкладки «Шапка»:** перейдите на вкладку редактора **`Шапка`** и нажмите `Ctrl+F` — редактор должен переключиться на `Весь .tex` и сразу показать панель поиска.
 
 ---
 
@@ -137,7 +154,7 @@
 
 ```json
 {
-  "source_sha": "2754234969620ee7e73fb55575a7efdd2f5f0777",
+  "source_sha": "0c8d9864d5230a17def6e0224665837f251d2416",
   "all_steps_confirmed": true,
   "dpi_96_confirmed": true,
   "dpi_120_confirmed": true,
@@ -146,7 +163,7 @@
   "route_open_edit_undo_save_build_f1_export_reopen_confirmed": true,
   "six_tools_confirmed": true,
   "operator": "ФИО / ник тестировщика",
-  "notes": "Windows 11 Pro x64 (build 22631), RDP/консоль, замечания или NONE"
+  "notes": "Windows 11 Pro x64 (build 22631), консоль/RDP, W3-01..W3-03 + LuaLaTeX проверены, замечания или NONE"
 }
 ```
 
@@ -155,15 +172,15 @@
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass `
-  -File "C:\Users\Admin\Documents\TikZarium-QA\Win11-Tauri-27542349\kit\scripts\workstation\windows10\Invoke-TikZarium-Tauri-W3-Interactive.ps1" `
+  -File "C:\Users\Admin\Documents\TikZarium-QA\Win11-Tauri-0c8d9864\kit\scripts\workstation\windows10\Invoke-TikZarium-Tauri-W3-Interactive.ps1" `
   -Action CollectEvidence `
-  -OutDir "C:\Users\Admin\Documents\TikZarium-QA\Win11-Tauri-27542349\w3-rdp" `
-  -SourceSha "2754234969620ee7e73fb55575a7efdd2f5f0777"
+  -OutDir "C:\Users\Admin\Documents\TikZarium-QA\Win11-Tauri-0c8d9864\w3-rdp" `
+  -SourceSha "0c8d9864d5230a17def6e0224665837f251d2416"
 ```
 
 - **Ожидаемый результат:** в консоли выводится **`PASS_W3_EVIDENCE_COLLECTED`**, а в каталоге `w3-rdp\` формируется итоговый отчёт **`w3-evidence-report.json`** со статусом `PASS_W3_EVIDENCE_COLLECTED`, размерами PNG/PDF и SHA-256 всех 8 файлов.
 - Передайте владельцу (или оставьте на стенде для сбора):
-  - весь каталог `C:\Users\Admin\Documents\TikZarium-QA\Win11-Tauri-27542349\w3-rdp\evidence\`;
+  - весь каталог `C:\Users\Admin\Documents\TikZarium-QA\Win11-Tauri-0c8d9864\w3-rdp\evidence\`;
   - файл `w3-evidence-report.json` (и при наличии — `reports\preflight\m4-preflight-report.json`);
   - заполненный отчёт о дефектах по шаблону ниже, если хотя бы один шаг не прошёл.
 

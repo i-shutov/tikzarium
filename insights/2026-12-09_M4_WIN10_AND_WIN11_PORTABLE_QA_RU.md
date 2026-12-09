@@ -2,8 +2,8 @@
 
 **Дата:** `2026-12-09`  
 **Ветка разработки:** `develop` (`main` сохранена на базовом `7397e681b03fe90fbe605f8118bbdeff8a55ac40` до релиза)  
-**Проверенный portable-артефакт:** `2754234969620ee7e73fb55575a7efdd2f5f0777` (GitHub Actions `Tauri primary` run `48086534556`)  
-**Вердикт `v1.0.0`:** **`NO-GO`** (по решению владельца от `2026-12-09` целевыми настольными воротами `v1.0.0` назначена **Windows 11 Pro x64 (`build 22631`)**, а физический `W3` на Windows 10 перенесён в пост-`v1.0.0` бэклог; на `win11-cloud` пройдены **`Preflight`**, `AuditPortable`, **`W4DeployRollback`** и реальный `tikzarium-cli doctor/build`; остаётся интерактивный **`W3`** на Windows 11 Pro x64 по заданию [WIN11_W3_TESTER_BRIEF_RU.md](../docs/WIN11_W3_TESTER_BRIEF_RU.md)).
+**Проверенный portable-артефакт:** `0c8d9864d5230a17def6e0224665837f251d2416` (заменил `27542349` после фиксов `W3-01`–`W3-03` + `Ctrl+F` + `rustfmt`; зелёные CI `48304877478` / `48304877615` / `48304877431` и локальный portable build на `win11-cloud`)  
+**Вердикт `v1.0.0`:** **`NO-GO`** (по решению владельца от `2026-12-09` целевыми настольными воротами `v1.0.0` назначена **Windows 11 Pro x64 (`build 22631`)**, а физический `W3` на Windows 10 перенесён в пост-`v1.0.0` бэклог; для **`0c8d9864`** на `win11-cloud` пройдены **`Preflight`**, **`AuditPortable`**, **`W4DeployRollback`**, реальный **`XeLaTeX` CLI + `LuaLaTeX`**, настройка пререквизитов `LuaLaTeX` и развёрнут стенд `W3`; остаётся повторный интерактивный прогон **`W3` №2** по заданию [WIN11_W3_TESTER_BRIEF_RU.md](../docs/WIN11_W3_TESTER_BRIEF_RU.md)).
 
 ---
 
@@ -39,7 +39,18 @@
      - Внутри RDP-сеанса `125%`/`200%` заблокированы стандартными параметрами дисплея Windows (`Параметры → Дисплей`) — нужен клиентский RDP `desktopscalefactor:i:125` / `200` или консоль гипервизора.
      - Раскладка `US-International` не формирует окно композиции `IME` — нужен **Microsoft Japanese IME** или **Microsoft Pinyin**.
      - `LuaLaTeX` на `win11-cloud` действительно запускался (подмены не было), но в MiKTeX 25.12 отсутствовал пакет `lua-uni-algos` (`module 'lua-uni-data' not found`) для сборки `lualatex.fmt`.
-   - **Повторный `W3` на новой portable-сборке с фиксами `W3-01`–`W3-03`:** **`PENDING`**. **`v1.0.0` остаётся `NO-GO`.**
+   - **Повторный `W3` на новой portable-сборке `0c8d9864` с фиксами `W3-01`–`W3-03` и настроенным `LuaLaTeX`:** **`PENDING`**. **`v1.0.0` остаётся `NO-GO`.**
+7. **Закрытие фиксов, установка пререквизитов `LuaLaTeX` и сборка `0c8d9864` на `win11-cloud` (`2026-12-09 12:54 UTC`):**
+   - **GitHub Actions CI на `0c8d9864d5230a17def6e0224665837f251d2416` (`develop`):** все 3 workflow **`success`** — `Tauri primary` (`48304877478`), `TikZarium CI` (`48304877615`), `Scientific-142` (`48304877431`).
+   - **Пререквизиты MiKTeX 25.12 для `LuaLaTeX` (зафиксировано в [WINDOWS_PREREQUISITES_RU.md](../docs/WINDOWS_PREREQUISITES_RU.md)):** доустановлены `lua-uni-algos`, `luatexbase`, `ctablestack` (при уже установленных `luaotfload`, `lualibs`), выполнен `initexmf --update-fndb` и пересобран `miktex formats build lualatex --engine luahbtex`.
+   - **Нативная сборка и тесты exact SHA `0c8d9864` на `win11-cloud` (`1.100.1-x86_64-pc-windows-msvc`):**
+     - `cargo test --locked -p tikzarium-core`: **`73 passed; 0 failed; 1 ignored`**;
+     - release portable ZIP: SHA-256 `50f58e8a57c687976fea0a696ae1fe78bd31197a23478e4147df3095587ad1be` (`tikzarium-studio-tauri.exe` `bc4ece45d980...`, `tikzarium-cli.exe` `d4288a7b8cad...`);
+     - `M4 Preflight`: **`PASS_M4_PREFLIGHT`** (`Win 11 Pro 23H2 build 22631`, `WebView2 158.0.4370.61`, `windows-cyrillic` + `surface-gaussian` = `PASS`);
+     - `AuditPortable`: **`PASS`** (`members_verified=6`, `webview_install_mode: "skip"`);
+     - `W4DeployRollback`: **`PASS_W4_DEPLOY_ROLLBACK`** (`manifest_entries_verified=5`, `doctor_exit_code=0`, `rollback_clean_removal=true`);
+     - `tikzarium-cli build` (`XeLaTeX`) + прямой офлайн-`lualatex.exe --disable-installer -no-shell-escape`: оба движка успешно собрали `windows-cyrillic.tex` (`16 450` Б / `22 416` Б, шрифт `Arial` встроен с `ToUnicode`, `pdftotext` подтвердил `Точка` и `Кириллица`) и `surface-gaussian.tex` (`13 480` Б / `35 159` Б);
+     - `W3 PrepareWorkspace`: **`PASS_W3_WORKSPACE_PREPARED`** в `C:\Users\Admin\Documents\TikZarium-QA\Win11-Tauri-0c8d9864\w3-rdp`.
 
 ---
 
@@ -55,5 +66,5 @@
 
 ## 4. Единственный следующий шаг перед `v1.0.0 GO`
 
-1. Пересобрать и проверить в CI (`shiny239` + GitHub Actions `windows-portable`) исправленную сборку с фиксами **`W3-01`–`W3-03`** и `Ctrl+F`, затем выложить свежий portable ZIP на `win11-cloud` (и при необходимости доустановить `lua-uni-algos` в MiKTeX 25.12).
-2. Передать тестировщику обновлённое задание [WIN11_W3_TESTER_BRIEF_RU.md](../docs/WIN11_W3_TESTER_BRIEF_RU.md) и пройти повторный прогон **`W3`** на **Windows 11 Pro x64 (`build 22631`)** с проверкой `125%/200%` через `.rdp` (`desktopscalefactor`) или консоль, реальным `Microsoft Japanese IME / Microsoft Pinyin` и контролем устранённых дефектов `W3-01`–`W3-03` до `PASS_W3_EVIDENCE_COLLECTED`, после чего поднять версию до `1.0.0`, смержить `develop → main` и выпустить тег `v1.0.0`.
+1. Передать тестировщику обновлённое задание [WIN11_W3_TESTER_BRIEF_RU.md](../docs/WIN11_W3_TESTER_BRIEF_RU.md) (`ЗАДАНИЕ_ТЕСТИРОВЩИКУ_WIN11_RU.md` в `Win11-Tauri-0c8d9864\w3-rdp\`) и пройти повторный прогон **`W3` №2** на **Windows 11 Pro x64 (`build 22631`)** с контролем устранённых дефектов `W3-01`–`W3-03`, `Ctrl+F`, живого `LuaLaTeX`, `125%/200%` (через консоль гипервизора или `.rdp` `desktopscalefactor`) и **Microsoft Japanese IME / Microsoft Pinyin** до `PASS_W3_EVIDENCE_COLLECTED`.
+2. Зафиксировать итоговый отчёт `W3`, после чего поднять версию с `1.0.0-rc.1` на `1.0.0`, смержить `develop → main` и выпустить тег `v1.0.0`.
