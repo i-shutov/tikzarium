@@ -3,7 +3,7 @@
 **Дата:** `2026-12-09`  
 **Ветка разработки:** `develop` (`main` сохранена на базовом `7397e681b03fe90fbe605f8118bbdeff8a55ac40` до релиза)  
 **Проверенный portable-артефакт:** `0c8d9864d5230a17def6e0224665837f251d2416` (заменил `27542349` после фиксов `W3-01`–`W3-03` + `Ctrl+F` + `rustfmt`; зелёные CI `48304877478` / `48304877615` / `48304877431` и локальный portable build на `win11-cloud`)  
-**Вердикт `v1.0.0`:** **`NO-GO`** (по решению владельца от `2026-12-09` целевыми настольными воротами `v1.0.0` назначена **Windows 11 Pro x64 (`build 22631`)**, а физический `W3` на Windows 10 перенесён в пост-`v1.0.0` бэклог; для **`0c8d9864`** на `win11-cloud` пройдены **`Preflight`**, **`AuditPortable`**, **`W4DeployRollback`**, реальный **`XeLaTeX` CLI + `LuaLaTeX`**, настройка пререквизитов `LuaLaTeX` и развёрнут стенд `W3`; остаётся повторный интерактивный прогон **`W3` №2** по заданию [WIN11_W3_TESTER_BRIEF_RU.md](../docs/WIN11_W3_TESTER_BRIEF_RU.md)).
+**Вердикт `v1.0.0`:** **`NO-GO`** (по решению владельца от `2026-12-09` целевыми настольными воротами `v1.0.0` назначена **Windows 11 Pro x64 (`build 22631`)**, физический `W3` на Windows 10 перенесён в пост-`v1.0.0` бэклог, а `125%/200%` DPI в RDP временно отложен владельцем [`RDP_DPI_DEFERRED_BY_OWNER`]; на **`0c8d9864`** пройдены `Preflight`, `AuditPortable`, `W4DeployRollback`, `XeLaTeX` CLI + `LuaLaTeX`, все фиксы `W3-01`–`W3-03` + `Ctrl+F` и реальный **Microsoft Japanese IME** на `96 DPI`, см. прогон №2).
 
 ---
 
@@ -51,6 +51,18 @@
      - `W4DeployRollback`: **`PASS_W4_DEPLOY_ROLLBACK`** (`manifest_entries_verified=5`, `doctor_exit_code=0`, `rollback_clean_removal=true`);
      - `tikzarium-cli build` (`XeLaTeX`) + прямой офлайн-`lualatex.exe --disable-installer -no-shell-escape`: оба движка успешно собрали `windows-cyrillic.tex` (`16 450` Б / `22 416` Б, шрифт `Arial` встроен с `ToUnicode`, `pdftotext` подтвердил `Точка` и `Кириллица`) и `surface-gaussian.tex` (`13 480` Б / `35 159` Б);
      - `W3 PrepareWorkspace`: **`PASS_W3_WORKSPACE_PREPARED`** в `C:\Users\Admin\Documents\TikZarium-QA\Win11-Tauri-0c8d9864\w3-rdp`.
+8. **Интерактивный прогон №2 `W3` на `0c8d9864` (`TikZarium-W3-Win11-0c8d9864-results.zip`, SHA-256 `b05b3542d159...`, `2026-12-09 14:26 UTC`, оператор `Codex`):** **`INCOMPLETE_W3_EVIDENCE`** (6 из 8 обязательных файлов `W3_MANIFEST.sha256` пройдены на `96 DPI`; отсутствуют только `dpi-120.png` и `dpi-192.png`):
+   - **Все фиксы прогона №1 подтверждены живым GUI:**
+     - `W3-01` (`w3-01-xelatex-line-7.png`): ошибка компилятора на строке 7 показала **`Сбой(2)`**, в «Диагностика TeX / PGF (2)» появились карточки `TEX-WARN` + `XELATEX-ERR`, кнопка **`К строке 7`** перенесла редактор со строки 3 на 7, `Undo` + пересборка вернули `ОК`.
+     - `W3-02` (`w3-02-xelatex-3d.png`): при сборке `XeLaTeX` и `LuaLaTeX` не появлялись окна Windows Terminal / `cmd` / MiKTeX.
+     - `W3-03` (`w3-03-lualatex-3d.png`, `w3-03-lualatex-error.png`): селектор `LuaLaTeX` сразу обновляет заголовок превью на `Предпросмотр PDF (LuaLaTeX)`, живая 3D-сборка `surface-gaussian.tex` через `LuaLaTeX` прошла успешно, ошибки указывают `LuaLaTeX`.
+     - `Ctrl+F` с вкладки «Шапка» (`w3-ctrl-f.png`): автоматически переключил на `Весь .tex` и открыл поиск.
+   - **Реальный Microsoft Japanese IME (`PASS`, `ime_composition_confirmed=true`):** после установки базового ввода и японских шрифтов в строке 9 `windows-cyrillic.tex` подтверждена активная композиция `かんじ` + окно кандидатов (`ime-composition.png`), однократная фиксация `Enter` в `感じ` рядом с кириллицей `Точка` (`ime-commit.png`) и откат одним `Ctrl+Z` (`ime-undo.png`).
+   - **Сквозной маршрут + 6 инструментов + F1 + PDF (`PASS`):** `dpi-96.png` (`1442×880`, 4 темы проверены), `tools-and-f1.png` (`1442×880`, все 6 инструментов + `arrows.meta` + `F1`), `saved-source.tex` (`400` Б, UTF-8 + 12 LF), `exported.pdf` (`17 466` Б, `1` стр., `Arial emb=yes, uni=yes`, `Точка W3` + `Кириллица`).
+   - **Новые мелкие наблюдения (включая UX для AI Studio):**
+     - `W3-04` (Minor, `ConnectionsAuditView.tsx:141`, `observation-tex-environment.png`): кнопка подписана `Фактический хост (Linux)` при реальном хосте `windows (x86_64)` и выводит `Проверено: Invalid Date`.
+     - **UX/вёрстка на `1442×880`:** 4 яруса верхних панелей + технические вкладки (`API & GitHub`, `Tauri v2`) в основном меню; панель поиска/замены сжата до обрезки кнопки (`За...`); край `\` в первой колонке редактора слегка подрезан у нумерации строк.
+   - **Статус DPI `125%/200%` (`RDP_DPI_DEFERRED_BY_OWNER`):** даже после переподключения в RDP сеанс №3 с `desktopscalefactor:i:125` `user32.GetDpiForSystem` оставался `96 DPI` (`blocker-rdp-display.png`). По указанию владельца от `2026-12-09` проверка `125%/200%` через RDP временно отложена (`v1.0.0` остаётся **`NO-GO`**, подготовлен комплект для AI Studio UX-ревью: [AI_STUDIO_UX_ROAST_KIT_RU.md](../docs/AI_STUDIO_UX_ROAST_KIT_RU.md) и [WIN11_UI_ROAST_SCREENSHOT_BRIEF_RU.md](../docs/WIN11_UI_ROAST_SCREENSHOT_BRIEF_RU.md)).
 
 ---
 
@@ -66,5 +78,5 @@
 
 ## 4. Единственный следующий шаг перед `v1.0.0 GO`
 
-1. Передать тестировщику обновлённое задание [WIN11_W3_TESTER_BRIEF_RU.md](../docs/WIN11_W3_TESTER_BRIEF_RU.md) (`ЗАДАНИЕ_ТЕСТИРОВЩИКУ_WIN11_RU.md` в `Win11-Tauri-0c8d9864\w3-rdp\`) и пройти повторный прогон **`W3` №2** на **Windows 11 Pro x64 (`build 22631`)** с контролем устранённых дефектов `W3-01`–`W3-03`, `Ctrl+F`, живого `LuaLaTeX`, `125%/200%` (через консоль гипервизора или `.rdp` `desktopscalefactor`) и **Microsoft Japanese IME / Microsoft Pinyin** до `PASS_W3_EVIDENCE_COLLECTED`.
-2. Зафиксировать итоговый отчёт `W3`, после чего поднять версию с `1.0.0-rc.1` на `1.0.0`, смержить `develop → main` и выпустить тег `v1.0.0`.
+1. Снять 12 недостающих скриншотов UI по заданию [WIN11_UI_ROAST_SCREENSHOT_BRIEF_RU.md](../docs/WIN11_UI_ROAST_SCREENSHOT_BRIEF_RU.md) и провести тотальный аудит эргономики в AI Studio через [AI_STUDIO_UX_ROAST_KIT_RU.md](../docs/AI_STUDIO_UX_ROAST_KIT_RU.md) (плюс закрыть найденный минор `W3-04` в `ConnectionsAuditView.tsx`).
+2. Для снятия **`v1.0.0 NO-GO`** (после UI-полировки и когда появится локальная/консольная сессия без ограничения RDP) дозакрыть `120` и `192 DPI` + финальный `CollectEvidence` (`PASS_W3_EVIDENCE_COLLECTED`), затем поднять версию до `1.0.0`, смержить `develop → main` и выпустить тег `v1.0.0`.
