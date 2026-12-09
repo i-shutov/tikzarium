@@ -747,7 +747,11 @@ mod tests {
             log_excerpt: String::new(),
             diagnostics: Vec::new(),
         };
-        assert!(lua_err.to_string().starts_with("LuaLaTeX exited with Some(1): "));
+        assert!(
+            lua_err
+                .to_string()
+                .starts_with("LuaLaTeX exited with Some(1): ")
+        );
 
         let xe_err = BuildError::TeXFailure {
             engine: engine_display_name(TexEngineKind::XeLaTeX),
@@ -756,6 +760,10 @@ mod tests {
             log_excerpt: String::new(),
             diagnostics: Vec::new(),
         };
-        assert!(xe_err.to_string().starts_with("XeLaTeX exited with Some(1): "));
+        assert!(
+            xe_err
+                .to_string()
+                .starts_with("XeLaTeX exited with Some(1): ")
+        );
     }
 }
