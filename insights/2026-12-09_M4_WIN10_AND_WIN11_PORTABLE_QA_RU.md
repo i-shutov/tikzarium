@@ -80,3 +80,26 @@
 
 1. Снять 12 недостающих скриншотов UI по заданию [WIN11_UI_ROAST_SCREENSHOT_BRIEF_RU.md](../docs/WIN11_UI_ROAST_SCREENSHOT_BRIEF_RU.md) и провести тотальный аудит эргономики в AI Studio через [AI_STUDIO_UX_ROAST_KIT_RU.md](../docs/AI_STUDIO_UX_ROAST_KIT_RU.md) (плюс закрыть найденный минор `W3-04` в `ConnectionsAuditView.tsx`).
 2. Для снятия **`v1.0.0 NO-GO`** (после UI-полировки и когда появится локальная/консольная сессия без ограничения RDP) дозакрыть `120` и `192 DPI` + финальный `CollectEvidence` (`PASS_W3_EVIDENCE_COLLECTED`), затем поднять версию до `1.0.0`, смержить `develop → main` и выпустить тег `v1.0.0`.
+
+---
+
+## 5. Нативная сборка и автоматический gate Windows 11 после UX-модернизации P0+P1 (`57442a67`, `2026-12-10`)
+
+После фиксации отчёта UX-аудита ([2026-12-10_UX_AUDIT_ROAST_1_0_0_RC1_RU.md](2026-12-10_UX_AUDIT_ROAST_1_0_0_RC1_RU.md)) и реализации плана модернизации P0+P1 ([2026-12-10_UX_MODERNIZATION_P0_P1_PLAN_RU.md](../plans/2026-12-10_UX_MODERNIZATION_P0_P1_PLAN_RU.md)) в коммите **`57442a670dca4838ffe44e1e0a471cdd2f6072d7`** (`develop`) пройдены:
+
+- **GitHub Actions CI (`57442a67`):** `Tauri primary` ([`48501355014`](https://github.com/i-shutov/tikzarium/actions/runs/48501355014)) = `success` (`frontend`, `native-linux`, `windows-portable`), `TikZarium CI` ([`48501354939`](https://github.com/i-shutov/tikzarium/actions/runs/48501354939)) = `success` (`XeLaTeX real fixtures / Linux`, `windows-2022`, `macos-15`).
+- **`shiny239` (Linux):** `npm test` (`119/119`), `tsc --noEmit` + `vite build` (`851 ms`, макс. чанк `461.00 kB`), `cargo fmt --all -- --check` + `src-tauri`, `cargo clippy -- -D warnings`, `cargo test -p tikzarium-core` (`107` passed, `1` ignored), `cargo test` для `src-tauri` (`23/23` unit + `4/4` E2E), `qa_ux_f01_f14_audit.py` (`14/14` PASS).
+- **Нативная сборка и QA на `win11-cloud` (`VM-326272`, Windows 11 Pro 23H2 `build 22631`, `2026-12-10 08:52 UTC`):**
+  - **Фронтенд и Rust-тесты на Windows:** `npm run lint` + `vite build` (`923 ms`), `cargo test --locked -p tikzarium-core` (`73 passed; 0 failed; 1 ignored`), `cargo test --locked --manifest-path apps\tikzarium-studio-tauri\src-tauri\Cargo.toml --lib` (`23 passed; 0 failed`).
+  - **Portable-артефакт и SHA-256 (`1.0.0-rc.1`, lockfiles без изменений):**
+    - `Tikzarium-Studio-Tauri-windows-x86_64-portable.zip`: `c04ae2bb2a433b98b312b3bee4c344282c30485d94316cbeef14f6a08c0b9658`
+    - `tikzarium-studio-tauri.exe`: `5030697a621ae6b5f83e4f360db99c548aeb3822dfaf39e92205f445fd3abd23`
+    - `tikzarium-cli.exe`: `b4585c51d7b005287b50ec068e106916920f5cdd003905c717f5e79906066440`
+    - `manifest_sha256`: `7f1e3669f27d4ebb8bd60f235db6b3b5dd48a1358c9873f19aa5a3b7360618c7`
+  - **Автоматические gate-проверки на `Win11-Tauri-57442a67`:**
+    - `Preflight`: **`PASS_M4_PREFLIGHT`** (`WebView2 158.0.4370.61`, `MiKTeX-XeTeX 4.16`, `LuaHBTeX 1.24.0`, оба контрольных рендера `PASS`).
+    - `AuditPortable`: **`PASS_WINDOWS_PORTABLE_PACKAGE_NOT_PHYSICAL_WIN10`** (`members_verified=6`, `webview_install_mode: "skip"`, `tex_or_fonts_bundled=false`).
+    - `W4DeployRollback`: **`PASS_W4_DEPLOY_ROLLBACK`** (`manifest_entries_verified=5`, `doctor_exit_code=0`, `rollback_clean_removal=true`).
+    - `CLI + LuaLaTeX build`: **`PASS_WIN11_CLI_AND_LUALATEX_BUILD`** (`windows-cyrillic.tex`: XeLaTeX `16 449` Б / LuaLaTeX `22 416` Б, встроенный `Arial` и UTF-8 кириллица; `surface-gaussian.tex`: XeLaTeX `13 479` Б / LuaLaTeX `35 159` Б).
+    - `W3 PrepareWorkspace`: **`PASS_W3_WORKSPACE_PREPARED`** в `C:\Users\Admin\Documents\TikZarium-QA\Win11-Tauri-57442a67\w3-rdp\`.
+- **Статус перед `v1.0.0 GO`:** автоматический контур Win11 (`W0/W1/W4/CLI/LuaLaTeX`) для `57442a67` полностью закрыт; ожидает контрольный интерактивный прогон `W3` (проверка UX P0+P1, `W3-04` и масштабов `120`/`192 DPI` вне ограничения RDP) по обновлённому заданию [WIN11_W3_TESTER_BRIEF_RU.md](../docs/WIN11_W3_TESTER_BRIEF_RU.md). **`v1.0.0` остаётся `NO-GO`.**
