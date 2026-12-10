@@ -1,5 +1,14 @@
 # TikZarium Studio — engineering instructions
 
+## Owner release gate update — 2026-12-10: Windows 11 96 DPI accepted for v1.0.0 (120/192 DPI moved to post-1.0 backlog)
+
+By explicit owner decision on **2026-12-10**, native Windows **`120 DPI` (`125%`)** and **`192 DPI` (`200%`)** interactive GUI qualification is moved to the **post-`v1.0.0` backlog** (alongside physical Windows 10 `W3`):
+
+1. **Why `shiny239` does not substitute:** `shiny239` (Ubuntu 24.04 x86_64, WebKitGTK/GTK3/Xvfb) proves cross-platform Linux build/runtime parity only (`GDK_SCALE` on X11/GTK3 only supports integer scales `1`/`2`, not fractional `1.25`, and does not test Windows 11 WebView2/DWM scaling). Never equate Linux/Xvfb checks with native Windows DPI acceptance.
+2. **Honest non-qualification disclosure:** `120 DPI` (`125%`) and `192 DPI` (`200%`) must **never** be claimed as PASS for `v1.0.0`; `RELEASE_NOTES` and `KNOWN_ISSUES` for `v1.0.0` must explicitly state that Windows scaling modes above `96 DPI (100%)` are unverified / non-qualified for `v1.0.0`.
+3. **Accepted `W3` gate for `v1.0.0` (`96 DPI / 100%` on Windows 11 Pro x64 `build 22631`):** The interactive `W3` run on `a878b3acc7fbd00e35460d983c6f256163b5ab3a` (`TikZarium-W3-Win11-a878b3ac-NO-GO.zip`, SHA-256 `b42f2ecd02b3cb0739d56542e4a5d993e25b46bc522cf9d11674abe97a837d8f`, `0` application defects, real Japanese IME `か` + Undo, 6 tools + F1, `XeLaTeX`/`LuaLaTeX`/`PGFPlots`, `Doctor lualatex.fmt OK`, `Export`, `Reopen`) satisfies the Windows 11 `W3` desktop gate for `v1.0.0`.
+4. **Release cutover still explicit:** Version remains `1.0.0-rc.1` until final `1.0.0` release notes/known issues, manifest version bump (`1.0.0`), exact-final-SHA CI + Win11 build verification, merge `develop → main`, and tag `v1.0.0`.
+
 ## Owner release gate update — 2026-12-09: Windows 11 Pro x64 primary desktop gate (Win10 moved to backlog)
 
 By explicit owner decision on **2026-12-09**, **Windows 11 Pro x64** (`win11-cloud` / `VM-326272`, `build 22631`) replaces Windows 10 Pro x64 as the mandatory physical/RDP desktop release gate (`W0/W1/W3/W4`) for stable **`v1.0.0`**. Physical **Windows 10 Pro x64** interactive `W3` qualification is moved to the post-`v1.0.0` backlog (all existing Win10 `AuditPortable` / `W4DeployRollback` / MiKTeX evidence is retained without discarding it). Tester assignment: [WIN11_W3_TESTER_BRIEF_RU.md](docs/WIN11_W3_TESTER_BRIEF_RU.md).
