@@ -570,26 +570,37 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
     let maxX = preset.maxXCm;
     let minY = preset.minYCm;
     let maxY = preset.maxYCm;
+    const expandPoint = (xCm: number, yCm: number, pad: number) => {
+      if (!Number.isFinite(xCm) || !Number.isFinite(yCm)) return;
+      if (xCm - pad < minX) {
+        minX = Math.max(-12, Math.floor((xCm - pad) * 2) / 2);
+      }
+      if (xCm + pad > maxX) {
+        maxX = Math.min(18, Math.ceil((xCm + pad) * 2) / 2);
+      }
+      if (yCm - pad < minY) {
+        minY = Math.max(-12, Math.floor((yCm - pad) * 2) / 2);
+      }
+      if (yCm + pad > maxY) {
+        maxY = Math.min(14, Math.ceil((yCm + pad) * 2) / 2);
+      }
+    };
     for (const prim of ownedPrimitives) {
       const pad =
         prim.tool === 'circle'
           ? Math.max(0.5, (parseDimensionToCm(prim.values.radius) ?? 0.6) + 0.3)
           : 0.6;
       for (const h of getPrimitiveHandles(prim)) {
-        if (!Number.isFinite(h.xCm) || !Number.isFinite(h.yCm)) continue;
-        if (h.xCm - pad < minX) {
-          minX = Math.max(-12, Math.floor((h.xCm - pad) * 2) / 2);
-        }
-        if (h.xCm + pad > maxX) {
-          maxX = Math.min(18, Math.ceil((h.xCm + pad) * 2) / 2);
-        }
-        if (h.yCm - pad < minY) {
-          minY = Math.max(-12, Math.floor((h.yCm - pad) * 2) / 2);
-        }
-        if (h.yCm + pad > maxY) {
-          maxY = Math.min(14, Math.ceil((h.yCm + pad) * 2) / 2);
-        }
+        expandPoint(h.xCm, h.yCm, pad);
       }
+    }
+    for (const pkg of packageObjects) {
+      const pad =
+        pkg.kind === 'clean-circle' || pkg.kind === 'automata-state'
+          ? Math.max(0.5, (pkg.radiusCm ?? 0.42) + 0.3)
+          : 0.6;
+      expandPoint(pkg.x1Cm, pkg.y1Cm, pad);
+      expandPoint(pkg.x2Cm, pkg.y2Cm, pad);
     }
     const expanded =
       minX !== preset.minXCm ||
@@ -604,7 +615,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
       maxYCm: maxY,
       labelRu: expanded ? `${minX}..${maxX}×${minY}..${maxY}см` : preset.labelRu,
     };
-  }, [boundsPresetId, ownedPrimitives]);
+  }, [boundsPresetId, ownedPrimitives, packageObjects]);
 
   useEffect(() => {
     onStageBoundsChange?.({
@@ -4225,10 +4236,10 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                   <span
                     data-testid="pdf-stale-header-notice"
                     title={`Показана сборка ревизии #${pdfState.builtRevision}, текущая ревизия кода #${sourceRevision}`}
-                    className="inline-flex items-center gap-1 text-amber-600 dark:text-amber-300 font-medium truncate"
+                    className="inline-flex items-center gap-1 min-w-0 text-amber-600 dark:text-amber-300 font-medium"
                   >
                     <AlertTriangle className="w-3.5 h-3.5 shrink-0 text-amber-500" />
-                    <span>⚠ Показан предыдущий PDF (ревизия кода изменена)</span>
+                    <span className="truncate">Показан предыдущий PDF</span>
                   </span>
                 )}
                 {pdfState.status === 'absent' && (

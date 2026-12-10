@@ -4006,7 +4006,7 @@ export default function App() {
         setIsWindowDragOver(false);
       }}
       onDrop={handleWindowDrop}
-      className="h-screen w-full overflow-hidden flex flex-col bg-[var(--tz-panel)] text-[var(--tz-text)] relative"
+      className="h-full w-full overflow-hidden flex flex-col bg-[var(--tz-panel)] text-[var(--tz-text)] relative"
     >
       {/* Window Drag-and-Drop Overlay */}
       {isWindowDragOver && (
@@ -5275,12 +5275,12 @@ export default function App() {
         )}
       </main>
 
-      {/* Unified 24px Bottom App Status Bar */}
+      {/* Unified 28px Bottom App Status Bar */}
       <footer
         data-testid="app-status-bar"
-        className="h-6 shrink-0 px-3 border-t border-[var(--tz-outline)] bg-[var(--tz-window)] flex items-center justify-between gap-3 text-[11px] text-[var(--tz-muted)] font-mono tabular-nums whitespace-nowrap"
+        className="h-7 shrink-0 px-3 border-t border-[var(--tz-outline)] bg-[var(--tz-window)] flex items-center justify-between gap-3 text-[11px] text-[var(--tz-muted)] font-mono tabular-nums whitespace-nowrap"
       >
-        <div className="flex items-center gap-2 min-w-0 truncate">
+        <div className="flex items-center gap-2 min-w-0">
           <button
             type="button"
             onClick={() => {

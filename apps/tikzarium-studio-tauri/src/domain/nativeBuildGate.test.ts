@@ -138,6 +138,55 @@ test('assertAuthoritativePdf accepts explicit lualatex and rejects silent engine
   assert.throws(() => assertAuthoritativePdf(req, luaResp));
 });
 
+test('mapBuildDiagnosticsToTexDiagnostics suppresses redundant LuaLaTeX fatal summary when a real error exists', () => {
+  const mapped = mapBuildDiagnosticsToTexDiagnostics({
+    engine: 'lualatex',
+    diagnostics: [
+      {
+        file: './surface-gaussian.tex',
+        line: 7,
+        severity: 'error',
+        message: 'Undefined control sequence.',
+      },
+      {
+        file: null,
+        line: null,
+        severity: 'error',
+        message: ' ==> Fatal error occurred, no output PDF file produced!',
+      },
+      {
+        file: null,
+        line: null,
+        severity: 'warning',
+        message: 'Package epstopdf Warning: Shell escape feature is not enabled.',
+      },
+    ],
+    errorMessage: 'Строка 7: Undefined control sequence.',
+    nativeFilePath: 'C:/tmp/surface-gaussian.tex',
+    filename: 'surface-gaussian.tex',
+  });
+  assert.equal(mapped.length, 2);
+  assert.equal(countActionableErrors(mapped), 1);
+  assert.equal(formatBuildStatusBadge('failed', 'stale', countActionableErrors(mapped)).labelRu, 'Ошибка (1)');
+
+  const soloFatal = mapBuildDiagnosticsToTexDiagnostics({
+    engine: 'lualatex',
+    diagnostics: [
+      {
+        file: null,
+        line: null,
+        severity: 'error',
+        message: ' ==> Fatal error occurred, no output PDF file produced!',
+      },
+    ],
+    errorMessage: 'Fatal error',
+    nativeFilePath: null,
+    filename: 'surface-gaussian.tex',
+  });
+  assert.equal(soloFatal.length, 1);
+  assert.equal(countActionableErrors(soloFatal), 1);
+});
+
 test('canExportCurrentPdf allows current matching %PDF- artifact and blocks stale/absent/mismatched ones', () => {
   const validPdfB64 = btoa('%PDF-1.7\n1 0 obj\n<<>>\nendobj\n');
   const currentSha = computeSourceDigest(req.source);

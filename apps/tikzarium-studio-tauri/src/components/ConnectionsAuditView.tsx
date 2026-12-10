@@ -99,10 +99,12 @@ function formatCheckedAtRu(raw: string | undefined | null): string {
 
 function formatActualHostLabel(platform?: string): string {
   if (!platform) return 'Текущий хост';
+  const archMatch = platform.match(/\(([^)]+)\)/);
+  const archSuffix = archMatch ? ` ${archMatch[1]}` : '';
   const lower = platform.toLowerCase();
-  if (lower.includes('win')) return 'Текущий хост (Windows)';
-  if (lower.includes('darwin') || lower.includes('mac')) return 'Текущий хост (macOS)';
-  if (lower.includes('linux')) return 'Текущий хост (Linux)';
+  if (lower.includes('win')) return `Текущий хост (Windows${archSuffix})`;
+  if (lower.includes('darwin') || lower.includes('mac')) return `Текущий хост (macOS${archSuffix})`;
+  if (lower.includes('linux')) return `Текущий хост (Linux${archSuffix})`;
   return `Текущий хост (${platform})`;
 }
 
@@ -332,6 +334,15 @@ export const ConnectionsAuditView: React.FC<ConnectionsAuditViewProps> = ({
                 ? 'Внешний XeLaTeX готов (offline режим)'
                 : 'XeLaTeX не найден в PATH (проверьте MiKTeX / TeX Live)'}
             </div>
+            {report?.backend.platform && (
+              <div
+                data-testid="doctor-host-profile"
+                className="text-[11px] font-mono text-[var(--tz-muted)] pt-0.5 border-t border-[var(--tz-outline)]/60 truncate"
+                title={report.backend.platform}
+              >
+                Профиль хоста: <span className="text-[var(--tz-text)]">{report.backend.platform}</span>
+              </div>
+            )}
           </div>
 
           <div className="p-4 rounded border border-[var(--tz-outline)] bg-[var(--tz-window)] flex flex-col gap-1.5">
@@ -359,9 +370,14 @@ export const ConnectionsAuditView: React.FC<ConnectionsAuditViewProps> = ({
                 </h2>
                 <p className="text-xs text-[var(--tz-muted)] mt-0.5">{report.doctor.summary}</p>
               </div>
-              <span className="text-xs font-mono tabular-nums text-[var(--tz-muted)]">
-                Проверено: {formatCheckedAtRu(report.checkedAt)}
-              </span>
+              <div className="flex flex-wrap items-center gap-3 text-xs font-mono tabular-nums text-[var(--tz-muted)]">
+                {report.backend.platform && (
+                  <span className="px-2 py-0.5 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] text-[var(--tz-text)]">
+                    {report.backend.platform}
+                  </span>
+                )}
+                <span>Проверено: {formatCheckedAtRu(report.checkedAt)}</span>
+              </div>
             </div>
 
             <div className="overflow-x-auto">

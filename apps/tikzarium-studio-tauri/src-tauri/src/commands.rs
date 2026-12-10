@@ -22,7 +22,7 @@ use std::{
 use tauri::{AppHandle, Emitter, State};
 use tikzarium_core::{
     BuildDiagnostic, BuildError, BuildOptions, BuildRequest, BuildService, PackageProbe, Severity,
-    TexEngineKind, TexEnvironment, discover_tex_engine, find_executable,
+    TexDistribution, TexEngineKind, TexEnvironment, discover_tex_engine, find_executable,
 };
 use tikzarium_extensions::manual_anchors::ManualAnchorCatalog;
 
@@ -362,9 +362,110 @@ fn parse_tex_engine_kind(raw: Option<&str>) -> Result<TexEngineKind, String> {
     }
 }
 
+fn find_tex_helper_next_to(engine: Option<&Path>, name: &str) -> Option<PathBuf> {
+    let dir = engine?.parent()?;
+    #[cfg(windows)]
+    let candidate = dir.join(format!("{name}.exe"));
+    #[cfg(not(windows))]
+    let candidate = dir.join(name);
+    candidate.is_file().then_some(candidate)
+}
+
+/// Arg sets for read-only `.fmt` lookup (never passes `--must-exist`).
+fn lualatex_fmt_probe_arg_sets(
+    distribution: TexDistribution,
+    tool_name: &str,
+) -> Vec<Vec<&'static str>> {
+    if distribution == TexDistribution::MiKTeX
+        || tool_name.to_ascii_lowercase().contains("findtexmf")
+    {
+        vec![
+            vec!["--file-type=fmt", "--engine=luahbtex", "lualatex.fmt"],
+            vec!["--file-type=fmt", "--engine=luatex", "lualatex.fmt"],
+        ]
+    } else {
+        vec![
+            vec!["-format=fmt", "-engine=luahbtex", "lualatex.fmt"],
+            vec!["-format=fmt", "-engine=luatex", "lualatex.fmt"],
+            vec!["lualatex.fmt"],
+        ]
+    }
+}
+
+/// Probe `lualatex.fmt` with explicit engine selection so MiKTeX (`le/luahbtex`)
+/// and TeX Live (`web2c/luahbtex`) find built LuaLaTeX formats reliably.
+fn probe_lualatex_format(
+    env: &TexEnvironment,
+    lualatex_bin: Option<&Path>,
+    lualatex_version: Option<&str>,
+) -> PackageProbe {
+    let distribution = lualatex_version
+        .or(env.xelatex_version.as_deref())
+        .map(TexDistribution::from_version)
+        .unwrap_or(TexDistribution::Unknown);
+
+    let tool = match distribution {
+        TexDistribution::MiKTeX => find_tex_helper_next_to(lualatex_bin, "findtexmf")
+            .or_else(|| find_tex_helper_next_to(env.xelatex.as_deref(), "findtexmf"))
+            .or_else(|| env.kpsewhich.clone()),
+        TexDistribution::TeXLive => find_tex_helper_next_to(lualatex_bin, "kpsewhich")
+            .or_else(|| find_tex_helper_next_to(env.xelatex.as_deref(), "kpsewhich"))
+            .or_else(|| env.kpsewhich.clone()),
+        TexDistribution::Unknown => {
+            find_tex_helper_next_to(lualatex_bin, "kpsewhich").or_else(|| env.kpsewhich.clone())
+        }
+    };
+
+    let Some(tool) = tool else {
+        return PackageProbe::Unavailable;
+    };
+
+    let tool_name = tool
+        .file_name()
+        .and_then(|s| s.to_str())
+        .unwrap_or_default()
+        .to_owned();
+
+    for args in lualatex_fmt_probe_arg_sets(distribution, &tool_name) {
+        let mut command = Command::new(&tool);
+        command.args(&args).stdin(Stdio::null());
+        apply_no_window(&mut command);
+        if let Ok(output) = command.output()
+            && output.status.success()
+        {
+            let stdout = String::from_utf8_lossy(&output.stdout);
+            for line in stdout.lines() {
+                let candidate = line.trim();
+                if !candidate.is_empty() {
+                    let path = PathBuf::from(candidate);
+                    if path.is_file() {
+                        return PackageProbe::Present(path);
+                    }
+                }
+            }
+        }
+    }
+
+    env.probe_package("lualatex.fmt")
+}
+
+fn is_redundant_fatal_error_summary(message: &str) -> bool {
+    message
+        .to_ascii_lowercase()
+        .contains("fatal error occurred, no output pdf file produced")
+}
+
 fn map_diagnostics(items: &[BuildDiagnostic]) -> Vec<BuildDiagnosticDto> {
+    let has_specific_error = items
+        .iter()
+        .any(|d| d.severity == Severity::Error && !is_redundant_fatal_error_summary(&d.message));
     items
         .iter()
+        .filter(|diag| {
+            !(has_specific_error
+                && diag.severity == Severity::Error
+                && is_redundant_fatal_error_summary(&diag.message))
+        })
         .map(|diag| BuildDiagnosticDto {
             file: diag.source.as_ref().map(|p| p.display().to_string()),
             line: diag.line,
@@ -654,7 +755,7 @@ pub async fn tz_doctor_environment() -> Result<serde_json::Value, String> {
                 required_for_release: false,
                 status: if lualatex_bin.is_some() { "PRESENT" } else { "MISSING" },
                 path: lualatex_bin.as_ref().map(|p| p.display().to_string()),
-                version: lualatex_version,
+                version: lualatex_version.clone(),
                 detail: lualatex_bin
                     .as_ref()
                     .map(|p| format!("Обнаружен: {}", p.display()))
@@ -709,24 +810,33 @@ pub async fn tz_doctor_environment() -> Result<serde_json::Value, String> {
             "lualatex.fmt",
         ];
 
+        let lualatex_bin_ref = lualatex_bin.as_deref();
+        let lualatex_ver_ref = lualatex_version.as_deref();
         let probe_pkg_list = |pkgs: &[&str]| -> Vec<TexPackageAuditDto> {
             pkgs.iter()
-                .map(|pkg| match env.probe_package(pkg) {
-                    PackageProbe::Present(found_path) => TexPackageAuditDto {
-                        file: (*pkg).to_owned(),
-                        status: "PRESENT",
-                        detail: found_path.display().to_string(),
-                    },
-                    PackageProbe::Missing => TexPackageAuditDto {
-                        file: (*pkg).to_owned(),
-                        status: "MISSING",
-                        detail: "Файл пакета отсутствует в локальном дистрибутиве TeX".to_owned(),
-                    },
-                    PackageProbe::Unavailable => TexPackageAuditDto {
-                        file: (*pkg).to_owned(),
-                        status: "NOT_CHECKED",
-                        detail: "Read-only поиск недоступен без kpsewhich / findtexmf".to_owned(),
-                    },
+                .map(|pkg| {
+                    let probe = if *pkg == "lualatex.fmt" {
+                        probe_lualatex_format(&env, lualatex_bin_ref, lualatex_ver_ref)
+                    } else {
+                        env.probe_package(pkg)
+                    };
+                    match probe {
+                        PackageProbe::Present(found_path) => TexPackageAuditDto {
+                            file: (*pkg).to_owned(),
+                            status: "PRESENT",
+                            detail: found_path.display().to_string(),
+                        },
+                        PackageProbe::Missing => TexPackageAuditDto {
+                            file: (*pkg).to_owned(),
+                            status: "MISSING",
+                            detail: "Файл пакета отсутствует в локальном дистрибутиве TeX".to_owned(),
+                        },
+                        PackageProbe::Unavailable => TexPackageAuditDto {
+                            file: (*pkg).to_owned(),
+                            status: "NOT_CHECKED",
+                            detail: "Read-only поиск недоступен без kpsewhich / findtexmf".to_owned(),
+                        },
+                    }
                 })
                 .collect()
         };
@@ -1257,5 +1367,55 @@ mod tests {
             Some("true")
         ));
         assert!(!resolve_devtools_enabled_from(["tikzarium.exe"], Some("0")));
+    }
+
+    #[test]
+    fn lualatex_fmt_probe_args_select_engine_without_must_exist() {
+        let miktex_args = lualatex_fmt_probe_arg_sets(TexDistribution::MiKTeX, "findtexmf.exe");
+        assert!(miktex_args.contains(&vec![
+            "--file-type=fmt",
+            "--engine=luahbtex",
+            "lualatex.fmt"
+        ]));
+        assert!(miktex_args.iter().all(|set| !set.contains(&"--must-exist")));
+
+        let texlive_args = lualatex_fmt_probe_arg_sets(TexDistribution::TeXLive, "kpsewhich");
+        assert!(texlive_args.contains(&vec!["-format=fmt", "-engine=luahbtex", "lualatex.fmt"]));
+        assert!(
+            texlive_args
+                .iter()
+                .all(|set| !set.contains(&"--must-exist"))
+        );
+    }
+
+    #[test]
+    fn map_diagnostics_deduplicates_trailing_fatal_summary_when_specific_error_exists() {
+        let paired = vec![
+            BuildDiagnostic {
+                source: Some(PathBuf::from("surface-gaussian.tex")),
+                line: Some(7),
+                severity: Severity::Error,
+                message: "Undefined control sequence.".to_owned(),
+            },
+            BuildDiagnostic {
+                source: None,
+                line: None,
+                severity: Severity::Error,
+                message: " ==> Fatal error occurred, no output PDF file produced!".to_owned(),
+            },
+        ];
+        let mapped = map_diagnostics(&paired);
+        assert_eq!(mapped.len(), 1);
+        assert_eq!(mapped[0].line, Some(7));
+        assert_eq!(mapped[0].message, "Undefined control sequence.");
+
+        let solo_fatal = vec![BuildDiagnostic {
+            source: None,
+            line: None,
+            severity: Severity::Error,
+            message: " ==> Fatal error occurred, no output PDF file produced!".to_owned(),
+        }];
+        let mapped_solo = map_diagnostics(&solo_fatal);
+        assert_eq!(mapped_solo.len(), 1);
     }
 }

@@ -400,6 +400,24 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
   const [sciAppliedKey, setSciAppliedKey] = useState<string | null>(null);
   const sciLastCommittedRef = React.useRef<Record<string, string>>({});
   const sciPendingKeysRef = React.useRef<Set<string>>(new Set());
+  const sciScannedSourceRef = React.useRef<string | undefined>(undefined);
+
+  useEffect(() => {
+    sciScannedSourceRef.current = source;
+    setSciDrafts((prev) => (Object.keys(prev).length === 0 ? prev : {}));
+    sciLastCommittedRef.current = {};
+  }, [scientificScan?.revision, scientificScan?.sourceSha256]);
+
+  useEffect(() => {
+    if (
+      source !== undefined &&
+      sciScannedSourceRef.current !== undefined &&
+      source === sciScannedSourceRef.current
+    ) {
+      setSciDrafts((prev) => (Object.keys(prev).length === 0 ? prev : {}));
+      sciLastCommittedRef.current = {};
+    }
+  }, [source]);
 
   const commitInputOnEnter = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Enter') {
@@ -1414,12 +1432,13 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                                     type="text"
                                     value={draftVal}
                                     disabled={!canEditSci}
-                                    onChange={(e) =>
+                                    onChange={(e) => {
+                                      delete sciLastCommittedRef.current[draftKey];
                                       setSciDrafts((prev) => ({
                                         ...prev,
                                         [draftKey]: e.target.value,
-                                      }))
-                                    }
+                                      }));
+                                    }}
                                     onKeyDown={(e) => {
                                       if (e.key === 'Enter' && dirtyProp && canEditSci) {
                                         e.preventDefault();

@@ -172,6 +172,11 @@ export function isBenignShellEscapeWarning(message: string): boolean {
   return lower.includes('package shellesc warning:') && lower.includes('shell escape disabled');
 }
 
+/** Detects the generic trailing TeX summary line emitted alongside a real compiler error. */
+export function isRedundantFatalErrorSummary(message: string): boolean {
+  return message.toLowerCase().includes('fatal error occurred, no output pdf file produced');
+}
+
 /** Counts actionable error diagnostics (falling back to total if none have severity === 'error'). */
 export function countActionableErrors(
   diagnostics: ReadonlyArray<{ severity?: string }>
@@ -191,8 +196,19 @@ export function mapBuildDiagnosticsToTexDiagnostics(params: {
   const engineDisplay = params.engine === 'lualatex' ? 'LuaLaTeX' : 'XeLaTeX';
   const errCode = params.engine === 'lualatex' ? 'LUALATEX-ERR' : 'XELATEX-ERR';
   const failCode = params.engine === 'lualatex' ? 'LUALATEX-FAIL' : 'XELATEX-FAIL';
-  const rawList = (params.diagnostics ?? []).filter(
+  const withoutShellEsc = (params.diagnostics ?? []).filter(
     (diag) => !(diag.severity === 'warning' && isBenignShellEscapeWarning(diag.message))
+  );
+  const hasSpecificError = withoutShellEsc.some(
+    (diag) => diag.severity === 'error' && !isRedundantFatalErrorSummary(diag.message)
+  );
+  const rawList = withoutShellEsc.filter(
+    (diag) =>
+      !(
+        hasSpecificError &&
+        diag.severity === 'error' &&
+        isRedundantFatalErrorSummary(diag.message)
+      )
   );
 
   if (rawList.length > 0) {

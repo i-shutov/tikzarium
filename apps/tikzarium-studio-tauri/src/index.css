@@ -109,6 +109,7 @@ html,
 body,
 #root {
   height: 100%;
+  overflow: hidden;
   background-color: var(--tz-panel);
   color: var(--tz-text);
   font-family: var(--font-sans);
