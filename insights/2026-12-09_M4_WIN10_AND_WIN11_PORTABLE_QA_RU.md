@@ -183,3 +183,22 @@
   - **Почему `shiny239` не заменяет проверку Windows DPI:** `shiny239` (Ubuntu 24.04 x86_64, `WebKitGTK` + `GTK3` + `X11/Xvfb`) проверяет Linux-сборку и регрессии (`GDK_SCALE` поддерживает только целые `1`/`2` без дробного `125%` и без `WebView2`/DWM). Согласно правилам проекта, Linux-прогоны не приравниваются к нативной квалификации Windows.
   - **Решение владельца (`2026-12-10`):** проверка масштабов **`120 DPI` (`125%`)** и **`192 DPI` (`200%`)** на Windows перенесена в **пост-`v1.0.0` бэклог** (без отметки PASS и с явным указанием в `RELEASE_NOTES` / `KNOWN_ISSUES`, что для `1.0.0` квалифицирован только `96 DPI / 100%`).
   - **Текущий статус:** для `a878b3acc7fbd00e35460d983c6f256163b5ab3a` приняты `shiny239`, оба CI (`48524833597`, `48524833506`), нативный Win11 (`W0/W1/W4`) и полный интерактивный `W3` на `96 DPI` с нулём дефектов приложения — **`READY_FOR_1_0_0_CUTOVER`** (до команды на финальный bump `1.0.0`, exact-`1.0.0` сборку, merge `develop → main` и тег `v1.0.0`).
+
+---
+
+## 8. Выпуск стабильного релиза `v1.0.0` (`f3a5829abf9368dd99647dab1372369c02edef54`, `2026-12-10`)
+
+По команде владельца (`2026-12-10`) выполнен финальный cutover **`v1.0.0`** на коммите **`f3a5829abf9368dd99647dab1372369c02edef54`**:
+
+- **Версии и документация:** во всех манифестах и lock-файлах (`Cargo.toml`, `Cargo.lock`, `package.json`, `package-lock.json`, `src-tauri/Cargo.toml`, `src-tauri/Cargo.lock`, `tauri.conf.json`), `package_tauri_windows_portable.py` и GitHub Actions выставлена версия **`1.0.0`**; оформлены [RELEASE_NOTES_1_0_0_RU.md](../docs/RELEASE_NOTES_1_0_0_RU.md), [KNOWN_ISSUES_WINDOWS_1_0_RU.md](../docs/KNOWN_ISSUES_WINDOWS_1_0_RU.md) и [CHANGELOG.md](../CHANGELOG.md).
+- **`shiny239` (Linux, `--locked` на `1.0.0`):** `package_tauri_windows_portable.py --self-test` = `SELF_TEST_PASS`, `npm ci` + `npm test` (`120/120`), `tsc --noEmit`, `vite build`, `cargo test --locked -p tikzarium-core -p tikzarium-extensions -p tikzarium-cli`, `cargo test --locked` для `src-tauri` (`25` unit + `4` E2E), `cargo clippy --locked -- -D warnings`, `qa_ux_f01_f14_audit.py` (`14/14` PASS).
+- **GitHub Actions CI (`f3a5829a`):** `Tauri primary` ([`48542599493`](https://github.com/i-shutov/tikzarium/actions/runs/48542599493)) = `success`, `TikZarium CI` ([`48542599396`](https://github.com/i-shutov/tikzarium/actions/runs/48542599396)) = `success`.
+- **Нативная Windows 11 (`win11-cloud`, `build 22631`, `Win11-Tauri-v1.0.0`, `2026-12-10 12:15 UTC`):**
+  - `npm ci` + `tsc --noEmit` + `vite build` (`501 ms`), `cargo test --locked -p tikzarium-core` (`63 + 2 + 8 = 73 passed; 0 failed; 1 ignored`), `cargo test --locked src-tauri --lib` (`25 passed; 0 failed`).
+  - **Финальные артефакты `v1.0.0` (SHA-256):**
+    - `Tikzarium-Studio-Tauri-1.0.0-windows-x86_64-portable.zip`: `1fc99296730a78a55fb899bbcbf6b3fa95b00058d8a0d6e3cbe676d9e65a3dd2`
+    - `tikzarium-studio-tauri.exe`: `b40079c6f75da74542afd81174df9c0c0aaec76998f146f506a24ca1cba9b5ee`
+    - `tikzarium-cli.exe`: `2ab0013125d8bf398c4af938a2edd296e32e8536742d5d95f30e8fd658faddb5`
+    - `manifest_sha256`: `3e92074bb35e2a4206a3393c212593fb1e40162541017236edb133f3bf0e9a63`
+  - **Автоматические ворота `Win11-Tauri-v1.0.0`:** `PASS_W3_SELFTEST`, `PASS_M4_PREFLIGHT`, `PASS_WINDOWS_PORTABLE_PACKAGE_NOT_PHYSICAL_WIN10` (`version: "1.0.0"`, `members_verified=6`), `PASS_W4_DEPLOY_ROLLBACK` (`manifest_entries_verified=5`, `doctor_exit_code=0`, `rollback_clean_removal=true`), `PASS_WIN11_CLI_AND_LUALATEX_BUILD` (`windows-cyrillic.tex`: XeLaTeX `16 446` Б / LuaLaTeX `22 416` Б, `Arial` + UTF-8; `surface-gaussian.tex`: XeLaTeX `13 482` Б / LuaLaTeX `35 159` Б), `PASS_W3_WORKSPACE_PREPARED`. Временный `build-src` удалён (`~10.94 ГБ` свободно).
+- **Публикация ветки и тега:** `main` промоутирован fast-forward до **`f3a5829abf9368dd99647dab1372369c02edef54`**, аннотированный тег **`v1.0.0`** создан и отправлен на `origin` (тег и `main` остаются неизменными на `f3a5829a`).
