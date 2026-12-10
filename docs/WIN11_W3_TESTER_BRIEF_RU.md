@@ -1,7 +1,7 @@
 # Задание тестировщику на физическую / RDP приёмку `W3` (Windows 11 Pro x64)
 
 **Статус ворот:** обязательный финальный интерактивный контур `W3` перед `v1.0.0 GO` (по решению владельца от `2026-12-09` базовой настольной системой для релиза `v1.0.0` назначена **Windows 11 Pro x64**, а физическая квалификация Windows 10 перенесена в пост-релизный бэклог).  
-**Кандидатная сборка (`SourceSha`):** `e65a68a28b0d56cf556e649f0180879eb0c5fdaf` (`develop`, GitHub Actions `Tauri primary` `48514572572` = `success`, включены все UX-доработки P0+P1, фиксы `W3-01`–`W3-04`, визуальные правки после `57442a67` и исправление коллектора `CollectEvidence` для PowerShell 5.1)  
+**Кандидатная сборка (`SourceSha`):** `a878b3acc7fbd00e35460d983c6f256163b5ab3a` (`develop`, GitHub Actions `Tauri primary` `48524833597` = `success`, включены исправления прогона `e65a68a2`: синхронизация Undo в инспекторе PGFPlots (`D.3.5`), зонд `lualatex.fmt` с `--engine=luahbtex` и явная подпись профиля `windows (x86_64)` в Doctor (`D.3.6`), `LuaLaTeX Ошибка (1)` (`D.2`), авто-границы холста для сырых команд TikZ и чистый бейдж `Показан предыдущий PDF`)  
 **Целевой стенд:** **Windows 11 Pro x64** (`win11-cloud` / `VM-326272`, `build 22631`, MiKTeX 25.12 + `lua-uni-algos` / `lualatex.fmt` уже настроены)  
 **Связанные документы:** [План UX-модернизации P0+P1](../plans/2026-12-10_UX_MODERNIZATION_P0_P1_PLAN_RU.md) · [Пререквизиты Windows 11](WINDOWS_PREREQUISITES_RU.md) · [План релиза 1.0](../plans/2026-12-08_RELEASE_1_0_PLAN_RU.md) · [Контроль выпуска Windows](WINDOWS_1_0_RELEASE_CONTROL_RU.md) · [Критерии UX (STUDIO_UX_WINDOWS_QA)](STUDIO_UX_WINDOWS_QA.md)
 
@@ -9,16 +9,16 @@
 
 ## 0. Что уже развёрнуто и проверено на стенде (повторять не нужно, если нет обновления архива)
 
-1. На станции `VM-326272` в каталоге **`C:\Users\Admin\Documents\TikZarium-QA\Win11-Tauri-e65a68a2\`** уже развёрнуты и проверены:
-   - скрипты ворот: `kit\scripts\workstation\windows10\Invoke-TikZarium-Tauri-M4-Gate.ps1` и `Invoke-TikZarium-Tauri-W3-Interactive.ps1` (`PASS_W3_SELFTEST`, подтверждена обработка пустого `-Failures` в `Invoke-W3PdfAudit`);
-   - exact-SHA portable-архив `Tikzarium-Studio-Tauri-windows-x86_64-portable.zip` (SHA-256 `500f134636766c675b695f10a224982f8aed1435c74a703cececdbfad4134cbd`, `AuditPortable` и `W4DeployRollback` пройдены);
+1. На станции `VM-326272` в каталоге **`C:\Users\Admin\Documents\TikZarium-QA\Win11-Tauri-a878b3ac\`** уже развёрнуты и проверены:
+   - скрипты ворот: `kit\scripts\workstation\windows10\Invoke-TikZarium-Tauri-M4-Gate.ps1` и `Invoke-TikZarium-Tauri-W3-Interactive.ps1` (`PASS_W3_SELFTEST`);
+   - exact-SHA portable-архив `Tikzarium-Studio-Tauri-windows-x86_64-portable.zip` (SHA-256 `7aad7c302ba7ada14ba389f6c016f32b6564741dab470f0c4560b948b4675ed3`, `AuditPortable` и `W4DeployRollback` пройдены);
    - готовый стенд `W3`: **`w3-rdp\`**:
-     - приложение: `w3-rdp\app\Tikzarium-Studio-Tauri\tikzarium-studio-tauri.exe` (SHA-256 `8833a96150f41b7582f1edc1e840eef58a038e2447689d59d7031376570f51b8`) и `tikzarium-cli.exe` (SHA-256 `dd698a351f1ed33cac943210fdee8bf7bfa4d688893203bb49d712dd3075c9e6`);
+     - приложение: `w3-rdp\app\Tikzarium-Studio-Tauri\tikzarium-studio-tauri.exe` (SHA-256 `4d8f864b438b3da4f49f798fcc64f85bee54bfe209f2d91ad4096a6459f9ce9e`) и `tikzarium-cli.exe` (SHA-256 `9f259e63b04ed780afc774cc7cedf1b725aba0e97c2b622318f9ad58ee66442a`);
      - контрольные фикстуры: `w3-rdp\fixtures\windows-cyrillic.tex` и `w3-rdp\fixtures\surface-gaussian.tex`;
      - каталог артефактов: `w3-rdp\evidence\`;
      - шаблон чек-листа оператора: `w3-rdp\w3-operator-checklist.json`;
-     - краткая инструкция стенда: `w3-rdp\W3_INSTRUCTIONS_RU.md` и копия этого задания `w3-rdp\W3_TESTER_BRIEF_e65a68a2_RU.md`.
-2. Если тестирование выполняется на **другом** чистом ПК с Windows 11 Pro x64, предварительно проверьте [пререквизиты Windows 11](WINDOWS_PREREQUISITES_RU.md), распакуйте `Tikzarium-Studio-Tauri-windows-x86_64-portable.zip` (SHA-256 `500f134636766c675b695f10a224982f8aed1435c74a703cececdbfad4134cbd`) и выполните на нём `Preflight`, `AuditPortable`, `W4DeployRollback` и `W3 -Action PrepareWorkspace`.
+     - краткая инструкция стенда: `w3-rdp\W3_INSTRUCTIONS_RU.md` и копия этого задания `w3-rdp\W3_TESTER_BRIEF_a878b3ac_RU.md`.
+2. Если тестирование выполняется на **другом** чистом ПК с Windows 11 Pro x64, предварительно проверьте [пререквизиты Windows 11](WINDOWS_PREREQUISITES_RU.md), распакуйте `Tikzarium-Studio-Tauri-windows-x86_64-portable.zip` (SHA-256 `7aad7c302ba7ada14ba389f6c016f32b6564741dab470f0c4560b948b4675ed3`) и выполните на нём `Preflight`, `AuditPortable`, `W4DeployRollback` и `W3 -Action PrepareWorkspace`.
 
 > **Важно по доверию и окружению:**
 > - **Не изменяйте** реестр Windows, UAC, системный `PATH`, настройки MiKTeX (`--disable-installer` должен сохраняться), системные шрифты и службы/каталоги `FlowBridge`.
@@ -29,14 +29,14 @@
 
 ## Блок A. Предпроверка перед запуском GUI
 
-1. Убедитесь, что перед вами оригинальный стенд `C:\Users\Admin\Documents\TikZarium-QA\Win11-Tauri-e65a68a2\w3-rdp\`.
+1. Убедитесь, что перед вами оригинальный стенд `C:\Users\Admin\Documents\TikZarium-QA\Win11-Tauri-a878b3ac\w3-rdp\`.
 2. При необходимости убедитесь, что `Preflight` на этой машине зелёный (`PASS_M4_PREFLIGHT`):
    ```powershell
-   powershell -NoProfile -ExecutionPolicy Bypass -File "C:\Users\Admin\Documents\TikZarium-QA\Win11-Tauri-e65a68a2\kit\scripts\workstation\windows10\Invoke-TikZarium-Tauri-M4-Gate.ps1" -Action Preflight -Workspace "C:\Users\Admin\Documents\TikZarium-QA\Win11-Tauri-e65a68a2\kit" -OutDir "C:\Users\Admin\Documents\TikZarium-QA\Win11-Tauri-e65a68a2\reports\preflight"
+   powershell -NoProfile -ExecutionPolicy Bypass -File "C:\Users\Admin\Documents\TikZarium-QA\Win11-Tauri-a878b3ac\kit\scripts\workstation\windows10\Invoke-TikZarium-Tauri-M4-Gate.ps1" -Action Preflight -Workspace "C:\Users\Admin\Documents\TikZarium-QA\Win11-Tauri-a878b3ac\kit" -OutDir "C:\Users\Admin\Documents\TikZarium-QA\Win11-Tauri-a878b3ac\reports\preflight"
    ```
 3. Запустите приложение двойным кликом или из PowerShell:
    ```powershell
-   & "C:\Users\Admin\Documents\TikZarium-QA\Win11-Tauri-e65a68a2\w3-rdp\app\Tikzarium-Studio-Tauri\tikzarium-studio-tauri.exe"
+   & "C:\Users\Admin\Documents\TikZarium-QA\Win11-Tauri-a878b3ac\w3-rdp\app\Tikzarium-Studio-Tauri\tikzarium-studio-tauri.exe"
    ```
 4. **Ожидаемый результат Блока A:**
    - Окно Tauri / WebView2 запускается без запроса установки WebView2 (`webviewInstallMode: skip`) и без ошибок отсутствующих DLL.
@@ -132,21 +132,21 @@
    - Временно допишите `\nonexistentTikzCommandTest{}` на **строку 7** после `\begin{tikzpicture}[>=Stealth]`, нажмите `Собрать`.
    - Проверьте, что в шапке появился бейдж **`Ошибка (1)`** (предупреждение `Package shellesc Warning` не раздувает счётчик), последний удачный PDF остался виден с одной янтарной полосой устаревания (без дублирующего блока `Внимание (T6)`), а во вкладке **`Ошибки (1)`** появилась карточка по строке 7 с кнопкой **`К строке 7`** — нажмите её и убедитесь, что курсор перешёл к строке 7, а **ведущий символ `\` в колонке 0 не обрезан** у нумерации строк.
    - Нажмите `Ctrl+Z` (`Undo`) и соберите заново до зелёного статуса `PDF актуален`. *(Не сохраняйте поломку в `surface-gaussian.tex`.)*
-3. **Реальный `LuaLaTeX` и подпись движка (`W3-03`):**
+3. **Реальный `LuaLaTeX` и подпись движка (`W3-03`, проверка фикса `Ошибка (1)` для `D.2`):**
    - Переключите селектор движка на **`LuaLaTeX`** — заголовок превью (во вкладках `PDF` / `Сплит`) должен показывать **`Предпросмотр PDF (LuaLaTeX)`**.
-   - Нажмите **`Собрать`** на `surface-gaussian.tex`: сборка через `LuaLaTeX` должна завершиться успешно и показать 3D-график (консоль не всплывает). При тестовой синтаксической ошибке текст сбоя также должен упоминать `LuaLaTeX`.
-   - Верните селектор обратно на `XeLaTeX`.
+   - Нажмите **`Собрать`** на `surface-gaussian.tex`: сборка через `LuaLaTeX` должна завершиться успешно и показать 3D-график (консоль не всплывает). При тестовой синтаксической ошибке на строке 7 бейдж должен показывать **`Ошибка (1)`** без дублирующей карточки `Fatal error occurred`, а в заголовке устаревшего превью — чистую иконку **`Показан предыдущий PDF`** (без двойного `⚠ ⚠`).
+   - Откатите поломку (`Ctrl+Z`) и верните селектор обратно на `XeLaTeX`.
 4. **Раздельные `Ctrl+F` / `Ctrl+H` / `Ctrl+G` с вкладки `Преамбула` (`#3`):**
    - Перейдите на вкладку редактора **`Преамбула`** и нажмите `Ctrl+F` — редактор должен переключиться на `Весь .tex` и открыть компактную строку Поиска.
    - Нажмите `Ctrl+H` — убедитесь, что раскрылась строка Замены с полноценными полями и кнопкой `Заменить все` (без `Все (n1)`). Нажмите `Ctrl+G` — откроется строка перехода к номеру строки.
 
 ### Часть D.3. Контрольная проверка модернизации UX P0+P1 и `W3-04`
-1. **1-строчный App Bar & низ окна:** на `1280×720` и `1440×900` вся глобальная шапка помещается в **1 строку (`40px`)** без переноса кнопок, заголовок окна ОС гласит `[* ]<имя_файла> — TikZarium Studio`, всплывающие уведомления не сдвигают раскладку и нижний статус-бар не обрезается.
+1. **1-строчный App Bar, низ окна и рамка холста `windows-cyrillic.tex` (`dpi-96`):** на `1280×720` и `1440×900` *(или максимальном доступном разрешении экрана)* вся глобальная шапка помещается в **1 строку (`40px`)** без переноса кнопок, заголовок окна ОС гласит `[* ]<имя_файла> — TikZarium Studio`, всплывающие уведомления не сдвигают раскладку, нижний статус-бар не обрезается по нижнему краю, а при открытии `windows-cyrillic.tex` диапазон холста автоматически расширяется вниз (окружность `(1,0) circle[radius=0.3]` и подпись `(2,-0.4)` целиком видны на холсте).
 2. **Карантин DevTools:** в обычном запуске в шапке и `Меню` **отсутствуют** `API & GitHub`, `Tauri v2`, `Спецификация egui`, `Реестр требований`, `ST-DATA` (`МНК и BoxPlot`), `pgfgantt` и карточка `AGENTS.md #5` в `Мануале`. (Опционально: проверьте запуск с аргументом `--devtools`, чтобы убедиться, что DevTools доступны для инженеров.)
 3. **Редакция кода и циклы `Ctrl+S` / `Ctrl+Enter`:** вкладки редактора называются `Код рисунка | Преамбула | Весь .tex`, переключатель комментариев — `Метки холста`, на строках кода нет постоянного зелёного спама `+Привязать`; `Ctrl+S` / кнопка `[💾]` сохраняет `.tex` без обязательной сборки (при выключенном `⚡ Авто`).
 4. **Горизонтальный `Сплит` и честная `Калька`:** при отсутствии PDF кнопка `Калька` неактивна; при включении на актуальном PDF работает с поповером прозрачности, а после правки кода (при `stale`) перекрашивается в янтарный `Калька (старый PDF)` с оверлеем `Подложка PDF отстаёт от кода`. В режиме `Сплит` `Холст` и `PDF` стоят рядом `50/50`, а редактор `.tex` сворачивается/разворачивается в компактный нижний док.
-5. **Инспектор `1-based` и `Мастерские` / `Экспорт`:** нумерация объектов едина (`#1..#N`), без дублирующего дерева на вкладке `Свойства`, поля `PGFPlots` применяются по `Enter`/`onBlur`; в `Мастерских` используется 2-колоночный Master-Detail; в `Мастере экспорта` сохранение рабочего `.tex` разблокировано всегда, `\label{fig:...}` совпадает с текущим файлом, а экспорт `Эталонного PDF` строго заблокирован пока PDF устарел (с кнопкой `Собрать актуальный PDF сейчас`).
-6. **Окружение TeX (`Doctor`, `W3-04`):** нажмите на цветную точку здоровья рядом с селектором движка → открывается `Окружение TeX (Doctor)` с корректным локальным временем (без `Invalid Date`), реальным профилем `windows (x86_64)` без `Фактический хост (Linux)` / `GitHub` и блоком `Готовность LuaLaTeX`. Кнопка `Управлять библиотеками →` открывает вкладку библиотек в `Мастерских`.
+5. **Инспектор `1-based`, сброс полей `PGFPlots` после `Undo` (`D.3.5`) и `Мастерские` / `Экспорт`:** нумерация объектов едина (`#1..#N`), без дублирующего дерева на вкладке `Свойства`, поля `PGFPlots` применяются по `Enter`/`onBlur`. **Контрольный тест `D.3.5`:** на `surface-gaussian.tex` измените `width` с `10cm` на `11cm` (`Enter`), затем `height` с `6cm` на `7cm` (`Tab`), нажмите `Ctrl+Z` дважды → оба поля (`width = 10cm`, `height = 6cm`) должны синхронизироваться с исходником без остаточного черновика `11cm` и подсказки `Enter/Tab`. В `Мастерских` используется 2-колоночный Master-Detail; в `Мастере экспорта` сохранение рабочего `.tex` разблокировано всегда, `\label{fig:...}` совпадает с текущим файлом, а экспорт `Эталонного PDF` строго заблокирован пока PDF устарел (с кнопкой `Собрать актуальный PDF сейчас`).
+6. **Окружение TeX (`Doctor`, `W3-04` и фикс `D.3.6`):** нажмите на цветную точку здоровья рядом с селектором движка → открывается `Окружение TeX (Doctor)` с корректным локальным временем (без `Invalid Date`), явной подписью профиля хоста **`Профиль хоста: windows (x86_64) · Tauri v2 IPC`** без `Фактический хост (Linux)` / `GitHub` и блоком `Готовность LuaLaTeX`, где **`lualatex.fmt` имеет статус `OK`** (без ложного `MISSING`). Кнопка `Управлять библиотеками →` открывает вкладку библиотек в `Мастерских`.
 
 ---
 
@@ -169,7 +169,7 @@
 
 ```json
 {
-  "source_sha": "e65a68a28b0d56cf556e649f0180879eb0c5fdaf",
+  "source_sha": "a878b3acc7fbd00e35460d983c6f256163b5ab3a",
   "all_steps_confirmed": true,
   "dpi_96_confirmed": true,
   "dpi_120_confirmed": true,
@@ -178,24 +178,24 @@
   "route_open_edit_undo_save_build_f1_export_reopen_confirmed": true,
   "six_tools_confirmed": true,
   "operator": "ФИО / ник тестировщика",
-  "notes": "Windows 11 Pro x64 (build 22631), консоль/RDP, UX P0+P1 + W3-01..W3-04 + LuaLaTeX проверены, замечания или NONE"
+  "notes": "Windows 11 Pro x64 (build 22631), консоль/RDP, UX P0+P1 + W3-01..W3-04 + LuaLaTeX + D.3.5 Undo PGFPlots + D.3.6 lualatex.fmt OK проверены, замечания или NONE"
 }
 ```
 
 ### 3. Запустите финальную автоматическую проверку артефактов
-Выполните в PowerShell на машине тестирования *(в `e65a68a2` исправлен баг коллектора `Invoke-W3PdfAudit -Failures` для пустого списка в PowerShell 5.1, подтверждено `PASS_W3_SELFTEST`)*:
+Выполните в PowerShell на машине тестирования:
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass `
-  -File "C:\Users\Admin\Documents\TikZarium-QA\Win11-Tauri-e65a68a2\kit\scripts\workstation\windows10\Invoke-TikZarium-Tauri-W3-Interactive.ps1" `
+  -File "C:\Users\Admin\Documents\TikZarium-QA\Win11-Tauri-a878b3ac\kit\scripts\workstation\windows10\Invoke-TikZarium-Tauri-W3-Interactive.ps1" `
   -Action CollectEvidence `
-  -OutDir "C:\Users\Admin\Documents\TikZarium-QA\Win11-Tauri-e65a68a2\w3-rdp" `
-  -SourceSha "e65a68a28b0d56cf556e649f0180879eb0c5fdaf"
+  -OutDir "C:\Users\Admin\Documents\TikZarium-QA\Win11-Tauri-a878b3ac\w3-rdp" `
+  -SourceSha "a878b3acc7fbd00e35460d983c6f256163b5ab3a"
 ```
 
 - **Ожидаемый результат:** при полном комплекте из 8 файлов в консоли выводится **`PASS_W3_EVIDENCE_COLLECTED`**, а в каталоге `w3-rdp\` формируется итоговый отчёт **`w3-evidence-report.json`** со статусом `PASS_W3_EVIDENCE_COLLECTED`, размерами PNG/PDF и SHA-256 всех 8 файлов. (Если в RDP отсутствуют `dpi-120.png`/`dpi-192.png`, `CollectEvidence` корректно вернёт `INCOMPLETE_W3_EVIDENCE`, зафиксировав все собранные артефакты Блока D и Блока C.)
 - Передайте владельцу (или оставьте на стенде для сбора):
-  - весь каталог `C:\Users\Admin\Documents\TikZarium-QA\Win11-Tauri-e65a68a2\w3-rdp\evidence\`;
+  - весь каталог `C:\Users\Admin\Documents\TikZarium-QA\Win11-Tauri-a878b3ac\w3-rdp\evidence\`;
   - файл `w3-evidence-report.json` (и при наличии — `reports\preflight\m4-preflight-report.json`);
   - заполненный отчёт о дефектах по шаблону ниже, если хотя бы один шаг не прошёл.
 
