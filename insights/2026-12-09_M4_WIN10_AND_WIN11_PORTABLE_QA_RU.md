@@ -103,3 +103,36 @@
     - `CLI + LuaLaTeX build`: **`PASS_WIN11_CLI_AND_LUALATEX_BUILD`** (`windows-cyrillic.tex`: XeLaTeX `16 449` Б / LuaLaTeX `22 416` Б, встроенный `Arial` и UTF-8 кириллица; `surface-gaussian.tex`: XeLaTeX `13 479` Б / LuaLaTeX `35 159` Б).
     - `W3 PrepareWorkspace`: **`PASS_W3_WORKSPACE_PREPARED`** в `C:\Users\Admin\Documents\TikZarium-QA\Win11-Tauri-57442a67\w3-rdp\`.
 - **Статус перед `v1.0.0 GO`:** автоматический контур Win11 (`W0/W1/W4/CLI/LuaLaTeX`) для `57442a67` полностью закрыт; ожидает контрольный интерактивный прогон `W3` (проверка UX P0+P1, `W3-04` и масштабов `120`/`192 DPI` вне ограничения RDP) по обновлённому заданию [WIN11_W3_TESTER_BRIEF_RU.md](../docs/WIN11_W3_TESTER_BRIEF_RU.md). **`v1.0.0` остаётся `NO-GO`.**
+
+---
+
+## 6. Контрольный прогон `W3` на `57442a67` (`NO-GO`) и фикс-кандидат `e65a68a2` (`2026-12-10`)
+
+1. **Итог интерактивного прогона `W3` на `57442a67` (`TikZarium-W3-Win11-57442a67-NO-GO.zip`, SHA-256 `d6935a6983a1215c6a98c89e0cec2e99f4f7f3f97acc2a80dd98a456cd3c3a0e`, `2026-12-10 09:04 UTC`, оператор `Codex`):** **`INCOMPLETE_W3_EVIDENCE` (`NO-GO`, `exit_code=1`)**:
+   - На `96 DPI` подтверждены запуск GUI, открытие кириллического исходника `windows-cyrillic.tex`, сборка `XeLaTeX`, актуальное превью PDF с кириллицей, отмена правок и совпадение SHA-256 фикстуры (`dpi-96.png`: `2202×833`, SHA-256 `f82530845481fdbac1354f0447cbb65e21884db905f5eedea60b64e9ca9d4e60`; `w3-operator-checklist.json`: SHA-256 `b53f3ed0c5aeb196c16479a925334f4a03178f2a0c7ff67eb3e9ea9da29f2e6d`).
+   - **Средовые блокеры RDP-сеанса:** недоступность системного масштаба `120`/`192 DPI` (`BLOCKED_BY_RDP_SCALING`, `blocker-rdp-display.png`), а также неподтверждённая активная композиция японского IME в текущем сеансе (переключение `Alt+Shift` / `Alt+grave` вводило обычные `k` и `л`). Из-за остановки на блокерах и ошибки коллектора Блок D (сквозной маршрут, 6 инструментов, `saved-source.tex`, `exported.pdf`, `tools-and-f1.png`, `W3-01`–`W3-04`, UX P0+P1, `LuaLaTeX` в GUI) остался незавершённым.
+   - **Обнаруженный дефект коллектора `Invoke-TikZarium-Tauri-W3-Interactive.ps1`:** функция `Invoke-W3PdfAudit` (`-Failures`) в Windows PowerShell 5.1 не имела `[AllowEmptyCollection()]`, из-за чего при передаче пустого списка `List[string]` падала с `ParameterArgumentValidationErrorEmptyCollectionNotAllowed` ещё до проверки `exported.pdf`.
+   - **3 визуальных замечания на `dpi-96.png` (`2202×833`):**
+     1. В горизонтальном режиме `Сплит` нижний статус-бар редактора дублировался над глобальным статус-баром окна и показывал `Объектов: 0` вместо `4`.
+     2. Геометрия `(0,0) -- (4,0)` и `(1,0) circle[radius=0.3]` в `windows-cyrillic.tex` подрезалась по нижней границе холста `y = 0`.
+     3. Вкладка `Объекты и слои (...)` и строка сводки `· В коде: 4` в правом доке обрезались с многоточием.
+2. **Фиксы в коммите `e65a68a28b0d56cf556e649f0180879eb0c5fdaf` (`develop`) и верификация:**
+   - **Исправления:** в `Invoke-TikZarium-Tauri-W3-Interactive.ps1` добавлен `[AllowEmptyCollection()]` для `-Failures`, убрано дублирование `missing_file:exported.pdf` и добавлена регрессионная проверка в `Invoke-W3SelfTest`; в `TexSourceEditor.tsx` + `App.tsx` убран дублирующий статус-бар при `compactDock` и передан реальный `totalObjectCount`; в `CanvasStage.tsx` добавлено авто-расширение `stageBounds` с шагом `0.5 см` по объектам на холсте; в `InspectorAndHelpPane.tsx` скорректирована сетка вкладок и перенос сводки.
+   - **`shiny239` (Linux):** `npm test` (`119/119`), `tsc --noEmit`, `vite build` (`624 ms`, макс. чанк `461.00 kB`), `qa_ux_f01_f14_audit.py` (`14/14` PASS).
+   - **GitHub Actions CI (`e65a68a2`):** `Tauri primary` ([`48514572572`](https://github.com/i-shutov/tikzarium/actions/runs/48514572572)) = `success`, `TikZarium CI` ([`48514572644`](https://github.com/i-shutov/tikzarium/actions/runs/48514572644)) = `success`.
+   - **Нативная сборка и автоматические ворота на `win11-cloud` (`VM-326272`, Windows 11 Pro 23H2 `build 22631`, `2026-12-10 09:33–09:34 UTC`):**
+     - **Тесты и сборка Windows (`lockfiles` не изменены):** `npm run lint` + `vite build` (`522 ms`), `cargo test --locked -p tikzarium-core` (`63 + 2 + 8 = 73 passed; 0 failed; 1 ignored`), `cargo test --locked src-tauri --lib` (`23 passed; 0 failed`).
+     - **Portable-артефакт и SHA-256 (`1.0.0-rc.1`):**
+       - `Tikzarium-Studio-Tauri-windows-x86_64-portable.zip`: `500f134636766c675b695f10a224982f8aed1435c74a703cececdbfad4134cbd`
+       - `tikzarium-studio-tauri.exe`: `8833a96150f41b7582f1edc1e840eef58a038e2447689d59d7031376570f51b8`
+       - `tikzarium-cli.exe`: `dd698a351f1ed33cac943210fdee8bf7bfa4d688893203bb49d712dd3075c9e6`
+       - `manifest_sha256`: `2f69467010b8662a7f31311db8a9407972d7b12429afa818761a5e53dec01c8a`
+     - **Результаты гейтов в `Win11-Tauri-e65a68a2`:**
+       - `W3 SelfTest` (PowerShell 5.1): **`PASS_W3_SELFTEST`** (`empty_dir_fail_closed.failure_count=9`, проверка пустого `List[string]` в `Invoke-W3PdfAudit` пройдена).
+       - `Preflight`: **`PASS_M4_PREFLIGHT`** (`Win 11 Pro build 22631`, `WebView2 158.0.4370.61`, `MiKTeX-XeTeX 4.16`, `LuaHBTeX 1.24.0`, оба контрольных рендера `PASS`).
+       - `AuditPortable`: **`PASS_WINDOWS_PORTABLE_PACKAGE_NOT_PHYSICAL_WIN10`** (`members_verified=6`, `webview_install_mode: "skip"`, `tex_or_fonts_bundled=false`).
+       - `W4DeployRollback`: **`PASS_W4_DEPLOY_ROLLBACK`** (`manifest_entries_verified=5`, `doctor_exit_code=0`, `rollback_clean_removal=true`).
+       - `CLI + LuaLaTeX build`: **`PASS_WIN11_CLI_AND_LUALATEX_BUILD`** (`windows-cyrillic.tex`: XeLaTeX `16 449` Б / `ed3368e499...` / `1543 ms`, LuaLaTeX `22 416` Б / `e1b84a727d...` / `1792 ms`, `has_arial=true`, `cyrillic_ok=true`; `surface-gaussian.tex`: XeLaTeX `13 482` Б / `c02c6a5509...` / `2243 ms`, LuaLaTeX `35 159` Б / `5a20489eeb...` / `1548 ms`).
+       - `W3 PrepareWorkspace`: **`PASS_W3_WORKSPACE_PREPARED`** в `C:\Users\Admin\Documents\TikZarium-QA\Win11-Tauri-e65a68a2\w3-rdp\`.
+     - Временный `build-src` удалён (`False`), свободно `11 946 782 720` Б (`~11.13 ГБ`).
+- **Следующий шаг перед `v1.0.0 GO`:** повторный интерактивный прогон `W3` на стенде `Win11-Tauri-e65a68a2\w3-rdp\` по обновлённому заданию [WIN11_W3_TESTER_BRIEF_RU.md](../docs/WIN11_W3_TESTER_BRIEF_RU.md) (с обязательным полным прохождением Блока D при `96 DPI` даже при средовом ограничении RDP DPI/IME). **`v1.0.0` остаётся `NO-GO`.**

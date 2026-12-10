@@ -1,7 +1,7 @@
 # Задание тестировщику на физическую / RDP приёмку `W3` (Windows 11 Pro x64)
 
 **Статус ворот:** обязательный финальный интерактивный контур `W3` перед `v1.0.0 GO` (по решению владельца от `2026-12-09` базовой настольной системой для релиза `v1.0.0` назначена **Windows 11 Pro x64**, а физическая квалификация Windows 10 перенесена в пост-релизный бэклог).  
-**Кандидатная сборка (`SourceSha`):** `57442a670dca4838ffe44e1e0a471cdd2f6072d7` (`develop`, GitHub Actions `Tauri primary` `48501355014` = `success`, включены все UX-доработки P0+P1, карантин DevTools и фиксы `W3-01`–`W3-04`)  
+**Кандидатная сборка (`SourceSha`):** `e65a68a28b0d56cf556e649f0180879eb0c5fdaf` (`develop`, GitHub Actions `Tauri primary` `48514572572` = `success`, включены все UX-доработки P0+P1, фиксы `W3-01`–`W3-04`, визуальные правки после `57442a67` и исправление коллектора `CollectEvidence` для PowerShell 5.1)  
 **Целевой стенд:** **Windows 11 Pro x64** (`win11-cloud` / `VM-326272`, `build 22631`, MiKTeX 25.12 + `lua-uni-algos` / `lualatex.fmt` уже настроены)  
 **Связанные документы:** [План UX-модернизации P0+P1](../plans/2026-12-10_UX_MODERNIZATION_P0_P1_PLAN_RU.md) · [Пререквизиты Windows 11](WINDOWS_PREREQUISITES_RU.md) · [План релиза 1.0](../plans/2026-12-08_RELEASE_1_0_PLAN_RU.md) · [Контроль выпуска Windows](WINDOWS_1_0_RELEASE_CONTROL_RU.md) · [Критерии UX (STUDIO_UX_WINDOWS_QA)](STUDIO_UX_WINDOWS_QA.md)
 
@@ -9,16 +9,16 @@
 
 ## 0. Что уже развёрнуто и проверено на стенде (повторять не нужно, если нет обновления архива)
 
-1. На станции `VM-326272` в каталоге **`C:\Users\Admin\Documents\TikZarium-QA\Win11-Tauri-57442a67\`** уже развёрнуты и проверены:
-   - скрипты ворот: `kit\scripts\workstation\windows10\Invoke-TikZarium-Tauri-M4-Gate.ps1` и `Invoke-TikZarium-Tauri-W3-Interactive.ps1`;
-   - exact-SHA portable-архив `Tikzarium-Studio-Tauri-windows-x86_64-portable.zip` (SHA-256 `c04ae2bb2a433b98b312b3bee4c344282c30485d94316cbeef14f6a08c0b9658`, `AuditPortable` и `W4DeployRollback` пройдены);
+1. На станции `VM-326272` в каталоге **`C:\Users\Admin\Documents\TikZarium-QA\Win11-Tauri-e65a68a2\`** уже развёрнуты и проверены:
+   - скрипты ворот: `kit\scripts\workstation\windows10\Invoke-TikZarium-Tauri-M4-Gate.ps1` и `Invoke-TikZarium-Tauri-W3-Interactive.ps1` (`PASS_W3_SELFTEST`, подтверждена обработка пустого `-Failures` в `Invoke-W3PdfAudit`);
+   - exact-SHA portable-архив `Tikzarium-Studio-Tauri-windows-x86_64-portable.zip` (SHA-256 `500f134636766c675b695f10a224982f8aed1435c74a703cececdbfad4134cbd`, `AuditPortable` и `W4DeployRollback` пройдены);
    - готовый стенд `W3`: **`w3-rdp\`**:
-     - приложение: `w3-rdp\app\Tikzarium-Studio-Tauri\tikzarium-studio-tauri.exe` (SHA-256 `5030697a621ae6b5f83e4f360db99c548aeb3822dfaf39e92205f445fd3abd23`) и `tikzarium-cli.exe` (SHA-256 `b4585c51d7b005287b50ec068e106916920f5cdd003905c717f5e79906066440`);
+     - приложение: `w3-rdp\app\Tikzarium-Studio-Tauri\tikzarium-studio-tauri.exe` (SHA-256 `8833a96150f41b7582f1edc1e840eef58a038e2447689d59d7031376570f51b8`) и `tikzarium-cli.exe` (SHA-256 `dd698a351f1ed33cac943210fdee8bf7bfa4d688893203bb49d712dd3075c9e6`);
      - контрольные фикстуры: `w3-rdp\fixtures\windows-cyrillic.tex` и `w3-rdp\fixtures\surface-gaussian.tex`;
      - каталог артефактов: `w3-rdp\evidence\`;
      - шаблон чек-листа оператора: `w3-rdp\w3-operator-checklist.json`;
-     - краткая инструкция стенда: `w3-rdp\W3_INSTRUCTIONS_RU.md` и копия этого задания `w3-rdp\W3_TESTER_BRIEF_57442a67_RU.md`.
-2. Если тестирование выполняется на **другом** чистом ПК с Windows 11 Pro x64, предварительно проверьте [пререквизиты Windows 11](WINDOWS_PREREQUISITES_RU.md), распакуйте `Tikzarium-Studio-Tauri-windows-x86_64-portable.zip` (SHA-256 `c04ae2bb2a433b98b312b3bee4c344282c30485d94316cbeef14f6a08c0b9658`) и выполните на нём `Preflight`, `AuditPortable`, `W4DeployRollback` и `W3 -Action PrepareWorkspace`.
+     - краткая инструкция стенда: `w3-rdp\W3_INSTRUCTIONS_RU.md` и копия этого задания `w3-rdp\W3_TESTER_BRIEF_e65a68a2_RU.md`.
+2. Если тестирование выполняется на **другом** чистом ПК с Windows 11 Pro x64, предварительно проверьте [пререквизиты Windows 11](WINDOWS_PREREQUISITES_RU.md), распакуйте `Tikzarium-Studio-Tauri-windows-x86_64-portable.zip` (SHA-256 `500f134636766c675b695f10a224982f8aed1435c74a703cececdbfad4134cbd`) и выполните на нём `Preflight`, `AuditPortable`, `W4DeployRollback` и `W3 -Action PrepareWorkspace`.
 
 > **Важно по доверию и окружению:**
 > - **Не изменяйте** реестр Windows, UAC, системный `PATH`, настройки MiKTeX (`--disable-installer` должен сохраняться), системные шрифты и службы/каталоги `FlowBridge`.
@@ -29,14 +29,14 @@
 
 ## Блок A. Предпроверка перед запуском GUI
 
-1. Убедитесь, что перед вами оригинальный стенд `C:\Users\Admin\Documents\TikZarium-QA\Win11-Tauri-57442a67\w3-rdp\`.
+1. Убедитесь, что перед вами оригинальный стенд `C:\Users\Admin\Documents\TikZarium-QA\Win11-Tauri-e65a68a2\w3-rdp\`.
 2. При необходимости убедитесь, что `Preflight` на этой машине зелёный (`PASS_M4_PREFLIGHT`):
    ```powershell
-   powershell -NoProfile -ExecutionPolicy Bypass -File "C:\Users\Admin\Documents\TikZarium-QA\Win11-Tauri-57442a67\kit\scripts\workstation\windows10\Invoke-TikZarium-Tauri-M4-Gate.ps1" -Action Preflight -Workspace "C:\Users\Admin\Documents\TikZarium-QA\Win11-Tauri-57442a67\kit" -OutDir "C:\Users\Admin\Documents\TikZarium-QA\Win11-Tauri-57442a67\reports\preflight"
+   powershell -NoProfile -ExecutionPolicy Bypass -File "C:\Users\Admin\Documents\TikZarium-QA\Win11-Tauri-e65a68a2\kit\scripts\workstation\windows10\Invoke-TikZarium-Tauri-M4-Gate.ps1" -Action Preflight -Workspace "C:\Users\Admin\Documents\TikZarium-QA\Win11-Tauri-e65a68a2\kit" -OutDir "C:\Users\Admin\Documents\TikZarium-QA\Win11-Tauri-e65a68a2\reports\preflight"
    ```
 3. Запустите приложение двойным кликом или из PowerShell:
    ```powershell
-   & "C:\Users\Admin\Documents\TikZarium-QA\Win11-Tauri-57442a67\w3-rdp\app\Tikzarium-Studio-Tauri\tikzarium-studio-tauri.exe"
+   & "C:\Users\Admin\Documents\TikZarium-QA\Win11-Tauri-e65a68a2\w3-rdp\app\Tikzarium-Studio-Tauri\tikzarium-studio-tauri.exe"
    ```
 4. **Ожидаемый результат Блока A:**
    - Окно Tauri / WebView2 запускается без запроса установки WebView2 (`webviewInstallMode: skip`) и без ошибок отсутствующих DLL.
@@ -59,7 +59,8 @@
 >    ```
 >    (для второго прогона замените `125` на `200`), отключитесь и войдите заново.
 >
-> **Если сменить масштаб невозможно ни через консоль гипервизора, ни клиентским `.rdp`:** **не подделывайте** `dpi-120.png`/`dpi-192.png` и **не ставьте `true`** в чек-листе! Сохраните скриншот заблокированных параметров дисплея (`blocker-rdp-display.png`), установите `dpi_120_confirmed=false`, `dpi_192_confirmed=false`, `all_steps_confirmed=false`, укажите в `notes`: `BLOCKED_BY_RDP_SCALING` и переходите к Блокам C и D на `96 DPI`.
+> **КРИТИЧЕСКИ ВАЖНО — НЕ ПРЕРЫВАТЬ ПРОГОН ДОСРОЧНО ПРИ БЛОКЕРАХ DPI В RDP!**
+> Если сменить системный масштаб на `125%` (`120 DPI`) или `200%` (`192 DPI`) невозможно ни через консоль гипервизора, ни клиентским `.rdp`: **не подделывайте** `dpi-120.png`/`dpi-192.png` и **не ставьте `true`** в чек-листе! Сохраните скриншот заблокированных параметров дисплея (`blocker-rdp-display.png`), оставьте `dpi_120_confirmed=false`, `dpi_192_confirmed=false`, `all_steps_confirmed=false`, укажите в `notes`: `BLOCKED_BY_RDP_SCALING` — **и ОБЯЗАТЕЛЬНО продолжайте прогон: выполните целиком Блок C и весь Блок D (D.1, D.2, D.3) на `96 DPI`, соберите `tools-and-f1.png`, `saved-source.tex`, `exported.pdf` и завершите Блоком E (`CollectEvidence`)!** Досрочная остановка до выполнения Блока D не даёт проверить интерфейс и сборку в GUI на `96 DPI`.
 
 Для каждого масштаба откройте `w3-rdp\fixtures\windows-cyrillic.tex`, выполните `Build`, откройте инспектор/панель инструментов и сделайте **полноэкранный или оконный PNG-скриншот**:
 
@@ -78,14 +79,18 @@
 1. Откройте файл `w3-rdp\fixtures\windows-cyrillic.tex` в редакторе приложения.
 2. Поставьте курсор внутрь комментария `% ...` или текста узла `node`, чтобы не ломать синтаксис документа.
 3. Включите **настоящий системный IME с окном кандидатов и подчёркиванием композиции**: **Microsoft Japanese IME** или **Microsoft Pinyin** (китайский упрощённый). Раскладка `US-International` с мёртвыми клавишами (`'` + `e`) **не подходит** для снимка композиции, так как не отображает окно кандидатов/подчёркивания `compositionupdate`. Если японский/китайский IME ещё не добавлен — временно включите его в `Параметры → Время и язык → Язык и область` (не меняя реестр напрямую).
-4. Начните ввод так, чтобы отображалось **активное окно кандидатов / подчёркнутая композиция** (`compositionstart` → `compositionupdate`, **до** нажатия `Enter`/`Space` для фиксации!).
+   - **Как переключить японский IME в RDP (Windows 11):** комбинации `Alt+Shift` и `Alt+grave` часто перехватываются RDP-клиентом либо оставляют Microsoft Japanese IME в режиме латиницы `A` (`Alphanumeric`), где печатаются обычные `k` / `л`. Для гарантированного включения композиции:
+     1. Нажмите **`Win+Space`** (или кликните индикатор раскладки **`ENG`/`RUS`** в трее на панели задач и выберите **`JPN / Microsoft IME`**).
+     2. Убедитесь, что рядом с `JPN` на панели задач отображается символ **`あ`** (Hiragana), а **не `A`**. Если горит **`A`** — кликните по букве **`A`**, чтобы переключить в **`あ`**, либо нажмите **`Ctrl+CapsLock`** (внутри фокуса редактора TikZarium Studio).
+     3. Наберите `k` или `kanji` — должно появиться подчёркивание композиции (`か` / `かんじ`) и окно кандидатов (пробел открывает список кандидатов).
+4. Начните ввод так, чтобы отображалось **активное окно кандидатов / подчёркнутая композиция** (`compositionstart` → `compositionupdate`, **до** нажатия `Enter` для фиксации!).
 5. **Во время открытой композиции** снимите скриншот и сохраните его как:
    - **`w3-rdp\evidence\ime-composition.png`**
 6. Завершите композицию клавишей `Enter` / выбором кандидата и проверьте:
    - в код вставился ровно один выбранный фрагмент (без дублирования символов, без перескока курсора в начало строки и без потери кириллицы рядом);
    - нажатие `Ctrl+Z` (`Undo`) корректно откатывает введённую IME-правку одной/логичной операцией.
 
-> После завершения проверки `Undo` удалите тестовую вставку (если не хотите оставлять её в `saved-source.tex`), оставив чистую контролируемую правку для Блока D.
+> **Если даже после переключения `Win+Space` + `あ` композиция IME в текущем сеансе не сработала:** поставьте `ime_composition_confirmed=false` и `all_steps_confirmed=false`, зафиксируйте наблюдение — **и НЕ прерывайте прогон, обязательно переходите к выполнению всего Блока D на `96 DPI`!** После завершения проверки `Undo` удалите тестовую вставку (если не хотите оставлять её в `saved-source.tex`), оставив чистую контролируемую правку для Блока D.
 
 ---
 
@@ -164,7 +169,7 @@
 
 ```json
 {
-  "source_sha": "57442a670dca4838ffe44e1e0a471cdd2f6072d7",
+  "source_sha": "e65a68a28b0d56cf556e649f0180879eb0c5fdaf",
   "all_steps_confirmed": true,
   "dpi_96_confirmed": true,
   "dpi_120_confirmed": true,
@@ -178,19 +183,19 @@
 ```
 
 ### 3. Запустите финальную автоматическую проверку артефактов
-Выполните в PowerShell на машине тестирования:
+Выполните в PowerShell на машине тестирования *(в `e65a68a2` исправлен баг коллектора `Invoke-W3PdfAudit -Failures` для пустого списка в PowerShell 5.1, подтверждено `PASS_W3_SELFTEST`)*:
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass `
-  -File "C:\Users\Admin\Documents\TikZarium-QA\Win11-Tauri-57442a67\kit\scripts\workstation\windows10\Invoke-TikZarium-Tauri-W3-Interactive.ps1" `
+  -File "C:\Users\Admin\Documents\TikZarium-QA\Win11-Tauri-e65a68a2\kit\scripts\workstation\windows10\Invoke-TikZarium-Tauri-W3-Interactive.ps1" `
   -Action CollectEvidence `
-  -OutDir "C:\Users\Admin\Documents\TikZarium-QA\Win11-Tauri-57442a67\w3-rdp" `
-  -SourceSha "57442a670dca4838ffe44e1e0a471cdd2f6072d7"
+  -OutDir "C:\Users\Admin\Documents\TikZarium-QA\Win11-Tauri-e65a68a2\w3-rdp" `
+  -SourceSha "e65a68a28b0d56cf556e649f0180879eb0c5fdaf"
 ```
 
-- **Ожидаемый результат:** в консоли выводится **`PASS_W3_EVIDENCE_COLLECTED`**, а в каталоге `w3-rdp\` формируется итоговый отчёт **`w3-evidence-report.json`** со статусом `PASS_W3_EVIDENCE_COLLECTED`, размерами PNG/PDF и SHA-256 всех 8 файлов.
+- **Ожидаемый результат:** при полном комплекте из 8 файлов в консоли выводится **`PASS_W3_EVIDENCE_COLLECTED`**, а в каталоге `w3-rdp\` формируется итоговый отчёт **`w3-evidence-report.json`** со статусом `PASS_W3_EVIDENCE_COLLECTED`, размерами PNG/PDF и SHA-256 всех 8 файлов. (Если в RDP отсутствуют `dpi-120.png`/`dpi-192.png`, `CollectEvidence` корректно вернёт `INCOMPLETE_W3_EVIDENCE`, зафиксировав все собранные артефакты Блока D и Блока C.)
 - Передайте владельцу (или оставьте на стенде для сбора):
-  - весь каталог `C:\Users\Admin\Documents\TikZarium-QA\Win11-Tauri-57442a67\w3-rdp\evidence\`;
+  - весь каталог `C:\Users\Admin\Documents\TikZarium-QA\Win11-Tauri-e65a68a2\w3-rdp\evidence\`;
   - файл `w3-evidence-report.json` (и при наличии — `reports\preflight\m4-preflight-report.json`);
   - заполненный отчёт о дефектах по шаблону ниже, если хотя бы один шаг не прошёл.
 
@@ -198,7 +203,7 @@ powershell -NoProfile -ExecutionPolicy Bypass `
 
 ## Шаблон отчёта при обнаружении дефекта (если шаг не пройден)
 
-Если найден сбой, **не ставьте `true`** в чек-листе — зафиксируйте дефект и остановите прогон на `NO-GO`:
+Если найден сбой или средовое ограничение RDP (DPI / IME), **не ставьте `true`** в соответствующем поле чек-листа, зафиксируйте дефект, **но при блокере среды в Блоке B/C обязательно завершите весь Блок D на `96 DPI` и затем `CollectEvidence`**:
 
 - **Блок / шаг:** (например, `Блок C / IME composition` или `Блок D / Export`)
 - **Окружение:** Windows 11 build, масштаб DPI (`96`/`120`/`192`), способ подключения (консоль / RDP)
