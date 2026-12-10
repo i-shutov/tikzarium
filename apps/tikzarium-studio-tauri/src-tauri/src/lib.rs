@@ -14,6 +14,7 @@ pub fn run() {
         .manage(StudioTauriState::default())
         .invoke_handler(tauri::generate_handler![
             commands::tz_runtime_info,
+            commands::tz_set_window_title,
             commands::tz_render_pdf_underlay,
             commands::tz_cancel_active_build,
             commands::tz_doctor_environment,

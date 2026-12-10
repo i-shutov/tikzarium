@@ -47,6 +47,7 @@ export type ManualModalTabId = 'reader' | 'build-pipeline' | 'agent-api-github';
 interface PdfManualAnchorModalProps {
   isOpen: boolean;
   initialTab?: ManualModalTabId;
+  devtoolsEnabled?: boolean;
   activeAnchorId: string;
   currentSource: string;
   onSelectAnchor: (anchorId: string) => void;
@@ -129,6 +130,7 @@ function renderManualVectorPreview(kind: ManualDiagramPreviewKind): React.ReactN
 export const PdfManualAnchorModal: React.FC<PdfManualAnchorModalProps> = ({
   isOpen,
   initialTab = 'reader',
+  devtoolsEnabled = false,
   activeAnchorId,
   currentSource,
   onSelectAnchor,
@@ -137,7 +139,8 @@ export const PdfManualAnchorModal: React.FC<PdfManualAnchorModalProps> = ({
   onOpenTauriBranchView,
   onClose,
 }) => {
-  const [tab, setTab] = useState<ManualModalTabId>(initialTab);
+  const [tab, setTab] = useState<ManualModalTabId>(devtoolsEnabled ? initialTab : 'reader');
+  const effectiveTab: ManualModalTabId = devtoolsEnabled ? tab : 'reader';
   const [docFilter, setDocFilter] = useState<PdfManualDocId | 'all'>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -214,8 +217,8 @@ export const PdfManualAnchorModal: React.FC<PdfManualAnchorModalProps> = ({
       : ghStatus?.callbackUrl ?? '/auth/github/callback';
 
   useEffect(() => {
-    setTab(initialTab);
-  }, [initialTab, isOpen]);
+    setTab(devtoolsEnabled ? initialTab : 'reader');
+  }, [devtoolsEnabled, initialTab, isOpen]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -263,7 +266,7 @@ export const PdfManualAnchorModal: React.FC<PdfManualAnchorModalProps> = ({
   };
 
   useEffect(() => {
-    if (!isOpen || tab !== 'agent-api-github') return;
+    if (!isOpen || effectiveTab !== 'agent-api-github') return;
     let cancelled = false;
 
     const safeRefresh = async () => {
@@ -303,11 +306,11 @@ export const PdfManualAnchorModal: React.FC<PdfManualAnchorModalProps> = ({
       window.removeEventListener('message', onMsg);
       window.removeEventListener('focus', onFocus);
     };
-  }, [isOpen, tab]);
+  }, [effectiveTab, isOpen]);
 
   // Automatic background polling while waiting for GitHub Device Flow confirmation on github.com/login/device
   useEffect(() => {
-    if (!isOpen || tab !== 'agent-api-github' || !deviceFlowState) return;
+    if (!isOpen || effectiveTab !== 'agent-api-github' || !deviceFlowState) return;
     let cancelled = false;
     const pollMs = Math.max(5, deviceFlowState.intervalSec || 5) * 1000;
 
@@ -351,7 +354,7 @@ export const PdfManualAnchorModal: React.FC<PdfManualAnchorModalProps> = ({
       cancelled = true;
       window.clearInterval(timer);
     };
-  }, [isOpen, tab, deviceFlowState]);
+  }, [deviceFlowState, effectiveTab, isOpen]);
 
   const activeAnchor: PdfManualAnchor = useMemo(
     () => resolveManualAnchorById(activeAnchorId),
@@ -364,7 +367,7 @@ export const PdfManualAnchorModal: React.FC<PdfManualAnchorModalProps> = ({
   );
 
   useEffect(() => {
-    if (!isOpen || tab !== 'reader' || !isTauriRuntime()) {
+    if (!isOpen || effectiveTab !== 'reader' || !isTauriRuntime()) {
       setNativeManualRaster(null);
       return;
     }
@@ -381,7 +384,7 @@ export const PdfManualAnchorModal: React.FC<PdfManualAnchorModalProps> = ({
     return () => {
       cancelled = true;
     };
-  }, [activeAnchor.page, activeDocMeta.filename, isOpen, tab]);
+  }, [activeAnchor.page, activeDocMeta.filename, effectiveTab, isOpen]);
 
   const filteredAnchors = useMemo(
     () => searchPdfManualAnchors(searchQuery, docFilter),
@@ -567,55 +570,64 @@ export const PdfManualAnchorModal: React.FC<PdfManualAnchorModalProps> = ({
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
                 <h2 className="text-sm font-semibold tracking-tight text-[var(--tz-text)]">
-                  Оригинальные PDF-мануалы PGF/TikZ · Прямые точки и API синхронизации
+                  {devtoolsEnabled
+                    ? 'Оригинальные PDF-мануалы PGF/TikZ · Прямые точки и API синхронизации'
+                    : 'Оригинальные PDF-мануалы PGF/TikZ · Справочник и примеры'}
                 </h2>
                 <span className="font-mono tabular-nums text-[11px] text-[var(--tz-muted)]">
-                  {PDF_MANUAL_DOCUMENTS.length} PDF · {PDF_MANUAL_ANCHORS.length} якорей · {ALL_CONTROL_OPERATIONS_V2.length} API op
+                  {PDF_MANUAL_DOCUMENTS.length} PDF · {PDF_MANUAL_ANCHORS.length} якорей
+                  {devtoolsEnabled ? ` · ${ALL_CONTROL_OPERATIONS_V2.length} API op` : ''}
                 </span>
               </div>
               <p className="text-[11px] text-[var(--tz-muted)] truncate">
-                Прямой прыжок к секции и координате [x0..x1, y0..y1] в оригинальном руководстве + 100% паритет GUI↔API для тестов и агентов
+                {devtoolsEnabled
+                  ? 'Прямой прыжок к секции и координате [x0..x1, y0..y1] в оригинальном руководстве + 100% паритет GUI↔API для тестов и агентов'
+                  : 'Быстрый переход к секции оригинальной документации PGF/TikZ и вставка примеров в документ'}
               </p>
             </div>
           </div>
 
           <div className="flex items-center gap-1.5 shrink-0">
-            <button
-              type="button"
-              onClick={() => setTab('reader')}
-              className={`flex items-center gap-1.5 rounded border px-2.5 py-1.5 text-xs font-medium transition-colors whitespace-nowrap ${
-                tab === 'reader'
-                  ? 'border-[var(--tz-accent)] bg-[var(--tz-active)] text-[var(--tz-text)] font-semibold'
-                  : 'border-[var(--tz-outline)] bg-[var(--tz-button)] text-[var(--tz-muted)] hover:bg-[var(--tz-hover)] hover:text-[var(--tz-text)]'
-              }`}
-            >
-              <FileText className="h-3.5 w-3.5" />
-              <span>1. PDF-мануал и прямые точки</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setTab('build-pipeline')}
-              className={`flex items-center gap-1.5 rounded border px-2.5 py-1.5 text-xs font-medium transition-colors whitespace-nowrap ${
-                tab === 'build-pipeline'
-                  ? 'border-[var(--tz-accent)] bg-[var(--tz-active)] text-[var(--tz-text)] font-semibold'
-                  : 'border-[var(--tz-outline)] bg-[var(--tz-button)] text-[var(--tz-muted)] hover:bg-[var(--tz-hover)] hover:text-[var(--tz-text)]'
-              }`}
-            >
-              <Layers className="h-3.5 w-3.5" />
-              <span>2. Сборка и разметка PDF</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setTab('agent-api-github')}
-              className={`flex items-center gap-1.5 rounded border px-2.5 py-1.5 text-xs font-medium transition-colors whitespace-nowrap ${
-                tab === 'agent-api-github'
-                  ? 'border-[var(--tz-accent)] bg-[var(--tz-active)] text-[var(--tz-text)] font-semibold'
-                  : 'border-[var(--tz-outline)] bg-[var(--tz-button)] text-[var(--tz-muted)] hover:bg-[var(--tz-hover)] hover:text-[var(--tz-text)]'
-              }`}
-            >
-              <GitBranch className="h-3.5 w-3.5" />
-              <span>3. API агентов &amp; GitHub tikzarium</span>
-            </button>
+            {devtoolsEnabled && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setTab('reader')}
+                  className={`flex items-center gap-1.5 rounded border px-2.5 py-1.5 text-xs font-medium transition-colors whitespace-nowrap ${
+                    effectiveTab === 'reader'
+                      ? 'border-[var(--tz-accent)] bg-[var(--tz-active)] text-[var(--tz-text)] font-semibold'
+                      : 'border-[var(--tz-outline)] bg-[var(--tz-button)] text-[var(--tz-muted)] hover:bg-[var(--tz-hover)] hover:text-[var(--tz-text)]'
+                  }`}
+                >
+                  <FileText className="h-3.5 w-3.5" />
+                  <span>1. PDF-мануал и прямые точки</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setTab('build-pipeline')}
+                  className={`flex items-center gap-1.5 rounded border px-2.5 py-1.5 text-xs font-medium transition-colors whitespace-nowrap ${
+                    effectiveTab === 'build-pipeline'
+                      ? 'border-[var(--tz-accent)] bg-[var(--tz-active)] text-[var(--tz-text)] font-semibold'
+                      : 'border-[var(--tz-outline)] bg-[var(--tz-button)] text-[var(--tz-muted)] hover:bg-[var(--tz-hover)] hover:text-[var(--tz-text)]'
+                  }`}
+                >
+                  <Layers className="h-3.5 w-3.5" />
+                  <span>2. Сборка и разметка PDF</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setTab('agent-api-github')}
+                  className={`flex items-center gap-1.5 rounded border px-2.5 py-1.5 text-xs font-medium transition-colors whitespace-nowrap ${
+                    effectiveTab === 'agent-api-github'
+                      ? 'border-[var(--tz-accent)] bg-[var(--tz-active)] text-[var(--tz-text)] font-semibold'
+                      : 'border-[var(--tz-outline)] bg-[var(--tz-button)] text-[var(--tz-muted)] hover:bg-[var(--tz-hover)] hover:text-[var(--tz-text)]'
+                  }`}
+                >
+                  <GitBranch className="h-3.5 w-3.5" />
+                  <span>3. API агентов &amp; GitHub tikzarium</span>
+                </button>
+              </>
+            )}
             <button
               type="button"
               onClick={onClose}
@@ -629,7 +641,7 @@ export const PdfManualAnchorModal: React.FC<PdfManualAnchorModalProps> = ({
         </div>
 
         {/* TAB 1: DIRECT PDF MANUAL READER */}
-        {tab === 'reader' && (
+        {effectiveTab === 'reader' && (
           <div className="grid min-h-0 flex-1 grid-cols-12">
             {/* Left Sidebar: Manuals & Anchor Index */}
             <div className="col-span-3 flex min-h-0 flex-col border-r border-[var(--tz-outline)] bg-[var(--tz-window)]">
@@ -749,10 +761,17 @@ export const PdfManualAnchorModal: React.FC<PdfManualAnchorModalProps> = ({
                   </div>
                 ) : nativeManualRaster?.pngDataUrl ? (
                   <div className="space-y-2">
-                    <div className="rounded border border-emerald-500/40 bg-emerald-500/10 px-2.5 py-1 text-[11px] text-[var(--tz-text)]">
-                      Локальный PDF TeX Live (<code className="font-mono">{nativeManualRaster.resolvedPdfPath}</code>) · стр.{' '}
-                      <strong>{nativeManualRaster.page}</strong> растеризована через Tauri IPC (<code className="font-mono">tz_render_manual_page</code>)
-                    </div>
+                    {devtoolsEnabled ? (
+                      <div className="rounded border border-emerald-500/40 bg-emerald-500/10 px-2.5 py-1 text-[11px] text-[var(--tz-text)]">
+                        Локальный PDF TeX Live (<code className="font-mono">{nativeManualRaster.resolvedPdfPath}</code>) · стр.{' '}
+                        <strong>{nativeManualRaster.page}</strong> растеризована через Tauri IPC (<code className="font-mono">tz_render_manual_page</code>)
+                      </div>
+                    ) : (
+                      <div className="rounded border border-emerald-500/40 bg-emerald-500/10 px-2.5 py-1 text-[11px] text-[var(--tz-text)]">
+                        Обнаружен локальный мануал <code className="font-mono">{activeDocMeta.filename}</code> · стр.{' '}
+                        <strong>{nativeManualRaster.page}</strong>
+                      </div>
+                    )}
                     <div className="relative mx-auto max-w-[560px] rounded-sm border border-slate-400 bg-white shadow-lg">
                       <img
                         src={nativeManualRaster.pngDataUrl}
@@ -780,7 +799,13 @@ export const PdfManualAnchorModal: React.FC<PdfManualAnchorModalProps> = ({
                   </div>
                 ) : (
                   /* Simulated Computer-Modern TeX Manual Sheet with Exact Normalized BBox Reticle */
-                  <div className="relative mx-auto max-w-[540px] rounded-sm border border-slate-400 bg-[#fcfbf7] p-6 text-slate-900 shadow-lg">
+                  <div className="space-y-2">
+                    {!devtoolsEnabled && (
+                      <div className="mx-auto max-w-[540px] rounded border border-[var(--tz-outline)] bg-[var(--tz-window)] px-2.5 py-1 text-[11px] text-[var(--tz-muted)]">
+                        Локальный PDF не найден — отображается встроенный макет страницы <code className="font-mono">{activeDocMeta.filename}</code>.
+                      </div>
+                    )}
+                    <div className="relative mx-auto max-w-[540px] rounded-sm border border-slate-400 bg-[#fcfbf7] p-6 text-slate-900 shadow-lg">
                     {/* Normalized [0..1] BBox SVG Overlay (zero inline CSS styles!) */}
                     <svg
                       viewBox="0 0 100 100"
@@ -851,6 +876,7 @@ export const PdfManualAnchorModal: React.FC<PdfManualAnchorModalProps> = ({
                       <span>SHA-256: {activeDocMeta.sha256Short}</span>
                     </div>
                   </div>
+                  </div>
                 )}
               </div>
             </div>
@@ -897,33 +923,35 @@ export const PdfManualAnchorModal: React.FC<PdfManualAnchorModalProps> = ({
                   className="flex w-full items-center justify-center gap-2 rounded bg-[var(--tz-accent)] px-3 py-2 text-xs font-semibold text-white hover:opacity-95"
                 >
                   <Code2 className="h-3.5 w-3.5" />
-                  <span>Вставить пример и пакеты в текущий рисунок</span>
+                  <span>Вставить пример в документ</span>
                 </button>
               </div>
 
-              <div className="rounded border border-[var(--tz-outline)] bg-[var(--tz-window)] p-3 text-[11px] text-[var(--tz-muted)] space-y-1.5">
-                <div className="font-semibold text-[var(--tz-text)]">
-                  Как это работает в TikZarium Studio (Tauri v2 + Rust, без коммита 50 МБ PDF в Git):
+              {devtoolsEnabled && (
+                <div className="rounded border border-[var(--tz-outline)] bg-[var(--tz-window)] p-3 text-[11px] text-[var(--tz-muted)] space-y-1.5">
+                  <div className="font-semibold text-[var(--tz-text)]">
+                    Как это работает в TikZarium Studio (Tauri v2 + Rust, без коммита 50 МБ PDF в Git):
+                  </div>
+                  <p>
+                    По правилу <code className="font-mono text-[var(--tz-text)]">AGENTS.md #5</code> полные PDF не
+                    перераспределяются пачкой в репозитории: приложение хранит компактный предразмеченный
+                    индекс <code className="font-mono text-[var(--tz-text)]">manual_anchors.index.json</code>, находит
+                    локальный <code className="font-mono text-[var(--tz-text)]">{activeDocMeta.filename}</code> через{' '}
+                    <code className="font-mono text-[var(--tz-text)]">kpsewhich</code> /{' '}
+                    <code className="font-mono text-[var(--tz-text)]">findtexmf</code>, растеризует ровно одну страницу
+                    через Tauri IPC{' '}
+                    <code className="font-mono text-[var(--tz-text)]">tz_render_manual_page</code> (
+                    <code className="font-mono text-[var(--tz-text)]">pdftoppm -f {activeAnchor.page} -l {activeAnchor.page}</code>
+                    ) и подсвечивает целевую декларацию поверх страницы через SVG/HTML-оверлей.
+                  </p>
                 </div>
-                <p>
-                  По правилу <code className="font-mono text-[var(--tz-text)]">AGENTS.md #5</code> полные PDF не
-                  перераспределяются пачкой в репозитории: приложение хранит компактный предразмеченный
-                  индекс <code className="font-mono text-[var(--tz-text)]">manual_anchors.index.json</code>, находит
-                  локальный <code className="font-mono text-[var(--tz-text)]">{activeDocMeta.filename}</code> через{' '}
-                  <code className="font-mono text-[var(--tz-text)]">kpsewhich</code> /{' '}
-                  <code className="font-mono text-[var(--tz-text)]">findtexmf</code>, растеризует ровно одну страницу
-                  через Tauri IPC{' '}
-                  <code className="font-mono text-[var(--tz-text)]">tz_render_manual_page</code> (
-                  <code className="font-mono text-[var(--tz-text)]">pdftoppm -f {activeAnchor.page} -l {activeAnchor.page}</code>
-                  ) и подсвечивает целевую декларацию поверх страницы через SVG/HTML-оверлей.
-                </p>
-              </div>
+              )}
             </div>
           </div>
         )}
 
         {/* TAB 2: ONE-TIME EXTERNAL BUILD-TIME PDF INDEXING GUIDE */}
-        {tab === 'build-pipeline' && (
+        {effectiveTab === 'build-pipeline' && (
           <div className="min-h-0 flex-1 overflow-y-auto p-5 space-y-5 bg-[var(--tz-panel)]">
             <div className="flex flex-wrap items-center justify-between gap-3 rounded border border-[var(--tz-outline)] bg-[var(--tz-window)] p-4">
               <div className="max-w-3xl">
@@ -988,7 +1016,7 @@ export const PdfManualAnchorModal: React.FC<PdfManualAnchorModalProps> = ({
         )}
 
         {/* TAB 3: 100% GUI<->API PARITY CONSOLE & UPSTREAM GITHUB i-shutov/tikzarium SYNC */}
-        {tab === 'agent-api-github' && (
+        {effectiveTab === 'agent-api-github' && (
           <div className="grid min-h-0 flex-1 grid-cols-12 bg-[var(--tz-panel)]">
             {/* Left Half: Interactive JSONL Agent Control API Runner */}
             <div className="col-span-6 flex min-h-0 flex-col border-r border-[var(--tz-outline)] p-4 space-y-3 overflow-y-auto">

@@ -7,6 +7,8 @@ import {
   CornerDownLeft,
   ChevronDown,
   ChevronUp,
+  ChevronRight,
+  X,
   Wand2,
   WandSparkles,
   ListTree,
@@ -85,6 +87,11 @@ interface TexSourceEditorProps {
   onSelectFigureProfile?: (profileId: AtomicFigureProfileId) => void;
   onOpenManualAnchor?: (anchorId: string) => void;
   onCaretAnchorChange?: (anchorId: string | null) => void;
+  searchMode?: 'find' | 'replace' | 'goto';
+  onChangeSearchMode?: (mode: 'find' | 'replace' | 'goto') => void;
+  compactDock?: boolean;
+  compactDockCollapsed?: boolean;
+  onToggleCompactDockCollapsed?: () => void;
 }
 
 const FONT_SIZE_CLASSES: Record<12 | 14 | 16 | 18 | 20 | 24, string> = {
@@ -145,6 +152,11 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
   onSelectFigureProfile,
   onOpenManualAnchor,
   onCaretAnchorChange,
+  searchMode,
+  onChangeSearchMode,
+  compactDock = false,
+  compactDockCollapsed = false,
+  onToggleCompactDockCollapsed,
 }) => {
   // Preamble pane refs (Top window in E01 Two-Pane Splitter)
   const preambleTextareaRef = useRef<HTMLTextAreaElement | null>(null);
@@ -155,6 +167,10 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
   const bodyTextareaRef = useRef<HTMLTextAreaElement | null>(null);
   const bodyBackdropRef = useRef<HTMLDivElement | null>(null);
   const bodyGutterRef = useRef<HTMLDivElement | null>(null);
+  const structuredGutterRef = useRef<HTMLDivElement | null>(null);
+  const structuredScrollerRef = useRef<HTMLDivElement | null>(null);
+  const findInputRef = useRef<HTMLInputElement | null>(null);
+  const gotoInputRef = useRef<HTMLInputElement | null>(null);
   const rulerRef = useRef<HTMLSpanElement | null>(null);
 
   // Tabbed buffer mode: 'body' (default, 100% height figure code), 'preamble' (hidden in tab), 'full' (entire .tex)
@@ -225,6 +241,19 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
 
   const [compactMetaPreview, setCompactMetaPreview] = useState(true);
   const [outlineOpen, setOutlineOpen] = useState(false);
+  const [internalSearchMode, setInternalSearchMode] = useState<'find' | 'replace' | 'goto'>(
+    searchMode ?? 'find'
+  );
+  useEffect(() => {
+    if (searchMode !== undefined) {
+      setInternalSearchMode(searchMode);
+    }
+  }, [searchMode]);
+  const activeSearchMode = searchMode ?? internalSearchMode;
+  const setSearchModeUnified = (mode: 'find' | 'replace' | 'goto') => {
+    setInternalSearchMode(mode);
+    onChangeSearchMode?.(mode);
+  };
   const [findQuery, setFindQuery] = useState('');
   const [replaceText, setReplaceText] = useState('');
   const [findCaseSensitive, setFindCaseSensitive] = useState(true);
@@ -346,18 +375,58 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
     return map;
   }, [diagnostics]);
 
-  const matchCount = useMemo(() => {
-    if (!findQuery) return 0;
-    let count = 0;
-    let idx = 0;
-    while (idx <= source.length - findQuery.length) {
-      const found = source.indexOf(findQuery, idx);
-      if (found === -1) break;
-      count++;
-      idx = found + Math.max(1, findQuery.length);
+  const searchMatches = useMemo(() => {
+    if (!findQuery) {
+      return {
+        matches: [] as Array<{ start: number; end: number }>,
+        invalidRegex: false,
+      };
     }
-    return count;
-  }, [source, findQuery]);
+    try {
+      const flags = findCaseSensitive ? 'g' : 'gi';
+      const pattern = findUseRegex
+        ? findQuery
+        : findQuery.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const regex = new RegExp(pattern, flags);
+      const matches: Array<{ start: number; end: number }> = [];
+      let m: RegExpExecArray | null;
+      while ((m = regex.exec(source)) !== null) {
+        if (m[0].length === 0) {
+          regex.lastIndex++;
+          continue;
+        }
+        matches.push({ start: m.index, end: m.index + m[0].length });
+        if (matches.length >= 10000) break;
+      }
+      return { matches, invalidRegex: false };
+    } catch {
+      return {
+        matches: [] as Array<{ start: number; end: number }>,
+        invalidRegex: true,
+      };
+    }
+  }, [source, findQuery, findCaseSensitive, findUseRegex]);
+
+  const matchCount = searchMatches.matches.length;
+  const activeMatchIndex = useMemo(() => {
+    if (searchMatches.matches.length === 0) return -1;
+    const exact = searchMatches.matches.findIndex(
+      (m) => caretOffset >= m.start && caretOffset <= m.end
+    );
+    return exact;
+  }, [caretOffset, searchMatches.matches]);
+
+  useEffect(() => {
+    if (!searchBarOpen) return;
+    requestAnimationFrame(() => {
+      if (activeSearchMode === 'goto') {
+        gotoInputRef.current?.focus();
+        gotoInputRef.current?.select();
+      } else {
+        findInputRef.current?.focus();
+      }
+    });
+  }, [searchBarOpen, activeSearchMode]);
 
   const syncPreambleScroll = () => {
     const ta = preambleTextareaRef.current;
@@ -381,6 +450,15 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
     }
     if (bodyGutterRef.current) {
       bodyGutterRef.current.scrollTop = ta.scrollTop;
+    }
+  };
+
+  const syncStructuredScroll = () => {
+    const scroller = structuredScrollerRef.current;
+    if (!scroller) return;
+    if (hoverInfo) setHoverInfo(null);
+    if (structuredGutterRef.current) {
+      structuredGutterRef.current.scrollTop = scroller.scrollTop;
     }
   };
 
@@ -575,37 +653,57 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
     const clampedOff = Math.max(0, Math.min(source.length, globalOff));
     const clampedEnd =
       selectEndOff !== undefined ? Math.max(clampedOff, Math.min(source.length, selectEndOff)) : clampedOff;
+    const beforeOff = source.slice(0, clampedOff);
+    const lastNlOff = beforeOff.lastIndexOf('\n');
+    const targetCol = (lastNlOff === -1 ? beforeOff : beforeOff.slice(lastNlOff + 1)).replace(/\r$/, '').length;
+
     onChangeActiveLine(targetLine);
     setCaretOffset(clampedOff);
+    setCaretCol(targetCol);
     if (compactMetaPreview) setCompactMetaPreview(false);
 
-    const targetInPreamble = isTwoPaneActive && targetLine <= splitDoc.preambleLineCount;
+    const targetInPreamble =
+      activeEditorTab !== 'full' && splitDoc.hasPreamble && targetLine <= splitDoc.preambleLineCount;
     if (activeEditorTab !== 'full' && splitDoc.hasPreamble) {
       setActiveEditorTab(targetInPreamble ? 'preamble' : 'body');
     }
 
-    requestAnimationFrame(() => {
+    const rowPx = LINE_HEIGHT_PX[fontSizePt];
+    const applyFocus = () => {
       if (targetInPreamble) {
         const ta = preambleTextareaRef.current;
-        if (ta) {
-          ta.focus();
-          ta.setSelectionRange(clampedOff, Math.min(splitDoc.preambleText.length, clampedEnd));
-          const approxRowPx = fontSizePt + 8;
-          ta.scrollTop = Math.max(0, (targetLine - 3) * approxRowPx);
-          syncPreambleScroll();
+        if (!ta) return false;
+        ta.focus({ preventScroll: true });
+        ta.setSelectionRange(clampedOff, Math.min(splitDoc.preambleText.length, clampedEnd));
+        ta.scrollTop = Math.max(0, (targetLine - 3) * rowPx);
+        if (targetCol <= 8 || selectEndOff === undefined) {
+          ta.scrollLeft = 0;
         }
-      } else {
-        const ta = bodyTextareaRef.current;
-        if (ta) {
-          const localStart = Math.max(0, clampedOff - bodyBaseCharOffset);
-          const localEnd = Math.max(localStart, clampedEnd - bodyBaseCharOffset);
-          const localRow = Math.max(1, targetLine - bodyBaseLineNumber + 1);
-          ta.focus();
-          ta.setSelectionRange(localStart, localEnd);
-          const approxRowPx = fontSizePt + 8;
-          ta.scrollTop = Math.max(0, (localRow - 4) * approxRowPx);
-          syncBodyScroll();
-        }
+        syncPreambleScroll();
+        return true;
+      }
+      const ta = bodyTextareaRef.current;
+      if (!ta) return false;
+      const localBaseOff =
+        activeEditorTab !== 'full' && splitDoc.hasPreamble ? splitDoc.bodyStartCharOffset : 0;
+      const localBaseLine =
+        activeEditorTab !== 'full' && splitDoc.hasPreamble ? splitDoc.bodyStartLine : 1;
+      const localStart = Math.max(0, clampedOff - localBaseOff);
+      const localEnd = Math.max(localStart, clampedEnd - localBaseOff);
+      const localRow = Math.max(1, targetLine - localBaseLine + 1);
+      ta.focus({ preventScroll: true });
+      ta.setSelectionRange(localStart, localEnd);
+      ta.scrollTop = Math.max(0, (localRow - 4) * rowPx);
+      if (targetCol <= 8 || selectEndOff === undefined) {
+        ta.scrollLeft = 0;
+      }
+      syncBodyScroll();
+      return true;
+    };
+
+    requestAnimationFrame(() => {
+      if (!applyFocus()) {
+        requestAnimationFrame(applyFocus);
       }
     });
   };
@@ -625,14 +723,7 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
       charOffset = nl + 1;
       currentLine++;
     }
-    const lineEndNl = source.indexOf('\n', charOffset);
-    const lineEnd =
-      lineEndNl === -1
-        ? source.length
-        : source[lineEndNl - 1] === '\r'
-          ? lineEndNl - 1
-          : lineEndNl;
-    focusGlobalOffset(charOffset, clamped, lineEnd);
+    focusGlobalOffset(charOffset, clamped);
     setNavNotice(`Переход к физической строке ${clamped}`);
   };
 
@@ -681,43 +772,74 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
 
   const handleFindNext = () => {
     if (!findQuery) return;
-    const startFrom = Math.min(source.length, caretOffset + 1);
-    const hay = findCaseSensitive ? source : source.toLowerCase();
-    const needle = findCaseSensitive ? findQuery : findQuery.toLowerCase();
-    let foundIdx = hay.indexOf(needle, startFrom);
-    if (foundIdx === -1) {
-      foundIdx = hay.indexOf(needle, 0);
+    if (searchMatches.invalidRegex) {
+      setNavNotice('Некорректное регулярное выражение RegExp');
+      return;
     }
-    if (foundIdx === -1) {
+    const { matches } = searchMatches;
+    if (matches.length === 0) {
       setNavNotice('Совпадений не найдено');
       return;
     }
-    const foundLine = source.slice(0, foundIdx).split('\n').length;
-    focusGlobalOffset(foundIdx, foundLine, foundIdx + findQuery.length);
-    setNavNotice(`Найдено в строке ${foundLine} (всего ${matchCount})`);
+    let idx = matches.findIndex((m) => m.start > caretOffset);
+    if (idx === -1) idx = 0;
+    const hit = matches[idx];
+    const foundLine = source.slice(0, hit.start).split('\n').length;
+    focusGlobalOffset(hit.start, foundLine, hit.end);
+    setNavNotice(`Совпадение ${idx + 1} из ${matches.length} (стр. ${foundLine})`);
+  };
+
+  const handleFindPrev = () => {
+    if (!findQuery) return;
+    if (searchMatches.invalidRegex) {
+      setNavNotice('Некорректное регулярное выражение RegExp');
+      return;
+    }
+    const { matches } = searchMatches;
+    if (matches.length === 0) {
+      setNavNotice('Совпадений не найдено');
+      return;
+    }
+    let idx = -1;
+    for (let i = matches.length - 1; i >= 0; i--) {
+      if (matches[i].start < caretOffset) {
+        idx = i;
+        break;
+      }
+    }
+    if (idx === -1) idx = matches.length - 1;
+    const hit = matches[idx];
+    const foundLine = source.slice(0, hit.start).split('\n').length;
+    focusGlobalOffset(hit.start, foundLine, hit.end);
+    setNavNotice(`Совпадение ${idx + 1} из ${matches.length} (стр. ${foundLine})`);
   };
 
   const handleReplaceSingle = () => {
     if (!findQuery) return;
-    const hay = findCaseSensitive ? source : source.toLowerCase();
-    const needle = findCaseSensitive ? findQuery : findQuery.toLowerCase();
-    const idx = hay.indexOf(needle);
-    if (idx === -1) {
+    if (searchMatches.invalidRegex) {
+      setNavNotice('Некорректное регулярное выражение RegExp');
+      return;
+    }
+    const { matches } = searchMatches;
+    if (matches.length === 0) {
       setNavNotice('Нет совпадений для замены');
       return;
     }
-    const lineStart = source.lastIndexOf('\n', idx) + 1;
-    const lineEndNl = source.indexOf('\n', idx);
+    let hit = matches.find((m) => m.start >= caretOffset);
+    if (!hit) hit = matches[0];
+    const lineStart = source.lastIndexOf('\n', hit.start) + 1;
+    const lineEndNl = source.indexOf('\n', hit.start);
     const lineSlice = source.slice(lineStart, lineEndNl === -1 ? source.length : lineEndNl);
     const markerPos = lineSlice.indexOf(OWNERSHIP_MARKER);
-    if (markerPos !== -1 && idx - lineStart >= markerPos) {
-      setNavNotice('Пропущен служебный хвост % tikzarium:n1: — используйте «Все (n1)»');
+    if (markerPos !== -1 && hit.start - lineStart >= markerPos) {
+      setNavNotice('Пропущен служебный хвост % tikzarium:n1: — используйте «Заменить все»');
       return;
     }
-    const next = source.slice(0, idx) + replaceText + source.slice(idx + findQuery.length);
-    const changedLine = source.slice(0, idx).split('\n').length;
+    const next = source.slice(0, hit.start) + replaceText + source.slice(hit.end);
+    const changedLine = source.slice(0, hit.start).split('\n').length;
     onChangeSource(next, `Замена «${findQuery}» → «${replaceText}» (стр. ${changedLine})`);
     onChangeActiveLine(changedLine);
+    setCaretOffset(hit.start + replaceText.length);
     setNavNotice(`Заменено 1 вхождение в строке ${changedLine}`);
   };
 
@@ -755,8 +877,21 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
       setActiveEditorTab((prev) => (prev === 'preamble' ? 'body' : 'preamble'));
       return;
     }
+    if (mod && e.key.toLowerCase() === 'f') {
+      e.preventDefault();
+      setSearchModeUnified('find');
+      onToggleSearchBar(true);
+      return;
+    }
     if (mod && e.key.toLowerCase() === 'h') {
       e.preventDefault();
+      setSearchModeUnified('replace');
+      onToggleSearchBar(true);
+      return;
+    }
+    if (mod && e.key.toLowerCase() === 'g') {
+      e.preventDefault();
+      setSearchModeUnified('goto');
       onToggleSearchBar(true);
       return;
     }
@@ -1026,14 +1161,67 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
   return (
     <section
       aria-label="Редактируемый исходный код TeX/TikZ (Преамбула и Код рисунка)"
-      className={`flex flex-col h-full min-h-0 bg-[var(--tz-window)] border-r border-[var(--tz-outline)] ${
-        highlightedZone === 'editor' ? 'ring-2 ring-inset ring-sky-500' : ''
-      }`}
+      onKeyDown={(e) => {
+        const mod = e.ctrlKey || e.metaKey;
+        if (!mod) return;
+        const lower = e.key.toLowerCase();
+        if (lower === 'f') {
+          e.preventDefault();
+          setSearchModeUnified('find');
+          onToggleSearchBar(true);
+        } else if (lower === 'h') {
+          e.preventDefault();
+          setSearchModeUnified('replace');
+          onToggleSearchBar(true);
+        } else if (lower === 'g') {
+          e.preventDefault();
+          setSearchModeUnified('goto');
+          onToggleSearchBar(true);
+        }
+      }}
+      className={`flex flex-col ${
+        compactDock && compactDockCollapsed ? 'h-auto' : 'h-full min-h-0'
+      } bg-[var(--tz-window)] ${
+        compactDock ? 'border-t border-[var(--tz-outline)]' : 'border-r border-[var(--tz-outline)]'
+      } ${highlightedZone === 'editor' ? 'ring-2 ring-inset ring-sky-500' : ''}`}
     >
       {/* ===================================================================== */}
-      {/* UNIFIED TOP EDITOR TAB BAR: Чертёж | Шапка LaTeX | Весь .tex          */}
+      {/* UNIFIED TOP EDITOR TAB BAR: Код рисунка | Преамбула | Весь .tex       */}
       {/* ===================================================================== */}
-      <div className="flex flex-wrap items-center justify-between gap-1.5 px-2 py-1 bg-[var(--tz-panel)] border-b border-[var(--tz-outline)] shrink-0">
+      {compactDock && compactDockCollapsed ? (
+        <div
+          data-testid="editor-compact-dock-bar"
+          className="flex items-center justify-between gap-2 px-2.5 py-1 bg-[var(--tz-panel)] border-b border-[var(--tz-outline)] shrink-0"
+        >
+          <div className="flex items-center gap-2 min-w-0 text-[11px] font-mono tabular-nums">
+            <span className="font-sans font-medium text-[var(--tz-text)] whitespace-nowrap">
+              Код .tex
+            </span>
+            <span className="text-[var(--tz-muted)]" aria-hidden="true">·</span>
+            <span className="text-[var(--tz-muted)] whitespace-nowrap">
+              Стр. {activeLine}/{lines.length}
+            </span>
+          </div>
+          {onToggleCompactDockCollapsed && (
+            <button
+              type="button"
+              data-testid="editor-compact-dock-toggle-btn"
+              onClick={onToggleCompactDockCollapsed}
+              title="Развернуть панель кода .tex"
+              className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[var(--tz-text)] border border-[var(--tz-outline)] text-[11px] font-medium whitespace-nowrap shrink-0"
+            >
+              <ChevronUp className="w-3 h-3" />
+              <span>Развернуть</span>
+            </button>
+          )}
+        </div>
+      ) : (
+        <>
+      <div
+        className={`flex flex-wrap items-center justify-between gap-1.5 px-2 ${
+          compactDock ? 'py-0.5' : 'py-1'
+        } bg-[var(--tz-panel)] border-b border-[var(--tz-outline)] shrink-0`}
+      >
         <div
           role="tablist"
           aria-label="Вкладки исходного кода LaTeX"
@@ -1056,7 +1244,7 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
                 : 'text-[var(--tz-muted)] hover:text-[var(--tz-text)]'
             }`}
           >
-            Чертёж
+            Код рисунка
           </button>
 
           {splitDoc.hasPreamble && (
@@ -1066,7 +1254,7 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
               data-testid="editor-tab-preamble"
               aria-selected={activeEditorTab === 'preamble'}
               onClick={() => setActiveEditorTab('preamble')}
-              title="Шапка документа LaTeX (\documentclass, \usepackage, \usetikzlibrary и паспорт пакетов)"
+              title="Преамбула документа LaTeX (\documentclass, \usepackage, \usetikzlibrary и паспорт пакетов)"
               className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-sm font-medium whitespace-nowrap transition-colors ${
                 activeEditorTab === 'preamble'
                   ? 'bg-[var(--tz-active)] text-[var(--tz-text)] font-semibold'
@@ -1075,7 +1263,7 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
                     : 'text-[var(--tz-muted)] hover:text-[var(--tz-text)]'
               }`}
             >
-              <span>Шапка</span>
+              <span>Преамбула</span>
               <span className="font-mono tabular-nums text-[10px] opacity-80">
                 ({packagePassport.packages.length + packagePassport.libraries.length})
               </span>
@@ -1101,9 +1289,23 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
           )}
         </div>
 
-        <span className="text-[10.5px] font-mono tabular-nums text-[var(--tz-muted)] whitespace-nowrap">
-          Стр. {activeLine}/{lines.length}
-        </span>
+        <div className="flex items-center gap-1.5 shrink-0">
+          <span className="text-[10.5px] font-mono tabular-nums text-[var(--tz-muted)] whitespace-nowrap">
+            Стр. {activeLine}/{lines.length}
+          </span>
+          {compactDock && onToggleCompactDockCollapsed && (
+            <button
+              type="button"
+              data-testid="editor-compact-dock-toggle-btn"
+              onClick={onToggleCompactDockCollapsed}
+              title="Свернуть панель кода .tex"
+              className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[var(--tz-muted)] hover:text-[var(--tz-text)] border border-[var(--tz-outline)] text-[10.5px] whitespace-nowrap"
+            >
+              <ChevronDown className="w-3 h-3" />
+              <span>Свернуть</span>
+            </button>
+          )}
+        </div>
       </div>
 
       {/* ===================================================================== */}
@@ -1373,7 +1575,7 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
             <div
               ref={preambleGutterRef}
               aria-hidden="true"
-              className={`w-11 shrink-0 overflow-hidden select-none py-2 px-1.5 text-right font-mono tabular-nums border-r border-[var(--tz-outline)] bg-[var(--tz-panel)] ${fontClass}`}
+              className={`w-11 shrink-0 overflow-hidden select-none py-2 px-1 text-right font-mono tabular-nums border-r border-[var(--tz-outline)] bg-[var(--tz-panel)] ${fontClass}`}
             >
               {preambleLines.map((_, idx) => {
                 const ln = idx + 1;
@@ -1383,7 +1585,7 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
                   <div
                     key={ln}
                     onClick={() => jumpToPhysicalLine(ln)}
-                    className={`cursor-pointer pr-1 ${
+                    className={`cursor-pointer whitespace-nowrap pr-0.5 ${
                       diag?.severity === 'error'
                         ? 'text-rose-500 font-bold'
                         : diag?.severity === 'warning'
@@ -1404,7 +1606,7 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
               <div
                 ref={preambleBackdropRef}
                 aria-hidden="true"
-                className={`absolute inset-0 overflow-hidden py-2 px-3 font-mono pointer-events-none ${fontClass} ${
+                className={`absolute inset-0 overflow-hidden py-2 pl-3 pr-3 font-mono pointer-events-none ${fontClass} ${
                   softWrap ? 'whitespace-pre-wrap break-all' : 'whitespace-pre'
                 }`}
               >
@@ -1460,7 +1662,7 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
                   onChangeSource(fullNext, 'Правка преамбулы документа .tex');
                   refreshAutocompleteAtCaret(fullNext, localCaret, 'preamble', false);
                 }}
-                className={`relative z-10 w-full h-full overflow-auto py-2 px-3 font-mono bg-transparent text-transparent caret-[var(--tz-text)] resize-none focus:outline-none ${fontClass} ${
+                className={`relative z-10 w-full h-full overflow-auto py-2 pl-3 pr-3 font-mono bg-transparent text-transparent caret-[var(--tz-text)] resize-none focus:outline-none ${fontClass} ${
                   softWrap ? 'whitespace-pre-wrap break-all' : 'whitespace-pre'
                 }`}
               />
@@ -1491,6 +1693,9 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
                 title="Живой скруббер числа на текущей строке (Alt+Колесо в коде)"
                 className="inline-flex items-center rounded border border-[var(--tz-outline)] bg-[var(--tz-inset)] font-mono tabular-nums text-[11px] shrink-0"
               >
+                <span className="px-1.5 py-0.5 font-sans text-[10.5px] text-[var(--tz-muted)] border-r border-[var(--tz-outline)]">
+                  Значение:
+                </span>
                 <button
                   type="button"
                   aria-label={`Уменьшить число ${activeNumericToken.rawToken}`}
@@ -1517,21 +1722,21 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
               <button
                 type="button"
                 onClick={() => onAdoptRawLine(activeLineAdoptable.lineNumber)}
-                title="Превратить ручную строку TikZ в интерактивный примитив холста n1"
-                className="inline-flex items-center gap-1 px-1.5 py-0.5 text-[11px] font-medium rounded bg-emerald-600/20 text-emerald-400 border border-emerald-500/40 hover:bg-emerald-600/30 whitespace-nowrap shrink-0"
+                title="Привязать команду TikZ на текущей строке к интерактивному холсту"
+                className="inline-flex items-center gap-1 px-1.5 py-0.5 text-[11px] font-medium rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[var(--tz-link)] border border-[var(--tz-outline)] whitespace-nowrap shrink-0"
               >
                 <Wand2 className="w-3 h-3" />
-                <span>+Взять стр.{activeLineAdoptable.lineNumber}</span>
+                <span>На холст (стр. {activeLineAdoptable.lineNumber})</span>
               </button>
             ) : adoptableLines.length > 0 ? (
               <button
                 type="button"
                 onClick={onAdoptAllRawLines}
-                title="Привязать все распознанные ручные команды TikZ к холсту n1"
-                className="inline-flex items-center gap-1 px-1.5 py-0.5 text-[11px] font-medium rounded bg-emerald-600/15 text-emerald-400 border border-emerald-500/40 hover:bg-emerald-600/25 whitespace-nowrap shrink-0"
+                title={`Привязать все распознанные команды TikZ (${adoptableLines.length}) к интерактивному холсту`}
+                className="inline-flex items-center gap-1 px-1.5 py-0.5 text-[11px] font-medium rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[var(--tz-link)] border border-[var(--tz-outline)] whitespace-nowrap shrink-0"
               >
                 <Wand2 className="w-3 h-3" />
-                <span>+Взять ({adoptableLines.length})</span>
+                <span>На холст ({adoptableLines.length})</span>
               </button>
             ) : null}
 
@@ -1548,9 +1753,16 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
 
             <button
               type="button"
-              onClick={() => onToggleSearchBar(!searchBarOpen)}
+              onClick={() => {
+                if (!searchBarOpen) {
+                  setSearchModeUnified('find');
+                  onToggleSearchBar(true);
+                } else {
+                  onToggleSearchBar(false);
+                }
+              }}
               aria-expanded={searchBarOpen}
-              title="Поиск, пакетная замена без поломки n1 и переход к физической строке (Ctrl+H)"
+              title="Поиск, замена и переход к строке (Ctrl+F / Ctrl+H / Ctrl+G)"
               className={`inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-medium rounded border transition-colors whitespace-nowrap shrink-0 ${
                 searchBarOpen
                   ? 'bg-[var(--tz-active)] text-[var(--tz-text)] border-[var(--tz-accent)]'
@@ -1567,7 +1779,7 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
                 data-testid="toggle-compact-meta-btn"
                 onClick={() => setCompactMetaPreview((v) => !v)}
                 aria-pressed={compactMetaPreview}
-                title="Визуально свернуть длинные hex-хвосты % tikzarium:n1: в окне кода рисунка (клик по строке открывает правку)"
+                title="Показывать/скрывать служебные комментарии привязки % [n1]"
                 className={`inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-medium rounded border transition-colors whitespace-nowrap shrink-0 ${
                   compactMetaPreview
                     ? 'bg-[var(--tz-active)] text-[var(--tz-text)] border-[var(--tz-accent)]'
@@ -1575,7 +1787,10 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
                 }`}
               >
                 {compactMetaPreview ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
-                <span>{compactMetaPreview ? 'Hex скрыт' : 'Скрыть hex'}</span>
+                <span>Метки холста</span>
+                <span className="text-[9.5px] px-1 rounded bg-[var(--tz-inset)] text-[var(--tz-muted)]">
+                  {compactMetaPreview ? 'свёрн.' : 'полн.'}
+                </span>
               </button>
             )}
 
@@ -1614,7 +1829,7 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
                     >
                       <span>Режим буфера:</span>
                       <span className="font-mono text-[11px] text-[var(--tz-link)]">
-                        {activeEditorTab === 'full' ? 'Весь файл .tex' : 'Вкладки (Чертёж / Шапка)'}
+                        {activeEditorTab === 'full' ? 'Весь файл .tex' : 'Вкладки (Код рисунка / Преамбула)'}
                       </span>
                     </button>
                   )}
@@ -1740,115 +1955,225 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
           </div>
         )}
 
-        {/* Collapsible Find / Replace / Go to Physical Line Bar */}
+        {/* Collapsible VS Code-Style Find / Replace / Go To Line Bar */}
         {searchBarOpen && (
           <div
-            className={`grid grid-cols-1 xl:grid-cols-12 gap-2 px-3 py-2 bg-[var(--tz-inset)] border-b border-[var(--tz-outline)] text-xs ${
+            data-testid="editor-search-bar"
+            className={`flex flex-col gap-1.5 px-2.5 py-1.5 bg-[var(--tz-inset)] border-b border-[var(--tz-outline)] text-xs ${
               highlightedZone === 'search' ? 'ring-2 ring-inset ring-sky-500' : ''
             }`}
           >
-            <div className="xl:col-span-5 flex items-center gap-1">
-              <input
-                type="text"
-                value={findQuery}
-                onChange={(e) => setFindQuery(e.target.value)}
-                placeholder="Найти в .tex…"
-                aria-label="Строка поиска в исходном коде"
-                className="flex-1 min-w-0 px-2 py-1 rounded bg-[var(--tz-window)] text-[var(--tz-text)] border border-[var(--tz-outline)] font-mono text-xs"
-              />
-              <button
-                type="button"
-                aria-pressed={findCaseSensitive}
-                onClick={() => setFindCaseSensitive((v) => !v)}
-                title="Учитывать регистр символов (Aa)"
-                className={`px-1.5 py-1 rounded border font-mono text-[11px] shrink-0 ${
-                  findCaseSensitive
-                    ? 'bg-[var(--tz-active)] text-[var(--tz-text)] border-[var(--tz-accent)]'
-                    : 'bg-[var(--tz-button)] text-[var(--tz-muted)] border-[var(--tz-outline)]'
-                }`}
-              >
-                Aa
-              </button>
-              <button
-                type="button"
-                aria-pressed={findUseRegex}
-                onClick={() => setFindUseRegex((v) => !v)}
-                title="Регулярное выражение RegExp (.*)"
-                className={`px-1.5 py-1 rounded border font-mono text-[11px] shrink-0 ${
-                  findUseRegex
-                    ? 'bg-[var(--tz-active)] text-[var(--tz-text)] border-[var(--tz-accent)]'
-                    : 'bg-[var(--tz-button)] text-[var(--tz-muted)] border-[var(--tz-outline)]'
-                }`}
-              >
-                .*
-              </button>
-              <button
-                type="button"
-                onClick={handleFindNext}
-                className="px-2 py-1 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[var(--tz-text)] border border-[var(--tz-outline)] whitespace-nowrap shrink-0"
-              >
-                Найти ({matchCount})
-              </button>
-            </div>
+            {activeSearchMode !== 'goto' ? (
+              <>
+                <div className="flex flex-wrap items-center gap-1">
+                  <button
+                    type="button"
+                    data-testid="editor-search-toggle-replace-btn"
+                    aria-expanded={activeSearchMode === 'replace'}
+                    onClick={() =>
+                      setSearchModeUnified(activeSearchMode === 'replace' ? 'find' : 'replace')
+                    }
+                    title={
+                      activeSearchMode === 'replace'
+                        ? 'Скрыть строку замены'
+                        : 'Показать замену (Ctrl+H)'
+                    }
+                    className="p-1 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[var(--tz-muted)] hover:text-[var(--tz-text)] border border-[var(--tz-outline)] shrink-0"
+                  >
+                    {activeSearchMode === 'replace' ? (
+                      <ChevronDown className="w-3.5 h-3.5" />
+                    ) : (
+                      <ChevronRight className="w-3.5 h-3.5" />
+                    )}
+                  </button>
 
-            <div className="xl:col-span-4 flex items-center gap-1">
-              <input
-                type="text"
-                value={replaceText}
-                onChange={(e) => setReplaceText(e.target.value)}
-                placeholder="Заменить на…"
-                aria-label="Текст замены"
-                className="flex-1 min-w-0 px-2 py-1 rounded bg-[var(--tz-window)] text-[var(--tz-text)] border border-[var(--tz-outline)] font-mono text-xs"
-              />
-              <button
-                type="button"
-                onClick={handleReplaceSingle}
-                disabled={!findQuery}
-                className="px-2 py-1 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] disabled:opacity-45 text-[var(--tz-text)] border border-[var(--tz-outline)] whitespace-nowrap shrink-0"
-              >
-                Зам.1
-              </button>
-              <button
-                type="button"
-                data-testid="editor-replace-all-btn"
-                onClick={handleReplaceAllSafe}
-                disabled={!findQuery}
-                title="Пакетная замена всех совпадений без повреждения % tikzarium:n1:"
-                className="px-2 py-1 rounded bg-[var(--tz-accent)] text-white disabled:opacity-45 whitespace-nowrap shrink-0"
-              >
-                Все (n1)
-              </button>
-            </div>
+                  <input
+                    ref={findInputRef}
+                    type="text"
+                    value={findQuery}
+                    onChange={(e) => setFindQuery(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        if (e.shiftKey) handleFindPrev();
+                        else handleFindNext();
+                      }
+                    }}
+                    placeholder="Найти в .tex…"
+                    aria-label="Строка поиска в исходном коде"
+                    className={`flex-1 min-w-[140px] px-2 py-1 rounded bg-[var(--tz-window)] text-[var(--tz-text)] border font-mono text-xs ${
+                      searchMatches.invalidRegex
+                        ? 'border-rose-500/80'
+                        : 'border-[var(--tz-outline)]'
+                    }`}
+                  />
 
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                const num = parseInt(goToLineInput, 10);
-                if (!Number.isNaN(num)) jumpToPhysicalLine(num);
-              }}
-              className="xl:col-span-3 flex items-center gap-1.5"
-            >
-              <input
-                type="number"
-                min={1}
-                max={lines.length}
-                value={goToLineInput}
-                onChange={(e) => setGoToLineInput(e.target.value)}
-                placeholder={`Строка 1–${lines.length}`}
-                aria-label="Перейти к номеру физической строки"
-                className="w-24 flex-1 min-w-0 px-2 py-1 rounded bg-[var(--tz-window)] text-[var(--tz-text)] border border-[var(--tz-outline)] font-mono tabular-nums text-xs"
-              />
-              <button
-                type="submit"
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-[var(--tz-accent)] text-white hover:opacity-95 whitespace-nowrap shrink-0"
+                  <span
+                    data-testid="editor-search-match-count"
+                    className={`px-1.5 font-mono tabular-nums text-[11px] whitespace-nowrap shrink-0 ${
+                      searchMatches.invalidRegex ? 'text-rose-400' : 'text-[var(--tz-muted)]'
+                    }`}
+                  >
+                    {searchMatches.invalidRegex
+                      ? 'RegExp !'
+                      : !findQuery
+                        ? '0'
+                        : matchCount === 0
+                          ? '0'
+                          : activeMatchIndex >= 0
+                            ? `${activeMatchIndex + 1}/${matchCount}`
+                            : `${matchCount}`}
+                  </span>
+
+                  <button
+                    type="button"
+                    data-testid="editor-find-prev-btn"
+                    onClick={handleFindPrev}
+                    disabled={!findQuery || matchCount === 0}
+                    title="Предыдущее совпадение (Shift+Enter)"
+                    aria-label="Предыдущее совпадение"
+                    className="px-1.5 py-1 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] disabled:opacity-45 text-[var(--tz-text)] border border-[var(--tz-outline)] font-mono text-[11px] shrink-0"
+                  >
+                    ↑
+                  </button>
+
+                  <button
+                    type="button"
+                    data-testid="editor-find-next-btn"
+                    onClick={handleFindNext}
+                    disabled={!findQuery || matchCount === 0}
+                    title="Следующее совпадение (Enter)"
+                    aria-label="Следующее совпадение"
+                    className="px-1.5 py-1 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] disabled:opacity-45 text-[var(--tz-text)] border border-[var(--tz-outline)] font-mono text-[11px] shrink-0"
+                  >
+                    ↓
+                  </button>
+
+                  <button
+                    type="button"
+                    aria-pressed={findCaseSensitive}
+                    onClick={() => setFindCaseSensitive((v) => !v)}
+                    title="Учитывать регистр символов (Aa)"
+                    className={`px-1.5 py-1 rounded border font-mono text-[11px] shrink-0 ${
+                      findCaseSensitive
+                        ? 'bg-[var(--tz-active)] text-[var(--tz-text)] border-[var(--tz-accent)]'
+                        : 'bg-[var(--tz-button)] text-[var(--tz-muted)] border-[var(--tz-outline)]'
+                    }`}
+                  >
+                    Aa
+                  </button>
+
+                  <button
+                    type="button"
+                    aria-pressed={findUseRegex}
+                    onClick={() => setFindUseRegex((v) => !v)}
+                    title="Регулярное выражение RegExp (.*)"
+                    className={`px-1.5 py-1 rounded border font-mono text-[11px] shrink-0 ${
+                      findUseRegex
+                        ? 'bg-[var(--tz-active)] text-[var(--tz-text)] border-[var(--tz-accent)]'
+                        : 'bg-[var(--tz-button)] text-[var(--tz-muted)] border-[var(--tz-outline)]'
+                    }`}
+                  >
+                    .*
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => onToggleSearchBar(false)}
+                    title="Закрыть панель поиска (Esc)"
+                    aria-label="Закрыть панель поиска"
+                    className="p-1 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[var(--tz-muted)] hover:text-[var(--tz-text)] border border-[var(--tz-outline)] shrink-0"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+
+                {activeSearchMode === 'replace' && (
+                  <div className="flex flex-wrap items-center gap-1 pl-7">
+                    <input
+                      type="text"
+                      value={replaceText}
+                      onChange={(e) => setReplaceText(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          handleReplaceSingle();
+                        }
+                      }}
+                      placeholder="Заменить на…"
+                      aria-label="Текст замены"
+                      className="flex-1 min-w-[140px] px-2 py-1 rounded bg-[var(--tz-window)] text-[var(--tz-text)] border border-[var(--tz-outline)] font-mono text-xs"
+                    />
+                    <button
+                      type="button"
+                      onClick={handleReplaceSingle}
+                      disabled={!findQuery || matchCount === 0}
+                      className="px-2 py-1 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] disabled:opacity-45 text-[var(--tz-text)] border border-[var(--tz-outline)] whitespace-nowrap shrink-0"
+                    >
+                      Заменить
+                    </button>
+                    <button
+                      type="button"
+                      data-testid="editor-replace-all-btn"
+                      onClick={handleReplaceAllSafe}
+                      disabled={!findQuery || matchCount === 0}
+                      title="Пакетная замена всех совпадений без повреждения % tikzarium:n1:"
+                      className="px-2 py-1 rounded bg-[var(--tz-accent)] text-white disabled:opacity-45 whitespace-nowrap shrink-0"
+                    >
+                      Заменить все
+                    </button>
+                  </div>
+                )}
+              </>
+            ) : (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const num = parseInt(goToLineInput, 10);
+                  if (!Number.isNaN(num)) jumpToPhysicalLine(num);
+                }}
+                className="flex flex-wrap items-center justify-between gap-1.5"
               >
-                <CornerDownLeft className="w-3 h-3" />
-                <span>К строке</span>
-              </button>
-            </form>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="text-[11px] text-[var(--tz-muted)] whitespace-nowrap">
+                    Перейти к строке:
+                  </span>
+                  <input
+                    ref={gotoInputRef}
+                    type="number"
+                    min={1}
+                    max={lines.length}
+                    value={goToLineInput}
+                    onChange={(e) => setGoToLineInput(e.target.value)}
+                    placeholder={`1–${lines.length}`}
+                    aria-label="Перейти к номеру физической строки"
+                    className="w-28 px-2 py-1 rounded bg-[var(--tz-window)] text-[var(--tz-text)] border border-[var(--tz-outline)] font-mono tabular-nums text-xs"
+                  />
+                  <button
+                    type="submit"
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-[var(--tz-accent)] text-white hover:opacity-95 whitespace-nowrap shrink-0"
+                  >
+                    <CornerDownLeft className="w-3 h-3" />
+                    <span>Перейти (Enter)</span>
+                  </button>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => onToggleSearchBar(false)}
+                  title="Закрыть переход к строке (Esc)"
+                  aria-label="Закрыть переход к строке"
+                  className="p-1 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[var(--tz-muted)] hover:text-[var(--tz-text)] border border-[var(--tz-outline)] shrink-0"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </form>
+            )}
 
             {navNotice && (
-              <div className="xl:col-span-12 text-[11px] text-[var(--tz-muted)] font-mono">{navNotice}</div>
+              <div className="text-[11px] text-[var(--tz-muted)] font-mono truncate">
+                {navNotice}
+              </div>
             )}
           </div>
         )}
@@ -1872,8 +2197,9 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
           >
             {/* Physical Line Gutter matching Textarea mode (windowed for large files) */}
             <div
+              ref={structuredGutterRef}
               aria-hidden="true"
-              className={`w-11 shrink-0 overflow-hidden select-none py-2.5 px-1.5 text-right font-mono tabular-nums border-r border-[var(--tz-outline)] bg-[var(--tz-panel)] ${fontClass}`}
+              className={`w-11 shrink-0 overflow-hidden select-none py-2.5 px-1 text-right font-mono tabular-nums border-r border-[var(--tz-outline)] bg-[var(--tz-panel)] ${fontClass}`}
             >
               {visibleBodySlice.map((_, i) => {
                 const ln = bodyBaseLineNumber + effectiveWindowStart + i;
@@ -1893,21 +2219,19 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
                         jumpToPhysicalLine(ln);
                       }
                     }}
-                    className={`cursor-pointer pr-1 ${
+                    className={`cursor-pointer whitespace-nowrap pr-0.5 ${
                       diag?.severity === 'error'
                         ? 'text-rose-500 font-bold'
                         : diag?.severity === 'warning'
                           ? 'text-amber-500 font-semibold'
                           : isCanvasHov
                             ? 'text-sky-400 font-bold'
-                            : adoptOnLine
-                              ? 'text-emerald-400 font-medium'
-                              : isCurrent
-                                ? 'text-[var(--tz-link)] font-semibold'
-                                : 'text-[var(--tz-muted)]'
+                            : isCurrent
+                              ? 'text-[var(--tz-link)] font-semibold'
+                              : 'text-[var(--tz-muted)]'
                     }`}
                   >
-                    {diag ? '!' : adoptOnLine ? '+' : ''}
+                    {diag ? '!' : ''}
                     {ln}
                   </div>
                 );
@@ -1915,7 +2239,11 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
             </div>
 
             {/* Clean Folded TikZ Lines */}
-            <div className={`flex-1 min-w-0 overflow-auto py-2.5 px-3 font-mono ${fontClass}`}>
+            <div
+              ref={structuredScrollerRef}
+              onScroll={syncStructuredScroll}
+              className={`flex-1 min-w-0 overflow-auto py-2.5 pl-3 pr-3 font-mono ${fontClass}`}
+            >
               {isBodyVirtualized && (
                 <div
                   onClick={(ev) => ev.stopPropagation()}
@@ -1972,7 +2300,7 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
                       ev.stopPropagation();
                       jumpToPhysicalLine(ln);
                     }}
-                    className={`min-h-[1em] w-max min-w-full flex items-baseline gap-2 rounded-sm px-0.5 hover:bg-[var(--tz-hover)] ${
+                    className={`group min-h-[1em] w-max min-w-full flex items-baseline gap-2 rounded-sm hover:bg-[var(--tz-hover)] ${
                       isCanvasHoveredLine
                         ? 'bg-sky-500/20'
                         : ln === activeLine
@@ -1995,9 +2323,14 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
                           ev.stopPropagation();
                           onAdoptRawLine(ln);
                         }}
-                        className="px-1.5 py-0 text-[10px] font-sans rounded bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 shrink-0"
+                        title="Привязать строку к интерактивному холсту"
+                        className={`px-1.5 py-0 leading-[14px] text-[10px] font-sans rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[var(--tz-muted)] hover:text-[var(--tz-text)] border border-[var(--tz-outline)] shrink-0 transition-opacity ${
+                          ln === activeLine
+                            ? 'opacity-100'
+                            : 'opacity-0 group-hover:opacity-100 focus-visible:opacity-100'
+                        }`}
                       >
-                        +Привязать
+                        На холст
                       </button>
                     )}
                   </div>
@@ -2015,7 +2348,7 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
             <div
               ref={bodyGutterRef}
               aria-hidden="true"
-              className={`w-11 shrink-0 overflow-hidden select-none py-2.5 px-1.5 text-right font-mono tabular-nums border-r border-[var(--tz-outline)] bg-[var(--tz-panel)] ${fontClass}`}
+              className={`w-11 shrink-0 overflow-hidden select-none py-2.5 px-1 text-right font-mono tabular-nums border-r border-[var(--tz-outline)] bg-[var(--tz-panel)] ${fontClass}`}
             >
               {bodyLines.map((_, idx) => {
                 const ln = bodyBaseLineNumber + idx;
@@ -2037,21 +2370,19 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
                     title={
                       adoptOnLine ? `Нажмите, чтобы привязать строку ${ln} к холсту n1` : undefined
                     }
-                    className={`cursor-pointer pr-1 ${
+                    className={`cursor-pointer whitespace-nowrap pr-0.5 ${
                       diag?.severity === 'error'
                         ? 'text-rose-500 font-bold'
                         : diag?.severity === 'warning'
                           ? 'text-amber-500 font-semibold'
                           : isCanvasHov
                             ? 'text-sky-400 font-bold'
-                            : adoptOnLine
-                              ? 'text-emerald-400 font-medium'
-                              : isCurrent
-                                ? 'text-[var(--tz-link)] font-semibold'
-                                : 'text-[var(--tz-muted)]'
+                            : isCurrent
+                              ? 'text-[var(--tz-link)] font-semibold'
+                              : 'text-[var(--tz-muted)]'
                     }`}
                   >
-                    {diag ? '!' : adoptOnLine ? '+' : ''}
+                    {diag ? '!' : ''}
                     {ln}
                   </div>
                 );
@@ -2071,7 +2402,7 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
               <div
                 ref={bodyBackdropRef}
                 aria-hidden="true"
-                className={`absolute inset-0 overflow-hidden py-2.5 px-3 font-mono pointer-events-none ${fontClass} ${
+                className={`absolute inset-0 overflow-hidden py-2.5 pl-3 pr-3 font-mono pointer-events-none ${fontClass} ${
                   softWrap ? 'whitespace-pre-wrap break-all' : 'whitespace-pre'
                 }`}
               >
@@ -2158,7 +2489,7 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
                     refreshAutocompleteAtCaret(rawEdited, localCaret, 'body', false);
                   }
                 }}
-                className={`relative z-10 w-full h-full overflow-auto py-2.5 px-3 font-mono bg-transparent text-transparent caret-[var(--tz-text)] resize-none focus:outline-none ${fontClass} ${
+                className={`relative z-10 w-full h-full overflow-auto py-2.5 pl-3 pr-3 font-mono bg-transparent text-transparent caret-[var(--tz-text)] resize-none focus:outline-none ${fontClass} ${
                   softWrap ? 'whitespace-pre-wrap break-all' : 'whitespace-pre'
                 }`}
               />
@@ -2238,6 +2569,19 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
           <span className="whitespace-nowrap">Объектов: {metaStats.ownedCount}</span>
         </div>
         <div className="flex items-center gap-2 min-w-0 max-w-full shrink-0">
+          <button
+            type="button"
+            data-testid="editor-goto-line-trigger"
+            onClick={() => {
+              setSearchModeUnified('goto');
+              onToggleSearchBar(true);
+            }}
+            title="Перейти к физической строке (Ctrl+G)"
+            className="whitespace-nowrap hover:text-[var(--tz-text)] hover:underline cursor-pointer"
+          >
+            Стр. {activeLine}, стлб. {caretCol + 1}
+          </button>
+          <span aria-hidden="true">·</span>
           {matchingPair ? (
             <button
               type="button"
@@ -2263,6 +2607,8 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
           )}
         </div>
       </div>
+        </>
+      )}
     </section>
   );
 };

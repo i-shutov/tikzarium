@@ -219,7 +219,7 @@ export const NewDocumentTemplateModal: React.FC<NewDocumentTemplateModalProps> =
                   <div className="text-[11px] text-[var(--tz-muted)] font-mono tabular-nums">
                     <span>{tpl.categoryRu}</span>
                     <span aria-hidden="true"> · </span>
-                    <span>{tpl.primitiveCount} прим. n1</span>
+                    <span>{tpl.primitiveCount} объектов на холсте</span>
                   </div>
 
                   <p className="text-[11.5px] text-[var(--tz-muted)] leading-snug">{tpl.summaryRu}</p>
@@ -386,7 +386,7 @@ export const NewDocumentTemplateModal: React.FC<NewDocumentTemplateModalProps> =
 
             {/* Filename & Preamble Configuration */}
             <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 text-xs">
-              <div className="sm:col-span-6 flex flex-col gap-1">
+              <div className="sm:col-span-8 flex flex-col gap-1">
                 <label htmlFor="new-tpl-filename" className="text-[var(--tz-muted)] font-medium">
                   Имя нового файла .tex
                 </label>
@@ -409,7 +409,7 @@ export const NewDocumentTemplateModal: React.FC<NewDocumentTemplateModalProps> =
                 )}
               </div>
 
-              <div className="sm:col-span-3 flex flex-col gap-1">
+              <div className="sm:col-span-4 flex flex-col gap-1">
                 <label htmlFor="new-tpl-border" className="text-[var(--tz-muted)] font-medium">
                   Поле standalone
                 </label>
@@ -422,21 +422,6 @@ export const NewDocumentTemplateModal: React.FC<NewDocumentTemplateModalProps> =
                   <option value={4}>border=4pt</option>
                   <option value={6}>border=6pt</option>
                   <option value={10}>border=10pt</option>
-                </select>
-              </div>
-
-              <div className="sm:col-span-3 flex flex-col gap-1">
-                <label htmlFor="new-tpl-eol" className="text-[var(--tz-muted)] font-medium">
-                  Окончания строк
-                </label>
-                <select
-                  id="new-tpl-eol"
-                  value={lineEnding}
-                  onChange={(e) => setLineEnding(e.target.value as 'LF' | 'CRLF')}
-                  className="px-2 py-1.5 rounded bg-[var(--tz-button)] text-[var(--tz-text)] border border-[var(--tz-outline)] font-mono text-xs"
-                >
-                  <option value="LF">LF (Linux / macOS)</option>
-                  <option value="CRLF">CRLF (Windows 10)</option>
                 </select>
               </div>
             </div>
@@ -454,18 +439,40 @@ export const NewDocumentTemplateModal: React.FC<NewDocumentTemplateModalProps> =
               </span>
             </label>
 
-            {/* Generated .tex Code Preview */}
-            <div className="flex flex-col gap-1">
-              <div className="flex items-center justify-between text-[11px] text-[var(--tz-muted)] font-mono tabular-nums">
-                <span>Генерируемый исходник ({filenameCheck.normalized || activeSpec.defaultFilename})</span>
-                <span>
-                  {previewDoc.source.split(/\r?\n/).length - 1} строк · {utf8ByteLength(previewDoc.source)} байт UTF-8
-                </span>
+            <details className="rounded border border-[var(--tz-outline)] bg-[var(--tz-inset)]/50 p-2.5 text-xs">
+              <summary className="cursor-pointer select-none font-medium text-[var(--tz-muted)] hover:text-[var(--tz-text)]">
+                Дополнительные параметры (.tex)
+              </summary>
+              <div className="mt-3 flex flex-col gap-3">
+                <div className="flex flex-col gap-1 max-w-xs">
+                  <label htmlFor="new-tpl-eol" className="text-[var(--tz-muted)] font-medium">
+                    Окончания строк
+                  </label>
+                  <select
+                    id="new-tpl-eol"
+                    value={lineEnding}
+                    onChange={(e) => setLineEnding(e.target.value as 'LF' | 'CRLF')}
+                    className="px-2 py-1.5 rounded bg-[var(--tz-button)] text-[var(--tz-text)] border border-[var(--tz-outline)] font-mono text-xs"
+                  >
+                    <option value="LF">LF (Linux / macOS)</option>
+                    <option value="CRLF">CRLF (Windows)</option>
+                  </select>
+                </div>
+
+                {/* Generated .tex Code Preview */}
+                <div className="flex flex-col gap-1">
+                  <div className="flex items-center justify-between text-[11px] text-[var(--tz-muted)] font-mono tabular-nums">
+                    <span>Генерируемый исходник ({filenameCheck.normalized || activeSpec.defaultFilename})</span>
+                    <span>
+                      {previewDoc.source.split(/\r?\n/).length - 1} строк · {utf8ByteLength(previewDoc.source)} байт UTF-8
+                    </span>
+                  </div>
+                  <pre className="max-h-28 overflow-auto p-2.5 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] font-mono text-[11px] text-[var(--tz-text)] leading-relaxed">
+                    {compactSourcePreview}
+                  </pre>
+                </div>
               </div>
-              <pre className="max-h-28 overflow-auto p-2.5 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] font-mono text-[11px] text-[var(--tz-text)] leading-relaxed">
-                {compactSourcePreview}
-              </pre>
-            </div>
+            </details>
 
             {/* Dirty Current Buffer Notice (honors dirty-open safety contract without extra popup!) */}
             {isDirtyCurrent && (
@@ -482,7 +489,7 @@ export const NewDocumentTemplateModal: React.FC<NewDocumentTemplateModalProps> =
         {/* Modal Footer Actions */}
         <div className="px-5 py-3 bg-[var(--tz-panel)] border-t border-[var(--tz-outline)] flex flex-wrap items-center justify-between gap-3 shrink-0">
           <span className="text-[11px] text-[var(--tz-muted)] font-mono">
-            Горячая клавиша: Alt+N (в нативном ОС egui: Ctrl+N)
+            Горячая клавиша: Ctrl+N (или Alt+N)
           </span>
 
           <div className="flex flex-wrap items-center gap-2">

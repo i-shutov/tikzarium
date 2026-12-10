@@ -8,6 +8,8 @@ import {
   canExportCurrentPdf,
   saveThenContinue,
   formatBuildStatusBadge,
+  isBenignShellEscapeWarning,
+  countActionableErrors,
   mapBuildDiagnosticsToTexDiagnostics,
 } from './nativeBuildGate';
 import { computeSourceDigest } from './sourceDigest';
@@ -94,18 +96,18 @@ test('Live build does not retry the same failed or cancelled revision in a loop'
   assert.equal(gate.shouldSchedule('a', 1, 0), true);
 });
 
-test('formatBuildStatusBadge never shows OK when idle or PDF is absent', () => {
+test('formatBuildStatusBadge never shows PDF актуален when idle or PDF is absent', () => {
   for (const pdfStatus of ['absent', 'current', 'stale'] as const) {
     assert.deepEqual(formatBuildStatusBadge('idle', pdfStatus, 0), {
       labelRu: 'Не собиралось',
       tone: 'muted',
     });
     assert.deepEqual(formatBuildStatusBadge('running', pdfStatus, 2), {
-      labelRu: 'Идёт…',
+      labelRu: 'Сборка…',
       tone: 'running',
     });
     assert.deepEqual(formatBuildStatusBadge('failed', pdfStatus, 3), {
-      labelRu: 'Сбой(3)',
+      labelRu: 'Ошибка (3)',
       tone: 'error',
     });
     assert.deepEqual(formatBuildStatusBadge('cancelled', pdfStatus, 1), {
@@ -119,12 +121,12 @@ test('formatBuildStatusBadge never shows OK when idle or PDF is absent', () => {
     tone: 'muted',
   });
   assert.deepEqual(formatBuildStatusBadge('succeeded', 'current', 0), {
-    labelRu: 'ОК',
+    labelRu: 'PDF актуален',
     tone: 'success',
   });
   assert.deepEqual(formatBuildStatusBadge('succeeded', 'stale', 0), {
-    labelRu: 'ОК',
-    tone: 'success',
+    labelRu: 'PDF устарел',
+    tone: 'warning',
   });
 });
 
@@ -197,5 +199,47 @@ test('mapBuildDiagnosticsToTexDiagnostics maps active buffer, included file, and
   assert.equal(luaFallback[0].code, 'LUALATEX-FAIL');
   assert.equal(luaFallback[0].lineNumber, 0);
   assert.equal(luaFallback[0].isActiveBuffer, false);
-  assert.equal(formatBuildStatusBadge('failed', 'absent', luaFallback.length).labelRu, 'Сбой(1)');
+  assert.equal(formatBuildStatusBadge('failed', 'absent', luaFallback.length).labelRu, 'Ошибка (1)');
+});
+
+test('mapBuildDiagnosticsToTexDiagnostics filters benign shellesc warnings and countActionableErrors prioritizes errors', () => {
+  assert.equal(
+    isBenignShellEscapeWarning('Package shellesc Warning: Shell escape disabled on input line 73.'),
+    true
+  );
+  assert.equal(
+    isBenignShellEscapeWarning('Undefined control sequence.'),
+    false
+  );
+
+  const filtered = mapBuildDiagnosticsToTexDiagnostics({
+    engine: 'xelatex',
+    diagnostics: [
+      {
+        file: 'surface-gaussian.tex',
+        line: 73,
+        severity: 'warning',
+        message: 'Package shellesc Warning: Shell escape disabled on input line 73.',
+      },
+      {
+        file: 'surface-gaussian.tex',
+        line: 7,
+        severity: 'error',
+        message: 'Undefined control sequence.',
+      },
+    ],
+    nativeFilePath: 'C:\\QA\\surface-gaussian.tex',
+    filename: 'surface-gaussian.tex',
+  });
+  assert.equal(filtered.length, 1);
+  assert.equal(filtered[0].lineNumber, 7);
+  assert.equal(filtered[0].severity, 'error');
+  assert.equal(
+    countActionableErrors([
+      { severity: 'warning' },
+      { severity: 'error' },
+    ]),
+    1
+  );
+  assert.equal(countActionableErrors([{ severity: 'warning' }]), 1);
 });

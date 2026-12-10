@@ -84,6 +84,7 @@ import type {
   RecognizedPackageObject,
 } from '../domain/packageCanvasSemantics';
 import type { TauriScientificScanResponse } from '../domain/tauriNativeBridge';
+import { countActionableErrors } from '../domain/nativeBuildGate';
 import {
   PackageSchematicIcon,
   formatRecognizedPackageObjectLabelRu,
@@ -234,6 +235,38 @@ const FILL_COLOR_LABELS_RU: Record<string, string> = {
   'oiOrange!14': 'OI Оранжевая 14%',
 };
 
+const DIAGNOSTIC_CODES_WITH_MANUAL_ANCHOR = new Set([
+  'PGF-ARROW-TIP',
+  'TEX-NO-ARROWS-META',
+  'MISSING_ARROWS_META',
+  'TIKZ-MISSING-SEMI',
+  'TEX-MISSING-SEMICOLON',
+  'TEX-BRACE-EOF',
+  'TEX-UNCLOSED-MATH',
+  'TEX-UNESCAPED-PERCENT',
+  'TEX-UNBALANCED-BRACES',
+  'PGF-PATTERNS-LIB',
+  'PGF-DECOR-BRACE',
+  'PGF-DECOR-WAVE',
+  'TEX-ITALIC-UNIT',
+  'TEX-MISSING-EXT-PKG',
+  'ENGINE-LUA-ONLY',
+]);
+
+function resolveSpecificDiagnosticAnchorId(diag: TexDiagnostic): string | null {
+  const explicitAnchorId = (diag as TexDiagnostic & { manualAnchorId?: string | null }).manualAnchorId;
+  if (explicitAnchorId && explicitAnchorId.trim().length > 0) {
+    return explicitAnchorId;
+  }
+  if (!DIAGNOSTIC_CODES_WITH_MANUAL_ANCHOR.has(diag.code)) {
+    return null;
+  }
+  if (diag.messageRu.includes('Undefined control sequence')) {
+    return null;
+  }
+  return resolveManualAnchorForDiagnosticCode(diag.code)?.id ?? null;
+}
+
 function splitDimensionValue(raw: string, fallbackUnit = 'cm'): { numPart: string; unitPart: string } {
   const m = /^([+-]?\d*(?:\.\d+)?)(pt|mm|cm|in)$/.exec(raw.trim());
   if (m) {
@@ -364,6 +397,61 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
   const [showEmptyCoordForm, setShowEmptyCoordForm] = useState<boolean>(false);
   const [sciDrafts, setSciDrafts] = useState<Record<string, string>>({});
   const [sciExpanded, setSciExpanded] = useState<boolean>(true);
+  const [sciAppliedKey, setSciAppliedKey] = useState<string | null>(null);
+  const sciLastCommittedRef = React.useRef<Record<string, string>>({});
+  const sciPendingKeysRef = React.useRef<Set<string>>(new Set());
+
+  const commitInputOnEnter = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      e.currentTarget.blur();
+    }
+  };
+  const actionableDiagCount = useMemo(
+    () => (diagnostics.length > 0 ? countActionableErrors(diagnostics) : 0),
+    [diagnostics]
+  );
+  const sciAppliedTimerRef = React.useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (sciAppliedTimerRef.current !== null) {
+        window.clearTimeout(sciAppliedTimerRef.current);
+      }
+    };
+  }, []);
+
+  const commitScientificProperty = (
+    instIndex: number,
+    propKey: string,
+    expectedOld: string,
+    nextVal: string,
+    draftKey: string
+  ) => {
+    if (!onApplyScientificLiteralEdit) return;
+    if (nextVal === expectedOld) return;
+    if (sciPendingKeysRef.current.has(draftKey)) return;
+    if (sciLastCommittedRef.current[draftKey] === nextVal) return;
+
+    sciPendingKeysRef.current.add(draftKey);
+    sciLastCommittedRef.current[draftKey] = nextVal;
+    const appliedMarker = `${instIndex}:${propKey}`;
+    setSciAppliedKey(appliedMarker);
+    if (sciAppliedTimerRef.current !== null) {
+      window.clearTimeout(sciAppliedTimerRef.current);
+    }
+    sciAppliedTimerRef.current = window.setTimeout(() => {
+      setSciAppliedKey((prev) => (prev === appliedMarker ? null : prev));
+    }, 1800);
+
+    Promise.resolve(onApplyScientificLiteralEdit(instIndex, propKey, expectedOld, nextVal))
+      .catch(() => {
+        delete sciLastCommittedRef.current[draftKey];
+      })
+      .finally(() => {
+        sciPendingKeysRef.current.delete(draftKey);
+      });
+  };
 
   useEffect(() => {
     if (highlightedZone === 'help') {
@@ -504,7 +592,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
       aria-label="Инспектор свойств, справка F1 и диагностика"
       className="flex flex-col h-full min-h-0 bg-[var(--tz-panel)] overflow-hidden"
     >
-      {/* Unified 3-Tab Right Dock: Свойства | Слои и Объекты | Проверка · F1 */}
+      {/* Unified 3-Tab Right Dock: Свойства | Объекты и слои | Проверка · F1 */}
       <div
         data-testid="inspector-tabs"
         role="tablist"
@@ -545,7 +633,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
         >
           <Layers className="w-3 h-3 shrink-0" />
           <span className="font-sans truncate">
-            Слои ({ownedPrimitives.length + packageObjects.length})
+            Объекты и слои ({ownedPrimitives.length + packageObjects.length})
           </span>
         </button>
         <button
@@ -557,12 +645,12 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
           className={`px-2 py-1.5 truncate font-mono tabular-nums transition-colors ${
             activeTab === 'diagnostics-f1'
               ? 'bg-[var(--tz-panel)] text-[var(--tz-text)] font-semibold border-b-2 border-b-[var(--tz-accent)]'
-              : diagnostics.length > 0
+              : actionableDiagCount > 0
                 ? 'text-amber-500 hover:bg-[var(--tz-hover)] font-semibold'
                 : 'text-[var(--tz-muted)] hover:text-[var(--tz-text)] hover:bg-[var(--tz-hover)]'
           }`}
         >
-          {diagnostics.length > 0 ? `Ошибки (${diagnostics.length})` : 'F1 · Аудит'}
+          {actionableDiagCount > 0 ? `Ошибки (${actionableDiagCount})` : 'F1 · Аудит'}
         </button>
       </div>
 
@@ -650,6 +738,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                         type="text"
                         defaultValue={selectedPackageObject.axisTitle ?? ''}
                         key={`${selectedPackageObject.objectId}-title`}
+                        onKeyDown={commitInputOnEnter}
                         onBlur={(e) =>
                           onPatchPackageObject(selectedPackageObject.objectId, {
                             axisTitle: e.target.value,
@@ -665,6 +754,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                         type="text"
                         defaultValue={selectedPackageObject.axisXLabel ?? '$x$'}
                         key={`${selectedPackageObject.objectId}-xlabel`}
+                        onKeyDown={commitInputOnEnter}
                         onBlur={(e) =>
                           onPatchPackageObject(selectedPackageObject.objectId, {
                             axisXLabel: e.target.value,
@@ -679,6 +769,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                         type="text"
                         defaultValue={selectedPackageObject.axisYLabel ?? '$f(x)$'}
                         key={`${selectedPackageObject.objectId}-ylabel`}
+                        onKeyDown={commitInputOnEnter}
                         onBlur={(e) =>
                           onPatchPackageObject(selectedPackageObject.objectId, {
                             axisYLabel: e.target.value,
@@ -696,6 +787,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                         max="8.2"
                         defaultValue={(selectedPackageObject.x2Cm - selectedPackageObject.x1Cm).toFixed(2)}
                         key={`${selectedPackageObject.objectId}-w`}
+                        onKeyDown={commitInputOnEnter}
                         onBlur={(e) =>
                           onPatchPackageObject(selectedPackageObject.objectId, {
                             widthCm: Number(e.target.value) || 4.2,
@@ -713,6 +805,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                         max="4.8"
                         defaultValue={(selectedPackageObject.y2Cm - selectedPackageObject.y1Cm).toFixed(2)}
                         key={`${selectedPackageObject.objectId}-h`}
+                        onKeyDown={commitInputOnEnter}
                         onBlur={(e) =>
                           onPatchPackageObject(selectedPackageObject.objectId, {
                             heightCm: Number(e.target.value) || 2.6,
@@ -755,6 +848,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                         type="text"
                         defaultValue={selectedPackageObject.labelLatex ?? '$R_1$'}
                         key={`${selectedPackageObject.objectId}-clbl`}
+                        onKeyDown={commitInputOnEnter}
                         onBlur={(e) =>
                           onPatchPackageObject(selectedPackageObject.objectId, {
                             labelLatex: e.target.value,
@@ -800,6 +894,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                         type="text"
                         defaultValue={selectedPackageObject.labelLatex ?? '$q_0$'}
                         key={`${selectedPackageObject.objectId}-slbl`}
+                        onKeyDown={commitInputOnEnter}
                         onBlur={(e) =>
                           onPatchPackageObject(selectedPackageObject.objectId, {
                             labelLatex: e.target.value,
@@ -818,6 +913,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                       type="text"
                       defaultValue={selectedPackageObject.chemFormula ?? '*6(-=-=-=)'}
                       key={`${selectedPackageObject.objectId}-chem`}
+                      onKeyDown={commitInputOnEnter}
                       onBlur={(e) =>
                         onPatchPackageObject(selectedPackageObject.objectId, {
                           chemFormula: e.target.value,
@@ -837,6 +933,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                       type="text"
                       defaultValue={selectedPackageObject.labelLatex ?? ''}
                       key={`${selectedPackageObject.objectId}-nlbl`}
+                      onKeyDown={commitInputOnEnter}
                       onBlur={(e) =>
                         onPatchPackageObject(selectedPackageObject.objectId, {
                           labelLatex: e.target.value,
@@ -1094,102 +1191,61 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
         </div>
       ) : (
         <>
-          {isEmptySelectMode && (
-            <div
-              data-testid="inspector-empty-summary"
-              className="p-3 border-b border-[var(--tz-outline)] flex flex-col gap-2"
-            >
-              <div className="flex items-center justify-between gap-2">
-                <div>
-                  <h2 className="text-xs font-semibold text-[var(--tz-text)]">Сводка рисунка</h2>
-                  <p className="text-[11px] text-[var(--tz-muted)]">
-                    Выберите объект на холсте или в списке ниже
-                  </p>
-                </div>
-                <span className="font-mono tabular-nums text-[11px] text-[var(--tz-muted)] shrink-0">
-                  Объектов:{' '}
-                  <strong className="text-[var(--tz-text)]">
-                    {ownedPrimitives.length + packageObjects.length}
-                  </strong>
-                </span>
-              </div>
-
-              {ownedPrimitives.length > 0 || packageObjects.length > 0 ? (
-                <div className="max-h-44 overflow-y-auto rounded border border-[var(--tz-outline)] bg-[var(--tz-window)] divide-y divide-[var(--tz-outline)]">
-                  {packageObjects.map((po) => (
-                    <div
-                      key={po.objectId}
-                      className="flex items-center justify-between gap-1.5 px-2 py-1 text-[11px] hover:bg-[var(--tz-hover)] transition-colors"
+          {isEmptySelectMode && (() => {
+            const totalCanvasObjects = ownedPrimitives.length + packageObjects.length;
+            const sciInstancesCount = scientificScan?.instances.length ?? 0;
+            return (
+              <div
+                data-testid="inspector-empty-summary"
+                className="p-3 border-b border-[var(--tz-outline)] flex flex-col gap-2"
+              >
+                {sciInstancesCount > 0 ? (
+                  <div className="flex items-center justify-between gap-2 text-[11px]">
+                    <span className="font-mono tabular-nums text-[var(--tz-muted)] truncate">
+                      Объектов на холсте:{' '}
+                      <strong className="text-[var(--tz-text)]">{totalCanvasObjects}</strong>
+                      {' · '}
+                      В коде:{' '}
+                      <strong className="text-[var(--tz-text)]">{sciInstancesCount}</strong>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab('layers-objects')}
+                      className="text-[var(--tz-link)] hover:underline font-medium whitespace-nowrap shrink-0"
                     >
-                      <button
-                        type="button"
-                        data-testid={`summary-select-pkg-${po.objectId}`}
-                        onClick={() => onSelectPackageObject?.(po.objectId)}
-                        className="flex-1 min-w-0 text-left truncate text-[var(--tz-text)]"
-                      >
-                        <span className="font-mono font-semibold text-emerald-500">
-                          [{po.packageOwner}]
-                        </span>{' '}
-                        <span>{po.kind}</span>
-                        {po.labelLatex && (
-                          <span className="text-[var(--tz-muted)] font-mono"> · {po.labelLatex}</span>
-                        )}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => onJumpToLine(po.startLine)}
-                        className="px-1 py-0.5 rounded text-[10px] font-mono tabular-nums text-[var(--tz-muted)] hover:text-[var(--tz-text)] hover:bg-[var(--tz-button)] shrink-0"
-                      >
-                        Стр.{po.startLine}
-                      </button>
-                    </div>
-                  ))}
-                  {ownedPrimitives.map((prim) => {
-                    const spec = PRIMITIVE_TOOLS.find((t) => t.id === prim.tool);
-                    const labelDetail =
-                      prim.tool === 'node' && prim.values.content
-                        ? ` · ${prim.values.content}`
-                        : prim.values.node_id
-                          ? ` (${prim.values.node_id})`
-                          : '';
-                    return (
-                      <div
-                        key={prim.id}
-                        className="flex items-center justify-between gap-1.5 px-2 py-1 text-[11px] hover:bg-[var(--tz-hover)] transition-colors"
-                      >
-                        <button
-                          type="button"
-                          data-testid={`summary-select-prim-${prim.id}`}
-                          onClick={() => onSelectPrimitive?.(prim.id)}
-                          className="flex-1 min-w-0 text-left truncate text-[var(--tz-text)]"
-                        >
-                          <span className="font-mono font-semibold text-[var(--tz-link)]">
-                            #{prim.id}
-                          </span>{' '}
-                          <span>{spec?.shortLabelRu ?? prim.tool}</span>
-                          <span className="text-[var(--tz-muted)] font-mono">{labelDetail}</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => onJumpToLine(prim.lineNumber)}
-                          title={`Перейти к строке ${prim.lineNumber}`}
-                          className="px-1 py-0.5 rounded text-[10px] font-mono tabular-nums text-[var(--tz-muted)] hover:text-[var(--tz-text)] hover:bg-[var(--tz-button)] shrink-0"
-                        >
-                          Стр.{prim.lineNumber}
-                        </button>
+                      Открыть дерево объектов →
+                    </button>
+                  </div>
+                ) : (
+                  <>
+                    <div className="flex items-center justify-between gap-2">
+                      <div>
+                        <h2 className="text-xs font-semibold text-[var(--tz-text)]">Сводка рисунка</h2>
+                        <p className="text-[11px] text-[var(--tz-muted)]">
+                          Выберите объект на холсте или перейдите к списку объектов
+                        </p>
                       </div>
-                    );
-                  })}
-                </div>
-              ) : activeExtensions.length > 0 ? (
-                <div className="p-2 rounded border border-[var(--tz-outline)] bg-[var(--tz-inset)] text-[11px] text-[var(--tz-muted)]">
-                  Рисунок использует блоки пакетов расширений LaTeX/TikZ. Используйте палитру объектов пакетов над холстом для интерактивного рисования.
-                </div>
-              ) : (
-                <div className="p-2 rounded border border-[var(--tz-outline)] bg-[var(--tz-inset)] text-[11px] text-[var(--tz-muted)]">
-                  Выберите объект пакета над холстом или базовый примитив слева, чтобы рисовать с живой обратной связью по PDF-подложке.
-                </div>
-              )}
+                      <span className="font-mono tabular-nums text-[11px] text-[var(--tz-muted)] shrink-0">
+                        Объектов:{' '}
+                        <strong className="text-[var(--tz-text)]">{totalCanvasObjects}</strong>
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab('layers-objects')}
+                      className="w-full px-2.5 py-1.5 rounded border border-[var(--tz-outline)] bg-[var(--tz-window)] hover:bg-[var(--tz-hover)] text-[11px] font-medium text-[var(--tz-link)] text-center transition-colors"
+                    >
+                      Открыть «Объекты и слои» →
+                    </button>
+                    {totalCanvasObjects === 0 && (
+                      <div className="p-2 rounded border border-[var(--tz-outline)] bg-[var(--tz-inset)] text-[11px] text-[var(--tz-muted)]">
+                        {activeExtensions.length > 0
+                          ? 'Рисунок использует блоки пакетов расширений LaTeX/TikZ. Используйте палитру объектов пакетов над холстом для интерактивного рисования.'
+                          : 'Выберите объект пакета над холстом или базовый примитив слева, чтобы рисовать с живой обратной связью по PDF-подложке.'}
+                      </div>
+                    )}
+                  </>
+                )}
 
               {activeExtensions.length > 0 && (
                 <div
@@ -1260,11 +1316,13 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                   </span>
                 </div>
               )}
-            </div>
-          )}
+              </div>
+            );
+          })()}
 
-          {/* M2-B: CP09 Rust Scientific Inspector & External Resources */}
-          {scientificScan &&
+          {/* M2-B: Scientific Object Parameters (shown when no CAD primitive is selected) */}
+          {!selectedPrimitive &&
+            scientificScan &&
             (!scientificScan.ok ||
               scientificScan.instances.length > 0 ||
               scientificScan.resources.length > 0) && (
@@ -1278,7 +1336,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                   className="flex items-center justify-between gap-2 text-left text-[11px] font-semibold text-[var(--tz-text)]"
                 >
                   <span className="truncate">
-                    Научный инспектор CP09 (Rust) ·{' '}
+                    Параметры объекта ·{' '}
                     <span className="font-mono text-[var(--tz-link)]">
                       {scientificScan.instances.length}
                     </span>
@@ -1296,13 +1354,13 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
 
                 {sciExpanded && !scientificScan.ok && (
                   <div className="p-2 rounded border border-amber-500/40 bg-amber-500/10 text-[10.5px] text-[var(--tz-text)]">
-                    <span className="font-mono font-semibold text-amber-400">SOURCE-ONLY:</span>{' '}
+                    <span className="font-mono font-semibold text-amber-400">Только код:</span>{' '}
                     {scientificScan.refusalRu ?? 'Неподдерживаемая конструкция TeX.'}
                   </div>
                 )}
 
                 {sciExpanded && scientificScan.ok && scientificScan.instances.length > 0 && (
-                  <div className="max-h-60 overflow-y-auto flex flex-col gap-1.5 pr-0.5">
+                  <div className="max-h-72 overflow-y-auto flex flex-col gap-1.5 pr-0.5">
                     {scientificScan.instances.map((inst) => (
                       <div
                         key={`${inst.index}-${inst.utf16Start}`}
@@ -1310,18 +1368,18 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                       >
                         <div className="flex items-center justify-between gap-1.5 text-[10.5px]">
                           <div className="flex items-center gap-1 min-w-0">
-                            <span
-                              className={`px-1 py-0 rounded font-mono text-[9.5px] uppercase shrink-0 ${
-                                inst.confidence === 'lexical'
-                                  ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
-                                  : 'bg-amber-500/15 text-amber-400 border border-amber-500/30'
-                              }`}
-                            >
-                              {inst.confidence === 'lexical' ? 'Lexical' : 'OPAQUE'}
-                            </span>
                             <span className="font-medium text-[var(--tz-text)] truncate">
-                              #{inst.index} {inst.kindLabelRu}
+                              #{inst.index + 1} {inst.kindLabelRu}
                             </span>
+                            {inst.confidence === 'opaque' ? (
+                              <span className="px-1.5 py-0 rounded text-[9.5px] bg-amber-500/15 text-amber-400 border border-amber-500/30 shrink-0">
+                                Только код (сложный макрос)
+                              </span>
+                            ) : (
+                              <span className="px-1.5 py-0 rounded text-[9.5px] bg-[var(--tz-inset)] text-[var(--tz-muted)] border border-[var(--tz-outline)] shrink-0">
+                                Код
+                              </span>
+                            )}
                           </div>
                           <button
                             type="button"
@@ -1338,6 +1396,8 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                               const draftKey = `${scientificScan.revision}:${inst.index}:${prop.key}`;
                               const draftVal = sciDrafts[draftKey] ?? prop.currentValue;
                               const dirtyProp = draftVal !== prop.currentValue;
+                              const justApplied = sciAppliedKey === `${inst.index}:${prop.key}`;
+                              const canEditSci = Boolean(onApplyScientificLiteralEdit);
                               const titleHint = prop.help
                                 ? `${prop.help.effect}\nОграничение: ${prop.help.editorLimit}\nDefault: ${prop.help.verifiedTexDefault} (${prop.help.manualSection})`
                                 : prop.key;
@@ -1353,6 +1413,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                                   <input
                                     type="text"
                                     value={draftVal}
+                                    disabled={!canEditSci}
                                     onChange={(e) =>
                                       setSciDrafts((prev) => ({
                                         ...prev,
@@ -1360,33 +1421,46 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                                       }))
                                     }
                                     onKeyDown={(e) => {
-                                      if (e.key === 'Enter' && dirtyProp && onApplyScientificLiteralEdit) {
+                                      if (e.key === 'Enter' && dirtyProp && canEditSci) {
                                         e.preventDefault();
-                                        void onApplyScientificLiteralEdit(
+                                        commitScientificProperty(
                                           inst.index,
                                           prop.key,
                                           prop.currentValue,
-                                          draftVal
+                                          draftVal,
+                                          draftKey
+                                        );
+                                      } else if (e.key === 'Escape' && dirtyProp) {
+                                        e.preventDefault();
+                                        setSciDrafts((prev) => {
+                                          const next = { ...prev };
+                                          delete next[draftKey];
+                                          return next;
+                                        });
+                                      }
+                                    }}
+                                    onBlur={() => {
+                                      if (dirtyProp && canEditSci) {
+                                        commitScientificProperty(
+                                          inst.index,
+                                          prop.key,
+                                          prop.currentValue,
+                                          draftVal,
+                                          draftKey
                                         );
                                       }
                                     }}
-                                    className="flex-1 min-w-0 px-1.5 py-0.5 rounded bg-[var(--tz-inset)] text-[var(--tz-text)] border border-[var(--tz-outline)] font-mono text-[10.5px]"
+                                    className="flex-1 min-w-0 px-1.5 py-0.5 rounded bg-[var(--tz-inset)] text-[var(--tz-text)] border border-[var(--tz-outline)] font-mono text-[10.5px] disabled:opacity-60 disabled:cursor-not-allowed"
                                   />
-                                  <button
-                                    type="button"
-                                    disabled={!dirtyProp || !onApplyScientificLiteralEdit}
-                                    onClick={() =>
-                                      void onApplyScientificLiteralEdit?.(
-                                        inst.index,
-                                        prop.key,
-                                        prop.currentValue,
-                                        draftVal
-                                      )
-                                    }
-                                    className="px-1.5 py-0.5 rounded bg-[var(--tz-accent)] text-white text-[10px] font-medium disabled:opacity-35 shrink-0"
-                                  >
-                                    Применить
-                                  </button>
+                                  {justApplied ? (
+                                    <span className="text-[10px] text-emerald-500 font-medium whitespace-nowrap shrink-0">
+                                      ✓ Применено
+                                    </span>
+                                  ) : dirtyProp && canEditSci ? (
+                                    <span className="text-[10px] font-mono text-[var(--tz-muted)] whitespace-nowrap shrink-0">
+                                      Enter/Tab
+                                    </span>
+                                  ) : null}
                                 </div>
                               );
                             })}
@@ -2710,15 +2784,20 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                   <div className="flex items-center gap-2 min-w-0">
                     <button
                       type="button"
+                      disabled={!pdfUnderlay?.hasPdf}
+                      title={!pdfUnderlay?.hasPdf ? 'Сначала соберите PDF' : 'Показать или скрыть живую PDF-кальку 1:1'}
                       onClick={(e) => {
                         e.stopPropagation();
+                        if (!pdfUnderlay?.hasPdf) return;
                         onTogglePdfUnderlay?.();
                       }}
                       aria-label="Показать или скрыть живую PDF-кальку 1:1"
                       className={`p-1 rounded border ${
-                        pdfUnderlay?.enabled
-                          ? 'text-emerald-400 border-emerald-500/40 bg-emerald-500/10'
-                          : 'text-[var(--tz-muted)] border-transparent opacity-60'
+                        !pdfUnderlay?.hasPdf
+                          ? 'text-[var(--tz-muted)] border-transparent opacity-40 cursor-not-allowed'
+                          : pdfUnderlay?.enabled
+                            ? 'text-emerald-400 border-emerald-500/40 bg-emerald-500/10'
+                            : 'text-[var(--tz-muted)] border-transparent opacity-60'
                       }`}
                     >
                       {pdfUnderlay?.enabled ? (
@@ -2748,7 +2827,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                           e.stopPropagation();
                           onDownloadRenderedPdf();
                         }}
-                        title="Скачать векторный .pdf текущей сцены"
+                        title="Сохранить актуальный PDF (.pdf)"
                         className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded border border-[var(--tz-outline)] bg-[var(--tz-inset)] hover:bg-[var(--tz-hover)] text-[10px] font-mono text-[var(--tz-link)]"
                       >
                         <Download className="w-2.5 h-2.5" />
@@ -3180,7 +3259,9 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                 </p>
               ) : (
                 <div className="flex flex-col gap-2">
-                  {diagnostics.map((diag, idx) => (
+                  {diagnostics.map((diag, idx) => {
+                    const diagAnchorId = resolveSpecificDiagnosticAnchorId(diag);
+                    return (
                     <div
                       key={`${diag.code}-${diag.lineNumber}-${idx}`}
                       className="p-2.5 rounded border border-[var(--tz-outline)] bg-[var(--tz-window)] text-xs flex flex-col gap-1.5"
@@ -3215,34 +3296,35 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                       </div>
                       <p className="text-[var(--tz-text)] leading-snug">{diag.messageRu}</p>
                       <p className="text-[11px] text-[var(--tz-muted)]">{diag.hintRu}</p>
-                      <div className="flex flex-wrap items-center gap-1.5 mt-0.5">
-                        {diag.quickFixId && diag.quickFixLabelRu && (
-                          <button
-                            type="button"
-                            data-testid={`quickfix-${diag.code}-${diag.lineNumber}`}
-                            onClick={() => onApplyQuickFix(diag)}
-                            className="inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-medium rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[var(--tz-text)] border border-[var(--tz-accent)]/60 whitespace-nowrap"
-                          >
-                            <Wrench className="w-3 h-3 text-[var(--tz-link)]" />
-                            <span>{diag.quickFixLabelRu}</span>
-                          </button>
-                        )}
-                        {onOpenManualAnchor && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              const anchor = resolveManualAnchorForDiagnosticCode(diag.code);
-                              if (anchor) onOpenManualAnchor(anchor.id);
-                            }}
-                            className="inline-flex items-center gap-1 px-2 py-1 text-[10.5px] font-mono rounded bg-[var(--tz-inset)] hover:bg-[var(--tz-hover)] text-[var(--tz-link)] border border-[var(--tz-outline)] whitespace-nowrap"
-                          >
-                            <BookOpen className="w-3 h-3" />
-                            <span>Правило в PDF</span>
-                          </button>
-                        )}
-                      </div>
+                      {(Boolean(diag.quickFixId && diag.quickFixLabelRu) ||
+                        Boolean(onOpenManualAnchor && diagAnchorId)) && (
+                        <div className="flex flex-wrap items-center gap-1.5 mt-0.5">
+                          {diag.quickFixId && diag.quickFixLabelRu && (
+                            <button
+                              type="button"
+                              data-testid={`quickfix-${diag.code}-${diag.lineNumber}`}
+                              onClick={() => onApplyQuickFix(diag)}
+                              className="inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-medium rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[var(--tz-text)] border border-[var(--tz-accent)]/60 whitespace-nowrap"
+                            >
+                              <Wrench className="w-3 h-3 text-[var(--tz-link)]" />
+                              <span>{diag.quickFixLabelRu}</span>
+                            </button>
+                          )}
+                          {onOpenManualAnchor && diagAnchorId && (
+                            <button
+                              type="button"
+                              onClick={() => onOpenManualAnchor(diagAnchorId)}
+                              className="inline-flex items-center gap-1 px-2 py-1 text-[10.5px] font-mono rounded bg-[var(--tz-inset)] hover:bg-[var(--tz-hover)] text-[var(--tz-link)] border border-[var(--tz-outline)] whitespace-nowrap"
+                            >
+                              <BookOpen className="w-3 h-3" />
+                              <span>Правило в PDF</span>
+                            </button>
+                          )}
+                        </div>
+                      )}
                     </div>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
             </div>

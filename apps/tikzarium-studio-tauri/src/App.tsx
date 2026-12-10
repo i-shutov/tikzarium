@@ -22,6 +22,13 @@ import {
   ArrowLeft,
   ChevronDown,
   BookOpen,
+  Save,
+  Menu,
+  Sun,
+  Moon,
+  X,
+  CheckCircle2,
+  AlertTriangle,
 } from 'lucide-react';
 import { UI_THEMES, PRIMITIVE_TOOLS, TIKZ_LIBRARIES } from './domain/catalog';
 import type { SpecimenDocument, ToolId, UiThemeId, UxFindingItem } from './domain/catalog';
@@ -240,6 +247,7 @@ import {
   saveThenContinue,
   formatBuildStatusBadge,
   canExportCurrentPdf,
+  countActionableErrors,
   isDiagnosticInActiveBuffer,
   mapBuildDiagnosticsToTexDiagnostics,
 } from './domain/nativeBuildGate';
@@ -252,13 +260,15 @@ import {
   tauriCloseTexDocument,
   tauriDoctorEnvironment,
   tauriExportAuthoritativePdf,
+  tauriGetRuntimeInfo,
   tauriPickAndOpenTexFile,
   tauriPlanScientificLiteralEdit,
   tauriReloadTexDocument,
   tauriSaveTexDocument,
   tauriScanScientificSource,
+  tauriSetWindowTitle,
 } from './domain/tauriNativeBridge';
-import type { TauriScientificScanResponse } from './domain/tauriNativeBridge';
+import type { TauriRuntimeInfo, TauriScientificScanResponse } from './domain/tauriNativeBridge';
 import {
   PACKAGE_CANVAS_TOOLS,
   deletePackageObjectFromSource,
@@ -365,7 +375,10 @@ export default function App() {
   const [referenceImageUrl, setReferenceImageUrl] = useState<string | null>(null);
   const [activeLine, setActiveLine] = useState<number>(11);
   const [searchBarOpen, setSearchBarOpen] = useState<boolean>(false);
+  const [searchMode, setSearchMode] = useState<'find' | 'replace' | 'goto'>('find');
+  const [splitCodeCollapsed, setSplitCodeCollapsed] = useState<boolean>(false);
   const [highlightedZone, setHighlightedZone] = useState<string | null>(null);
+  const [tauriRuntimeInfo, setTauriRuntimeInfo] = useState<TauriRuntimeInfo | null>(null);
 
   // Live Rendered PDF Underlay & Stage Bounds state (INS-01 / MOD-09 / MOD-17 / MOD-18)
   const engineAdapter = useMemo(() => createAdaptiveEngineAdapter(''), []);
@@ -375,7 +388,7 @@ export default function App() {
     minYCm: number;
     maxYCm: number;
   }>({ minXCm: 0, maxXCm: 6.2, minYCm: 0, maxYCm: 3.8 });
-  const [pdfUnderlayEnabled, setPdfUnderlayEnabled] = useState<boolean>(true);
+  const [pdfUnderlayEnabled, setPdfUnderlayEnabled] = useState<boolean>(false);
   const [pdfUnderlayOpacity, setPdfUnderlayOpacity] = useState<number>(0.65);
   const [pdfUnderlayLoading, setPdfUnderlayLoading] = useState<boolean>(false);
   const [pdfUnderlayResponse, setPdfUnderlayResponse] =
@@ -462,20 +475,42 @@ export default function App() {
   const [cmdPaletteOpen, setCmdPaletteOpen] = useState<boolean>(false);
   const [helpEnvMenuOpen, setHelpEnvMenuOpen] = useState<boolean>(false);
   const helpEnvMenuRef = useRef<HTMLDivElement | null>(null);
+  const [openBarPopover, setOpenBarPopover] = useState<'favorites' | 'layout' | 'theme' | null>(null);
+  const appBarPopoverRef = useRef<HTMLDivElement | null>(null);
   const [pendingSpecimenId, setPendingSpecimenId] = useState<string | null>(null);
   const [toastBanner, setToastBanner] = useState<string | null>(null);
   const [isWindowDragOver, setIsWindowDragOver] = useState<boolean>(false);
 
+  const devtoolsEnabled =
+    import.meta.env.VITE_DEVTOOLS === 'true' || Boolean(tauriRuntimeInfo?.devtoolsEnabled);
+
   useEffect(() => {
-    if (!helpEnvMenuOpen) return;
+    if (!isTauriRuntime()) return;
+    let cancelled = false;
+    void tauriGetRuntimeInfo()
+      .then((info) => {
+        if (!cancelled && info) setTauriRuntimeInfo(info);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!helpEnvMenuOpen && !openBarPopover) return;
     const onPointerDown = (ev: MouseEvent) => {
       if (helpEnvMenuRef.current && !helpEnvMenuRef.current.contains(ev.target as Node)) {
         setHelpEnvMenuOpen(false);
+      }
+      if (appBarPopoverRef.current && !appBarPopoverRef.current.contains(ev.target as Node)) {
+        setOpenBarPopover(null);
       }
     };
     const onKeyDown = (ev: KeyboardEvent) => {
       if (ev.key === 'Escape') {
         setHelpEnvMenuOpen(false);
+        setOpenBarPopover(null);
       }
     };
     window.addEventListener('mousedown', onPointerDown);
@@ -484,7 +519,7 @@ export default function App() {
       window.removeEventListener('mousedown', onPointerDown);
       window.removeEventListener('keydown', onKeyDown);
     };
-  }, [helpEnvMenuOpen]);
+  }, [helpEnvMenuOpen, openBarPopover]);
   const [externalDiskChange, setExternalDiskChange] = useState<{
     docId?: string;
     filename: string;
@@ -701,6 +736,26 @@ export default function App() {
       root.classList.remove('dark');
     }
   }, [theme]);
+
+  // Sync window title dynamically with active filename and unsaved indicator
+  useEffect(() => {
+    const nextTitle = `${isDirtyDocument ? '* ' : ''}${filename} — TikZarium Studio`;
+    document.title = nextTitle;
+    void tauriSetWindowTitle(nextTitle);
+  }, [filename, isDirtyDocument]);
+
+  // Auto-dismiss transient info/success toasts while keeping errors dismissible manually
+  const isErrorToast = Boolean(
+    toastBanner &&
+      /(?:^|[\s:«(])(Ошибка|Сбой|Не удалось|Сохранение отменено|Экспорт отклонён|Экспорт PDF заблокирован|Запись отклонена|IPC отмены|отклонена)/i.test(
+        toastBanner
+      )
+  );
+  useEffect(() => {
+    if (!toastBanner || isErrorToast) return;
+    const timer = window.setTimeout(() => setToastBanner(null), 3500);
+    return () => window.clearTimeout(timer);
+  }, [toastBanner, isErrorToast]);
 
   // Fetch real connection report on startup & when profile switches
   const runConnectionsCheck = useCallback(async (targetProfile: 'host-actual' | 'win10-miktex') => {
@@ -1228,7 +1283,7 @@ export default function App() {
     a.click();
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
-    setToastBanner(`Скачан отрендеренный PDF «${stem}.pdf» (${pdfUnderlayResponse.engineLabelRu}).`);
+    setToastBanner(`Сохранён PDF «${stem}.pdf» (${pdfUnderlayResponse.engineLabelRu}).`);
   }, [builtSource, filename, pdfUnderlayResponse, pdfStatus, source, sourceRevision, stageBoundsCm, texEngine]);
 
   const handleSelectMultiplePrimitives = useCallback((ids: number[]) => {
@@ -2948,85 +3003,161 @@ export default function App() {
     setSaveModalOpen(true);
   }, [createdDocs, loadDocumentObject]);
 
-  const handleSaveAndBuildClick = useCallback(async () => {
-    if (!isTauriRuntime()) {
-      setToastBanner('Сохранение на диск и сборка доступны в нативном окне Tauri; browser preview не выдаёт PASS.');
-      return;
-    }
-    if (saveInFlightRef.current) return;
-    saveInFlightRef.current = true;
-    const epoch = documentEpochRef.current;
-    const activeDocId = specimenId;
-    const baselineSha = nativeDocSessionsRef.current[activeDocId]?.baselineSha256 ?? null;
-    let buildSrc = source;
-    let buildRev = sourceRevision;
-    if (formatOnSave) {
-      const fmt = formatTikzDocumentSource(source, { indentSpaces });
-      if (fmt.nextSource !== source) {
-        buildSrc = fmt.nextSource;
-        buildRev = history[history.length - 1].revision + 1;
-        pushSourceChange(fmt.nextSource, 'Автоформатирование при сохранении');
+  const runDocumentSaveFlow = useCallback(
+    async (options: {
+      forceSaveAs?: boolean;
+      triggerBuildAfter?: boolean;
+      allowBrowserDownloadFallback?: boolean;
+    }) => {
+      const { forceSaveAs = false, triggerBuildAfter = false, allowBrowserDownloadFallback = false } =
+        options;
+      if (!isTauriRuntime()) {
+        if (allowBrowserDownloadFallback && !triggerBuildAfter) {
+          const blob = new Blob([source], { type: 'text/plain;charset=utf-8' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = filename;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+          setSavedRevision(sourceRevision);
+          setToastBanner(`Сохранён рабочий файл ${filename}.`);
+          return;
+        }
+        setToastBanner(
+          'Сохранение на диск и сборка доступны в нативном окне Tauri; browser preview не выдаёт PASS.'
+        );
+        return;
       }
-    }
-    try {
-      const outcome = await saveThenContinue(buildSrc,
-        () => tauriSaveTexDocument(buildSrc, nativeFilePath, filename, undefined, {
-          docId: activeDocId,
-          expectedBaselineSha256: baselineSha,
-        }),
-        () => epoch === documentEpochRef.current && liveSourceRef.current.source === buildSrc &&
-          liveSourceRef.current.revision === buildRev,
-        (saved) => {
-          const savedDocId = saved.docId ?? activeDocId;
-          const savedFilename = saved.path.split(/[\\/]/).pop() || filename;
-          nativeDocSessionsRef.current[savedDocId] = {
-            path: saved.path,
-            baselineSha256: saved.sha256 ?? computeSourceDigest(buildSrc),
-          };
-          delete externalChangesByDocRef.current[savedDocId];
-          setCreatedDocs((prev) => {
-            const exists = prev.some((d) => d.id === savedDocId);
-            if (exists) {
-              return prev.map((d) =>
-                d.id === savedDocId
-                  ? {
-                      ...d,
+      if (saveInFlightRef.current) return;
+      saveInFlightRef.current = true;
+      const epoch = documentEpochRef.current;
+      const activeDocId = specimenId;
+      const baselineSha = nativeDocSessionsRef.current[activeDocId]?.baselineSha256 ?? null;
+      let buildSrc = source;
+      let buildRev = sourceRevision;
+      if (formatOnSave) {
+        const fmt = formatTikzDocumentSource(source, { indentSpaces });
+        if (fmt.nextSource !== source) {
+          buildSrc = fmt.nextSource;
+          buildRev = history[history.length - 1].revision + 1;
+          pushSourceChange(fmt.nextSource, 'Автоформатирование при сохранении');
+        }
+      }
+      try {
+        const outcome = await saveThenContinue(
+          buildSrc,
+          () =>
+            tauriSaveTexDocument(buildSrc, forceSaveAs ? null : nativeFilePath, filename, undefined, {
+              docId: activeDocId,
+              expectedBaselineSha256: forceSaveAs ? null : baselineSha,
+            }),
+          () =>
+            epoch === documentEpochRef.current &&
+            liveSourceRef.current.source === buildSrc &&
+            liveSourceRef.current.revision === buildRev,
+          (saved) => {
+            const savedDocId = saved.docId ?? activeDocId;
+            const savedFilename = saved.path.split(/[\\/]/).pop() || filename;
+            nativeDocSessionsRef.current[savedDocId] = {
+              path: saved.path,
+              baselineSha256: saved.sha256 ?? computeSourceDigest(buildSrc),
+            };
+            delete externalChangesByDocRef.current[savedDocId];
+            setCreatedDocs((prev) => {
+              const exists = prev.some((d) => d.id === savedDocId);
+              if (exists) {
+                return prev.map((d) =>
+                  d.id === savedDocId
+                    ? {
+                        ...d,
+                        filename: savedFilename,
+                        titleRu: `${savedFilename} (диск ОС)`,
+                        subtitleRu: `Сохранён на диск ОС: ${saved.path}`,
+                        source: buildSrc,
+                      }
+                    : d
+                );
+              }
+              const base = allDocuments.find((d) => d.id === savedDocId);
+              return base
+                ? [
+                    {
+                      ...base,
                       filename: savedFilename,
-                      titleRu: `${savedFilename} (диск ОС)`,
                       subtitleRu: `Сохранён на диск ОС: ${saved.path}`,
                       source: buildSrc,
-                    }
-                  : d
-              );
+                    },
+                    ...prev,
+                  ]
+                : prev;
+            });
+            setNativeFilePath(saved.path);
+            setFilename(savedFilename);
+            setSavedDirectory(saved.path.replace(/[\\/][^\\/]+$/, ''));
+            setSavedRevision(buildRev);
+            if (!triggerBuildAfter) {
+              setToastBanner(`Сохранён файл ${savedFilename}.`);
             }
-            const base = allDocuments.find((d) => d.id === savedDocId);
-            return base
-              ? [
-                  {
-                    ...base,
-                    filename: savedFilename,
-                    subtitleRu: `Сохранён на диск ОС: ${saved.path}`,
-                    source: buildSrc,
-                  },
-                  ...prev,
-                ]
-              : prev;
-          });
-          setNativeFilePath(saved.path);
-          setFilename(savedFilename);
-          setSavedDirectory(saved.path.replace(/[\\/][^\\/]+$/, ''));
-          setSavedRevision(buildRev);
-        },
-        () => executeBuildCycle(buildRev, buildSrc, true));
-      if (epoch === documentEpochRef.current && outcome !== 'continued') {
-        setToastBanner(outcome === 'cancelled' ? 'Сохранение отменено; сборка не запущена.' :
-          'Сохранён снимок предыдущей ревизии; текущий буфер не помечен сохранённым, сборка не запущена.');
+          },
+          () =>
+            triggerBuildAfter
+              ? executeBuildCycle(buildRev, buildSrc, false)
+              : Promise.resolve()
+        );
+        if (epoch === documentEpochRef.current && outcome !== 'continued') {
+          setToastBanner(
+            outcome === 'cancelled'
+              ? triggerBuildAfter
+                ? 'Сохранение отменено; сборка не запущена.'
+                : 'Сохранение отменено.'
+              : 'Сохранён снимок предыдущей ревизии; текущий буфер не помечен сохранённым.'
+          );
+        }
+      } catch (error) {
+        if (epoch === documentEpochRef.current) {
+          setToastBanner(
+            `Сохранение/сборка: ${error instanceof Error ? error.message : String(error)}`
+          );
+        }
+      } finally {
+        saveInFlightRef.current = false;
       }
-    } catch (error) {
-      if (epoch === documentEpochRef.current) setToastBanner(`Сохранение/сборка: ${error instanceof Error ? error.message : String(error)}`);
-    } finally { saveInFlightRef.current = false; }
-  }, [allDocuments, executeBuildCycle, filename, formatOnSave, history, indentSpaces, nativeFilePath,
-      pushSourceChange, source, sourceRevision, specimenId]);
+    },
+    [
+      allDocuments,
+      executeBuildCycle,
+      filename,
+      formatOnSave,
+      history,
+      indentSpaces,
+      nativeFilePath,
+      pushSourceChange,
+      source,
+      sourceRevision,
+      specimenId,
+    ]
+  );
+
+  const handleSaveDocumentOnly = useCallback(
+    async (forceSaveAs = false, allowBrowserDownloadFallback = false) => {
+      await runDocumentSaveFlow({
+        forceSaveAs,
+        triggerBuildAfter: liveAutoBuild && !forceSaveAs,
+        allowBrowserDownloadFallback,
+      });
+    },
+    [liveAutoBuild, runDocumentSaveFlow]
+  );
+
+  const handleSaveAndBuildClick = useCallback(async () => {
+    await runDocumentSaveFlow({
+      forceSaveAs: false,
+      triggerBuildAfter: true,
+    });
+  }, [runDocumentSaveFlow]);
 
   const handleAcceptExternalDiskChange = useCallback(async () => {
     if (!externalDiskChange) return;
@@ -3089,21 +3220,29 @@ export default function App() {
         return;
       }
 
-      if (ev.altKey && !mod && lower === 'n') {
+      if ((mod && !ev.shiftKey && !ev.altKey && lower === 'n') || (ev.altKey && !mod && lower === 'n')) {
         ev.preventDefault();
         setNewTemplateModalOpen(true);
         return;
       }
 
-      if (mod && (lower === 's' || ev.key === 'Enter')) {
+      if (mod && !ev.shiftKey && lower === 's') {
         ev.preventDefault();
-        handleSaveAndBuildClick();
+        void handleSaveDocumentOnly(false);
         return;
       }
 
-      if (mod && lower === 'f' && activeTab === 'studio') {
+      if (mod && ev.key === 'Enter') {
+        ev.preventDefault();
+        void handleSaveAndBuildClick();
+        return;
+      }
+
+      if (mod && (lower === 'f' || lower === 'h' || (lower === 'g' && !ev.shiftKey)) && activeTab === 'studio') {
         ev.preventDefault();
         if (layoutFocus === 'focus-canvas') setLayoutFocus('tri-pane');
+        if (canvasMode === 'split') setSplitCodeCollapsed(false);
+        setSearchMode(lower === 'h' ? 'replace' : lower === 'g' ? 'goto' : 'find');
         setSearchBarOpen(true);
         return;
       }
@@ -3184,9 +3323,9 @@ export default function App() {
         return;
       }
 
-      if (mod && lower === 'g' && activeTab === 'studio') {
+      if (mod && ev.shiftKey && lower === 'g' && activeTab === 'studio') {
         ev.preventDefault();
-        if (ev.shiftKey) {
+        if (ev.altKey) {
           handleUngroupSelected();
         } else {
           handleGroupSelected();
@@ -3226,6 +3365,7 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [
     activeTab,
+    canvasMode,
     caretManualAnchorId,
     handleCopyRenderedCanvasToClipboard,
     handleDeletePackageObject,
@@ -3236,6 +3376,7 @@ export default function App() {
     handleRedo,
     handleRunAutoFormat,
     handleSaveAndBuildClick,
+    handleSaveDocumentOnly,
     handleUndo,
     handleUngroupSelected,
     layoutFocus,
@@ -3274,49 +3415,76 @@ export default function App() {
       : null;
 
   const toolchainReady = connReport?.doctor.exitCode === 0;
+  const actionableErrorCount = useMemo(() => countActionableErrors(diagnostics), [diagnostics]);
+
+  const handleFocusFirstDiagnostic = useCallback(() => {
+    setActiveTab('studio');
+    setInspectorCollapsed(false);
+    setInspectorTabOverride('diagnostics-f1');
+    const firstActiveErr =
+      diagnostics.find((d) => d.severity === 'error' && d.isActiveBuffer !== false && d.lineNumber > 0) ??
+      diagnostics.find((d) => d.isActiveBuffer !== false && d.lineNumber > 0);
+    if (firstActiveErr) {
+      if (layoutFocus === 'focus-canvas') setLayoutFocus('tri-pane');
+      if (canvasMode === 'split') setSplitCodeCollapsed(false);
+      setActiveLine(firstActiveErr.lineNumber);
+    }
+  }, [canvasMode, diagnostics, layoutFocus]);
 
   const commandPaletteActions: CommandPaletteAction[] = useMemo(() => {
     const items: CommandPaletteAction[] = [
       {
+        id: 'act-save-doc',
+        categoryRu: 'Файл',
+        labelRu: 'Сохранить документ .tex на диск',
+        shortcut: 'Ctrl+S',
+        keywords: 'save file сохранить документ',
+        run: () => void handleSaveDocumentOnly(false),
+      },
+      {
         id: 'act-pdf-manual-reader',
-        categoryRu: 'Оригинальный PDF-мануал',
+        categoryRu: 'PDF-мануал',
         labelRu:
-          'Открыть оригинальный PDF-мануал PGF/TikZ и пакетов с переходом на прямую точку [страница + NamedDest + bbox]',
+          'Открыть оригинальный PDF-мануал PGF/TikZ и пакетов с переходом на секцию под курсором',
         shortcut: 'Shift+F1',
         keywords:
-          'pdf manual pgfmanual pgfplots circuitikz chemfig tikz-cd anchor документация мануал прямая точка страница',
+          'pdf manual pgfmanual pgfplots circuitikz chemfig tikz-cd anchor документация мануал страница',
         run: () =>
           handleOpenManualAnchor(
             caretManualAnchorId ?? activeManualAnchorId,
             'reader'
           ),
       },
-      {
-        id: 'act-pdf-build-index-pipeline',
-        categoryRu: 'Сборка PDF-индекса',
-        labelRu:
-          'Инструкция и скрипты однократной предсборочной разметки PDF-мануалов (kpsewhich + PyMuPDF + build.rs)',
-        keywords:
-          'kpsewhich pymupdf fitz qpdf build.rs index anchors разметка сборка мануал индекс',
-        run: () =>
-          handleOpenManualAnchor(
-            caretManualAnchorId ?? activeManualAnchorId,
-            'build-pipeline'
-          ),
-      },
-      {
-        id: 'act-agent-api-github-sync',
-        categoryRu: 'Control API & GitHub',
-        labelRu:
-          'Консоль JSONL API агентов (49 операций GUI↔API), матрица тестов и публикация в i-shutov/tikzarium',
-        keywords:
-          'api jsonl qa-control agent github git pr b42 tests публикация репозиторий тесты агент',
-        run: () =>
-          handleOpenManualAnchor(
-            caretManualAnchorId ?? activeManualAnchorId,
-            'agent-api-github'
-          ),
-      },
+      ...(devtoolsEnabled
+        ? [
+            {
+              id: 'act-pdf-build-index-pipeline',
+              categoryRu: 'Сборка PDF-индекса',
+              labelRu:
+                'Инструкция и скрипты однократной предсборочной разметки PDF-мануалов (kpsewhich + PyMuPDF + build.rs)',
+              keywords:
+                'kpsewhich pymupdf fitz qpdf build.rs index anchors разметка сборка мануал индекс',
+              run: () =>
+                handleOpenManualAnchor(
+                  caretManualAnchorId ?? activeManualAnchorId,
+                  'build-pipeline'
+                ),
+            },
+            {
+              id: 'act-agent-api-github-sync',
+              categoryRu: 'Control API & GitHub',
+              labelRu:
+                'Консоль JSONL API агентов, матрица тестов и публикация в i-shutov/tikzarium',
+              keywords:
+                'api jsonl qa-control agent github git pr b42 tests публикация репозиторий тесты агент',
+              run: () =>
+                handleOpenManualAnchor(
+                  caretManualAnchorId ?? activeManualAnchorId,
+                  'agent-api-github'
+                ),
+            },
+          ]
+        : []),
       {
         id: 'act-tikz-extensions-suite',
         categoryRu: 'Пакеты TikZ',
@@ -3324,7 +3492,7 @@ export default function App() {
           'Открыть мастерскую «Пакеты расширений TikZ» (pgfplots, circuitikz, chemfig, tikz-cd, forest, quantikz, timing…)',
         shortcut: 'Ctrl+Shift+T',
         keywords:
-          'extensions packages pgfplots circuitikz tikz-cd chemfig mhchem forest pgfgantt quantikz feynman tkz-euclide tikz-timing tikz-optics stanli пакеты расширений',
+          'extensions packages pgfplots circuitikz tikz-cd chemfig mhchem forest quantikz feynman tkz-euclide tikz-timing tikz-optics stanli пакеты расширений',
         run: () => {
           setWorkshopsHubTab('extensions');
           setWorkshopsHubOpen(true);
@@ -3334,8 +3502,8 @@ export default function App() {
         id: 'act-workshops-hub',
         categoryRu: 'Мастерские',
         labelRu:
-          'Открыть полный каталог инженерных мастерских: Булевы 2D, Цепи/Оптика/Балки, Регрессия МНК, Макросы и Diff',
-        keywords: 'workshops hub boolean circuit optics beam regression boxplot мастерские булевы цепи оптика балка регрессия',
+          'Открыть каталог научных мастерских: Булевы 2D, Цепи/Оптика/Балки, Макросы и Пакеты',
+        keywords: 'workshops hub boolean circuit optics beam мастерские булевы цепи оптика балка',
         run: () => {
           setWorkshopsHubTab('catalog');
           setWorkshopsHubOpen(true);
@@ -3345,7 +3513,7 @@ export default function App() {
         id: 'act-group-primitives',
         categoryRu: 'Группы',
         labelRu: 'Сгруппировать выделенные объекты на холсте в единый блок',
-        shortcut: 'Ctrl+G',
+        shortcut: 'Ctrl+Shift+G',
         keywords: 'group объединить группа примитивы',
         run: () => handleGroupSelected(),
       },
@@ -3353,7 +3521,7 @@ export default function App() {
         id: 'act-new-template',
         categoryRu: 'Файл',
         labelRu: 'Создать новый документ по шаблону (Диаграмма, График, Схема оптики…)',
-        shortcut: 'Alt+N',
+        shortcut: 'Ctrl+N',
         keywords: 'new template новый файл шаблон диаграмма график оптика',
         run: () => {
           setInitialTemplateId('diagram');
@@ -3558,11 +3726,16 @@ export default function App() {
       {
         id: 'act-onion-mode',
         categoryRu: 'Холст',
-        labelRu: 'Включить режим «Калька» (полупрозрачный PDF поверх интерактивного эскиза)',
+        labelRu: 'Включить подложку «Калька» (полупрозрачный PDF поверх интерактивного эскиза)',
         keywords: 'onion skin калька наложение pdf эскиз',
         run: () => {
+          if (pdfStatus === 'absent') {
+            setToastBanner('Сначала соберите PDF, чтобы включить подложку «Калька».');
+            return;
+          }
           setActiveTab('studio');
-          setCanvasMode('onion');
+          setCanvasMode('sketch');
+          setPdfUnderlayEnabled(true);
         },
       },
       {
@@ -3593,12 +3766,42 @@ export default function App() {
       {
         id: 'act-search',
         categoryRu: 'Редактор',
-        labelRu: 'Поиск по коду .tex и переход к строке (:N)',
+        labelRu: 'Поиск по коду .tex',
         shortcut: 'Ctrl+F',
-        keywords: 'search find line строка поиск',
+        keywords: 'search find поиск код',
         run: () => {
           setActiveTab('studio');
           if (layoutFocus === 'focus-canvas') setLayoutFocus('tri-pane');
+          if (canvasMode === 'split') setSplitCodeCollapsed(false);
+          setSearchMode('find');
+          setSearchBarOpen(true);
+        },
+      },
+      {
+        id: 'act-replace',
+        categoryRu: 'Редактор',
+        labelRu: 'Найти и заменить в коде .tex',
+        shortcut: 'Ctrl+H',
+        keywords: 'replace замена поиск',
+        run: () => {
+          setActiveTab('studio');
+          if (layoutFocus === 'focus-canvas') setLayoutFocus('tri-pane');
+          if (canvasMode === 'split') setSplitCodeCollapsed(false);
+          setSearchMode('replace');
+          setSearchBarOpen(true);
+        },
+      },
+      {
+        id: 'act-goto-line',
+        categoryRu: 'Редактор',
+        labelRu: 'Перейти к физической строке .tex',
+        shortcut: 'Ctrl+G',
+        keywords: 'goto line строка переход',
+        run: () => {
+          setActiveTab('studio');
+          if (layoutFocus === 'focus-canvas') setLayoutFocus('tri-pane');
+          if (canvasMode === 'split') setSplitCodeCollapsed(false);
+          setSearchMode('goto');
           setSearchBarOpen(true);
         },
       },
@@ -3617,27 +3820,31 @@ export default function App() {
       {
         id: 'act-connections',
         categoryRu: 'Диагностика',
-        labelRu: 'Проверить все подключения (GitHub API, doctor, преамбула)',
-        keywords: 'doctor connections xelatex ghostscript подключения',
+        labelRu: 'Проверить окружение TeX (Doctor, компиляторы и преамбула)',
+        keywords: 'doctor connections xelatex lualatex pdftoppm преамбула окружение',
         run: () => {
           setActiveTab('connections');
           runConnectionsCheck(connProfile);
         },
       },
-      {
-        id: 'act-egui-native',
-        categoryRu: 'Нативный ОС стек',
-        labelRu: 'Нативный egui 0.33.3: 7 Rust-модулей (ручки фигур, Galley, notify, Storage)',
-        keywords: 'egui eframe rust native os windows linux wayland galley tooltip нативный',
-        run: () => setActiveTab('egui-native'),
-      },
-      {
-        id: 'act-tauri-v2',
-        categoryRu: 'Нативный ОС стек',
-        labelRu: 'Tauri v2 + Rust: отдельная ветка feat/tauri-v2-studio и 9 IPC-команд #[tauri::command]',
-        keywords: 'tauri v2 rust webview2 webkitgtk ipc ветка branch github feat/tauri-v2-studio',
-        run: () => setActiveTab('tauri-v2'),
-      },
+      ...(devtoolsEnabled
+        ? [
+            {
+              id: 'act-egui-native',
+              categoryRu: 'Нативный ОС стек',
+              labelRu: 'Нативный egui 0.33.3: 7 Rust-модулей (ручки фигур, Galley, notify, Storage)',
+              keywords: 'egui eframe rust native os windows linux wayland galley tooltip нативный',
+              run: () => setActiveTab('egui-native' as ActiveTab),
+            },
+            {
+              id: 'act-tauri-v2',
+              categoryRu: 'Нативный ОС стек',
+              labelRu: 'Tauri v2 + Rust: стенд IPC-команд #[tauri::command]',
+              keywords: 'tauri v2 rust webview2 webkitgtk ipc ветка branch github',
+              run: () => setActiveTab('tauri-v2' as ActiveTab),
+            },
+          ]
+        : []),
       {
         id: 'tool-select',
         categoryRu: 'Инструмент',
@@ -3716,9 +3923,9 @@ export default function App() {
       },
       {
         id: 'act-download-rendered-pdf',
-        categoryRu: 'PDF-подложка холста',
-        labelRu: 'Скачать отрендеренный PDF-файл текущего чертежа (.pdf)',
-        keywords: 'pdf download экспорт скачать рендер',
+        categoryRu: 'Экспорт PDF',
+        labelRu: 'Сохранить отрендеренный PDF-файл текущего чертежа (.pdf)',
+        keywords: 'pdf save export экспорт сохранить рендер',
         run: handleDownloadRenderedPdf,
       }
     );
@@ -3767,17 +3974,21 @@ export default function App() {
     return items;
   }, [
     activeManualAnchorId,
+    canvasMode,
     caretManualAnchorId,
     connProfile,
+    devtoolsEnabled,
     handleDownloadRenderedPdf,
     handleGroupSelected,
     handleOpenManualAnchor,
     handleRunAutoFormat,
     handleSaveAndBuildClick,
+    handleSaveDocumentOnly,
     handleSelectFigureProfile,
     inspectorCollapsed,
     layoutFocus,
     liveAutoBuild,
+    pdfStatus,
     pdfUnderlayEnabled,
     pushSourceChange,
     runConnectionsCheck,
@@ -3795,7 +4006,7 @@ export default function App() {
         setIsWindowDragOver(false);
       }}
       onDrop={handleWindowDrop}
-      className="min-h-screen lg:h-screen w-full lg:overflow-hidden flex flex-col bg-[var(--tz-panel)] text-[var(--tz-text)] relative"
+      className="h-screen w-full overflow-hidden flex flex-col bg-[var(--tz-panel)] text-[var(--tz-text)] relative"
     >
       {/* Window Drag-and-Drop Overlay */}
       {isWindowDragOver && (
@@ -3813,126 +4024,170 @@ export default function App() {
         </div>
       )}
 
-      {/* CLEAN 3-ZONE TOP BAR (egui::TopBottomPanel::top("menu_bar")) */}
-      <header className="flex items-center justify-between gap-8 px-4 py-1.5 bg-[var(--tz-panel)] border-b border-[var(--tz-outline)] text-xs shrink-0">
-        {/* Zone 1: Single-line Brand Wordmark */}
-        <a
-          href="#studio"
-          onClick={(e) => {
-            e.preventDefault();
-            setActiveTab('studio');
-          }}
-          className="text-sm font-bold tracking-tight text-[var(--tz-text)] whitespace-nowrap shrink-0"
-        >
-          TikZarium Studio
-        </a>
-
-        {/* Zone 2: Concise Single-Line Navigation Links */}
-        <nav
-          aria-label="Основная навигация студии"
-          className="hidden md:flex items-center gap-5 text-xs font-medium text-[var(--tz-muted)]"
-        >
-          <button
-            type="button"
-            data-testid={activeTab !== 'studio' ? 'back-to-studio-btn' : 'nav-studio-btn'}
-            onClick={() => setActiveTab('studio')}
-            className={`inline-flex items-center gap-1 whitespace-nowrap shrink-0 transition-colors hover:underline underline-offset-4 ${
-              activeTab === 'studio' ? 'text-[var(--tz-text)] font-semibold' : 'hover:text-[var(--tz-text)]'
-            }`}
-          >
-            {activeTab !== 'studio' && <ArrowLeft className="w-3 h-3 text-[var(--tz-link)]" />}
-            <span>Рабочая студия</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setActiveTab('libraries')}
-            className={`whitespace-nowrap shrink-0 transition-colors hover:underline underline-offset-4 ${
-              activeTab === 'libraries' ? 'text-[var(--tz-text)] font-semibold' : 'hover:text-[var(--tz-text)]'
-            }`}
-          >
-            Пакеты и библиотеки
-          </button>
-
-          <button
-            type="button"
-            data-testid="env-status-btn"
-            onClick={() => {
-              setActiveTab('connections');
-              runConnectionsCheck(connProfile);
-            }}
-            title="Проверить локальный компилятор XeLaTeX и окружение пакетов (tikzarium doctor)"
-            className={`whitespace-nowrap shrink-0 transition-colors hover:underline underline-offset-4 ${
-              activeTab === 'connections' ? 'text-[var(--tz-text)] font-semibold' : 'hover:text-[var(--tz-text)]'
-            }`}
-          >
-            {connLoading
-              ? 'Проверка TeX…'
-              : connReport
-                ? connReport.doctor.exitCode === 0
-                  ? 'Окружение XeLaTeX'
-                  : 'Окружение TeX'
-                : 'Окружение TeX'}
-          </button>
-
-          <button
-            type="button"
-            data-testid="open-agent-api-github-btn"
-            onClick={() =>
-              handleOpenManualAnchor(
-                caretManualAnchorId ?? activeManualAnchorId,
-                'agent-api-github'
-              )
-            }
-            title="JSONL Control API v2 (49 операций GUI↔API) и синхронизация с i-shutov/tikzarium"
-            className="whitespace-nowrap shrink-0 transition-colors hover:text-[var(--tz-text)] hover:underline underline-offset-4"
-          >
-            API &amp; GitHub
-          </button>
-
-          <button
-            type="button"
-            data-testid="nav-tauri-v2-btn"
-            onClick={() => setActiveTab('tauri-v2')}
-            title="Десктопная редакция Tauri v2 + Rust в отдельной ветке feat/tauri-v2-studio (9 IPC-команд #[tauri::command])"
-            className={`whitespace-nowrap shrink-0 transition-colors hover:underline underline-offset-4 ${
-              activeTab === 'tauri-v2'
-                ? 'text-[var(--tz-link)] font-semibold'
-                : 'hover:text-[var(--tz-text)]'
-            }`}
-          >
-            Tauri v2
-          </button>
-        </nav>
-
-        {/* Zone 3: Single Primary Menu & Theme Control */}
-        <div className="flex items-center gap-2 shrink-0">
-          <div ref={helpEnvMenuRef} className="relative">
+      {/* SINGLE-ROW 40px APP BAR (P1-1: no wraps at 1024..1440px, DevTools strictly quarantined) */}
+      <header
+        className={`h-10 px-2.5 bg-[var(--tz-panel)] border-b border-[var(--tz-outline)] text-xs shrink-0 flex items-center justify-between gap-2 whitespace-nowrap ${
+          highlightedZone === 'toolbar' || highlightedZone === 'status-triad'
+            ? 'ring-2 ring-inset ring-sky-500'
+            : ''
+        }`}
+      >
+        {/* Left Cluster: System Menu + Active Document + Save / Undo / Redo */}
+        <div className="flex items-center gap-1 min-w-0 shrink-0">
+          <div ref={helpEnvMenuRef} className="relative shrink-0">
             <button
               type="button"
               data-testid="help-and-env-menu-btn"
               aria-expanded={helpEnvMenuOpen}
               aria-haspopup="menu"
+              aria-label="Меню и настройки"
+              title="Меню документа, окружение TeX и настройки"
               onClick={() => setHelpEnvMenuOpen((v) => !v)}
-              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded border font-medium whitespace-nowrap shrink-0 transition-colors ${
+              className={`h-7 inline-flex items-center gap-1 px-2 rounded border font-medium whitespace-nowrap shrink-0 transition-colors ${
                 helpEnvMenuOpen
                   ? 'bg-[var(--tz-active)] text-[var(--tz-text)] border-[var(--tz-accent)]'
                   : 'bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[var(--tz-text)] border-[var(--tz-outline)]'
               }`}
             >
-              <span>Меню и тема</span>
-              <ChevronDown className="w-3.5 h-3.5" />
+              <Menu className="w-3.5 h-3.5 shrink-0" />
+              <span className="hidden xl:inline">Меню</span>
+              <ChevronDown className="w-3 h-3 text-[var(--tz-muted)]" />
             </button>
 
             {helpEnvMenuOpen && (
               <div
                 role="menu"
-                aria-label="Настройки, окружение TeX и справка"
+                aria-label="Меню TikZarium Studio"
                 data-testid="help-and-env-menu-popover"
-                className="absolute right-0 top-full mt-1 w-68 z-50 rounded border border-[var(--tz-outline)] bg-[var(--tz-panel)] shadow-2xl py-1.5 text-xs"
+                className="absolute left-0 top-full mt-1 w-72 z-50 rounded border border-[var(--tz-outline)] bg-[var(--tz-panel)] shadow-2xl py-1.5 text-xs"
               >
+                <div className="px-3 py-1 text-[10px] font-semibold uppercase tracking-wide text-[var(--tz-muted)]">
+                  TikZarium Studio
+                </div>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setHelpEnvMenuOpen(false);
+                    setInitialTemplateId('diagram');
+                    setNewTemplateModalOpen(true);
+                  }}
+                  className="w-full px-3 py-1.5 text-left flex items-center justify-between hover:bg-[var(--tz-hover)] text-[var(--tz-text)]"
+                >
+                  <span>Новый документ…</span>
+                  <span className="font-mono text-[10px] text-[var(--tz-muted)]">Ctrl+N</span>
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setHelpEnvMenuOpen(false);
+                    void handleOpenOrPathDialogClick();
+                  }}
+                  className="w-full px-3 py-1.5 text-left flex items-center justify-between hover:bg-[var(--tz-hover)] text-[var(--tz-text)]"
+                >
+                  <span>Открыть файл .tex…</span>
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setHelpEnvMenuOpen(false);
+                    void handleSaveDocumentOnly(false);
+                  }}
+                  className="w-full px-3 py-1.5 text-left flex items-center justify-between hover:bg-[var(--tz-hover)] text-[var(--tz-text)]"
+                >
+                  <span>Сохранить .tex</span>
+                  <span className="font-mono text-[10px] text-[var(--tz-muted)]">Ctrl+S</span>
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setHelpEnvMenuOpen(false);
+                    void handleSaveDocumentOnly(true, true);
+                  }}
+                  className="w-full px-3 py-1.5 text-left flex items-center justify-between hover:bg-[var(--tz-hover)] text-[var(--tz-text)]"
+                >
+                  <span>Сохранить как…</span>
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setHelpEnvMenuOpen(false);
+                    setHistoryModalOpen(true);
+                  }}
+                  className="w-full px-3 py-1.5 text-left flex items-center justify-between hover:bg-[var(--tz-hover)] text-[var(--tz-text)]"
+                >
+                  <span>История ревизий и Diff…</span>
+                </button>
+
+                <div className="my-1 border-t border-[var(--tz-outline)]" />
+
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setHelpEnvMenuOpen(false);
+                    setActiveTab('studio');
+                  }}
+                  className={`w-full px-3 py-1.5 text-left flex items-center justify-between hover:bg-[var(--tz-hover)] ${
+                    activeTab === 'studio' ? 'text-[var(--tz-link)] font-semibold' : 'text-[var(--tz-text)]'
+                  }`}
+                >
+                  <span>Рабочая студия</span>
+                  {activeTab === 'studio' && <span className="font-mono text-[10px]">активна</span>}
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setHelpEnvMenuOpen(false);
+                    setWorkshopsHubTab('libraries');
+                    setWorkshopsHubOpen(true);
+                  }}
+                  className="w-full px-3 py-1.5 text-left flex items-center justify-between hover:bg-[var(--tz-hover)] text-[var(--tz-text)]"
+                >
+                  <span>Пакеты и библиотеки TikZ…</span>
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setHelpEnvMenuOpen(false);
+                    setActiveTab('connections');
+                    runConnectionsCheck(connProfile);
+                  }}
+                  className={`w-full px-3 py-1.5 text-left flex items-center justify-between hover:bg-[var(--tz-hover)] ${
+                    activeTab === 'connections' ? 'text-[var(--tz-link)] font-semibold' : 'text-[var(--tz-text)]'
+                  }`}
+                >
+                  <span>Окружение TeX (Doctor)</span>
+                  <span
+                    className={`font-mono text-[10px] ${
+                      toolchainReady ? 'text-emerald-400' : 'text-amber-400'
+                    }`}
+                  >
+                    {connReport ? (toolchainReady ? 'Готово' : 'Проверка') : ''}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setHelpEnvMenuOpen(false);
+                    handleOpenManualAnchor(caretManualAnchorId ?? activeManualAnchorId, 'reader');
+                  }}
+                  className="w-full px-3 py-1.5 text-left flex items-center justify-between hover:bg-[var(--tz-hover)] text-[var(--tz-text)]"
+                >
+                  <span>Оригинальный PDF-мануал</span>
+                  <span className="font-mono text-[10px] text-[var(--tz-muted)]">Shift+F1</span>
+                </button>
+
+                <div className="my-1 border-t border-[var(--tz-outline)]" />
                 <div className="px-3 py-1.5 flex items-center justify-between gap-2">
-                  <span className="text-[var(--tz-muted)]">Тема интерфейса:</span>
+                  <span className="text-[var(--tz-muted)]">Тема:</span>
                   <select
                     aria-label="Тема оформления интерфейса TikZarium (не меняет цвета PDF)"
                     value={theme}
@@ -3947,174 +4202,133 @@ export default function App() {
                   </select>
                 </div>
 
-                <div className="my-1 border-t border-[var(--tz-outline)]" />
-
-                <button
-                  type="button"
-                  role="menuitem"
-                  onClick={() => {
-                    setActiveTab('studio');
-                    setHelpEnvMenuOpen(false);
-                  }}
-                  className={`w-full px-3 py-1.5 text-left flex items-center justify-between hover:bg-[var(--tz-hover)] ${
-                    activeTab === 'studio' ? 'text-[var(--tz-link)] font-semibold' : 'text-[var(--tz-text)]'
-                  }`}
-                >
-                  <span>Рабочая студия</span>
-                  {activeTab === 'studio' && <span className="font-mono text-[10px]">активна</span>}
-                </button>
-                <button
-                  type="button"
-                  role="menuitem"
-                  onClick={() => {
-                    setActiveTab('connections');
-                    runConnectionsCheck(connProfile);
-                    setHelpEnvMenuOpen(false);
-                  }}
-                  className={`w-full px-3 py-1.5 text-left flex items-center justify-between hover:bg-[var(--tz-hover)] ${
-                    activeTab === 'connections' ? 'text-[var(--tz-link)] font-semibold' : 'text-[var(--tz-text)]'
-                  }`}
-                >
-                  <span className="inline-flex items-center gap-1.5">
-                    <PlugZap className="w-3.5 h-3.5 text-[var(--tz-muted)]" />
-                    <span>Диагностика окружения TeX</span>
-                  </span>
-                  <span className="font-mono text-[10px] text-[var(--tz-muted)]">
-                    {connReport ? (connReport.doctor.exitCode === 0 ? 'ОК' : 'проверка') : ''}
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  role="menuitem"
-                  onClick={() => {
-                    setActiveTab('libraries');
-                    setHelpEnvMenuOpen(false);
-                  }}
-                  className={`w-full px-3 py-1.5 text-left flex items-center justify-between hover:bg-[var(--tz-hover)] ${
-                    activeTab === 'libraries' ? 'text-[var(--tz-link)] font-semibold' : 'text-[var(--tz-text)]'
-                  }`}
-                >
-                  <span>Справочник пакетов и библиотек</span>
-                </button>
-
-                <div className="my-1 border-t border-[var(--tz-outline)]" />
-                <button
-                  type="button"
-                  role="menuitem"
-                  onClick={() => {
-                    setActiveTab('ux-audit');
-                    setHelpEnvMenuOpen(false);
-                  }}
-                  className={`w-full px-3 py-1.5 text-left flex items-center justify-between hover:bg-[var(--tz-hover)] ${
-                    activeTab === 'ux-audit' ? 'text-[var(--tz-link)] font-semibold' : 'text-[var(--tz-text)]'
-                  }`}
-                >
-                  <span>Реестр всех требований, FE и UX</span>
-                </button>
-                <button
-                  type="button"
-                  role="menuitem"
-                  onClick={() => {
-                    setActiveTab('egui-native');
-                    setHelpEnvMenuOpen(false);
-                  }}
-                  className={`w-full px-3 py-1.5 text-left flex items-center justify-between hover:bg-[var(--tz-hover)] ${
-                    activeTab === 'egui-native' ? 'text-[var(--tz-link)] font-semibold' : 'text-[var(--tz-muted)]'
-                  }`}
-                >
-                  <span>Спецификация egui 0.33.3</span>
-                </button>
-                <button
-                  type="button"
-                  role="menuitem"
-                  onClick={() => {
-                    setActiveTab('tauri-v2');
-                    setHelpEnvMenuOpen(false);
-                  }}
-                  className={`w-full px-3 py-1.5 text-left flex items-center justify-between hover:bg-[var(--tz-hover)] ${
-                    activeTab === 'tauri-v2' ? 'text-[var(--tz-link)] font-semibold' : 'text-[var(--tz-text)]'
-                  }`}
-                >
-                  <span>Ветка Tauri v2 + Rust</span>
-                  <span className="font-mono text-[10px] text-[var(--tz-link)]">feat/tauri-v2</span>
-                </button>
-                <div className="my-1 border-t border-[var(--tz-outline)]" />
-                <button
-                  type="button"
-                  role="menuitem"
-                  onClick={() => {
-                    setHelpEnvMenuOpen(false);
-                    handleOpenManualAnchor(caretManualAnchorId ?? activeManualAnchorId, 'reader');
-                  }}
-                  className="w-full px-3 py-1.5 text-left flex items-center justify-between hover:bg-[var(--tz-hover)] text-[var(--tz-text)]"
-                >
-                  <span>Оригинальный PDF-мануал (прямые точки)</span>
-                  <span className="font-mono text-[10px] text-[var(--tz-muted)]">Shift+F1</span>
-                </button>
-                <button
-                  type="button"
-                  role="menuitem"
-                  onClick={() => {
-                    setHelpEnvMenuOpen(false);
-                    handleOpenManualAnchor(caretManualAnchorId ?? activeManualAnchorId, 'agent-api-github');
-                  }}
-                  className="w-full px-3 py-1.5 text-left flex items-center justify-between hover:bg-[var(--tz-hover)] text-[var(--tz-text)]"
-                >
-                  <span>Control API v2 &amp; GitHub i-shutov/tikzarium</span>
-                  <span className="font-mono text-[10px] text-[var(--tz-link)]">JSONL</span>
-                </button>
+                {devtoolsEnabled && (
+                  <>
+                    <div className="my-1 border-t border-[var(--tz-outline)]" />
+                    <div className="px-3 py-0.5 text-[10px] font-mono uppercase text-amber-400">
+                      DevTools
+                    </div>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setActiveTab('libraries');
+                        setHelpEnvMenuOpen(false);
+                      }}
+                      className="w-full px-3 py-1.5 text-left hover:bg-[var(--tz-hover)] text-[var(--tz-text)]"
+                    >
+                      Справочник пакетов (полный экран)
+                    </button>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setActiveTab('ux-audit');
+                        setHelpEnvMenuOpen(false);
+                      }}
+                      className="w-full px-3 py-1.5 text-left hover:bg-[var(--tz-hover)] text-[var(--tz-text)]"
+                    >
+                      Реестр всех требований, FE и UX
+                    </button>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setActiveTab('egui-native');
+                        setHelpEnvMenuOpen(false);
+                      }}
+                      className="w-full px-3 py-1.5 text-left hover:bg-[var(--tz-hover)] text-[var(--tz-muted)]"
+                    >
+                      Спецификация egui 0.33.3
+                    </button>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setActiveTab('tauri-v2');
+                        setHelpEnvMenuOpen(false);
+                      }}
+                      className="w-full px-3 py-1.5 text-left flex items-center justify-between hover:bg-[var(--tz-hover)] text-[var(--tz-text)]"
+                    >
+                      <span>Ветка Tauri v2 + Rust</span>
+                      <span className="font-mono text-[10px] text-[var(--tz-link)]">dev</span>
+                    </button>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setHelpEnvMenuOpen(false);
+                        handleOpenManualAnchor(
+                          caretManualAnchorId ?? activeManualAnchorId,
+                          'agent-api-github'
+                        );
+                      }}
+                      className="w-full px-3 py-1.5 text-left flex items-center justify-between hover:bg-[var(--tz-hover)] text-[var(--tz-text)]"
+                    >
+                      <span>Control API v2 &amp; GitHub</span>
+                      <span className="font-mono text-[10px] text-[var(--tz-link)]">JSONL</span>
+                    </button>
+                  </>
+                )}
               </div>
             )}
           </div>
-        </div>
-      </header>
 
-      {/* WORKSPACE TOOLBAR & SEPARATED 3-STATE TRIAD (Clean wrap on <=1180px, single-row on >=1280px) */}
-      <div
-        className={`flex flex-wrap xl:flex-nowrap items-center justify-between gap-x-2 gap-y-1.5 px-3 py-1.5 bg-[var(--tz-window)] border-b border-[var(--tz-outline)] text-xs shrink-0 ${
-          highlightedZone === 'toolbar' || highlightedZone === 'status-triad'
-            ? 'ring-2 ring-inset ring-sky-500'
-            : ''
-        }`}
-      >
-        {/* Left: Document & History Group + Authoring Hubs Group */}
-        <div className="flex flex-wrap items-center gap-1.5">
+          {activeTab !== 'studio' && (
+            <button
+              type="button"
+              data-testid="back-to-studio-btn"
+              onClick={() => setActiveTab('studio')}
+              className="h-7 inline-flex items-center gap-1 px-2 rounded bg-[var(--tz-accent)]/15 hover:bg-[var(--tz-accent)]/25 text-[var(--tz-link)] border border-[var(--tz-accent)]/50 font-medium whitespace-nowrap shrink-0"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>В студию</span>
+            </button>
+          )}
+
+          <div className="inline-flex items-center gap-1 min-w-0 shrink-0">
+            <select
+              aria-label="Выбор активного документа .tex"
+              value={specimenId}
+              onChange={(e) => handleSelectSpecimen(e.target.value)}
+              className="h-7 max-w-[138px] xl:max-w-[178px] 2xl:max-w-[220px] truncate px-2 rounded bg-[var(--tz-button)] text-[var(--tz-text)] border border-[var(--tz-outline)] font-medium text-xs shrink-0"
+            >
+              {allDocuments.map((doc) => (
+                <option key={doc.id} value={doc.id}>
+                  {doc.titleRu}
+                </option>
+              ))}
+            </select>
+            {isDirtyDocument && (
+              <span
+                title="В документе есть несохранённые изменения на диске"
+                aria-label="Есть несохранённые изменения"
+                className="w-2 h-2 rounded-full bg-amber-400 shrink-0"
+              />
+            )}
+          </div>
+
           <button
             type="button"
-            onClick={() => {
-              setInitialTemplateId('diagram');
-              setNewTemplateModalOpen(true);
-            }}
-            title="Создать новый документ из шаблона: Диаграмма, График, Схема оптики… (Alt+N)"
-            className="inline-flex items-center gap-1 px-2 py-1 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[var(--tz-text)] border border-[var(--tz-outline)] font-medium whitespace-nowrap shrink-0"
+            data-testid="save-doc-btn"
+            onClick={() => void handleSaveDocumentOnly(false)}
+            title="Сохранить документ .tex на диск (Ctrl+S)"
+            aria-label="Сохранить документ (Ctrl+S)"
+            className={`h-7 w-7 inline-flex items-center justify-center rounded border shrink-0 transition-colors ${
+              isDirtyDocument
+                ? 'bg-[var(--tz-accent)]/15 border-[var(--tz-accent)]/60 text-[var(--tz-link)] hover:bg-[var(--tz-accent)]/25'
+                : 'bg-[var(--tz-button)] border-[var(--tz-outline)] text-[var(--tz-muted)] hover:text-[var(--tz-text)] hover:bg-[var(--tz-hover)]'
+            }`}
           >
-            <FilePlus2 className="w-3.5 h-3.5 text-[var(--tz-link)]" />
-            <span>Новый…</span>
+            <Save className="w-3.5 h-3.5" />
           </button>
-
-          <select
-            aria-label="Выбор образца или созданного файла .tex"
-            value={specimenId}
-            onChange={(e) => handleSelectSpecimen(e.target.value)}
-            className="max-w-[165px] xl:max-w-[155px] 2xl:max-w-[215px] truncate px-2 py-1 rounded bg-[var(--tz-button)] text-[var(--tz-text)] border border-[var(--tz-outline)] font-medium shrink-0"
-          >
-            {allDocuments.map((doc) => (
-              <option key={doc.id} value={doc.id}>
-                {doc.titleRu}
-              </option>
-            ))}
-          </select>
 
           <button
             type="button"
             onClick={() => void handleOpenOrPathDialogClick()}
-            title={
-              isTauriRuntime()
-                ? 'Открыть локальный .tex с диска ОС (Tauri v2 dialog + notify watcher)'
-                : 'Выбрать рабочую папку и имя файла'
-            }
-            aria-label="Рабочий путь файла"
-            className="inline-flex items-center gap-1 p-1 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[var(--tz-text)] border border-[var(--tz-outline)] whitespace-nowrap shrink-0"
+            title={isTauriRuntime() ? 'Открыть .tex с диска…' : 'Открыть / сохранить файл'}
+            aria-label="Открыть файл .tex"
+            className="h-7 w-7 inline-flex items-center justify-center rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[var(--tz-text)] border border-[var(--tz-outline)] shrink-0"
           >
             <FolderOpen className="w-3.5 h-3.5" />
           </button>
@@ -4126,7 +4340,7 @@ export default function App() {
               disabled={historyIndex === 0}
               aria-label="Отменить правку (Undo)"
               title="Отменить (Ctrl+Z)"
-              className="p-1 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] disabled:opacity-40 text-[var(--tz-text)] border border-[var(--tz-outline)]"
+              className="h-7 w-7 inline-flex items-center justify-center rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] disabled:opacity-40 text-[var(--tz-text)] border border-[var(--tz-outline)]"
             >
               <Undo2 className="w-3.5 h-3.5" />
             </button>
@@ -4136,277 +4350,391 @@ export default function App() {
               disabled={historyIndex >= history.length - 1}
               aria-label="Повторить правку (Redo)"
               title="Повторить (Ctrl+Y)"
-              className="p-1 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] disabled:opacity-40 text-[var(--tz-text)] border border-[var(--tz-outline)]"
+              className="h-7 w-7 inline-flex items-center justify-center rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] disabled:opacity-40 text-[var(--tz-text)] border border-[var(--tz-outline)]"
             >
               <Redo2 className="w-3.5 h-3.5" />
             </button>
+          </div>
+        </div>
+
+        {/* Center Cluster: Workshops, PDF Manual, Command Palette */}
+        <div ref={appBarPopoverRef} className="flex items-center gap-1 shrink-0 relative">
+          <div className="inline-flex items-center shrink-0">
             <button
               type="button"
-              onClick={() => setHistoryModalOpen(true)}
-              aria-label="История ревизий и построчный Diff"
-              title="История ревизий и построчный Diff изменений"
-              className="p-1 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[var(--tz-text)] border border-[var(--tz-outline)] shrink-0"
+              data-testid="open-workshops-hub-btn"
+              onClick={() => {
+                setWorkshopsHubExtensionId(undefined);
+                setWorkshopsHubTab('extensions');
+                setWorkshopsHubOpen(true);
+              }}
+              title="Мастерские и пакеты расширений TikZ (Ctrl+Shift+T)"
+              className="h-7 inline-flex items-center gap-1 px-2 rounded-l bg-[var(--tz-accent)]/15 hover:bg-[var(--tz-accent)]/25 text-[var(--tz-link)] border border-[var(--tz-accent)]/50 font-semibold whitespace-nowrap shrink-0"
             >
-              <History className="w-3.5 h-3.5 text-[var(--tz-link)]" />
+              <Compass className="w-3.5 h-3.5 shrink-0" />
+              <span>Мастерские</span>
+            </button>
+            <button
+              type="button"
+              aria-label="Избранные мастерские"
+              title="Быстрый запуск избранных мастерских ★"
+              onClick={() =>
+                setOpenBarPopover((p) => (p === 'favorites' ? null : 'favorites'))
+              }
+              className="h-7 px-1 rounded-r bg-[var(--tz-accent)]/10 hover:bg-[var(--tz-accent)]/25 text-[var(--tz-link)] border border-l-0 border-[var(--tz-accent)]/50 shrink-0"
+            >
+              <Star className="w-3 h-3 text-amber-400 fill-amber-400" />
             </button>
           </div>
 
-          <span aria-hidden="true" className="hidden lg:inline-block h-4 w-px bg-[var(--tz-outline)] mx-0.5 shrink-0" />
+          {openBarPopover === 'favorites' && (
+            <div className="absolute left-0 top-full mt-1 w-64 z-50 rounded border border-[var(--tz-outline)] bg-[var(--tz-panel)] shadow-2xl py-1.5 text-xs">
+              <div className="px-3 py-1 text-[10px] font-semibold uppercase tracking-wide text-[var(--tz-muted)]">
+                Избранные мастерские
+              </div>
+              {pinnedWorkshopIds
+                .map((pinId) => WORKSHOP_CATALOG_ITEMS.find((item) => item.id === pinId))
+                .filter(
+                  (meta): meta is NonNullable<typeof meta> =>
+                    Boolean(meta) &&
+                    (devtoolsEnabled ||
+                      (meta!.category !== 'plots-stats' &&
+                        meta!.id !== 'hub-stats'))
+                )
+                .map((meta) => (
+                  <button
+                    key={meta.id}
+                    type="button"
+                    data-testid={`pinned-workshop-${meta.id}`}
+                    onClick={() => {
+                      setOpenBarPopover(null);
+                      handleLaunchWorkshopTarget(meta.id);
+                    }}
+                    className="w-full px-3 py-1.5 text-left flex items-center gap-2 hover:bg-[var(--tz-hover)] text-[var(--tz-text)]"
+                  >
+                    <Star className="w-3 h-3 text-amber-400 fill-amber-400 shrink-0" />
+                    <span className="truncate">{meta.titleRu}</span>
+                  </button>
+                ))}
+              <div className="my-1 border-t border-[var(--tz-outline)]" />
+              <button
+                type="button"
+                onClick={() => {
+                  setOpenBarPopover(null);
+                  setWorkshopsHubTab('catalog');
+                  setWorkshopsHubOpen(true);
+                }}
+                className="w-full px-3 py-1.5 text-left text-[var(--tz-link)] hover:bg-[var(--tz-hover)]"
+              >
+                Открыть весь каталог…
+              </button>
+            </div>
+          )}
 
-          {/* E02: Unified Searchable Engineering & TikZ Extension Packages Hub Button */}
-          <button
-            type="button"
-            data-testid="open-workshops-hub-btn"
-            onClick={() => {
-              setWorkshopsHubExtensionId(undefined);
-              setWorkshopsHubTab('extensions');
-              setWorkshopsHubOpen(true);
-            }}
-            title="Мастерские и пакеты расширений TikZ: pgfplots, circuitikz, chemfig, tikz-cd, forest, quantikz, tikz-timing, Булевы 2D и МНК (Ctrl+Shift+T)"
-            className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-[var(--tz-accent)]/15 hover:bg-[var(--tz-accent)]/25 text-[var(--tz-link)] border border-[var(--tz-accent)]/50 font-semibold whitespace-nowrap shrink-0"
-          >
-            <Compass className="w-3.5 h-3.5" />
-            <span>Мастерские</span>
-          </button>
-
-          {/* Direct Original PDF Manual Reader Button */}
           <button
             type="button"
             data-testid="open-pdf-manual-btn"
             onClick={() =>
               handleOpenManualAnchor(caretManualAnchorId ?? activeManualAnchorId, 'reader')
             }
-            title="Оригинальный PDF-мануал PGF/TikZ и 12 пакетов расширений с переходом на прямую точку под курсором (Shift+F1)"
-            className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[var(--tz-text)] border border-[var(--tz-outline)] font-medium whitespace-nowrap shrink-0"
+            title="Оригинальный PDF-мануал PGF/TikZ (Shift+F1)"
+            className="h-7 inline-flex items-center gap-1 px-2 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[var(--tz-text)] border border-[var(--tz-outline)] font-medium whitespace-nowrap shrink-0"
           >
-            <BookOpen className="w-3.5 h-3.5 text-[var(--tz-link)]" />
-            <span>PDF-мануал</span>
+            <BookOpen className="w-3.5 h-3.5 text-[var(--tz-link)] shrink-0" />
+            <span>Мануал</span>
           </button>
-
-          {/* E08: Up to 4 User-Pinned ★ Favorite Workshop Quick-Slots */}
-          <div
-            data-testid="pinned-workshops-bar"
-            className="hidden xl:inline-flex items-center gap-0.5 shrink-0"
-          >
-            {pinnedWorkshopIds.slice(0, 4).map((pinId, pinIdx) => {
-              const meta = WORKSHOP_CATALOG_ITEMS.find((item) => item.id === pinId);
-              if (!meta) return null;
-              return (
-                <button
-                  key={pinId}
-                  type="button"
-                  data-testid={`pinned-workshop-${pinId}`}
-                  onClick={() => handleLaunchWorkshopTarget(pinId)}
-                  title={`Избранная мастерская ★: ${meta.titleRu}`}
-                  className={`${
-                    pinIdx >= 1 ? 'hidden 2xl:inline-flex' : 'inline-flex'
-                  } items-center gap-1 px-1.5 py-1 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[var(--tz-text)] border border-[var(--tz-outline)] text-[11px] whitespace-nowrap shrink-0`}
-                >
-                  <Star className="w-2.5 h-2.5 text-amber-500 fill-amber-500 shrink-0" />
-                  <span>{meta.shortPinLabelRu}</span>
-                </button>
-              );
-            })}
-          </div>
 
           <button
             type="button"
             onClick={() => setCmdPaletteOpen(true)}
             aria-label="Открыть палитру команд и горячих клавиш (Ctrl+K)"
             title="Палитра команд и горячих клавиш (Ctrl+K)"
-            className="inline-flex items-center gap-1 px-1.5 py-1 rounded bg-[var(--tz-inset)] hover:bg-[var(--tz-hover)] text-[var(--tz-text)] border border-[var(--tz-outline)] whitespace-nowrap shrink-0"
+            className="h-7 inline-flex items-center gap-1 px-2 rounded bg-[var(--tz-inset)] hover:bg-[var(--tz-hover)] text-[var(--tz-text)] border border-[var(--tz-outline)] whitespace-nowrap shrink-0"
           >
-            <Command className="w-3.5 h-3.5 text-[var(--tz-link)]" />
-            <kbd className="hidden 2xl:inline text-[10px] font-mono text-[var(--tz-muted)]">Ctrl+K</kbd>
+            <Command className="w-3.5 h-3.5 text-[var(--tz-link)] shrink-0" />
+            <kbd className="hidden xl:inline text-[10px] font-mono text-[var(--tz-muted)]">
+              Ctrl+K
+            </kbd>
           </button>
-        </div>
 
-        {/* Center: Unboxed 3-Axis Status Triad */}
-        <div
-          aria-label="Триада состояний документа, сборки и PDF"
-          className="flex items-center gap-1.5 font-mono tabular-nums text-[11px] text-[var(--tz-muted)] whitespace-nowrap shrink-0"
-        >
-          <span>
-            Код:{' '}
-            <strong className={isDirtyDocument ? 'text-amber-500' : 'text-emerald-500'}>
-              {isDirtyDocument ? `Изм.#${sourceRevision}` : `Чист#${sourceRevision}`}
-            </strong>
-          </span>
-          <span aria-hidden="true">·</span>
-          <span>
-            Сборка:{' '}
-            {(() => {
-              const badge = formatBuildStatusBadge(buildStatus, pdfStatus, diagnostics.length);
-              const toneClass =
-                badge.tone === 'running'
-                  ? 'text-sky-400'
-                  : badge.tone === 'error'
-                    ? 'text-rose-500'
-                    : badge.tone === 'warning'
-                      ? 'text-amber-500'
-                      : badge.tone === 'success'
-                        ? 'text-emerald-500'
-                        : 'text-[var(--tz-muted)]';
-              return <strong className={toneClass}>{badge.labelRu}</strong>;
-            })()}
-          </span>
-          <span aria-hidden="true">·</span>
-          <span>
-            PDF:{' '}
-            <strong
-              className={
-                pdfStatus === 'current'
-                  ? 'text-emerald-500'
-                  : pdfStatus === 'stale'
-                    ? 'text-amber-500'
-                    : 'text-[var(--tz-muted)]'
+          {devtoolsEnabled && (
+            <button
+              type="button"
+              data-testid="open-agent-api-github-btn"
+              onClick={() =>
+                handleOpenManualAnchor(
+                  caretManualAnchorId ?? activeManualAnchorId,
+                  'agent-api-github'
+                )
               }
+              title="QA Control API v2 & GitHub (DevTools)"
+              className="h-7 px-2 rounded bg-amber-500/15 border border-amber-500/40 text-amber-300 font-mono text-[11px] shrink-0"
             >
-              {pdfStatus === 'current'
-                ? `Актуален#${builtRevision}`
-                : pdfStatus === 'stale'
-                  ? `Устарел#${builtRevision ?? 0}`
-                  : 'Нет'}
-            </strong>
-          </span>
+              API
+            </button>
+          )}
         </div>
 
-        {/* Right: Engine Profile + Build / Live-AutoBuild, Publication Export Master + Layout & Theme */}
-        <div className="flex items-center gap-1 shrink-0">
-          <select
-            aria-label="Явный профиль движка TeX"
-            title="Явный профиль компиляции без скрытой подмены движка (XeLaTeX / LuaLaTeX)"
-            value={texEngine}
-            onChange={(e) => {
-              const nextEngine: TexEngineId = e.target.value === 'lualatex' ? 'lualatex' : 'xelatex';
-              if (nextEngine === texEngine) return;
-              buildGateRef.current.invalidate();
-              if (buildStatus === 'running' || pdfUnderlayLoading) {
-                setPdfUnderlayLoading(false);
-                if (isTauriRuntime()) {
-                  void tauriCancelActiveBuild().catch(() => {});
+        {/* Right Cluster: Engine + Health Dot, Combined Build/Status CTA, Auto, Export, Layout, Theme */}
+        <div className="flex items-center gap-1 shrink-0 relative">
+          <div className="inline-flex items-center rounded border border-[var(--tz-outline)] bg-[var(--tz-button)] h-7 shrink-0">
+            <select
+              aria-label="Явный профиль движка TeX"
+              title="Явный профиль компиляции без скрытой подмены движка (XeLaTeX / LuaLaTeX)"
+              value={texEngine}
+              onChange={(e) => {
+                const nextEngine: TexEngineId =
+                  e.target.value === 'lualatex' ? 'lualatex' : 'xelatex';
+                if (nextEngine === texEngine) return;
+                buildGateRef.current.invalidate();
+                if (buildStatus === 'running' || pdfUnderlayLoading) {
+                  setPdfUnderlayLoading(false);
+                  if (isTauriRuntime()) {
+                    void tauriCancelActiveBuild().catch(() => {});
+                  }
                 }
-              }
-              setTexEngine(nextEngine);
-              setPdfUnderlayResponse(null);
-              setBuiltRevision(null);
-              setBuiltSource(null);
-              setBuiltAt(null);
-              setBuildStatus('idle');
-              setBuildDiagnostics([]);
-            }}
-            className="px-1.5 py-1 rounded border text-[11px] font-mono shrink-0"
-          >
-            <option value="xelatex">XeLaTeX</option>
-            <option value="lualatex">LuaLaTeX</option>
-          </select>
+                setTexEngine(nextEngine);
+                setPdfUnderlayResponse(null);
+                setBuiltRevision(null);
+                setBuiltSource(null);
+                setBuiltAt(null);
+                setBuildStatus('idle');
+                setBuildDiagnostics([]);
+              }}
+              className="h-full pl-2 pr-5 bg-transparent text-[11px] font-mono border-0 focus:outline-none shrink-0"
+            >
+              <option value="xelatex">XeLaTeX</option>
+              <option value="lualatex">LuaLaTeX</option>
+            </select>
+            <button
+              type="button"
+              data-testid="env-status-btn"
+              onClick={() => {
+                setActiveTab('connections');
+                runConnectionsCheck(connProfile);
+              }}
+              title="Окружение TeX (Doctor): проверить локальные компиляторы и пакеты"
+              aria-label="Окружение TeX (Doctor)"
+              className="h-full px-1.5 border-l border-[var(--tz-outline)] inline-flex items-center justify-center hover:bg-[var(--tz-hover)]"
+            >
+              <span
+                className={`w-2 h-2 rounded-full ${
+                  connLoading
+                    ? 'bg-sky-400 animate-pulse'
+                    : toolchainReady
+                      ? 'bg-emerald-500'
+                      : 'bg-amber-500'
+                }`}
+              />
+            </button>
+          </div>
+
+          {/* Combined Build & Freshness CTA */}
           {buildStatus === 'running' ? (
             <button
               type="button"
               onClick={handleCancelBuild}
-              className="inline-flex items-center gap-1 px-2 py-1 rounded bg-rose-600 text-white hover:bg-rose-700 font-medium whitespace-nowrap shrink-0"
+              className="h-7 inline-flex items-center gap-1 px-2.5 rounded bg-rose-600 text-white hover:bg-rose-700 font-medium whitespace-nowrap shrink-0"
             >
               <StopIcon className="w-3 h-3" />
               <span>Стоп</span>
             </button>
+          ) : buildStatus === 'failed' ? (
+            <div className="inline-flex items-center shrink-0">
+              <button
+                type="button"
+                onClick={handleFocusFirstDiagnostic}
+                title="Перейти к первой ошибке компиляции в редакторе и панели диагностики"
+                className="h-7 inline-flex items-center gap-1 px-2 rounded-l bg-rose-600/90 hover:bg-rose-600 text-white font-medium whitespace-nowrap shrink-0"
+              >
+                <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                <span>
+                  {formatBuildStatusBadge(buildStatus, pdfStatus, actionableErrorCount).labelRu}
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleSaveAndBuildClick()}
+                title="Пересобрать PDF сейчас (Ctrl+Enter)"
+                aria-label="Пересобрать PDF"
+                className="h-7 px-2 rounded-r bg-rose-700 hover:bg-rose-800 text-white border-l border-rose-500/50 font-medium shrink-0"
+              >
+                ↻
+              </button>
+            </div>
+          ) : pdfStatus === 'current' ? (
+            <button
+              type="button"
+              onClick={() => void handleSaveAndBuildClick()}
+              title={`PDF актуален (ревизия #${builtRevision ?? sourceRevision}). Клик или Ctrl+Enter — пересобрать`}
+              className="h-7 inline-flex items-center gap-1 px-2.5 rounded bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-400 border border-emerald-500/40 font-medium whitespace-nowrap shrink-0"
+            >
+              <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+              <span>PDF актуален</span>
+              <span className="opacity-75">↻</span>
+            </button>
+          ) : pdfStatus === 'stale' ? (
+            <button
+              type="button"
+              onClick={() => void handleSaveAndBuildClick()}
+              title="Код изменился с последней сборки — нажмите для обновления PDF (Ctrl+Enter)"
+              className="h-7 inline-flex items-center gap-1 px-2.5 rounded bg-amber-500 hover:bg-amber-600 text-slate-950 font-semibold whitespace-nowrap shrink-0"
+            >
+              <Play className="w-3.5 h-3.5 shrink-0" />
+              <span>Собрать · Устарел</span>
+            </button>
           ) : (
             <button
               type="button"
-              onClick={handleSaveAndBuildClick}
-              aria-label="Сохранить и собрать PDF"
-              title="Сохранить .tex и запустить сборку PDF (Ctrl+Enter)"
-              className="inline-flex items-center gap-1 px-2 py-1 rounded bg-[var(--tz-accent)] text-white hover:opacity-95 font-medium whitespace-nowrap shrink-0"
+              onClick={() => void handleSaveAndBuildClick()}
+              aria-label="Собрать PDF"
+              title="Сохранить буфер и собрать актуальный PDF (Ctrl+Enter)"
+              className="h-7 inline-flex items-center gap-1 px-2.5 rounded bg-[var(--tz-accent)] text-white hover:opacity-95 font-medium whitespace-nowrap shrink-0"
             >
-              <Play className="w-3.5 h-3.5" />
+              <Play className="w-3.5 h-3.5 shrink-0" />
               <span>
-                Собрать<span className="hidden 2xl:inline"> PDF</span>
+                Собрать<span className="hidden xl:inline"> PDF</span>
               </span>
             </button>
           )}
 
-          {/* Debounced Live Auto-Build Toggle */}
+          {/* Auto-Build Toggle */}
           <button
             type="button"
             onClick={() => setLiveAutoBuild((v) => !v)}
             aria-pressed={liveAutoBuild}
             title="Автоматическая пересборка PDF через 900 мс после остановки правок"
-            className={`inline-flex items-center gap-1 px-1.5 py-1 rounded border whitespace-nowrap shrink-0 ${
+            aria-label="Автосборка PDF"
+            className={`h-7 inline-flex items-center gap-1 px-1.5 rounded border whitespace-nowrap shrink-0 ${
               liveAutoBuild
                 ? 'bg-[var(--tz-active)] text-[var(--tz-text)] border-[var(--tz-accent)]'
                 : 'bg-[var(--tz-button)] text-[var(--tz-muted)] border-[var(--tz-outline)] hover:text-[var(--tz-text)]'
             }`}
           >
-            <Zap className="w-3 h-3" />
-            <span>Авто</span>
+            <Zap className="w-3.5 h-3.5" />
+            <span className="hidden 2xl:inline">Авто</span>
           </button>
 
           {/* Publication Export Master */}
           <button
             type="button"
             onClick={() => setExportModalOpen(true)}
-            title="Мастер экспорта: чистый .tex без n1 для Overleaf, tikzpicture, SVG, PNG 300/600 DPI и обёртка \begin{figure}"
-            className="inline-flex items-center gap-1 px-1.5 py-1 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[var(--tz-text)] border border-[var(--tz-outline)] whitespace-nowrap shrink-0"
+            title="Экспорт: чистый .tex, фрагмент для статьи и эталонный PDF / SVG / PNG"
+            className="h-7 inline-flex items-center gap-1 px-2 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[var(--tz-text)] border border-[var(--tz-outline)] whitespace-nowrap shrink-0"
           >
-            <Download className="w-3.5 h-3.5" />
-            <span>Экспорт</span>
+            <Download className="w-3.5 h-3.5 shrink-0" />
+            <span className="hidden lg:inline">Экспорт</span>
           </button>
 
+          {/* Compact Layout Presets Popover */}
           {activeTab === 'studio' && (
-            <div
-              className="hidden lg:inline-flex items-center p-0.5 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)]"
-              role="group"
-              aria-label="Режим компоновки панелей"
-            >
+            <div className="relative shrink-0">
               <button
                 type="button"
-                onClick={() => setLayoutFocus('tri-pane')}
-                aria-label="Раскладка: три панели"
-                className={`p-1 rounded-sm ${
-                  layoutFocus === 'tri-pane' ? 'bg-[var(--tz-active)] text-[var(--tz-text)]' : 'text-[var(--tz-muted)]'
-                }`}
+                aria-label="Режим компоновки панелей"
+                title="Раскладка панелей рабочего пространства"
+                onClick={() =>
+                  setOpenBarPopover((p) => (p === 'layout' ? null : 'layout'))
+                }
+                className="h-7 inline-flex items-center gap-0.5 px-1.5 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[var(--tz-text)] border border-[var(--tz-outline)] shrink-0"
               >
                 <Columns3 className="w-3.5 h-3.5" />
+                <ChevronDown className="w-3 h-3 text-[var(--tz-muted)]" />
               </button>
-              <button
-                type="button"
-                onClick={() => setLayoutFocus('focus-canvas')}
-                aria-label="Раскладка: фокус на холсте"
-                className={`p-1 rounded-sm ${
-                  layoutFocus === 'focus-canvas'
-                    ? 'bg-[var(--tz-active)] text-[var(--tz-text)]'
-                    : 'text-[var(--tz-muted)]'
-                }`}
-              >
-                <Maximize2 className="w-3.5 h-3.5" />
-              </button>
-              <button
-                type="button"
-                onClick={() => setLayoutFocus('focus-code')}
-                aria-label="Раскладка: фокус на коде"
-                className={`p-1 rounded-sm ${
-                  layoutFocus === 'focus-code' ? 'bg-[var(--tz-active)] text-[var(--tz-text)]' : 'text-[var(--tz-muted)]'
-                }`}
-              >
-                <Code2 className="w-3.5 h-3.5" />
-              </button>
-              <button
-                type="button"
-                onClick={() => setInspectorCollapsed((v) => !v)}
-                aria-label={inspectorCollapsed ? 'Показать панель Инспектора' : 'Скрыть панель Инспектора'}
-                className={`p-1 rounded-sm ${
-                  inspectorCollapsed ? 'bg-[var(--tz-active)] text-[var(--tz-link)]' : 'text-[var(--tz-muted)]'
-                }`}
-              >
-                {inspectorCollapsed ? (
-                  <PanelRightOpen className="w-3.5 h-3.5" />
-                ) : (
-                  <PanelRightClose className="w-3.5 h-3.5" />
-                )}
-              </button>
+
+              {openBarPopover === 'layout' && (
+                <div className="absolute right-0 top-full mt-1 w-56 z-50 rounded border border-[var(--tz-outline)] bg-[var(--tz-panel)] shadow-2xl py-1.5 text-xs">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setLayoutFocus('tri-pane');
+                      setOpenBarPopover(null);
+                    }}
+                    className={`w-full px-3 py-1.5 text-left flex items-center justify-between hover:bg-[var(--tz-hover)] ${
+                      layoutFocus === 'tri-pane' ? 'text-[var(--tz-link)] font-semibold' : ''
+                    }`}
+                  >
+                    <span className="inline-flex items-center gap-2">
+                      <Columns3 className="w-3.5 h-3.5" />
+                      <span>Три панели</span>
+                    </span>
+                    {layoutFocus === 'tri-pane' && <span>✓</span>}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setLayoutFocus('focus-canvas');
+                      setOpenBarPopover(null);
+                    }}
+                    className={`w-full px-3 py-1.5 text-left flex items-center justify-between hover:bg-[var(--tz-hover)] ${
+                      layoutFocus === 'focus-canvas' ? 'text-[var(--tz-link)] font-semibold' : ''
+                    }`}
+                  >
+                    <span className="inline-flex items-center gap-2">
+                      <Maximize2 className="w-3.5 h-3.5" />
+                      <span>Фокус на холсте</span>
+                    </span>
+                    {layoutFocus === 'focus-canvas' && <span>✓</span>}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setLayoutFocus('focus-code');
+                      setOpenBarPopover(null);
+                    }}
+                    className={`w-full px-3 py-1.5 text-left flex items-center justify-between hover:bg-[var(--tz-hover)] ${
+                      layoutFocus === 'focus-code' ? 'text-[var(--tz-link)] font-semibold' : ''
+                    }`}
+                  >
+                    <span className="inline-flex items-center gap-2">
+                      <Code2 className="w-3.5 h-3.5" />
+                      <span>Фокус на коде</span>
+                    </span>
+                    {layoutFocus === 'focus-code' && <span>✓</span>}
+                  </button>
+                  <div className="my-1 border-t border-[var(--tz-outline)]" />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setInspectorCollapsed((v) => !v);
+                      setOpenBarPopover(null);
+                    }}
+                    className="w-full px-3 py-1.5 text-left flex items-center justify-between hover:bg-[var(--tz-hover)]"
+                  >
+                    <span className="inline-flex items-center gap-2">
+                      {inspectorCollapsed ? (
+                        <PanelRightOpen className="w-3.5 h-3.5" />
+                      ) : (
+                        <PanelRightClose className="w-3.5 h-3.5" />
+                      )}
+                      <span>{inspectorCollapsed ? 'Показать Инспектор' : 'Скрыть Инспектор'}</span>
+                    </span>
+                  </button>
+                </div>
+              )}
             </div>
           )}
+
+          {/* Quick Theme Switcher */}
+          <button
+            type="button"
+            onClick={() => {
+              const idx = UI_THEMES.findIndex((t) => t.id === theme);
+              const next = UI_THEMES[(idx + 1) % UI_THEMES.length];
+              setTheme(next.id);
+            }}
+            aria-label="Быстрая смена темы интерфейса"
+            title={`Тема: ${UI_THEMES.find((t) => t.id === theme)?.codeLabel ?? theme} (клик — переключить)`}
+            className="h-7 w-7 inline-flex items-center justify-center rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[var(--tz-text)] border border-[var(--tz-outline)] shrink-0"
+          >
+            {UI_THEMES.find((t) => t.id === theme)?.isDark ? (
+              <Moon className="w-3.5 h-3.5 text-[var(--tz-link)]" />
+            ) : (
+              <Sun className="w-3.5 h-3.5 text-amber-400" />
+            )}
+          </button>
         </div>
-      </div>
+      </header>
 
       {/* OS File Watcher External Conflict Banner */}
       {externalDiskChange && (
@@ -4454,25 +4782,31 @@ export default function App() {
         </div>
       )}
 
-      {/* Transient Feedback Strip */}
+      {/* Non-Blocking Floating Toast (never shifts layout or clips bottom status bar) */}
       {toastBanner && (
         <div
           role="status"
-          className="px-4 py-1.5 bg-[var(--tz-inset)] border-b border-[var(--tz-outline)] text-xs flex items-center justify-between gap-3 shrink-0"
+          data-testid="floating-toast-banner"
+          className={`fixed bottom-8 right-4 z-40 max-w-md px-3 py-2 rounded border shadow-2xl text-xs flex items-start justify-between gap-3 ${
+            isErrorToast
+              ? 'bg-rose-950/95 border-rose-500/60 text-rose-100'
+              : 'bg-[var(--tz-panel)]/95 border-[var(--tz-outline)] text-[var(--tz-text)]'
+          }`}
         >
-          <span className="text-[var(--tz-text)]">{toastBanner}</span>
+          <span className="leading-snug">{toastBanner}</span>
           <button
             type="button"
             onClick={() => setToastBanner(null)}
-            className="text-[var(--tz-muted)] hover:text-[var(--tz-text)] text-[11px]"
+            aria-label="Скрыть уведомление"
+            className="text-[var(--tz-muted)] hover:text-[var(--tz-text)] shrink-0 mt-0.5"
           >
-            Скрыть
+            <X className="w-3.5 h-3.5" />
           </button>
         </div>
       )}
 
       {/* MAIN VIEWPORT */}
-      <main className="flex-1 lg:min-h-0 flex flex-col lg:flex-row lg:overflow-hidden">
+      <main className="flex-1 min-h-0 flex flex-col overflow-hidden">
         {activeTab === 'studio' && (() => {
           const clamped = clampSplitterColumns(panelCols.canvas, panelCols.code, inspectorCollapsed);
           const canvasWidthClass =
@@ -4491,122 +4825,329 @@ export default function App() {
                 ? 'lg:flex-1 lg:min-w-0'
                 : `${LG_FLEX_WIDTH_24[clamped.code] ?? 'lg:w-[33.3333%]'} lg:shrink-0`;
 
+          const isHorizontalSplitDock = canvasMode === 'split' && layoutFocus !== 'focus-code';
+
+          const canvasStageNode = (
+            <CanvasStage
+              activeTool={activeTool}
+              onSelectTool={setActiveTool}
+              canvasMode={canvasMode}
+              onChangeCanvasMode={setCanvasMode}
+              ownedPrimitives={ownedPrimitives}
+              selectedPrimitiveId={selectedPrimitiveId}
+              selectedPrimitiveIds={selectedPrimitiveIds}
+              onSelectPrimitive={handleSelectPrimitiveOnCanvas}
+              onSelectMultiplePrimitives={handleSelectMultiplePrimitives}
+              hoveredPrimitiveId={hoveredPrimitiveId}
+              onHoverPrimitive={setHoveredPrimitiveId}
+              onCreatePrimitiveFromGesture={handleCreatePrimitiveFromGesture}
+              onApplyPrimitivePatch={handleApplyPrimitivePatch}
+              onMovePrimitivesCm={handleMovePrimitivesCm}
+              onAlignSelected={handleAlignSelected}
+              onDeleteSelectedPrimitives={handleDeleteSelectedPrimitives}
+              onDuplicatePrimitive={handleDuplicatePrimitive}
+              onDeletePrimitive={handleDeletePrimitive}
+              onCreateCalloutFromGesture={handleCreateCalloutFromGesture}
+              onToggleCalloutOnPrimitive={handleToggleCalloutOnPrimitive}
+              onRotatePrimitives={handleRotatePrimitives}
+              onMirrorPrimitives={handleMirrorPrimitives}
+              onDetachPrimitive={handleDetachPrimitive}
+              onQuickInsertStampAt={(stampId, xCm, yCm) =>
+                handleInsertScientificStamp(stampId, xCm, yCm, 1.0)
+              }
+              onOpenCadModal={(tab) => {
+                setCadModalTab(tab);
+                setCadModalOpen(true);
+              }}
+              onCreatePolygonFromGesture={handleCreatePolygonFromGesture}
+              digitizerPointsCm={digitizerPointsCm}
+              onPickDigitizerPoint={(pt) =>
+                setDigitizerPointsCm((prev) => [...prev, pt])
+              }
+              hiddenLayers={hiddenLayers}
+              lockedLayers={lockedLayers}
+              onToggleHideLayer={handleToggleHideLayer}
+              onToggleLockLayer={handleToggleLockLayer}
+              activeBeamerSlide={activeBeamerSlide}
+              onChangeActiveBeamerSlide={setActiveBeamerSlide}
+              journalGaugeId={journalGaugeId}
+              onChangeJournalGaugeId={setJournalGaugeId}
+              colorProofMode={colorProofMode}
+              onChangeColorProofMode={setColorProofMode}
+              onSyncTexJump={handleSyncTexJump}
+              referenceImageUrl={referenceImageUrl}
+              onClearReferenceImage={() => setReferenceImageUrl(null)}
+              sourceRevision={sourceRevision}
+              pdfState={{
+                status: pdfStatus,
+                builtRevision,
+                builtAt,
+                lastGoodPrimitives,
+                hasCustomNodesNote: customNodesNote,
+              }}
+              onTriggerBuild={handleSaveAndBuildClick}
+              onBuildPdfNow={handleSaveAndBuildClick}
+              highlightedZone={highlightedZone === 'canvas' || highlightedZone === 'tools'}
+              copiedStylePassport={copiedStylePassport}
+              onEyedropperClickPrimitive={handleEyedropperClickPrimitive}
+              onOpenOutlinerTable={() => {
+                setNotationsModalTab('outliner-table');
+                setNotationsModalOpen(true);
+              }}
+              onInsertPolyVertexAtEdge={handleInsertPolyVertexAtEdge}
+              onDeletePolyVertexAtIndex={handleDeletePolyVertexAtIndex}
+              onTogglePolyClosed={handleTogglePolyClosed}
+              onCreateThreePointArc={handleCreateThreePointArc}
+              onGroupSelected={handleGroupSelected}
+              onUngroupSelected={handleUngroupSelected}
+              visualDiffReport={visualDiffReport}
+              onRevertSinglePrimitiveFromDiff={handleRevertSinglePrimitiveFromDiff}
+              figureProfileId={effectiveFigureProfileId}
+              isBeamerActive={isBeamerActive}
+              onOpenProfileWorkshop={() => {
+                const spec = ATOMIC_FIGURE_PROFILES.find(
+                  (p) => p.id === effectiveFigureProfileId
+                );
+                if (spec) handleLaunchWorkshopTarget(spec.quickWorkshopTargetId);
+              }}
+              packageObjects={packageObjects}
+              selectedPackageObjectId={selectedPackageObjectId}
+              onSelectPackageObject={handleSelectPackageObject}
+              onCreatePackageObjectFromGesture={handleCreatePackageObjectFromGesture}
+              onMovePackageObjectCm={handleMovePackageObjectCm}
+              onDeletePackageObject={handleDeletePackageObject}
+              pdfUnderlay={{
+                enabled: pdfUnderlayEnabled,
+                loading: pdfUnderlayLoading,
+                opacity: pdfUnderlayOpacity,
+                response: pdfUnderlayResponse,
+              }}
+              onTogglePdfUnderlay={() => setPdfUnderlayEnabled((v) => !v)}
+              onChangePdfUnderlayOpacity={setPdfUnderlayOpacity}
+              onDownloadRenderedPdf={handleDownloadRenderedPdf}
+              onStageBoundsChange={setStageBoundsCm}
+              compositeLayers={compositeLayers}
+              onChangeCompositeLayers={(patch) =>
+                setCompositeLayers((prev) => ({ ...prev, ...patch }))
+              }
+              onOpenLayersObjectsDock={() => {
+                setInspectorCollapsed(false);
+                setInspectorTabOverride('layers-objects');
+              }}
+              texEngine={texEngine}
+            />
+          );
+
+          const texEditorNode = (
+            <TexSourceEditor
+              filename={filename}
+              source={source}
+              onChangeSource={pushSourceChange}
+              activeLine={activeLine}
+              onChangeActiveLine={setActiveLine}
+              diagnostics={editorDiagnostics}
+              ownedPrimitives={ownedPrimitives}
+              hoveredPrimitiveId={hoveredPrimitiveId}
+              onHoverPrimitive={setHoveredPrimitiveId}
+              onAdoptRawLine={handleAdoptRawLine}
+              onAdoptAllRawLines={handleAdoptAllRawLines}
+              fontSizePt={fontSizePt}
+              onChangeFontSizePt={setFontSizePt}
+              softWrap={softWrap}
+              onToggleSoftWrap={() => setSoftWrap((v) => !v)}
+              searchBarOpen={searchBarOpen}
+              onToggleSearchBar={setSearchBarOpen}
+              searchMode={searchMode}
+              onChangeSearchMode={setSearchMode}
+              compactDock={isHorizontalSplitDock}
+              compactDockCollapsed={splitCodeCollapsed}
+              onToggleCompactDockCollapsed={() => setSplitCodeCollapsed((v) => !v)}
+              highlightedZone={
+                highlightedZone === 'editor'
+                  ? 'editor'
+                  : highlightedZone === 'search'
+                    ? 'search'
+                    : null
+              }
+              indentSpaces={indentSpaces}
+              onOpenFormatterModal={() => {
+                setFormatterModalTab('format-refactor');
+                setFormatterModalOpen(true);
+              }}
+              figureProfileId={effectiveFigureProfileId}
+              onSelectFigureProfile={handleSelectFigureProfile}
+              onOpenManualAnchor={(anchorId) => handleOpenManualAnchor(anchorId, 'reader')}
+              onCaretAnchorChange={setCaretManualAnchorId}
+            />
+          );
+
+          const inspectorPaneNode = (
+            <InspectorAndHelpPane
+              ownedPrimitives={ownedPrimitives}
+              selectedPrimitive={selectedPrimitive}
+              selectedPrimitives={selectedPrimitivesList}
+              activeTool={activeTool}
+              arrowsMetaLoaded={arrowsMetaLoaded}
+              onSelectPrimitive={(id) => handleSelectPrimitiveOnCanvas(id, false)}
+              onApplyPrimitivePatch={(id, vals) => handleApplyPrimitivePatch(id, vals)}
+              onInsertNewFromInspector={handleInsertNewFromInspector}
+              onDuplicateSelected={() => {
+                if (selectedPrimitiveId !== null) handleDuplicatePrimitive(selectedPrimitiveId);
+              }}
+              onDeleteSelected={() => {
+                if (selectedPrimitiveId !== null) handleDeletePrimitive(selectedPrimitiveId);
+              }}
+              onAlignSelected={handleAlignSelected}
+              onDeleteSelectedPrimitives={handleDeleteSelectedPrimitives}
+              onOpenSaveSnippetModal={() => setSnippetsModalOpen(true)}
+              onReorderPrimitive={handleReorderPrimitive}
+              onDetachPrimitive={handleDetachPrimitive}
+              onRotatePrimitives={handleRotatePrimitives}
+              onMirrorPrimitives={handleMirrorPrimitives}
+              onScalePrimitives={handleScalePrimitives}
+              onToggleCallout={handleToggleCalloutOnPrimitive}
+              onOpenForeachModal={() => {
+                setCadModalTab('foreach');
+                setCadModalOpen(true);
+              }}
+              onConstructGeometry={handleConstructGeometry}
+              diagnostics={diagnostics}
+              onJumpToLine={(ln) => {
+                if (layoutFocus === 'focus-canvas') setLayoutFocus('tri-pane');
+                if (isHorizontalSplitDock) setSplitCodeCollapsed(false);
+                setActiveLine(ln);
+              }}
+              onApplyQuickFix={handleApplyQuickFix}
+              onQuickConnectLibrary={(libName) => {
+                const plan = proposeLibraryConnect(source, libName);
+                if (plan.ok) {
+                  pushSourceChange(plan.nextSource, `Подключена библиотека ${libName}`);
+                  setToastBanner(
+                    `В преамбулу добавлено \\usetikzlibrary{${libName}}. Нажмите «Собрать PDF».`
+                  );
+                }
+              }}
+              highlightedZone={
+                highlightedZone === 'inspector'
+                  ? 'inspector'
+                  : highlightedZone === 'help'
+                    ? 'help'
+                    : null
+              }
+              copiedStylePassport={copiedStylePassport}
+              onSampleStyleFromPrimitive={handleSampleStyleFromPrimitive}
+              onApplyCopiedStyleToIds={handleApplyCopiedStyleToIds}
+              onQuickFilletSelected={() => handleConstructFilletOrChamfer(0.45, 'fillet')}
+              onQuickFillBetweenSelected={() =>
+                handleInsertFillBetween(0.55, { fillColor: 'blue!8' })
+              }
+              preambleStyles={preambleStyles}
+              selectionGeometryMetrics={selectionGeometryMetrics}
+              onInsertCentroidMarker={handleInsertCentroidMarker}
+              onGroupSelected={handleGroupSelected}
+              onUngroupSelected={handleUngroupSelected}
+              onOpenWorkshopsHub={(tab) => {
+                setWorkshopsHubTab(tab ?? 'extensions');
+                setWorkshopsHubOpen(true);
+              }}
+              onOpenLayersModal={() => {
+                setAdvModalTab('layers-beamer');
+                setAdvModalOpen(true);
+              }}
+              onOpenSnippetsModal={() => setSnippetsModalOpen(true)}
+              isBeamerActive={isBeamerActive}
+              connectedLibraries={connectedLibraries}
+              onOpenManualAnchor={(anchorId) => handleOpenManualAnchor(anchorId, 'reader')}
+              source={source}
+              onOpenExtensionWorkshop={(extId) => {
+                setWorkshopsHubExtensionId(extId);
+                setWorkshopsHubTab('extensions');
+                setWorkshopsHubOpen(true);
+              }}
+              packageObjects={packageObjects}
+              selectedPackageObject={selectedPackageObject}
+              onSelectPackageObject={handleSelectPackageObject}
+              onPatchPackageObject={handlePatchPackageObject}
+              onDeletePackageObject={handleDeletePackageObject}
+              declaredDataFiles={activeSpecimenMeta.dataDependencies}
+              activeTabOverride={inspectorTabOverride}
+              onConsumeTabOverride={() => setInspectorTabOverride(null)}
+              compositeLayers={compositeLayers}
+              onChangeCompositeLayers={(patch) =>
+                setCompositeLayers((prev) => ({ ...prev, ...patch }))
+              }
+              pdfUnderlay={{
+                enabled: pdfUnderlayEnabled,
+                loading: pdfUnderlayLoading,
+                opacity: pdfUnderlayOpacity,
+                renderMs: pdfUnderlayResponse?.renderMs,
+                engineLabelRu: pdfUnderlayResponse?.engineLabelRu,
+                hasPdf: Boolean(pdfUnderlayResponse?.pdfBase64),
+              }}
+              onTogglePdfUnderlay={() => setPdfUnderlayEnabled((v) => !v)}
+              onChangePdfUnderlayOpacity={setPdfUnderlayOpacity}
+              onDownloadRenderedPdf={handleDownloadRenderedPdf}
+              referenceImageUrl={referenceImageUrl}
+              onUploadReferenceImageDataUrl={(dataUrl) => setReferenceImageUrl(dataUrl)}
+              onLoadDemoReferenceScan={() => setReferenceImageUrl(DEMO_PLOT_SCAN_DATA_URI)}
+              onClearReferenceImage={() => setReferenceImageUrl(null)}
+              hiddenLayers={hiddenLayers}
+              lockedLayers={lockedLayers}
+              onToggleHideLayer={handleToggleHideLayer}
+              onToggleLockLayer={handleToggleLockLayer}
+              onOpenOutlinerTable={() => {
+                setNotationsModalTab('outliner-table');
+                setNotationsModalOpen(true);
+              }}
+              hoveredPrimitiveId={hoveredPrimitiveId}
+              onHoverPrimitive={setHoveredPrimitiveId}
+              onDuplicatePrimitiveById={handleDuplicatePrimitive}
+              onDeletePrimitiveById={handleDeletePrimitive}
+              scientificScan={scientificScan}
+              onApplyScientificLiteralEdit={
+                isTauriRuntime() ? handleApplyScientificLiteralEdit : undefined
+              }
+            />
+          );
+
+          if (isHorizontalSplitDock) {
+            return (
+              <div
+                ref={studioRowRef}
+                data-testid="studio-horizontal-split-dock"
+                className="flex-1 min-h-0 flex flex-col overflow-hidden"
+              >
+                <div className="flex-1 min-h-0 flex flex-row overflow-hidden">
+                  <div className="flex-1 min-w-0 h-full overflow-hidden">
+                    {canvasStageNode}
+                  </div>
+                  {!inspectorCollapsed && (
+                    <div className="w-[310px] xl:w-[350px] shrink-0 h-full overflow-hidden border-l border-[var(--tz-outline)]">
+                      {inspectorPaneNode}
+                    </div>
+                  )}
+                </div>
+                <div
+                  className={`shrink-0 border-t border-[var(--tz-outline)] overflow-hidden transition-[height] duration-150 ${
+                    splitCodeCollapsed ? 'h-9' : 'h-[210px] lg:h-[240px]'
+                  }`}
+                >
+                  {texEditorNode}
+                </div>
+              </div>
+            );
+          }
+
           return (
             <div
               ref={studioRowRef}
-              className="flex-1 lg:min-h-0 flex flex-col lg:flex-row lg:overflow-hidden"
+              className="flex-1 min-h-0 flex flex-col lg:flex-row overflow-hidden"
             >
               {layoutFocus !== 'focus-code' && (
                 <div
-                  className={`min-h-[420px] lg:min-h-0 lg:h-full lg:overflow-hidden border-b lg:border-b-0 border-[var(--tz-outline)] ${canvasWidthClass}`}
+                  className={`min-h-0 lg:h-full overflow-hidden border-b lg:border-b-0 border-[var(--tz-outline)] ${canvasWidthClass}`}
                 >
-                  <CanvasStage
-                    activeTool={activeTool}
-                    onSelectTool={setActiveTool}
-                    canvasMode={canvasMode}
-                    onChangeCanvasMode={setCanvasMode}
-                    ownedPrimitives={ownedPrimitives}
-                    selectedPrimitiveId={selectedPrimitiveId}
-                    selectedPrimitiveIds={selectedPrimitiveIds}
-                    onSelectPrimitive={handleSelectPrimitiveOnCanvas}
-                    onSelectMultiplePrimitives={handleSelectMultiplePrimitives}
-                    hoveredPrimitiveId={hoveredPrimitiveId}
-                    onHoverPrimitive={setHoveredPrimitiveId}
-                    onCreatePrimitiveFromGesture={handleCreatePrimitiveFromGesture}
-                    onApplyPrimitivePatch={handleApplyPrimitivePatch}
-                    onMovePrimitivesCm={handleMovePrimitivesCm}
-                    onAlignSelected={handleAlignSelected}
-                    onDeleteSelectedPrimitives={handleDeleteSelectedPrimitives}
-                    onDuplicatePrimitive={handleDuplicatePrimitive}
-                    onDeletePrimitive={handleDeletePrimitive}
-                    onCreateCalloutFromGesture={handleCreateCalloutFromGesture}
-                    onToggleCalloutOnPrimitive={handleToggleCalloutOnPrimitive}
-                    onRotatePrimitives={handleRotatePrimitives}
-                    onMirrorPrimitives={handleMirrorPrimitives}
-                    onDetachPrimitive={handleDetachPrimitive}
-                    onQuickInsertStampAt={(stampId, xCm, yCm) =>
-                      handleInsertScientificStamp(stampId, xCm, yCm, 1.0)
-                    }
-                    onOpenCadModal={(tab) => {
-                      setCadModalTab(tab);
-                      setCadModalOpen(true);
-                    }}
-                    onCreatePolygonFromGesture={handleCreatePolygonFromGesture}
-                    digitizerPointsCm={digitizerPointsCm}
-                    onPickDigitizerPoint={(pt) =>
-                      setDigitizerPointsCm((prev) => [...prev, pt])
-                    }
-                    hiddenLayers={hiddenLayers}
-                    lockedLayers={lockedLayers}
-                    onToggleHideLayer={handleToggleHideLayer}
-                    onToggleLockLayer={handleToggleLockLayer}
-                    activeBeamerSlide={activeBeamerSlide}
-                    onChangeActiveBeamerSlide={setActiveBeamerSlide}
-                    journalGaugeId={journalGaugeId}
-                    onChangeJournalGaugeId={setJournalGaugeId}
-                    colorProofMode={colorProofMode}
-                    onChangeColorProofMode={setColorProofMode}
-                    onSyncTexJump={handleSyncTexJump}
-                    referenceImageUrl={referenceImageUrl}
-                    onClearReferenceImage={() => setReferenceImageUrl(null)}
-                    sourceRevision={sourceRevision}
-                    pdfState={{
-                      status: pdfStatus,
-                      builtRevision,
-                      builtAt,
-                      lastGoodPrimitives,
-                      hasCustomNodesNote: customNodesNote,
-                    }}
-                    onTriggerBuild={handleSaveAndBuildClick}
-                    highlightedZone={highlightedZone === 'canvas' || highlightedZone === 'tools'}
-                    copiedStylePassport={copiedStylePassport}
-                    onEyedropperClickPrimitive={handleEyedropperClickPrimitive}
-                    onOpenOutlinerTable={() => {
-                      setNotationsModalTab('outliner-table');
-                      setNotationsModalOpen(true);
-                    }}
-                    onInsertPolyVertexAtEdge={handleInsertPolyVertexAtEdge}
-                    onDeletePolyVertexAtIndex={handleDeletePolyVertexAtIndex}
-                    onTogglePolyClosed={handleTogglePolyClosed}
-                    onCreateThreePointArc={handleCreateThreePointArc}
-                    onGroupSelected={handleGroupSelected}
-                    onUngroupSelected={handleUngroupSelected}
-                    visualDiffReport={visualDiffReport}
-                    onRevertSinglePrimitiveFromDiff={handleRevertSinglePrimitiveFromDiff}
-                    figureProfileId={effectiveFigureProfileId}
-                    isBeamerActive={isBeamerActive}
-                    onOpenProfileWorkshop={() => {
-                      const spec = ATOMIC_FIGURE_PROFILES.find(
-                        (p) => p.id === effectiveFigureProfileId
-                      );
-                      if (spec) handleLaunchWorkshopTarget(spec.quickWorkshopTargetId);
-                    }}
-                    packageObjects={packageObjects}
-                    selectedPackageObjectId={selectedPackageObjectId}
-                    onSelectPackageObject={handleSelectPackageObject}
-                    onCreatePackageObjectFromGesture={handleCreatePackageObjectFromGesture}
-                    onMovePackageObjectCm={handleMovePackageObjectCm}
-                    onDeletePackageObject={handleDeletePackageObject}
-                    pdfUnderlay={{
-                      enabled: pdfUnderlayEnabled,
-                      loading: pdfUnderlayLoading,
-                      opacity: pdfUnderlayOpacity,
-                      response: pdfUnderlayResponse,
-                    }}
-                    onTogglePdfUnderlay={() => setPdfUnderlayEnabled((v) => !v)}
-                    onChangePdfUnderlayOpacity={setPdfUnderlayOpacity}
-                    onDownloadRenderedPdf={handleDownloadRenderedPdf}
-                    onStageBoundsChange={setStageBoundsCm}
-                    compositeLayers={compositeLayers}
-                    onChangeCompositeLayers={(patch) =>
-                      setCompositeLayers((prev) => ({ ...prev, ...patch }))
-                    }
-                    onOpenLayersObjectsDock={() => {
-                      setInspectorCollapsed(false);
-                      setInspectorTabOverride('layers-objects');
-                    }}
-                    texEngine={texEngine}
-                  />
+                  {canvasStageNode}
                 </div>
               )}
 
@@ -4635,43 +5176,9 @@ export default function App() {
 
               {layoutFocus !== 'focus-canvas' && (
                 <div
-                  className={`min-h-[380px] lg:min-h-0 lg:h-full lg:overflow-hidden border-b lg:border-b-0 border-[var(--tz-outline)] ${codeWidthClass}`}
+                  className={`min-h-0 lg:h-full overflow-hidden border-b lg:border-b-0 border-[var(--tz-outline)] ${codeWidthClass}`}
                 >
-                  <TexSourceEditor
-                    filename={filename}
-                    source={source}
-                    onChangeSource={pushSourceChange}
-                    activeLine={activeLine}
-                    onChangeActiveLine={setActiveLine}
-                    diagnostics={editorDiagnostics}
-                    ownedPrimitives={ownedPrimitives}
-                    hoveredPrimitiveId={hoveredPrimitiveId}
-                    onHoverPrimitive={setHoveredPrimitiveId}
-                    onAdoptRawLine={handleAdoptRawLine}
-                    onAdoptAllRawLines={handleAdoptAllRawLines}
-                    fontSizePt={fontSizePt}
-                    onChangeFontSizePt={setFontSizePt}
-                    softWrap={softWrap}
-                    onToggleSoftWrap={() => setSoftWrap((v) => !v)}
-                    searchBarOpen={searchBarOpen}
-                    onToggleSearchBar={setSearchBarOpen}
-                    highlightedZone={
-                      highlightedZone === 'editor'
-                        ? 'editor'
-                        : highlightedZone === 'search'
-                          ? 'search'
-                          : null
-                    }
-                    indentSpaces={indentSpaces}
-                    onOpenFormatterModal={() => {
-                      setFormatterModalTab('format-refactor');
-                      setFormatterModalOpen(true);
-                    }}
-                    figureProfileId={effectiveFigureProfileId}
-                    onSelectFigureProfile={handleSelectFigureProfile}
-                    onOpenManualAnchor={(anchorId) => handleOpenManualAnchor(anchorId, 'reader')}
-                    onCaretAnchorChange={setCaretManualAnchorId}
-                  />
+                  {texEditorNode}
                 </div>
               )}
 
@@ -4700,132 +5207,7 @@ export default function App() {
 
               {!inspectorCollapsed && (
                 <div className="min-h-0 h-full overflow-hidden lg:flex-1 lg:min-w-0">
-                  <InspectorAndHelpPane
-                    ownedPrimitives={ownedPrimitives}
-                    selectedPrimitive={selectedPrimitive}
-                    selectedPrimitives={selectedPrimitivesList}
-                    activeTool={activeTool}
-                    arrowsMetaLoaded={arrowsMetaLoaded}
-                    onSelectPrimitive={(id) => handleSelectPrimitiveOnCanvas(id, false)}
-                    onApplyPrimitivePatch={(id, vals) => handleApplyPrimitivePatch(id, vals)}
-                    onInsertNewFromInspector={handleInsertNewFromInspector}
-                    onDuplicateSelected={() => {
-                      if (selectedPrimitiveId !== null) handleDuplicatePrimitive(selectedPrimitiveId);
-                    }}
-                    onDeleteSelected={() => {
-                      if (selectedPrimitiveId !== null) handleDeletePrimitive(selectedPrimitiveId);
-                    }}
-                    onAlignSelected={handleAlignSelected}
-                    onDeleteSelectedPrimitives={handleDeleteSelectedPrimitives}
-                    onOpenSaveSnippetModal={() => setSnippetsModalOpen(true)}
-                    onReorderPrimitive={handleReorderPrimitive}
-                    onDetachPrimitive={handleDetachPrimitive}
-                    onRotatePrimitives={handleRotatePrimitives}
-                    onMirrorPrimitives={handleMirrorPrimitives}
-                    onScalePrimitives={handleScalePrimitives}
-                    onToggleCallout={handleToggleCalloutOnPrimitive}
-                    onOpenForeachModal={() => {
-                      setCadModalTab('foreach');
-                      setCadModalOpen(true);
-                    }}
-                    onConstructGeometry={handleConstructGeometry}
-                    diagnostics={diagnostics}
-                    onJumpToLine={(ln) => {
-                      if (layoutFocus === 'focus-canvas') setLayoutFocus('tri-pane');
-                      setActiveLine(ln);
-                      setSearchBarOpen(true);
-                    }}
-                    onApplyQuickFix={handleApplyQuickFix}
-                    onQuickConnectLibrary={(libName) => {
-                      const plan = proposeLibraryConnect(source, libName);
-                      if (plan.ok) {
-                        pushSourceChange(plan.nextSource, `Подключена библиотека ${libName}`);
-                        setToastBanner(
-                          `В преамбулу добавлено \\usetikzlibrary{${libName}}. Нажмите «Сохранить и собрать PDF».`
-                        );
-                      }
-                    }}
-                    highlightedZone={
-                      highlightedZone === 'inspector'
-                        ? 'inspector'
-                        : highlightedZone === 'help'
-                          ? 'help'
-                          : null
-                    }
-                    copiedStylePassport={copiedStylePassport}
-                    onSampleStyleFromPrimitive={handleSampleStyleFromPrimitive}
-                    onApplyCopiedStyleToIds={handleApplyCopiedStyleToIds}
-                    onQuickFilletSelected={() => handleConstructFilletOrChamfer(0.45, 'fillet')}
-                    onQuickFillBetweenSelected={() =>
-                      handleInsertFillBetween(0.55, { fillColor: 'blue!8' })
-                    }
-                    preambleStyles={preambleStyles}
-                    selectionGeometryMetrics={selectionGeometryMetrics}
-                    onInsertCentroidMarker={handleInsertCentroidMarker}
-                    onGroupSelected={handleGroupSelected}
-                    onUngroupSelected={handleUngroupSelected}
-                    onOpenWorkshopsHub={(tab) => {
-                      setWorkshopsHubTab(tab ?? 'extensions');
-                      setWorkshopsHubOpen(true);
-                    }}
-                    onOpenLayersModal={() => {
-                      setAdvModalTab('layers-beamer');
-                      setAdvModalOpen(true);
-                    }}
-                    onOpenSnippetsModal={() => setSnippetsModalOpen(true)}
-                    isBeamerActive={isBeamerActive}
-                    connectedLibraries={connectedLibraries}
-                    onOpenManualAnchor={(anchorId) => handleOpenManualAnchor(anchorId, 'reader')}
-                    source={source}
-                    onOpenExtensionWorkshop={(extId) => {
-                      setWorkshopsHubExtensionId(extId);
-                      setWorkshopsHubTab('extensions');
-                      setWorkshopsHubOpen(true);
-                    }}
-                    packageObjects={packageObjects}
-                    selectedPackageObject={selectedPackageObject}
-                    onSelectPackageObject={handleSelectPackageObject}
-                    onPatchPackageObject={handlePatchPackageObject}
-                    onDeletePackageObject={handleDeletePackageObject}
-                    declaredDataFiles={activeSpecimenMeta.dataDependencies}
-                    activeTabOverride={inspectorTabOverride}
-                    onConsumeTabOverride={() => setInspectorTabOverride(null)}
-                    compositeLayers={compositeLayers}
-                    onChangeCompositeLayers={(patch) =>
-                      setCompositeLayers((prev) => ({ ...prev, ...patch }))
-                    }
-                    pdfUnderlay={{
-                      enabled: pdfUnderlayEnabled,
-                      loading: pdfUnderlayLoading,
-                      opacity: pdfUnderlayOpacity,
-                      renderMs: pdfUnderlayResponse?.renderMs,
-                      engineLabelRu: pdfUnderlayResponse?.engineLabelRu,
-                      hasPdf: Boolean(pdfUnderlayResponse?.pdfBase64),
-                    }}
-                    onTogglePdfUnderlay={() => setPdfUnderlayEnabled((v) => !v)}
-                    onChangePdfUnderlayOpacity={setPdfUnderlayOpacity}
-                    onDownloadRenderedPdf={handleDownloadRenderedPdf}
-                    referenceImageUrl={referenceImageUrl}
-                    onUploadReferenceImageDataUrl={(dataUrl) => setReferenceImageUrl(dataUrl)}
-                    onLoadDemoReferenceScan={() => setReferenceImageUrl(DEMO_PLOT_SCAN_DATA_URI)}
-                    onClearReferenceImage={() => setReferenceImageUrl(null)}
-                    hiddenLayers={hiddenLayers}
-                    lockedLayers={lockedLayers}
-                    onToggleHideLayer={handleToggleHideLayer}
-                    onToggleLockLayer={handleToggleLockLayer}
-                    onOpenOutlinerTable={() => {
-                      setNotationsModalTab('outliner-table');
-                      setNotationsModalOpen(true);
-                    }}
-                    hoveredPrimitiveId={hoveredPrimitiveId}
-                    onHoverPrimitive={setHoveredPrimitiveId}
-                    onDuplicatePrimitiveById={handleDuplicatePrimitive}
-                    onDeletePrimitiveById={handleDeletePrimitive}
-                    scientificScan={scientificScan}
-                    onApplyScientificLiteralEdit={
-                      isTauriRuntime() ? handleApplyScientificLiteralEdit : undefined
-                    }
-                  />
+                  {inspectorPaneNode}
                 </div>
               )}
             </div>
@@ -4843,11 +5225,21 @@ export default function App() {
             activeFilename={filename}
             activeSource={source}
             dataDependencies={activeSpecimenMeta.dataDependencies}
-            onNavigateTab={(t) => setActiveTab(t)}
+            onNavigateTab={(t) => {
+              if (t === 'libraries' && !devtoolsEnabled) {
+                setActiveTab('studio');
+                setWorkshopsHubTab('libraries');
+                setWorkshopsHubOpen(true);
+                return;
+              }
+              setActiveTab(t);
+            }}
+            devtoolsEnabled={devtoolsEnabled}
+            onBackToStudio={() => setActiveTab('studio')}
           />
         )}
 
-        {activeTab === 'libraries' && (
+        {activeTab === 'libraries' && devtoolsEnabled && (
           <LibrariesManagerView
             source={source}
             toolchainReady={Boolean(toolchainReady)}
@@ -4857,11 +5249,11 @@ export default function App() {
           />
         )}
 
-        {activeTab === 'ux-audit' && (
+        {activeTab === 'ux-audit' && devtoolsEnabled && (
           <UxAuditMatrixView onJumpToSolution={handleJumpToUxSolution} />
         )}
 
-        {activeTab === 'egui-native' && (
+        {activeTab === 'egui-native' && devtoolsEnabled && (
           <EguiNativeBlueprintView
             onJumpToEditorDemo={() => {
               setActiveTab('studio');
@@ -4875,12 +5267,86 @@ export default function App() {
           />
         )}
 
-        {activeTab === 'tauri-v2' && (
+        {activeTab === 'tauri-v2' && devtoolsEnabled && (
           <Suspense fallback={null}>
             <TauriV2BranchWorkbenchView onBackToStudio={() => setActiveTab('studio')} />
           </Suspense>
         )}
       </main>
+
+      {/* Unified 24px Bottom App Status Bar */}
+      <footer
+        data-testid="app-status-bar"
+        className="h-6 shrink-0 px-3 border-t border-[var(--tz-outline)] bg-[var(--tz-window)] flex items-center justify-between gap-3 text-[11px] text-[var(--tz-muted)] font-mono tabular-nums whitespace-nowrap"
+      >
+        <div className="flex items-center gap-2 min-w-0 truncate">
+          <button
+            type="button"
+            onClick={() => {
+              setActiveTab('connections');
+              runConnectionsCheck(connProfile);
+            }}
+            className="inline-flex items-center gap-1 hover:text-[var(--tz-text)]"
+            title="Открыть диагностику окружения TeX (Doctor)"
+          >
+            <span
+              className={`w-1.5 h-1.5 rounded-full ${
+                toolchainReady ? 'bg-emerald-500' : 'bg-amber-500'
+              }`}
+            />
+            <span>{texEngine === 'lualatex' ? 'LuaLaTeX' : 'XeLaTeX'}</span>
+          </button>
+          <span aria-hidden="true">·</span>
+          <span className="truncate text-[var(--tz-text)]">
+            {filename}
+            {isDirtyDocument ? ' ● не сохранён' : ''}
+          </span>
+          <span aria-hidden="true" className="hidden sm:inline">
+            ·
+          </span>
+          <span className="hidden sm:inline">Объектов: {ownedPrimitives.length + packageObjects.length}</span>
+        </div>
+
+        <div className="flex items-center gap-2 shrink-0">
+          {activeTab === 'studio' && (
+            <button
+              type="button"
+              onClick={() => {
+                if (layoutFocus === 'focus-canvas') setLayoutFocus('tri-pane');
+                if (canvasMode === 'split') setSplitCodeCollapsed(false);
+                setSearchMode('goto');
+                setSearchBarOpen(true);
+              }}
+              title="Перейти к строке (Ctrl+G)"
+              className="hover:text-[var(--tz-text)]"
+            >
+              Стр. {activeLine}
+            </button>
+          )}
+          <span aria-hidden="true">·</span>
+          <span
+            className={
+              buildStatus === 'failed'
+                ? 'text-rose-400'
+                : pdfStatus === 'current'
+                  ? 'text-emerald-400'
+                  : pdfStatus === 'stale'
+                    ? 'text-amber-400'
+                    : ''
+            }
+          >
+            {buildStatus === 'running'
+              ? 'PDF: сборка…'
+              : buildStatus === 'failed'
+                ? `PDF: ошибка (${actionableErrorCount})`
+                : pdfStatus === 'current'
+                  ? 'PDF: актуален'
+                  : pdfStatus === 'stale'
+                    ? 'PDF: устарел'
+                    : 'PDF: не собран'}
+          </span>
+        </div>
+      </footer>
 
       <NewDocumentTemplateModal
         open={newTemplateModalOpen}
@@ -4913,6 +5379,10 @@ export default function App() {
         source={source}
         ownedPrimitives={ownedPrimitives}
         pdfStatus={pdfStatus}
+        onBuildPdfNow={() => {
+          void handleSaveAndBuildClick();
+        }}
+        onSaveWorkingTex={() => handleSaveDocumentOnly(false, true)}
         hasAuthoritativePdf={
           pdfUnderlayResponse?.engine === texEngine &&
           canExportCurrentPdf(
@@ -5212,6 +5682,15 @@ export default function App() {
         }}
         figureProfileId={effectiveFigureProfileId}
         onOpenManualAnchor={(anchorId) => handleOpenManualAnchor(anchorId, 'reader')}
+        devtoolsEnabled={devtoolsEnabled}
+        onTogglePackageInPreamble={(pkg) => {
+          const alreadyLoaded = preambleInfo.packages.some((p) => p.name === pkg);
+          const res = togglePackageInPreamble(source, pkg, !alreadyLoaded);
+          if (res.ok && res.nextSource !== source) {
+            pushSourceChange(res.nextSource, res.summaryRu);
+          }
+          setToastBanner(res.summaryRu);
+        }}
       />
 
       <PdfManualAnchorModal
@@ -5226,6 +5705,7 @@ export default function App() {
           setManualModalOpen(false);
           setActiveTab('tauri-v2');
         }}
+        devtoolsEnabled={devtoolsEnabled}
         onClose={() => setManualModalOpen(false)}
       />
 

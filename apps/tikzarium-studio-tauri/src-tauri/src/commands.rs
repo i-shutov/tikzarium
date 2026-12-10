@@ -126,6 +126,7 @@ pub struct TauriRuntimeInfoDto {
     pub lualatex_version: Option<String>,
     pub pdftoppm_present: bool,
     pub kpsewhich_present: bool,
+    pub devtools_enabled: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
@@ -288,10 +289,51 @@ fn rasterize_pdf_page_at_dpi(
     Err("Не найден локальный растеризатор PDF (требуется pdftoppm из Poppler или gs).".to_owned())
 }
 
+fn resolve_devtools_enabled_from<I, S>(args: I, env_val: Option<&str>) -> bool
+where
+    I: IntoIterator<Item = S>,
+    S: AsRef<str>,
+{
+    let cli_flag = args.into_iter().any(|arg| arg.as_ref() == "--devtools");
+    let env_flag = matches!(env_val, Some("1" | "true" | "TRUE"));
+    cli_flag || env_flag
+}
+
+fn format_utc_iso8601_from_secs(unix_secs: u64) -> String {
+    let secs_of_day = unix_secs % 86_400;
+    let hour = secs_of_day / 3_600;
+    let minute = (secs_of_day % 3_600) / 60;
+    let second = secs_of_day % 60;
+
+    // Howard Hinnant's civil-from-days algorithm (UTC, 1970-01-01 = day 0).
+    let z = (unix_secs / 86_400) as i64 + 719_468;
+    let era = if z >= 0 { z } else { z - 146_096 } / 146_097;
+    let doe = (z - era * 146_097) as u64;
+    let yoe = (doe - doe / 1_460 + doe / 36_524 - doe / 146_096) / 365;
+    let y = (yoe as i64) + era * 400;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let day = doy - (153 * mp + 2) / 5 + 1;
+    let month = if mp < 10 { mp + 3 } else { mp - 9 };
+    let year = y + i64::from(month <= 2);
+
+    format!("{year:04}-{month:02}-{day:02}T{hour:02}:{minute:02}:{second:02}Z")
+}
+
+fn format_utc_iso8601_now() -> String {
+    let unix_secs = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0);
+    format_utc_iso8601_from_secs(unix_secs)
+}
+
 #[tauri::command]
 pub fn tz_runtime_info() -> TauriRuntimeInfoDto {
     let env = TexEnvironment::discover();
     let (lualatex, lualatex_version) = discover_tex_engine(TexEngineKind::LuaLaTeX);
+    let env_devtools = std::env::var("TIKZARIUM_DEVTOOLS").ok();
+    let devtools_enabled = resolve_devtools_enabled_from(std::env::args(), env_devtools.as_deref());
     TauriRuntimeInfoDto {
         runtime: "tauri-v2-rust-native",
         tauri_version: "2.5",
@@ -303,7 +345,13 @@ pub fn tz_runtime_info() -> TauriRuntimeInfoDto {
         lualatex_version,
         pdftoppm_present: env.pdf_renderer.is_some(),
         kpsewhich_present: env.kpsewhich.is_some(),
+        devtools_enabled,
     }
+}
+
+#[tauri::command]
+pub fn tz_set_window_title(window: tauri::Window, title: String) -> Result<(), String> {
+    window.set_title(&title).map_err(|e| e.to_string())
 }
 
 fn parse_tex_engine_kind(raw: Option<&str>) -> Result<TexEngineKind, String> {
@@ -602,7 +650,7 @@ pub async fn tz_doctor_environment() -> Result<serde_json::Value, String> {
                 id: "lualatex".to_owned(),
                 label: "Движок LuaLaTeX (tikzarium-core)".to_owned(),
                 binary: "lualatex".to_owned(),
-                role: "Явный профиль LuaLaTeX (AI88 кейсы 65/68/86)".to_owned(),
+                role: "Явный профиль LuaLaTeX (3D-графика PGFPlots и расширенные Lua-скрипты)".to_owned(),
                 required_for_release: false,
                 status: if lualatex_bin.is_some() { "PRESENT" } else { "MISSING" },
                 path: lualatex_bin.as_ref().map(|p| p.display().to_string()),
@@ -654,31 +702,42 @@ pub async fn tz_doctor_environment() -> Result<serde_json::Value, String> {
             "unicode-math.sty",
         ];
 
-        let tex_packages: Vec<TexPackageAuditDto> = required_pkgs
-            .iter()
-            .map(|pkg| match env.probe_package(pkg) {
-                PackageProbe::Present(found_path) => TexPackageAuditDto {
-                    file: (*pkg).to_owned(),
-                    status: "PRESENT",
-                    detail: found_path.display().to_string(),
-                },
-                PackageProbe::Missing => TexPackageAuditDto {
-                    file: (*pkg).to_owned(),
-                    status: "MISSING",
-                    detail: "Файл пакета отсутствует в локальном дистрибутиве TeX".to_owned(),
-                },
-                PackageProbe::Unavailable => TexPackageAuditDto {
-                    file: (*pkg).to_owned(),
-                    status: "NOT_CHECKED",
-                    detail: "Read-only поиск недоступен без kpsewhich / findtexmf".to_owned(),
-                },
-            })
-            .collect();
+        let lualatex_pkgs = [
+            "lua-uni-data.lua",
+            "luatexbase.sty",
+            "ctablestack.sty",
+            "lualatex.fmt",
+        ];
+
+        let probe_pkg_list = |pkgs: &[&str]| -> Vec<TexPackageAuditDto> {
+            pkgs.iter()
+                .map(|pkg| match env.probe_package(pkg) {
+                    PackageProbe::Present(found_path) => TexPackageAuditDto {
+                        file: (*pkg).to_owned(),
+                        status: "PRESENT",
+                        detail: found_path.display().to_string(),
+                    },
+                    PackageProbe::Missing => TexPackageAuditDto {
+                        file: (*pkg).to_owned(),
+                        status: "MISSING",
+                        detail: "Файл пакета отсутствует в локальном дистрибутиве TeX".to_owned(),
+                    },
+                    PackageProbe::Unavailable => TexPackageAuditDto {
+                        file: (*pkg).to_owned(),
+                        status: "NOT_CHECKED",
+                        detail: "Read-only поиск недоступен без kpsewhich / findtexmf".to_owned(),
+                    },
+                })
+                .collect()
+        };
+
+        let tex_packages = probe_pkg_list(&required_pkgs);
+        let lualatex_packages = probe_pkg_list(&lualatex_pkgs);
 
         let exit_code = if env.xelatex.is_some() { 0 } else { 2 };
 
         serde_json::json!({
-            "checkedAt": "tauri-v2-native",
+            "checkedAt": format_utc_iso8601_now(),
             "durationMs": started.elapsed().as_millis() as u64,
             "profile": "host-actual",
             "backend": {
@@ -715,7 +774,8 @@ pub async fn tz_doctor_environment() -> Result<serde_json::Value, String> {
                     "tikzarium-core doctor (Tauri v2 IPC): код 2 — установите внешний MiKTeX или TeX Live"
                 },
                 "probes": probes,
-                "texPackages": tex_packages
+                "texPackages": tex_packages,
+                "lualatexPackages": lualatex_packages
             }
         })
     })
@@ -1173,5 +1233,29 @@ mod tests {
             parse_tex_engine_kind(Some("pdflatex")),
             Err("pdflatex".to_owned())
         );
+    }
+
+    #[test]
+    fn utc_iso8601_formatter_produces_valid_zulu_timestamps() {
+        assert_eq!(format_utc_iso8601_from_secs(0), "1970-01-01T00:00:00Z");
+        assert_eq!(
+            format_utc_iso8601_from_secs(1_733_817_645),
+            "2024-12-10T08:00:45Z"
+        );
+    }
+
+    #[test]
+    fn devtools_flag_resolves_from_cli_or_env() {
+        assert!(!resolve_devtools_enabled_from(["tikzarium.exe"], None));
+        assert!(resolve_devtools_enabled_from(
+            ["tikzarium.exe", "--devtools"],
+            None
+        ));
+        assert!(resolve_devtools_enabled_from(["tikzarium.exe"], Some("1")));
+        assert!(resolve_devtools_enabled_from(
+            ["tikzarium.exe"],
+            Some("true")
+        ));
+        assert!(!resolve_devtools_enabled_from(["tikzarium.exe"], Some("0")));
     }
 }

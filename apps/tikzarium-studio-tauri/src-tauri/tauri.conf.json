@@ -13,7 +13,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "TikZarium Studio — Tauri v2 + Rust (Научный САПР и IDE LaTeX/TikZ)",
+        "title": "TikZarium Studio",
         "width": 1440,
         "height": 900,
         "minWidth": 1024,

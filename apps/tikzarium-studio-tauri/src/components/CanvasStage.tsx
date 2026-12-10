@@ -196,6 +196,7 @@ interface CanvasStageProps {
     hasCustomNodesNote: string | null;
   };
   onTriggerBuild: () => void;
+  onBuildPdfNow?: () => void;
   highlightedZone: boolean;
   copiedStylePassport?: StylePassport | null;
   onEyedropperClickPrimitive?: (primitiveId: number, forceSample: boolean) => void;
@@ -380,6 +381,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
   sourceRevision,
   pdfState,
   onTriggerBuild,
+  onBuildPdfNow,
   highlightedZone,
   copiedStylePassport,
   onEyedropperClickPrimitive,
@@ -420,6 +422,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
   const svgRef = useRef<SVGSVGElement | null>(null);
   const pdfSvgRef = useRef<SVGSVGElement | null>(null);
   const viewPopoverContainerRef = useRef<HTMLDivElement | null>(null);
+  const underlayPopoverContainerRef = useRef<HTMLDivElement | null>(null);
   const [cursorCm, setCursorCm] = useState<{
     x: number;
     y: number;
@@ -437,9 +440,11 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
   const [spaceHeld, setSpaceHeld] = useState<boolean>(false);
   const [shiftHeld, setShiftHeld] = useState<boolean>(false);
   const [viewPopoverOpen, setViewPopoverOpen] = useState<boolean>(false);
+  const [pdfUnderlayPopoverOpen, setPdfUnderlayPopoverOpen] = useState<boolean>(false);
+  const [splitOrientation, setSplitOrientation] = useState<'horizontal' | 'vertical'>('horizontal');
   const [showVisualDiffOverlay, setShowVisualDiffOverlay] = useState<boolean>(false);
   const [showAllRailTools, setShowAllRailTools] = useState<boolean>(false);
-  const [pkgFamilyId, setPkgFamilyId] = useState<PackageCanvasToolSpec['familyId']>('pgfplots');
+  const [pkgFamilyId, setPkgFamilyId] = useState<PackageCanvasToolSpec['familyId'] | 'none'>('none');
   const [pkgMoveDrag, setPkgMoveDrag] = useState<{
     objectId: string;
     originCm: { x: number; y: number };
@@ -451,8 +456,31 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
     else if (figureProfileId === 'circuits-control') setPkgFamilyId('circuitikz');
     else if (figureProfileId === 'optics-mechanics') setPkgFamilyId('physics-optics');
     else if (figureProfileId === 'flowchart-graphs') setPkgFamilyId('automata');
-    else if (figureProfileId === 'core-geometry') setPkgFamilyId('tikz-clean');
+    else setPkgFamilyId('none');
   }, [figureProfileId]);
+
+  useEffect(() => {
+    if (!pdfUnderlayPopoverOpen) return;
+    const handlePointerDownOutside = (ev: MouseEvent) => {
+      if (
+        underlayPopoverContainerRef.current &&
+        !underlayPopoverContainerRef.current.contains(ev.target as Node)
+      ) {
+        setPdfUnderlayPopoverOpen(false);
+      }
+    };
+    window.addEventListener('mousedown', handlePointerDownOutside);
+    return () => window.removeEventListener('mousedown', handlePointerDownOutside);
+  }, [pdfUnderlayPopoverOpen]);
+
+  useEffect(() => {
+    if (canvasMode === 'pdf' || canvasMode === 'split') {
+      setPdfUnderlayPopoverOpen(false);
+    }
+    if (canvasMode === 'pdf') {
+      setViewPopoverOpen(false);
+    }
+  }, [canvasMode]);
 
   useEffect(() => {
     if (!viewPopoverOpen) return;
@@ -2148,8 +2176,8 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
         highlightedZone ? 'ring-2 ring-inset ring-sky-500' : ''
       }`}
     >
-      {/* Row 1: Canvas Mode + Photoshop Tracing Paper Opacity Slider + Grid/View Controls */}
-      <div className="flex flex-wrap items-center justify-between gap-1.5 px-2 py-1 bg-[var(--tz-panel)] border-b border-[var(--tz-outline)] relative">
+      {/* Row 1: Unified Stage Bar (32px compact bar) */}
+      <div className="min-h-[32px] flex flex-wrap items-center justify-between gap-1.5 px-2 py-1 bg-[var(--tz-panel)] border-b border-[var(--tz-outline)] relative">
         <div className="flex flex-wrap items-center gap-1.5">
           <div
             className="inline-flex items-center p-0.5 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)]"
@@ -2158,18 +2186,33 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
           >
             <button
               type="button"
+              data-testid="canvas-mode-sketch-btn"
               onClick={() => onChangeCanvasMode('sketch')}
-              title="Интерактивный чертёж с живой 1:1 PDF-калькой под сеткой"
+              title="Интерактивный холст с живой 1:1 PDF-калькой под сеткой"
               className={`px-1.5 py-0.5 text-[11px] font-medium rounded-sm transition-colors whitespace-nowrap shrink-0 ${
-                canvasMode === 'sketch'
+                canvasMode === 'sketch' || canvasMode === 'onion'
                   ? 'bg-[var(--tz-active)] text-[var(--tz-text)]'
                   : 'text-[var(--tz-muted)] hover:text-[var(--tz-text)]'
               }`}
             >
-              Чертёж
+              Холст
             </button>
             <button
               type="button"
+              data-testid="canvas-mode-split-btn"
+              onClick={() => onChangeCanvasMode('split')}
+              title="Два окна: интерактивный холст и скомпилированный PDF"
+              className={`inline-flex items-center gap-1 px-1.5 py-0.5 text-[11px] font-medium rounded-sm transition-colors whitespace-nowrap shrink-0 ${
+                canvasMode === 'split'
+                  ? 'bg-[var(--tz-active)] text-[var(--tz-text)]'
+                  : 'text-[var(--tz-muted)] hover:text-[var(--tz-text)]'
+              }`}
+            >
+              <span>Сплит</span>
+            </button>
+            <button
+              type="button"
+              data-testid="canvas-mode-pdf-btn"
               onClick={() => onChangeCanvasMode('pdf')}
               title="Полноэкранный просмотр скомпилированного PDF"
               className={`px-1.5 py-0.5 text-[11px] font-medium rounded-sm transition-colors whitespace-nowrap shrink-0 ${
@@ -2180,54 +2223,158 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
             >
               PDF
             </button>
-            <button
-              type="button"
-              onClick={() => onChangeCanvasMode('split')}
-              title="Два окна рядом: интерактивный чертёж и PDF"
-              className={`inline-flex items-center gap-1 px-1.5 py-0.5 text-[11px] font-medium rounded-sm transition-colors whitespace-nowrap shrink-0 ${
-                canvasMode === 'split'
-                  ? 'bg-[var(--tz-active)] text-[var(--tz-text)]'
-                  : 'text-[var(--tz-muted)] hover:text-[var(--tz-text)]'
-              }`}
-            >
-              <span>2 окна</span>
-            </button>
           </div>
 
-          {/* Photoshop-Style Continuous Tracing Paper (Калька) Opacity Slider */}
-          {pdfUnderlay && (
+          {canvasMode === 'split' && (
             <div
-              data-testid="pdf-underlay-controls"
-              className="inline-flex items-center gap-1.5 px-1.5 py-0.5 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] text-[10.5px]"
+              role="group"
+              aria-label="Ориентация сплита"
+              data-testid="split-orientation-toggle"
+              className="inline-flex items-center p-0.5 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)]"
             >
               <button
                 type="button"
-                data-testid="toggle-pdf-underlay-btn"
-                aria-pressed={pdfUnderlay.enabled}
-                onClick={onTogglePdfUnderlay}
-                title="Включить или скрыть кальку рендера PDF 1:1 под сеткой (как слой в Photoshop)"
-                className={`inline-flex items-center gap-1 px-1 py-0.5 rounded transition-colors whitespace-nowrap ${
-                  pdfUnderlay.enabled
-                    ? 'text-emerald-400 font-semibold'
+                data-testid="split-orientation-horizontal-btn"
+                onClick={() => setSplitOrientation('horizontal')}
+                aria-pressed={splitOrientation === 'horizontal'}
+                title="Расположить Холст и PDF рядом (50/50 по горизонтали)"
+                className={`px-1.5 py-0.5 text-[10.5px] font-medium rounded-sm transition-colors whitespace-nowrap shrink-0 ${
+                  splitOrientation === 'horizontal'
+                    ? 'bg-[var(--tz-active)] text-[var(--tz-text)]'
                     : 'text-[var(--tz-muted)] hover:text-[var(--tz-text)]'
                 }`}
               >
-                {pdfUnderlay.enabled ? (
-                  <Eye className="w-3 h-3 shrink-0" />
-                ) : (
-                  <EyeOff className="w-3 h-3 shrink-0" />
-                )}
-                <span>{pdfUnderlay.loading ? 'Калька…' : 'Калька'}</span>
+                ◫ Рядом
               </button>
+              <button
+                type="button"
+                data-testid="split-orientation-vertical-btn"
+                onClick={() => setSplitOrientation('vertical')}
+                aria-pressed={splitOrientation === 'vertical'}
+                title="Расположить Холст и PDF друг над другом"
+                className={`px-1.5 py-0.5 text-[10.5px] font-medium rounded-sm transition-colors whitespace-nowrap shrink-0 ${
+                  splitOrientation === 'vertical'
+                    ? 'bg-[var(--tz-active)] text-[var(--tz-text)]'
+                    : 'text-[var(--tz-muted)] hover:text-[var(--tz-text)]'
+                }`}
+              >
+                ⬒ Сверху-снизу
+              </button>
+            </div>
+          )}
 
-              {(() => {
-                const isRefMode = Boolean(referenceImageUrl && !pdfUnderlay.enabled);
-                const activeOpacity = isRefMode
-                  ? compositeLayers.referenceOpacity
-                  : pdfUnderlay.opacity;
-                const pct = Math.round(activeOpacity * 100);
-                return (
-                  <>
+          {/* Honest Tracing Paper (Калька) Control — ONLY in sketch / onion */}
+          {pdfUnderlay && (canvasMode === 'sketch' || canvasMode === 'onion') && (() => {
+            const isAbsent = pdfState.status === 'absent';
+            const isStale = pdfState.status === 'stale';
+            const isEnabled = Boolean(pdfUnderlay.enabled && !isAbsent);
+            const isRefMode = Boolean(referenceImageUrl && !isEnabled);
+            const activeOpacity = isRefMode
+              ? compositeLayers.referenceOpacity
+              : pdfUnderlay.opacity;
+            const pct = Math.round(activeOpacity * 100);
+            const showOpacityTrigger = isEnabled || isRefMode;
+
+            return (
+              <div
+                ref={underlayPopoverContainerRef}
+                data-testid="pdf-underlay-controls"
+                className={`relative inline-flex items-center gap-0.5 px-1 py-0.5 rounded border text-[10.5px] ${
+                  isStale && isEnabled
+                    ? 'bg-amber-500/15 border-amber-500/45 text-amber-500 dark:text-amber-300'
+                    : isEnabled
+                      ? 'bg-emerald-500/10 border-emerald-500/40 text-emerald-500 dark:text-emerald-400'
+                      : 'bg-[var(--tz-inset)] border-[var(--tz-outline)] text-[var(--tz-muted)]'
+                }`}
+              >
+                <button
+                  type="button"
+                  data-testid="toggle-pdf-underlay-btn"
+                  disabled={isAbsent}
+                  aria-pressed={isEnabled}
+                  onClick={() => {
+                    if (isAbsent) return;
+                    onTogglePdfUnderlay?.();
+                  }}
+                  title={
+                    isAbsent
+                      ? 'Сначала соберите PDF'
+                      : isStale && isEnabled
+                        ? 'Подложка PDF отстаёт от кода — пересоберите документ'
+                        : 'Включить или скрыть кальку рендера PDF 1:1 под сеткой (как слой в Photoshop)'
+                  }
+                  className={`inline-flex items-center gap-1 px-1 py-0.5 rounded transition-colors whitespace-nowrap ${
+                    isAbsent
+                      ? 'text-[var(--tz-muted)] opacity-55 cursor-not-allowed'
+                      : isStale && isEnabled
+                        ? 'text-amber-500 dark:text-amber-300 font-semibold'
+                        : isEnabled
+                          ? 'text-emerald-500 dark:text-emerald-400 font-semibold'
+                          : 'text-[var(--tz-muted)] hover:text-[var(--tz-text)]'
+                  }`}
+                >
+                  {isAbsent ? (
+                    <EyeOff className="w-3 h-3 shrink-0" />
+                  ) : isStale && isEnabled ? (
+                    <AlertTriangle className="w-3 h-3 shrink-0 text-amber-500" />
+                  ) : isEnabled ? (
+                    <Eye className="w-3 h-3 shrink-0" />
+                  ) : (
+                    <EyeOff className="w-3 h-3 shrink-0" />
+                  )}
+                  <span>
+                    {isAbsent
+                      ? 'Калька'
+                      : pdfUnderlay.loading
+                        ? 'Калька…'
+                        : isStale && isEnabled
+                          ? 'Калька (старый PDF)'
+                          : 'Калька'}
+                  </span>
+                </button>
+
+                {showOpacityTrigger && (
+                  <button
+                    type="button"
+                    data-testid="pdf-underlay-opacity-popover-btn"
+                    aria-expanded={pdfUnderlayPopoverOpen}
+                    onClick={() => setPdfUnderlayPopoverOpen((v) => !v)}
+                    title={
+                      isRefMode
+                        ? `Настроить прозрачность кальки-скана (${pct}%)`
+                        : `Настроить прозрачность PDF-кальки (${pct}%)`
+                    }
+                    className="inline-flex items-center gap-0.5 px-1 py-0.5 rounded hover:bg-[var(--tz-hover)] font-mono tabular-nums text-[10px] whitespace-nowrap"
+                  >
+                    <span>{pct}% ▾</span>
+                  </button>
+                )}
+
+                {!isAbsent && pdfUnderlay.response?.pdfBase64 && onDownloadRenderedPdf && (
+                  <button
+                    type="button"
+                    data-testid="download-rendered-pdf-btn"
+                    onClick={onDownloadRenderedPdf}
+                    title={`Сохранить актуальный PDF (${pdfUnderlay.response.engineLabelRu}, ${pdfUnderlay.response.renderMs} мс)`}
+                    className="p-0.5 rounded hover:bg-[var(--tz-hover)] text-[var(--tz-link)]"
+                  >
+                    <Download className="w-3 h-3" />
+                  </button>
+                )}
+
+                {pdfUnderlayPopoverOpen && showOpacityTrigger && (
+                  <div
+                    data-testid="pdf-underlay-opacity-popover"
+                    className="absolute left-0 top-full mt-1 w-60 z-40 rounded border border-[var(--tz-outline)] bg-[var(--tz-panel)] shadow-xl p-2.5 text-xs space-y-2 text-[var(--tz-text)]"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[11px] font-medium">
+                        {isRefMode ? 'Прозрачность кальки-скана' : 'Прозрачность PDF-кальки'}
+                      </span>
+                      <span className="font-mono tabular-nums text-[11px] font-semibold">
+                        {pct}%
+                      </span>
+                    </div>
                     <input
                       type="range"
                       min={0}
@@ -2235,11 +2382,6 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                       step={1}
                       data-testid="canvas-tracing-opacity-slider"
                       aria-label="Прозрачность кальки на холсте (0–100%)"
-                      title={
-                        isRefMode
-                          ? `Прозрачность кальки-скана: ${pct}%`
-                          : `Прозрачность живой PDF-кальки: ${pct}%`
-                      }
                       value={pct}
                       onChange={(e) => {
                         const next = Number(e.target.value) / 100;
@@ -2255,294 +2397,342 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                           onChangePdfUnderlayOpacity?.(next);
                         }
                       }}
-                      className="w-20 h-1.5 accent-[var(--tz-accent)] cursor-pointer"
+                      className="w-full h-1.5 accent-[var(--tz-accent)] cursor-pointer"
                     />
-                    <span className="font-mono tabular-nums text-[10px] text-[var(--tz-text)] w-7 text-right">
-                      {pct}%
-                    </span>
-                  </>
-                );
-              })()}
-
-              {pdfUnderlay.response?.pdfBase64 && onDownloadRenderedPdf && (
-                <button
-                  type="button"
-                  data-testid="download-rendered-pdf-btn"
-                  onClick={onDownloadRenderedPdf}
-                  title={`Скачать векторный .pdf (${pdfUnderlay.response.engineLabelRu}, ${pdfUnderlay.response.renderMs} мс)`}
-                  className="p-0.5 rounded hover:bg-[var(--tz-hover)] text-[var(--tz-link)]"
-                >
-                  <Download className="w-3 h-3" />
-                </button>
-              )}
-            </div>
-          )}
-
-          {/* Cartesian / Polar (r-theta) / Isometric (30°) Grid Selector */}
-          <select
-            aria-label="Тип координатной сетки холста"
-            data-testid="canvas-grid-mode-select"
-            value={gridMode}
-            onChange={(e) => setGridMode(e.target.value as CanvasGridMode)}
-            className="px-1 py-0.5 rounded bg-[var(--tz-button)] text-[var(--tz-text)] border border-[var(--tz-outline)] text-[10.5px] font-medium"
-          >
-            <option value="cartesian">Декарт</option>
-            <option value="polar">r·θ</option>
-            <option value="isometric">30°</option>
-          </select>
-
-          <button
-            type="button"
-            onClick={() => setSmartSnapEnabled((v) => !v)}
-            aria-pressed={smartSnapEnabled}
-            title="Умное прилипание к центрам, узлам и краям фигур"
-            className={`p-1 rounded border transition-colors ${
-              smartSnapEnabled
-                ? 'bg-[var(--tz-active)] text-[var(--tz-text)] border-[var(--tz-accent)]'
-                : 'bg-[var(--tz-button)] text-[var(--tz-muted)] border-[var(--tz-outline)]'
-            }`}
-          >
-            <Crosshair className="w-3 h-3" />
-          </button>
-
-          {visualDiffReport && visualDiffReport.totalChanges > 0 && (
-            <button
-              type="button"
-              data-testid="toggle-visual-diff-overlay-btn"
-              onClick={() => setShowVisualDiffOverlay((v) => !v)}
-              aria-pressed={showVisualDiffOverlay}
-              title="Показать призрачный слой изменённых или удалённых фигур предыдущей ревизии с точечным откатом"
-              className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded border text-[10.5px] font-mono ${
-                showVisualDiffOverlay
-                  ? 'bg-rose-500/20 text-rose-300 border-rose-500/50'
-                  : 'bg-[var(--tz-button)] text-[var(--tz-muted)] hover:text-[var(--tz-text)] border-[var(--tz-outline)]'
-              }`}
-            >
-              <GitCompareArrows className="w-3 h-3" />
-              <span>{visualDiffReport.totalChanges}</span>
-            </button>
-          )}
-        </div>
-
-        {/* Right side: Fit 100% + Compact "Вид ▾" Popover */}
-        <div className="flex items-center gap-1 text-[11px]">
-          {(zoomPercent !== 100 || panOffsetSvg.x !== 0 || panOffsetSvg.y !== 0) && (
-            <button
-              type="button"
-              onClick={handleFitView}
-              title="Вписать лист в окно и сбросить панораму"
-              aria-label="Вписать лист в окно"
-              className="inline-flex items-center gap-0.5 px-1 py-0.5 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[var(--tz-text)] border border-[var(--tz-outline)] text-[10.5px] font-mono whitespace-nowrap"
-            >
-              <Maximize className="w-2.5 h-2.5" />
-              <span>100%</span>
-            </button>
-          )}
-
-          <div ref={viewPopoverContainerRef} className="relative">
-            <button
-              type="button"
-              data-testid="canvas-view-sheet-popover-btn"
-              aria-expanded={viewPopoverOpen}
-              onClick={() => setViewPopoverOpen((v) => !v)}
-              title="Параметры листа, шага привязки, масштаба камеры, колонки журнала и цветопробы"
-              className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded border text-[10.5px] font-medium whitespace-nowrap ${
-                viewPopoverOpen || activeJournalGauge.id !== 'none' || colorProofMode !== 'normal'
-                  ? 'bg-[var(--tz-active)] text-[var(--tz-text)] border-[var(--tz-accent)]'
-                  : 'bg-[var(--tz-button)] text-[var(--tz-muted)] hover:text-[var(--tz-text)] border-[var(--tz-outline)]'
-              }`}
-            >
-              <SlidersHorizontal className="w-3 h-3" />
-              <span>Вид ▾</span>
-            </button>
-
-            {viewPopoverOpen && (
-              <div
-                data-testid="canvas-view-sheet-popover"
-                className="absolute right-0 top-full mt-1 w-72 z-40 rounded border border-[var(--tz-outline)] bg-[var(--tz-panel)] shadow-xl p-2.5 text-xs space-y-2"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-[var(--tz-muted)]">Диапазон листа:</span>
-                  <select
-                    aria-label="Диапазон координат холста и квадранты"
-                    value={boundsPresetId}
-                    onChange={(e) => {
-                      setBoundsPresetId(e.target.value as StageBoundsPresetId);
-                      setPanOffsetSvg({ x: 0, y: 0 });
-                    }}
-                    className="px-1.5 py-0.5 rounded bg-[var(--tz-inset)] text-[var(--tz-text)] border border-[var(--tz-outline)] font-mono text-[11px]"
-                  >
-                    {STAGE_BOUNDS_PRESETS.map((b) => (
-                      <option key={b.id} value={b.id}>
-                        {b.labelRu}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div className="flex items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1 text-[var(--tz-muted)]">
-                    <Grid3x3 className="w-3 h-3" />
-                    <span>Шаг привязки:</span>
-                  </span>
-                  <select
-                    aria-label="Шаг привязки к сетке холста"
-                    value={String(gridSnap)}
-                    onChange={(e) => setGridSnap(Number(e.target.value) as GridSnapCm)}
-                    className="px-1.5 py-0.5 rounded bg-[var(--tz-inset)] text-[var(--tz-text)] border border-[var(--tz-outline)] font-mono text-[11px]"
-                  >
-                    <option value="0.25">0.25 см</option>
-                    <option value="0.1">0.10 см</option>
-                    <option value="0">Свободно</option>
-                  </select>
-                </div>
-
-                <div className="flex items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1 text-[var(--tz-muted)]">
-                    <ZoomIn className="w-3 h-3" />
-                    <span>Масштаб камеры:</span>
-                  </span>
-                  <select
-                    aria-label="Масштаб камеры холста"
-                    value={String(zoomPercent)}
-                    onChange={(e) => setZoomPercent(Number(e.target.value))}
-                    className="px-1.5 py-0.5 rounded bg-[var(--tz-inset)] text-[var(--tz-text)] border border-[var(--tz-outline)] font-mono text-[11px]"
-                  >
-                    {[50, 75, 100, 125, 150, 200].map((z) => (
-                      <option key={z} value={z}>
-                        {z}%
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-[var(--tz-muted)]">Колонка журнала:</span>
-                  <select
-                    aria-label="Эталон полосы набора научного журнала"
-                    value={journalGaugeId}
-                    onChange={(e) => onChangeJournalGaugeId(e.target.value as JournalGaugeId)}
-                    className="px-1.5 py-0.5 rounded bg-[var(--tz-inset)] text-[var(--tz-text)] border border-[var(--tz-outline)] font-mono text-[11px]"
-                  >
-                    {JOURNAL_COLUMN_GAUGES.map((g) => (
-                      <option key={g.id} value={g.id}>
-                        {g.shortLabelRu}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-[var(--tz-muted)]">Цветопроба:</span>
-                  <select
-                    aria-label="Цветопроба холста для печати"
-                    value={colorProofMode}
-                    onChange={(e) => onChangeColorProofMode(e.target.value as ColorProofMode)}
-                    className="px-1.5 py-0.5 rounded bg-[var(--tz-inset)] text-[var(--tz-text)] border border-[var(--tz-outline)] text-[11px]"
-                  >
-                    <option value="normal">Цветная (норма)</option>
-                    <option value="grayscale">Ч/Б печать</option>
-                    <option value="deuteranopia">Дейтеранопия</option>
-                  </select>
-                </div>
-
-                {canvasMode === 'onion' && (
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-[var(--tz-muted)]">Прозрачность PDF:</span>
-                    <select
-                      aria-label="Прозрачность слоя PDF в режиме Калька"
-                      value={String(onionOpacity)}
-                      onChange={(e) => setOnionOpacity(Number(e.target.value) as 0.3 | 0.55 | 0.8)}
-                      className="px-1.5 py-0.5 rounded bg-[var(--tz-inset)] text-[var(--tz-text)] border border-[var(--tz-outline)] font-mono text-[11px]"
-                    >
-                      <option value="0.3">PDF 30%</option>
-                      <option value="0.55">PDF 55%</option>
-                      <option value="0.8">PDF 80%</option>
-                    </select>
+                    <div className="flex items-center justify-between gap-1">
+                      {[25, 50, 65, 85].map((preset) => (
+                        <button
+                          key={preset}
+                          type="button"
+                          onClick={() => {
+                            const next = preset / 100;
+                            if (isRefMode) {
+                              onChangeCompositeLayers?.({
+                                referenceOpacity: next,
+                                referenceVisible: true,
+                              });
+                            } else {
+                              if (!pdfUnderlay.enabled) {
+                                onTogglePdfUnderlay?.();
+                              }
+                              onChangePdfUnderlayOpacity?.(next);
+                            }
+                          }}
+                          className={`flex-1 py-0.5 rounded border text-[10px] font-mono tabular-nums ${
+                            Math.abs(pct - preset) <= 2
+                              ? 'bg-[var(--tz-active)] border-[var(--tz-accent)] text-[var(--tz-text)]'
+                              : 'bg-[var(--tz-inset)] border-[var(--tz-outline)] text-[var(--tz-muted)] hover:text-[var(--tz-text)]'
+                          }`}
+                        >
+                          {preset}%
+                        </button>
+                      ))}
+                    </div>
                   </div>
                 )}
               </div>
-            )}
-          </div>
+            );
+          })()}
+
+          {showSketchPane && (
+            <>
+              {/* Cartesian / Polar (r-theta) / Isometric (30°) Grid Selector */}
+              <select
+                aria-label="Тип координатной сетки холста"
+                data-testid="canvas-grid-mode-select"
+                value={gridMode}
+                onChange={(e) => setGridMode(e.target.value as CanvasGridMode)}
+                className="px-1 py-0.5 rounded bg-[var(--tz-button)] text-[var(--tz-text)] border border-[var(--tz-outline)] text-[10.5px] font-medium"
+              >
+                <option value="cartesian">Декарт</option>
+                <option value="polar">r·θ</option>
+                <option value="isometric">30°</option>
+              </select>
+
+              <button
+                type="button"
+                onClick={() => setSmartSnapEnabled((v) => !v)}
+                aria-pressed={smartSnapEnabled}
+                title="Умное прилипание к центрам, узлам и краям фигур"
+                className={`p-1 rounded border transition-colors ${
+                  smartSnapEnabled
+                    ? 'bg-[var(--tz-active)] text-[var(--tz-text)] border-[var(--tz-accent)]'
+                    : 'bg-[var(--tz-button)] text-[var(--tz-muted)] border-[var(--tz-outline)]'
+                }`}
+              >
+                <Crosshair className="w-3 h-3" />
+              </button>
+
+              {visualDiffReport && visualDiffReport.totalChanges > 0 && (
+                <button
+                  type="button"
+                  data-testid="toggle-visual-diff-overlay-btn"
+                  onClick={() => setShowVisualDiffOverlay((v) => !v)}
+                  aria-pressed={showVisualDiffOverlay}
+                  title="Показать призрачный слой изменённых или удалённых фигур предыдущей ревизии с точечным откатом"
+                  className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded border text-[10.5px] font-mono ${
+                    showVisualDiffOverlay
+                      ? 'bg-rose-500/20 text-rose-300 border-rose-500/50'
+                      : 'bg-[var(--tz-button)] text-[var(--tz-muted)] hover:text-[var(--tz-text)] border-[var(--tz-outline)]'
+                  }`}
+                >
+                  <GitCompareArrows className="w-3 h-3" />
+                  <span>{visualDiffReport.totalChanges}</span>
+                </button>
+              )}
+            </>
+          )}
+        </div>
+
+        {/* Right side: Zoom / Page Indicator in PDF mode, or Fit 100% + Compact "Вид ▾" Popover */}
+        <div className="flex items-center gap-1 text-[11px]">
+          {canvasMode === 'pdf' ? (
+            <>
+              <span
+                data-testid="pdf-page-indicator"
+                className="px-1.5 py-0.5 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] font-mono tabular-nums text-[10.5px] text-[var(--tz-muted)] whitespace-nowrap"
+              >
+                {activeBeamerSlide !== null ? `Кадр ${activeBeamerSlide}` : 'Стр. 1/1'}
+              </span>
+              <select
+                aria-label="Масштаб просмотра PDF"
+                data-testid="pdf-zoom-select"
+                value={String(zoomPercent)}
+                onChange={(e) => setZoomPercent(Number(e.target.value))}
+                className="px-1.5 py-0.5 rounded bg-[var(--tz-button)] text-[var(--tz-text)] border border-[var(--tz-outline)] font-mono text-[10.5px]"
+              >
+                {[50, 75, 100, 125, 150, 200].map((z) => (
+                  <option key={z} value={z}>
+                    {z}%
+                  </option>
+                ))}
+              </select>
+            </>
+          ) : (
+            <>
+              {(zoomPercent !== 100 || panOffsetSvg.x !== 0 || panOffsetSvg.y !== 0) && (
+                <button
+                  type="button"
+                  onClick={handleFitView}
+                  title="Вписать лист в окно и сбросить панораму"
+                  aria-label="Вписать лист в окно"
+                  className="inline-flex items-center gap-0.5 px-1 py-0.5 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[var(--tz-text)] border border-[var(--tz-outline)] text-[10.5px] font-mono whitespace-nowrap"
+                >
+                  <Maximize className="w-2.5 h-2.5" />
+                  <span>100%</span>
+                </button>
+              )}
+
+              <div ref={viewPopoverContainerRef} className="relative">
+                <button
+                  type="button"
+                  data-testid="canvas-view-sheet-popover-btn"
+                  aria-expanded={viewPopoverOpen}
+                  onClick={() => setViewPopoverOpen((v) => !v)}
+                  title="Параметры листа, шага привязки, масштаба камеры, колонки журнала и цветопробы"
+                  className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded border text-[10.5px] font-medium whitespace-nowrap ${
+                    viewPopoverOpen || activeJournalGauge.id !== 'none' || colorProofMode !== 'normal'
+                      ? 'bg-[var(--tz-active)] text-[var(--tz-text)] border-[var(--tz-accent)]'
+                      : 'bg-[var(--tz-button)] text-[var(--tz-muted)] hover:text-[var(--tz-text)] border-[var(--tz-outline)]'
+                  }`}
+                >
+                  <SlidersHorizontal className="w-3 h-3" />
+                  <span>Вид ▾</span>
+                </button>
+
+                {viewPopoverOpen && (
+                  <div
+                    data-testid="canvas-view-sheet-popover"
+                    className="absolute right-0 top-full mt-1 w-72 z-40 rounded border border-[var(--tz-outline)] bg-[var(--tz-panel)] shadow-xl p-2.5 text-xs space-y-2"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[var(--tz-muted)]">Диапазон листа:</span>
+                      <select
+                        aria-label="Диапазон координат холста и квадранты"
+                        value={boundsPresetId}
+                        onChange={(e) => {
+                          setBoundsPresetId(e.target.value as StageBoundsPresetId);
+                          setPanOffsetSvg({ x: 0, y: 0 });
+                        }}
+                        className="px-1.5 py-0.5 rounded bg-[var(--tz-inset)] text-[var(--tz-text)] border border-[var(--tz-outline)] font-mono text-[11px]"
+                      >
+                        {STAGE_BOUNDS_PRESETS.map((b) => (
+                          <option key={b.id} value={b.id}>
+                            {b.labelRu}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-1 text-[var(--tz-muted)]">
+                        <Grid3x3 className="w-3 h-3" />
+                        <span>Шаг привязки:</span>
+                      </span>
+                      <select
+                        aria-label="Шаг привязки к сетке холста"
+                        value={String(gridSnap)}
+                        onChange={(e) => setGridSnap(Number(e.target.value) as GridSnapCm)}
+                        className="px-1.5 py-0.5 rounded bg-[var(--tz-inset)] text-[var(--tz-text)] border border-[var(--tz-outline)] font-mono text-[11px]"
+                      >
+                        <option value="0.25">0.25 см</option>
+                        <option value="0.1">0.10 см</option>
+                        <option value="0">Свободно</option>
+                      </select>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-1 text-[var(--tz-muted)]">
+                        <ZoomIn className="w-3 h-3" />
+                        <span>Масштаб камеры:</span>
+                      </span>
+                      <select
+                        aria-label="Масштаб камеры холста"
+                        value={String(zoomPercent)}
+                        onChange={(e) => setZoomPercent(Number(e.target.value))}
+                        className="px-1.5 py-0.5 rounded bg-[var(--tz-inset)] text-[var(--tz-text)] border border-[var(--tz-outline)] font-mono text-[11px]"
+                      >
+                        {[50, 75, 100, 125, 150, 200].map((z) => (
+                          <option key={z} value={z}>
+                            {z}%
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[var(--tz-muted)]">Колонка журнала:</span>
+                      <select
+                        aria-label="Эталон полосы набора научного журнала"
+                        value={journalGaugeId}
+                        onChange={(e) => onChangeJournalGaugeId(e.target.value as JournalGaugeId)}
+                        className="px-1.5 py-0.5 rounded bg-[var(--tz-inset)] text-[var(--tz-text)] border border-[var(--tz-outline)] font-mono text-[11px]"
+                      >
+                        {JOURNAL_COLUMN_GAUGES.map((g) => (
+                          <option key={g.id} value={g.id}>
+                            {g.shortLabelRu}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[var(--tz-muted)]">Цветопроба:</span>
+                      <select
+                        aria-label="Цветопроба холста для печати"
+                        value={colorProofMode}
+                        onChange={(e) => onChangeColorProofMode(e.target.value as ColorProofMode)}
+                        className="px-1.5 py-0.5 rounded bg-[var(--tz-inset)] text-[var(--tz-text)] border border-[var(--tz-outline)] text-[11px]"
+                      >
+                        <option value="normal">Цветная (норма)</option>
+                        <option value="grayscale">Ч/Б печать</option>
+                        <option value="deuteranopia">Дейтеранопия</option>
+                      </select>
+                    </div>
+
+                    {canvasMode === 'onion' && (
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[var(--tz-muted)]">Прозрачность PDF:</span>
+                        <select
+                          aria-label="Прозрачность слоя PDF в режиме Калька"
+                          value={String(onionOpacity)}
+                          onChange={(e) => setOnionOpacity(Number(e.target.value) as 0.3 | 0.55 | 0.8)}
+                          className="px-1.5 py-0.5 rounded bg-[var(--tz-inset)] text-[var(--tz-text)] border border-[var(--tz-outline)] font-mono text-[11px]"
+                        >
+                          <option value="0.3">PDF 30%</option>
+                          <option value="0.55">PDF 55%</option>
+                          <option value="0.8">PDF 80%</option>
+                        </select>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            </>
+          )}
         </div>
       </div>
 
-      {/* Row 2: Schematic Icon Palette (IEC/GOST Circuits, ChemFig Rings, PGFPlots, Optics, Automata) */}
-      <div
-        data-testid="package-canvas-palette"
-        className="flex flex-wrap items-center justify-between gap-1 px-2 py-1 bg-[var(--tz-window)] border-b border-[var(--tz-outline)] text-[11px]"
-      >
-        {/* Domain Family Icon Strip */}
+      {/* Row 2: Domain Contextual Strip (ONLY in sketch/split/onion; never duplicates vertical rail primitives) */}
+      {showSketchPane && (
         <div
-          role="tablist"
-          aria-label="Семейство инженерных пакетов"
-          className="inline-flex items-center p-0.5 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] gap-0.5"
+          data-testid="package-canvas-palette"
+          className="flex flex-wrap items-center justify-between gap-1 px-2 py-1 bg-[var(--tz-window)] border-b border-[var(--tz-outline)] text-[11px]"
         >
-          {(
-            [
-              'circuitikz',
-              'chemfig',
-              'pgfplots',
-              'physics-optics',
-              'mechanics',
-              'automata',
-              'tikz-clean',
-            ] as const
-          ).map((famId) => {
-            const meta = PACKAGE_FAMILY_META[famId];
-            const isFamActive = pkgFamilyId === famId;
-            return (
-              <button
-                key={famId}
-                type="button"
-                role="tab"
-                data-testid={`pkg-family-${famId}`}
-                aria-selected={isFamActive}
-                title={meta.tooltipRu}
-                onClick={() => setPkgFamilyId(famId)}
-                className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-sm text-[10.5px] font-medium transition-colors whitespace-nowrap ${
-                  isFamActive
-                    ? 'bg-[var(--tz-panel)] text-[var(--tz-link)] shadow-xs font-semibold'
-                    : 'text-[var(--tz-muted)] hover:text-[var(--tz-text)]'
-                }`}
-              >
-                <PackageSchematicIcon familyId={famId} className="w-3.5 h-3.5 shrink-0" />
-                <span className={isFamActive ? 'inline' : 'hidden 2xl:inline'}>{meta.shortRu}</span>
-              </button>
-            );
-          })}
-        </div>
+          {/* Domain Family Icon Strip (genuine domain tool families only) */}
+          <div
+            role="tablist"
+            aria-label="Семейство инженерных пакетов"
+            className="inline-flex items-center p-0.5 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] gap-0.5"
+          >
+            {(
+              [
+                'circuitikz',
+                'chemfig',
+                'pgfplots',
+                'physics-optics',
+                'mechanics',
+                'automata',
+              ] as const
+            ).map((famId) => {
+              const meta = PACKAGE_FAMILY_META[famId];
+              const isFamActive = pkgFamilyId === famId;
+              return (
+                <button
+                  key={famId}
+                  type="button"
+                  role="tab"
+                  data-testid={`pkg-family-${famId}`}
+                  aria-selected={isFamActive}
+                  title={meta.tooltipRu}
+                  onClick={() => setPkgFamilyId(isFamActive ? 'none' : famId)}
+                  className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-sm text-[10.5px] font-medium transition-colors whitespace-nowrap ${
+                    isFamActive
+                      ? 'bg-[var(--tz-panel)] text-[var(--tz-link)] shadow-xs font-semibold'
+                      : 'text-[var(--tz-muted)] hover:text-[var(--tz-text)]'
+                  }`}
+                >
+                  <PackageSchematicIcon familyId={famId} className="w-3.5 h-3.5 shrink-0" />
+                  <span className={isFamActive ? 'inline' : 'hidden 2xl:inline'}>{meta.shortRu}</span>
+                </button>
+              );
+            })}
+          </div>
 
-        {/* Schematic Symbol Tool Buttons for Active Family */}
-        <div className="flex flex-wrap items-center gap-1">
-          {PACKAGE_CANVAS_TOOLS.filter((t) => t.familyId === pkgFamilyId).map((tool) => {
-            const active = activeTool === tool.id;
-            const techBadge = PACKAGE_TOOL_TECH_BADGE[tool.id];
-            return (
-              <button
-                key={tool.id}
-                type="button"
-                data-testid={`pkg-tool-${tool.id}`}
-                aria-pressed={active}
-                aria-label={tool.titleRu}
-                title={`${tool.titleRu} — ${tool.conceptSummaryRu}`}
-                onClick={() => onSelectTool(active ? 'select' : tool.id)}
-                className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded border text-[10.5px] font-mono font-semibold whitespace-nowrap shrink-0 transition-colors ${
-                  active
-                    ? 'bg-[var(--tz-accent)] text-white border-[var(--tz-accent)]'
-                    : 'bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[var(--tz-text)] border-[var(--tz-outline)]'
-                }`}
-              >
-                <PackageSchematicIcon toolId={tool.id} className="w-4 h-3.5 shrink-0" />
-                <span>{techBadge}</span>
-              </button>
-            );
-          })}
+          {/* Schematic Symbol Tool Buttons for Active Domain Family */}
+          {pkgFamilyId !== 'none' && pkgFamilyId !== 'tikz-clean' && (
+            <div className="flex flex-wrap items-center gap-1">
+              {PACKAGE_CANVAS_TOOLS.filter((t) => t.familyId === pkgFamilyId).map((tool) => {
+                const active = activeTool === tool.id;
+                const techBadge = PACKAGE_TOOL_TECH_BADGE[tool.id];
+                return (
+                  <button
+                    key={tool.id}
+                    type="button"
+                    data-testid={`pkg-tool-${tool.id}`}
+                    aria-pressed={active}
+                    aria-label={tool.titleRu}
+                    title={`${tool.titleRu} — ${tool.conceptSummaryRu}`}
+                    onClick={() => onSelectTool(active ? 'select' : tool.id)}
+                    className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded border text-[10.5px] font-mono font-semibold whitespace-nowrap shrink-0 transition-colors ${
+                      active
+                        ? 'bg-[var(--tz-accent)] text-white border-[var(--tz-accent)]'
+                        : 'bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[var(--tz-text)] border-[var(--tz-outline)]'
+                    }`}
+                  >
+                    <PackageSchematicIcon toolId={tool.id} className="w-4 h-3.5 shrink-0" />
+                    <span>{techBadge}</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </div>
-      </div>
+      )}
 
       {/* E03: Horizontal Split: 38px Left Vertical CAD Tool Rail + Main Stage Area */}
       <div className="flex-1 min-h-0 flex overflow-hidden">
+        {showSketchPane && (
         <div
           role="toolbar"
           aria-orientation="vertical"
@@ -2746,11 +2936,27 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
             {showAllRailTools ? '−' : '⋯'}
           </button>
         </div>
+        )}
 
         {/* Main Stage Body */}
-        <div className="flex-1 min-w-0 min-h-0 flex flex-col gap-2 p-2 overflow-y-auto bg-[var(--tz-inset)]">
+        <div
+          data-testid="canvas-main-stage-body"
+          className={`flex-1 min-w-0 min-h-0 gap-2 p-2 bg-[var(--tz-inset)] ${
+            canvasMode === 'split' && splitOrientation === 'horizontal'
+              ? 'grid grid-cols-2 overflow-hidden'
+              : canvasMode === 'pdf'
+                ? 'flex flex-col overflow-hidden'
+                : 'flex flex-col overflow-y-auto'
+          }`}
+        >
           {showSketchPane && (
-            <div className="flex-1 min-h-[250px] flex flex-col rounded border border-[var(--tz-outline)] bg-[var(--tz-window)] overflow-hidden">
+            <div
+              className={`flex-1 flex flex-col rounded border border-[var(--tz-outline)] bg-[var(--tz-window)] overflow-hidden ${
+                canvasMode === 'split' && splitOrientation === 'horizontal'
+                  ? 'min-w-0 min-h-0 h-full'
+                  : 'min-h-[250px]'
+              }`}
+            >
               {(Boolean(handleDrag || moveDrag || (dragStart && draftPreview)) ||
                 activeTool !== 'select') && (
                 <div className="flex items-center justify-between gap-2 px-3 py-1 text-xs border-b border-[var(--tz-outline)] bg-[var(--tz-panel)]">
@@ -2910,7 +3116,27 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
               </div>
             )}
 
-            <div className="flex-1 min-h-0 flex items-center justify-center p-2 bg-white text-slate-900 overflow-hidden">
+            <div className="relative flex-1 min-h-0 flex items-center justify-center p-2 bg-white text-slate-900 overflow-hidden">
+              {(canvasMode === 'sketch' || canvasMode === 'onion') &&
+                pdfState.status === 'stale' &&
+                pdfUnderlay?.enabled && (
+                  <div
+                    data-testid="stale-pdf-underlay-badge"
+                    role="status"
+                    className="absolute top-3 right-3 z-20 inline-flex items-center gap-2 px-2.5 py-1 rounded border border-amber-500/50 bg-amber-50/95 dark:bg-amber-950/90 text-amber-800 dark:text-amber-200 shadow-sm text-[11px] font-medium"
+                  >
+                    <AlertTriangle className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+                    <span>Подложка PDF отстаёт от кода</span>
+                    <button
+                      type="button"
+                      data-testid="stale-underlay-refresh-btn"
+                      onClick={() => (onBuildPdfNow ?? onTriggerBuild)()}
+                      className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-900 dark:text-amber-100 font-semibold whitespace-nowrap cursor-pointer"
+                    >
+                      ↻ Обновить
+                    </button>
+                  </div>
+                )}
               <svg
                 ref={svgRef}
                 data-testid="tikz-sketch-canvas"
@@ -3931,41 +4157,68 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
         )}
 
         {showPdfPane && (
-          <div className="flex-1 min-h-[240px] flex flex-col rounded border border-[var(--tz-outline)] bg-[var(--tz-window)] overflow-hidden">
-            <div className="flex items-center justify-between gap-3 px-3 py-1.5 text-xs border-b border-[var(--tz-outline)] bg-[var(--tz-panel)]">
-              <div className="flex items-center gap-2">
-                <span className="font-medium text-[var(--tz-text)]">
+          <div
+            data-testid="canvas-pdf-pane"
+            className={`flex-1 flex flex-col rounded border border-[var(--tz-outline)] bg-[var(--tz-window)] overflow-hidden ${
+              canvasMode === 'pdf' || (canvasMode === 'split' && splitOrientation === 'horizontal')
+                ? 'min-w-0 min-h-0 h-full'
+                : 'min-h-[240px]'
+            }`}
+          >
+            <div
+              data-testid="pdf-freshness-bar"
+              className={`flex items-center justify-between gap-3 px-3 py-1.5 text-xs border-b ${
+                pdfState.status === 'stale'
+                  ? 'border-amber-500/35 bg-amber-500/10'
+                  : 'border-[var(--tz-outline)] bg-[var(--tz-panel)]'
+              }`}
+            >
+              <div className="flex items-center gap-2 min-w-0">
+                <span className="font-medium text-[var(--tz-text)] whitespace-nowrap">
                   Предпросмотр PDF ({texEngine === 'lualatex' ? 'LuaLaTeX' : 'XeLaTeX'})
                 </span>
                 <span aria-hidden="true">·</span>
                 {pdfState.status === 'current' && (
-                  <span className="inline-flex items-center gap-1 text-emerald-500 font-medium">
-                    <FileCheck2 className="w-3.5 h-3.5" />
+                  <span className="inline-flex items-center gap-1 text-emerald-500 font-medium whitespace-nowrap">
+                    <FileCheck2 className="w-3.5 h-3.5 shrink-0" />
                     <span>Актуален · ревизия #{pdfState.builtRevision}</span>
                   </span>
                 )}
                 {pdfState.status === 'stale' && (
-                  <span className="inline-flex items-center gap-1 text-amber-500 font-medium">
-                    <AlertTriangle className="w-3.5 h-3.5" />
-                    <span>
-                      Устарел: показана ревизия #{pdfState.builtRevision}, в коде #{sourceRevision}
-                    </span>
+                  <span
+                    data-testid="pdf-stale-header-notice"
+                    title={`Показана сборка ревизии #${pdfState.builtRevision}, текущая ревизия кода #${sourceRevision}`}
+                    className="inline-flex items-center gap-1 text-amber-600 dark:text-amber-300 font-medium truncate"
+                  >
+                    <AlertTriangle className="w-3.5 h-3.5 shrink-0 text-amber-500" />
+                    <span>⚠ Показан предыдущий PDF (ревизия кода изменена)</span>
                   </span>
                 )}
                 {pdfState.status === 'absent' && (
-                  <span className="text-[var(--tz-muted)]">PDF ещё не собран для этого документа</span>
+                  <span className="text-[var(--tz-muted)] truncate">PDF ещё не собран для этого документа</span>
                 )}
               </div>
 
-              {pdfState.status !== 'current' && (
+              {pdfState.status === 'stale' ? (
                 <button
                   type="button"
-                  onClick={onTriggerBuild}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded bg-[var(--tz-accent)] text-white hover:opacity-95 transition-opacity whitespace-nowrap shrink-0"
+                  data-testid="pdf-stale-rebuild-btn"
+                  onClick={() => (onBuildPdfNow ?? onTriggerBuild)()}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/45 text-amber-800 dark:text-amber-200 transition-colors whitespace-nowrap shrink-0"
                 >
-                  <Play className="w-3 h-3" />
-                  <span>Собрать актуальный PDF</span>
+                  <span>↻ Пересобрать</span>
                 </button>
+              ) : (
+                pdfState.status !== 'current' && (
+                  <button
+                    type="button"
+                    onClick={() => (onBuildPdfNow ?? onTriggerBuild)()}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded bg-[var(--tz-accent)] text-white hover:opacity-95 transition-opacity whitespace-nowrap shrink-0"
+                  >
+                    <Play className="w-3 h-3" />
+                    <span>Собрать актуальный PDF</span>
+                  </button>
+                )
               )}
             </div>
 
@@ -3979,7 +4232,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                 </p>
                 <button
                   type="button"
-                  onClick={onTriggerBuild}
+                  onClick={() => (onBuildPdfNow ?? onTriggerBuild)()}
                   className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium rounded bg-[var(--tz-accent)] text-white hover:opacity-95 transition-opacity whitespace-nowrap"
                 >
                   <Play className="w-3.5 h-3.5" />
@@ -3987,19 +4240,23 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                 </button>
               </div>
             ) : (
-              <div className="flex-1 flex flex-col items-center justify-center p-3 bg-slate-200/80 dark:bg-slate-900/60 relative">
-                {pdfState.status === 'stale' && (
-                  <div
-                    role="status"
-                    className="w-full mb-2 px-3 py-1.5 text-xs rounded border border-amber-500/40 bg-amber-500/10 text-amber-600 dark:text-amber-300 flex items-center justify-between gap-2"
-                  >
-                    <span>
-                      Внимание (T6): ниже показан последний успешный PDF (ревизия #{pdfState.builtRevision}). Исходник уже на ревизии #{sourceRevision}.
-                    </span>
-                  </div>
-                )}
-
-                <div className="w-full max-w-[540px] bg-white text-slate-950 shadow-sm border border-slate-300 p-4">
+              <div className="flex-1 min-h-0 flex flex-col p-3 bg-slate-200/80 dark:bg-slate-900/60 relative overflow-auto">
+                <div
+                  style={
+                    canvasMode === 'pdf' && zoomPercent !== 100
+                      ? { width: `${zoomPercent}%`, maxWidth: zoomPercent > 100 ? 'none' : '900px' }
+                      : undefined
+                  }
+                  className={`m-auto w-full bg-white text-slate-950 shadow-sm border border-slate-300 p-4 flex flex-col ${
+                    canvasMode === 'pdf'
+                      ? zoomPercent > 100
+                        ? 'max-w-none'
+                        : 'flex-1 min-h-0 max-w-[900px]'
+                      : canvasMode === 'split' && splitOrientation === 'horizontal'
+                        ? 'flex-1 min-h-0 max-w-full'
+                        : 'max-w-[540px]'
+                  }`}
+                >
                   <svg
                     ref={pdfSvgRef}
                     data-testid="tikz-pdf-preview"
@@ -4014,7 +4271,11 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                       const yCm = +(stageBounds.maxYCm - (normY * baseH) / PX_PER_CM).toFixed(2);
                       onSyncTexJump({ x: xCm, y: yCm });
                     }}
-                    className={`w-full max-h-[280px] bg-white cursor-crosshair ${
+                    className={`w-full bg-white cursor-crosshair ${
+                      canvasMode === 'pdf' || (canvasMode === 'split' && splitOrientation === 'horizontal')
+                        ? 'flex-1 min-h-0 h-full max-h-full'
+                        : 'max-h-[280px]'
+                    } ${
                       colorProofMode === 'grayscale'
                         ? 'grayscale contrast-125'
                         : colorProofMode === 'deuteranopia'

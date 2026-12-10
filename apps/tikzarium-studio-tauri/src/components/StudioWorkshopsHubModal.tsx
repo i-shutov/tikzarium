@@ -12,6 +12,9 @@ import {
   Check,
   Plus,
   BookOpen,
+  LineChart,
+  Atom,
+  SlidersHorizontal,
 } from 'lucide-react';
 import type { RevisionEntryInfo } from './PublicationAndHistoryModals';
 import {
@@ -44,11 +47,16 @@ import type {
   WorkshopTargetId,
 } from '../domain/workspaceAndEngineeringStageBundle';
 
-import { ATOMIC_FIGURE_PROFILES, togglePackageInPreamble } from '../domain/atomicFigureProfile';
+import {
+  ATOMIC_FIGURE_PROFILES,
+  AVAILABLE_PREAMBLE_PACKAGES,
+  AVAILABLE_TIKZ_LIBRARIES,
+  togglePackageInPreamble,
+  toggleTikzLibraryInPreamble,
+} from '../domain/atomicFigureProfile';
 import type { AtomicFigureProfileId } from '../domain/atomicFigureProfile';
 import { inspectPreambleConnections, parseDimensionToCm } from '../domain/tikzEngine';
 import {
-  EXTENSION_DOMAIN_GROUP_LABELS,
   TIKZ_EXTENSION_PACKAGES,
   buildTikzExtensionBundle,
   ensureExtensionPreambleRequirements,
@@ -56,7 +64,6 @@ import {
 } from '../domain/tikzExtensionsSuite';
 import type {
   CanvasPrimitiveSeed,
-  ExtensionDomainGroup,
   ExtensionOutputMode,
   TikzExtensionId,
 } from '../domain/tikzExtensionsSuite';
@@ -73,12 +80,25 @@ export type StudioHubTabId =
   | 'geometry'
   | 'engineering'
   | 'stats'
-  | 'preamble-diff';
+  | 'preamble-diff'
+  | 'libraries';
+
+type SidebarSectionId =
+  | 'favorites'
+  | 'plots-3d'
+  | 'ext-engineering'
+  | 'phys-chem'
+  | 'geometry-math'
+  | 'engineering-contours'
+  | 'preamble-diff'
+  | 'libraries'
+  | 'stats';
 
 interface StudioWorkshopsHubModalProps {
   isOpen: boolean;
   initialTab?: StudioHubTabId;
   initialExtensionId?: TikzExtensionId;
+  devtoolsEnabled?: boolean;
   onClose: () => void;
   source: string;
   selectedPrimitiveIds: number[];
@@ -91,18 +111,69 @@ interface StudioWorkshopsHubModalProps {
     summaryRu: string,
     selectIds?: number[]
   ) => void;
+  onTogglePackageInPreamble?: (pkg: string) => void;
   figureProfileId?: AtomicFigureProfileId;
   onOpenManualAnchor?: (anchorId: string) => void;
 }
 
 const CATEGORY_LABELS: { id: WorkshopCategoryId; labelRu: string; stage: RoadmapStageId }[] = [
-  { id: 'all', labelRu: 'Все мастерские', stage: 'ST-SCI' },
-  { id: 'geometry-cad', labelRu: '1. Геометрия (ST-SCI)', stage: 'ST-SCI' },
-  { id: 'domain-engineering', labelRu: '4. Инженерия (ST-ENG)', stage: 'ST-ENG' },
+  { id: 'all', labelRu: 'Все научные модули', stage: 'ST-SCI' },
+  { id: 'geometry-cad', labelRu: 'Геометрия (ST-SCI)', stage: 'ST-SCI' },
+  { id: 'domain-engineering', labelRu: 'Инженерия (ST-ENG)', stage: 'ST-ENG' },
   { id: 'code-refactor', labelRu: 'Код и Преамбула', stage: 'ST-SCI' },
   { id: 'project-audit', labelRu: 'Аудит и Проект', stage: 'ST-SCI' },
-  { id: 'plots-stats', labelRu: '8. Статистика (ST-DATA, в конце)', stage: 'ST-DATA' },
+  { id: 'plots-stats', labelRu: 'Статистика (ST-DATA)', stage: 'ST-DATA' },
 ];
+
+const VISUAL_CAPABLE_PACKAGES = new Set(['tikz', 'pgfplots', 'circuitikz', 'chemfig']);
+const VISUAL_CAPABLE_LIBRARIES = new Set([
+  'arrows.meta',
+  'calc',
+  'patterns',
+  'decorations.pathreplacing',
+  'decorations.pathmorphing',
+  'automata',
+  'optics',
+]);
+
+function capabilityBadgeRu(isVisual: boolean): string {
+  return isVisual ? 'Визуальные ручки + код' : 'Только в коде TeX';
+}
+
+function resolveSectionForExtension(extId: TikzExtensionId): SidebarSectionId {
+  switch (extId) {
+    case 'pgfplots':
+    case 'tikz-3dplot':
+      return 'plots-3d';
+    case 'circuitikz':
+    case 'tikz-timing':
+    case 'pgfgantt':
+      return 'ext-engineering';
+    case 'chemfig':
+    case 'quantikz':
+    case 'tikz-optics':
+      return 'phys-chem';
+    case 'tikz-cd':
+    case 'forest':
+    case 'tkz-euclide':
+    case 'pgf-core-suites':
+      return 'geometry-math';
+  }
+}
+
+function resolveInitialSection(
+  tab: StudioHubTabId,
+  extId: TikzExtensionId,
+  devtoolsEnabled: boolean
+): SidebarSectionId {
+  if (tab === 'catalog') return 'favorites';
+  if (tab === 'geometry') return 'geometry-math';
+  if (tab === 'engineering') return 'engineering-contours';
+  if (tab === 'preamble-diff') return 'preamble-diff';
+  if (tab === 'libraries') return 'libraries';
+  if (tab === 'stats') return devtoolsEnabled ? 'stats' : 'plots-3d';
+  return resolveSectionForExtension(extId);
+}
 
 const EXT_STROKE_HEX: Record<string, string> = {
   black: '#e2e8f0',
@@ -274,6 +345,7 @@ export const StudioWorkshopsHubModal: React.FC<StudioWorkshopsHubModalProps> = (
   isOpen,
   initialTab = 'extensions',
   initialExtensionId,
+  devtoolsEnabled = false,
   onClose,
   source,
   selectedPrimitiveIds,
@@ -282,23 +354,30 @@ export const StudioWorkshopsHubModal: React.FC<StudioWorkshopsHubModalProps> = (
   onTogglePinWorkshop,
   onLaunchLegacyWorkshop,
   onApplyNewSource,
+  onTogglePackageInPreamble,
   figureProfileId = 'core-geometry',
   onOpenManualAnchor,
 }) => {
-  const [activeTab, setActiveTab] = useState<StudioHubTabId>(initialTab);
+  const safeInitialExtId: TikzExtensionId =
+    initialExtensionId && (devtoolsEnabled || initialExtensionId !== 'pgfgantt')
+      ? initialExtensionId
+      : 'pgfplots';
+
+  const [activeSection, setActiveSection] = useState<SidebarSectionId>(() =>
+    resolveInitialSection(initialTab, safeInitialExtId, devtoolsEnabled)
+  );
+  const [geometrySubView, setGeometrySubView] = useState<'packages' | 'canvas-2d'>(
+    initialTab === 'geometry' ? 'canvas-2d' : 'packages'
+  );
   const [searchQuery, setSearchQuery] = useState('');
   const [categoryFilter, setCategoryFilter] = useState<WorkshopCategoryId | 'profile'>('profile');
   const [statusBanner, setStatusBanner] = useState<string | null>(null);
 
-  // --- Tab 0 (#1 Priority): TikZ Extension Packages Suite ---
-  const [extGroupFilter, setExtGroupFilter] = useState<ExtensionDomainGroup>('all');
-  const [extSearch, setExtSearch] = useState('');
-  const [selectedExtId, setSelectedExtId] = useState<TikzExtensionId>(
-    initialExtensionId ?? 'circuitikz'
-  );
+  // Extension Package Studio state
+  const [selectedExtId, setSelectedExtId] = useState<TikzExtensionId>(safeInitialExtId);
   const [selectedPresetByExt, setSelectedPresetByExt] = useState<Record<string, string>>({});
   const [extParamsByExt, setExtParamsByExt] = useState<Record<string, Record<string, string>>>({});
-  const [extOutputMode, setExtOutputMode] = useState<ExtensionOutputMode>('hybrid');
+  const [extOutputMode, setExtOutputMode] = useState<ExtensionOutputMode>('native-tex');
   const [extOrigin, setExtOrigin] = useState({ x: '1.00', y: '0.90' });
 
   const preambleInspection = useMemo(() => inspectPreambleConnections(source), [source]);
@@ -306,29 +385,63 @@ export const StudioWorkshopsHubModal: React.FC<StudioWorkshopsHubModalProps> = (
     () => new Set(preambleInspection.packages.map((p) => p.name)),
     [preambleInspection.packages]
   );
-
-  const filteredExtensions = useMemo(() => {
-    const q = extSearch.trim().toLowerCase();
-    return TIKZ_EXTENSION_PACKAGES.filter((pkg) => {
-      if (extGroupFilter !== 'all' && pkg.domainGroup !== extGroupFilter) return false;
-      if (!q) return true;
-      return (
-        pkg.packageName.toLowerCase().includes(q) ||
-        pkg.displayTitleRu.toLowerCase().includes(q) ||
-        pkg.summaryRu.toLowerCase().includes(q) ||
-        pkg.companionPackages.some((c) => c.toLowerCase().includes(q)) ||
-        pkg.presets.some((pr) => pr.titleRu.toLowerCase().includes(q))
-      );
-    });
-  }, [extGroupFilter, extSearch]);
-
-  const activeExtSpec = useMemo(
-    () =>
-      TIKZ_EXTENSION_PACKAGES.find((p) => p.id === selectedExtId) ??
-      filteredExtensions[0] ??
-      TIKZ_EXTENSION_PACKAGES[0],
-    [filteredExtensions, selectedExtId]
+  const loadedLibSet = useMemo(
+    () => new Set(preambleInspection.tikzLibraries.map((l) => l.name)),
+    [preambleInspection.tikzLibraries]
   );
+
+  // Strict SCIENCE_FIRST_DATA_LAST filtering
+  const visibleExtensions = useMemo(
+    () =>
+      TIKZ_EXTENSION_PACKAGES.filter(
+        (pkg) => devtoolsEnabled || pkg.id !== 'pgfgantt'
+      ),
+    [devtoolsEnabled]
+  );
+
+  const visibleCatalogCategories = useMemo(
+    () => CATEGORY_LABELS.filter((cat) => devtoolsEnabled || cat.stage !== 'ST-DATA'),
+    [devtoolsEnabled]
+  );
+
+  const visibleCatalogItems = useMemo(
+    () =>
+      WORKSHOP_CATALOG_ITEMS.filter(
+        (item) => devtoolsEnabled || (item.category !== 'plots-stats' && item.id !== 'hub-stats')
+      ),
+    [devtoolsEnabled]
+  );
+
+  const visiblePreamblePackages = useMemo(
+    () =>
+      AVAILABLE_PREAMBLE_PACKAGES.filter(
+        (pkg) => devtoolsEnabled || pkg.name !== 'pgfgantt'
+      ),
+    [devtoolsEnabled]
+  );
+
+  const sectionExtensions = useMemo(() => {
+    const domainMap: Partial<Record<SidebarSectionId, string>> = {
+      'plots-3d': 'plots-3d',
+      'ext-engineering': 'engineering',
+      'phys-chem': 'phys-chem',
+      'geometry-math': 'math-cs',
+    };
+    const domainGroup = domainMap[activeSection];
+    if (!domainGroup) return visibleExtensions;
+    return visibleExtensions.filter((pkg) => pkg.domainGroup === domainGroup);
+  }, [activeSection, visibleExtensions]);
+
+  const activeExtSpec = useMemo(() => {
+    const exact = visibleExtensions.find((p) => p.id === selectedExtId);
+    if (
+      exact &&
+      (sectionExtensions.length === 0 || sectionExtensions.some((p) => p.id === exact.id))
+    ) {
+      return exact;
+    }
+    return sectionExtensions[0] ?? visibleExtensions[0];
+  }, [sectionExtensions, selectedExtId, visibleExtensions]);
 
   const activePresetId =
     selectedPresetByExt[activeExtSpec.id] ?? activeExtSpec.presets[0].id;
@@ -360,15 +473,28 @@ export const StudioWorkshopsHubModal: React.FC<StudioWorkshopsHubModalProps> = (
     [figureProfileId]
   );
 
-  // Sync tab, optional target extension, and support Escape key dismissal when modal is open
+  // Sync open state, initial tab/extension, and Escape key handling
   React.useEffect(() => {
     if (!isOpen) return;
-    setActiveTab(initialTab);
-    if (initialExtensionId) {
+    const nextExtId: TikzExtensionId =
+      initialExtensionId && (devtoolsEnabled || initialExtensionId !== 'pgfgantt')
+        ? initialExtensionId
+        : initialTab === 'extensions'
+          ? 'pgfplots'
+          : 'circuitikz';
+
+    if (initialExtensionId && (devtoolsEnabled || initialExtensionId !== 'pgfgantt')) {
       setSelectedExtId(initialExtensionId);
-      setExtGroupFilter('all');
-      setExtSearch('');
+      setActiveSection(resolveSectionForExtension(initialExtensionId));
+      setGeometrySubView('packages');
+    } else {
+      setActiveSection(resolveInitialSection(initialTab, nextExtId, devtoolsEnabled));
+      setGeometrySubView(initialTab === 'geometry' ? 'canvas-2d' : 'packages');
+      if (initialTab === 'extensions') {
+        setSelectedExtId('pgfplots');
+      }
     }
+
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.stopPropagation();
@@ -377,9 +503,9 @@ export const StudioWorkshopsHubModal: React.FC<StudioWorkshopsHubModalProps> = (
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [initialExtensionId, initialTab, isOpen, onClose]);
+  }, [devtoolsEnabled, initialExtensionId, initialTab, isOpen, onClose]);
 
-  // --- Tab 2: 2D Booleans, Arcs/Ellipses, Tangents & 2-Point Calibration (F02, F09, F10) ---
+  // 2D Booleans, Arcs/Ellipses, Tangents & 2-Point Calibration state
   const [boolReplaceOriginals, setBoolReplaceOriginals] = useState(false);
   const [boolHatch, setBoolHatch] = useState<string>('');
   const [tangentKind, setTangentKind] = useState<'outer' | 'inner' | 'both'>('outer');
@@ -407,7 +533,7 @@ export const StudioWorkshopsHubModal: React.FC<StudioWorkshopsHubModalProps> = (
     selectedOnly: false,
   });
 
-  // --- Tab 3: Circuits, Optics, Mechanics Beams & ГОСТ 19.701 / Gantt (F12–F15) ---
+  // Engineering Contours state
   const [circuitKind, setCircuitKind] = useState<CircuitElementKind>('resistor-gost');
   const [circuitLabel, setCircuitLabel] = useState('\\qty{4.7}{\\kilo\\ohm}');
   const [circuitOrigin, setCircuitOrigin] = useState({ x: '1.40', y: '2.10' });
@@ -438,7 +564,7 @@ export const StudioWorkshopsHubModal: React.FC<StudioWorkshopsHubModalProps> = (
     'Аналитика и модель;1;2\nЧисленный расчёт;2;4\nВерификация стенда;3;6\nРукопись статьи;5;7'
   );
 
-  // --- Tab 4: OLS Least-Squares Fit & BoxPlot/Histogram (F16) ---
+  // ST-DATA (hidden when !devtoolsEnabled)
   const [olsData, setOlsData] = useState(
     '1.0  1.18\n2.0  2.05\n3.0  2.88\n4.0  3.92\n5.0  4.76\n6.0  5.71'
   );
@@ -447,7 +573,7 @@ export const StudioWorkshopsHubModal: React.FC<StudioWorkshopsHubModalProps> = (
     '12.4, 13.8, 14.2, 14.9, 15.1, 15.6, 16.0, 16.5, 17.2, 23.4'
   );
 
-  // --- Tab 5: Preamble \tikzset, Magic Number Parameterizer & Selective Visual Diff (F07, F08, F11) ---
+  // Preamble \tikzset, Magic Numbers & Selective Visual Diff state
   const [styleName, setStyleName] = useState('sensorNode');
   const [styleDef, setStyleDef] = useState('thick,draw=blue!75!black,fill=blue!8,rounded corners=3pt');
   const [customMacroNames, setCustomMacroNames] = useState<Record<string, string>>({});
@@ -455,9 +581,14 @@ export const StudioWorkshopsHubModal: React.FC<StudioWorkshopsHubModalProps> = (
 
   const filteredCatalog = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return WORKSHOP_CATALOG_ITEMS.filter((item) => {
+    return visibleCatalogItems.filter((item) => {
       if (!q && categoryFilter === 'profile') {
-        if (activeProfileSpec.primaryWorkshopCategory === 'all') return true;
+        if (
+          activeProfileSpec.primaryWorkshopCategory === 'all' ||
+          (!devtoolsEnabled && activeProfileSpec.primaryWorkshopCategory === 'plots-stats')
+        ) {
+          return true;
+        }
         return (
           item.category === activeProfileSpec.primaryWorkshopCategory ||
           item.category === 'code-refactor' ||
@@ -475,7 +606,46 @@ export const StudioWorkshopsHubModal: React.FC<StudioWorkshopsHubModalProps> = (
         item.shortPinLabelRu.toLowerCase().includes(q)
       );
     });
-  }, [activeProfileSpec.primaryWorkshopCategory, categoryFilter, pinnedIds, searchQuery]);
+  }, [
+    activeProfileSpec.primaryWorkshopCategory,
+    categoryFilter,
+    devtoolsEnabled,
+    pinnedIds,
+    searchQuery,
+    visibleCatalogItems,
+  ]);
+
+  const searchResults = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return null;
+
+    const extensions = visibleExtensions.filter(
+      (pkg) =>
+        pkg.packageName.toLowerCase().includes(q) ||
+        pkg.displayTitleRu.toLowerCase().includes(q) ||
+        pkg.summaryRu.toLowerCase().includes(q) ||
+        pkg.companionPackages.some((c) => c.toLowerCase().includes(q)) ||
+        pkg.presets.some((pr) => pr.titleRu.toLowerCase().includes(q))
+    );
+
+    const workshops = visibleCatalogItems.filter(
+      (item) =>
+        item.titleRu.toLowerCase().includes(q) ||
+        item.subtitleRu.toLowerCase().includes(q) ||
+        item.keywords.toLowerCase().includes(q) ||
+        item.shortPinLabelRu.toLowerCase().includes(q)
+    );
+
+    const packages = visiblePreamblePackages.filter(
+      (pkg) => pkg.name.toLowerCase().includes(q) || pkg.titleRu.toLowerCase().includes(q)
+    );
+
+    const libraries = AVAILABLE_TIKZ_LIBRARIES.filter(
+      (lib) => lib.name.toLowerCase().includes(q) || lib.titleRu.toLowerCase().includes(q)
+    );
+
+    return { extensions, workshops, packages, libraries };
+  }, [searchQuery, visibleCatalogItems, visibleExtensions, visiblePreamblePackages]);
 
   const preambleStyles = useMemo(
     () => extractTikzsetStylesFromPreamble(source),
@@ -502,25 +672,60 @@ export const StudioWorkshopsHubModal: React.FC<StudioWorkshopsHubModalProps> = (
 
   if (!isOpen) return null;
 
+  const sidebarItems: {
+    id: SidebarSectionId;
+    labelRu: string;
+    icon: React.ComponentType<{ className?: string }>;
+    testId: string;
+  }[] = [
+    { id: 'favorites', labelRu: '★ Избранное', icon: Star, testId: 'hub-tab-catalog' },
+    { id: 'plots-3d', labelRu: 'Графики и 3D (PGFPlots)', icon: LineChart, testId: 'hub-tab-extensions' },
+    { id: 'ext-engineering', labelRu: 'Электросхемы и логика', icon: Cpu, testId: 'hub-sec-ext-engineering' },
+    { id: 'phys-chem', labelRu: 'Оптика, физика и химия', icon: Atom, testId: 'hub-sec-phys-chem' },
+    { id: 'geometry-math', labelRu: 'Геометрия, графы и деревья', icon: Shapes, testId: 'hub-tab-geometry' },
+    { id: 'engineering-contours', labelRu: 'Инженерные контуры', icon: SlidersHorizontal, testId: 'hub-tab-engineering' },
+    { id: 'preamble-diff', labelRu: 'Макросы и Diff', icon: GitCompareArrows, testId: 'hub-tab-preamble-diff' },
+    { id: 'libraries', labelRu: 'Пакеты и библиотеки (\\usetikzlibrary)', icon: Package, testId: 'hub-tab-libraries' },
+    ...(devtoolsEnabled
+      ? [{ id: 'stats' as const, labelRu: 'МНК и BoxPlot (ST-DATA)', icon: TrendingUp, testId: 'hub-tab-stats' }]
+      : []),
+  ];
+
+  const handleSelectSidebarSection = (secId: SidebarSectionId) => {
+    setActiveSection(secId);
+    setSearchQuery('');
+    if (secId === 'plots-3d') setSelectedExtId('pgfplots');
+    if (secId === 'ext-engineering') setSelectedExtId('circuitikz');
+    if (secId === 'phys-chem') setSelectedExtId('chemfig');
+    if (secId === 'geometry-math') {
+      setSelectedExtId('tikz-cd');
+      setGeometrySubView('packages');
+    }
+  };
+
   const handleOpenCatalogItem = (id: WorkshopTargetId) => {
     if (id === 'hub-extensions') {
-      setActiveTab('extensions');
+      setActiveSection('plots-3d');
+      setSelectedExtId('pgfplots');
       return;
     }
     if (id === 'hub-geometry') {
-      setActiveTab('geometry');
+      setActiveSection('geometry-math');
+      setGeometrySubView('canvas-2d');
       return;
     }
     if (id === 'hub-engineering') {
-      setActiveTab('engineering');
+      setActiveSection('engineering-contours');
       return;
     }
     if (id === 'hub-stats') {
-      setActiveTab('stats');
+      if (devtoolsEnabled) {
+        setActiveSection('stats');
+      }
       return;
     }
     if (id === 'hub-preamble-diff') {
-      setActiveTab('preamble-diff');
+      setActiveSection('preamble-diff');
       return;
     }
     onLaunchLegacyWorkshop(id);
@@ -564,11 +769,22 @@ export const StudioWorkshopsHubModal: React.FC<StudioWorkshopsHubModalProps> = (
 
     const isLoaded = loadedPkgSet.has(activeExtSpec.packageName);
     if (isLoaded) {
+      if (onTogglePackageInPreamble) {
+        onTogglePackageInPreamble(activeExtSpec.packageName);
+        setStatusBanner(`Переключён пакет ${activeExtSpec.packageName} в преамбуле.`);
+        return;
+      }
       const disc = togglePackageInPreamble(source, activeExtSpec.packageName, false);
       setStatusBanner(disc.summaryRu);
       if (disc.ok) {
         onApplyNewSource(disc.nextSource, disc.summaryRu);
       }
+      return;
+    }
+
+    if (onTogglePackageInPreamble && liveExtensionBundle.tikzLibraries.length === 0) {
+      onTogglePackageInPreamble(activeExtSpec.packageName);
+      setStatusBanner(`Пакет ${activeExtSpec.packageName} подключён в преамбулу.`);
       return;
     }
 
@@ -587,6 +803,28 @@ export const StudioWorkshopsHubModal: React.FC<StudioWorkshopsHubModalProps> = (
     }
   };
 
+  const handleToggleChecklistPackage = (pkgName: string) => {
+    if (onTogglePackageInPreamble) {
+      onTogglePackageInPreamble(pkgName);
+      return;
+    }
+    const isLoaded = loadedPkgSet.has(pkgName);
+    const res = togglePackageInPreamble(source, pkgName, !isLoaded);
+    setStatusBanner(res.summaryRu);
+    if (res.ok) {
+      onApplyNewSource(res.nextSource, res.summaryRu);
+    }
+  };
+
+  const handleToggleChecklistLibrary = (libName: string) => {
+    const isLoaded = loadedLibSet.has(libName);
+    const res = toggleTikzLibraryInPreamble(source, libName, !isLoaded);
+    setStatusBanner(res.summaryRu);
+    if (res.ok) {
+      onApplyNewSource(res.nextSource, res.summaryRu);
+    }
+  };
+
   const runBoolean = (op: BooleanOpKind) => {
     const res = computeBooleanContourInSource(source, selectedPrimitiveIds, op, {
       replaceOriginals: boolReplaceOriginals,
@@ -598,30 +836,41 @@ export const StudioWorkshopsHubModal: React.FC<StudioWorkshopsHubModalProps> = (
     }
   };
 
+  const isExtensionSection =
+    activeSection === 'plots-3d' ||
+    activeSection === 'ext-engineering' ||
+    activeSection === 'phys-chem' ||
+    (activeSection === 'geometry-math' && geometrySubView === 'packages');
+
+  const isActiveExtLoaded =
+    activeExtSpec.packageName === 'tikz' || loadedPkgSet.has(activeExtSpec.packageName);
+
+  const pinnedItems = visibleCatalogItems.filter((item) => pinnedIds.includes(item.id));
+
   return (
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Единый каталог инженерных мастерских TikZarium"
+      aria-label="Каталог научных пакетов и мастерских TikZarium"
       data-testid="studio-workshops-hub-modal"
       className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-3"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-6xl max-h-[92vh] flex flex-col rounded border border-[var(--tz-outline)] bg-[var(--tz-panel)] text-[var(--tz-text)] shadow-2xl overflow-hidden"
+        className="w-full max-w-6xl h-[88vh] flex flex-col rounded border border-[var(--tz-outline)] bg-[var(--tz-panel)] text-[var(--tz-text)] shadow-2xl overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Top Window Titlebar */}
-        <div className="flex items-center justify-between gap-3 px-4 py-2.5 bg-[var(--tz-window)] border-b border-[var(--tz-outline)]">
+        <div className="flex items-center justify-between gap-3 px-4 py-2.5 bg-[var(--tz-window)] border-b border-[var(--tz-outline)] shrink-0">
           <div className="flex items-center gap-2 min-w-0">
             <Package className="w-4 h-4 text-[var(--tz-link)] shrink-0" />
             <h2 className="text-sm font-semibold truncate">
-              Инженерные мастерские и пакеты расширений TikZ
+              Мастерские, шаблоны и пакеты TikZ / PGFPlots
             </h2>
           </div>
           <div className="flex items-center gap-2 shrink-0">
             <span className="text-[11px] font-mono tabular-nums text-[var(--tz-muted)]">
-              Выбрано объектов: {selectedPrimitiveIds.length} · Закреплено ★: {pinnedIds.length}/4
+              Выбрано объектов: {selectedPrimitiveIds.length} · ★ {pinnedItems.length}/4
             </span>
             <button
               type="button"
@@ -634,95 +883,8 @@ export const StudioWorkshopsHubModal: React.FC<StudioWorkshopsHubModalProps> = (
           </div>
         </div>
 
-        {/* 6-Tab Segmented Navigation (#1: TikZ Extension Packages) */}
-        <div className="flex flex-wrap items-center gap-1 px-4 py-2 bg-[var(--tz-inset)] border-b border-[var(--tz-outline)] text-xs">
-          <button
-            type="button"
-            data-testid="hub-tab-extensions"
-            onClick={() => setActiveTab('extensions')}
-            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded border font-semibold ${
-              activeTab === 'extensions'
-                ? 'bg-[var(--tz-active)] text-[var(--tz-text)] border-[var(--tz-accent)]'
-                : 'bg-[var(--tz-button)] text-[var(--tz-muted)] hover:text-[var(--tz-text)] border-[var(--tz-outline)]'
-            }`}
-          >
-            <Package className="w-3.5 h-3.5 text-cyan-400" />
-            <span>Пакеты расширений TikZ (12)</span>
-          </button>
-
-          <button
-            type="button"
-            data-testid="hub-tab-catalog"
-            onClick={() => setActiveTab('catalog')}
-            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded border font-medium ${
-              activeTab === 'catalog'
-                ? 'bg-[var(--tz-active)] text-[var(--tz-text)] border-[var(--tz-accent)]'
-                : 'bg-[var(--tz-button)] text-[var(--tz-muted)] hover:text-[var(--tz-text)] border-[var(--tz-outline)]'
-            }`}
-          >
-            <Star className="w-3.5 h-3.5 text-amber-400" />
-            <span>Каталог ★</span>
-          </button>
-
-          <button
-            type="button"
-            data-testid="hub-tab-geometry"
-            onClick={() => setActiveTab('geometry')}
-            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded border font-medium ${
-              activeTab === 'geometry'
-                ? 'bg-[var(--tz-active)] text-[var(--tz-text)] border-[var(--tz-accent)]'
-                : 'bg-[var(--tz-button)] text-[var(--tz-muted)] hover:text-[var(--tz-text)] border-[var(--tz-outline)]'
-            }`}
-          >
-            <Shapes className="w-3.5 h-3.5 text-sky-400" />
-            <span>Булевы 2D и Дуги</span>
-          </button>
-
-          <button
-            type="button"
-            data-testid="hub-tab-engineering"
-            onClick={() => setActiveTab('engineering')}
-            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded border font-medium ${
-              activeTab === 'engineering'
-                ? 'bg-[var(--tz-active)] text-[var(--tz-text)] border-[var(--tz-accent)]'
-                : 'bg-[var(--tz-button)] text-[var(--tz-muted)] hover:text-[var(--tz-text)] border-[var(--tz-outline)]'
-            }`}
-          >
-            <Cpu className="w-3.5 h-3.5 text-emerald-400" />
-            <span>Цепи, Оптика и Балки</span>
-          </button>
-
-          <button
-            type="button"
-            data-testid="hub-tab-stats"
-            onClick={() => setActiveTab('stats')}
-            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded border font-medium ${
-              activeTab === 'stats'
-                ? 'bg-[var(--tz-active)] text-[var(--tz-text)] border-[var(--tz-accent)]'
-                : 'bg-[var(--tz-button)] text-[var(--tz-muted)] hover:text-[var(--tz-text)] border-[var(--tz-outline)]'
-            }`}
-          >
-            <TrendingUp className="w-3.5 h-3.5 text-amber-400" />
-            <span>МНК и BoxPlot (ST-DATA)</span>
-          </button>
-
-          <button
-            type="button"
-            data-testid="hub-tab-preamble-diff"
-            onClick={() => setActiveTab('preamble-diff')}
-            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded border font-medium ${
-              activeTab === 'preamble-diff'
-                ? 'bg-[var(--tz-active)] text-[var(--tz-text)] border-[var(--tz-accent)]'
-                : 'bg-[var(--tz-button)] text-[var(--tz-muted)] hover:text-[var(--tz-text)] border-[var(--tz-outline)]'
-            }`}
-          >
-            <GitCompareArrows className="w-3.5 h-3.5 text-violet-400" />
-            <span>Макросы и Diff</span>
-          </button>
-        </div>
-
         {statusBanner && (
-          <div className="px-4 py-1.5 bg-[var(--tz-window)] border-b border-[var(--tz-outline)] text-xs font-mono text-[var(--tz-link)] flex items-center justify-between gap-2">
+          <div className="px-4 py-1.5 bg-[var(--tz-window)] border-b border-[var(--tz-outline)] text-xs font-mono text-[var(--tz-link)] flex items-center justify-between gap-2 shrink-0">
             <span>{statusBanner}</span>
             <button
               type="button"
@@ -734,1319 +896,1620 @@ export const StudioWorkshopsHubModal: React.FC<StudioWorkshopsHubModalProps> = (
           </div>
         )}
 
-        {/* Scrollable Content Body */}
-        <div className="flex-1 min-h-0 overflow-y-auto p-4 text-xs space-y-4">
-          {/* ============================================================== */}
-          {/* TAB 0 (#1 PRIORITY): Full TikZ Extension Packages Suite        */}
-          {/* ============================================================== */}
-          {activeTab === 'extensions' && (
-            <div className="space-y-3" data-testid="extensions-workshop-panel">
-              {/* Top Domain Group Filter + Search */}
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex flex-wrap items-center gap-1">
-                  {EXTENSION_DOMAIN_GROUP_LABELS.map((grp) => (
-                    <button
-                      key={grp.id}
-                      type="button"
-                      data-testid={`ext-group-${grp.id}`}
-                      onClick={() => setExtGroupFilter(grp.id)}
-                      className={`px-2.5 py-1 rounded border text-[11px] transition-colors ${
-                        extGroupFilter === grp.id
-                          ? 'bg-[var(--tz-active)] text-[var(--tz-text)] border-[var(--tz-accent)] font-semibold'
-                          : 'bg-[var(--tz-button)] text-[var(--tz-muted)] hover:text-[var(--tz-text)] border-[var(--tz-outline)]'
-                      }`}
-                    >
-                      {grp.labelRu}
-                    </button>
-                  ))}
-                </div>
-                <div className="relative min-w-[230px] flex-1 max-w-xs">
-                  <Search className="w-3.5 h-3.5 text-[var(--tz-muted)] absolute left-2.5 top-2" />
-                  <input
-                    type="text"
-                    value={extSearch}
-                    onChange={(e) => setExtSearch(e.target.value)}
-                    placeholder="Пакет: circuitikz, chemfig, forest, timing…"
-                    aria-label="Поиск пакета расширения TikZ"
-                    className="w-full pl-8 pr-2.5 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] text-[var(--tz-text)] text-xs"
-                  />
-                </div>
+        {/* 2-Column Master-Detail Body */}
+        <div className="flex-1 min-h-0 flex overflow-hidden">
+          {/* Left Sidebar (w-60) */}
+          <aside className="w-60 shrink-0 border-r border-[var(--tz-outline)] bg-[var(--tz-inset)] flex flex-col min-h-0">
+            <div className="p-2.5 border-b border-[var(--tz-outline)]">
+              <div className="relative">
+                <Search className="w-3.5 h-3.5 text-[var(--tz-muted)] absolute left-2.5 top-2" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Найти шаблон, схему или пакет..."
+                  aria-label="Поиск шаблона, схемы или пакета"
+                  className="w-full pl-8 pr-2.5 py-1.5 rounded bg-[var(--tz-window)] border border-[var(--tz-outline)] text-[var(--tz-text)] text-xs placeholder:text-[var(--tz-muted)]"
+                />
               </div>
+            </div>
 
-              {/* Split Workspace: Left Package Navigator + Right Parametric Studio */}
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-3">
-                {/* Left Column: 12 Extension Package Studios */}
-                <div className="lg:col-span-4 flex flex-col gap-1.5 max-h-[62vh] overflow-y-auto pr-0.5">
-                  {filteredExtensions.map((pkg) => {
-                    const isSelected = pkg.id === activeExtSpec.id;
-                    const isLoaded =
-                      pkg.packageName === 'tikz' || loadedPkgSet.has(pkg.packageName);
-                    return (
-                      <button
-                        key={pkg.id}
-                        type="button"
-                        data-testid={`ext-pkg-btn-${pkg.id}`}
-                        onClick={() => setSelectedExtId(pkg.id)}
-                        className={`text-left p-2.5 rounded border transition-colors ${
-                          isSelected
-                            ? 'bg-[var(--tz-active)] border-[var(--tz-accent)] text-[var(--tz-text)]'
-                            : 'bg-[var(--tz-window)] border-[var(--tz-outline)] hover:border-[var(--tz-muted)] text-[var(--tz-text)]'
-                        }`}
-                      >
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="font-mono font-semibold text-[12px] text-[var(--tz-link)]">
-                            {pkg.shortBadgeRu}
-                          </span>
-                          <span
-                            className={`text-[10.5px] font-mono ${
-                              isLoaded ? 'text-emerald-400' : 'text-[var(--tz-muted)]'
-                            }`}
-                          >
-                            {isLoaded ? '● в преамбуле' : `${pkg.presets.length} шабл.`}
-                          </span>
-                        </div>
-                        <div className="text-[11.5px] font-medium leading-snug mt-0.5">
-                          {pkg.displayTitleRu}
-                        </div>
-                      </button>
-                    );
-                  })}
+            <nav
+              aria-label="Разделы мастерских"
+              className="flex-1 min-h-0 overflow-y-auto p-2 flex flex-col gap-1"
+            >
+              {sidebarItems.map((sec) => {
+                const Icon = sec.icon;
+                const isSelected = !searchResults && activeSection === sec.id;
+                return (
+                  <button
+                    key={sec.id}
+                    type="button"
+                    data-testid={sec.testId}
+                    onClick={() => handleSelectSidebarSection(sec.id)}
+                    className={`w-full text-left px-2.5 py-2 rounded border text-xs flex items-center gap-2 transition-colors ${
+                      isSelected
+                        ? 'bg-[var(--tz-active)] border-[var(--tz-accent)] text-[var(--tz-text)] font-semibold'
+                        : 'bg-transparent border-transparent text-[var(--tz-muted)] hover:bg-[var(--tz-hover)] hover:text-[var(--tz-text)]'
+                    }`}
+                  >
+                    <Icon className="w-3.5 h-3.5 shrink-0 text-[var(--tz-link)]" />
+                    <span className="leading-snug">{sec.labelRu}</span>
+                  </button>
+                );
+              })}
+            </nav>
+          </aside>
+
+          {/* Right Detail Workspace */}
+          <div className="flex-1 min-w-0 min-h-0 flex flex-col overflow-hidden bg-[var(--tz-panel)]">
+            {searchResults ? (
+              <div className="flex-1 min-h-0 overflow-y-auto p-4 space-y-4 text-xs">
+                <div className="flex items-center justify-between gap-2 pb-2 border-b border-[var(--tz-outline)]">
+                  <div className="font-semibold text-[var(--tz-text)]">
+                    Результаты поиска по запросу «{searchQuery.trim()}»
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery('')}
+                    className="px-2.5 py-1 rounded border border-[var(--tz-outline)] bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[11px]"
+                  >
+                    Сбросить поиск
+                  </button>
                 </div>
 
-                {/* Right Column: Selected Extension Constructor */}
-                <div className="lg:col-span-8 rounded border border-[var(--tz-outline)] bg-[var(--tz-window)] p-3 space-y-2.5">
-                  {/* Package Passport & Direct Preamble Connect */}
-                  <div className="flex items-start justify-between gap-3 pb-2 border-b border-[var(--tz-outline)]">
-                    <div className="space-y-0.5 min-w-0 flex-1">
-                      <h3 className="text-[13px] font-semibold text-[var(--tz-text)] truncate">
-                        {activeExtSpec.displayTitleRu}
-                      </h3>
-                      <p className="text-[11px] text-[var(--tz-muted)] leading-snug">
-                        {activeExtSpec.summaryRu}
-                      </p>
-                      <div className="text-[10.5px] font-mono text-emerald-400">
-                        XeLaTeX: {activeExtSpec.xelatexNoteRu}
+                {searchResults.extensions.length === 0 &&
+                searchResults.workshops.length === 0 &&
+                searchResults.packages.length === 0 &&
+                searchResults.libraries.length === 0 ? (
+                  <p className="text-[var(--tz-muted)] py-6 text-center">
+                    По этому запросу ничего не найдено. Попробуйте «pgfplots», «circuitikz», «линза» или «arrows.meta».
+                  </p>
+                ) : (
+                  <>
+                    {searchResults.extensions.length > 0 && (
+                      <div className="space-y-1.5">
+                        <div className="text-[11px] font-semibold text-[var(--tz-muted)]">
+                          Пакеты и шаблоны конструкций ({searchResults.extensions.length})
+                        </div>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                          {searchResults.extensions.map((pkg) => (
+                            <button
+                              key={pkg.id}
+                              type="button"
+                              onClick={() => {
+                                setSelectedExtId(pkg.id);
+                                setActiveSection(resolveSectionForExtension(pkg.id));
+                                setGeometrySubView('packages');
+                                setSearchQuery('');
+                              }}
+                              className="text-left p-2.5 rounded border border-[var(--tz-outline)] bg-[var(--tz-window)] hover:border-[var(--tz-accent)] space-y-1"
+                            >
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="font-mono font-semibold text-[var(--tz-link)]">
+                                  {pkg.shortBadgeRu}
+                                </span>
+                                <span className="text-[10px] px-1.5 py-0.5 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] text-[var(--tz-muted)]">
+                                  {capabilityBadgeRu(VISUAL_CAPABLE_PACKAGES.has(pkg.packageName))}
+                                </span>
+                              </div>
+                              <div className="font-medium text-[var(--tz-text)]">{pkg.displayTitleRu}</div>
+                            </button>
+                          ))}
+                        </div>
                       </div>
-                    </div>
+                    )}
 
-                    <div className="flex flex-wrap items-center gap-1.5 shrink-0">
-                      {onOpenManualAnchor && (() => {
-                        const extAnchor = resolveManualAnchorForExtension(activeExtSpec.id);
-                        const extDoc = resolveManualDocumentMeta(extAnchor.docId);
+                    {searchResults.workshops.length > 0 && (
+                      <div className="space-y-1.5">
+                        <div className="text-[11px] font-semibold text-[var(--tz-muted)]">
+                          Интерактивные мастерские ({searchResults.workshops.length})
+                        </div>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                          {searchResults.workshops.map((item) => (
+                            <button
+                              key={item.id}
+                              type="button"
+                              onClick={() => {
+                                setSearchQuery('');
+                                handleOpenCatalogItem(item.id);
+                              }}
+                              className="text-left p-2.5 rounded border border-[var(--tz-outline)] bg-[var(--tz-window)] hover:border-[var(--tz-accent)] space-y-1"
+                            >
+                              <div className="font-medium text-[var(--tz-text)]">{item.titleRu}</div>
+                              <div className="text-[11px] text-[var(--tz-muted)]">{item.subtitleRu}</div>
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {(searchResults.packages.length > 0 || searchResults.libraries.length > 0) && (
+                      <div className="space-y-1.5">
+                        <div className="text-[11px] font-semibold text-[var(--tz-muted)]">
+                          Пакеты и библиотеки преамбулы ({searchResults.packages.length + searchResults.libraries.length})
+                        </div>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-1.5">
+                          {searchResults.packages.map((pkg) => {
+                            const loaded = loadedPkgSet.has(pkg.name);
+                            return (
+                              <button
+                                key={`sr-pkg-${pkg.name}`}
+                                type="button"
+                                onClick={() => handleToggleChecklistPackage(pkg.name)}
+                                className="flex items-center justify-between gap-2 p-2 rounded border border-[var(--tz-outline)] bg-[var(--tz-window)] hover:border-[var(--tz-accent)] text-left"
+                              >
+                                <div className="min-w-0">
+                                  <div className="font-mono text-[11px] font-semibold text-[var(--tz-link)]">
+                                    \usepackage&#123;{pkg.name}&#125;
+                                  </div>
+                                  <div className="text-[10.5px] text-[var(--tz-muted)] truncate">{pkg.titleRu}</div>
+                                </div>
+                                <span
+                                  className={`shrink-0 text-[10.5px] font-mono ${
+                                    loaded ? 'text-emerald-400' : 'text-[var(--tz-muted)]'
+                                  }`}
+                                >
+                                  {loaded ? '✓ подключён' : '+ подключить'}
+                                </span>
+                              </button>
+                            );
+                          })}
+                          {searchResults.libraries.map((lib) => {
+                            const loaded = loadedLibSet.has(lib.name);
+                            return (
+                              <button
+                                key={`sr-lib-${lib.name}`}
+                                type="button"
+                                onClick={() => handleToggleChecklistLibrary(lib.name)}
+                                className="flex items-center justify-between gap-2 p-2 rounded border border-[var(--tz-outline)] bg-[var(--tz-window)] hover:border-[var(--tz-accent)] text-left"
+                              >
+                                <div className="min-w-0">
+                                  <div className="font-mono text-[11px] font-semibold text-[var(--tz-link)]">
+                                    {lib.name}
+                                  </div>
+                                  <div className="text-[10.5px] text-[var(--tz-muted)] truncate">{lib.titleRu}</div>
+                                </div>
+                                <span
+                                  className={`shrink-0 text-[10.5px] font-mono ${
+                                    loaded ? 'text-emerald-400' : 'text-[var(--tz-muted)]'
+                                  }`}
+                                >
+                                  {loaded ? '✓ подключена' : '+ подключить'}
+                                </span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
+                  </>
+                )}
+              </div>
+            ) : (
+              <>
+                {/* Extension Domain Views (plots-3d, ext-engineering, phys-chem, geometry-math) */}
+                {(activeSection === 'plots-3d' ||
+                  activeSection === 'ext-engineering' ||
+                  activeSection === 'phys-chem' ||
+                  activeSection === 'geometry-math') && (
+                  <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
+                    {/* Compact Domain Item Selector Bar */}
+                    <div className="px-4 py-2.5 bg-[var(--tz-window)] border-b border-[var(--tz-outline)] flex flex-wrap items-center gap-1.5 shrink-0">
+                      {sectionExtensions.map((pkg) => {
+                        const isSelected =
+                          isExtensionSection && pkg.id === activeExtSpec.id;
+                        const isLoaded =
+                          pkg.packageName === 'tikz' || loadedPkgSet.has(pkg.packageName);
                         return (
                           <button
+                            key={pkg.id}
                             type="button"
-                            data-testid="ext-open-pdf-manual-anchor-btn"
-                            onClick={() => onOpenManualAnchor(extAnchor.id)}
-                            title={`Открыть прямую точку в оригинальном руководстве ${extDoc.filename} (${extAnchor.section}, стр. ${extAnchor.page})`}
-                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded border border-sky-500/45 bg-sky-500/10 hover:bg-sky-500/20 text-sky-300 text-[11px] font-medium whitespace-nowrap"
-                          >
-                            <BookOpen className="w-3.5 h-3.5" />
-                            <span>
-                              PDF: {extDoc.filename} · стр. {extAnchor.page}
-                            </span>
-                          </button>
-                        );
-                      })()}
-
-                      <button
-                        type="button"
-                        data-testid="ext-connect-preamble-only-btn"
-                        onClick={handleConnectOnlyExtensionPreamble}
-                        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded border text-[11px] font-medium shrink-0 ${
-                          activeExtSpec.packageName !== 'tikz' &&
-                          loadedPkgSet.has(activeExtSpec.packageName)
-                            ? 'border-emerald-500/50 bg-emerald-500/10 text-emerald-300 hover:bg-rose-500/15 hover:text-rose-300'
-                            : 'border-[var(--tz-outline)] bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[var(--tz-text)]'
-                        }`}
-                      >
-                        {activeExtSpec.packageName !== 'tikz' &&
-                        loadedPkgSet.has(activeExtSpec.packageName) ? (
-                          <>
-                            <Check className="w-3.5 h-3.5" />
-                            <span>В преамбуле</span>
-                          </>
-                        ) : (
-                          <>
-                            <Plus className="w-3.5 h-3.5" />
-                            <span>В преамбулу</span>
-                          </>
-                        )}
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Preset Selector */}
-                  <div className="space-y-1.5">
-                    <div className="text-[11px] font-semibold text-[var(--tz-muted)]">
-                      Конструкция пакета ({activeExtSpec.presets.length} варианта):
-                    </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-                      {activeExtSpec.presets.map((pr) => {
-                        const active = pr.id === activePresetId;
-                        return (
-                          <button
-                            key={pr.id}
-                            type="button"
-                            data-testid={`ext-preset-${pr.id}`}
-                            onClick={() =>
-                              setSelectedPresetByExt((prev) => ({
-                                ...prev,
-                                [activeExtSpec.id]: pr.id,
-                              }))
-                            }
-                            className={`text-left p-2 rounded border transition-colors ${
-                              active
-                                ? 'bg-[var(--tz-active)] border-[var(--tz-accent)] text-[var(--tz-text)]'
-                                : 'bg-[var(--tz-inset)] border-[var(--tz-outline)] text-[var(--tz-muted)] hover:text-[var(--tz-text)]'
+                            data-testid={`ext-pkg-btn-${pkg.id}`}
+                            onClick={() => {
+                              setSelectedExtId(pkg.id);
+                              if (activeSection === 'geometry-math') {
+                                setGeometrySubView('packages');
+                              }
+                            }}
+                            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded border text-xs transition-colors ${
+                              isSelected
+                                ? 'bg-[var(--tz-active)] border-[var(--tz-accent)] text-[var(--tz-text)] font-semibold'
+                                : 'bg-[var(--tz-button)] border-[var(--tz-outline)] text-[var(--tz-muted)] hover:text-[var(--tz-text)]'
                             }`}
                           >
-                            <div className="font-semibold text-[11.5px] text-[var(--tz-text)]">
-                              {pr.titleRu}
-                            </div>
-                            <div className="text-[10.5px] text-[var(--tz-muted)] leading-snug mt-0.5">
-                              {pr.summaryRu}
-                            </div>
+                            <span className="font-mono text-[11.5px] text-[var(--tz-link)]">
+                              {pkg.shortBadgeRu}
+                            </span>
+                            {isLoaded && (
+                              <span className="text-[10px] text-emerald-400" title="Подключён в преамбуле">
+                                ●
+                              </span>
+                            )}
                           </button>
                         );
                       })}
-                    </div>
-                  </div>
 
-                  {/* Dynamic Parameters + Placement Origin */}
-                  <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
-                    {activeExtSpec.paramFields.map((field) => (
-                      <label key={field.key} className="flex flex-col gap-0.5 text-[11px]">
-                        <span className="text-[var(--tz-muted)] truncate">{field.labelRu}</span>
-                        {field.kind === 'select' && field.options ? (
-                          <select
-                            value={activeExtParams[field.key] ?? field.defaultValue}
-                            onChange={(e) =>
-                              setExtParamsByExt((prev) => ({
-                                ...prev,
-                                [activeExtSpec.id]: {
-                                  ...(prev[activeExtSpec.id] ?? {}),
-                                  [field.key]: e.target.value,
-                                },
-                              }))
-                            }
-                            className="px-2 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] text-[var(--tz-text)] text-xs"
-                          >
-                            {field.options.map((o) => (
-                              <option key={o.value} value={o.value}>
-                                {o.labelRu}
-                              </option>
-                            ))}
-                          </select>
-                        ) : (
-                          <input
-                            type={field.kind === 'number' ? 'number' : 'text'}
-                            value={activeExtParams[field.key] ?? field.defaultValue}
-                            onChange={(e) =>
-                              setExtParamsByExt((prev) => ({
-                                ...prev,
-                                [activeExtSpec.id]: {
-                                  ...(prev[activeExtSpec.id] ?? {}),
-                                  [field.key]: e.target.value,
-                                },
-                              }))
-                            }
-                            className="px-2 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] text-[var(--tz-text)] font-mono text-xs"
-                          />
-                        )}
-                      </label>
-                    ))}
-
-                    <label className="flex flex-col gap-0.5 text-[11px]">
-                      <span className="text-[var(--tz-muted)]">X₀ (см)</span>
-                      <input
-                        type="number"
-                        step="0.2"
-                        value={extOrigin.x}
-                        onChange={(e) => setExtOrigin((o) => ({ ...o, x: e.target.value }))}
-                        className="px-2 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] text-[var(--tz-text)] font-mono tabular-nums text-xs"
-                      />
-                    </label>
-                    <label className="flex flex-col gap-0.5 text-[11px]">
-                      <span className="text-[var(--tz-muted)]">Y₀ (см)</span>
-                      <input
-                        type="number"
-                        step="0.2"
-                        value={extOrigin.y}
-                        onChange={(e) => setExtOrigin((o) => ({ ...o, y: e.target.value }))}
-                        className="px-2 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] text-[var(--tz-text)] font-mono tabular-nums text-xs"
-                      />
-                    </label>
-                  </div>
-
-                  {/* Live Side-by-Side Preview: Vector Canvas Sketch + Preamble/Body LaTeX */}
-                  <div className="grid grid-cols-1 md:grid-cols-12 gap-2.5">
-                    <div className="md:col-span-5 space-y-1">
-                      <div className="text-[11px] font-medium text-[var(--tz-muted)]">
-                        Синхронный эскиз на холсте ({liveExtensionBundle.canvasPrimitives.length} прим.):
-                      </div>
-                      <MiniCanvasBundlePreview seeds={liveExtensionBundle.canvasPrimitives} />
-                    </div>
-
-                    <div className="md:col-span-7 space-y-1">
-                      <div className="text-[11px] font-medium text-[var(--tz-muted)]">
-                        Патч преамбулы и LaTeX-код пакета:
-                      </div>
-                      <pre className="h-32 overflow-auto p-2 rounded border border-[var(--tz-outline)] bg-[var(--tz-inset)] font-mono text-[11px] leading-relaxed text-[var(--tz-text)]">
-                        {[
-                          '% --- Окно 1: Преамбула рисунка ---',
-                          ...liveExtensionBundle.preamblePreviewLines,
-                          '',
-                          '% --- Окно 2: Код внутри tikzpicture ---',
-                          ...liveExtensionBundle.nativeTexLines,
-                        ].join('\n')}
-                      </pre>
-                    </div>
-                  </div>
-
-                  {liveExtensionBundle.engineWarningRu && (
-                    <div className="px-2.5 py-1.5 rounded border border-amber-500/40 bg-amber-500/10 text-amber-200 text-[11px]">
-                      {liveExtensionBundle.engineWarningRu}
-                    </div>
-                  )}
-
-                  {/* Output Mode Switch + Primary Insert Action */}
-                  <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--tz-outline)]">
-                    <div
-                      className="inline-flex flex-wrap items-center gap-1"
-                      role="group"
-                      aria-label="Режим генерации кода пакета"
-                    >
-                      {(
-                        [
-                          { id: 'hybrid', label: 'Гибрид: пакет + холст' },
-                          { id: 'native-tex', label: 'Чистый LaTeX пакета' },
-                          { id: 'canvas-n1', label: 'Только примитивы холста' },
-                        ] as const
-                      ).map((m) => (
+                      {activeSection === 'geometry-math' && (
                         <button
-                          key={m.id}
                           type="button"
-                          data-testid={`ext-mode-${m.id}`}
-                          onClick={() => setExtOutputMode(m.id)}
+                          data-testid="geometry-canvas-2d-switch"
+                          onClick={() => setGeometrySubView('canvas-2d')}
+                          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded border text-xs transition-colors ${
+                            geometrySubView === 'canvas-2d'
+                              ? 'bg-[var(--tz-active)] border-[var(--tz-accent)] text-[var(--tz-text)] font-semibold'
+                              : 'bg-[var(--tz-button)] border-[var(--tz-outline)] text-[var(--tz-muted)] hover:text-[var(--tz-text)]'
+                          }`}
+                        >
+                          <Shapes className="w-3.5 h-3.5 text-sky-400" />
+                          <span>Булевы 2D, дуги и эллипсы (холст)</span>
+                        </button>
+                      )}
+                    </div>
+
+                    {/* Detail Content */}
+                    {isExtensionSection ? (
+                      <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
+                        <div className="flex-1 min-h-0 overflow-y-auto p-4 space-y-3 text-xs">
+                          {/* Package Header */}
+                          <div className="flex flex-wrap items-start justify-between gap-3 pb-2.5 border-b border-[var(--tz-outline)]">
+                            <div className="space-y-1 min-w-0 flex-1">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <h3 className="text-[13px] font-semibold text-[var(--tz-text)]">
+                                  {activeExtSpec.displayTitleRu}
+                                </h3>
+                                <span className="px-1.5 py-0.5 rounded border border-[var(--tz-outline)] bg-[var(--tz-inset)] text-[10.5px] text-[var(--tz-muted)]">
+                                  {capabilityBadgeRu(
+                                    VISUAL_CAPABLE_PACKAGES.has(activeExtSpec.packageName)
+                                  )}
+                                </span>
+                              </div>
+                              <p className="text-[11.5px] text-[var(--tz-muted)] leading-snug">
+                                {activeExtSpec.summaryRu}
+                              </p>
+                              <div className="text-[10.5px] font-mono text-emerald-400">
+                                XeLaTeX: {activeExtSpec.xelatexNoteRu}
+                              </div>
+                            </div>
+
+                            {onOpenManualAnchor && (() => {
+                              const extAnchor = resolveManualAnchorForExtension(activeExtSpec.id);
+                              const extDoc = resolveManualDocumentMeta(extAnchor.docId);
+                              return (
+                                <button
+                                  type="button"
+                                  data-testid="ext-open-pdf-manual-anchor-btn"
+                                  onClick={() => onOpenManualAnchor(extAnchor.id)}
+                                  title={`Открыть раздел в руководстве ${extDoc.filename} (${extAnchor.section}, стр. ${extAnchor.page})`}
+                                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded border border-sky-500/45 bg-sky-500/10 hover:bg-sky-500/20 text-sky-300 text-[11px] font-medium whitespace-nowrap shrink-0"
+                                >
+                                  <BookOpen className="w-3.5 h-3.5" />
+                                  <span>
+                                    PDF: {extDoc.filename} · стр. {extAnchor.page}
+                                  </span>
+                                </button>
+                              );
+                            })()}
+                          </div>
+
+                          {/* Preset Cards */}
+                          <div className="space-y-1.5">
+                            <div className="text-[11px] font-semibold text-[var(--tz-muted)]">
+                              Шаблон конструкции ({activeExtSpec.presets.length}):
+                            </div>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                              {activeExtSpec.presets.map((pr) => {
+                                const active = pr.id === activePresetId;
+                                return (
+                                  <button
+                                    key={pr.id}
+                                    type="button"
+                                    data-testid={`ext-preset-${pr.id}`}
+                                    onClick={() =>
+                                      setSelectedPresetByExt((prev) => ({
+                                        ...prev,
+                                        [activeExtSpec.id]: pr.id,
+                                      }))
+                                    }
+                                    className={`text-left p-2.5 rounded border transition-colors ${
+                                      active
+                                        ? 'bg-[var(--tz-active)] border-[var(--tz-accent)] text-[var(--tz-text)]'
+                                        : 'bg-[var(--tz-window)] border-[var(--tz-outline)] text-[var(--tz-muted)] hover:text-[var(--tz-text)]'
+                                    }`}
+                                  >
+                                    <div className="font-semibold text-[11.5px] text-[var(--tz-text)]">
+                                      {pr.titleRu}
+                                    </div>
+                                    <div className="text-[10.5px] text-[var(--tz-muted)] leading-snug mt-0.5">
+                                      {pr.summaryRu}
+                                    </div>
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          </div>
+
+                          {/* Compact Parameter Inputs */}
+                          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
+                            {activeExtSpec.paramFields.map((field) => (
+                              <label key={field.key} className="flex flex-col gap-0.5 text-[11px]">
+                                <span className="text-[var(--tz-muted)] truncate">{field.labelRu}</span>
+                                {field.kind === 'select' && field.options ? (
+                                  <select
+                                    value={activeExtParams[field.key] ?? field.defaultValue}
+                                    onChange={(e) =>
+                                      setExtParamsByExt((prev) => ({
+                                        ...prev,
+                                        [activeExtSpec.id]: {
+                                          ...(prev[activeExtSpec.id] ?? {}),
+                                          [field.key]: e.target.value,
+                                        },
+                                      }))
+                                    }
+                                    className="px-2 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] text-[var(--tz-text)] text-xs"
+                                  >
+                                    {field.options.map((o) => (
+                                      <option key={o.value} value={o.value}>
+                                        {o.labelRu}
+                                      </option>
+                                    ))}
+                                  </select>
+                                ) : (
+                                  <input
+                                    type={field.kind === 'number' ? 'number' : 'text'}
+                                    value={activeExtParams[field.key] ?? field.defaultValue}
+                                    onChange={(e) =>
+                                      setExtParamsByExt((prev) => ({
+                                        ...prev,
+                                        [activeExtSpec.id]: {
+                                          ...(prev[activeExtSpec.id] ?? {}),
+                                          [field.key]: e.target.value,
+                                        },
+                                      }))
+                                    }
+                                    className="px-2 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] text-[var(--tz-text)] font-mono text-xs"
+                                  />
+                                )}
+                              </label>
+                            ))}
+
+                            <label className="flex flex-col gap-0.5 text-[11px]">
+                              <span className="text-[var(--tz-muted)]">X₀ (см)</span>
+                              <input
+                                type="number"
+                                step="0.2"
+                                value={extOrigin.x}
+                                onChange={(e) => setExtOrigin((o) => ({ ...o, x: e.target.value }))}
+                                className="px-2 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] text-[var(--tz-text)] font-mono tabular-nums text-xs"
+                              />
+                            </label>
+                            <label className="flex flex-col gap-0.5 text-[11px]">
+                              <span className="text-[var(--tz-muted)]">Y₀ (см)</span>
+                              <input
+                                type="number"
+                                step="0.2"
+                                value={extOrigin.y}
+                                onChange={(e) => setExtOrigin((o) => ({ ...o, y: e.target.value }))}
+                                className="px-2 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] text-[var(--tz-text)] font-mono tabular-nums text-xs"
+                              />
+                            </label>
+                          </div>
+
+                          {/* Live Side-by-Side Sketch + Code Preview */}
+                          <div className="grid grid-cols-1 md:grid-cols-12 gap-2.5">
+                            <div className="md:col-span-5 space-y-1">
+                              <div className="text-[11px] font-medium text-[var(--tz-muted)]">
+                                Эскиз на холсте ({liveExtensionBundle.canvasPrimitives.length} объ.):
+                              </div>
+                              <MiniCanvasBundlePreview seeds={liveExtensionBundle.canvasPrimitives} />
+                            </div>
+
+                            <div className="md:col-span-7 space-y-1">
+                              <div className="text-[11px] font-medium text-[var(--tz-muted)]">
+                                Преамбула и LaTeX-код вставки:
+                              </div>
+                              <pre className="h-32 overflow-auto p-2 rounded border border-[var(--tz-outline)] bg-[var(--tz-inset)] font-mono text-[11px] leading-relaxed text-[var(--tz-text)]">
+                                {[
+                                  '% --- Преамбула ---',
+                                  ...liveExtensionBundle.preamblePreviewLines,
+                                  '',
+                                  '% --- Код внутри tikzpicture ---',
+                                  ...liveExtensionBundle.nativeTexLines,
+                                ].join('\n')}
+                              </pre>
+                            </div>
+                          </div>
+
+                          {liveExtensionBundle.engineWarningRu && (
+                            <div className="px-2.5 py-1.5 rounded border border-amber-500/40 bg-amber-500/10 text-amber-200 text-[11px]">
+                              {liveExtensionBundle.engineWarningRu}
+                            </div>
+                          )}
+                        </div>
+
+                        {/* Clean Footer Toolbar */}
+                        <div className="px-4 py-2.5 bg-[var(--tz-window)] border-t border-[var(--tz-outline)] flex flex-wrap items-center justify-between gap-2 shrink-0 text-xs">
+                          <label className="inline-flex items-center gap-2 text-[11px] text-[var(--tz-muted)]">
+                            <span>Режим вставки</span>
+                            <select
+                              data-testid="ext-output-mode-select"
+                              aria-label="Режим вставки"
+                              value={extOutputMode}
+                              onChange={(e) => setExtOutputMode(e.target.value as ExtensionOutputMode)}
+                              className="px-2 py-1 rounded bg-[var(--tz-button)] border border-[var(--tz-outline)] text-[var(--tz-text)] text-xs"
+                            >
+                              <option value="native-tex">Чистый LaTeX пакета</option>
+                              <option value="hybrid">Гибрид: пакет + холст</option>
+                              <option value="canvas-n1">Только управляемые объекты холста</option>
+                            </select>
+                          </label>
+
+                          <div className="flex items-center gap-2">
+                            <button
+                              type="button"
+                              data-testid="ext-connect-preamble-only-btn"
+                              onClick={handleConnectOnlyExtensionPreamble}
+                              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded border text-xs font-medium ${
+                                activeExtSpec.packageName !== 'tikz' && isActiveExtLoaded
+                                  ? 'border-emerald-500/50 bg-emerald-500/10 text-emerald-300 hover:bg-rose-500/15 hover:text-rose-300'
+                                  : 'border-[var(--tz-outline)] bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[var(--tz-text)]'
+                              }`}
+                            >
+                              {activeExtSpec.packageName !== 'tikz' && isActiveExtLoaded ? (
+                                <>
+                                  <Check className="w-3.5 h-3.5" />
+                                  <span>Пакет в преамбуле</span>
+                                </>
+                              ) : (
+                                <>
+                                  <Plus className="w-3.5 h-3.5" />
+                                  <span>Только подключить пакет</span>
+                                </>
+                              )}
+                            </button>
+
+                            <button
+                              type="button"
+                              data-testid="insert-tikz-extension-btn"
+                              onClick={() => handleInsertActiveExtension(true)}
+                              className="px-3.5 py-1.5 rounded bg-[var(--tz-accent)] text-white hover:opacity-95 font-semibold text-xs"
+                            >
+                              Вставить в документ
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    ) : (
+                      /* 2D Geometry & Canvas Generators inside Геометрия, графы и деревья */
+                      <div className="flex-1 min-h-0 overflow-y-auto p-4 text-xs">
+                        <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+                          {/* F10: 2D Boolean Operations */}
+                          <div className="p-3 rounded border border-[var(--tz-outline)] bg-[var(--tz-window)] space-y-2.5">
+                            <div className="font-semibold text-[12.5px]">
+                              Булевы операции 2D над контурами
+                            </div>
+                            <p className="text-[11px] text-[var(--tz-muted)]">
+                              Выделите на холсте 2 пересекающиеся замкнутые фигуры (прямоугольник, окружность или полигон{' '}
+                              <code className="font-mono">-- cycle</code>). Текущее выделение:{' '}
+                              <span className="font-mono tabular-nums font-semibold text-[var(--tz-text)]">
+                                {selectedPrimitiveIds.length} шт.
+                              </span>
+                            </p>
+
+                            <div className="flex flex-wrap items-center gap-2">
+                              <label className="inline-flex items-center gap-1.5 text-[11px]">
+                                <input
+                                  type="checkbox"
+                                  checked={boolReplaceOriginals}
+                                  onChange={(e) => setBoolReplaceOriginals(e.target.checked)}
+                                />
+                                <span>Удалить исходные 2 фигуры</span>
+                              </label>
+                              <select
+                                value={boolHatch}
+                                onChange={(e) => setBoolHatch(e.target.value)}
+                                aria-label="Штриховка булева контура"
+                                className="px-2 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] text-[11px]"
+                              >
+                                <option value="">Заливка cyan!10</option>
+                                <option value="north east lines">Штриховка металл 45° (ГОСТ 2.306)</option>
+                                <option value="crosshatch">Крестовая сетка (неметалл)</option>
+                              </select>
+                            </div>
+
+                            <div className="grid grid-cols-2 gap-1.5">
+                              <button
+                                type="button"
+                                data-testid="boolean-union-btn"
+                                onClick={() => runBoolean('union')}
+                                className="px-2.5 py-1.5 rounded bg-[var(--tz-accent)] text-white font-medium hover:opacity-95"
+                              >
+                                ∪ Объединение (A ∪ B)
+                              </button>
+                              <button
+                                type="button"
+                                data-testid="boolean-diff-btn"
+                                onClick={() => runBoolean('difference')}
+                                className="px-2.5 py-1.5 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] border border-[var(--tz-outline)] font-medium"
+                              >
+                                \ Вычитание (A \ B)
+                              </button>
+                              <button
+                                type="button"
+                                data-testid="boolean-intersect-btn"
+                                onClick={() => runBoolean('intersection')}
+                                className="px-2.5 py-1.5 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] border border-[var(--tz-outline)] font-medium"
+                              >
+                                ∩ Пересечение (A ∩ B)
+                              </button>
+                              <button
+                                type="button"
+                                data-testid="boolean-xor-btn"
+                                onClick={() => runBoolean('xor')}
+                                className="px-2.5 py-1.5 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] border border-[var(--tz-outline)] font-medium"
+                              >
+                                ⊕ Симм. разность (XOR)
+                              </button>
+                            </div>
+
+                            <div className="pt-2 border-t border-[var(--tz-outline)] space-y-1.5">
+                              <div className="font-medium text-[11.5px]">
+                                Общие касательные к окружностям
+                              </div>
+                              <div className="flex items-center gap-2">
+                                <select
+                                  value={tangentKind}
+                                  onChange={(e) => setTangentKind(e.target.value as 'outer' | 'inner' | 'both')}
+                                  className="px-2 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] text-[11px]"
+                                >
+                                  <option value="outer">Внешние касательные (2 шт.)</option>
+                                  <option value="inner">Внутренние перекрёстные (2 шт.)</option>
+                                  <option value="both">Все общие касательные (4 шт.)</option>
+                                </select>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    const res = constructCircleTangentsInSource(
+                                      source,
+                                      selectedPrimitiveIds,
+                                      tangentKind
+                                    );
+                                    setStatusBanner(res.summaryRu);
+                                    if (res.ok) onApplyNewSource(res.nextSource, res.summaryRu, res.insertedIds);
+                                  }}
+                                  className="px-2.5 py-1 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] border border-[var(--tz-outline)] font-medium"
+                                >
+                                  Построить касательные
+                                </button>
+                              </div>
+                            </div>
+                          </div>
+
+                          {/* F02: Analytic 3-Point Arc & Rotated Ellipse */}
+                          <div className="p-3 rounded border border-[var(--tz-outline)] bg-[var(--tz-window)] space-y-2.5">
+                            <div className="font-semibold text-[12.5px]">
+                              Дуга по 3 точкам и Повёрнутый эллипс
+                            </div>
+                            <div className="grid grid-cols-6 gap-1.5 font-mono tabular-nums text-[11px]">
+                              <input
+                                type="number"
+                                step="0.1"
+                                value={arcPts.x1}
+                                onChange={(e) => setArcPts({ ...arcPts, x1: e.target.value })}
+                                aria-label="Дуга X1"
+                                className="px-1.5 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)]"
+                              />
+                              <input
+                                type="number"
+                                step="0.1"
+                                value={arcPts.y1}
+                                onChange={(e) => setArcPts({ ...arcPts, y1: e.target.value })}
+                                aria-label="Дуга Y1"
+                                className="px-1.5 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)]"
+                              />
+                              <input
+                                type="number"
+                                step="0.1"
+                                value={arcPts.xm}
+                                onChange={(e) => setArcPts({ ...arcPts, xm: e.target.value })}
+                                aria-label="Дуга Xmid"
+                                className="px-1.5 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)]"
+                              />
+                              <input
+                                type="number"
+                                step="0.1"
+                                value={arcPts.ym}
+                                onChange={(e) => setArcPts({ ...arcPts, ym: e.target.value })}
+                                aria-label="Дуга Ymid"
+                                className="px-1.5 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)]"
+                              />
+                              <input
+                                type="number"
+                                step="0.1"
+                                value={arcPts.x2}
+                                onChange={(e) => setArcPts({ ...arcPts, x2: e.target.value })}
+                                aria-label="Дуга X2"
+                                className="px-1.5 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)]"
+                              />
+                              <input
+                                type="number"
+                                step="0.1"
+                                value={arcPts.y2}
+                                onChange={(e) => setArcPts({ ...arcPts, y2: e.target.value })}
+                                aria-label="Дуга Y2"
+                                className="px-1.5 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)]"
+                              />
+                            </div>
+                            <button
+                              type="button"
+                              data-testid="insert-arc3-btn"
+                              onClick={() => {
+                                const res = insertThreePointArcIntoSource(
+                                  source,
+                                  { x: Number(arcPts.x1) || 1, y: Number(arcPts.y1) || 1.5 },
+                                  { x: Number(arcPts.xm) || 2.4, y: Number(arcPts.ym) || 2.8 },
+                                  { x: Number(arcPts.x2) || 3.7, y: Number(arcPts.y2) || 1.5 },
+                                  { strokeColor: 'blue!75!black', strokeWidth: 'thick' }
+                                );
+                                setStatusBanner(res.summaryRu);
+                                onApplyNewSource(res.nextSource, res.summaryRu, res.insertedIds);
+                              }}
+                              className="w-full px-2.5 py-1.5 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] border border-[var(--tz-outline)] font-medium"
+                            >
+                              + Вставить точную круговую дугу (P1 → Pmid → P2)
+                            </button>
+
+                            <div className="pt-2 border-t border-[var(--tz-outline)] space-y-1.5">
+                              <div className="text-[11px] text-[var(--tz-muted)]">
+                                Эллипс: центр (Xc, Yc), полуоси (Rx, Ry см) и угол поворота (°):
+                              </div>
+                              <div className="grid grid-cols-5 gap-1.5 font-mono tabular-nums text-[11px]">
+                                <input
+                                  type="number"
+                                  step="0.1"
+                                  value={ellipseCfg.cx}
+                                  onChange={(e) => setEllipseCfg({ ...ellipseCfg, cx: e.target.value })}
+                                  aria-label="Эллипс Xc"
+                                  className="px-1.5 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)]"
+                                />
+                                <input
+                                  type="number"
+                                  step="0.1"
+                                  value={ellipseCfg.cy}
+                                  onChange={(e) => setEllipseCfg({ ...ellipseCfg, cy: e.target.value })}
+                                  aria-label="Эллипс Yc"
+                                  className="px-1.5 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)]"
+                                />
+                                <input
+                                  type="number"
+                                  step="0.1"
+                                  value={ellipseCfg.rx}
+                                  onChange={(e) => setEllipseCfg({ ...ellipseCfg, rx: e.target.value })}
+                                  aria-label="Полуось Rx"
+                                  className="px-1.5 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)]"
+                                />
+                                <input
+                                  type="number"
+                                  step="0.1"
+                                  value={ellipseCfg.ry}
+                                  onChange={(e) => setEllipseCfg({ ...ellipseCfg, ry: e.target.value })}
+                                  aria-label="Полуось Ry"
+                                  className="px-1.5 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)]"
+                                />
+                                <input
+                                  type="number"
+                                  step="5"
+                                  value={ellipseCfg.rot}
+                                  onChange={(e) => setEllipseCfg({ ...ellipseCfg, rot: e.target.value })}
+                                  aria-label="Поворот эллипса"
+                                  className="px-1.5 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)]"
+                                />
+                              </div>
+                              <button
+                                type="button"
+                                data-testid="insert-ellipse-btn"
+                                onClick={() => {
+                                  const res = insertParametricEllipseIntoSource(
+                                    source,
+                                    { x: Number(ellipseCfg.cx) || 3, y: Number(ellipseCfg.cy) || 2 },
+                                    Number(ellipseCfg.rx) || 1.3,
+                                    Number(ellipseCfg.ry) || 0.7,
+                                    Number(ellipseCfg.rot) || 0,
+                                    { strokeColor: 'teal!80!black', fillColor: 'emerald!10' }
+                                  );
+                                  setStatusBanner(res.summaryRu);
+                                  onApplyNewSource(res.nextSource, res.summaryRu, [res.newId]);
+                                }}
+                                className="w-full px-2.5 py-1.5 rounded bg-[var(--tz-accent)] text-white font-medium hover:opacity-95"
+                              >
+                                + Вставить параметрический эллипс (-- cycle)
+                              </button>
+                            </div>
+                          </div>
+
+                          {/* F09: 2-Point Scale Calibration */}
+                          <div className="lg:col-span-2 p-3 rounded border border-[var(--tz-outline)] bg-[var(--tz-window)] space-y-2">
+                            <div className="font-semibold text-[12.5px]">
+                              Калибровка масштаба чертежа по 2 эталонным точкам
+                            </div>
+                            <div className="grid grid-cols-2 sm:grid-cols-6 gap-2 items-center font-mono tabular-nums text-[11px]">
+                              <input
+                                type="number"
+                                step="0.1"
+                                value={calCfg.x1}
+                                onChange={(e) => setCalCfg({ ...calCfg, x1: e.target.value })}
+                                placeholder="P1.x"
+                                aria-label="Эталон P1 X"
+                                className="px-2 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)]"
+                              />
+                              <input
+                                type="number"
+                                step="0.1"
+                                value={calCfg.y1}
+                                onChange={(e) => setCalCfg({ ...calCfg, y1: e.target.value })}
+                                placeholder="P1.y"
+                                aria-label="Эталон P1 Y"
+                                className="px-2 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)]"
+                              />
+                              <input
+                                type="number"
+                                step="0.1"
+                                value={calCfg.x2}
+                                onChange={(e) => setCalCfg({ ...calCfg, x2: e.target.value })}
+                                placeholder="P2.x"
+                                aria-label="Эталон P2 X"
+                                className="px-2 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)]"
+                              />
+                              <input
+                                type="number"
+                                step="0.1"
+                                value={calCfg.y2}
+                                onChange={(e) => setCalCfg({ ...calCfg, y2: e.target.value })}
+                                placeholder="P2.y"
+                                aria-label="Эталон P2 Y"
+                                className="px-2 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)]"
+                              />
+                              <input
+                                type="number"
+                                step="0.1"
+                                value={calCfg.targetCm}
+                                onChange={(e) => setCalCfg({ ...calCfg, targetCm: e.target.value })}
+                                placeholder="Истина (см)"
+                                aria-label="Целевое расстояние в см"
+                                className="px-2 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)]"
+                              />
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const res = calibratePrimitivesByTwoPointsInSource(
+                                    source,
+                                    { x: Number(calCfg.x1) || 0, y: Number(calCfg.y1) || 0 },
+                                    { x: Number(calCfg.x2) || 1, y: Number(calCfg.y2) || 0 },
+                                    Number(calCfg.targetCm) || 2,
+                                    calCfg.selectedOnly ? selectedPrimitiveIds : undefined
+                                  );
+                                  setStatusBanner(res.summaryRu);
+                                  if (res.ok) onApplyNewSource(res.nextSource, res.summaryRu);
+                                }}
+                                className="px-2.5 py-1 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] border border-[var(--tz-outline)] font-sans font-medium"
+                              >
+                                Откалибровать
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {/* ★ Favorites & Workshop Catalog */}
+                {activeSection === 'favorites' && (
+                  <div className="flex-1 min-h-0 overflow-y-auto p-4 space-y-4 text-xs">
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <h3 className="text-[13px] font-semibold text-[var(--tz-text)]">
+                          Закреплённые на верхней панели ({pinnedItems.length}/4)
+                        </h3>
+                        <span className="text-[11px] text-[var(--tz-muted)]">
+                          Профиль документа: {activeProfileSpec.shortLabelRu}
+                        </span>
+                      </div>
+
+                      {pinnedItems.length === 0 ? (
+                        <div className="p-3 rounded border border-[var(--tz-outline)] bg-[var(--tz-window)] text-[var(--tz-muted)]">
+                          Пока нет закреплённых мастерских. Отметьте ★ любую карточку ниже для быстрого запуска с панели.
+                        </div>
+                      ) : (
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                          {pinnedItems.map((item) => (
+                            <div
+                              key={`pin-${item.id}`}
+                              className="p-2.5 rounded border border-amber-500/45 bg-[var(--tz-window)] flex items-center justify-between gap-2"
+                            >
+                              <div className="min-w-0">
+                                <div className="font-semibold text-[var(--tz-text)] truncate">
+                                  ★ {item.shortPinLabelRu}
+                                </div>
+                                <div className="text-[11px] text-[var(--tz-muted)] truncate">
+                                  {item.titleRu}
+                                </div>
+                              </div>
+                              <div className="flex items-center gap-1.5 shrink-0">
+                                <button
+                                  type="button"
+                                  onClick={() => onTogglePinWorkshop(item.id)}
+                                  className="px-2 py-1 rounded border border-[var(--tz-outline)] bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[11px]"
+                                >
+                                  Убрать
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleOpenCatalogItem(item.id)}
+                                  className="px-2.5 py-1 rounded bg-[var(--tz-accent)] text-white text-[11px] font-medium"
+                                >
+                                  Открыть
+                                </button>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="space-y-2 pt-2 border-t border-[var(--tz-outline)]">
+                      <div className="flex flex-wrap items-center gap-1">
+                        <button
+                          type="button"
+                          data-testid="hub-filter-profile-btn"
+                          onClick={() => setCategoryFilter('profile')}
                           className={`px-2 py-1 rounded border text-[11px] ${
-                            extOutputMode === m.id
+                            categoryFilter === 'profile'
                               ? 'bg-[var(--tz-active)] text-[var(--tz-text)] border-[var(--tz-accent)] font-medium'
                               : 'bg-[var(--tz-button)] text-[var(--tz-muted)] hover:text-[var(--tz-text)] border-[var(--tz-outline)]'
                           }`}
                         >
-                          {m.label}
+                          По профилю «{activeProfileSpec.shortLabelRu}»
                         </button>
-                      ))}
-                    </div>
-
-                    <div className="flex items-center gap-1.5">
-                      <button
-                        type="button"
-                        data-testid="insert-tikz-extension-btn"
-                        onClick={() => handleInsertActiveExtension(false)}
-                        className="px-3 py-1.5 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] border border-[var(--tz-outline)] text-[var(--tz-text)] font-medium text-xs"
-                      >
-                        + Вставить ещё
-                      </button>
-                      <button
-                        type="button"
-                        data-testid="insert-and-close-tikz-extension-btn"
-                        onClick={() => handleInsertActiveExtension(true)}
-                        className="px-3.5 py-1.5 rounded bg-[var(--tz-accent)] text-white hover:opacity-95 font-semibold text-xs"
-                      >
-                        Вставить в рисунок
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* ============================================================== */}
-          {/* TAB 1: Unified Catalog + Pinned Favorites                      */}
-          {/* ============================================================== */}
-          {activeTab === 'catalog' && (
-            <div className="space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="relative flex-1 min-w-[220px]">
-                  <Search className="w-3.5 h-3.5 text-[var(--tz-muted)] absolute left-2.5 top-2" />
-                  <input
-                    type="text"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Поиск мастерской: цепи, булевы, балка, сплайн, оцифровка, booktabs, таблица n1…"
-                    aria-label="Поиск инженерного модуля"
-                    className="w-full pl-8 pr-3 py-1.5 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] text-[var(--tz-text)] text-xs"
-                  />
-                </div>
-                <div className="flex flex-wrap items-center gap-1">
-                  <button
-                    type="button"
-                    data-testid="hub-filter-profile-btn"
-                    onClick={() => setCategoryFilter('profile')}
-                    className={`px-2 py-1 rounded border text-[11px] ${
-                      categoryFilter === 'profile'
-                        ? 'bg-[var(--tz-active)] text-[var(--tz-text)] border-[var(--tz-accent)] font-medium'
-                        : 'bg-[var(--tz-button)] text-[var(--tz-muted)] hover:text-[var(--tz-text)] border-[var(--tz-outline)]'
-                    }`}
-                  >
-                    По профилю «{activeProfileSpec.shortLabelRu}»
-                  </button>
-                  {CATEGORY_LABELS.map((cat) => (
-                    <button
-                      key={cat.id}
-                      type="button"
-                      data-testid={`hub-filter-${cat.id}`}
-                      onClick={() => setCategoryFilter(cat.id)}
-                      className={`px-2 py-1 rounded border text-[11px] ${
-                        categoryFilter === cat.id
-                          ? 'bg-[var(--tz-active)] text-[var(--tz-text)] border-[var(--tz-accent)] font-medium'
-                          : 'bg-[var(--tz-button)] text-[var(--tz-muted)] hover:text-[var(--tz-text)] border-[var(--tz-outline)]'
-                      }`}
-                    >
-                      {cat.labelRu}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className="text-[11px] text-[var(--tz-muted)]">
-                По умолчанию показаны генераторы под специализацию текущего атомарного рисунка (<strong>{activeProfileSpec.shortLabelRu}</strong>). Переключите «Все мастерские», чтобы увидеть полный каталог из {WORKSHOP_CATALOG_ITEMS.length} модулей, или закрепите ★ до 4 кнопок на панели.
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
-                {filteredCatalog.map((item) => {
-                  const isPinned = pinnedIds.includes(item.id);
-                  return (
-                    <div
-                      key={item.id}
-                      data-testid={`workshop-card-${item.id}`}
-                      className="flex flex-col justify-between gap-2 p-3 rounded border border-[var(--tz-outline)] bg-[var(--tz-window)] hover:border-[var(--tz-accent)] transition-colors"
-                    >
-                      <div className="space-y-1">
-                        <div className="flex items-start justify-between gap-2">
-                          <span className="font-semibold text-[12.5px] text-[var(--tz-text)] leading-snug">
-                            {item.titleRu}
-                          </span>
-                          <span className="text-[10.5px] font-mono text-[var(--tz-muted)] shrink-0">
-                            {(() => {
-                              const catMeta = CATEGORY_LABELS.find((c) => c.id === item.category);
-                              const stageId = catMeta?.stage ?? 'ST-SCI';
-                              return ROADMAP_STAGE_META[stageId].shortRu;
-                            })()}
-                          </span>
-                        </div>
-                        <p className="text-[11.5px] text-[var(--tz-muted)] leading-snug">
-                          {item.subtitleRu}
-                        </p>
+                        {visibleCatalogCategories.map((cat) => (
+                          <button
+                            key={cat.id}
+                            type="button"
+                            data-testid={`hub-filter-${cat.id}`}
+                            onClick={() => setCategoryFilter(cat.id)}
+                            className={`px-2 py-1 rounded border text-[11px] ${
+                              categoryFilter === cat.id
+                                ? 'bg-[var(--tz-active)] text-[var(--tz-text)] border-[var(--tz-accent)] font-medium'
+                                : 'bg-[var(--tz-button)] text-[var(--tz-muted)] hover:text-[var(--tz-text)] border-[var(--tz-outline)]'
+                            }`}
+                          >
+                            {cat.labelRu}
+                          </button>
+                        ))}
                       </div>
 
-                      <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-[var(--tz-outline)]/60">
-                        <button
-                          type="button"
-                          onClick={() => onTogglePinWorkshop(item.id)}
-                          aria-pressed={isPinned}
-                          title="Закрепить или открепить кнопку быстрого вызова на верхней панели (до 4 слотов)"
-                          className={`inline-flex items-center gap-1 px-2 py-1 rounded border text-[11px] ${
-                            isPinned
-                              ? 'border-amber-500/60 bg-amber-500/15 text-amber-300 font-medium'
-                              : 'border-[var(--tz-outline)] bg-[var(--tz-button)] text-[var(--tz-muted)] hover:text-[var(--tz-text)]'
-                          }`}
-                        >
-                          <Star className="w-3 h-3" />
-                          <span>{isPinned ? `★ На панели (${item.shortPinLabelRu})` : 'Закрепить ★'}</span>
-                        </button>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                        {filteredCatalog.map((item) => {
+                          const isPinned = pinnedIds.includes(item.id);
+                          return (
+                            <div
+                              key={item.id}
+                              data-testid={`workshop-card-${item.id}`}
+                              className="flex flex-col justify-between gap-2 p-3 rounded border border-[var(--tz-outline)] bg-[var(--tz-window)] hover:border-[var(--tz-accent)] transition-colors"
+                            >
+                              <div className="space-y-1">
+                                <div className="flex items-start justify-between gap-2">
+                                  <span className="font-semibold text-[12.5px] text-[var(--tz-text)] leading-snug">
+                                    {item.titleRu}
+                                  </span>
+                                  <span className="text-[10.5px] font-mono text-[var(--tz-muted)] shrink-0">
+                                    {(() => {
+                                      const catMeta = visibleCatalogCategories.find((c) => c.id === item.category);
+                                      const stageId = catMeta?.stage ?? 'ST-SCI';
+                                      return ROADMAP_STAGE_META[stageId].shortRu;
+                                    })()}
+                                  </span>
+                                </div>
+                                <p className="text-[11.5px] text-[var(--tz-muted)] leading-snug">
+                                  {item.subtitleRu}
+                                </p>
+                              </div>
 
-                        <button
-                          type="button"
-                          onClick={() => handleOpenCatalogItem(item.id)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-[var(--tz-accent)] text-white hover:opacity-95 font-medium text-[11.5px]"
-                        >
-                          <span>Открыть</span>
-                          <ExternalLink className="w-3 h-3" />
-                        </button>
+                              <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-[var(--tz-outline)]/60">
+                                <button
+                                  type="button"
+                                  onClick={() => onTogglePinWorkshop(item.id)}
+                                  aria-pressed={isPinned}
+                                  title="Закрепить или открепить кнопку быстрого вызова на верхней панели (до 4 слотов)"
+                                  className={`inline-flex items-center gap-1 px-2 py-1 rounded border text-[11px] ${
+                                    isPinned
+                                      ? 'border-amber-500/60 bg-amber-500/15 text-amber-300 font-medium'
+                                      : 'border-[var(--tz-outline)] bg-[var(--tz-button)] text-[var(--tz-muted)] hover:text-[var(--tz-text)]'
+                                  }`}
+                                >
+                                  <Star className="w-3 h-3" />
+                                  <span>{isPinned ? `★ На панели (${item.shortPinLabelRu})` : 'Закрепить ★'}</span>
+                                </button>
+
+                                <button
+                                  type="button"
+                                  onClick={() => handleOpenCatalogItem(item.id)}
+                                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-[var(--tz-accent)] text-white hover:opacity-95 font-medium text-[11.5px]"
+                                >
+                                  <span>Открыть</span>
+                                  <ExternalLink className="w-3 h-3" />
+                                </button>
+                              </div>
+                            </div>
+                          );
+                        })}
                       </div>
                     </div>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-
-          {/* ============================================================== */}
-          {/* TAB 2: 2D Booleans, 3-Pt Arc / Ellipse, Tangents & Calibration */}
-          {/* ============================================================== */}
-          {activeTab === 'geometry' && (
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
-              {/* F10: 2D Boolean Operations */}
-              <div className="p-3 rounded border border-[var(--tz-outline)] bg-[var(--tz-window)] space-y-2.5">
-                <div className="font-semibold text-[12.5px]">
-                  Булевы операции 2D над контурами n1
-                </div>
-                <p className="text-[11px] text-[var(--tz-muted)]">
-                  Выделите на холсте 2 пересекающиеся замкнутые фигуры (прямоугольник, окружность или полигон <code className="font-mono">-- cycle</code>). Текущее выделение: <span className="font-mono tabular-nums font-semibold text-[var(--tz-text)]">{selectedPrimitiveIds.length} шт.</span>
-                </p>
-
-                <div className="flex flex-wrap items-center gap-2">
-                  <label className="inline-flex items-center gap-1.5 text-[11px]">
-                    <input
-                      type="checkbox"
-                      checked={boolReplaceOriginals}
-                      onChange={(e) => setBoolReplaceOriginals(e.target.checked)}
-                    />
-                    <span>Удалить исходные 2 фигуры</span>
-                  </label>
-                  <select
-                    value={boolHatch}
-                    onChange={(e) => setBoolHatch(e.target.value)}
-                    aria-label="Штриховка булева контура"
-                    className="px-2 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] text-[11px]"
-                  >
-                    <option value="">Заливка cyan!10</option>
-                    <option value="north east lines">Штриховка металл 45° (ГОСТ 2.306)</option>
-                    <option value="crosshatch">Крестовая сетка (неметалл)</option>
-                  </select>
-                </div>
-
-                <div className="grid grid-cols-2 gap-1.5">
-                  <button
-                    type="button"
-                    data-testid="boolean-union-btn"
-                    onClick={() => runBoolean('union')}
-                    className="px-2.5 py-1.5 rounded bg-[var(--tz-accent)] text-white font-medium hover:opacity-95"
-                  >
-                    ∪ Объединение (A ∪ B)
-                  </button>
-                  <button
-                    type="button"
-                    data-testid="boolean-diff-btn"
-                    onClick={() => runBoolean('difference')}
-                    className="px-2.5 py-1.5 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] border border-[var(--tz-outline)] font-medium"
-                  >
-                    \ Вычитание (A \ B)
-                  </button>
-                  <button
-                    type="button"
-                    data-testid="boolean-intersect-btn"
-                    onClick={() => runBoolean('intersection')}
-                    className="px-2.5 py-1.5 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] border border-[var(--tz-outline)] font-medium"
-                  >
-                    ∩ Пересечение (A ∩ B)
-                  </button>
-                  <button
-                    type="button"
-                    data-testid="boolean-xor-btn"
-                    onClick={() => runBoolean('xor')}
-                    className="px-2.5 py-1.5 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] border border-[var(--tz-outline)] font-medium"
-                  >
-                    ⊕ Симм. разность (XOR)
-                  </button>
-                </div>
-
-                <div className="pt-2 border-t border-[var(--tz-outline)] space-y-1.5">
-                  <div className="font-medium text-[11.5px]">
-                    Общие касательные к окружностям
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <select
-                      value={tangentKind}
-                      onChange={(e) => setTangentKind(e.target.value as 'outer' | 'inner' | 'both')}
-                      className="px-2 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] text-[11px]"
-                    >
-                      <option value="outer">Внешние касательные (2 шт.)</option>
-                      <option value="inner">Внутренние перекрёстные (2 шт.)</option>
-                      <option value="both">Все общие касательные (4 шт.)</option>
-                    </select>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const res = constructCircleTangentsInSource(
-                          source,
-                          selectedPrimitiveIds,
-                          tangentKind
-                        );
-                        setStatusBanner(res.summaryRu);
-                        if (res.ok) onApplyNewSource(res.nextSource, res.summaryRu, res.insertedIds);
-                      }}
-                      className="px-2.5 py-1 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] border border-[var(--tz-outline)] font-medium"
-                    >
-                      Построить касательные
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-              {/* F02: Analytic 3-Point Arc & Rotated Ellipse */}
-              <div className="p-3 rounded border border-[var(--tz-outline)] bg-[var(--tz-window)] space-y-2.5">
-                <div className="font-semibold text-[12.5px]">
-                  Дуга по 3 точкам и Повёрнутый эллипс
-                </div>
-                <div className="grid grid-cols-6 gap-1.5 font-mono tabular-nums text-[11px]">
-                  <input
-                    type="number"
-                    step="0.1"
-                    value={arcPts.x1}
-                    onChange={(e) => setArcPts({ ...arcPts, x1: e.target.value })}
-                    aria-label="Дуга X1"
-                    className="px-1.5 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)]"
-                  />
-                  <input
-                    type="number"
-                    step="0.1"
-                    value={arcPts.y1}
-                    onChange={(e) => setArcPts({ ...arcPts, y1: e.target.value })}
-                    aria-label="Дуга Y1"
-                    className="px-1.5 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)]"
-                  />
-                  <input
-                    type="number"
-                    step="0.1"
-                    value={arcPts.xm}
-                    onChange={(e) => setArcPts({ ...arcPts, xm: e.target.value })}
-                    aria-label="Дуга Xmid"
-                    className="px-1.5 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)]"
-                  />
-                  <input
-                    type="number"
-                    step="0.1"
-                    value={arcPts.ym}
-                    onChange={(e) => setArcPts({ ...arcPts, ym: e.target.value })}
-                    aria-label="Дуга Ymid"
-                    className="px-1.5 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)]"
-                  />
-                  <input
-                    type="number"
-                    step="0.1"
-                    value={arcPts.x2}
-                    onChange={(e) => setArcPts({ ...arcPts, x2: e.target.value })}
-                    aria-label="Дуга X2"
-                    className="px-1.5 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)]"
-                  />
-                  <input
-                    type="number"
-                    step="0.1"
-                    value={arcPts.y2}
-                    onChange={(e) => setArcPts({ ...arcPts, y2: e.target.value })}
-                    aria-label="Дуга Y2"
-                    className="px-1.5 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)]"
-                  />
-                </div>
-                <button
-                  type="button"
-                  data-testid="insert-arc3-btn"
-                  onClick={() => {
-                    const res = insertThreePointArcIntoSource(
-                      source,
-                      { x: Number(arcPts.x1) || 1, y: Number(arcPts.y1) || 1.5 },
-                      { x: Number(arcPts.xm) || 2.4, y: Number(arcPts.ym) || 2.8 },
-                      { x: Number(arcPts.x2) || 3.7, y: Number(arcPts.y2) || 1.5 },
-                      { strokeColor: 'blue!75!black', strokeWidth: 'thick' }
-                    );
-                    setStatusBanner(res.summaryRu);
-                    onApplyNewSource(res.nextSource, res.summaryRu, res.insertedIds);
-                  }}
-                  className="w-full px-2.5 py-1.5 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] border border-[var(--tz-outline)] font-medium"
-                >
-                  + Вставить точную круговую дугу (P1 → Pmid → P2)
-                </button>
-
-                <div className="pt-2 border-t border-[var(--tz-outline)] space-y-1.5">
-                  <div className="text-[11px] text-[var(--tz-muted)]">
-                    Эллипс: центр (Xc, Yc), полуоси (Rx, Ry см) и угол поворота (°):
-                  </div>
-                  <div className="grid grid-cols-5 gap-1.5 font-mono tabular-nums text-[11px]">
-                    <input
-                      type="number"
-                      step="0.1"
-                      value={ellipseCfg.cx}
-                      onChange={(e) => setEllipseCfg({ ...ellipseCfg, cx: e.target.value })}
-                      aria-label="Эллипс Xc"
-                      className="px-1.5 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)]"
-                    />
-                    <input
-                      type="number"
-                      step="0.1"
-                      value={ellipseCfg.cy}
-                      onChange={(e) => setEllipseCfg({ ...ellipseCfg, cy: e.target.value })}
-                      aria-label="Эллипс Yc"
-                      className="px-1.5 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)]"
-                    />
-                    <input
-                      type="number"
-                      step="0.1"
-                      value={ellipseCfg.rx}
-                      onChange={(e) => setEllipseCfg({ ...ellipseCfg, rx: e.target.value })}
-                      aria-label="Полуось Rx"
-                      className="px-1.5 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)]"
-                    />
-                    <input
-                      type="number"
-                      step="0.1"
-                      value={ellipseCfg.ry}
-                      onChange={(e) => setEllipseCfg({ ...ellipseCfg, ry: e.target.value })}
-                      aria-label="Полуось Ry"
-                      className="px-1.5 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)]"
-                    />
-                    <input
-                      type="number"
-                      step="5"
-                      value={ellipseCfg.rot}
-                      onChange={(e) => setEllipseCfg({ ...ellipseCfg, rot: e.target.value })}
-                      aria-label="Поворот эллипса"
-                      className="px-1.5 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)]"
-                    />
-                  </div>
-                  <button
-                    type="button"
-                    data-testid="insert-ellipse-btn"
-                    onClick={() => {
-                      const res = insertParametricEllipseIntoSource(
-                        source,
-                        { x: Number(ellipseCfg.cx) || 3, y: Number(ellipseCfg.cy) || 2 },
-                        Number(ellipseCfg.rx) || 1.3,
-                        Number(ellipseCfg.ry) || 0.7,
-                        Number(ellipseCfg.rot) || 0,
-                        { strokeColor: 'teal!80!black', fillColor: 'emerald!10' }
-                      );
-                      setStatusBanner(res.summaryRu);
-                      onApplyNewSource(res.nextSource, res.summaryRu, [res.newId]);
-                    }}
-                    className="w-full px-2.5 py-1.5 rounded bg-[var(--tz-accent)] text-white font-medium hover:opacity-95"
-                  >
-                    + Вставить параметрический эллипс (-- cycle)
-                  </button>
-                </div>
-              </div>
-
-              {/* F09: 2-Point Scale Calibration */}
-              <div className="lg:col-span-2 p-3 rounded border border-[var(--tz-outline)] bg-[var(--tz-window)] space-y-2">
-                <div className="font-semibold text-[12.5px]">
-                  Калибровка масштаба чертежа по 2 эталонным точкам
-                </div>
-                <div className="grid grid-cols-2 sm:grid-cols-6 gap-2 items-center font-mono tabular-nums text-[11px]">
-                  <input
-                    type="number"
-                    step="0.1"
-                    value={calCfg.x1}
-                    onChange={(e) => setCalCfg({ ...calCfg, x1: e.target.value })}
-                    placeholder="P1.x"
-                    aria-label="Эталон P1 X"
-                    className="px-2 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)]"
-                  />
-                  <input
-                    type="number"
-                    step="0.1"
-                    value={calCfg.y1}
-                    onChange={(e) => setCalCfg({ ...calCfg, y1: e.target.value })}
-                    placeholder="P1.y"
-                    aria-label="Эталон P1 Y"
-                    className="px-2 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)]"
-                  />
-                  <input
-                    type="number"
-                    step="0.1"
-                    value={calCfg.x2}
-                    onChange={(e) => setCalCfg({ ...calCfg, x2: e.target.value })}
-                    placeholder="P2.x"
-                    aria-label="Эталон P2 X"
-                    className="px-2 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)]"
-                  />
-                  <input
-                    type="number"
-                    step="0.1"
-                    value={calCfg.y2}
-                    onChange={(e) => setCalCfg({ ...calCfg, y2: e.target.value })}
-                    placeholder="P2.y"
-                    aria-label="Эталон P2 Y"
-                    className="px-2 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)]"
-                  />
-                  <input
-                    type="number"
-                    step="0.1"
-                    value={calCfg.targetCm}
-                    onChange={(e) => setCalCfg({ ...calCfg, targetCm: e.target.value })}
-                    placeholder="Истина (см)"
-                    aria-label="Целевое расстояние в см"
-                    className="px-2 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)]"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const res = calibratePrimitivesByTwoPointsInSource(
-                        source,
-                        { x: Number(calCfg.x1) || 0, y: Number(calCfg.y1) || 0 },
-                        { x: Number(calCfg.x2) || 1, y: Number(calCfg.y2) || 0 },
-                        Number(calCfg.targetCm) || 2,
-                        calCfg.selectedOnly ? selectedPrimitiveIds : undefined
-                      );
-                      setStatusBanner(res.summaryRu);
-                      if (res.ok) onApplyNewSource(res.nextSource, res.summaryRu);
-                    }}
-                    className="px-2.5 py-1 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] border border-[var(--tz-outline)] font-sans font-medium"
-                  >
-                    Откалибровать
-                  </button>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* ============================================================== */}
-          {/* TAB 3: Circuits, Optics, Mechanics Beams & ГОСТ 19.701 (F12-15)*/}
-          {/* ============================================================== */}
-          {activeTab === 'engineering' && (
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
-              {/* F12: Electrical Circuits */}
-              <div className="p-3 rounded border border-[var(--tz-outline)] bg-[var(--tz-window)] space-y-2">
-                <div className="font-semibold text-[12.5px]">
-                  Электрические схемы ГОСТ ЕСКД / ANSI + siunitx
-                </div>
-                <div className="grid grid-cols-2 gap-2">
-                  <select
-                    value={circuitKind}
-                    onChange={(e) => setCircuitKind(e.target.value as CircuitElementKind)}
-                    aria-label="Тип радиоэлемента"
-                    className="px-2 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)]"
-                  >
-                    <option value="resistor-gost">Резистор ГОСТ ЕСКД (прямоуг.)</option>
-                    <option value="resistor-ansi">Резистор ANSI/IEEE (зигзаг)</option>
-                    <option value="capacitor">Конденсатор неполярный C</option>
-                    <option value="inductor">Катушка индуктивности L</option>
-                    <option value="diode">Полупроводниковый диод VD</option>
-                    <option value="vsource">Источник ЭДС / тока E0</option>
-                    <option value="opamp-stage">Операционный усилитель ОУ DA</option>
-                  </select>
-                  <input
-                    type="text"
-                    value={circuitLabel}
-                    onChange={(e) => setCircuitLabel(e.target.value)}
-                    placeholder="Номинал \qty{4.7}{\kilo\ohm}"
-                    aria-label="Номинал элемента LaTeX"
-                    className="px-2 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] font-mono"
-                  />
-                </div>
-                <div className="flex items-center gap-2">
-                  <input
-                    type="number"
-                    step="0.2"
-                    value={circuitOrigin.x}
-                    onChange={(e) => setCircuitOrigin({ ...circuitOrigin, x: e.target.value })}
-                    aria-label="Позиция элемента X"
-                    className="w-24 px-2 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] font-mono tabular-nums"
-                  />
-                  <input
-                    type="number"
-                    step="0.2"
-                    value={circuitOrigin.y}
-                    onChange={(e) => setCircuitOrigin({ ...circuitOrigin, y: e.target.value })}
-                    aria-label="Позиция элемента Y"
-                    className="w-24 px-2 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] font-mono tabular-nums"
-                  />
-                  <button
-                    type="button"
-                    data-testid="insert-circuit-element-btn"
-                    onClick={() => {
-                      const res = insertElectricalCircuitElementIntoSource(
-                        source,
-                        circuitKind,
-                        { x: Number(circuitOrigin.x) || 1.4, y: Number(circuitOrigin.y) || 2.1 },
-                        circuitLabel
-                      );
-                      setStatusBanner(res.summaryRu);
-                      onApplyNewSource(res.nextSource, res.summaryRu, res.insertedIds);
-                    }}
-                    className="flex-1 px-3 py-1.5 rounded bg-[var(--tz-accent)] text-white font-medium hover:opacity-95"
-                  >
-                    + Вставить узел цепи (группа n1)
-                  </button>
-                </div>
-              </div>
-
-              {/* F13: Geometric Optics Ray Tracer */}
-              <div className="p-3 rounded border border-[var(--tz-outline)] bg-[var(--tz-window)] space-y-2">
-                <div className="font-semibold text-[12.5px]">
-                  Геометрическая оптика: тонкая линза и ход лучей
-                </div>
-                <div className="grid grid-cols-3 gap-2 font-mono tabular-nums text-[11px]">
-                  <label className="flex flex-col gap-0.5">
-                    <span className="font-sans text-[var(--tz-muted)]">Фокус f (см, ±):</span>
-                    <input
-                      type="number"
-                      step="0.15"
-                      value={opticsCfg.focalCm}
-                      onChange={(e) => setOpticsCfg({ ...opticsCfg, focalCm: e.target.value })}
-                      className="px-2 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)]"
-                    />
-                  </label>
-                  <label className="flex flex-col gap-0.5">
-                    <span className="font-sans text-[var(--tz-muted)]">Предмет d (см):</span>
-                    <input
-                      type="number"
-                      step="0.15"
-                      value={opticsCfg.objDistCm}
-                      onChange={(e) => setOpticsCfg({ ...opticsCfg, objDistCm: e.target.value })}
-                      className="px-2 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)]"
-                    />
-                  </label>
-                  <label className="flex flex-col gap-0.5">
-                    <span className="font-sans text-[var(--tz-muted)]">Высота h (см):</span>
-                    <input
-                      type="number"
-                      step="0.1"
-                      value={opticsCfg.objHeightCm}
-                      onChange={(e) => setOpticsCfg({ ...opticsCfg, objHeightCm: e.target.value })}
-                      className="px-2 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)]"
-                    />
-                  </label>
-                </div>
-                <button
-                  type="button"
-                  data-testid="insert-optics-bench-btn"
-                  onClick={() => {
-                    const res = insertOpticalBenchRayTraceIntoSource(source, {
-                      focalLengthCm: Number(opticsCfg.focalCm) || 1.0,
-                      objectDistanceCm: Number(opticsCfg.objDistCm) || 1.8,
-                      objectHeightCm: Number(opticsCfg.objHeightCm) || 0.75,
-                    });
-                    setStatusBanner(res.summaryRu);
-                    onApplyNewSource(res.nextSource, res.summaryRu, res.insertedIds);
-                  }}
-                  className="w-full px-3 py-1.5 rounded bg-[var(--tz-accent)] text-white font-medium hover:opacity-95"
-                >
-                  + Рассчитать 1/f = 1/d + 1/d&apos; и построить ход лучей
-                </button>
-              </div>
-
-              {/* F14: Mechanics Beam + Q(x)/M(x) Diagrams */}
-              <div className="p-3 rounded border border-[var(--tz-outline)] bg-[var(--tz-window)] space-y-2">
-                <div className="font-semibold text-[12.5px]">
-                  Сопромат: балка и автоматические эпюры Q(x), M(x)
-                </div>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px]">
-                  <select
-                    value={beamCfg.supportKind}
-                    onChange={(e) =>
-                      setBeamCfg({
-                        ...beamCfg,
-                        supportKind: e.target.value as 'simply-supported' | 'cantilever',
-                      })
-                    }
-                    aria-label="Схема опирания балки"
-                    className="col-span-2 sm:col-span-1 px-2 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)]"
-                  >
-                    <option value="simply-supported">Шарнирная балка</option>
-                    <option value="cantilever">Жёсткая консоль</option>
-                  </select>
-                  <input
-                    type="number"
-                    step="0.5"
-                    value={beamCfg.spanM}
-                    onChange={(e) => setBeamCfg({ ...beamCfg, spanM: e.target.value })}
-                    title="Пролёт L, м"
-                    aria-label="Пролёт балки L"
-                    className="px-2 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] font-mono tabular-nums"
-                  />
-                  <input
-                    type="number"
-                    step="1"
-                    value={beamCfg.pointKn}
-                    onChange={(e) => setBeamCfg({ ...beamCfg, pointKn: e.target.value })}
-                    title="Сила F, кН"
-                    aria-label="Сосредоточенная сила F"
-                    className="px-2 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] font-mono tabular-nums"
-                  />
-                  <input
-                    type="number"
-                    step="0.5"
-                    value={beamCfg.distKnM}
-                    onChange={(e) => setBeamCfg({ ...beamCfg, distKnM: e.target.value })}
-                    title="Погонная нагрузка q, кН/м"
-                    aria-label="Распределённая нагрузка q"
-                    className="px-2 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] font-mono tabular-nums"
-                  />
-                </div>
-                <button
-                  type="button"
-                  data-testid="insert-beam-diagrams-btn"
-                  onClick={() => {
-                    const res = insertMechanicsBeamWithDiagramsIntoSource(source, {
-                      supportKind: beamCfg.supportKind,
-                      spanLengthKnM: Number(beamCfg.spanM) || 4,
-                      pointLoadKn: Number(beamCfg.pointKn) || 10,
-                      distributedLoadKnPerM: Number(beamCfg.distKnM) || 2,
-                    });
-                    setStatusBanner(res.summaryRu);
-                    onApplyNewSource(res.nextSource, res.summaryRu, res.insertedIds);
-                  }}
-                  className="w-full px-3 py-1.5 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] border border-[var(--tz-outline)] font-medium"
-                >
-                  + Построить расчётную схему балки и заштрихованные эпюры Q, M
-                </button>
-              </div>
-
-              {/* F15: ГОСТ 19.701 Flowchart & Gantt */}
-              <div className="p-3 rounded border border-[var(--tz-outline)] bg-[var(--tz-window)] space-y-2">
-                <div className="font-semibold text-[12.5px]">
-                  Авто-укладка блок-схем ГОСТ 19.701 и Диаграмма Ганта НИР
-                </div>
-                <div className="flex items-center gap-1.5">
-                  <input
-                    type="text"
-                    value={flowDsl}
-                    onChange={(e) => setFlowDsl(e.target.value)}
-                    aria-label="Цепочка шагов блок-схемы"
-                    className="flex-1 px-2 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] font-mono text-[11px]"
-                  />
-                  <select
-                    value={flowDir}
-                    onChange={(e) => setFlowDir(e.target.value as 'horizontal' | 'vertical')}
-                    className="px-2 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] text-[11px]"
-                  >
-                    <option value="horizontal">Гориз.</option>
-                    <option value="vertical">Верт.</option>
-                  </select>
-                  <button
-                    type="button"
-                    data-testid="insert-flowchart-btn"
-                    onClick={() => {
-                      const res = insertGostFlowchartAutoLayoutIntoSource(source, flowDsl, flowDir);
-                      setStatusBanner(res.summaryRu);
-                      onApplyNewSource(res.nextSource, res.summaryRu, res.insertedIds);
-                    }}
-                    className="px-2.5 py-1 rounded bg-[var(--tz-accent)] text-white font-medium whitespace-nowrap"
-                  >
-                    + Блок-схема
-                  </button>
-                </div>
-
-                <div className="pt-1.5 border-t border-[var(--tz-outline)] flex items-start gap-2">
-                  <textarea
-                    rows={2}
-                    value={ganttText}
-                    onChange={(e) => setGanttText(e.target.value)}
-                    aria-label="Этапы календарного плана НИР"
-                    className="flex-1 px-2 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] font-mono text-[11px]"
-                  />
-                  <button
-                    type="button"
-                    data-testid="insert-gantt-btn"
-                    onClick={() => {
-                      const res = insertScientificGanttChartIntoSource(source, ganttText);
-                      setStatusBanner(res.summaryRu);
-                      onApplyNewSource(res.nextSource, res.summaryRu, res.insertedIds);
-                    }}
-                    className="px-2.5 py-2 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] border border-[var(--tz-outline)] font-medium whitespace-nowrap"
-                  >
-                    + Гант НИР
-                  </button>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* ============================================================== */}
-          {/* TAB 4: OLS Least-Squares Regression & BoxPlot/Histogram (F16)  */}
-          {/* ============================================================== */}
-          {activeTab === 'stats' && (
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
-              <div className="p-3 rounded border border-[var(--tz-outline)] bg-[var(--tz-window)] space-y-2.5">
-                <div className="font-semibold text-[12.5px]">
-                  Аппроксимация МНК (OLS) + коридор ±σ и R²
-                </div>
-                <textarea
-                  rows={5}
-                  value={olsData}
-                  onChange={(e) => setOlsData(e.target.value)}
-                  aria-label="Экспериментальные точки X Y"
-                  className="w-full px-2.5 py-1.5 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] font-mono tabular-nums text-xs"
-                />
-                <div className="flex items-center justify-between gap-2">
-                  <select
-                    value={olsModel}
-                    onChange={(e) => setOlsModel(e.target.value as RegressionModelKind)}
-                    aria-label="Модель регрессии МНК"
-                    className="px-2.5 py-1.5 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)]"
-                  >
-                    <option value="linear">Линейная y = kx + b</option>
-                    <option value="quadratic">Квадратичная y = ax² + bx + c</option>
-                    <option value="exponential">Экспонента y = A·e^(kx)</option>
-                  </select>
-                  <button
-                    type="button"
-                    data-testid="insert-ols-fit-btn"
-                    onClick={() => {
-                      const res = insertLeastSquaresFitIntoSource(source, olsData, olsModel);
-                      setStatusBanner(res.summaryRu);
-                      onApplyNewSource(res.nextSource, res.summaryRu, res.insertedIds);
-                    }}
-                    className="px-3 py-1.5 rounded bg-[var(--tz-accent)] text-white font-medium hover:opacity-95"
-                  >
-                    + Построить кривую МНК, точки ±σ и R²
-                  </button>
-                </div>
-              </div>
-
-              <div className="p-3 rounded border border-[var(--tz-outline)] bg-[var(--tz-window)] space-y-2.5">
-                <div className="font-semibold text-[12.5px]">
-                  Статистический BoxPlot (ящик с усами) и Гистограмма
-                </div>
-                <textarea
-                  rows={3}
-                  value={sampleRaw}
-                  onChange={(e) => setSampleRaw(e.target.value)}
-                  aria-label="Выборка измерений"
-                  className="w-full px-2.5 py-1.5 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] font-mono tabular-nums text-xs"
-                />
-                <div className="px-2.5 py-1.5 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] font-mono tabular-nums text-[11px] text-[var(--tz-muted)]">
-                  N = {statsPreview.n} · Med = {statsPreview.median} · Q1 = {statsPreview.q1} · Q3 = {statsPreview.q3} · IQR = {statsPreview.iqr} · Выбросов: {statsPreview.outliers.length}
-                </div>
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    data-testid="insert-boxplot-btn"
-                    onClick={() => {
-                      const res = insertStatisticalPlotIntoSource(source, sampleRaw, 'boxplot');
-                      setStatusBanner(res.summaryRu);
-                      onApplyNewSource(res.nextSource, res.summaryRu, res.insertedIds);
-                    }}
-                    className="px-3 py-1.5 rounded bg-[var(--tz-accent)] text-white font-medium hover:opacity-95"
-                  >
-                    + BoxPlot (Q1–Med–Q3)
-                  </button>
-                  <button
-                    type="button"
-                    data-testid="insert-histogram-btn"
-                    onClick={() => {
-                      const res = insertStatisticalPlotIntoSource(source, sampleRaw, 'histogram');
-                      setStatusBanner(res.summaryRu);
-                      onApplyNewSource(res.nextSource, res.summaryRu, res.insertedIds);
-                    }}
-                    className="px-3 py-1.5 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] border border-[var(--tz-outline)] font-medium"
-                  >
-                    + Гистограмма частот
-                  </button>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* ============================================================== */}
-          {/* TAB 5: Preamble \tikzset, Magic Numbers & Selective Diff       */}
-          {/* ============================================================== */}
-          {activeTab === 'preamble-diff' && (
-            <div className="space-y-3">
-              {/* F07: Quick Preamble \tikzset Creator */}
-              <div className="p-3 rounded border border-[var(--tz-outline)] bg-[var(--tz-window)] space-y-2">
-                <div className="font-semibold text-[12.5px]">
-                  Пользовательские стили \tikzset в окне Преамбулы → Инспектор
-                </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <input
-                    type="text"
-                    value={styleName}
-                    onChange={(e) => setStyleName(e.target.value)}
-                    placeholder="Имя стиля (напр. sensorBox)"
-                    aria-label="Имя стиля tikzset"
-                    className="w-44 px-2 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] font-mono"
-                  />
-                  <input
-                    type="text"
-                    value={styleDef}
-                    onChange={(e) => setStyleDef(e.target.value)}
-                    placeholder="Опции TikZ: thick,draw=blue!75!black,fill=blue!8"
-                    aria-label="Определение стиля tikzset"
-                    className="flex-1 min-w-[220px] px-2 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] font-mono"
-                  />
-                  <button
-                    type="button"
-                    data-testid="upsert-preamble-style-btn"
-                    onClick={() => {
-                      const res = upsertQuickTikzsetStyleInPreamble(source, styleName, styleDef);
-                      setStatusBanner(res.summaryRu);
-                      onApplyNewSource(res.nextSource, res.summaryRu);
-                    }}
-                    className="px-3 py-1 rounded bg-[var(--tz-accent)] text-white font-medium"
-                  >
-                    + Записать в Преамбулу
-                  </button>
-                </div>
-                {preambleStyles.length > 0 && (
-                  <div className="text-[11px] font-mono text-[var(--tz-muted)]">
-                    Активные стили в преамбуле: {preambleStyles.map((s) => `${s.name} (стр.${s.lineNumber})`).join(' · ')}
                   </div>
                 )}
-              </div>
 
-              {/* F08: Magic Numbers -> Preamble \pgfmathsetmacro */}
-              <div className="p-3 rounded border border-[var(--tz-outline)] bg-[var(--tz-window)] space-y-2">
-                <div className="font-semibold text-[12.5px]">
-                  Параметризатор «магических чисел» → \pgfmathsetmacro в Преамбуле
-                </div>
-                {magicCandidates.length === 0 ? (
-                  <div className="text-[11px] text-[var(--tz-muted)]">
-                    Повторяющихся одинаковых размерностей в n1 пока не обнаружено (добавьте 2+ фигуры с общими координатами или радиусами).
-                  </div>
-                ) : (
-                  <div className="divide-y divide-[var(--tz-outline)]/60 border border-[var(--tz-outline)] rounded bg-[var(--tz-inset)]">
-                    {magicCandidates.slice(0, 6).map((cand) => {
-                      const key = cand.valueCm.toFixed(2);
-                      const mName = customMacroNames[key] ?? cand.suggestedMacroName;
-                      return (
-                        <div
-                          key={key}
-                          className="flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 font-mono tabular-nums text-[11px]"
-                        >
-                          <div>
-                            <span className="text-[var(--tz-syn-num)] font-semibold">
-                              {cand.valueCm.toFixed(2)} см
-                            </span>
-                            <span className="text-[var(--tz-muted)] font-sans ml-2">
-                              ({cand.occurrencesCount} вхожд.:{' '}
-                              {cand.occurrences
-                                .slice(0, 3)
-                                .map((o) => `#${o.primitiveId}.${o.paramKey}`)
-                                .join(', ')}
-                              )
-                            </span>
-                          </div>
-                          <div className="flex items-center gap-1.5">
+                {/* Engineering Contours */}
+                {activeSection === 'engineering-contours' && (
+                  <div className="flex-1 min-h-0 overflow-y-auto p-4 text-xs">
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+                      {/* F12: Electrical Circuits */}
+                      <div className="p-3 rounded border border-[var(--tz-outline)] bg-[var(--tz-window)] space-y-2">
+                        <div className="font-semibold text-[12.5px]">
+                          Электрические схемы ГОСТ ЕСКД / ANSI + siunitx
+                        </div>
+                        <div className="grid grid-cols-2 gap-2">
+                          <select
+                            value={circuitKind}
+                            onChange={(e) => setCircuitKind(e.target.value as CircuitElementKind)}
+                            aria-label="Тип радиоэлемента"
+                            className="px-2 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)]"
+                          >
+                            <option value="resistor-gost">Резистор ГОСТ ЕСКД (прямоуг.)</option>
+                            <option value="resistor-ansi">Резистор ANSI/IEEE (зигзаг)</option>
+                            <option value="capacitor">Конденсатор неполярный C</option>
+                            <option value="inductor">Катушка индуктивности L</option>
+                            <option value="diode">Полупроводниковый диод VD</option>
+                            <option value="vsource">Источник ЭДС / тока E0</option>
+                            <option value="opamp-stage">Операционный усилитель ОУ DA</option>
+                          </select>
+                          <input
+                            type="text"
+                            value={circuitLabel}
+                            onChange={(e) => setCircuitLabel(e.target.value)}
+                            placeholder="Номинал \qty{4.7}{\kilo\ohm}"
+                            aria-label="Номинал элемента LaTeX"
+                            className="px-2 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] font-mono"
+                          />
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <input
+                            type="number"
+                            step="0.2"
+                            value={circuitOrigin.x}
+                            onChange={(e) => setCircuitOrigin({ ...circuitOrigin, x: e.target.value })}
+                            aria-label="Позиция элемента X"
+                            className="w-24 px-2 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] font-mono tabular-nums"
+                          />
+                          <input
+                            type="number"
+                            step="0.2"
+                            value={circuitOrigin.y}
+                            onChange={(e) => setCircuitOrigin({ ...circuitOrigin, y: e.target.value })}
+                            aria-label="Позиция элемента Y"
+                            className="w-24 px-2 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] font-mono tabular-nums"
+                          />
+                          <button
+                            type="button"
+                            data-testid="insert-circuit-element-btn"
+                            onClick={() => {
+                              const res = insertElectricalCircuitElementIntoSource(
+                                source,
+                                circuitKind,
+                                { x: Number(circuitOrigin.x) || 1.4, y: Number(circuitOrigin.y) || 2.1 },
+                                circuitLabel
+                              );
+                              setStatusBanner(res.summaryRu);
+                              onApplyNewSource(res.nextSource, res.summaryRu, res.insertedIds);
+                            }}
+                            className="flex-1 px-3 py-1.5 rounded bg-[var(--tz-accent)] text-white font-medium hover:opacity-95"
+                          >
+                            + Вставить узел цепи
+                          </button>
+                        </div>
+                      </div>
+
+                      {/* F13: Geometric Optics Ray Tracer */}
+                      <div className="p-3 rounded border border-[var(--tz-outline)] bg-[var(--tz-window)] space-y-2">
+                        <div className="font-semibold text-[12.5px]">
+                          Геометрическая оптика: тонкая линза и ход лучей
+                        </div>
+                        <div className="grid grid-cols-3 gap-2 font-mono tabular-nums text-[11px]">
+                          <label className="flex flex-col gap-0.5">
+                            <span className="font-sans text-[var(--tz-muted)]">Фокус f (см, ±):</span>
                             <input
-                              type="text"
-                              value={mName}
-                              onChange={(e) =>
-                                setCustomMacroNames({ ...customMacroNames, [key]: e.target.value })
-                              }
-                              aria-label={`Имя макроса для ${key}`}
-                              className="w-28 px-2 py-0.5 rounded bg-[var(--tz-window)] border border-[var(--tz-outline)]"
+                              type="number"
+                              step="0.15"
+                              value={opticsCfg.focalCm}
+                              onChange={(e) => setOpticsCfg({ ...opticsCfg, focalCm: e.target.value })}
+                              className="px-2 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)]"
+                            />
+                          </label>
+                          <label className="flex flex-col gap-0.5">
+                            <span className="font-sans text-[var(--tz-muted)]">Предмет d (см):</span>
+                            <input
+                              type="number"
+                              step="0.15"
+                              value={opticsCfg.objDistCm}
+                              onChange={(e) => setOpticsCfg({ ...opticsCfg, objDistCm: e.target.value })}
+                              className="px-2 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)]"
+                            />
+                          </label>
+                          <label className="flex flex-col gap-0.5">
+                            <span className="font-sans text-[var(--tz-muted)]">Высота h (см):</span>
+                            <input
+                              type="number"
+                              step="0.1"
+                              value={opticsCfg.objHeightCm}
+                              onChange={(e) => setOpticsCfg({ ...opticsCfg, objHeightCm: e.target.value })}
+                              className="px-2 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)]"
+                            />
+                          </label>
+                        </div>
+                        <button
+                          type="button"
+                          data-testid="insert-optics-bench-btn"
+                          onClick={() => {
+                            const res = insertOpticalBenchRayTraceIntoSource(source, {
+                              focalLengthCm: Number(opticsCfg.focalCm) || 1.0,
+                              objectDistanceCm: Number(opticsCfg.objDistCm) || 1.8,
+                              objectHeightCm: Number(opticsCfg.objHeightCm) || 0.75,
+                            });
+                            setStatusBanner(res.summaryRu);
+                            onApplyNewSource(res.nextSource, res.summaryRu, res.insertedIds);
+                          }}
+                          className="w-full px-3 py-1.5 rounded bg-[var(--tz-accent)] text-white font-medium hover:opacity-95"
+                        >
+                          + Рассчитать 1/f = 1/d + 1/d&apos; и построить ход лучей
+                        </button>
+                      </div>
+
+                      {/* F14: Mechanics Beam + Q(x)/M(x) Diagrams */}
+                      <div className="p-3 rounded border border-[var(--tz-outline)] bg-[var(--tz-window)] space-y-2">
+                        <div className="font-semibold text-[12.5px]">
+                          Сопромат: балка и автоматические эпюры Q(x), M(x)
+                        </div>
+                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px]">
+                          <select
+                            value={beamCfg.supportKind}
+                            onChange={(e) =>
+                              setBeamCfg({
+                                ...beamCfg,
+                                supportKind: e.target.value as 'simply-supported' | 'cantilever',
+                              })
+                            }
+                            aria-label="Схема опирания балки"
+                            className="col-span-2 sm:col-span-1 px-2 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)]"
+                          >
+                            <option value="simply-supported">Шарнирная балка</option>
+                            <option value="cantilever">Жёсткая консоль</option>
+                          </select>
+                          <input
+                            type="number"
+                            step="0.5"
+                            value={beamCfg.spanM}
+                            onChange={(e) => setBeamCfg({ ...beamCfg, spanM: e.target.value })}
+                            title="Пролёт L, м"
+                            aria-label="Пролёт балки L"
+                            className="px-2 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] font-mono tabular-nums"
+                          />
+                          <input
+                            type="number"
+                            step="1"
+                            value={beamCfg.pointKn}
+                            onChange={(e) => setBeamCfg({ ...beamCfg, pointKn: e.target.value })}
+                            title="Сила F, кН"
+                            aria-label="Сосредоточенная сила F"
+                            className="px-2 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] font-mono tabular-nums"
+                          />
+                          <input
+                            type="number"
+                            step="0.5"
+                            value={beamCfg.distKnM}
+                            onChange={(e) => setBeamCfg({ ...beamCfg, distKnM: e.target.value })}
+                            title="Погонная нагрузка q, кН/м"
+                            aria-label="Распределённая нагрузка q"
+                            className="px-2 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] font-mono tabular-nums"
+                          />
+                        </div>
+                        <button
+                          type="button"
+                          data-testid="insert-beam-diagrams-btn"
+                          onClick={() => {
+                            const res = insertMechanicsBeamWithDiagramsIntoSource(source, {
+                              supportKind: beamCfg.supportKind,
+                              spanLengthKnM: Number(beamCfg.spanM) || 4,
+                              pointLoadKn: Number(beamCfg.pointKn) || 10,
+                              distributedLoadKnPerM: Number(beamCfg.distKnM) || 2,
+                            });
+                            setStatusBanner(res.summaryRu);
+                            onApplyNewSource(res.nextSource, res.summaryRu, res.insertedIds);
+                          }}
+                          className="w-full px-3 py-1.5 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] border border-[var(--tz-outline)] font-medium"
+                        >
+                          + Построить расчётную схему балки и эпюры Q, M
+                        </button>
+                      </div>
+
+                      {/* F15: ГОСТ 19.701 Flowchart (+ Gantt only when devtoolsEnabled) */}
+                      <div className="p-3 rounded border border-[var(--tz-outline)] bg-[var(--tz-window)] space-y-2">
+                        <div className="font-semibold text-[12.5px]">
+                          {devtoolsEnabled
+                            ? 'Авто-укладка блок-схем ГОСТ 19.701 и Диаграмма Ганта НИР'
+                            : 'Авто-укладка блок-схем ГОСТ 19.701'}
+                        </div>
+                        <div className="flex items-center gap-1.5">
+                          <input
+                            type="text"
+                            value={flowDsl}
+                            onChange={(e) => setFlowDsl(e.target.value)}
+                            aria-label="Цепочка шагов блок-схемы"
+                            className="flex-1 px-2 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] font-mono text-[11px]"
+                          />
+                          <select
+                            value={flowDir}
+                            onChange={(e) => setFlowDir(e.target.value as 'horizontal' | 'vertical')}
+                            className="px-2 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] text-[11px]"
+                          >
+                            <option value="horizontal">Гориз.</option>
+                            <option value="vertical">Верт.</option>
+                          </select>
+                          <button
+                            type="button"
+                            data-testid="insert-flowchart-btn"
+                            onClick={() => {
+                              const res = insertGostFlowchartAutoLayoutIntoSource(source, flowDsl, flowDir);
+                              setStatusBanner(res.summaryRu);
+                              onApplyNewSource(res.nextSource, res.summaryRu, res.insertedIds);
+                            }}
+                            className="px-2.5 py-1 rounded bg-[var(--tz-accent)] text-white font-medium whitespace-nowrap"
+                          >
+                            + Блок-схема
+                          </button>
+                        </div>
+
+                        {devtoolsEnabled && (
+                          <div className="pt-1.5 border-t border-[var(--tz-outline)] flex items-start gap-2">
+                            <textarea
+                              rows={2}
+                              value={ganttText}
+                              onChange={(e) => setGanttText(e.target.value)}
+                              aria-label="Этапы календарного плана НИР"
+                              className="flex-1 px-2 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] font-mono text-[11px]"
                             />
                             <button
                               type="button"
+                              data-testid="insert-gantt-btn"
                               onClick={() => {
-                                const res = parameterizeMagicNumberIntoPreamble(source, cand, mName);
+                                const res = insertScientificGanttChartIntoSource(source, ganttText);
                                 setStatusBanner(res.summaryRu);
-                                onApplyNewSource(res.nextSource, res.summaryRu);
+                                onApplyNewSource(res.nextSource, res.summaryRu, res.insertedIds);
                               }}
-                              className="px-2.5 py-0.5 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] border border-[var(--tz-outline)] font-sans"
+                              className="px-2.5 py-2 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] border border-[var(--tz-outline)] font-medium whitespace-nowrap"
                             >
-                              Вынести \\{mName}
+                              + Гант НИР
                             </button>
                           </div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* Preamble \tikzset, Magic Numbers & Selective Diff */}
+                {activeSection === 'preamble-diff' && (
+                  <div className="flex-1 min-h-0 overflow-y-auto p-4 space-y-3 text-xs">
+                    {/* F07: Quick Preamble \tikzset Creator */}
+                    <div className="p-3 rounded border border-[var(--tz-outline)] bg-[var(--tz-window)] space-y-2">
+                      <div className="font-semibold text-[12.5px]">
+                        Пользовательские стили \tikzset в преамбуле
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <input
+                          type="text"
+                          value={styleName}
+                          onChange={(e) => setStyleName(e.target.value)}
+                          placeholder="Имя стиля (напр. sensorBox)"
+                          aria-label="Имя стиля tikzset"
+                          className="w-44 px-2 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] font-mono"
+                        />
+                        <input
+                          type="text"
+                          value={styleDef}
+                          onChange={(e) => setStyleDef(e.target.value)}
+                          placeholder="Опции TikZ: thick,draw=blue!75!black,fill=blue!8"
+                          aria-label="Определение стиля tikzset"
+                          className="flex-1 min-w-[220px] px-2 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] font-mono"
+                        />
+                        <button
+                          type="button"
+                          data-testid="upsert-preamble-style-btn"
+                          onClick={() => {
+                            const res = upsertQuickTikzsetStyleInPreamble(source, styleName, styleDef);
+                            setStatusBanner(res.summaryRu);
+                            onApplyNewSource(res.nextSource, res.summaryRu);
+                          }}
+                          className="px-3 py-1 rounded bg-[var(--tz-accent)] text-white font-medium"
+                        >
+                          + Записать в Преамбулу
+                        </button>
+                      </div>
+                      {preambleStyles.length > 0 && (
+                        <div className="text-[11px] font-mono text-[var(--tz-muted)]">
+                          Активные стили в преамбуле: {preambleStyles.map((s) => `${s.name} (стр.${s.lineNumber})`).join(' · ')}
                         </div>
-                      );
-                    })}
+                      )}
+                    </div>
+
+                    {/* F08: Magic Numbers -> Preamble \pgfmathsetmacro */}
+                    <div className="p-3 rounded border border-[var(--tz-outline)] bg-[var(--tz-window)] space-y-2">
+                      <div className="font-semibold text-[12.5px]">
+                        Параметризатор повторяющихся размеров → \pgfmathsetmacro
+                      </div>
+                      {magicCandidates.length === 0 ? (
+                        <div className="text-[11px] text-[var(--tz-muted)]">
+                          Повторяющихся одинаковых размерностей пока не обнаружено (добавьте 2+ фигуры с общими координатами или радиусами).
+                        </div>
+                      ) : (
+                        <div className="divide-y divide-[var(--tz-outline)]/60 border border-[var(--tz-outline)] rounded bg-[var(--tz-inset)]">
+                          {magicCandidates.slice(0, 6).map((cand) => {
+                            const key = cand.valueCm.toFixed(2);
+                            const mName = customMacroNames[key] ?? cand.suggestedMacroName;
+                            return (
+                              <div
+                                key={key}
+                                className="flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 font-mono tabular-nums text-[11px]"
+                              >
+                                <div>
+                                  <span className="text-[var(--tz-syn-num)] font-semibold">
+                                    {cand.valueCm.toFixed(2)} см
+                                  </span>
+                                  <span className="text-[var(--tz-muted)] font-sans ml-2">
+                                    ({cand.occurrencesCount} вхожд.:{' '}
+                                    {cand.occurrences
+                                      .slice(0, 3)
+                                      .map((o) => `#${o.primitiveId}.${o.paramKey}`)
+                                      .join(', ')}
+                                    )
+                                  </span>
+                                </div>
+                                <div className="flex items-center gap-1.5">
+                                  <input
+                                    type="text"
+                                    value={mName}
+                                    onChange={(e) =>
+                                      setCustomMacroNames({ ...customMacroNames, [key]: e.target.value })
+                                    }
+                                    aria-label={`Имя макроса для ${key}`}
+                                    className="w-28 px-2 py-0.5 rounded bg-[var(--tz-window)] border border-[var(--tz-outline)]"
+                                  />
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      const res = parameterizeMagicNumberIntoPreamble(source, cand, mName);
+                                      setStatusBanner(res.summaryRu);
+                                      onApplyNewSource(res.nextSource, res.summaryRu);
+                                    }}
+                                    className="px-2.5 py-0.5 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] border border-[var(--tz-outline)] font-sans"
+                                  >
+                                    Вынести \\{mName}
+                                  </button>
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+
+                    {/* F11: Selective Single-Primitive Visual Diff & Revert */}
+                    <div className="p-3 rounded border border-[var(--tz-outline)] bg-[var(--tz-window)] space-y-2">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="font-semibold text-[12.5px]">
+                          Поэлементный Diff ревизий и точечный возврат фигур
+                        </span>
+                        {pastRevisions.length > 0 && (
+                          <select
+                            value={compareRevIdx}
+                            onChange={(e) => setCompareRevIdx(Number(e.target.value))}
+                            aria-label="Сравнить с ревизией истории"
+                            className="px-2 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] text-[11px]"
+                          >
+                            {pastRevisions.map((rev, idx) => (
+                              <option key={rev.revision} value={idx}>
+                                #{rev.revision} — {rev.labelRu.slice(0, 46)}
+                              </option>
+                            ))}
+                          </select>
+                        )}
+                      </div>
+
+                      {!selectedPastRevision || !visualDiff ? (
+                        <div className="text-[11px] text-[var(--tz-muted)]">
+                          История изменений пока содержит только начальное состояние. Внесите правку на холсте, чтобы сравнивать и точечно возвращать отдельные фигуры без полного Undo.
+                        </div>
+                      ) : visualDiff.totalChanges === 0 ? (
+                        <div className="text-[11px] text-[var(--tz-muted)]">
+                          Фигуры совпадают с выбранной ревизией #{selectedPastRevision.revision}.
+                        </div>
+                      ) : (
+                        <div className="divide-y divide-[var(--tz-outline)]/60 border border-[var(--tz-outline)] rounded bg-[var(--tz-inset)] font-mono tabular-nums text-[11px]">
+                          {visualDiff.removed.map((rem) => (
+                            <div key={`rem-${rem.id}`} className="flex items-center justify-between gap-2 px-3 py-1.5">
+                              <span className="text-rose-400">
+                                − Удалён #{rem.id} ({rem.tool})
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const res = revertSinglePrimitiveFromRevision(
+                                    source,
+                                    selectedPastRevision.source,
+                                    rem.id
+                                  );
+                                  setStatusBanner(res.summaryRu);
+                                  if (res.ok) onApplyNewSource(res.nextSource, res.summaryRu, [rem.id]);
+                                }}
+                                className="px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 border border-rose-500/40 font-sans"
+                              >
+                                Восстановить #{rem.id}
+                              </button>
+                            </div>
+                          ))}
+                          {visualDiff.modified.map((mod) => (
+                            <div
+                              key={`mod-${mod.current.id}`}
+                              className="flex items-center justify-between gap-2 px-3 py-1.5"
+                            >
+                              <span className="text-amber-400">
+                                ~ Изменён #{mod.current.id} ({mod.current.tool})
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const res = revertSinglePrimitiveFromRevision(
+                                    source,
+                                    selectedPastRevision.source,
+                                    mod.current.id
+                                  );
+                                  setStatusBanner(res.summaryRu);
+                                  if (res.ok)
+                                    onApplyNewSource(res.nextSource, res.summaryRu, [mod.current.id]);
+                                }}
+                                className="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40 font-sans"
+                              >
+                                Вернуть координаты #{mod.current.id}
+                              </button>
+                            </div>
+                          ))}
+                          {visualDiff.added.map((add) => (
+                            <div key={`add-${add.id}`} className="flex items-center justify-between gap-2 px-3 py-1.5">
+                              <span className="text-emerald-400">
+                                + Добавлен #{add.id} ({add.tool})
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const res = revertSinglePrimitiveFromRevision(
+                                    source,
+                                    selectedPastRevision.source,
+                                    add.id
+                                  );
+                                  setStatusBanner(res.summaryRu);
+                                  if (res.ok) onApplyNewSource(res.nextSource, res.summaryRu);
+                                }}
+                                className="px-2 py-0.5 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] border border-[var(--tz-outline)] font-sans"
+                              >
+                                Убрать #{add.id}
+                              </button>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
                   </div>
                 )}
-              </div>
 
-              {/* F11: Selective Single-Primitive Visual Diff & Revert */}
-              <div className="p-3 rounded border border-[var(--tz-outline)] bg-[var(--tz-window)] space-y-2">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="font-semibold text-[12.5px]">
-                    Поэлементный Diff ревизий и Точечный возврат отдельных фигур n1
-                  </span>
-                  {pastRevisions.length > 0 && (
-                    <select
-                      value={compareRevIdx}
-                      onChange={(e) => setCompareRevIdx(Number(e.target.value))}
-                      aria-label="Сравнить с ревизией истории"
-                      className="px-2 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] text-[11px]"
-                    >
-                      {pastRevisions.map((rev, idx) => (
-                        <option key={rev.revision} value={idx}>
-                          #{rev.revision} — {rev.labelRu.slice(0, 46)}
-                        </option>
-                      ))}
-                    </select>
-                  )}
-                </div>
+                {/* Packages & \usetikzlibrary Interactive Checklist */}
+                {activeSection === 'libraries' && (
+                  <div className="flex-1 min-h-0 overflow-y-auto p-4 space-y-4 text-xs" data-testid="hub-libraries-checklist">
+                    <div className="space-y-2">
+                      <div>
+                        <h3 className="text-[13px] font-semibold text-[var(--tz-text)]">
+                          Пакеты LaTeX (\usepackage&#123;...&#125;)
+                        </h3>
+                        <p className="text-[11px] text-[var(--tz-muted)]">
+                          Отметьте нужные пакеты для подключения или отключения в преамбуле текущего документа.
+                        </p>
+                      </div>
 
-                {!selectedPastRevision || !visualDiff ? (
-                  <div className="text-[11px] text-[var(--tz-muted)]">
-                    История изменений пока содержит только начальное состояние. Внесите правку на холсте, чтобы сравнивать и точечно возвращать отдельные фигуры без полного Undo.
-                  </div>
-                ) : visualDiff.totalChanges === 0 ? (
-                  <div className="text-[11px] text-[var(--tz-muted)]">
-                    Примитивы n1 совпадают с выбранной ревизией #{selectedPastRevision.revision}.
-                  </div>
-                ) : (
-                  <div className="divide-y divide-[var(--tz-outline)]/60 border border-[var(--tz-outline)] rounded bg-[var(--tz-inset)] font-mono tabular-nums text-[11px]">
-                    {visualDiff.removed.map((rem) => (
-                      <div key={`rem-${rem.id}`} className="flex items-center justify-between gap-2 px-3 py-1.5">
-                        <span className="text-rose-400">
-                          − Удалён #{rem.id} ({rem.tool})
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            const res = revertSinglePrimitiveFromRevision(
-                              source,
-                              selectedPastRevision.source,
-                              rem.id
-                            );
-                            setStatusBanner(res.summaryRu);
-                            if (res.ok) onApplyNewSource(res.nextSource, res.summaryRu, [rem.id]);
-                          }}
-                          className="px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 border border-rose-500/40 font-sans"
-                        >
-                          Восстановить #{rem.id}
-                        </button>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                        {visiblePreamblePackages.map((pkg) => {
+                          const isLoaded = loadedPkgSet.has(pkg.name);
+                          const isVisual = VISUAL_CAPABLE_PACKAGES.has(pkg.name);
+                          return (
+                            <label
+                              key={pkg.name}
+                              data-testid={`checklist-pkg-${pkg.name}`}
+                              className={`flex items-start justify-between gap-2.5 p-2.5 rounded border cursor-pointer transition-colors ${
+                                isLoaded
+                                  ? 'bg-[var(--tz-active)] border-[var(--tz-accent)]'
+                                  : 'bg-[var(--tz-window)] border-[var(--tz-outline)] hover:border-[var(--tz-muted)]'
+                              }`}
+                            >
+                              <div className="flex items-start gap-2 min-w-0">
+                                <input
+                                  type="checkbox"
+                                  checked={isLoaded}
+                                  onChange={() => handleToggleChecklistPackage(pkg.name)}
+                                  className="mt-0.5 rounded border-[var(--tz-outline)]"
+                                />
+                                <div className="min-w-0">
+                                  <div className="font-mono font-semibold text-[11.5px] text-[var(--tz-link)]">
+                                    {pkg.name}
+                                  </div>
+                                  <div className="text-[11px] text-[var(--tz-muted)] leading-snug">
+                                    {pkg.titleRu}
+                                  </div>
+                                </div>
+                              </div>
+                              <span className="shrink-0 px-1.5 py-0.5 rounded border border-[var(--tz-outline)] bg-[var(--tz-inset)] text-[10px] text-[var(--tz-muted)] whitespace-nowrap">
+                                {capabilityBadgeRu(isVisual)}
+                              </span>
+                            </label>
+                          );
+                        })}
                       </div>
-                    ))}
-                    {visualDiff.modified.map((mod) => (
-                      <div
-                        key={`mod-${mod.current.id}`}
-                        className="flex items-center justify-between gap-2 px-3 py-1.5"
-                      >
-                        <span className="text-amber-400">
-                          ~ Изменён #{mod.current.id} ({mod.current.tool})
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            const res = revertSinglePrimitiveFromRevision(
-                              source,
-                              selectedPastRevision.source,
-                              mod.current.id
-                            );
-                            setStatusBanner(res.summaryRu);
-                            if (res.ok)
-                              onApplyNewSource(res.nextSource, res.summaryRu, [mod.current.id]);
-                          }}
-                          className="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40 font-sans"
-                        >
-                          Вернуть координаты #{mod.current.id}
-                        </button>
+                    </div>
+
+                    <div className="space-y-2 pt-2 border-t border-[var(--tz-outline)]">
+                      <div>
+                        <h3 className="text-[13px] font-semibold text-[var(--tz-text)]">
+                          Библиотеки TikZ (\usetikzlibrary&#123;...&#125;)
+                        </h3>
+                        <p className="text-[11px] text-[var(--tz-muted)]">
+                          Включите или отключите нужные расширения ядра TikZ.
+                        </p>
                       </div>
-                    ))}
-                    {visualDiff.added.map((add) => (
-                      <div key={`add-${add.id}`} className="flex items-center justify-between gap-2 px-3 py-1.5">
-                        <span className="text-emerald-400">
-                          + Добавлен #{add.id} ({add.tool})
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            const res = revertSinglePrimitiveFromRevision(
-                              source,
-                              selectedPastRevision.source,
-                              add.id
-                            );
-                            setStatusBanner(res.summaryRu);
-                            if (res.ok) onApplyNewSource(res.nextSource, res.summaryRu);
-                          }}
-                          className="px-2 py-0.5 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] border border-[var(--tz-outline)] font-sans"
-                        >
-                          Убрать #{add.id}
-                        </button>
+
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                        {AVAILABLE_TIKZ_LIBRARIES.map((lib) => {
+                          const isLoaded = loadedLibSet.has(lib.name);
+                          const isVisual = VISUAL_CAPABLE_LIBRARIES.has(lib.name);
+                          return (
+                            <label
+                              key={lib.name}
+                              data-testid={`checklist-lib-${lib.name}`}
+                              className={`flex items-start justify-between gap-2.5 p-2.5 rounded border cursor-pointer transition-colors ${
+                                isLoaded
+                                  ? 'bg-[var(--tz-active)] border-[var(--tz-accent)]'
+                                  : 'bg-[var(--tz-window)] border-[var(--tz-outline)] hover:border-[var(--tz-muted)]'
+                              }`}
+                            >
+                              <div className="flex items-start gap-2 min-w-0">
+                                <input
+                                  type="checkbox"
+                                  checked={isLoaded}
+                                  onChange={() => handleToggleChecklistLibrary(lib.name)}
+                                  className="mt-0.5 rounded border-[var(--tz-outline)]"
+                                />
+                                <div className="min-w-0">
+                                  <div className="font-mono font-semibold text-[11.5px] text-[var(--tz-link)]">
+                                    {lib.name}
+                                  </div>
+                                  <div className="text-[11px] text-[var(--tz-muted)] leading-snug">
+                                    {lib.titleRu}
+                                  </div>
+                                </div>
+                              </div>
+                              <span className="shrink-0 px-1.5 py-0.5 rounded border border-[var(--tz-outline)] bg-[var(--tz-inset)] text-[10px] text-[var(--tz-muted)] whitespace-nowrap">
+                                {capabilityBadgeRu(isVisual)}
+                              </span>
+                            </label>
+                          );
+                        })}
                       </div>
-                    ))}
+                    </div>
                   </div>
                 )}
-              </div>
-            </div>
-          )}
+
+                {/* ST-DATA (visible ONLY when devtoolsEnabled) */}
+                {devtoolsEnabled && activeSection === 'stats' && (
+                  <div className="flex-1 min-h-0 overflow-y-auto p-4 text-xs">
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+                      <div className="p-3 rounded border border-[var(--tz-outline)] bg-[var(--tz-window)] space-y-2.5">
+                        <div className="font-semibold text-[12.5px]">
+                          Аппроксимация МНК (OLS) + коридор ±σ и R²
+                        </div>
+                        <textarea
+                          rows={5}
+                          value={olsData}
+                          onChange={(e) => setOlsData(e.target.value)}
+                          aria-label="Экспериментальные точки X Y"
+                          className="w-full px-2.5 py-1.5 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] font-mono tabular-nums text-xs"
+                        />
+                        <div className="flex items-center justify-between gap-2">
+                          <select
+                            value={olsModel}
+                            onChange={(e) => setOlsModel(e.target.value as RegressionModelKind)}
+                            aria-label="Модель регрессии МНК"
+                            className="px-2.5 py-1.5 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)]"
+                          >
+                            <option value="linear">Линейная y = kx + b</option>
+                            <option value="quadratic">Квадратичная y = ax² + bx + c</option>
+                            <option value="exponential">Экспонента y = A·e^(kx)</option>
+                          </select>
+                          <button
+                            type="button"
+                            data-testid="insert-ols-fit-btn"
+                            onClick={() => {
+                              const res = insertLeastSquaresFitIntoSource(source, olsData, olsModel);
+                              setStatusBanner(res.summaryRu);
+                              onApplyNewSource(res.nextSource, res.summaryRu, res.insertedIds);
+                            }}
+                            className="px-3 py-1.5 rounded bg-[var(--tz-accent)] text-white font-medium hover:opacity-95"
+                          >
+                            + Построить кривую МНК, точки ±σ и R²
+                          </button>
+                        </div>
+                      </div>
+
+                      <div className="p-3 rounded border border-[var(--tz-outline)] bg-[var(--tz-window)] space-y-2.5">
+                        <div className="font-semibold text-[12.5px]">
+                          Статистический BoxPlot (ящик с усами) и Гистограмма
+                        </div>
+                        <textarea
+                          rows={3}
+                          value={sampleRaw}
+                          onChange={(e) => setSampleRaw(e.target.value)}
+                          aria-label="Выборка измерений"
+                          className="w-full px-2.5 py-1.5 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] font-mono tabular-nums text-xs"
+                        />
+                        <div className="px-2.5 py-1.5 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] font-mono tabular-nums text-[11px] text-[var(--tz-muted)]">
+                          N = {statsPreview.n} · Med = {statsPreview.median} · Q1 = {statsPreview.q1} · Q3 = {statsPreview.q3} · IQR = {statsPreview.iqr} · Выбросов: {statsPreview.outliers.length}
+                        </div>
+                        <div className="grid grid-cols-2 gap-2">
+                          <button
+                            type="button"
+                            data-testid="insert-boxplot-btn"
+                            onClick={() => {
+                              const res = insertStatisticalPlotIntoSource(source, sampleRaw, 'boxplot');
+                              setStatusBanner(res.summaryRu);
+                              onApplyNewSource(res.nextSource, res.summaryRu, res.insertedIds);
+                            }}
+                            className="px-3 py-1.5 rounded bg-[var(--tz-accent)] text-white font-medium hover:opacity-95"
+                          >
+                            + BoxPlot (Q1–Med–Q3)
+                          </button>
+                          <button
+                            type="button"
+                            data-testid="insert-histogram-btn"
+                            onClick={() => {
+                              const res = insertStatisticalPlotIntoSource(source, sampleRaw, 'histogram');
+                              setStatusBanner(res.summaryRu);
+                              onApplyNewSource(res.nextSource, res.summaryRu, res.insertedIds);
+                            }}
+                            className="px-3 py-1.5 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] border border-[var(--tz-outline)] font-medium"
+                          >
+                            + Гистограмма частот
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </>
+            )}
+          </div>
         </div>
       </div>
     </div>

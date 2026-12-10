@@ -37,6 +37,7 @@ export interface TauriRuntimeInfo {
   lualatexVersion?: string | null;
   pdftoppmPresent: boolean;
   kpsewhichPresent: boolean;
+  devtoolsEnabled?: boolean;
 }
 
 export interface TauriExportPdfResult {
@@ -323,6 +324,25 @@ export function createAdaptiveEngineAdapter(
       }
     },
   };
+}
+
+export async function tauriGetRuntimeInfo(
+  explicitGlobal?: Record<string, unknown>
+): Promise<TauriRuntimeInfo | null> {
+  if (!isTauriRuntime(explicitGlobal)) return null;
+  return invokeTauriCommand<TauriRuntimeInfo>('tz_runtime_info', {}, explicitGlobal);
+}
+
+export async function tauriSetWindowTitle(
+  title: string,
+  explicitGlobal?: Record<string, unknown>
+): Promise<void> {
+  if (!isTauriRuntime(explicitGlobal)) return;
+  try {
+    await invokeTauriCommand<void>('tz_set_window_title', { title }, explicitGlobal);
+  } catch {
+    // Non-fatal fallback: document.title stays updated in WebView.
+  }
 }
 
 export async function tauriCancelActiveBuild(

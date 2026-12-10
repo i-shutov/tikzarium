@@ -228,7 +228,7 @@ UX_AUDIT_SPECS: tuple[UxAuditSpec, ...] = (
                     "inspector-apply-btn",
                     "Применить к исходнику",
                     "cp09-scientific-inspector-card",
-                    "Научный инспектор CP09 (Rust)",
+                    "Параметры объекта",
                     "draftValues",
                 ),
             ),
@@ -288,11 +288,15 @@ UX_AUDIT_SPECS: tuple[UxAuditSpec, ...] = (
             ),
             FileSymbolSpec(
                 f"{TAURI_SRC}/components/PublicationAndHistoryModals.tsx",
-                ("disabled={!canExportCurrentPdf}", "disabled={pdfStatus !== 'current'}"),
+                ("disabled={!canExportCurrentPdf}", "save-working-tex-btn"),
+            ),
+            FileSymbolSpec(
+                f"{TAURI_SRC}/components/CanvasStage.tsx",
+                ("const isAbsent = pdfState.status === 'absent';", "disabled={isAbsent}"),
             ),
             FileSymbolSpec(
                 f"{TAURI_SRC}/components/InspectorAndHelpPane.tsx",
-                ("disabled={!dirtyProp || !onApplyScientificLiteralEdit}", "disabled={hasErrors"),
+                ("disabled={!canEditSci}", "disabled={hasErrors"),
             ),
             FileSymbolSpec(f"{TAURI_SRC}/domain/requirementsLedger.ts", ("'UX-F09'",)),
         ),
@@ -304,11 +308,11 @@ UX_AUDIT_SPECS: tuple[UxAuditSpec, ...] = (
         checks=(
             FileSymbolSpec(
                 f"{TAURI_SRC}/App.tsx",
-                ("Рабочая студия", "Окружение XeLaTeX", "Меню и тема", "Собрать", "Экспорт"),
+                ("Рабочая студия", "Окружение TeX", "Меню и настройки", "Собрать", "Экспорт"),
             ),
             FileSymbolSpec(
                 f"{TAURI_SRC}/components/InspectorAndHelpPane.tsx",
-                ("Свойства", "Слои", "Научный инспектор CP09 (Rust)"),
+                ("Свойства", "Объекты и слои", "Параметры объекта"),
             ),
             FileSymbolSpec(f"{TAURI_SRC}/domain/requirementsLedger.ts", ("'UX-F10'",)),
         ),
@@ -325,11 +329,11 @@ UX_AUDIT_SPECS: tuple[UxAuditSpec, ...] = (
             FileSymbolSpec(
                 f"{TAURI_SRC}/App.tsx",
                 (
-                    "formatBuildStatusBadge(buildStatus, pdfStatus, diagnostics.length)",
+                    "formatBuildStatusBadge(buildStatus, pdfStatus, actionableErrorCount)",
                     "builtRevision",
                     "pdfStatus === 'current'",
-                    "Актуален#",
-                    "Устарел#",
+                    "PDF актуален",
+                    "PDF: устарел",
                 ),
             ),
             FileSymbolSpec(f"{TAURI_SRC}/domain/requirementsLedger.ts", ("'UX-F11'",)),

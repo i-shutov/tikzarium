@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   X,
   Download,
@@ -12,6 +12,7 @@ import {
   FileSpreadsheet,
   RefreshCw,
   HardDrive,
+  Play,
 } from 'lucide-react';
 import {
   computeStructuredLineDiff,
@@ -259,6 +260,8 @@ interface PublicationExportModalProps {
   pdfStatus: 'absent' | 'current' | 'stale';
   hasAuthoritativePdf?: boolean;
   onExportAuthoritativePdf?: () => Promise<void> | void;
+  onBuildPdfNow?: () => void;
+  onSaveWorkingTex?: () => Promise<void> | void;
   onNotify: (msg: string) => void;
 }
 
@@ -422,6 +425,19 @@ export function buildStandaloneVectorSvgMarkup(primitives: OwnedPrimitive[]): st
   ].join('\n');
 }
 
+function buildDefaultFigBase(filename: string): string {
+  return filename.replace(/\.(tex|tikz)$/i, '').trim() || 'figure';
+}
+
+function buildDefaultFigLabel(filename: string): string {
+  const sanitized = buildDefaultFigBase(filename).replace(/[^A-Za-z0-9_]/g, '_');
+  return `fig:${sanitized || 'figure'}`;
+}
+
+function buildDefaultFigCaption(filename: string): string {
+  return `Рисунок ${buildDefaultFigBase(filename)}.`;
+}
+
 export const PublicationExportModal: React.FC<PublicationExportModalProps> = ({
   open,
   onClose,
@@ -431,18 +447,50 @@ export const PublicationExportModal: React.FC<PublicationExportModalProps> = ({
   pdfStatus,
   hasAuthoritativePdf = false,
   onExportAuthoritativePdf,
+  onBuildPdfNow,
+  onSaveWorkingTex,
   onNotify,
 }) => {
+  const [exportTab, setExportTab] = useState<'latex' | 'graphics'>('latex');
   const [copiedMode, setCopiedMode] = useState<string | null>(null);
   const [pngDpi, setPngDpi] = useState<300 | 600>(300);
   const [figFormatId, setFigFormatId] = useState<FigureWrapperFormatId>('gost-vak');
-  const [figCaption, setFigCaption] = useState<string>(
-    'Оптическая схема фокусировки пучка и обозначение основных узлов.'
-  );
-  const [figLabel, setFigLabel] = useState<string>(
-    `fig:${filename.replace(/\.tex$/i, '').replace(/[^A-Za-z0-9_]/g, '_')}`
-  );
+  const [figCaption, setFigCaption] = useState<string>(() => buildDefaultFigCaption(filename));
+  const [figLabel, setFigLabel] = useState<string>(() => buildDefaultFigLabel(filename));
   const [figResizebox, setFigResizebox] = useState<boolean>(true);
+  const [labelEditedInSession, setLabelEditedInSession] = useState<boolean>(false);
+  const [captionEditedInSession, setCaptionEditedInSession] = useState<boolean>(false);
+
+  const wasOpenRef = useRef<boolean>(false);
+  const prevFilenameRef = useRef<string>(filename);
+
+  useEffect(() => {
+    const filenameChanged = prevFilenameRef.current !== filename;
+    const justOpened = open && !wasOpenRef.current;
+
+    if (filenameChanged) {
+      prevFilenameRef.current = filename;
+      setLabelEditedInSession(false);
+      setCaptionEditedInSession(false);
+      setFigLabel(buildDefaultFigLabel(filename));
+      setFigCaption(buildDefaultFigCaption(filename));
+    } else if (justOpened) {
+      setExportTab('latex');
+      setLabelEditedInSession(false);
+      setCaptionEditedInSession(false);
+      setFigLabel(buildDefaultFigLabel(filename));
+      setFigCaption(buildDefaultFigCaption(filename));
+    } else if (open) {
+      if (!labelEditedInSession) {
+        setFigLabel(buildDefaultFigLabel(filename));
+      }
+      if (!captionEditedInSession) {
+        setFigCaption(buildDefaultFigCaption(filename));
+      }
+    }
+
+    wasOpenRef.current = open;
+  }, [filename, open, labelEditedInSession, captionEditedInSession]);
 
   const cleanTex = useMemo(() => stripAllOwnershipMetadata(source), [source]);
   const tikzBlockOnly = useMemo(() => extractTikzpictureBlock(source, true), [source]);
@@ -460,7 +508,7 @@ export const PublicationExportModal: React.FC<PublicationExportModalProps> = ({
 
   if (!open) return null;
 
-  const baseName = filename.replace(/\.tex$/i, '');
+  const baseName = buildDefaultFigBase(filename);
   const canExportCurrentPdf =
     pdfStatus === 'current' && Boolean(hasAuthoritativePdf) && Boolean(onExportAuthoritativePdf);
 
@@ -487,6 +535,15 @@ export const PublicationExportModal: React.FC<PublicationExportModalProps> = ({
     window.setTimeout(() => setCopiedMode((prev) => (prev === id ? null : prev)), 2000);
   };
 
+  const handleSaveWorkingTexAction = () => {
+    if (onSaveWorkingTex) {
+      void onSaveWorkingTex();
+      return;
+    }
+    triggerBlobDownload(source, 'text/plain;charset=utf-8', filename);
+    onNotify(`Рабочий исходник ${filename} сохранён с маркерами студии.`);
+  };
+
   const handleDownloadPngDpi = () => {
     const scale = pngDpi === 600 ? 4 : 2;
     const canvas = document.createElement('canvas');
@@ -505,7 +562,7 @@ export const PublicationExportModal: React.FC<PublicationExportModalProps> = ({
       canvas.toBlob((pngBlob) => {
         if (pngBlob) {
           triggerBlobDownload(pngBlob, 'image/png', `${baseName}_${pngDpi}dpi.png`);
-          onNotify(`Растровый снимок ${baseName}_${pngDpi}dpi.png (${pngDpi} DPI) выгружен.`);
+          onNotify(`Растровый черновик ${baseName}_${pngDpi}dpi.png (${pngDpi} DPI) сохранён.`);
         }
       }, 'image/png');
     };
@@ -517,17 +574,27 @@ export const PublicationExportModal: React.FC<PublicationExportModalProps> = ({
       role="dialog"
       aria-modal="true"
       aria-label="Мастер экспорта для научных статей и презентаций"
+      onClick={onClose}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          onClose();
+        }
+      }}
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
     >
-      <div className="w-full max-w-3xl max-h-[86vh] flex flex-col rounded border border-[var(--tz-outline)] bg-[var(--tz-window)] text-[var(--tz-text)] shadow-xl overflow-hidden">
-        <div className="flex items-center justify-between gap-4 px-4 py-3 bg-[var(--tz-panel)] border-b border-[var(--tz-outline)]">
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="w-full max-w-3xl max-h-[88vh] flex flex-col rounded border border-[var(--tz-outline)] bg-[var(--tz-window)] text-[var(--tz-text)] shadow-xl overflow-hidden"
+      >
+        <div className="flex items-center justify-between gap-4 px-4 py-3 bg-[var(--tz-panel)] border-b border-[var(--tz-outline)] shrink-0">
           <div>
             <h2 className="text-sm font-semibold flex items-center gap-2">
               <Download className="w-4 h-4 text-[var(--tz-link)]" />
-              <span>Мастер экспорта для публикаций и Overleaf</span>
+              <span>Экспорт и публикация документа ({filename})</span>
             </h2>
             <p className="text-xs text-[var(--tz-muted)]">
-              Рабочий буфер сохраняет интерактивные маркеры, а экспорт формирует чистый публикационный код без служебных комментариев.
+              Публикационный код без служебных комментариев или готовая векторная/растровая графика.
             </p>
           </div>
           <button
@@ -540,255 +607,308 @@ export const PublicationExportModal: React.FC<PublicationExportModalProps> = ({
           </button>
         </div>
 
-        <div className="p-4 overflow-y-auto flex flex-col gap-4">
-          {/* 0. Authoritative TeX PDF Export (Stale-Export Guard) */}
-          <div
-            data-testid="export-authoritative-pdf-card"
-            className="p-3.5 rounded border border-[var(--tz-outline)] bg-[var(--tz-panel)] flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+        {/* 2-Tab Navigation */}
+        <div className="flex items-center gap-1.5 px-4 py-2 bg-[var(--tz-inset)] border-b border-[var(--tz-outline)] shrink-0 text-xs">
+          <button
+            type="button"
+            data-testid="export-tab-latex"
+            onClick={() => setExportTab('latex')}
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded border font-medium transition-colors ${
+              exportTab === 'latex'
+                ? 'bg-[var(--tz-active)] border-[var(--tz-accent)] text-[var(--tz-text)] font-semibold'
+                : 'bg-[var(--tz-button)] border-[var(--tz-outline)] text-[var(--tz-muted)] hover:text-[var(--tz-text)]'
+            }`}
           >
-            <div className="min-w-0">
-              <div className="text-xs font-semibold text-[var(--tz-text)] flex items-center gap-1.5">
-                <Download className="w-3.5 h-3.5 text-[var(--tz-link)] shrink-0" />
-                <span>0. Авторитетный PDF (XeLaTeX / LuaLaTeX)</span>
-              </div>
-              <p className="text-[11.5px] text-[var(--tz-muted)] mt-1">
-                {canExportCurrentPdf
-                  ? `Актуальный PDF подтверждён для текущей ревизии исходника ${filename}.`
-                  : 'Экспорт актуального PDF заблокирован: PDF отсутствует или устарел. Пересоберите документ перед экспортом.'}
-              </p>
-            </div>
-            <button
-              type="button"
-              data-testid="export-authoritative-pdf-btn"
-              disabled={!canExportCurrentPdf}
-              onClick={() => void onExportAuthoritativePdf?.()}
-              className="px-3 py-1.5 text-xs font-medium rounded bg-[var(--tz-accent)] text-white hover:opacity-95 disabled:opacity-45 disabled:cursor-not-allowed whitespace-nowrap shrink-0"
-            >
-              Экспортировать актуальный PDF…
-            </button>
-          </div>
-
-          {/* Export Options Grid (Source & Client SVG/PNG-Canvas Exports) */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            <div className="p-3.5 rounded border border-[var(--tz-outline)] bg-[var(--tz-panel)] flex flex-col justify-between gap-3">
-              <div>
-                <div className="text-xs font-semibold text-[var(--tz-text)] flex items-center gap-1.5">
-                  <FileCode2 className="w-3.5 h-3.5 text-[var(--tz-link)]" />
-                  <span>1. Чистый исходник .tex для статьи / Overleaf</span>
-                </div>
-                <p className="text-[11.5px] text-[var(--tz-muted)] mt-1">
-                  Исходный файл TeX со всеми вашими макросами, но без комментариев <code className="font-mono">% tikzarium:n1:…</code>.
-                </p>
-              </div>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    triggerBlobDownload(cleanTex, 'text/plain;charset=utf-8', `${baseName}_clean.tex`);
-                    onNotify(`Чистый исходник ${baseName}_clean.tex сохранён без служебных метаданных.`);
-                  }}
-                  className="px-3 py-1.5 text-xs font-medium rounded bg-[var(--tz-accent)] text-white hover:opacity-95 whitespace-nowrap"
-                >
-                  Скачать {baseName}_clean.tex
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleCopy('clean-tex', cleanTex, 'чистый .tex без метаданных')}
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] border border-[var(--tz-outline)] whitespace-nowrap"
-                >
-                  {copiedMode === 'clean-tex' ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
-                  <span>Копировать</span>
-                </button>
-              </div>
-            </div>
-
-            <div className="p-3.5 rounded border border-[var(--tz-outline)] bg-[var(--tz-panel)] flex flex-col justify-between gap-3">
-              <div>
-                <div className="text-xs font-semibold text-[var(--tz-text)] flex items-center gap-1.5">
-                  <Copy className="w-3.5 h-3.5 text-[var(--tz-link)]" />
-                  <span>2. Фрагмент исходника tikzpicture для \input</span>
-                </div>
-                <p className="text-[11.5px] text-[var(--tz-muted)] mt-1">
-                  Исходный фрагмент <code className="font-mono">\begin&#123;tikzpicture&#125;…\end&#123;tikzpicture&#125;</code> для вставки внутрь <code className="font-mono">figure</code>.
-                </p>
-              </div>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => handleCopy('tikz-only', tikzBlockOnly, 'блок tikzpicture')}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] border border-[var(--tz-outline)] whitespace-nowrap"
-                >
-                  {copiedMode === 'tikz-only' ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
-                  <span>Скопировать tikzpicture</span>
-                </button>
-              </div>
-            </div>
-
-            <div className="p-3.5 rounded border border-[var(--tz-outline)] bg-[var(--tz-panel)] flex flex-col justify-between gap-3">
-              <div>
-                <div className="text-xs font-semibold text-[var(--tz-text)] flex items-center gap-1.5">
-                  <ImageIcon className="w-3.5 h-3.5 text-[var(--tz-link)]" />
-                  <span>3. Векторный SVG + Растровый PNG-холст (300 / 600 DPI)</span>
-                </div>
-                <p className="text-[11.5px] text-[var(--tz-muted)] mt-1">
-                  Клиентский экспорт SVG/PNG-канвы примитивов (не PDF-вывод TeX) для слайдов, препринтов и вставки в Word / LibreOffice.
-                </p>
-              </div>
-              <div className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    triggerBlobDownload(svgString, 'image/svg+xml;charset=utf-8', `${baseName}.svg`);
-                    onNotify(`Векторный файл ${baseName}.svg выгружен.`);
-                  }}
-                  className="px-2.5 py-1.5 text-xs font-medium rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] border border-[var(--tz-outline)] whitespace-nowrap"
-                >
-                  Скачать SVG
-                </button>
-                <select
-                  aria-label="Разрешение растрового экспорта PNG"
-                  value={pngDpi}
-                  onChange={(e) => setPngDpi(Number(e.target.value) as 300 | 600)}
-                  className="px-2 py-1.5 text-xs font-mono rounded bg-[var(--tz-window)] border border-[var(--tz-outline)]"
-                >
-                  <option value={300}>300 DPI</option>
-                  <option value={600}>600 DPI</option>
-                </select>
-                <button
-                  type="button"
-                  onClick={handleDownloadPngDpi}
-                  className="px-2.5 py-1.5 text-xs font-medium rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] border border-[var(--tz-outline)] whitespace-nowrap"
-                >
-                  Скачать PNG
-                </button>
-              </div>
-            </div>
-
-            <div className="p-3.5 rounded border border-[var(--tz-outline)] bg-[var(--tz-panel)] flex flex-col justify-between gap-3">
-              <div>
-                <div className="text-xs font-semibold text-[var(--tz-text)]">
-                  4. Рабочий исходник с маркерами TikZarium (.tex)
-                </div>
-                <p className="text-[11.5px] text-[var(--tz-muted)] mt-1">
-                  Сохраняет комментарии владения <code className="font-mono">% tikzarium:n1:</code> для повторного открытия и перетаскивания фигур мышью.
-                </p>
-              </div>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  disabled={pdfStatus !== 'current'}
-                  onClick={() => {
-                    triggerBlobDownload(source, 'text/plain;charset=utf-8', filename);
-                    onNotify(`Проверенный рабочий файл ${filename} выгружен.`);
-                  }}
-                  className="px-3 py-1.5 text-xs font-medium rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] disabled:opacity-45 disabled:cursor-not-allowed border border-[var(--tz-outline)] whitespace-nowrap"
-                >
-                  {pdfStatus === 'current' ? `Скачать рабочий ${filename}` : 'Сначала соберите актуальный PDF'}
-                </button>
-              </div>
-            </div>
-          </div>
-
-          {/* P48: Manuscript Figure Environment Wrapper Generator */}
-          <div
-            data-testid="manuscript-figure-wrapper-card"
-            className="p-3.5 rounded border border-[var(--tz-outline)] bg-[var(--tz-panel)] flex flex-col gap-2.5"
+            <FileCode2 className="w-3.5 h-3.5 text-[var(--tz-link)]" />
+            <span>Для публикации в LaTeX / Overleaf</span>
+          </button>
+          <button
+            type="button"
+            data-testid="export-tab-graphics"
+            onClick={() => setExportTab('graphics')}
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded border font-medium transition-colors ${
+              exportTab === 'graphics'
+                ? 'bg-[var(--tz-active)] border-[var(--tz-accent)] text-[var(--tz-text)] font-semibold'
+                : 'bg-[var(--tz-button)] border-[var(--tz-outline)] text-[var(--tz-muted)] hover:text-[var(--tz-text)]'
+            }`}
           >
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <div className="text-xs font-semibold text-[var(--tz-text)]">
-                  5. Обёртка \begin&#123;figure&#125; для статьи / диссертации (ГОСТ / IEEE / REVTeX)
-                </div>
-                <p className="text-[11px] text-[var(--tz-muted)]">
-                  Генерирует готовый блок <code className="font-mono">figure</code> с <code className="font-mono">\caption</code>, <code className="font-mono">\label</code> и калибровкой ширины колонки.
-                </p>
-              </div>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() =>
-                    handleCopy('fig-wrapper', manuscriptWrapper.figureCode, 'обёртка \\begin{figure}')
-                  }
-                  className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded bg-[var(--tz-accent)] text-white whitespace-nowrap"
-                >
-                  {copiedMode === 'fig-wrapper' ? (
-                    <Check className="w-3.5 h-3.5" />
-                  ) : (
-                    <Copy className="w-3.5 h-3.5" />
-                  )}
-                  <span>Копировать figure</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() =>
-                    handleCopy('fig-ref', manuscriptWrapper.refSnippet, `ссылка ${manuscriptWrapper.refSnippet}`)
-                  }
-                  className="inline-flex items-center gap-1 px-2.5 py-1 text-xs rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] border border-[var(--tz-outline)] font-mono whitespace-nowrap"
-                >
-                  {copiedMode === 'fig-ref' ? (
-                    <Check className="w-3.5 h-3.5 text-emerald-500" />
-                  ) : (
-                    <Copy className="w-3.5 h-3.5" />
-                  )}
-                  <span>{manuscriptWrapper.refSnippet}</span>
-                </button>
-              </div>
-            </div>
+            <ImageIcon className="w-3.5 h-3.5 text-[var(--tz-link)]" />
+            <span>Готовая графика (PDF / SVG / PNG)</span>
+          </button>
+        </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-12 gap-2 text-xs">
-              <select
-                aria-label="Журнальный формат обёртки figure"
-                value={figFormatId}
-                onChange={(e) => setFigFormatId(e.target.value as FigureWrapperFormatId)}
-                className="md:col-span-4 px-2 py-1 rounded bg-[var(--tz-window)] border border-[var(--tz-outline)]"
+        <div className="p-4 overflow-y-auto flex-1 min-h-0 flex flex-col gap-3.5">
+          {exportTab === 'latex' && (
+            <>
+              {/* Card A: Clean .tex source */}
+              <div className="p-3.5 rounded border border-[var(--tz-outline)] bg-[var(--tz-panel)] flex flex-col gap-3">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="min-w-0 flex-1">
+                    <div className="text-xs font-semibold text-[var(--tz-text)] flex items-center gap-1.5">
+                      <FileCode2 className="w-3.5 h-3.5 text-[var(--tz-link)] shrink-0" />
+                      <span>Чистый исходник .tex (без меток студии)</span>
+                    </div>
+                    <p className="text-[11.5px] text-[var(--tz-muted)] mt-1">
+                      Автономный файл TeX со всеми макросами и пакетами, но без служебных комментариев{' '}
+                      <code className="font-mono">% tikzarium:n1:…</code>.
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        triggerBlobDownload(cleanTex, 'text/plain;charset=utf-8', `${baseName}_clean.tex`);
+                        onNotify(`Чистый исходник ${baseName}_clean.tex сохранён.`);
+                      }}
+                      className="px-3 py-1.5 text-xs font-medium rounded bg-[var(--tz-accent)] text-white hover:opacity-95 whitespace-nowrap"
+                    >
+                      Сохранить .tex…
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleCopy('clean-tex', cleanTex, 'чистый .tex без меток')}
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] border border-[var(--tz-outline)] whitespace-nowrap"
+                    >
+                      {copiedMode === 'clean-tex' ? (
+                        <Check className="w-3.5 h-3.5 text-emerald-500" />
+                      ) : (
+                        <Copy className="w-3.5 h-3.5" />
+                      )}
+                      <span>Копировать код</span>
+                    </button>
+                  </div>
+                </div>
+
+                <pre
+                  data-testid="clean-tex-export-preview"
+                  className="p-2.5 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] font-mono text-[11px] text-[var(--tz-text)] max-h-36 overflow-auto whitespace-pre"
+                >
+                  {cleanTex}
+                </pre>
+              </div>
+
+              {/* Card B: Article fragment (\begin{tikzpicture} / \begin{figure}) */}
+              <div
+                data-testid="manuscript-figure-wrapper-card"
+                className="p-3.5 rounded border border-[var(--tz-outline)] bg-[var(--tz-panel)] flex flex-col gap-2.5"
               >
-                <option value="gost-vak">ГОСТ Р 7.0.11 / Диссертация ВАК</option>
-                <option value="ieee-1col">IEEEtran · 1 колонка (\columnwidth)</option>
-                <option value="ieee-2col">IEEEtran · 2 колонки (figure*)</option>
-                <option value="revtex">APS Physical Review (REVTeX 4-2)</option>
-              </select>
-              <input
-                type="text"
-                value={figLabel}
-                onChange={(e) => setFigLabel(e.target.value)}
-                aria-label="Ключ метки \label"
-                className="md:col-span-3 px-2 py-1 rounded bg-[var(--tz-window)] border border-[var(--tz-outline)] font-mono"
-              />
-              <input
-                type="text"
-                value={figCaption}
-                onChange={(e) => setFigCaption(e.target.value)}
-                aria-label="Подрисуночная подпись \caption"
-                className="md:col-span-5 px-2 py-1 rounded bg-[var(--tz-window)] border border-[var(--tz-outline)]"
-              />
-            </div>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <div className="text-xs font-semibold text-[var(--tz-text)]">
+                      Фрагмент для статьи (\begin&#123;tikzpicture&#125; / \begin&#123;figure&#125;)
+                    </div>
+                    <p className="text-[11px] text-[var(--tz-muted)]">
+                      Готовый блок <code className="font-mono">figure</code> с{' '}
+                      <code className="font-mono">\caption</code>, <code className="font-mono">\label</code> и калибровкой ширины колонки, либо чистый блок{' '}
+                      <code className="font-mono">tikzpicture</code> для <code className="font-mono">\input</code>.
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => handleCopy('tikz-only', tikzBlockOnly, 'блок tikzpicture')}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] border border-[var(--tz-outline)] whitespace-nowrap"
+                    >
+                      {copiedMode === 'tikz-only' ? (
+                        <Check className="w-3.5 h-3.5 text-emerald-500" />
+                      ) : (
+                        <Copy className="w-3.5 h-3.5" />
+                      )}
+                      <span>Копировать фрагмент</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        handleCopy('fig-wrapper', manuscriptWrapper.figureCode, 'обёртка \\begin{figure}')
+                      }
+                      className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded bg-[var(--tz-accent)] text-white whitespace-nowrap"
+                    >
+                      {copiedMode === 'fig-wrapper' ? (
+                        <Check className="w-3.5 h-3.5" />
+                      ) : (
+                        <Copy className="w-3.5 h-3.5" />
+                      )}
+                      <span>Копировать figure</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        handleCopy(
+                          'fig-ref',
+                          manuscriptWrapper.refSnippet,
+                          `ссылка ${manuscriptWrapper.refSnippet}`
+                        )
+                      }
+                      className="inline-flex items-center gap-1 px-2.5 py-1 text-xs rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] border border-[var(--tz-outline)] font-mono whitespace-nowrap"
+                    >
+                      {copiedMode === 'fig-ref' ? (
+                        <Check className="w-3.5 h-3.5 text-emerald-500" />
+                      ) : (
+                        <Copy className="w-3.5 h-3.5" />
+                      )}
+                      <span>{manuscriptWrapper.refSnippet}</span>
+                    </button>
+                  </div>
+                </div>
 
-            <label className="inline-flex items-center gap-2 text-[11px] text-[var(--tz-muted)]">
-              <input
-                type="checkbox"
-                checked={figResizebox}
-                onChange={(e) => setFigResizebox(e.target.checked)}
-              />
-              <span>Автоматически вписывать ширину через \resizebox&#123;...&#125;&#123;!&#125;</span>
-            </label>
+                <div className="grid grid-cols-1 md:grid-cols-12 gap-2 text-xs">
+                  <select
+                    aria-label="Журнальный формат обёртки figure"
+                    value={figFormatId}
+                    onChange={(e) => setFigFormatId(e.target.value as FigureWrapperFormatId)}
+                    className="md:col-span-4 px-2 py-1 rounded bg-[var(--tz-window)] border border-[var(--tz-outline)]"
+                  >
+                    <option value="gost-vak">ГОСТ Р 7.0.11 / Диссертация ВАК</option>
+                    <option value="ieee-1col">IEEEtran · 1 колонка (\columnwidth)</option>
+                    <option value="ieee-2col">IEEEtran · 2 колонки (figure*)</option>
+                    <option value="revtex">APS Physical Review (REVTeX 4-2)</option>
+                  </select>
+                  <input
+                    type="text"
+                    value={figLabel}
+                    onChange={(e) => {
+                      setLabelEditedInSession(true);
+                      setFigLabel(e.target.value);
+                    }}
+                    aria-label="Ключ метки \label"
+                    className="md:col-span-3 px-2 py-1 rounded bg-[var(--tz-window)] border border-[var(--tz-outline)] font-mono"
+                  />
+                  <input
+                    type="text"
+                    value={figCaption}
+                    onChange={(e) => {
+                      setCaptionEditedInSession(true);
+                      setFigCaption(e.target.value);
+                    }}
+                    aria-label="Подрисуночная подпись \caption"
+                    className="md:col-span-5 px-2 py-1 rounded bg-[var(--tz-window)] border border-[var(--tz-outline)]"
+                  />
+                </div>
 
-            <pre className="p-2.5 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] font-mono text-[11px] text-[var(--tz-text)] max-h-36 overflow-auto whitespace-pre">
-              {manuscriptWrapper.figureCode}
-            </pre>
-          </div>
+                <label className="inline-flex items-center gap-2 text-[11px] text-[var(--tz-muted)]">
+                  <input
+                    type="checkbox"
+                    checked={figResizebox}
+                    onChange={(e) => setFigResizebox(e.target.checked)}
+                  />
+                  <span>Автоматически вписывать ширину через \resizebox&#123;...&#125;&#123;!&#125;</span>
+                </label>
 
-          {/* Live Preview of Clean Overleaf Code */}
-          <div>
-            <div className="text-xs font-medium text-[var(--tz-muted)] mb-1.5">
-              Предпросмотр чистого публикационного кода (без служебных hex-хвостов):
-            </div>
-            <pre
-              data-testid="clean-tex-export-preview"
-              className="p-3 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] font-mono text-xs text-[var(--tz-text)] max-h-48 overflow-auto whitespace-pre"
-            >
-              {cleanTex}
-            </pre>
-          </div>
+                <pre className="p-2.5 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] font-mono text-[11px] text-[var(--tz-text)] max-h-36 overflow-auto whitespace-pre">
+                  {manuscriptWrapper.figureCode}
+                </pre>
+              </div>
+            </>
+          )}
+
+          {exportTab === 'graphics' && (
+            <>
+              {/* Card A: Authoritative PDF (XeLaTeX / LuaLaTeX) */}
+              <div
+                data-testid="export-authoritative-pdf-card"
+                className="p-4 rounded border border-[var(--tz-outline)] bg-[var(--tz-panel)] flex flex-col gap-3"
+              >
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <div className="text-xs font-semibold text-[var(--tz-text)] flex items-center gap-1.5">
+                      <Download className="w-3.5 h-3.5 text-[var(--tz-link)] shrink-0" />
+                      <span>Эталонный PDF (XeLaTeX / LuaLaTeX)</span>
+                    </div>
+                    <p className="text-[11.5px] text-[var(--tz-muted)] mt-1">
+                      {canExportCurrentPdf
+                        ? `Актуальный PDF подтверждён для текущей ревизии исходника ${filename}.`
+                        : 'Экспорт эталонного PDF заблокирован: PDF отсутствует или устарел. Пересоберите документ перед экспортом.'}
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    {!canExportCurrentPdf && (
+                      <button
+                        type="button"
+                        data-testid="export-build-pdf-now-btn"
+                        onClick={() => {
+                          if (onBuildPdfNow) {
+                            onBuildPdfNow();
+                          } else {
+                            onNotify('Запустите сборку PDF (F5) на панели инструментов студии.');
+                          }
+                        }}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] border border-[var(--tz-outline)] text-[var(--tz-text)] whitespace-nowrap"
+                      >
+                        <Play className="w-3.5 h-3.5 text-emerald-400" />
+                        <span>Собрать актуальный PDF сейчас</span>
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      data-testid="export-authoritative-pdf-btn"
+                      disabled={!canExportCurrentPdf}
+                      onClick={() => void onExportAuthoritativePdf?.()}
+                      className="px-3 py-1.5 text-xs font-medium rounded bg-[var(--tz-accent)] text-white hover:opacity-95 disabled:opacity-45 disabled:cursor-not-allowed whitespace-nowrap"
+                    >
+                      Экспортировать актуальный PDF…
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              {/* Card B: Draft Canvas SVG / PNG */}
+              <div className="p-4 rounded border border-[var(--tz-outline)] bg-[var(--tz-panel)] flex flex-col gap-3">
+                <div>
+                  <div className="text-xs font-semibold text-[var(--tz-text)] flex items-center gap-1.5">
+                    <ImageIcon className="w-3.5 h-3.5 text-[var(--tz-link)]" />
+                    <span>Черновой эскиз холста (SVG / PNG 300–600 DPI)</span>
+                  </div>
+                  <p className="text-[11.5px] text-[var(--tz-muted)] mt-1">
+                    Экспорт векторного черновика холста (без типографики TeX) для быстрой вставки в презентации, заметки и офисные документы.
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      triggerBlobDownload(svgString, 'image/svg+xml;charset=utf-8', `${baseName}.svg`);
+                      onNotify(`Черновой векторный файл ${baseName}.svg сохранён.`);
+                    }}
+                    className="px-3 py-1.5 text-xs font-medium rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] border border-[var(--tz-outline)] whitespace-nowrap"
+                  >
+                    Сохранить SVG…
+                  </button>
+                  <select
+                    aria-label="Разрешение растрового экспорта PNG"
+                    value={pngDpi}
+                    onChange={(e) => setPngDpi(Number(e.target.value) as 300 | 600)}
+                    className="px-2 py-1.5 text-xs font-mono rounded bg-[var(--tz-window)] border border-[var(--tz-outline)]"
+                  >
+                    <option value={300}>300 DPI</option>
+                    <option value={600}>600 DPI</option>
+                  </select>
+                  <button
+                    type="button"
+                    onClick={handleDownloadPngDpi}
+                    className="px-3 py-1.5 text-xs font-medium rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] border border-[var(--tz-outline)] whitespace-nowrap"
+                  >
+                    Сохранить PNG…
+                  </button>
+                </div>
+              </div>
+            </>
+          )}
+        </div>
+
+        {/* Compact Footer Action (Working .tex save is ALWAYS enabled regardless of PDF status) */}
+        <div className="px-4 py-2.5 bg-[var(--tz-panel)] border-t border-[var(--tz-outline)] flex flex-wrap items-center justify-between gap-2 shrink-0 text-xs">
+          <span className="text-[11px] text-[var(--tz-muted)]">
+            Для сохранения интерактивной разметки фигур используйте рабочий файл <code className="font-mono">.tex</code>.
+          </span>
+          <button
+            type="button"
+            data-testid="save-working-tex-btn"
+            onClick={handleSaveWorkingTexAction}
+            className="px-3 py-1.5 text-xs font-medium rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] border border-[var(--tz-outline)] text-[var(--tz-text)] whitespace-nowrap"
+          >
+            Сохранить рабочий .tex с метками студии…
+          </button>
         </div>
       </div>
     </div>

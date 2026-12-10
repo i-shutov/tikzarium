@@ -95,17 +95,20 @@ export interface BuildStatusBadge {
   tone: 'running' | 'error' | 'warning' | 'success' | 'muted';
 }
 
-/** Fail-closed badge: never claims 'ОК' before an authoritative PDF exists. */
+/** Fail-closed badge: never claims 'PDF актуален' before an authoritative PDF exists. */
 export function formatBuildStatusBadge(
   buildStatus: BuildStatusKind,
   pdfStatus: PdfStatusKind,
   diagnosticsCount: number
 ): BuildStatusBadge {
-  if (buildStatus === 'running') return { labelRu: 'Идёт…', tone: 'running' };
-  if (buildStatus === 'failed') return { labelRu: `Сбой(${diagnosticsCount})`, tone: 'error' };
+  if (buildStatus === 'running') return { labelRu: 'Сборка…', tone: 'running' };
+  if (buildStatus === 'failed') return { labelRu: `Ошибка (${diagnosticsCount})`, tone: 'error' };
   if (buildStatus === 'cancelled') return { labelRu: 'Отмена', tone: 'warning' };
-  if (buildStatus === 'succeeded' && pdfStatus !== 'absent') {
-    return { labelRu: 'ОК', tone: 'success' };
+  if (buildStatus === 'succeeded' && pdfStatus === 'current') {
+    return { labelRu: 'PDF актуален', tone: 'success' };
+  }
+  if (buildStatus === 'succeeded' && pdfStatus === 'stale') {
+    return { labelRu: 'PDF устарел', tone: 'warning' };
   }
   return { labelRu: 'Не собиралось', tone: 'muted' };
 }
@@ -163,6 +166,20 @@ export function isDiagnosticInActiveBuffer(
   return diagNorm === 'figure.tex' || diagNorm === normDiagPath(filename).split('/').pop();
 }
 
+/** Detects benign informational warnings emitted because the studio enforces -no-shell-escape. */
+export function isBenignShellEscapeWarning(message: string): boolean {
+  const lower = message.toLowerCase();
+  return lower.includes('package shellesc warning:') && lower.includes('shell escape disabled');
+}
+
+/** Counts actionable error diagnostics (falling back to total if none have severity === 'error'). */
+export function countActionableErrors(
+  diagnostics: ReadonlyArray<{ severity?: string }>
+): number {
+  const errors = diagnostics.filter((item) => item.severity === 'error').length;
+  return errors > 0 ? errors : diagnostics.length;
+}
+
 /** Map compiler diagnostics (plus optional fallback error message) into TexDiagnostic items. */
 export function mapBuildDiagnosticsToTexDiagnostics(params: {
   engine: TexEngineId;
@@ -174,7 +191,9 @@ export function mapBuildDiagnosticsToTexDiagnostics(params: {
   const engineDisplay = params.engine === 'lualatex' ? 'LuaLaTeX' : 'XeLaTeX';
   const errCode = params.engine === 'lualatex' ? 'LUALATEX-ERR' : 'XELATEX-ERR';
   const failCode = params.engine === 'lualatex' ? 'LUALATEX-FAIL' : 'XELATEX-FAIL';
-  const rawList = params.diagnostics ?? [];
+  const rawList = (params.diagnostics ?? []).filter(
+    (diag) => !(diag.severity === 'warning' && isBenignShellEscapeWarning(diag.message))
+  );
 
   if (rawList.length > 0) {
     return rawList.map((diag) => {
@@ -199,6 +218,8 @@ export function mapBuildDiagnosticsToTexDiagnostics(params: {
     });
   }
 
+  // If raw compiler diagnostics consisted solely of filtered benign shellesc warnings
+  // on an otherwise clean failure check, fall through only when errorMessage exists and isn't shellesc itself.
   const trimmed = params.errorMessage?.trim();
   if (!trimmed) return [];
 
