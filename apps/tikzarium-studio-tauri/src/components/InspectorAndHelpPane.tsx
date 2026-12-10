@@ -597,7 +597,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
         data-testid="inspector-tabs"
         role="tablist"
         aria-label="Разделы инспектора"
-        className="shrink-0 grid grid-cols-3 border-b border-[var(--tz-outline)] bg-[var(--tz-inset)] text-[11px] font-medium"
+        className="shrink-0 grid grid-cols-[minmax(0,0.85fr)_minmax(0,1.35fr)_minmax(0,0.8fr)] border-b border-[var(--tz-outline)] bg-[var(--tz-inset)] text-[11px] font-medium"
       >
         <button
           type="button"
@@ -633,7 +633,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
         >
           <Layers className="w-3 h-3 shrink-0" />
           <span className="font-sans truncate">
-            Объекты и слои ({ownedPrimitives.length + packageObjects.length})
+            Объекты и слои
           </span>
         </button>
         <button
@@ -1200,8 +1200,8 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                 className="p-3 border-b border-[var(--tz-outline)] flex flex-col gap-2"
               >
                 {sciInstancesCount > 0 ? (
-                  <div className="flex items-center justify-between gap-2 text-[11px]">
-                    <span className="font-mono tabular-nums text-[var(--tz-muted)] truncate">
+                  <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-[11px]">
+                    <span className="font-mono tabular-nums text-[var(--tz-muted)]">
                       Объектов на холсте:{' '}
                       <strong className="text-[var(--tz-text)]">{totalCanvasObjects}</strong>
                       {' · '}

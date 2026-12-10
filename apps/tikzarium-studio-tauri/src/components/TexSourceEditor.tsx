@@ -92,6 +92,7 @@ interface TexSourceEditorProps {
   compactDock?: boolean;
   compactDockCollapsed?: boolean;
   onToggleCompactDockCollapsed?: () => void;
+  totalObjectCount?: number;
 }
 
 const FONT_SIZE_CLASSES: Record<12 | 14 | 16 | 18 | 20 | 24, string> = {
@@ -157,6 +158,7 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
   compactDock = false,
   compactDockCollapsed = false,
   onToggleCompactDockCollapsed,
+  totalObjectCount,
 }) => {
   // Preamble pane refs (Top window in E01 Two-Pane Splitter)
   const preambleTextareaRef = useRef<HTMLTextAreaElement | null>(null);
@@ -2553,6 +2555,7 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
       </div>
 
       {/* Compact Author Status Bar (Zero Telemetry Noise) */}
+      {!compactDock && (
       <div
         data-testid="editor-status-footer"
         className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-2.5 py-1 text-[10.5px] font-mono tabular-nums text-[var(--tz-muted)] bg-[var(--tz-panel)] border-t border-[var(--tz-outline)] shrink-0"
@@ -2566,7 +2569,7 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
           <span aria-hidden="true">·</span>
           <span className="whitespace-nowrap">{byteCount} Б</span>
           <span aria-hidden="true">·</span>
-          <span className="whitespace-nowrap">Объектов: {metaStats.ownedCount}</span>
+          <span className="whitespace-nowrap">Объектов: {totalObjectCount ?? metaStats.ownedCount}</span>
         </div>
         <div className="flex items-center gap-2 min-w-0 max-w-full shrink-0">
           <button
@@ -2607,6 +2610,7 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
           )}
         </div>
       </div>
+      )}
         </>
       )}
     </section>

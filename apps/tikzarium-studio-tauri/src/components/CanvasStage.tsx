@@ -564,10 +564,47 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
     [journalGaugeId]
   );
 
-  const stageBounds = useMemo(
-    () => STAGE_BOUNDS_PRESETS.find((b) => b.id === boundsPresetId) ?? STAGE_BOUNDS_PRESETS[0],
-    [boundsPresetId]
-  );
+  const stageBounds = useMemo(() => {
+    const preset = STAGE_BOUNDS_PRESETS.find((b) => b.id === boundsPresetId) ?? STAGE_BOUNDS_PRESETS[0];
+    let minX = preset.minXCm;
+    let maxX = preset.maxXCm;
+    let minY = preset.minYCm;
+    let maxY = preset.maxYCm;
+    for (const prim of ownedPrimitives) {
+      const pad =
+        prim.tool === 'circle'
+          ? Math.max(0.5, (parseDimensionToCm(prim.values.radius) ?? 0.6) + 0.3)
+          : 0.6;
+      for (const h of getPrimitiveHandles(prim)) {
+        if (!Number.isFinite(h.xCm) || !Number.isFinite(h.yCm)) continue;
+        if (h.xCm - pad < minX) {
+          minX = Math.max(-12, Math.floor((h.xCm - pad) * 2) / 2);
+        }
+        if (h.xCm + pad > maxX) {
+          maxX = Math.min(18, Math.ceil((h.xCm + pad) * 2) / 2);
+        }
+        if (h.yCm - pad < minY) {
+          minY = Math.max(-12, Math.floor((h.yCm - pad) * 2) / 2);
+        }
+        if (h.yCm + pad > maxY) {
+          maxY = Math.min(14, Math.ceil((h.yCm + pad) * 2) / 2);
+        }
+      }
+    }
+    const expanded =
+      minX !== preset.minXCm ||
+      maxX !== preset.maxXCm ||
+      minY !== preset.minYCm ||
+      maxY !== preset.maxYCm;
+    return {
+      ...preset,
+      minXCm: minX,
+      maxXCm: maxX,
+      minYCm: minY,
+      maxYCm: maxY,
+      labelRu: expanded ? `${minX}..${maxX}×${minY}..${maxY}см` : preset.labelRu,
+    };
+  }, [boundsPresetId, ownedPrimitives]);
 
   useEffect(() => {
     onStageBoundsChange?.({

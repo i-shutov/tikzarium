@@ -4962,6 +4962,7 @@ export default function App() {
               compactDock={isHorizontalSplitDock}
               compactDockCollapsed={splitCodeCollapsed}
               onToggleCompactDockCollapsed={() => setSplitCodeCollapsed((v) => !v)}
+              totalObjectCount={ownedPrimitives.length + packageObjects.length}
               highlightedZone={
                 highlightedZone === 'editor'
                   ? 'editor'

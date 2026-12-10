@@ -318,7 +318,7 @@ function Test-PngBytes {
 function Invoke-W3PdfAudit {
     param(
         [Parameter(Mandatory)][string]$PdfPath,
-        [Parameter(Mandatory)][System.Collections.Generic.List[string]]$Failures
+        [Parameter(Mandatory)][AllowEmptyCollection()][System.Collections.Generic.List[string]]$Failures
     )
     $result = [ordered]@{
         exists = (Test-Path -LiteralPath $PdfPath -PathType Leaf)
@@ -339,7 +339,9 @@ function Invoke-W3PdfAudit {
         passed = $false
     }
     if (-not $result.exists) {
-        [void]$Failures.Add("missing_file:exported.pdf")
+        if (-not $Failures.Contains('missing_file:exported.pdf')) {
+            [void]$Failures.Add('missing_file:exported.pdf')
+        }
         return $result
     }
     $bytes = [IO.File]::ReadAllBytes($PdfPath)
@@ -943,6 +945,15 @@ function Invoke-W3SelfTest {
         }
         if ($collectOutcome.report.failures.Count -lt $spec.mandatory_files.Count) {
             throw 'SelfTest failed: CollectEvidence did not report all missing mandatory files'
+        }
+        $emptyFailures = New-Object 'System.Collections.Generic.List[string]'
+        $missingPdfAudit = Invoke-W3PdfAudit -PdfPath (Join-Path $tempDir 'missing-exported.pdf') -Failures $emptyFailures
+        if ($missingPdfAudit.exists -or $emptyFailures.Count -ne 1 -or $emptyFailures[0] -cne 'missing_file:exported.pdf') {
+            throw "SelfTest failed: Invoke-W3PdfAudit did not handle empty Failures list cleanly (count=$($emptyFailures.Count))"
+        }
+        [void](Invoke-W3PdfAudit -PdfPath (Join-Path $tempDir 'missing-exported.pdf') -Failures $emptyFailures)
+        if ($emptyFailures.Count -ne 1) {
+            throw "SelfTest failed: Invoke-W3PdfAudit duplicated missing_file:exported.pdf (count=$($emptyFailures.Count))"
         }
     } finally {
         if (Test-Path -LiteralPath $tempDir) {
