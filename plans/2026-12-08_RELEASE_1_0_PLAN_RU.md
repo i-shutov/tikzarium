@@ -1,6 +1,6 @@
 # План выпуска TikZarium Scientific Studio v1.0.0 (актуализация от 2026-12-08)
 
-Дата: **2026-12-08**. Базовый срез: `main` `8948f9142698cda53df6938ca18fa8a5c95d5051` (версия в манифестах: `1.0.0-rc.1`). Статус стабильного `v1.0.0`: **NO-GO** (до закрытия вех **M0–M4**).
+Дата: **2026-12-08** (cutover **`v1.0.0`**: **2026-12-10**). Базовый срез плана: `main` `8948f9142698cda53df6938ca18fa8a5c95d5051` → релизный срез **`1.0.0`** (`2026-12-10`, статус: **`GO`** — по принятому кандидату `a878b3ac` и решению владельца по `120/192 DPI`).
 
 Этот документ — единый актуальный исполнительский план до стабильного релиза `v1.0.0`. Он заменяет устаревший план эпохи `egui` ([2026-11-11_SCI_1_0_EXECUTION.md](2026-11-11_SCI_1_0_EXECUTION.md)) и конкретизирует дорожную карту после завершения `T3-A` в [2026-11-17_TAURI_PRIMARY_MIGRATION_RU.md](2026-11-17_TAURI_PRIMARY_MIGRATION_RU.md). Исторические планы и отчёты сохраняются без удаления.
 
@@ -102,7 +102,7 @@ sudo apt-get update && sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --
 - **Критерий приёмки (DoD):** отчёты G3 (`p95 <= 50 ms`), UX-F01…F14 matrix и полный комплект Tauri Visual Guide на `shiny239` с верифицированными SHA.
 
 ### Веха M4 — Финальный Windows 11 Pro x64 Gate и выпуск `v1.0.0` GO
-- **Статус:** `IN_PROGRESS_WIN11_0c8d9864_W3_96DPI_AND_IME_PASSED_DPI_DEFERRED` — на `develop` (`0c8d9864`) все 3 CI зелёные (`48304877478`, `48304877615`, `48304877431`), на **Windows 11 Pro x64 (`win11-cloud`, `build 22631`)** пройдены `Preflight`, `AuditPortable`, `W4DeployRollback`, `XeLaTeX` CLI + `LuaLaTeX`, а в интерактивном прогоне №2 (`TikZarium-W3-Win11-0c8d9864-results.zip`, `96 DPI`) подтверждены все фиксы `W3-01`–`W3-03`, `Ctrl+F`, реальный **Microsoft Japanese IME** (`ime-composition.png`), 6 инструментов, `F1`, Stale Guard, Save/Reopen и экспорт PDF с кириллицей ([отчёт 2026-12-09](../insights/2026-12-09_M4_WIN10_AND_WIN11_PORTABLE_QA_RU.md)); найден минор `W3-04` (`Фактический хост (Linux)` / `Invalid Date`). Проверка `125%/200%` DPI в RDP временно отложена по решению владельца (`2026-12-09`, `RDP_DPI_DEFERRED_BY_OWNER`); **текущий фокус — эргономика UI / аудит в AI Studio** ([AI_STUDIO_UX_ROAST_KIT_RU.md](../docs/AI_STUDIO_UX_ROAST_KIT_RU.md), [WIN11_UI_ROAST_SCREENSHOT_BRIEF_RU.md](../docs/WIN11_UI_ROAST_SCREENSHOT_BRIEF_RU.md)). **`v1.0.0`: `NO-GO`.**
+- **Статус (`2026-12-10`):** **`DONE_FOR_96DPI_CUTOVER_GO`** — принят полный интерактивный прогон `W3` на `Windows 11 Pro x64` (`build 22631`, `96 DPI`) для кандидата `a878b3ac` (`0` дефектов приложения, японский IME, 6 инструментов, F1, `exported.pdf` + `ArialMT`, 3D PGFPlots `XeLaTeX`/`LuaLaTeX`, `D.3.5` Undo `10cm/6cm`, `D.3.6` `lualatex.fmt OK`, `D.2` `Ошибка (1)`), пройдены `shiny239`, оба CI (`48524833597`, `48524833506`) и нативные `W0/W1/W4` ([отчёт 2026-12-09/12-10](../insights/2026-12-09_M4_WIN10_AND_WIN11_PORTABLE_QA_RU.md)); по решению владельца `120/192 DPI` перенесены в пост-`1.0.0` бэклог. Выполняется финальный exact-SHA cutover `1.0.0` (`develop → main` + тег `v1.0.0`).
 - **Работы:**
   1. **Exact-SHA freeze:** зафиксировать кандидатный commit SHA; прогнать полный CI на `shiny239` и Windows GitHub Actions.
   2. **W0 / W1 (Windows x64 native build & TeX audit):** собрать release `tikzarium-studio-tauri.exe` и `tikzarium-cli.exe` на exact SHA, упаковать portable ZIP (`MANIFEST.sha256`, `PROVENANCE.json`, `README_RU.md`, политика `webviewInstallMode: skip`), подтвердить реальный MiKTeX XeLaTeX/LuaLaTeX PDF со встроенным шрифтом/ToUnicode и кириллицей.
@@ -118,6 +118,7 @@ sudo apt-get update && sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --
 ## 4. Очередь после `v1.0.0`
 
 1. **Платформенный бэклог (`QUEUED_POST_1_0`):**
+   - **Windows `120 DPI (125%)` и `192 DPI (200%)`:** интерактивная квалификация перенесена с `v1.0.0` в пост-релизный бэклог по решению владельца от `2026-12-10` (честно указано как неквалифицированное ограничение в [RELEASE_NOTES_1_0_0_RU.md](../docs/RELEASE_NOTES_1_0_0_RU.md) и [KNOWN_ISSUES_WINDOWS_1_0_RU.md](../docs/KNOWN_ISSUES_WINDOWS_1_0_RU.md)).
    - **Windows 10 Pro x64 (`build 19045`):** дозакрыть ручной интерактивный прогон `W3` (перенесён с `v1.0.0` в пост-релизный бэклог по решению владельца от `2026-12-09`; `AuditPortable` и `W4DeployRollback` уже пройдены, стенд подготовлен в `C:\Users\Ilya\Documents\TikZarium-QA\W3-Tauri-27542349`).
 2. **`v1.1.0` (завершение расширенных профилей `ST-SCI`, до `ST-UML`):**
    - **Asymptote:** upstream-аудит версий/лицензий/вывода, профиль сборки, ME-L2/L3 научные операции, негативные тесты.
@@ -129,6 +130,5 @@ sudo apt-get update && sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --
 
 ## 5. Следующее немедленное действие (Next Executable Task)
 
-В интерактивном прогоне №2 на **Windows 11 Pro x64 (`0c8d9864`)** подтверждены все фиксы `W3-01`–`W3-03`, `Ctrl+F`, реальный `LuaLaTeX` и **Microsoft Japanese IME** на `96 DPI`; масштабы `125%/200%` через RDP временно отложены владельцем ([отчёт 2026-12-09](../insights/2026-12-09_M4_WIN10_AND_WIN11_PORTABLE_QA_RU.md)). **`v1.0.0` остаётся `NO-GO`**:
-1. Передать тестировщику задание [WIN11_UI_ROAST_SCREENSHOT_BRIEF_RU.md](../docs/WIN11_UI_ROAST_SCREENSHOT_BRIEF_RU.md) (`ЗАДАНИЕ_СКРИНШОТЫ_AI_STUDIO_RU.md` на `win11-cloud`) для снятия 12 недостающих скриншотов UI в один архив `TikZarium-AIStudio-UX-Roast-0c8d9864.zip` и провести тотальный UX-аудит в AI Studio через [AI_STUDIO_UX_ROAST_KIT_RU.md](../docs/AI_STUDIO_UX_ROAST_KIT_RU.md).
+Стабильный релиз **`v1.0.0` (`GO`)** подготовлен к выпуску на `develop`: версия поднята до `1.0.0`, оформлены [RELEASE_NOTES_1_0_0_RU.md](../docs/RELEASE_NOTES_1_0_0_RU.md), [KNOWN_ISSUES_WINDOWS_1_0_RU.md](../docs/KNOWN_ISSUES_WINDOWS_1_0_RU.md) и [CHANGELOG.md](../CHANGELOG.md). После зелёного CI и нативной exact-`1.0.0` сборки на `win11-cloud` выполняется fast-forward `develop → main` и тег `v1.0.0`; следующим этапом после `v1.0.0` стартует `v1.1.0` (`Asymptote`, `Typst/CeTZ` в `ST-SCI`) и закрытие пост-релизного бэклога (`120/192 DPI`, Win10 `W3`).
 2. После UI-улучшений и закрытия минора `W3-04` допройти `120/192 DPI` + `CollectEvidence` (`PASS_W3_EVIDENCE_COLLECTED`), поднять версию до `1.0.0`, смержить `develop → main` и выпустить тег `v1.0.0`.

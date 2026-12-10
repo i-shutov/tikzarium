@@ -1,5 +1,27 @@
 # TikZarium Windows 1.0 — известные ограничения и непроверенные режимы
 
+## TikZarium Scientific Studio `v1.0.0` (`2026-12-10`, Tauri v2 + Rust, Windows 11 Pro x64)
+
+Актуальные релизные заметки: [RELEASE_NOTES_1_0_0_RU.md](RELEASE_NOTES_1_0_0_RU.md) · Пререквизиты: [WINDOWS_PREREQUISITES_RU.md](WINDOWS_PREREQUISITES_RU.md).
+
+1. **Масштабирование Windows выше `96 DPI (100%)` (`120 DPI / 125%`, `192 DPI / 200%`) не квалифицировано для `v1.0.0`:**
+   - Интерактивный `W3`-прогон на Windows 11 Pro x64 (`build 22631`) выполнен и принят только при системном масштабе **`96 DPI (100%)`**.
+   - Режимы **`120 DPI (125%)`** и **`192 DPI (200%)`** были заблокированы ограничением RDP-сеанса на контрольном стенде и по решению владельца от `2026-12-10` перенесены в пост-`1.0.0` бэклог (Linux/Xvfb WebKitGTK на `shiny239` не заменяет нативный DPI Windows WebView2/DWM).
+2. **Физический интерактивный `W3` на Windows 10 Pro x64 перенесён в пост-`1.0.0` бэклог:**
+   - В `v1.0.0` основной квалифицированной ОС является **Windows 11 Pro x64 (`build 22631`, `96 DPI`)**; на Windows 10 (`build 19045`) ранее подтверждены `AuditPortable` и `W4DeployRollback`.
+3. **Неподписанный переносимый ZIP (без MSI/EXE-инсталлятора):**
+   - Бинарные файлы `tikzarium-studio-tauri.exe` и `tikzarium-cli.exe` не имеют подписи кода Authenticode; при первом запуске Windows SmartScreen может показать стандартное предупреждение о неизвестном издателе.
+4. **Внешние зависимости TeX, LuaLaTeX и системных шрифтов:**
+   - TikZarium работает строго офлайн и не включает MiKTeX/TeX Live или шрифты; пользователь устанавливает их самостоятельно (см. [WINDOWS_PREREQUISITES_RU.md](WINDOWS_PREREQUISITES_RU.md)).
+   - Для профиля **`LuaLaTeX`** в MiKTeX должны быть установлены пакеты `lua-uni-algos`, `luatexbase`, `ctablestack` и собран формат `luahbtex/lualatex.fmt`.
+   - В документах `XeLaTeX` с кириллицей необходимо указывать установленный системный шрифт с кириллическими глифами (например, `\setmainfont{Arial}` или `\setsansfont{Arial}`).
+5. **Повышенные привилегии и доверенные документы:**
+   - Запуск под учётной записью `Administrator` допустим для локальной работы с предупреждением «только доверенные документы»; это не изолированная песочница (`-no-shell-escape` и `--disable-installer` сохраняются принудительно).
+
+---
+
+## Исторические записи (`10–11.11.2026`, эпоха egui)
+
 ## CURRENT SCIENTIFIC STUDIO v1.0.0 OPEN ITEMS — 11.11.2026
 
 The [approved full ST-SCI release](RELEASE_SCOPE_SCIENTIFIC_STUDIO_1_0_RU.md) has **NOT ACCEPTED** scientific corpus coverage (142/103, science AI88, PGFPlots), scientific Asymptote/Typst-CeTZ native editing/build/export, all UX/G3 and W2b/W3/IME/96-120-192/W4 on exact candidate. This previous issue list below documents only the historical narrow TikZ/Windows version and is incomplete for the new scientific release. No stable GO. The [execution plan](../plans/2026-11-11_SCI_1_0_EXECUTION.md) tracks current blockers with actual evidence. Old 96-DPI evidence is not new release acceptance.

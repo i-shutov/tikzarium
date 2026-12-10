@@ -1,4 +1,6 @@
-# TikZarium 1.0 — Windows x64 (черновик релизных заметок)
+# TikZarium 1.0 — Windows x64 (исторический черновик эпохи egui)
+
+> **Актуальные релизные заметки для выпущенного `v1.0.0` (Tauri v2 + Rust, Windows 11 Pro x64 `96 DPI`):** [RELEASE_NOTES_1_0_0_RU.md](RELEASE_NOTES_1_0_0_RU.md). Текст ниже сохранён как исторический черновик этапа `egui`.
 
 ## 11.11.2026 — DRAFT REQUIRES SCIENTIFIC STUDIO REWRITE BEFORE PUBLICATION
 

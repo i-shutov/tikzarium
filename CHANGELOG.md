@@ -1,5 +1,12 @@
 # Changelog
 
+## `v1.0.0` (`2026-12-10`) — TikZarium Scientific Studio (Tauri v2 + Rust, Windows 11 Pro x64 `96 DPI`)
+
+- **Стабильный релиз `v1.0.0` ([релизные заметки](docs/RELEASE_NOTES_1_0_0_RU.md), [известные ограничения](docs/KNOWN_ISSUES_WINDOWS_1_0_RU.md)):** полноценная **TikZ/PGFPlots Scientific Studio** на базе **Tauri v2 + Rust** поверх общих крейтов `tikzarium-core`, `tikzarium-extensions` и `tikzarium-cli`.
+- **Редактор и холст (`UX-F01…F14`, `G3`, 4 темы, UX-модернизация P0+P1):** раздельный просмотр `Код рисунка | Преамбула | Весь .tex`, ревизионно-проверяемые патчи (`CheckedSourcePatch`) с сохранением UTF-8/CRLF/комментариев, `Ctrl+S` (сохранение) и `Ctrl+Enter` (сборка без сброса режима), горизонтальный `Сплит` с нижним доком редактора, честная `Калька`, 6 прямых инструментов TikZ, пакетные объекты, `1-based` инспектор `#1..#N`, 2-колоночные `Мастерские`, безопасный `Мастер экспорта` и карантин DevTools за `--devtools` / `TIKZARIUM_DEVTOOLS=1`.
+- **Научные профили и корпусы:** `CP09`, **PGFPlots `SC3/AT4`**, полный корпус **SCI142** (`142 = 100 AK + 42 Sarov`, `103` требования), научный **AI88** (`85 XeLaTeX` + `3 LuaLaTeX`), явные движки `XeLaTeX`/`LuaLaTeX` без скрытого fallback, строгий офлайн-режим `--disable-installer -no-shell-escape`, диагностика **`Окружение TeX (Doctor)`** с проверкой `lualatex.fmt` (`--engine=luahbtex`).
+- **Квалификация `v1.0.0`:** пройдены `shiny239` (Linux), GitHub Actions CI (`Tauri primary`, `TikZarium CI`) и нативные ворота **Windows 11 Pro x64 (`build 22631`, `96 DPI / 100%`)** (`W0/W1/W4` + интерактивный `W3` с реальным Japanese IME, 6 инструментами, F1, `exported.pdf` + `ArialMT`, 3D PGFPlots `XeLaTeX`/`LuaLaTeX`, `Doctor`). Windows `120/192 DPI` и физический Windows 10 `W3` перенесены в пост-`1.0.0` бэклог (не квалифицированы в `1.0.0`); `Asymptote`, `Typst/CeTZ` и домены `ST-UML…ST-DATA` запланированы на `v1.1.0+`.
+
 ## 2026-11-11 — UX1 source editor candidate, Windows 1.0 gates retained
 
 - Extend PR #167 with physical line numbers, current-line/column status, literal Find/Replace All, Go to line and one-action native Undo/Redo. Preserve UTF-8, CRLF, unrelated TeX bytes and document/revision fences.
