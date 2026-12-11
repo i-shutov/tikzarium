@@ -477,11 +477,7 @@ pub(crate) fn prepare_compile_source(source: &str) -> PreparedCompileSource {
 
     let mut header = String::new();
     if !has_docclass {
-        if source.contains("\\par") {
-            header.push_str("\\documentclass[varwidth,border=6pt]{standalone}\n");
-        } else {
-            header.push_str("\\documentclass[tikz,border=6pt]{standalone}\n");
-        }
+        header.push_str("\\documentclass[tikz,border=6pt]{standalone}\n");
         header.push_str("\\usepackage{amsmath,amssymb}\n");
         header.push_str("\\usepackage{xcolor}\n");
         header.push_str("\\usepackage{tikz}\n");
@@ -1566,7 +1562,7 @@ mod tests {
         assert!(
             prep_bare
                 .source
-                .contains("\\documentclass[varwidth,border=6pt]{standalone}")
+                .contains("\\documentclass[tikz,border=6pt]{standalone}")
         );
         assert!(prep_bare.source.contains("\\usepackage{fontspec}"));
         assert!(prep_bare.source.contains("\\usetikzlibrary{arrows.meta}"));
