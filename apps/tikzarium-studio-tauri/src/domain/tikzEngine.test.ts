@@ -19,6 +19,8 @@ import {
   computeGestureDraftPreview,
   validateToolDraft,
   generateTikzCommand,
+  isEscapedByBackslash,
+  findInlineMathSegments,
 } from './tikzEngine';
 import { resolveTexCommandHover } from './texHoverHelp';
 import {
@@ -457,5 +459,47 @@ test('P17 + P19 + P20: Quick-Fix resolution to 0 errors, CSV->PGFPlots conversio
   assert.ok(custom);
   assert.equal(custom.primitives.length, 2);
 });
+
+test('LaTeX backslash parity fixes false TEX-UNCLOSED-MATH on \\\\$ and multi-line Cyrillic nodes', () => {
+  assert.equal(isEscapedByBackslash('a\\$b', 2), true);
+  assert.equal(isEscapedByBackslash('a\\\\$b', 3), false);
+  assert.equal(isEscapedByBackslash('a\\\\\\$b', 4), true);
+  assert.equal(isEscapedByBackslash('a\\\\\\\\$b', 5), false);
+
+  const userProdSnippet = [
+    '\\begin{document}',
+    '\\begin{tikzpicture}[>=Stealth]',
+    '\\node[draw=OlyaNavy,rounded corners,align=center,minimum width=3cm,minimum height=1.2cm] (w) at (0,0) {запись\\\\$|\\Omega_c|\\downarrow$};',
+    '\\node[draw=OlyaTeal,rounded corners,align=center,minimum width=3cm,minimum height=1.2cm] (s) at (4.2,0) {хранение\\\\$S(T)\\propto e^{-\\gamma_sT}$};',
+    '\\node[draw=OlyaGold,rounded corners,align=center,minimum width=3cm,minimum height=1.2cm] (r) at (8.4,0) {считывание\\\\$|\\Omega_c|\\uparrow$};',
+    '\\draw[->,thick] (w)--(s); \\draw[->,thick] (s)--(r);',
+    '\\end{tikzpicture}\\par\\medskip',
+    '\\end{document}',
+  ].join('\n');
+
+  const diagsBare = analyzeTexDiagnostics(userProdSnippet);
+  assert.equal(
+    diagsBare.filter((d) => d.code === 'TEX-UNCLOSED-MATH' || d.code === 'TEX-BRACE-EOF').length,
+    0
+  );
+  assert.equal(diagsBare.length, 0);
+
+  const fullWithPreamble = [
+    '\\documentclass[tikz,border=4pt]{standalone}',
+    '\\usepackage{fontspec}',
+    '\\usetikzlibrary{arrows.meta}',
+    userProdSnippet,
+  ].join('\n');
+  assert.equal(analyzeTexDiagnostics(fullWithPreamble).length, 0);
+
+  const segs = findInlineMathSegments('{хранение\\\\$S(T)\\propto e^{-\\gamma_sT}$}');
+  assert.equal(segs.length, 1);
+  assert.equal(segs[0].inner, 'S(T)\\propto e^{-\\gamma_sT}');
+
+  const genuineUnclosed = '\\node at (0,0) {текст\\\\$x+1};';
+  const unclosedDiags = analyzeTexDiagnostics(genuineUnclosed);
+  assert.ok(unclosedDiags.some((d) => d.code === 'TEX-UNCLOSED-MATH'));
+});
+
 
 

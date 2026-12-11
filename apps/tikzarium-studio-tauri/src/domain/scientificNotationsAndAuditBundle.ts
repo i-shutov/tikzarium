@@ -1,11 +1,13 @@
 import type { SpecimenDocument, ToolId } from './catalog';
 import {
   applyOwnedPrimitivePatch,
+  findInlineMathSegments,
   insertOwnedPrimitiveIntoSource,
   parseDimensionToCm,
   parseOwnedPrimitives,
   parsePolyPointsList,
   proposeLibraryConnect,
+  replaceInlineMathSegments,
   serializePolyPointsList,
 } from './tikzEngine';
 import type { OwnedPrimitive } from './tikzEngine';
@@ -1607,8 +1609,9 @@ export function runVisualPreSubmissionAudit(
   const lines = source.replace(/\r\n/g, '\n').split('\n');
   lines.forEach((line, idx) => {
     if (line.trimStart().startsWith('%')) return;
-    const mathMatches = line.match(/\$[^$]+\$/g) ?? [];
-    for (const m of mathMatches) {
+    const mathSegments = findInlineMathSegments(line);
+    for (const seg of mathSegments) {
+      const m = `$${seg.inner}$`;
       const cleaned = stripTextMacros(m);
       if (CYRILLIC_HOMOGLYPH_RE.test(cleaned)) {
         findings.push({
@@ -1676,7 +1679,7 @@ export function applyVisualLintAutoFix(source: string, finding: VisualLintFindin
     const lineIdx = finding.lineNumber - 1;
     if (lineIdx < 0 || lineIdx >= lines.length) return source;
 
-    lines[lineIdx] = lines[lineIdx].replace(/\$[^$]+\$/g, (mathChunk) => {
+    lines[lineIdx] = replaceInlineMathSegments(lines[lineIdx], (_inner, mathChunk) => {
       // Preserve \text{...} blocks untouched while replacing homoglyphs outside them
       const parts = mathChunk.split(/(\\(?:text|mathrm|textit)\{[^}]*\})/g);
       return parts

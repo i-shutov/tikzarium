@@ -16,6 +16,7 @@ import {
   deletePackageObjectFromSource,
   insertPackageCanvasObjectFromGesture,
   inspectDataFileDependencies,
+  parseDefinedColors,
   parseScenePackageObjects,
   patchPackageObjectInSource,
   translatePackageObjectInSource,
@@ -285,4 +286,46 @@ test('docs/INSIGHTS_AND_PLANS_RU.md is committed in repository and strictly sync
     expectedMd,
     'docs/INSIGHTS_AND_PLANS_RU.md must stay 100% in sync with insightsAndPlans.ts'
   );
+});
+
+test('parseScenePackageObjects parses nested braces, multi-command lines, named node arrows, and \\definecolor', () => {
+  const src = [
+    '\\documentclass[tikz]{standalone}',
+    '\\definecolor{OlyaNavy}{HTML}{1B365D}',
+    '\\definecolor{OlyaTeal}{RGB}{14, 116, 144}',
+    '\\definecolor{OlyaGold}{rgb}{0.7, 0.3, 0.05}',
+    '\\begin{document}',
+    '\\begin{tikzpicture}[>=Stealth]',
+    '\\node[draw=OlyaNavy,rounded corners,align=center,minimum width=3cm,minimum height=1.2cm] (w) at (0,0) {запись\\\\$|\\Omega_c|\\downarrow$};',
+    '\\node[draw=OlyaTeal,rounded corners,align=center,minimum width=3cm,minimum height=1.2cm] (s) at (4.2,0) {хранение\\\\$S(T)\\propto e^{-\\gamma_sT}$};',
+    '\\node[draw=OlyaGold,rounded corners,align=center,minimum width=3cm,minimum height=1.2cm] (r) at (8.4,0) {считывание\\\\$|\\Omega_c|\\uparrow$};',
+    '\\draw[->,thick] (w)--(s); \\draw[->,thick] (s)--(r);',
+    '\\end{tikzpicture}\\par\\medskip',
+    '\\end{document}',
+  ].join('\n');
+
+  const colors = parseDefinedColors(src);
+  assert.equal(colors.OlyaNavy, '#1B365D');
+  assert.equal(colors.OlyaTeal, 'rgb(14, 116, 144)');
+  assert.equal(colors.OlyaGold, 'rgb(179, 77, 13)');
+
+  const objs = parseScenePackageObjects(src);
+  const nodes = objs.filter((o) => o.kind === 'clean-node');
+  const arrows = objs.filter((o) => o.kind === 'clean-arrow');
+  assert.equal(nodes.length, 3);
+  assert.deepEqual(
+    nodes.map((n) => n.nodeName),
+    ['w', 's', 'r']
+  );
+  assert.equal(nodes[1].labelLatex, 'хранение\\\\$S(T)\\propto e^{-\\gamma_sT}$');
+  assert.equal(nodes[0].strokeColor, '#1B365D');
+  assert.equal(nodes[0].widthCm, 3);
+  assert.equal(nodes[0].heightCm, 1.2);
+  assert.equal(nodes[0].roundedCorners, true);
+
+  assert.equal(arrows.length, 2);
+  assert.equal(arrows[0].x1Cm, 0);
+  assert.equal(arrows[0].x2Cm, 4.2);
+  assert.equal(arrows[1].x1Cm, 4.2);
+  assert.equal(arrows[1].x2Cm, 8.4);
 });

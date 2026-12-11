@@ -3,6 +3,7 @@ import {
   applyOwnedPrimitivePatch,
   generateOwnedLine,
   insertOwnedPrimitiveIntoSource,
+  isEscapedByBackslash,
   parseDimensionToCm,
   parseOwnedPrimitives,
   parsePolyPointsList,
@@ -159,7 +160,7 @@ export function splitCodeAndUnescapedComment(line: string): {
   commentPart: string | null;
 } {
   for (let i = 0; i < line.length; i++) {
-    if (line[i] === '%' && (i === 0 || line[i - 1] !== '\\')) {
+    if (line[i] === '%' && !isEscapedByBackslash(line, i)) {
       return {
         codePart: line.slice(0, i),
         commentPart: line.slice(i),
@@ -1011,7 +1012,7 @@ export function findMatchingDelimiterOrEnvAtOffset(
       commentActive = false;
       continue;
     }
-    if (!commentActive && ch === '%' && (i === 0 || source[i - 1] !== '\\')) {
+    if (!commentActive && ch === '%' && !isEscapedByBackslash(source, i)) {
       commentActive = true;
     }
     if (commentActive) inComment[i] = 1;
@@ -1365,7 +1366,7 @@ export function alignAmpersandColumnsInSource(source: string): {
     if (!trimmed || /^\\(toprule|midrule|bottomrule|hline|cline)\b/.test(trimmed)) return false;
     // Must contain at least one unescaped &
     for (let i = 0; i < trimmed.length; i++) {
-      if (trimmed[i] === '&' && (i === 0 || trimmed[i - 1] !== '\\')) return true;
+      if (trimmed[i] === '&' && !isEscapedByBackslash(trimmed, i)) return true;
     }
     return false;
   };
@@ -1382,7 +1383,7 @@ export function alignAmpersandColumnsInSource(source: string): {
     const cells: string[] = [];
     let cur = '';
     for (let i = 0; i < body.length; i++) {
-      if (body[i] === '&' && (i === 0 || body[i - 1] !== '\\')) {
+      if (body[i] === '&' && !isEscapedByBackslash(body, i)) {
         cells.push(cur.trim());
         cur = '';
       } else {

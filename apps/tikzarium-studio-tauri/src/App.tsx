@@ -3214,6 +3214,12 @@ export default function App() {
         return;
       }
 
+      if (!mod && !ev.shiftKey && ev.altKey && lower === 'z') {
+        ev.preventDefault();
+        setSoftWrap((v) => !v);
+        return;
+      }
+
       if (mod && lower === 'k') {
         ev.preventDefault();
         setCmdPaletteOpen((open) => !open);
@@ -3433,6 +3439,14 @@ export default function App() {
 
   const commandPaletteActions: CommandPaletteAction[] = useMemo(() => {
     const items: CommandPaletteAction[] = [
+      {
+        id: 'act-toggle-softwrap',
+        categoryRu: 'Редактор',
+        labelRu: 'Переключить перенос длинных строк (Softwrap)',
+        shortcut: 'Alt+Z',
+        keywords: 'softwrap wrap перенос строк редактор',
+        run: () => setSoftWrap((v) => !v),
+      },
       {
         id: 'act-save-doc',
         categoryRu: 'Файл',
@@ -5146,7 +5160,7 @@ export default function App() {
             >
               {layoutFocus !== 'focus-code' && (
                 <div
-                  className={`min-h-0 lg:h-full overflow-hidden border-b lg:border-b-0 border-[var(--tz-outline)] ${canvasWidthClass}`}
+                  className={`flex-1 min-h-0 lg:flex-none lg:h-full overflow-hidden border-b lg:border-b-0 border-[var(--tz-outline)] ${canvasWidthClass}`}
                 >
                   {canvasStageNode}
                 </div>
@@ -5177,7 +5191,7 @@ export default function App() {
 
               {layoutFocus !== 'focus-canvas' && (
                 <div
-                  className={`min-h-0 lg:h-full overflow-hidden border-b lg:border-b-0 border-[var(--tz-outline)] ${codeWidthClass}`}
+                  className={`flex-1 min-h-0 lg:flex-none lg:h-full overflow-hidden border-b lg:border-b-0 border-[var(--tz-outline)] ${codeWidthClass}`}
                 >
                   {texEditorNode}
                 </div>
@@ -5207,7 +5221,7 @@ export default function App() {
               )}
 
               {!inspectorCollapsed && (
-                <div className="min-h-0 h-full overflow-hidden lg:flex-1 lg:min-w-0">
+                <div className="flex-1 min-h-0 lg:h-full overflow-hidden lg:flex-1 lg:min-w-0">
                   {inspectorPaneNode}
                 </div>
               )}

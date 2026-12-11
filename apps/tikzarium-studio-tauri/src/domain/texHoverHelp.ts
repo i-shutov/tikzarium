@@ -10,6 +10,7 @@ import {
   OWNERSHIP_MARKER,
   decodeOwnershipHex,
   inspectPreambleConnections,
+  isEscapedByBackslash,
   tokenizeTexLine,
 } from './tikzEngine';
 
@@ -166,8 +167,8 @@ function extractFirstBraceArg(line: string, afterIdx = 0): string | undefined {
   if (open === -1) return undefined;
   let depth = 0;
   for (let i = open; i < line.length; i++) {
-    if (line[i] === '{' && line[i - 1] !== '\\') depth++;
-    if (line[i] === '}' && line[i - 1] !== '\\') {
+    if (line[i] === '{' && !isEscapedByBackslash(line, i)) depth++;
+    if (line[i] === '}' && !isEscapedByBackslash(line, i)) {
       depth--;
       if (depth === 0) {
         return line.slice(open + 1, i);

@@ -5,10 +5,12 @@ import {
   applyOwnedPrimitivePatch,
   encodeOwnershipHex,
   generateOwnedLine,
+  isEscapedByBackslash,
   parseDimensionToCm,
   parseOwnedPrimitives,
   parsePolyPointsList,
   proposeLibraryConnect,
+  replaceInlineMathSegments,
   serializePolyPointsList,
   snapCoordinateCm,
   translateOwnedPrimitiveCm,
@@ -1130,7 +1132,7 @@ export function applyDiagnosticQuickFix(
   }
 
   if (diag.quickFixId === 'fix-italic-unit') {
-    const fixedLine = line.replace(/\$([^$]+)\$/g, (_full, expr: string) => {
+    const fixedLine = replaceInlineMathSegments(line, (expr) => {
       if (expr.includes('\\text{') || expr.includes('\\mathrm{') || expr.includes('\\qty{')) {
         return `$${expr}$`;
       }
@@ -1162,7 +1164,13 @@ export function applyDiagnosticQuickFix(
   }
 
   if (diag.quickFixId === 'close-math-dollar') {
-    const closeBraceIdx = line.lastIndexOf('}');
+    let closeBraceIdx = -1;
+    for (let i = line.length - 1; i >= 0; i--) {
+      if (line[i] === '}' && !isEscapedByBackslash(line, i)) {
+        closeBraceIdx = i;
+        break;
+      }
+    }
     if (closeBraceIdx !== -1) {
       lines[idx] = `${line.slice(0, closeBraceIdx)}$${line.slice(closeBraceIdx)}`;
     } else {

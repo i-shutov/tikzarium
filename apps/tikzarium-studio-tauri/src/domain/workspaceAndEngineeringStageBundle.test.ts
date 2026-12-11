@@ -32,8 +32,10 @@ import {
   insertScientificGanttChartIntoSource,
   insertStatisticalPlotIntoSource,
   insertThreePointArcIntoSource,
+  extractInnerFigureBody,
   joinPreambleAndBodyToSource,
   parameterizeMagicNumberIntoPreamble,
+  rejoinInnerFigureBody,
   rerouteBoundConnectorsInSource,
   revertSinglePrimitiveFromRevision,
   snapPointByGridMode,
@@ -336,4 +338,54 @@ test('F12–F16: electrical circuits, thin-lens ray tracing, beam Q/M diagrams, 
 
   const box = insertStatisticalPlotIntoSource(BASE_DOC_LF, '10 12 13 14 15 16 42', 'boxplot');
   assert.ok(box.insertedIds.length >= 7);
+});
+
+test('extractInnerFigureBody & rejoinInnerFigureBody hide document wrapper while keeping exact LF/CRLF bytes', () => {
+  const splitLf = splitTexDocumentIntoPreambleAndBody(BASE_DOC_LF);
+  const innerLf = extractInnerFigureBody(splitLf.bodyText, splitLf.bodyStartLine, splitLf.bodyStartCharOffset);
+  assert.equal(innerLf.hasDocumentWrapper, true);
+  assert.equal(innerLf.innerStartLine, 4);
+  assert.ok(!innerLf.innerText.includes('\\begin{document}'));
+  assert.ok(!innerLf.innerText.includes('\\end{document}'));
+  assert.equal(rejoinInnerFigureBody(innerLf, innerLf.innerText, splitLf.lineEnding), splitLf.bodyText);
+
+  const splitCrlf = splitTexDocumentIntoPreambleAndBody(BASE_DOC_CRLF);
+  const innerCrlf = extractInnerFigureBody(
+    splitCrlf.bodyText,
+    splitCrlf.bodyStartLine,
+    splitCrlf.bodyStartCharOffset
+  );
+  assert.equal(
+    joinPreambleAndBodyToSource(
+      splitCrlf.preambleText,
+      rejoinInnerFigureBody(innerCrlf, innerCrlf.innerText, splitCrlf.lineEnding),
+      splitCrlf.lineEnding
+    ),
+    BASE_DOC_CRLF
+  );
+
+  // Fragment starting with \begin{document} (no preamble) must NOT create a bogus preamble
+  const docOnly = [
+    '\\begin{document}',
+    '\\begin{tikzpicture}[>=Stealth]',
+    '\\draw[->,thick] (0,0)--(2,0);',
+    '\\end{tikzpicture}\\par\\medskip',
+    '\\end{document}',
+  ].join('\n');
+  const splitDocOnly = splitTexDocumentIntoPreambleAndBody(docOnly);
+  assert.equal(splitDocOnly.hasPreamble, false);
+  const innerDocOnly = extractInnerFigureBody(splitDocOnly.bodyText, 1, 0);
+  assert.equal(innerDocOnly.hasDocumentWrapper, true);
+  assert.equal(innerDocOnly.innerStartLine, 2);
+  assert.equal(
+    innerDocOnly.innerText,
+    '\\begin{tikzpicture}[>=Stealth]\n\\draw[->,thick] (0,0)--(2,0);\n\\end{tikzpicture}\\par\\medskip'
+  );
+  assert.equal(rejoinInnerFigureBody(innerDocOnly, innerDocOnly.innerText, '\n'), docOnly);
+
+  // Pure TikZ fragment stays completely untouched
+  const pureTikz = '\\begin{tikzpicture}\n\\draw (0,0)--(1,1);\n\\end{tikzpicture}\n';
+  const innerPure = extractInnerFigureBody(pureTikz, 1, 0);
+  assert.equal(innerPure.hasDocumentWrapper, false);
+  assert.equal(innerPure.innerText, pureTikz);
 });

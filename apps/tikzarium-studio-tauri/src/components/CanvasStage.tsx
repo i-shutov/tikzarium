@@ -259,6 +259,9 @@ const TOOL_ICONS: Record<ToolId, React.ComponentType<{ className?: string }>> = 
 const PX_PER_CM = 100;
 
 function resolveStrokeColorHex(rawColor: string | undefined, defaultColor: string): string {
+  if (rawColor && (rawColor.startsWith('#') || rawColor.startsWith('rgb'))) {
+    return rawColor;
+  }
   switch (rawColor) {
     case 'blue!75!black':
       return '#1d4ed8';
@@ -290,6 +293,9 @@ function resolveStrokeColorHex(rawColor: string | undefined, defaultColor: strin
 }
 
 function resolveFillColorRgba(rawFill: string | undefined, isSelected: boolean): string {
+  if (rawFill && (rawFill.startsWith('#') || rawFill.startsWith('rgb'))) {
+    return rawFill;
+  }
   switch (rawFill) {
     case 'cyan!10':
       return 'rgba(6, 182, 212, 0.18)';
@@ -1986,7 +1992,12 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
 
     const isSelected = selectedPackageObjectId === obj.objectId;
     const underPdf = Boolean(pdfUnderlay?.enabled && pdfUnderlay?.response?.pngDataUrl);
-    const stroke = isSelected ? '#0284c7' : underPdf ? 'rgba(2, 132, 199, 0.55)' : '#0f172a';
+    const resolvedObjStroke = resolveStrokeColorHex(obj.strokeColor, '#0f172a');
+    const stroke = isSelected
+      ? '#0284c7'
+      : underPdf
+        ? 'rgba(2, 132, 199, 0.55)'
+        : resolvedObjStroke;
     const x1 = cmToSvgX(obj.x1Cm);
     const y1 = cmToSvgY(obj.y1Cm);
     const x2 = cmToSvgX(obj.x2Cm);
@@ -2101,7 +2112,50 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
       );
     }
 
-    if (obj.kind === 'chemfig-molecule' || obj.kind === 'clean-node' || obj.kind === 'circuit-ground' || obj.kind === 'mech-support') {
+    if (obj.kind === 'clean-node') {
+      const boxW = obj.widthCm ? Math.max(56, obj.widthCm * PX_PER_CM) : 56;
+      const boxH = obj.heightCm ? Math.max(40, obj.heightCm * PX_PER_CM) : 40;
+      const nodeRx = obj.roundedCorners ? 8 : 4;
+      const nodeFill = obj.fillColor
+        ? resolveFillColorRgba(obj.fillColor, isSelected)
+        : isSelected
+          ? 'rgba(2, 132, 199, 0.09)'
+          : 'rgba(255,255,255,0.01)';
+      const nodeStroke = isSelected
+        ? '#0284c7'
+        : obj.strokeColor
+          ? resolvedObjStroke
+          : 'rgba(2, 132, 199, 0.42)';
+      const rawLines = (obj.labelLatex ?? 'node').split('\\\\').map((s) => s.replace(/\$/g, '').trim());
+      const lineStep = 13;
+      const firstBaselineY = y1 - ((rawLines.length - 1) * lineStep) / 2 + 4;
+      return (
+        <g key={obj.objectId} {...interactiveProps}>
+          <rect
+            x={x1 - boxW / 2}
+            y={y1 - boxH / 2}
+            width={boxW}
+            height={boxH}
+            rx={nodeRx}
+            fill={nodeFill}
+            stroke={nodeStroke}
+            strokeWidth={isSelected ? 1.9 : obj.strokeColor ? 1.5 : 1}
+            strokeDasharray={obj.strokeColor ? undefined : '4 2'}
+          />
+          {!underPdf && (
+            <text x={x1} y={firstBaselineY} textAnchor="middle" fontSize={10.5} fontFamily="JetBrains Mono, monospace" fill="#0f172a">
+              {rawLines.map((lineText, lineIdx) => (
+                <tspan key={lineIdx} x={x1} dy={lineIdx === 0 ? 0 : lineStep}>
+                  {lineText || '\u00a0'}
+                </tspan>
+              ))}
+            </text>
+          )}
+        </g>
+      );
+    }
+
+    if (obj.kind === 'chemfig-molecule' || obj.kind === 'circuit-ground' || obj.kind === 'mech-support') {
       return (
         <g key={obj.objectId} {...interactiveProps}>
           <rect

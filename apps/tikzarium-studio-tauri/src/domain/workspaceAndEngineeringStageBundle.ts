@@ -44,7 +44,7 @@ export function splitTexDocumentIntoPreambleAndBody(source: string): SplitTexDoc
   let splitLineIdx = rawLines.findIndex((l) => l.includes('\\begin{document}'));
   let boundaryToken = '\\begin{document}';
 
-  if (splitLineIdx <= 0) {
+  if (splitLineIdx === -1) {
     const tikzIdx = rawLines.findIndex((l) => l.includes('\\begin{tikzpicture}'));
     if (tikzIdx > 0) {
       splitLineIdx = tikzIdx;
@@ -108,6 +108,86 @@ export function joinPreambleAndBodyToSource(
   const normPreamble = preambleText.replace(/\r?\n/g, lineEnding);
   const normBody = bodyText.replace(/\r?\n/g, lineEnding);
   return `${normPreamble}${lineEnding}${normBody}`;
+}
+
+export interface InnerFigureBodyResult {
+  hasDocumentWrapper: boolean;
+  prefix: string;
+  innerText: string;
+  suffix: string;
+  innerStartLine: number;
+  innerStartCharOffset: number;
+}
+
+/**
+ * Extracts only the inner TikZ/figure code for the default "Код рисунка" tab,
+ * hiding the `\begin{document}` and `\end{document}` wrapper lines while preserving
+ * exact bytes (and line numbers) so saving full `.tex` files remains lossless.
+ */
+export function extractInnerFigureBody(
+  bodyText: string,
+  bodyStartLine = 1,
+  bodyStartCharOffset = 0
+): InnerFigureBodyResult {
+  let prefix = '';
+  let rest = bodyText;
+  let innerStartLine = bodyStartLine;
+  let innerStartCharOffset = bodyStartCharOffset;
+  let hasBegin = false;
+
+  const firstNl = bodyText.indexOf('\n');
+  const firstLine = (firstNl === -1 ? bodyText : bodyText.slice(0, firstNl)).replace(/\r$/, '');
+  if (firstLine.trim() === '\\begin{document}') {
+    hasBegin = true;
+    prefix = firstNl === -1 ? bodyText : bodyText.slice(0, firstNl + 1);
+    rest = bodyText.slice(prefix.length);
+    if (firstNl !== -1) {
+      innerStartLine += 1;
+      innerStartCharOffset += prefix.length;
+    }
+  }
+
+  let innerText = rest;
+  let suffix = '';
+  let hasEnd = false;
+
+  const trimmedEnd = rest.replace(/[\r\n\s]+$/, '');
+  if (trimmedEnd.length > 0) {
+    const lastNl = trimmedEnd.lastIndexOf('\n');
+    const lastLine = (lastNl === -1 ? trimmedEnd : trimmedEnd.slice(lastNl + 1)).replace(/\r$/, '');
+    if (lastLine.trim() === '\\end{document}') {
+      hasEnd = true;
+      if (lastNl === -1) {
+        innerText = '';
+        suffix = rest;
+      } else {
+        const splitIdx = lastNl > 0 && trimmedEnd[lastNl - 1] === '\r' ? lastNl - 1 : lastNl;
+        innerText = rest.slice(0, splitIdx);
+        suffix = rest.slice(splitIdx);
+      }
+    }
+  }
+
+  return {
+    hasDocumentWrapper: hasBegin || hasEnd,
+    prefix,
+    innerText,
+    suffix,
+    innerStartLine,
+    innerStartCharOffset,
+  };
+}
+
+export function rejoinInnerFigureBody(
+  extracted: InnerFigureBodyResult,
+  nextInnerText: string,
+  lineEnding: '\r\n' | '\n'
+): string {
+  const normInner = nextInnerText.replace(/\r?\n/g, lineEnding);
+  if (!extracted.hasDocumentWrapper) {
+    return normInner;
+  }
+  return `${extracted.prefix}${normInner}${extracted.suffix}`;
 }
 
 export type PreambleSplitterPresetId = 'collapsed' | 'compact' | 'balanced' | 'expanded';

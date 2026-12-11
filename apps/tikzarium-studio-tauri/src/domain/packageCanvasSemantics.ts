@@ -14,7 +14,7 @@
  * - `chemfig` (`ST-CHEMBIO`): organic rings & skeletal molecules `\chemfig{...}`
  */
 
-import { OWNERSHIP_MARKER, inspectPreambleConnections, proposeLibraryConnect } from './tikzEngine';
+import { OWNERSHIP_MARKER, inspectPreambleConnections, isEscapedByBackslash, proposeLibraryConnect } from './tikzEngine';
 import type { OwnedPrimitive } from './tikzEngine';
 import { togglePackageInPreamble } from './atomicFigureProfile';
 import { applyCheckedLineRangePatch, detectDocumentLineEnding } from './sourcePatchEngine';
@@ -420,6 +420,9 @@ export interface RecognizedPackageObject {
   x2Cm: number;
   y2Cm: number;
   radiusCm?: number;
+  widthCm?: number;
+  heightCm?: number;
+  roundedCorners?: boolean;
   // Semantic package attributes
   nodeName?: string;
   labelLatex?: string;
@@ -595,6 +598,79 @@ function parseSampleSeriesForAxis(axisBlockLines: string[]): PgfplotsSeriesPrevi
   return out;
 }
 
+function extractBalancedBraces(
+  text: string,
+  openBraceIdx: number
+): { content: string; endIdx: number } | null {
+  if (openBraceIdx < 0 || text[openBraceIdx] !== '{') return null;
+  let depth = 0;
+  for (let i = openBraceIdx; i < text.length; i++) {
+    const ch = text[i];
+    if (ch === '{' && !isEscapedByBackslash(text, i)) {
+      depth++;
+    } else if (ch === '}' && !isEscapedByBackslash(text, i)) {
+      depth--;
+      if (depth === 0) {
+        return {
+          content: text.slice(openBraceIdx + 1, i),
+          endIdx: i,
+        };
+      }
+    }
+  }
+  return null;
+}
+
+export function splitTikzCommandsOnLine(cleanLine: string): string[] {
+  const out: string[] = [];
+  let braceDepth = 0;
+  let bracketDepth = 0;
+  let start = 0;
+  for (let i = 0; i < cleanLine.length; i++) {
+    const ch = cleanLine[i];
+    if (!isEscapedByBackslash(cleanLine, i)) {
+      if (ch === '{') braceDepth++;
+      else if (ch === '}') braceDepth = Math.max(0, braceDepth - 1);
+      else if (ch === '[' && braceDepth === 0) bracketDepth++;
+      else if (ch === ']' && braceDepth === 0) bracketDepth = Math.max(0, bracketDepth - 1);
+      else if (ch === ';' && braceDepth === 0 && bracketDepth === 0) {
+        const chunk = cleanLine.slice(start, i + 1).trim();
+        if (chunk) out.push(chunk);
+        start = i + 1;
+      }
+    }
+  }
+  const tail = cleanLine.slice(start).trim();
+  if (tail) out.push(tail);
+  return out;
+}
+
+export function parseDefinedColors(source: string): Record<string, string> {
+  const colors: Record<string, string> = {};
+  const re = /\\definecolor\s*\{\s*([^}\s]+)\s*\}\s*\{\s*(HTML|RGB|rgb)\s*\}\s*\{\s*([^}]+)\s*\}/g;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(source)) !== null) {
+    const name = m[1].trim();
+    const model = m[2];
+    const spec = m[3].trim();
+    if (!name) continue;
+    if (model === 'HTML' && /^[0-9a-fA-F]{6}$/.test(spec)) {
+      colors[name] = `#${spec}`;
+    } else if (model === 'RGB') {
+      const parts = spec.split(',').map((s) => Math.max(0, Math.min(255, Math.round(Number(s.trim())))));
+      if (parts.length === 3 && parts.every((n) => Number.isFinite(n))) {
+        colors[name] = `rgb(${parts[0]}, ${parts[1]}, ${parts[2]})`;
+      }
+    } else if (model === 'rgb') {
+      const parts = spec.split(',').map((s) => Math.max(0, Math.min(255, Math.round(Number(s.trim()) * 255))));
+      if (parts.length === 3 && parts.every((n) => Number.isFinite(n))) {
+        colors[name] = `rgb(${parts[0]}, ${parts[1]}, ${parts[2]})`;
+      }
+    }
+  }
+  return colors;
+}
+
 /**
  * Directly parses clean idiomatic TikZ & package constructs inside `\begin{tikzpicture}...\end{tikzpicture}`
  * WITHOUT requiring `% tikzarium:n1:` hex metadata comments (MOD-06 & MOD-07).
@@ -602,6 +678,12 @@ function parseSampleSeriesForAxis(axisBlockLines: string[]): PgfplotsSeriesPrevi
 export function parseScenePackageObjects(source: string): RecognizedPackageObject[] {
   const lines = source.split(/\r?\n/);
   const results: RecognizedPackageObject[] = [];
+  const definedColors = parseDefinedColors(source);
+  const resolveOptColor = (raw: string | undefined): string | undefined => {
+    if (!raw) return undefined;
+    const key = raw.trim();
+    return definedColors[key] ?? key;
+  };
   let inTikz = false;
 
   // First pass: collect known named node positions (both N1 and clean \node / \coordinate)
@@ -615,13 +697,15 @@ export function parseScenePackageObjects(source: string): RecognizedPackageObjec
       continue;
     }
     const clean = stripInlineTexComment(raw);
-    const nodePosMatch =
-      /^\\(?:node|coordinate)\b(?:\s*\[[^\]]*\])?\s*\(\s*([a-zA-Z0-9_:-]+)\s*\)\s*at\s*\(([^)]+)\)/.exec(
-        clean
-      );
-    if (nodePosMatch) {
-      const pt = parseCoordPairCm(nodePosMatch[2]);
-      if (pt) statePositions.set(nodePosMatch[1], pt);
+    for (const cmd of splitTikzCommandsOnLine(clean)) {
+      const nodePosMatch =
+        /^\\(?:node|coordinate)\b(?:\s*\[[^\]]*\])?\s*\(\s*([a-zA-Z0-9_:-]+)\s*\)\s*at\s*\(([^)]+)\)/.exec(
+          cmd
+        );
+      if (nodePosMatch) {
+        const pt = parseCoordPairCm(nodePosMatch[2]);
+        if (pt) statePositions.set(nodePosMatch[1], pt);
+      }
     }
   }
 
@@ -694,19 +778,24 @@ export function parseScenePackageObjects(source: string): RecognizedPackageObjec
       continue;
     }
 
+    const commandsOnLine = splitTikzCommandsOnLine(clean);
+    for (let cmdIdx = 0; cmdIdx < commandsOnLine.length; cmdIdx++) {
+      const cmd = commandsOnLine[cmdIdx];
+      const objectId = cmdIdx === 0 ? `pkg-L${lineNum}` : `pkg-L${lineNum}-c${cmdIdx}`;
+
     // 2. CircuiTikZ Ground `\draw (x,y) node[ground] {};`
-    const gndMatch = /^\\draw\s*\(([^)]+)\)\s*node\s*\[\s*ground[^\]]*\]/.exec(clean);
+    const gndMatch = /^\\draw\s*\(([^)]+)\)\s*node\s*\[\s*ground[^\]]*\]/.exec(cmd);
     if (gndMatch) {
       const pt = parseCoordPairCm(gndMatch[1]);
       if (pt) {
         results.push({
-          objectId: `pkg-L${lineNum}`,
+          objectId,
           kind: 'circuit-ground',
           packageOwner: 'circuitikz',
           roadmapStage: 'ST-ENG',
           startLine: lineNum,
           endLine: lineNum,
-          rawSnippet: clean,
+          rawSnippet: cmd,
           x1Cm: pt.x,
           y1Cm: pt.y,
           x2Cm: pt.x,
@@ -720,7 +809,7 @@ export function parseScenePackageObjects(source: string): RecognizedPackageObjec
     // 3. CircuiTikZ Bipole `\draw (x1,y1) to[R, l=$R_1$, ...] (x2,y2);`
     const bipoleMatch =
       /^\\draw(?:\s*\[[^\]]*\])?\s*\(([^)]+)\)\s*to\s*\[\s*(R|C|L|V|I|Do|D\*|lamp|american resistor|european resistor)([^\]]*)\]\s*\(([^)]+)\)\s*;/.exec(
-        clean
+        cmd
       );
     if (bipoleMatch) {
       const p1 = parseCoordPairCm(bipoleMatch[1]) ?? statePositions.get(bipoleMatch[1].trim());
@@ -744,13 +833,13 @@ export function parseScenePackageObjects(source: string): RecognizedPackageObjec
         const restOpts = bipoleMatch[3] || '';
         const lblMatch = /(?:l|v|i)\s*=\s*([^,\]]+)/.exec(restOpts);
         results.push({
-          objectId: `pkg-L${lineNum}`,
+          objectId,
           kind: 'circuit-bipole',
           packageOwner: 'circuitikz',
           roadmapStage: 'ST-ENG',
           startLine: lineNum,
           endLine: lineNum,
-          rawSnippet: clean,
+          rawSnippet: cmd,
           x1Cm: p1.x,
           y1Cm: p1.y,
           x2Cm: p2.x,
@@ -765,19 +854,19 @@ export function parseScenePackageObjects(source: string): RecognizedPackageObjec
     // 4. ChemFig Molecule `\node ... at (x,y) {\chemfig{...}};`
     const chemMatch =
       /^\\node(?:\s*\[[^\]]*\])?(?:\s*\([^)]+\))?\s*at\s*\(([^)]+)\)\s*\{\s*\\chemfig\{([^}]*)\}\s*\}\s*;/.exec(
-        clean
+        cmd
       );
     if (chemMatch) {
       const pt = parseCoordPairCm(chemMatch[1]);
       if (pt) {
         results.push({
-          objectId: `pkg-L${lineNum}`,
+          objectId,
           kind: 'chemfig-molecule',
           packageOwner: 'chemfig',
           roadmapStage: 'ST-CHEMBIO',
           startLine: lineNum,
           endLine: lineNum,
-          rawSnippet: clean,
+          rawSnippet: cmd,
           x1Cm: +(pt.x - 0.55).toFixed(2),
           y1Cm: +(pt.y - 0.55).toFixed(2),
           x2Cm: +(pt.x + 0.55).toFixed(2),
@@ -792,7 +881,7 @@ export function parseScenePackageObjects(source: string): RecognizedPackageObjec
     // 5. Automata State `\node[state, ...] (q0) at (x,y) {$q_0$};`
     const stateMatch =
       /^\\node\s*\[\s*([^\]]*\bstate\b[^\]]*)\]\s*(?:\(\s*([a-zA-Z0-9_:-]+)\s*\))?\s*at\s*\(([^)]+)\)\s*\{([^}]*)\}\s*;/.exec(
-        clean
+        cmd
       );
     if (stateMatch) {
       const pt = parseCoordPairCm(stateMatch[3]);
@@ -801,13 +890,13 @@ export function parseScenePackageObjects(source: string): RecognizedPackageObjec
         const stateId = stateMatch[2] || `q${lineNum}`;
         statePositions.set(stateId, pt);
         results.push({
-          objectId: `pkg-L${lineNum}`,
+          objectId,
           kind: 'automata-state',
           packageOwner: 'automata',
           roadmapStage: 'ST-UML',
           startLine: lineNum,
           endLine: lineNum,
-          rawSnippet: clean,
+          rawSnippet: cmd,
           x1Cm: pt.x,
           y1Cm: pt.y,
           x2Cm: pt.x,
@@ -825,7 +914,7 @@ export function parseScenePackageObjects(source: string): RecognizedPackageObjec
     // 6. Automata / Graph Transition `\draw[...] (q0) to[bend left=20] node[...] {a} (q1);` or `edge[loop above]`
     const edgeMatch =
       /^\\(?:draw|path)(?:\s*\[[^\]]*\])?\s*\(\s*([a-zA-Z0-9_:-]+)\s*\)\s*(?:to|edge)\s*\[([^\]]*)\]\s*(?:node(?:\s*\[[^\]]*\])?\s*\{([^}]*)\}\s*)?\(\s*([a-zA-Z0-9_:-]*)\s*\)\s*;/.exec(
-        clean
+        cmd
       );
     if (edgeMatch) {
       const fromId = edgeMatch[1];
@@ -839,13 +928,13 @@ export function parseScenePackageObjects(source: string): RecognizedPackageObjec
         const bendMag = bendM ? (bendM[2] ? parseInt(bendM[2], 10) : 20) : 0;
         const bendDeg = bendM ? (bendM[1] === 'left' ? bendMag : -bendMag) : 0;
         results.push({
-          objectId: `pkg-L${lineNum}`,
+          objectId,
           kind: 'automata-edge',
           packageOwner: 'automata',
           roadmapStage: 'ST-UML',
           startLine: lineNum,
           endLine: lineNum,
-          rawSnippet: clean,
+          rawSnippet: cmd,
           x1Cm: p1.x,
           y1Cm: p1.y,
           x2Cm: p2.x,
@@ -863,7 +952,7 @@ export function parseScenePackageObjects(source: string): RecognizedPackageObjec
     // 7. Physics Spring / Wave (`decoration={coil...}` or `decoration={snake...}`)
     const decoSegMatch =
       /^\\draw\s*\[([^\]]*decoration\s*=\s*\{\s*(coil|snake)[^\]]*)\]\s*\(([^)]+)\)\s*--\s*\(([^)]+)\)\s*;/.exec(
-        clean
+        cmd
       );
     if (decoSegMatch) {
       const p1 = parseCoordPairCm(decoSegMatch[3]);
@@ -871,13 +960,13 @@ export function parseScenePackageObjects(source: string): RecognizedPackageObjec
       if (p1 && p2) {
         const isCoil = decoSegMatch[2] === 'coil';
         results.push({
-          objectId: `pkg-L${lineNum}`,
+          objectId,
           kind: isCoil ? 'physics-spring' : 'physics-wave',
           packageOwner: 'decorations.pathmorphing',
           roadmapStage: 'ST-SCI',
           startLine: lineNum,
           endLine: lineNum,
-          rawSnippet: clean,
+          rawSnippet: cmd,
           x1Cm: p1.x,
           y1Cm: p1.y,
           x2Cm: p2.x,
@@ -891,20 +980,20 @@ export function parseScenePackageObjects(source: string): RecognizedPackageObjec
     // 8. Thin Optical Lens `\draw[{Stealth}-{Stealth}, ...] (x1,y1) -- (x2,y2) node[above] {$L$};`
     const lensMatch =
       /^\\draw\s*\[\s*(?:\{?Stealth\}?-\{?Stealth\}?|<->)([^\]]*)\]\s*\(([^)]+)\)\s*--\s*\(([^)]+)\)(?:\s*node(?:\s*\[[^\]]*\])?\s*\{([^}]*)\})?\s*;/.exec(
-        clean
+        cmd
       );
     if (lensMatch) {
       const p1 = parseCoordPairCm(lensMatch[2]);
       const p2 = parseCoordPairCm(lensMatch[3]);
       if (p1 && p2) {
         results.push({
-          objectId: `pkg-L${lineNum}`,
+          objectId,
           kind: 'optics-lens',
           packageOwner: 'arrows.meta',
           roadmapStage: 'ST-SCI',
           startLine: lineNum,
           endLine: lineNum,
-          rawSnippet: clean,
+          rawSnippet: cmd,
           x1Cm: p1.x,
           y1Cm: p1.y,
           x2Cm: p2.x,
@@ -916,28 +1005,43 @@ export function parseScenePackageObjects(source: string): RecognizedPackageObjec
       }
     }
 
-    // 9. Clean TikZ Node `\node[...] (id) at (x,y) {text};`
-    const cleanNodeMatch =
-      /^\\node(?:\s*\[([^\]]*)\])?(?:\s*\(\s*([a-zA-Z0-9_:-]+)\s*\))?\s*at\s*\(([^)]+)\)\s*\{([^}]*)\}\s*;/.exec(
-        clean
+    // 9. Clean TikZ Node `\node[...] (id) at (x,y) {text};` (supports nested braces in math/formatting!)
+    const cleanNodePrefix =
+      /^\\node(?:\s*\[([^\]]*)\])?(?:\s*\(\s*([a-zA-Z0-9_:-]+)\s*\))?\s*at\s*\(([^)]+)\)\s*\{/.exec(
+        cmd
       );
-    if (cleanNodeMatch) {
-      const pt = parseCoordPairCm(cleanNodeMatch[3]);
-      if (pt) {
+    if (cleanNodePrefix) {
+      const openBraceIdx = cleanNodePrefix[0].length - 1;
+      const braceBlock = extractBalancedBraces(cmd, openBraceIdx);
+      const afterBrace = braceBlock ? cmd.slice(braceBlock.endIdx + 1).trim() : '';
+      const pt = parseCoordPairCm(cleanNodePrefix[3]);
+      if (pt && braceBlock && afterBrace === ';') {
+        const opts = cleanNodePrefix[1] || '';
+        const drawM = /\bdraw\s*=\s*([^,\]]+)/.exec(opts);
+        const fillM = /\bfill\s*=\s*([^,\]]+)/.exec(opts);
+        const minWM = /\bminimum\s+width\s*=\s*([^,\]]+)/.exec(opts);
+        const minHM = /\bminimum\s+height\s*=\s*([^,\]]+)/.exec(opts);
+        const widthCm = minWM ? parseScalarWithUnitToCm(minWM[1].trim(), 0) : undefined;
+        const heightCm = minHM ? parseScalarWithUnitToCm(minHM[1].trim(), 0) : undefined;
         results.push({
-          objectId: `pkg-L${lineNum}`,
+          objectId,
           kind: 'clean-node',
           packageOwner: 'tikz',
           roadmapStage: 'ST-SCI',
           startLine: lineNum,
           endLine: lineNum,
-          rawSnippet: clean,
+          rawSnippet: cmd,
           x1Cm: pt.x,
           y1Cm: pt.y,
           x2Cm: pt.x,
           y2Cm: pt.y,
-          nodeName: cleanNodeMatch[2] || undefined,
-          labelLatex: cleanNodeMatch[4].trim(),
+          widthCm: widthCm && widthCm > 0 ? widthCm : undefined,
+          heightCm: heightCm && heightCm > 0 ? heightCm : undefined,
+          roundedCorners: /\brounded\s+corners\b/.test(opts) || undefined,
+          strokeColor: resolveOptColor(drawM?.[1]),
+          fillColor: resolveOptColor(fillM?.[1]),
+          nodeName: cleanNodePrefix[2] || undefined,
+          labelLatex: braceBlock.content.trim(),
         });
         continue;
       }
@@ -946,7 +1050,7 @@ export function parseScenePackageObjects(source: string): RecognizedPackageObjec
     // 10. Clean TikZ Rectangle `\draw[...] (x1,y1) rectangle (x2,y2);`
     const rectMatch =
       /^\\(?:draw|filldraw|fill)(?:\s*\[([^\]]*)\])?\s*\(([^)]+)\)\s*rectangle\s*\(([^)]+)\)\s*;/.exec(
-        clean
+        cmd
       );
     if (rectMatch) {
       const p1 = parseCoordPairCm(rectMatch[2]);
@@ -954,19 +1058,21 @@ export function parseScenePackageObjects(source: string): RecognizedPackageObjec
       if (p1 && p2) {
         const opts = rectMatch[1] || '';
         const fillM = /fill\s*=\s*([^,\]]+)/.exec(opts);
+        const drawM = /draw\s*=\s*([^,\]]+)/.exec(opts);
         results.push({
-          objectId: `pkg-L${lineNum}`,
+          objectId,
           kind: 'clean-rect',
           packageOwner: 'tikz',
           roadmapStage: 'ST-SCI',
           startLine: lineNum,
           endLine: lineNum,
-          rawSnippet: clean,
+          rawSnippet: cmd,
           x1Cm: p1.x,
           y1Cm: p1.y,
           x2Cm: p2.x,
           y2Cm: p2.y,
-          fillColor: fillM ? fillM[1].trim() : undefined,
+          strokeColor: resolveOptColor(drawM?.[1]),
+          fillColor: resolveOptColor(fillM?.[1]),
         });
         continue;
       }
@@ -975,7 +1081,7 @@ export function parseScenePackageObjects(source: string): RecognizedPackageObjec
     // 11. Clean TikZ Circle `\draw[...] (x,y) circle[radius=r];` or `circle (rcm);`
     const circleMatch =
       /^\\(?:draw|filldraw|fill)(?:\s*\[([^\]]*)\])?\s*\(([^)]+)\)\s*circle\s*(?:\[\s*radius\s*=\s*([^\]]+)\s*\]|\(\s*([^)]+)\s*\))\s*;/.exec(
-        clean
+        cmd
       );
     if (circleMatch) {
       const center = parseCoordPairCm(circleMatch[2]);
@@ -983,13 +1089,13 @@ export function parseScenePackageObjects(source: string): RecognizedPackageObjec
       const rCm = parseScalarWithUnitToCm(rRaw, 0.5);
       if (center && rCm > 0) {
         results.push({
-          objectId: `pkg-L${lineNum}`,
+          objectId,
           kind: 'clean-circle',
           packageOwner: 'tikz',
           roadmapStage: 'ST-SCI',
           startLine: lineNum,
           endLine: lineNum,
-          rawSnippet: clean,
+          rawSnippet: cmd,
           x1Cm: center.x,
           y1Cm: center.y,
           x2Cm: +(center.x + rCm).toFixed(2),
@@ -1003,19 +1109,19 @@ export function parseScenePackageObjects(source: string): RecognizedPackageObjec
     // 12. Clean Mechanical Support Triangle (`-- ... -- ... -- cycle` with 3 vertices & small span)
     const triMatch =
       /^\\(?:draw|filldraw)(?:\s*\[([^\]]*)\])?\s*\(([^)]+)\)\s*--\s*\(([^)]+)\)\s*--\s*\(([^)]+)\)\s*--\s*cycle\s*;/.exec(
-        clean
+        cmd
       );
     if (triMatch && (triMatch[1] || '').includes('tz-support')) {
       const top = parseCoordPairCm(triMatch[2]);
       if (top) {
         results.push({
-          objectId: `pkg-L${lineNum}`,
+          objectId,
           kind: 'mech-support',
           packageOwner: 'patterns',
           roadmapStage: 'ST-ENG',
           startLine: lineNum,
           endLine: lineNum,
-          rawSnippet: clean,
+          rawSnippet: cmd,
           x1Cm: top.x,
           y1Cm: top.y,
           x2Cm: top.x,
@@ -1026,23 +1132,23 @@ export function parseScenePackageObjects(source: string): RecognizedPackageObjec
       }
     }
 
-    // 13. Clean TikZ Line / Arrow `\draw[...] (x1,y1) -- (x2,y2);`
+    // 13. Clean TikZ Line / Arrow `\draw[...] (x1,y1) -- (x2,y2);` or named nodes `(w)--(s);`
     const segMatch =
-      /^\\draw(?:\s*\[([^\]]*)\])?\s*\(([^)]+)\)\s*--\s*\(([^)]+)\)\s*;/.exec(clean);
+      /^\\draw(?:\s*\[([^\]]*)\])?\s*\(([^)]+)\)\s*--\s*\(([^)]+)\)\s*;/.exec(cmd);
     if (segMatch) {
-      const p1 = parseCoordPairCm(segMatch[2]);
-      const p2 = parseCoordPairCm(segMatch[3]);
+      const p1 = parseCoordPairCm(segMatch[2]) ?? statePositions.get(segMatch[2].trim());
+      const p2 = parseCoordPairCm(segMatch[3]) ?? statePositions.get(segMatch[3].trim());
       if (p1 && p2) {
         const opts = segMatch[1] || '';
         const isArrow = /->|Stealth|Latex/.test(opts);
         results.push({
-          objectId: `pkg-L${lineNum}`,
+          objectId,
           kind: isArrow ? 'clean-arrow' : 'clean-line',
           packageOwner: isArrow && /Stealth|Latex/.test(opts) ? 'arrows.meta' : 'tikz',
           roadmapStage: 'ST-SCI',
           startLine: lineNum,
           endLine: lineNum,
-          rawSnippet: clean,
+          rawSnippet: cmd,
           x1Cm: p1.x,
           y1Cm: p1.y,
           x2Cm: p2.x,
@@ -1050,6 +1156,7 @@ export function parseScenePackageObjects(source: string): RecognizedPackageObjec
         });
         continue;
       }
+    }
     }
   }
 

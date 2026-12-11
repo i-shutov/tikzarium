@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   Search,
   WrapText,
@@ -46,7 +46,9 @@ import {
   toggleLineCommentsInSource,
 } from '../domain/formatterRefactorAndCadBundle';
 import {
+  extractInnerFigureBody,
   joinPreambleAndBodyToSource,
+  rejoinInnerFigureBody,
   splitTexDocumentIntoPreambleAndBody,
   upsertQuickTikzsetStyleInPreamble,
 } from '../domain/workspaceAndEngineeringStageBundle';
@@ -241,7 +243,9 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
     };
   }, [searchBarOpen, acMenu, moreMenuOpen, onToggleSearchBar]);
 
-  const [compactMetaPreview, setCompactMetaPreview] = useState(true);
+  const [compactMetaPreview, setCompactMetaPreview] = useState(false);
+  const [bodyScrollbarW, setBodyScrollbarW] = useState(0);
+  const [preambleScrollbarW, setPreambleScrollbarW] = useState(0);
   const [outlineOpen, setOutlineOpen] = useState(false);
   const [internalSearchMode, setInternalSearchMode] = useState<'find' | 'replace' | 'goto'>(
     searchMode ?? 'find'
@@ -279,12 +283,18 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
     () => (isTwoPaneActive ? splitDoc.preambleText.split(/\r?\n/) : []),
     [isTwoPaneActive, splitDoc.preambleText]
   );
-  const bodyLines = useMemo(
-    () => (isTwoPaneActive ? splitDoc.bodyText.split(/\r?\n/) : lines),
-    [isTwoPaneActive, lines, splitDoc.bodyText]
+  const rawBodyText = isTwoPaneActive ? splitDoc.bodyText : source;
+  const rawBodyStartLine = isTwoPaneActive ? splitDoc.bodyStartLine : 1;
+  const rawBodyStartCharOffset = isTwoPaneActive ? splitDoc.bodyStartCharOffset : 0;
+  const innerBody = useMemo(
+    () => extractInnerFigureBody(rawBodyText, rawBodyStartLine, rawBodyStartCharOffset),
+    [rawBodyStartCharOffset, rawBodyStartLine, rawBodyText]
   );
-  const bodyBaseLineNumber = isTwoPaneActive ? splitDoc.bodyStartLine : 1;
-  const bodyBaseCharOffset = isTwoPaneActive ? splitDoc.bodyStartCharOffset : 0;
+  const hasFullDocTab = splitDoc.hasPreamble || innerBody.hasDocumentWrapper;
+  const bodyEditorValue = activeEditorTab === 'body' ? innerBody.innerText : source;
+  const bodyLines = useMemo(() => bodyEditorValue.split(/\r?\n/), [bodyEditorValue]);
+  const bodyBaseLineNumber = activeEditorTab === 'body' ? innerBody.innerStartLine : 1;
+  const bodyBaseCharOffset = activeEditorTab === 'body' ? innerBody.innerStartCharOffset : 0;
 
   // MOD-10: Keep structured preview DOM capped at <= 180 rendered rows for 10k+ line buffers
   const VIRTUAL_WINDOW_SIZE = 180;
@@ -430,6 +440,79 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
     });
   }, [searchBarOpen, activeSearchMode]);
 
+  const forwardGutterWheel = (
+    e: React.WheelEvent<HTMLDivElement>,
+    target: HTMLTextAreaElement | HTMLDivElement | null
+  ) => {
+    if (!target) return;
+    if (e.deltaY !== 0) target.scrollTop += e.deltaY;
+    if (e.deltaX !== 0) target.scrollLeft += e.deltaX;
+  };
+
+  useLayoutEffect(() => {
+    const syncPaneWrapGeometry = (
+      ta: HTMLTextAreaElement | null,
+      backdrop: HTMLDivElement | null,
+      gutter: HTMLDivElement | null,
+      lineCount: number,
+      setScrollbarW: React.Dispatch<React.SetStateAction<number>>
+    ) => {
+      if (!ta || !backdrop || !gutter) return;
+      const sbw = Math.max(0, ta.offsetWidth - ta.clientWidth);
+      setScrollbarW((prev) => (prev === sbw ? prev : sbw));
+      const gutterRows = gutter.querySelectorAll<HTMLElement>('[data-gutter-line]');
+      if (!softWrap || lineCount > 2500) {
+        gutterRows.forEach((row) => {
+          if (row.style.height) row.style.height = '';
+        });
+        return;
+      }
+      const backdropRows = backdrop.querySelectorAll<HTMLElement>('[data-backdrop-line]');
+      const count = Math.min(gutterRows.length, backdropRows.length);
+      for (let i = 0; i < count; i++) {
+        const h = backdropRows[i].getBoundingClientRect().height;
+        gutterRows[i].style.height = h > 0 ? `${h}px` : '';
+      }
+    };
+
+    const runSync = () => {
+      if (activeEditorTab === 'preamble' && splitDoc.hasPreamble) {
+        syncPaneWrapGeometry(
+          preambleTextareaRef.current,
+          preambleBackdropRef.current,
+          preambleGutterRef.current,
+          preambleLines.length,
+          setPreambleScrollbarW
+        );
+      } else if (!compactMetaPreview) {
+        syncPaneWrapGeometry(
+          bodyTextareaRef.current,
+          bodyBackdropRef.current,
+          bodyGutterRef.current,
+          bodyLines.length,
+          setBodyScrollbarW
+        );
+      }
+    };
+
+    runSync();
+
+    if (typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(() => runSync());
+    if (bodyTextareaRef.current) ro.observe(bodyTextareaRef.current);
+    if (preambleTextareaRef.current) ro.observe(preambleTextareaRef.current);
+    return () => ro.disconnect();
+  }, [
+    activeEditorTab,
+    bodyLines.length,
+    compactMetaPreview,
+    fontSizePt,
+    preambleLines.length,
+    softWrap,
+    splitDoc.hasPreamble,
+    source,
+  ]);
+
   const syncPreambleScroll = () => {
     const ta = preambleTextareaRef.current;
     if (!ta) return;
@@ -504,10 +587,16 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
         targetPane === 'preamble' ? preambleTextareaRef.current : bodyTextareaRef.current;
       if (ta) {
         const nextSplit = splitTexDocumentIntoPreambleAndBody(next);
-        const baseOff =
-          targetPane === 'body' && editorBufferMode === 'split' && nextSplit.hasPreamble
-            ? nextSplit.bodyStartCharOffset
-            : 0;
+        let baseOff = 0;
+        if (targetPane === 'body' && activeEditorTab === 'body') {
+          const nextRawBody =
+            editorBufferMode === 'split' && nextSplit.hasPreamble ? nextSplit.bodyText : next;
+          const nextRawLine =
+            editorBufferMode === 'split' && nextSplit.hasPreamble ? nextSplit.bodyStartLine : 1;
+          const nextRawOff =
+            editorBufferMode === 'split' && nextSplit.hasPreamble ? nextSplit.bodyStartCharOffset : 0;
+          baseOff = extractInnerFigureBody(nextRawBody, nextRawLine, nextRawOff).innerStartCharOffset;
+        }
         const localCaret = Math.max(0, nextGlobalCaret - baseOff);
         ta.focus();
         ta.setSelectionRange(localCaret, localCaret);
@@ -536,6 +625,46 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
     });
   };
 
+  const resolveTextareaHoverLineCol = (
+    ta: HTMLTextAreaElement,
+    paneLines: string[],
+    relViewportX: number,
+    relViewportY: number,
+    padLeft: number,
+    padTop: number
+  ): { localLine: number; hitCol: number } | null => {
+    const measuredTen = rulerRef.current?.getBoundingClientRect().width ?? 0;
+    const charWidth = measuredTen > 0 ? measuredTen / 10 : fontSizePt * 0.6;
+    const lineHeight = LINE_HEIGHT_PX[fontSizePt];
+    const contentX = relViewportX - padLeft + ta.scrollLeft;
+    const contentY = relViewportY - padTop + ta.scrollTop;
+
+    if (!softWrap) {
+      return {
+        localLine: Math.floor(contentY / lineHeight) + 1,
+        hitCol: Math.floor(contentX / charWidth),
+      };
+    }
+
+    const availWidth = Math.max(charWidth, ta.clientWidth - padLeft * 2);
+    const colsPerVisualRow = Math.max(1, Math.floor(availWidth / charWidth));
+    const targetVisualRow = Math.floor(contentY / lineHeight);
+    let accRows = 0;
+    for (let i = 0; i < paneLines.length; i++) {
+      const len = paneLines[i].length;
+      const vRows = Math.max(1, Math.ceil(len / colsPerVisualRow));
+      if (targetVisualRow < accRows + vRows) {
+        const subRow = targetVisualRow - accRows;
+        return {
+          localLine: i + 1,
+          hitCol: subRow * colsPerVisualRow + Math.floor((relViewportX - padLeft) / charWidth),
+        };
+      }
+      accRows += vRows;
+    }
+    return null;
+  };
+
   const handlePreambleTextareaMouseMove = (e: React.MouseEvent<HTMLTextAreaElement>) => {
     if (e.buttons !== 0) {
       if (hoverInfo) setHoverInfo(null);
@@ -557,12 +686,19 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
       if (hoverInfo) setHoverInfo(null);
       return;
     }
-    const measuredTen = rulerRef.current?.getBoundingClientRect().width ?? 0;
-    const charWidth = measuredTen > 0 ? measuredTen / 10 : fontSizePt * 0.6;
-    const lineHeight = LINE_HEIGHT_PX[fontSizePt];
-    const localLine = Math.floor((relViewportY - padTop + ta.scrollTop) / lineHeight) + 1;
-    const hitCol = Math.floor((relViewportX - padLeft + ta.scrollLeft) / charWidth);
-    const resolved = resolveTexCommandHover(source, localLine, hitCol);
+    const hit = resolveTextareaHoverLineCol(
+      ta,
+      preambleLines,
+      relViewportX,
+      relViewportY,
+      padLeft,
+      padTop
+    );
+    if (!hit) {
+      if (hoverInfo) setHoverInfo(null);
+      return;
+    }
+    const resolved = resolveTexCommandHover(source, hit.localLine, hit.hitCol);
     setTooltipDock('bottom');
     setHoverInfo(resolved);
   };
@@ -591,48 +727,25 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
       return;
     }
 
-    const measuredTen = rulerRef.current?.getBoundingClientRect().width ?? 0;
-    const charWidth = measuredTen > 0 ? measuredTen / 10 : fontSizePt * 0.6;
-    const lineHeight = LINE_HEIGHT_PX[fontSizePt];
-    const contentX = relViewportX - padLeft + ta.scrollLeft;
-    const contentY = relViewportY - padTop + ta.scrollTop;
-
-    let localLine = 1;
-    let hitCol = 0;
-
-    if (!softWrap) {
-      localLine = Math.floor(contentY / lineHeight) + 1;
-      hitCol = Math.floor(contentX / charWidth);
-    } else {
-      const availWidth = Math.max(charWidth, ta.clientWidth - padLeft * 2);
-      const colsPerVisualRow = Math.max(1, Math.floor(availWidth / charWidth));
-      const targetVisualRow = Math.floor(contentY / lineHeight);
-      let accRows = 0;
-      let found = false;
-      for (let i = 0; i < bodyLines.length; i++) {
-        const len = bodyLines[i].length;
-        const vRows = Math.max(1, Math.ceil(len / colsPerVisualRow));
-        if (targetVisualRow < accRows + vRows) {
-          const subRow = targetVisualRow - accRows;
-          localLine = i + 1;
-          hitCol = subRow * colsPerVisualRow + Math.floor((relViewportX - padLeft) / charWidth);
-          found = true;
-          break;
-        }
-        accRows += vRows;
-      }
-      if (!found) {
-        if (hoverInfo) setHoverInfo(null);
-        onHoverPrimitive(null);
-        return;
-      }
+    const hit = resolveTextareaHoverLineCol(
+      ta,
+      bodyLines,
+      relViewportX,
+      relViewportY,
+      padLeft,
+      padTop
+    );
+    if (!hit) {
+      if (hoverInfo) setHoverInfo(null);
+      onHoverPrimitive(null);
+      return;
     }
 
-    const physicalLine = bodyBaseLineNumber + localLine - 1;
+    const physicalLine = bodyBaseLineNumber + hit.localLine - 1;
     const ownedOnHitLine = ownedByLine.get(physicalLine);
     onHoverPrimitive(ownedOnHitLine ? ownedOnHitLine.id : null);
 
-    const resolved = resolveTexCommandHover(source, physicalLine, hitCol);
+    const resolved = resolveTexCommandHover(source, physicalLine, hit.hitCol);
     const nextDock: 'top' | 'bottom' = relViewportY < rect.height * 0.52 ? 'bottom' : 'top';
     setTooltipDock((prev) => (prev === nextDock ? prev : nextDock));
     setHoverInfo((prev) => {
@@ -666,7 +779,15 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
 
     const targetInPreamble =
       activeEditorTab !== 'full' && splitDoc.hasPreamble && targetLine <= splitDoc.preambleLineCount;
-    if (activeEditorTab !== 'full' && splitDoc.hasPreamble) {
+    const targetOutsideInnerBody =
+      activeEditorTab === 'body' &&
+      !targetInPreamble &&
+      innerBody.hasDocumentWrapper &&
+      (clampedOff < innerBody.innerStartCharOffset ||
+        clampedOff > innerBody.innerStartCharOffset + innerBody.innerText.length);
+    if (targetOutsideInnerBody) {
+      setActiveEditorTab('full');
+    } else if (activeEditorTab !== 'full' && splitDoc.hasPreamble) {
       setActiveEditorTab(targetInPreamble ? 'preamble' : 'body');
     }
 
@@ -686,10 +807,9 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
       }
       const ta = bodyTextareaRef.current;
       if (!ta) return false;
-      const localBaseOff =
-        activeEditorTab !== 'full' && splitDoc.hasPreamble ? splitDoc.bodyStartCharOffset : 0;
-      const localBaseLine =
-        activeEditorTab !== 'full' && splitDoc.hasPreamble ? splitDoc.bodyStartLine : 1;
+      const showFull = activeEditorTab === 'full' || targetOutsideInnerBody;
+      const localBaseOff = showFull ? 0 : innerBody.innerStartCharOffset;
+      const localBaseLine = showFull ? 1 : innerBody.innerStartLine;
       const localStart = Math.max(0, clampedOff - localBaseOff);
       const localEnd = Math.max(localStart, clampedEnd - localBaseOff);
       const localRow = Math.max(1, targetLine - localBaseLine + 1);
@@ -877,6 +997,11 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
     if (!mod && !e.shiftKey && e.altKey && e.key.toLowerCase() === 'p') {
       e.preventDefault();
       setActiveEditorTab((prev) => (prev === 'preamble' ? 'body' : 'preamble'));
+      return;
+    }
+    if (!mod && !e.shiftKey && e.altKey && e.key.toLowerCase() === 'z') {
+      e.preventDefault();
+      onToggleSoftWrap();
       return;
     }
     if (mod && e.key.toLowerCase() === 'f') {
@@ -1237,7 +1362,7 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
             onClick={() => {
               setActiveEditorTab('body');
               if (activeLine <= splitDoc.preambleLineCount) {
-                onChangeActiveLine(splitDoc.bodyStartLine);
+                onChangeActiveLine(innerBody.innerStartLine);
               }
             }}
             className={`px-2 py-0.5 rounded-sm font-medium whitespace-nowrap transition-colors ${
@@ -1272,7 +1397,7 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
             </button>
           )}
 
-          {splitDoc.hasPreamble && (
+          {hasFullDocTab && (
             <button
               type="button"
               role="tab"
@@ -1292,6 +1417,21 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
         </div>
 
         <div className="flex items-center gap-1.5 shrink-0">
+          <button
+            type="button"
+            data-testid="editor-softwrap-toggle"
+            aria-pressed={softWrap}
+            onClick={onToggleSoftWrap}
+            title="Перенос длинных строк (Softwrap · Alt+Z)"
+            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded border text-[10.5px] font-medium whitespace-nowrap transition-colors ${
+              softWrap
+                ? 'bg-[var(--tz-active)] text-[var(--tz-text)] border-[var(--tz-accent)]'
+                : 'bg-[var(--tz-button)] text-[var(--tz-muted)] hover:text-[var(--tz-text)] border-[var(--tz-outline)]'
+            }`}
+          >
+            <WrapText className="w-3 h-3" />
+            <span>Перенос</span>
+          </button>
           <span className="text-[10.5px] font-mono tabular-nums text-[var(--tz-muted)] whitespace-nowrap">
             Стр. {activeLine}/{lines.length}
           </span>
@@ -1577,6 +1717,7 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
             <div
               ref={preambleGutterRef}
               aria-hidden="true"
+              onWheel={(e) => forwardGutterWheel(e, preambleTextareaRef.current)}
               className={`w-11 shrink-0 overflow-hidden select-none py-2 px-1 text-right font-mono tabular-nums border-r border-[var(--tz-outline)] bg-[var(--tz-panel)] ${fontClass}`}
             >
               {preambleLines.map((_, idx) => {
@@ -1586,6 +1727,7 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
                 return (
                   <div
                     key={ln}
+                    data-gutter-line={ln}
                     onClick={() => jumpToPhysicalLine(ln)}
                     className={`cursor-pointer whitespace-nowrap pr-0.5 ${
                       diag?.severity === 'error'
@@ -1602,14 +1744,16 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
                   </div>
                 );
               })}
+              <div data-gutter-spacer="true" className={softWrap ? 'hidden' : 'h-4 shrink-0'} />
             </div>
 
-            <div className="flex-1 min-w-0 relative overflow-hidden">
+            <div className="flex-1 min-w-0 h-full min-h-0 relative overflow-hidden">
               <div
                 ref={preambleBackdropRef}
                 aria-hidden="true"
-                className={`absolute inset-0 overflow-hidden py-2 pl-3 pr-3 font-mono pointer-events-none ${fontClass} ${
-                  softWrap ? 'whitespace-pre-wrap break-all' : 'whitespace-pre'
+                style={{ right: `${preambleScrollbarW}px` }}
+                className={`absolute top-0 bottom-0 left-0 overflow-hidden py-2 pl-3 pr-3 font-mono pointer-events-none ${fontClass} ${
+                  softWrap ? 'whitespace-pre-wrap [overflow-wrap:anywhere]' : 'whitespace-pre'
                 }`}
               >
                 {preambleLines.map((line, idx) => {
@@ -1619,6 +1763,7 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
                   return (
                     <div
                       key={ln}
+                      data-backdrop-line={ln}
                       className={`min-h-[1em] ${ln === activeLine ? 'bg-[var(--tz-line-active)]' : ''} ${
                         diag?.severity === 'error'
                           ? 'bg-rose-500/10 underline decoration-wavy decoration-rose-500'
@@ -1629,6 +1774,7 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
                     </div>
                   );
                 })}
+                <div data-gutter-spacer="true" className={softWrap ? 'hidden' : 'h-4 shrink-0'} />
               </div>
 
               <textarea
@@ -1664,8 +1810,8 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
                   onChangeSource(fullNext, 'Правка преамбулы документа .tex');
                   refreshAutocompleteAtCaret(fullNext, localCaret, 'preamble', false);
                 }}
-                className={`relative z-10 w-full h-full overflow-auto py-2 pl-3 pr-3 font-mono bg-transparent text-transparent caret-[var(--tz-text)] resize-none focus:outline-none ${fontClass} ${
-                  softWrap ? 'whitespace-pre-wrap break-all' : 'whitespace-pre'
+                className={`absolute inset-0 z-10 w-full h-full overflow-auto py-2 pl-3 pr-3 font-mono bg-transparent text-transparent caret-[var(--tz-text)] resize-none focus:outline-none ${fontClass} ${
+                  softWrap ? 'whitespace-pre-wrap [overflow-wrap:anywhere]' : 'whitespace-pre'
                 }`}
               />
             </div>
@@ -1679,12 +1825,12 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
       {activeEditorTab !== 'preamble' && (
       <div
         data-testid="tex-figure-body-pane"
-        className="flex-1 min-h-0 flex flex-col bg-[var(--tz-window)]"
+        className="flex-1 min-h-0 flex flex-col overflow-hidden bg-[var(--tz-window)]"
       >
-        <div className="flex flex-wrap items-center justify-between gap-1 px-2 py-1 bg-[var(--tz-window)] border-b border-[var(--tz-outline)] relative">
+        <div className="flex flex-wrap items-center justify-between gap-1 px-2 py-1 bg-[var(--tz-window)] border-b border-[var(--tz-outline)] relative shrink-0">
           <div className="flex items-center gap-1.5 min-w-0 text-[11px] text-[var(--tz-muted)] font-mono tabular-nums">
             <span className="truncate text-[var(--tz-text)]">
-              {isTwoPaneActive ? '\\begin{tikzpicture}' : filename}
+              {activeEditorTab === 'body' ? 'TikZ (обвязка при сборке)' : filename}
             </span>
           </div>
 
@@ -1817,9 +1963,11 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
               {moreMenuOpen && (
                 <div
                   data-testid="editor-more-tools-popover"
-                  className="absolute right-0 top-full mt-1 w-64 z-40 rounded border border-[var(--tz-outline)] bg-[var(--tz-panel)] shadow-xl p-2 text-xs space-y-1.5"
+                  className={`absolute right-0 w-64 z-40 rounded border border-[var(--tz-outline)] bg-[var(--tz-panel)] shadow-xl p-2 text-xs space-y-1.5 ${
+                    compactDock ? 'bottom-full mb-1' : 'top-full mt-1'
+                  }`}
                 >
-                  {splitDoc.hasPreamble && (
+                  {hasFullDocTab && (
                     <button
                       type="button"
                       data-testid="toggle-split-buffer-mode-btn"
@@ -1933,7 +2081,7 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
           <div
             data-testid="tex-outline-strip"
             aria-label="Структура документа LaTeX и TikZ"
-            className="flex flex-wrap items-center gap-1.5 px-3 py-1.5 bg-[var(--tz-inset)] border-b border-[var(--tz-outline)] text-[11px]"
+            className="flex flex-wrap items-center gap-1.5 px-3 py-1.5 bg-[var(--tz-inset)] border-b border-[var(--tz-outline)] text-[11px] shrink-0"
           >
             <span className="text-[var(--tz-muted)] font-medium mr-1">Разделы:</span>
             {documentOutline.map((item) => (
@@ -1961,7 +2109,7 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
         {searchBarOpen && (
           <div
             data-testid="editor-search-bar"
-            className={`flex flex-col gap-1.5 px-2.5 py-1.5 bg-[var(--tz-inset)] border-b border-[var(--tz-outline)] text-xs ${
+            className={`flex flex-col gap-1.5 px-2.5 py-1.5 bg-[var(--tz-inset)] border-b border-[var(--tz-outline)] text-xs shrink-0 ${
               highlightedZone === 'search' ? 'ring-2 ring-inset ring-sky-500' : ''
             }`}
           >
@@ -2201,6 +2349,7 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
             <div
               ref={structuredGutterRef}
               aria-hidden="true"
+              onWheel={(e) => forwardGutterWheel(e, structuredScrollerRef.current)}
               className={`w-11 shrink-0 overflow-hidden select-none py-2.5 px-1 text-right font-mono tabular-nums border-r border-[var(--tz-outline)] bg-[var(--tz-panel)] ${fontClass}`}
             >
               {visibleBodySlice.map((_, i) => {
@@ -2302,7 +2451,9 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
                       ev.stopPropagation();
                       jumpToPhysicalLine(ln);
                     }}
-                    className={`group min-h-[1em] w-max min-w-full flex items-baseline gap-2 rounded-sm hover:bg-[var(--tz-hover)] ${
+                    className={`group min-h-[1em] ${
+                      softWrap ? 'w-full' : 'w-max min-w-full'
+                    } flex items-baseline gap-2 rounded-sm hover:bg-[var(--tz-hover)] ${
                       isCanvasHoveredLine
                         ? 'bg-sky-500/20'
                         : ln === activeLine
@@ -2310,7 +2461,7 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
                           : ''
                     } ${diag ? 'underline decoration-wavy decoration-rose-500' : ''}`}
                   >
-                    <span className={softWrap ? 'whitespace-pre-wrap break-all' : 'whitespace-pre'}>
+                    <span className={softWrap ? 'whitespace-pre-wrap [overflow-wrap:anywhere]' : 'whitespace-pre'}>
                       {spans.length === 0 ? '\u200b' : renderHighlightedSpans(spans, ln, true)}
                       {markerIdx !== -1 && (
                         <span className="ml-2 text-[10.5px] text-[var(--tz-syn-meta)] opacity-65">
@@ -2350,6 +2501,7 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
             <div
               ref={bodyGutterRef}
               aria-hidden="true"
+              onWheel={(e) => forwardGutterWheel(e, bodyTextareaRef.current)}
               className={`w-11 shrink-0 overflow-hidden select-none py-2.5 px-1 text-right font-mono tabular-nums border-r border-[var(--tz-outline)] bg-[var(--tz-panel)] ${fontClass}`}
             >
               {bodyLines.map((_, idx) => {
@@ -2362,6 +2514,7 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
                 return (
                   <div
                     key={ln}
+                    data-gutter-line={ln}
                     onClick={() => {
                       if (adoptOnLine) {
                         onAdoptRawLine(ln);
@@ -2389,10 +2542,11 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
                   </div>
                 );
               })}
+              <div data-gutter-spacer="true" className={softWrap ? 'hidden' : 'h-4 shrink-0'} />
             </div>
 
             {/* Synchronized Syntax Backdrop + Editable Figure Body Textarea */}
-            <div className="flex-1 min-w-0 relative overflow-hidden">
+            <div className="flex-1 min-w-0 h-full min-h-0 relative overflow-hidden">
               <span
                 ref={rulerRef}
                 aria-hidden="true"
@@ -2404,8 +2558,9 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
               <div
                 ref={bodyBackdropRef}
                 aria-hidden="true"
-                className={`absolute inset-0 overflow-hidden py-2.5 pl-3 pr-3 font-mono pointer-events-none ${fontClass} ${
-                  softWrap ? 'whitespace-pre-wrap break-all' : 'whitespace-pre'
+                style={{ right: `${bodyScrollbarW}px` }}
+                className={`absolute top-0 bottom-0 left-0 overflow-hidden py-2.5 pl-3 pr-3 font-mono pointer-events-none ${fontClass} ${
+                  softWrap ? 'whitespace-pre-wrap [overflow-wrap:anywhere]' : 'whitespace-pre'
                 }`}
               >
                 {bodyLines.map((line, idx) => {
@@ -2417,6 +2572,7 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
                   return (
                     <div
                       key={ln}
+                      data-backdrop-line={ln}
                       className={`min-h-[1em] ${
                         isCanvasHov
                           ? 'bg-sky-500/20'
@@ -2433,19 +2589,20 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
                     </div>
                   );
                 })}
+                <div data-gutter-spacer="true" className={softWrap ? 'hidden' : 'h-4 shrink-0'} />
               </div>
 
               <textarea
                 ref={bodyTextareaRef}
                 data-testid="tex-body-textarea"
-                value={isTwoPaneActive ? splitDoc.bodyText : source}
+                value={bodyEditorValue}
                 spellCheck={false}
                 autoCapitalize="off"
                 autoComplete="off"
                 autoCorrect="off"
                 aria-label={
-                  isTwoPaneActive
-                    ? `Код рисунка TeX/TikZ файла ${filename} (стр. ${splitDoc.bodyStartLine}–${lines.length})`
+                  activeEditorTab === 'body'
+                    ? `Код рисунка TeX/TikZ файла ${filename} (стр. ${bodyBaseLineNumber}–${bodyBaseLineNumber + bodyLines.length - 1})`
                     : `Исходный код TeX файла ${filename}`
                 }
                 wrap={softWrap ? 'soft' : 'off'}
@@ -2471,13 +2628,13 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
                 onChange={(e) => {
                   const rawEdited = e.target.value;
                   const localCaret = e.target.selectionStart ?? 0;
-                  if (isTwoPaneActive) {
-                    const fullNext = joinPreambleAndBodyToSource(
-                      splitDoc.preambleText,
-                      rawEdited,
-                      splitDoc.lineEnding
-                    );
-                    const globalCaret = splitDoc.bodyStartCharOffset + localCaret;
+                  if (activeEditorTab === 'body') {
+                    const lineEnding = splitDoc.lineEnding;
+                    const nextBodyBlock = rejoinInnerFigureBody(innerBody, rawEdited, lineEnding);
+                    const fullNext = isTwoPaneActive
+                      ? joinPreambleAndBodyToSource(splitDoc.preambleText, nextBodyBlock, lineEnding)
+                      : nextBodyBlock;
+                    const globalCaret = bodyBaseCharOffset + localCaret;
                     setCaretOffset(globalCaret);
                     onChangeSource(fullNext, 'Ручная правка кода рисунка .tex');
                     refreshAutocompleteAtCaret(fullNext, globalCaret, 'body', false);
@@ -2491,8 +2648,8 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
                     refreshAutocompleteAtCaret(rawEdited, localCaret, 'body', false);
                   }
                 }}
-                className={`relative z-10 w-full h-full overflow-auto py-2.5 pl-3 pr-3 font-mono bg-transparent text-transparent caret-[var(--tz-text)] resize-none focus:outline-none ${fontClass} ${
-                  softWrap ? 'whitespace-pre-wrap break-all' : 'whitespace-pre'
+                className={`absolute inset-0 z-10 w-full h-full overflow-auto py-2.5 pl-3 pr-3 font-mono bg-transparent text-transparent caret-[var(--tz-text)] resize-none focus:outline-none ${fontClass} ${
+                  softWrap ? 'whitespace-pre-wrap [overflow-wrap:anywhere]' : 'whitespace-pre'
                 }`}
               />
 

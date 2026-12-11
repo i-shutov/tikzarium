@@ -455,7 +455,126 @@ fn is_redundant_fatal_error_summary(message: &str) -> bool {
         .contains("fatal error occurred, no output pdf file produced")
 }
 
-fn map_diagnostics(items: &[BuildDiagnostic]) -> Vec<BuildDiagnosticDto> {
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct PreparedCompileSource {
+    pub source: String,
+    pub line_offset: usize,
+    pub wrapped: bool,
+}
+
+/// Auto-wraps bare TikZ/PGFPlots fragments (or `\begin{document}` fragments lacking `\documentclass`)
+/// with a temporary `standalone` preamble at compile time without mutating user `.tex` / `.tikz` files.
+pub(crate) fn prepare_compile_source(source: &str) -> PreparedCompileSource {
+    let has_docclass = source.contains("\\documentclass");
+    let has_begin_doc = source.contains("\\begin{document}");
+    if has_docclass && has_begin_doc {
+        return PreparedCompileSource {
+            source: source.to_owned(),
+            line_offset: 0,
+            wrapped: false,
+        };
+    }
+
+    let mut header = String::new();
+    if !has_docclass {
+        if source.contains("\\par") {
+            header.push_str("\\documentclass[varwidth,border=6pt]{standalone}\n");
+        } else {
+            header.push_str("\\documentclass[tikz,border=6pt]{standalone}\n");
+        }
+        header.push_str("\\usepackage{amsmath,amssymb}\n");
+        header.push_str("\\usepackage{xcolor}\n");
+        header.push_str("\\usepackage{tikz}\n");
+
+        if !source.is_ascii() {
+            header.push_str("\\usepackage{fontspec}\n");
+            #[cfg(target_os = "windows")]
+            header.push_str("\\setmainfont{Arial}\n");
+            #[cfg(not(target_os = "windows"))]
+            header.push_str("\\setmainfont{DejaVu Sans}\n");
+        }
+
+        let mut libs: Vec<&'static str> = Vec::new();
+        if source.contains("Stealth") || source.contains("Latex") || source.contains("Barb") {
+            libs.push("arrows.meta");
+        }
+        if source.contains("=of ") || source.contains("= of ") {
+            libs.push("positioning");
+        }
+        if source.contains("$(") {
+            libs.push("calc");
+        }
+        if source.contains("pattern=") {
+            libs.push("patterns");
+        }
+        if source.contains("decoration={brace") {
+            libs.push("decorations.pathreplacing");
+        }
+        if source.contains("snake") || source.contains("zigzag") || source.contains("coil") {
+            libs.push("decorations.pathmorphing");
+        }
+        if !libs.is_empty() {
+            header.push_str("\\usetikzlibrary{");
+            header.push_str(&libs.join(","));
+            header.push_str("}\n");
+        }
+
+        if source.contains("\\begin{axis}")
+            || source.contains("\\begin{semilogxaxis}")
+            || source.contains("\\begin{loglogaxis}")
+            || source.contains("\\addplot")
+        {
+            header.push_str("\\usepackage{pgfplots}\n\\pgfplotsset{compat=1.18}\n");
+        }
+    }
+
+    if !has_begin_doc {
+        header.push_str("\\begin{document}\n");
+    }
+
+    let line_offset = header.bytes().filter(|&b| b == b'\n').count();
+    let mut wrapped_source = String::with_capacity(header.len() + source.len() + 24);
+    wrapped_source.push_str(&header);
+    wrapped_source.push_str(source);
+    if !source.contains("\\end{document}") {
+        if !wrapped_source.ends_with('\n') {
+            wrapped_source.push('\n');
+        }
+        wrapped_source.push_str("\\end{document}\n");
+    }
+
+    PreparedCompileSource {
+        source: wrapped_source,
+        line_offset,
+        wrapped: true,
+    }
+}
+
+fn map_diagnostic_line(
+    source_path: Option<&Path>,
+    line: Option<usize>,
+    line_offset: usize,
+) -> Option<usize> {
+    match (line, line_offset) {
+        (Some(ln), offset) if offset > 0 => {
+            let targets_wrapper = source_path
+                .and_then(|p| p.file_name())
+                .and_then(|n| n.to_str())
+                .is_none_or(|name| name.eq_ignore_ascii_case("figure.tex"));
+            if targets_wrapper && ln > offset {
+                Some(ln - offset)
+            } else {
+                Some(ln)
+            }
+        }
+        _ => line,
+    }
+}
+
+fn map_diagnostics_with_offset(
+    items: &[BuildDiagnostic],
+    line_offset: usize,
+) -> Vec<BuildDiagnosticDto> {
     let has_specific_error = items
         .iter()
         .any(|d| d.severity == Severity::Error && !is_redundant_fatal_error_summary(&d.message));
@@ -468,7 +587,7 @@ fn map_diagnostics(items: &[BuildDiagnostic]) -> Vec<BuildDiagnosticDto> {
         })
         .map(|diag| BuildDiagnosticDto {
             file: diag.source.as_ref().map(|p| p.display().to_string()),
-            line: diag.line,
+            line: map_diagnostic_line(diag.source.as_deref(), diag.line, line_offset),
             severity: match diag.severity {
                 Severity::Error => "error",
                 Severity::Warning => "warning",
@@ -590,21 +709,27 @@ pub async fn tz_render_pdf_underlay(
             );
         };
 
-        let saved_source = source_path_clone
-            .as_deref()
-            .map(Path::new)
-            .filter(|path| {
-                path.extension()
-                    .and_then(|ext| ext.to_str())
-                    .is_some_and(|ext| ext.eq_ignore_ascii_case("tex"))
-                    && path.is_file()
-                    && fs::read(path)
-                        .map(|disk| disk == source_clone.as_bytes())
-                        .unwrap_or(false)
+        let prepared = prepare_compile_source(&source_clone);
+        let saved_source = (!prepared.wrapped)
+            .then(|| {
+                source_path_clone
+                    .as_deref()
+                    .map(Path::new)
+                    .filter(|path| {
+                        path.extension()
+                            .and_then(|ext| ext.to_str())
+                            .is_some_and(|ext| ext.eq_ignore_ascii_case("tex"))
+                            && path.is_file()
+                            && fs::read(path)
+                                .map(|disk| disk == source_clone.as_bytes())
+                                .unwrap_or(false)
+                    })
+                    .map(Path::to_path_buf)
             })
-            .map(Path::to_path_buf);
+            .flatten();
 
         let compile_from_saved = saved_source.is_some();
+        let line_offset = prepared.line_offset;
         let (compile_source, project_root) = match saved_source {
             Some(saved_path) => {
                 let root = saved_path.parent().map(Path::to_path_buf);
@@ -612,7 +737,7 @@ pub async fn tz_render_pdf_underlay(
             }
             None => {
                 let tex_path = work_dir.path().join("figure.tex");
-                if let Err(err) = fs::write(&tex_path, source_clone.as_bytes()) {
+                if let Err(err) = fs::write(&tex_path, prepared.source.as_bytes()) {
                     return render_failure_response(
                         revision,
                         digest_clone,
@@ -625,7 +750,13 @@ pub async fn tz_render_pdf_underlay(
                         err.to_string(),
                     );
                 }
-                (tex_path, None)
+                let root = source_path_clone
+                    .as_deref()
+                    .map(Path::new)
+                    .and_then(|p| p.parent())
+                    .filter(|p| p.is_dir())
+                    .map(Path::to_path_buf);
+                (tex_path, root)
             }
         };
 
@@ -650,7 +781,7 @@ pub async fn tz_render_pdf_underlay(
                     rasterize_pdf_page_at_dpi(env.pdf_renderer.as_deref(), &pdf_path, 1, dpi)
                         .ok()
                         .map(|bytes| format!("data:image/png;base64,{}", BASE64.encode(bytes)));
-                let diagnostics = map_diagnostics(&artifact.diagnostics);
+                let diagnostics = map_diagnostics_with_offset(&artifact.diagnostics, line_offset);
                 let dependencies_count = artifact.dependencies.len();
                 let dependency_hashes_verified = compile_from_saved
                     && artifact.project_dependencies.recorder_complete()
@@ -682,12 +813,13 @@ pub async fn tz_render_pdf_underlay(
                 }
             }
             Err(build_err) => {
-                let diagnostics = map_diagnostics(build_err.diagnostics());
+                let diagnostics =
+                    map_diagnostics_with_offset(build_err.diagnostics(), line_offset);
                 let first_diag = build_err
                     .diagnostics()
                     .iter()
                     .find(|d| d.severity == Severity::Error)
-                    .map(|d| match d.line {
+                    .map(|d| match map_diagnostic_line(d.source.as_deref(), d.line, line_offset) {
                         Some(ln) => format!("Строка {ln}: {}", d.message),
                         None => d.message.clone(),
                     });
@@ -1404,7 +1536,7 @@ mod tests {
                 message: " ==> Fatal error occurred, no output PDF file produced!".to_owned(),
             },
         ];
-        let mapped = map_diagnostics(&paired);
+        let mapped = map_diagnostics_with_offset(&paired, 0);
         assert_eq!(mapped.len(), 1);
         assert_eq!(mapped[0].line, Some(7));
         assert_eq!(mapped[0].message, "Undefined control sequence.");
@@ -1415,7 +1547,129 @@ mod tests {
             severity: Severity::Error,
             message: " ==> Fatal error occurred, no output PDF file produced!".to_owned(),
         }];
-        let mapped_solo = map_diagnostics(&solo_fatal);
+        let mapped_solo = map_diagnostics_with_offset(&solo_fatal, 0);
         assert_eq!(mapped_solo.len(), 1);
+    }
+
+    #[test]
+    fn prepare_compile_source_wraps_bare_tikz_and_shifts_diagnostic_lines() {
+        let full = "\\documentclass[tikz]{standalone}\n\\begin{document}\n\\begin{tikzpicture}\n\\draw (0,0)--(1,1);\n\\end{tikzpicture}\n\\end{document}\n";
+        let prep_full = prepare_compile_source(full);
+        assert!(!prep_full.wrapped);
+        assert_eq!(prep_full.line_offset, 0);
+        assert_eq!(prep_full.source, full);
+
+        let bare = "\\begin{tikzpicture}[>=Stealth]\n\\node at (0,0) {запись\\\\$|\\Omega_c|\\downarrow$};\n\\draw[->] (0,0)--(2,0);\n\\end{tikzpicture}\\par\\medskip\n";
+        let prep_bare = prepare_compile_source(bare);
+        assert!(prep_bare.wrapped);
+        assert!(prep_bare.line_offset > 0);
+        assert!(
+            prep_bare
+                .source
+                .contains("\\documentclass[varwidth,border=6pt]{standalone}")
+        );
+        assert!(prep_bare.source.contains("\\usepackage{fontspec}"));
+        assert!(prep_bare.source.contains("\\usetikzlibrary{arrows.meta}"));
+        assert!(
+            prep_bare
+                .source
+                .contains("\\begin{document}\n\\begin{tikzpicture}[>=Stealth]")
+        );
+        assert!(prep_bare.source.ends_with("\\end{document}\n"));
+
+        let shifted_diag = vec![BuildDiagnostic {
+            source: Some(PathBuf::from("/tmp/xyz/figure.tex")),
+            line: Some(prep_bare.line_offset + 2),
+            severity: Severity::Error,
+            message: "Sample error".to_owned(),
+        }];
+        let mapped = map_diagnostics_with_offset(&shifted_diag, prep_bare.line_offset);
+        assert_eq!(mapped[0].line, Some(2));
+    }
+
+    #[test]
+    fn prepare_compile_source_does_not_duplicate_existing_document_env() {
+        let doc_only = "\\begin{document}\n\\begin{tikzpicture}[>=Stealth]\n\\draw (0,0)--(1,1);\n\\end{tikzpicture}\n\\end{document}\n";
+        let prep = prepare_compile_source(doc_only);
+        assert!(prep.wrapped);
+        assert_eq!(prep.source.matches("\\begin{document}").count(), 1);
+        assert_eq!(prep.source.matches("\\end{document}").count(), 1);
+    }
+
+    #[test]
+    fn real_xelatex_compiles_bare_tikz_and_maps_undefined_color_line_offset() {
+        let env = TexEnvironment::discover();
+        let Some(xelatex) = env.engine_executable(TexEngineKind::XeLaTeX) else {
+            return;
+        };
+
+        let bare_ok = [
+            "\\definecolor{OlyaNavy}{HTML}{1B365D}",
+            "\\definecolor{OlyaTeal}{HTML}{0E7490}",
+            "\\definecolor{OlyaGold}{HTML}{B45309}",
+            "\\begin{tikzpicture}[>=Stealth]",
+            "\\node[draw=OlyaNavy,rounded corners,align=center,minimum width=3cm,minimum height=1.2cm] (w) at (0,0) {запись\\\\$|\\Omega_c|\\downarrow$};",
+            "\\node[draw=OlyaTeal,rounded corners,align=center,minimum width=3cm,minimum height=1.2cm] (s) at (4.2,0) {хранение\\\\$S(T)\\propto e^{-\\gamma_sT}$};",
+            "\\node[draw=OlyaGold,rounded corners,align=center,minimum width=3cm,minimum height=1.2cm] (r) at (8.4,0) {считывание\\\\$|\\Omega_c|\\uparrow$};",
+            "\\draw[->,thick] (w)--(s); \\draw[->,thick] (s)--(r);",
+            "\\end{tikzpicture}\\par\\medskip",
+        ]
+        .join("\n");
+
+        let prep_ok = prepare_compile_source(&bare_ok);
+        assert!(prep_ok.wrapped);
+        let dir_ok = tempfile::tempdir().unwrap();
+        let tex_ok = dir_ok.path().join("figure.tex");
+        fs::write(&tex_ok, prep_ok.source.as_bytes()).unwrap();
+        let svc = BuildService::new();
+        let artifact = svc
+            .run(&BuildRequest {
+                source: tex_ok,
+                xelatex: xelatex.clone(),
+                pdf_renderer: env.pdf_renderer.clone(),
+                options: BuildOptions {
+                    timeout: Duration::from_secs(25),
+                    rasterize_first_page: false,
+                    log_path: None,
+                    project_root: None,
+                    engine: TexEngineKind::XeLaTeX,
+                },
+            })
+            .expect(
+                "bare TikZ snippet with Cyrillic, math and \\par\\medskip should compile cleanly",
+            );
+        assert!(artifact.pdf.starts_with(b"%PDF-"));
+
+        let bare_missing_color = [
+            "\\begin{tikzpicture}[>=Stealth]",
+            "\\node[draw=OlyaNavy,rounded corners,align=center,minimum width=3cm,minimum height=1.2cm] (w) at (0,0) {запись\\\\$|\\Omega_c|\\downarrow$};",
+            "\\end{tikzpicture}",
+        ]
+        .join("\n");
+        let prep_err = prepare_compile_source(&bare_missing_color);
+        let dir_err = tempfile::tempdir().unwrap();
+        let tex_err = dir_err.path().join("figure.tex");
+        fs::write(&tex_err, prep_err.source.as_bytes()).unwrap();
+        let build_err = svc
+            .run(&BuildRequest {
+                source: tex_err,
+                xelatex,
+                pdf_renderer: env.pdf_renderer,
+                options: BuildOptions {
+                    timeout: Duration::from_secs(25),
+                    rasterize_first_page: false,
+                    log_path: None,
+                    project_root: None,
+                    engine: TexEngineKind::XeLaTeX,
+                },
+            })
+            .expect_err("undefined color OlyaNavy should produce a TeX error");
+        let mapped_err = map_diagnostics_with_offset(build_err.diagnostics(), prep_err.line_offset);
+        assert!(
+            mapped_err
+                .iter()
+                .any(|d| d.severity == "error" && d.line == Some(2)),
+            "expected diagnostic mapped back to user buffer line 2, got: {mapped_err:?}"
+        );
     }
 }

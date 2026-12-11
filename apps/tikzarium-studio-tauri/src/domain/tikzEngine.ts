@@ -107,6 +107,61 @@ export function computeHexDigest(text: string): string {
   return h1.toString(16).padStart(8, '0') + h2.toString(16).padStart(8, '0');
 }
 
+export function isEscapedByBackslash(text: string, index: number): boolean {
+  let backslashes = 0;
+  for (let i = index - 1; i >= 0 && text[i] === '\\'; i--) {
+    backslashes++;
+  }
+  return backslashes % 2 === 1;
+}
+
+export interface InlineMathSegment {
+  start: number;
+  end: number;
+  inner: string;
+}
+
+export function findInlineMathSegments(line: string): InlineMathSegment[] {
+  const segments: InlineMathSegment[] = [];
+  let openIdx = -1;
+  for (let i = 0; i < line.length; i++) {
+    if (line[i] === '$' && !isEscapedByBackslash(line, i)) {
+      if (line[i + 1] === '$') {
+        i++;
+        continue;
+      }
+      if (openIdx === -1) {
+        openIdx = i;
+      } else {
+        segments.push({
+          start: openIdx,
+          end: i + 1,
+          inner: line.slice(openIdx + 1, i),
+        });
+        openIdx = -1;
+      }
+    }
+  }
+  return segments;
+}
+
+export function replaceInlineMathSegments(
+  line: string,
+  replacer: (inner: string, full: string) => string
+): string {
+  const segments = findInlineMathSegments(line);
+  if (segments.length === 0) return line;
+  let out = '';
+  let cursor = 0;
+  for (const seg of segments) {
+    out += line.slice(cursor, seg.start);
+    out += replacer(seg.inner, line.slice(seg.start, seg.end));
+    cursor = seg.end;
+  }
+  out += line.slice(cursor);
+  return out;
+}
+
 export function encodeOwnershipHex(payload: OwnershipPayload): string {
   const json = JSON.stringify(payload);
   const bytes = new TextEncoder().encode(json);
@@ -416,8 +471,8 @@ export function validateParameterLiteral(toolId: ToolId, paramId: string, rawVal
   // Check balanced braces
   let depth = 0;
   for (let i = 0; i < rawValue.length; i++) {
-    if (rawValue[i] === '{' && rawValue[i - 1] !== '\\') depth++;
-    if (rawValue[i] === '}' && rawValue[i - 1] !== '\\') depth--;
+    if (rawValue[i] === '{' && !isEscapedByBackslash(rawValue, i)) depth++;
+    if (rawValue[i] === '}' && !isEscapedByBackslash(rawValue, i)) depth--;
     if (depth < 0) {
       return { valid: false, reasonRu: 'Несбалансированная закрывающая скобка } в тексте узла.' };
     }
@@ -797,7 +852,7 @@ export function parseOwnedPrimitives(source: string): OwnedPrimitive[] {
       const before = line.slice(0, markerIdx);
       let hasEarlierComment = false;
       for (let i = 0; i < before.length; i++) {
-        if (before[i] === '%' && before[i - 1] !== '\\') {
+        if (before[i] === '%' && !isEscapedByBackslash(before, i)) {
           hasEarlierComment = true;
           break;
         }
@@ -1368,6 +1423,7 @@ export function proposeLibraryDisconnect(source: string, libraryName: string): S
 export function analyzeTexDiagnostics(source: string): TexDiagnostic[] {
   const diagnostics: TexDiagnostic[] = [];
   const inspection = inspectPreambleConnections(source);
+  const hasDocumentClass = /\\documentclass\b/.test(source);
   const loadedLibs = new Set(inspection.tikzLibraries.map((l) => l.name));
   const loadedPkgs = new Set(inspection.packages.map((p) => p.name));
   const lines = source.split(/\r?\n/);
@@ -1396,8 +1452,8 @@ export function analyzeTexDiagnostics(source: string): TexDiagnostic[] {
       inTikzpicture = false;
     }
 
-    // Check missing arrows.meta when Stealth or Latex arrow tip is used
-    if ((active.includes('Stealth') || active.includes('-{Latex}')) && !loadedLibs.has('arrows.meta')) {
+    // Check missing arrows.meta when Stealth or Latex arrow tip is used (only when document owns its preamble)
+    if (hasDocumentClass && (active.includes('Stealth') || active.includes('-{Latex}')) && !loadedLibs.has('arrows.meta')) {
       diagnostics.push({
         severity: 'error',
         lineNumber,
@@ -1426,12 +1482,12 @@ export function analyzeTexDiagnostics(source: string): TexDiagnostic[] {
     // Check brace balance across both single-line commands and multi-line \foreach / \tikzset blocks
     let braceBalance = 0;
     for (let i = 0; i < active.length; i++) {
-      if (active[i] === '{' && active[i - 1] !== '\\') {
+      if (active[i] === '{' && !isEscapedByBackslash(active, i)) {
         if (globalBraceDepth === 0) lastUnclosedBraceLine = lineNumber;
         braceBalance++;
         globalBraceDepth++;
       }
-      if (active[i] === '}' && active[i - 1] !== '\\') {
+      if (active[i] === '}' && !isEscapedByBackslash(active, i)) {
         braceBalance--;
         globalBraceDepth--;
       }
@@ -1451,7 +1507,7 @@ export function analyzeTexDiagnostics(source: string): TexDiagnostic[] {
     // P17: Check unclosed inline math $...$
     let dollarCount = 0;
     for (let i = 0; i < active.length; i++) {
-      if (active[i] === '$' && active[i - 1] !== '\\') {
+      if (active[i] === '$' && !isEscapedByBackslash(active, i)) {
         if (active[i + 1] === '$') {
           i++;
         } else {
@@ -1489,8 +1545,8 @@ export function analyzeTexDiagnostics(source: string): TexDiagnostic[] {
       });
     }
 
-    // P17: Check Cyrillic text in document body without fontspec
-    if (inDocumentBody && !cyrillicWarned && /[А-Яа-яЁё]/.test(active) && !loadedPkgs.has('fontspec')) {
+    // P17: Check Cyrillic text in document body without fontspec (only when document owns its preamble)
+    if (hasDocumentClass && inDocumentBody && !cyrillicWarned && /[А-Яа-яЁё]/.test(active) && !loadedPkgs.has('fontspec')) {
       cyrillicWarned = true;
       diagnostics.push({
         severity: 'warning',
@@ -1503,8 +1559,8 @@ export function analyzeTexDiagnostics(source: string): TexDiagnostic[] {
       });
     }
 
-    // P38: Check missing patterns library when pattern= is used
-    if (active.includes('pattern=') && !loadedLibs.has('patterns') && !loadedLibs.has('patterns.meta')) {
+    // P38: Check missing patterns library when pattern= is used (only when document owns its preamble)
+    if (hasDocumentClass && active.includes('pattern=') && !loadedLibs.has('patterns') && !loadedLibs.has('patterns.meta')) {
       diagnostics.push({
         severity: 'error',
         lineNumber,
@@ -1516,8 +1572,9 @@ export function analyzeTexDiagnostics(source: string): TexDiagnostic[] {
       });
     }
 
-    // P39: Check missing decorations library when decorate / decoration={...} is used
+    // P39: Check missing decorations library when decorate / decoration={...} is used (only when document owns its preamble)
     if (
+      hasDocumentClass &&
       active.includes('decoration={brace') &&
       !loadedLibs.has('decorations.pathreplacing')
     ) {
@@ -1531,6 +1588,7 @@ export function analyzeTexDiagnostics(source: string): TexDiagnostic[] {
         quickFixLabelRu: 'Подключить decorations.pathreplacing / pathmorphing',
       });
     } else if (
+      hasDocumentClass &&
       /decoration=\{(?:snake|zigzag|coil)/.test(active) &&
       !loadedLibs.has('decorations.pathmorphing')
     ) {
@@ -1546,10 +1604,8 @@ export function analyzeTexDiagnostics(source: string): TexDiagnostic[] {
     }
 
     // P42: Check bare physical units inside inline math $...$ without \text{} or \mathrm{}
-    const mathSegRe = /\$([^$]+)\$/g;
-    let mathMatch: RegExpExecArray | null;
-    while ((mathMatch = mathSegRe.exec(active)) !== null) {
-      const expr = mathMatch[1];
+    for (const seg of findInlineMathSegments(active)) {
+      const expr = seg.inner;
       if (!expr.includes('\\text{') && !expr.includes('\\mathrm{') && !expr.includes('\\qty{')) {
         if (/(?:^|[\d\s])(?:нм|мкм|мм|см|Гц|кГц|МГц|ГГц|мА|Ом|эВ|дБ)(?=$|[\s,.)\]}])/.test(expr)) {
           diagnostics.push({
@@ -1578,7 +1634,7 @@ export function analyzeTexDiagnostics(source: string): TexDiagnostic[] {
     }
 
     // Check missing extension \usepackage{...} when document has a preamble
-    if (inDocumentBody && inspection.hasBeginDocument) {
+    if (hasDocumentClass && inDocumentBody && inspection.hasBeginDocument) {
       const extChecks: { pkg: string; pattern: RegExp; label: string }[] = [
         { pkg: 'pgfplots', pattern: /\\begin\{(?:axis|polaraxis|groupplot)\}|\\addplot3?\b/, label: 'pgfplots' },
         { pkg: 'circuitikz', pattern: /\\begin\{circuitikz\}|\bnode\[(?:op amp|nmos|pmos)\]/, label: 'circuitikz' },
