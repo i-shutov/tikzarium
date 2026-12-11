@@ -202,3 +202,22 @@
     - `manifest_sha256`: `3e92074bb35e2a4206a3393c212593fb1e40162541017236edb133f3bf0e9a63`
   - **Автоматические ворота `Win11-Tauri-v1.0.0`:** `PASS_W3_SELFTEST`, `PASS_M4_PREFLIGHT`, `PASS_WINDOWS_PORTABLE_PACKAGE_NOT_PHYSICAL_WIN10` (`version: "1.0.0"`, `members_verified=6`), `PASS_W4_DEPLOY_ROLLBACK` (`manifest_entries_verified=5`, `doctor_exit_code=0`, `rollback_clean_removal=true`), `PASS_WIN11_CLI_AND_LUALATEX_BUILD` (`windows-cyrillic.tex`: XeLaTeX `16 446` Б / LuaLaTeX `22 416` Б, `Arial` + UTF-8; `surface-gaussian.tex`: XeLaTeX `13 482` Б / LuaLaTeX `35 159` Б), `PASS_W3_WORKSPACE_PREPARED`. Временный `build-src` удалён (`~10.94 ГБ` свободно).
 - **Публикация ветки и тега:** `main` промоутирован fast-forward до **`f3a5829abf9368dd99647dab1372369c02edef54`**, аннотированный тег **`v1.0.0`** создан и отправлен на `origin` (тег и `main` остаются неизменными на `f3a5829a`).
+
+---
+
+## 9. Выпуск патч-релиза `v1.0.1` (`66b80eaf34a0c5a79b8153583e37a301d2bccf14`, `2026-12-11`)
+
+По команде владельца (`2026-12-11`) на базе исправлений `20f65ac8` (разбор `\\$`/`\node`/`\draw...; \draw...;`/`\definecolor`, нативный скролл редактора, видимый Softwrap `Alt+Z` с синхронным гаттером, чистый TikZ во вкладке `Код рисунка` + временная `standalone`-обвязка при сборке без `varwidth.sty`) выполнен выпуск патч-релиза **`v1.0.1`** на точном коммите **`66b80eaf34a0c5a79b8153583e37a301d2bccf14`**:
+
+- **Версии и документация:** во всех манифестах и lock-файлах (`Cargo.toml`, `Cargo.lock`, `package.json`, `package-lock.json`, `src-tauri/Cargo.toml`, `src-tauri/Cargo.lock`, `tauri.conf.json`), `package_tauri_windows_portable.py` и GitHub Actions выставлена версия **`1.0.1`**; оформлены [RELEASE_NOTES_1_0_1_RU.md](../docs/RELEASE_NOTES_1_0_1_RU.md), [CHANGELOG.md](../CHANGELOG.md) и [README.md](../README.md).
+- **`shiny239` (Linux, `--locked` на `66b80eaf`):** `package_tauri_windows_portable.py --self-test` = `SELF_TEST_PASS`, `npm ci` + `npm test` (`123/123`), `tsc --noEmit`, `vite build`, `cargo fmt --check`, `cargo test --locked -p tikzarium-core -p tikzarium-extensions -p tikzarium-cli`, `cargo test --locked` для `src-tauri` (`28` unit + `4` E2E с реальным `xelatex`), `cargo clippy --locked --all-targets -- -D warnings`, `qa_ux_f01_f14_audit.py` (`14/14` PASS), а также живой DOM-прогон `WebKit2GTK` под `xvfb-run`.
+- **GitHub Actions CI (`66b80eaf`):** `Tauri primary` ([`48793878183`](https://github.com/i-shutov/tikzarium/actions/runs/48793878183)) = `success`, `TikZarium CI` ([`48793878141`](https://github.com/i-shutov/tikzarium/actions/runs/48793878141)) = `success`.
+- **Нативная Windows 11 (`win11-cloud`, `build 22631`, `Win11-Tauri-v1.0.1`, `2026-12-11 13:44 UTC`):**
+  - `npm ci` + `tsc --noEmit` + `vite build` (`589 ms`), `cargo test --locked -p tikzarium-core` (`63 + 2 + 8 = 73 passed; 0 failed; 1 ignored`), `cargo test --locked src-tauri --lib` (`28 passed; 0 failed`, включая реальный `xelatex` на голом TikZ без `varwidth.sty`).
+  - **Финальные артефакты `v1.0.1` (SHA-256):**
+    - `Tikzarium-Studio-Tauri-1.0.1-windows-x86_64-portable.zip`: `f426143319765bb46e2a1f960b4574e628db88d9b72d1e9d3090d7d68fd3fa94`
+    - `tikzarium-studio-tauri.exe`: `359a448129ee91cfcde8b690e939c1dc466de5f353957bf34173d0f73ef3768b`
+    - `tikzarium-cli.exe`: `b5fb4ee245d43ef251ddb99f2aa7281083edcbeb8a2d0f3ad1f30ef80c845d80`
+    - `manifest_sha256`: `62d417368dcf3ab0601e7bb2209c755f4861c0457de0e6c5286c67a01f646bbf`
+  - **Автоматические ворота `Win11-Tauri-v1.0.1`:** `PASS_W3_SELFTEST`, `PASS_M4_PREFLIGHT`, `PASS_WINDOWS_PORTABLE_PACKAGE_NOT_PHYSICAL_WIN10` (`version: "1.0.1"`, `members_verified=6`), `PASS_W4_DEPLOY_ROLLBACK` (`manifest_verified=5`, `doctor_exit=0`, `clean_removal=True`), `PASS_WIN11_CLI_AND_LUALATEX_BUILD` (`windows-cyrillic.tex`: XeLaTeX `16 450` Б / LuaLaTeX `22 416` Б, `Arial` + UTF-8; `surface-gaussian.tex`: XeLaTeX `13 481` Б / LuaLaTeX `35 159` Б), `PASS_W3_WORKSPACE_PREPARED`.
+- **Публикация ветки и тега:** `main` промоутирован fast-forward до **`66b80eaf34a0c5a79b8153583e37a301d2bccf14`**, аннотированный тег **`v1.0.1`** создан и отправлен на `origin`. Локальная копия проверена побайтово в `C:\Users\Ilya\Downloads\TikZarium-v1.0.1\`.
