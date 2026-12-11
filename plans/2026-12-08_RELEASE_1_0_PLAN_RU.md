@@ -1,6 +1,6 @@
 # План выпуска TikZarium Scientific Studio v1.0.0 (актуализация от 2026-12-08)
 
-Дата: **2026-12-08** (cutover **`v1.0.0`**: **2026-12-10**). Базовый срез плана: `main` `8948f9142698cda53df6938ca18fa8a5c95d5051` → релизный срез **`1.0.0`** (`2026-12-10`, статус: **`GO`** — по принятому кандидату `a878b3ac` и решению владельца по `120/192 DPI`).
+Дата: **2026-12-08** (cutover **`v1.0.0`**: **2026-12-10**; патч-релиз **`v1.0.1`**: **2026-12-11**). Базовый срез плана: `main` `8948f9142698cda53df6938ca18fa8a5c95d5051` → релизный срез **`v1.0.0`** (`f3a5829abf9368dd99647dab1372369c02edef54`, статус: **`RELEASED`**) → патч-релиз **`v1.0.1`** (`66b80eaf34a0c5a79b8153583e37a301d2bccf14`, статус: **`RELEASED`** для Windows 11 Pro x64 `96 DPI`; `120/192 DPI` и Win10 `W3` в пост-`1.0` бэклоге).
 
 Этот документ — единый актуальный исполнительский план до стабильного релиза `v1.0.0`. Он заменяет устаревший план эпохи `egui` ([2026-11-11_SCI_1_0_EXECUTION.md](2026-11-11_SCI_1_0_EXECUTION.md)) и конкретизирует дорожную карту после завершения `T3-A` в [2026-11-17_TAURI_PRIMARY_MIGRATION_RU.md](2026-11-17_TAURI_PRIMARY_MIGRATION_RU.md). Исторические планы и отчёты сохраняются без удаления.
 
@@ -101,8 +101,8 @@ sudo apt-get update && sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --
   5. Снять с работающего Tauri новый **Tauri Visual Guide** (Open → Edit → Apply → Undo → Build → current PDF → error → stale → Cancel → F1 → Save/reopen → Export) с точным SHA, ОС и исходными PNG; legacy `egui` Guide сохранить отдельно.
 - **Критерий приёмки (DoD):** отчёты G3 (`p95 <= 50 ms`), UX-F01…F14 matrix и полный комплект Tauri Visual Guide на `shiny239` с верифицированными SHA.
 
-### Веха M4 — Финальный Windows 11 Pro x64 Gate и выпуск `v1.0.0` GO
-- **Статус (`2026-12-10`):** **`DONE_FOR_96DPI_CUTOVER_GO`** — принят полный интерактивный прогон `W3` на `Windows 11 Pro x64` (`build 22631`, `96 DPI`) для кандидата `a878b3ac` (`0` дефектов приложения, японский IME, 6 инструментов, F1, `exported.pdf` + `ArialMT`, 3D PGFPlots `XeLaTeX`/`LuaLaTeX`, `D.3.5` Undo `10cm/6cm`, `D.3.6` `lualatex.fmt OK`, `D.2` `Ошибка (1)`), пройдены `shiny239`, оба CI (`48524833597`, `48524833506`) и нативные `W0/W1/W4` ([отчёт 2026-12-09/12-10](../insights/2026-12-09_M4_WIN10_AND_WIN11_PORTABLE_QA_RU.md)); по решению владельца `120/192 DPI` перенесены в пост-`1.0.0` бэклог. Выполняется финальный exact-SHA cutover `1.0.0` (`develop → main` + тег `v1.0.0`).
+### Веха M4 — Финальный Windows 11 Pro x64 Gate и выпуск `v1.0.0` / `v1.0.1` GO
+- **Статус (`2026-12-11`):** **`DONE_RELEASED_V1_0_0_AND_V1_0_1`** — релиз **`v1.0.0`** (`f3a5829abf9368dd99647dab1372369c02edef54`, `2026-12-10`) и патч-релиз **`v1.0.1`** (`66b80eaf34a0c5a79b8153583e37a301d2bccf14`, `2026-12-11`) выпущены на `main` и тегами `v1.0.0` / `v1.0.1`; пройдены `shiny239` (вкл. живой WebKit2GTK под `xvfb-run`), оба CI ([`48793878183`](https://github.com/i-shutov/tikzarium/actions/runs/48793878183), [`48793878141`](https://github.com/i-shutov/tikzarium/actions/runs/48793878141)) и нативный контур `Win11-Tauri-v1.0.1` (`PASS_W3_SELFTEST`, `PASS_M4_PREFLIGHT`, `AuditPortable`, `W4DeployRollback`, `XeLaTeX`/`LuaLaTeX`, MiKTeX `xelatex` на голом TikZ без `varwidth.sty`, ZIP SHA-256 `f426143319765bb46e2a1f960b4574e628db88d9b72d1e9d3090d7d68fd3fa94`); `120/192 DPI` и физический Win10 `W3` остаются в пост-`1.0` бэклоге (подробности в [отчёте 2026-12-09..12-11](../insights/2026-12-09_M4_WIN10_AND_WIN11_PORTABLE_QA_RU.md)).
 - **Работы:**
   1. **Exact-SHA freeze:** зафиксировать кандидатный commit SHA; прогнать полный CI на `shiny239` и Windows GitHub Actions.
   2. **W0 / W1 (Windows x64 native build & TeX audit):** собрать release `tikzarium-studio-tauri.exe` и `tikzarium-cli.exe` на exact SHA, упаковать portable ZIP (`MANIFEST.sha256`, `PROVENANCE.json`, `README_RU.md`, политика `webviewInstallMode: skip`), подтвердить реальный MiKTeX XeLaTeX/LuaLaTeX PDF со встроенным шрифтом/ToUnicode и кириллицей.
@@ -128,7 +128,9 @@ sudo apt-get update && sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --
 
 ---
 
-## 5. Следующее немедленное действие (Next Executable Task)
+## 5. Текущий чекпойнт и следующее немедленное действие (Next Executable Task)
 
-Стабильный релиз **`v1.0.0` (`GO`)** подготовлен к выпуску на `develop`: версия поднята до `1.0.0`, оформлены [RELEASE_NOTES_1_0_0_RU.md](../docs/RELEASE_NOTES_1_0_0_RU.md), [KNOWN_ISSUES_WINDOWS_1_0_RU.md](../docs/KNOWN_ISSUES_WINDOWS_1_0_RU.md) и [CHANGELOG.md](../CHANGELOG.md). После зелёного CI и нативной exact-`1.0.0` сборки на `win11-cloud` выполняется fast-forward `develop → main` и тег `v1.0.0`; следующим этапом после `v1.0.0` стартует `v1.1.0` (`Asymptote`, `Typst/CeTZ` в `ST-SCI`) и закрытие пост-релизного бэклога (`120/192 DPI`, Win10 `W3`).
-2. После UI-улучшений и закрытия минора `W3-04` допройти `120/192 DPI` + `CollectEvidence` (`PASS_W3_EVIDENCE_COLLECTED`), поднять версию до `1.0.0`, смержить `develop → main` и выпустить тег `v1.0.0`.
+- **Текущий чекпойнт (`2026-12-11`):**
+  - Выпущены стабильный релиз **`v1.0.0`** (`f3a5829abf9368dd99647dab1372369c02edef54`, `2026-12-10`) и патч-релиз **`v1.0.1`** (`66b80eaf34a0c5a79b8153583e37a301d2bccf14`, `2026-12-11`) — см. [RELEASE_NOTES_1_0_1_RU.md](../docs/RELEASE_NOTES_1_0_1_RU.md), [RELEASE_NOTES_1_0_0_RU.md](../docs/RELEASE_NOTES_1_0_0_RU.md), [KNOWN_ISSUES_WINDOWS_1_0_RU.md](../docs/KNOWN_ISSUES_WINDOWS_1_0_RU.md) и [CHANGELOG.md](../CHANGELOG.md).
+  - Подтверждённый портативный ZIP `v1.0.1`: `Tikzarium-Studio-Tauri-1.0.1-windows-x86_64-portable.zip` (`SHA-256 f426143319765bb46e2a1f960b4574e628db88d9b72d1e9d3090d7d68fd3fa94`), CI `48793878183` + `48793878141` (`success`), `shiny239` (`123/123` + `28/28` + `4/4` + `14/14` UX + WebKit2GTK `xvfb-run`). Масштабы Windows `120/192 DPI` и физический Win10 `W3` по-прежнему не квалифицированы и остаются в пост-`1.0` бэклоге.
+- **Следующая исполняемая задача:** на ветке `develop` открыть цикл **`v1.1.0`** в приоритете **`ST-SCI`**: выполнить первичную проверку (primary-source audit) и спроектировать вертикальный срез для профиля **Asymptote** (версии/лицензии, CLI-адаптер без скрытого fallback, политика доверия и реальная компиляция на `shiny239`), после ручной пользовательской проверки патч-релиза `v1.0.1` на Windows 11.
