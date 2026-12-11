@@ -294,7 +294,7 @@ jobs:
             --cli $cliExe `
             --source-sha $env:TIKZARIUM_SOURCE_SHA `
             --out-zip $zipPath `
-            --version 1.0.0
+            --version 1.0.1
           if ($LASTEXITCODE -ne 0) { throw 'Windows portable ZIP packaging failed' }
           python -B scripts/package_tauri_windows_portable.py `
             --audit `

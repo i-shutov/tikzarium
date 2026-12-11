@@ -1,7 +1,7 @@
 {
   "name": "tikzarium-studio-tauri",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.0.1",
   "type": "module",
   "description": "TikZarium Studio — десктопная научная IDE на Tauri v2 + Rust поверх tikzarium-core и tikzarium-extensions",
   "scripts": {

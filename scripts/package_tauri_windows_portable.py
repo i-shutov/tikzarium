@@ -29,7 +29,7 @@ from package_n5_preview import WIN, check_binary, fixture  # noqa: E402
 
 ROOT = "Tikzarium-Studio-Tauri/"
 PLATFORM = "windows-x86_64"
-DEFAULT_VERSION = "1.0.0"
+DEFAULT_VERSION = "1.0.1"
 SOURCE_SHA_RE = re.compile(r"[0-9a-f]{40}\Z")
 MEMBERS = frozenset({
     "tikzarium-studio-tauri.exe",

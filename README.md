@@ -1,8 +1,8 @@
 # TikZarium Scientific Studio — Tauri + Rust
 
-> **Стабильный релиз `v1.0.0` (`2026-12-10`):** выпущена **TikZ/PGFPlots Scientific Studio** на базе **Tauri v2 + Rust** для **Windows 11 Pro x64 (`96 DPI / 100%`)** (`UX-F01…F14/G3`, 4 темы, UX P0+P1, `CP09`, `PGFPlots SC3/AT4`, `SCI142 142/103`, научный `AI88` `85 XeLaTeX + 3 LuaLaTeX`, реальный IME и `XeLaTeX`/`LuaLaTeX`). Масштабы Windows `120/192 DPI` и физический Windows 10 `W3` перенесены в пост-`1.0.0` бэклог (в `1.0.0` не квалифицированы); `Asymptote` и `Typst/CeTZ` запланированы на `v1.1.0`.
+> **Стабильный патч-релиз `v1.0.1` (`2026-12-11`):** выпущена обновлённая **TikZ/PGFPlots Scientific Studio** на базе **Tauri v2 + Rust** для **Windows 11 Pro x64 (`96 DPI / 100%`)** (включает все возможности `v1.0.0` + исправления парсинга `\\$`, вложенных фигурных скобок и многокомандных строк TikZ, нативной прокрутки редактора, Softwrap `Alt+Z` и редактирования чистого кода TikZ во вкладке `Код рисунка` с автообвязкой `\begin{document}` при сборке). Масштабы Windows `120/192 DPI` и физический Windows 10 `W3` перенесены в пост-`1.0` бэклог (в `1.0.1` не квалифицированы); `Asymptote` и `Typst/CeTZ` запланированы на `v1.1.0`.
 >
-> - [Релизные заметки `v1.0.0`](docs/RELEASE_NOTES_1_0_0_RU.md) · [Известные ограничения](docs/KNOWN_ISSUES_WINDOWS_1_0_RU.md) · [Пререквизиты Windows 11](docs/WINDOWS_PREREQUISITES_RU.md) · [Контроль выпуска Windows](docs/WINDOWS_1_0_RELEASE_CONTROL_RU.md) · [План выпуска](plans/2026-12-08_RELEASE_1_0_PLAN_RU.md)
+> - [Релизные заметки `v1.0.1`](docs/RELEASE_NOTES_1_0_1_RU.md) · [Релизные заметки `v1.0.0`](docs/RELEASE_NOTES_1_0_0_RU.md) · [Известные ограничения](docs/KNOWN_ISSUES_WINDOWS_1_0_RU.md) · [Пререквизиты Windows 11](docs/WINDOWS_PREREQUISITES_RU.md) · [Контроль выпуска Windows](docs/WINDOWS_1_0_RELEASE_CONTROL_RU.md) · [План выпуска](plans/2026-12-08_RELEASE_1_0_PLAN_RU.md)
 
 Основной интерфейс по решению владельца от 17.11.2026: `apps/tikzarium-studio-tauri/`. Исторический egui-срез сохранён тегом `archive/egui-cp09-20261117`; его научные операции переносятся по отдельной матрице, без возврата старой оболочки.
 

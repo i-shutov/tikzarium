@@ -1,6 +1,6 @@
 [package]
 name = "tikzarium-studio-tauri"
-version = "1.0.0"
+version = "1.0.1"
 description = "TikZarium Studio — нативная десктопная IDE на базе Tauri v2 + Rust поверх tikzarium-core и tikzarium-extensions"
 authors = ["TikZarium Contributors"]
 license = "MIT OR Apache-2.0"
