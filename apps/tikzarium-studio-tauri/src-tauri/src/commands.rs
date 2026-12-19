@@ -21,11 +21,10 @@ use std::{
 };
 use tauri::{AppHandle, Emitter, State};
 use tikzarium_core::{
-    ASYMPTOTE_LICENSE_SUMMARY, ASYMPTOTE_TRUST_NOTICE, AsymptoteBuildError,
-    AsymptoteBuildRequest, AsymptoteBuildService, AsymptoteDiagnostic, AsymptoteEnvironment,
-    AsymptoteTexBackend, BuildDiagnostic, BuildError, BuildOptions, BuildRequest, BuildService,
-    PackageProbe, Severity, TexDistribution, TexEngineKind, TexEnvironment, discover_tex_engine,
-    find_executable,
+    ASYMPTOTE_LICENSE_SUMMARY, ASYMPTOTE_TRUST_NOTICE, AsymptoteBuildError, AsymptoteBuildRequest,
+    AsymptoteBuildService, AsymptoteDiagnostic, AsymptoteEnvironment, AsymptoteTexBackend,
+    BuildDiagnostic, BuildError, BuildOptions, BuildRequest, BuildService, PackageProbe, Severity,
+    TexDistribution, TexEngineKind, TexEnvironment, discover_tex_engine, find_executable,
 };
 use tikzarium_extensions::manual_anchors::ManualAnchorCatalog;
 
@@ -500,7 +499,7 @@ pub(crate) fn strip_tex_comments(source: &str) -> String {
         for (idx, ch) in line_body.char_indices() {
             if ch == '\\' {
                 backslashes += 1;
-            } else if ch == '%' && backslashes % 2 == 0 {
+            } else if ch == '%' && backslashes.is_multiple_of(2) {
                 cut = idx;
                 break;
             } else {
@@ -524,7 +523,10 @@ fn contains_tex_command(clean: &str, cmd: &str) -> bool {
     let mut search = clean;
     while let Some(pos) = search.find(cmd) {
         let after = &search[pos + cmd.len()..];
-        let next_is_letter = after.chars().next().is_some_and(|c| c.is_ascii_alphabetic());
+        let next_is_letter = after
+            .chars()
+            .next()
+            .is_some_and(|c| c.is_ascii_alphabetic());
         if !next_is_letter {
             return true;
         }
@@ -2146,10 +2148,14 @@ mod tests {
         assert!(prep_bare.source.ends_with("\\end{document}\n"));
 
         let wrapper_path = Path::new("/tmp/xyz/figure.tex");
+        assert_eq!(
+            prep_bare.injected_begin_line,
+            Some(prep_bare.line_offset + 1)
+        );
         let shifted_diag = vec![
             BuildDiagnostic {
                 source: Some(wrapper_path.to_path_buf()),
-                line: Some(prep_bare.line_offset + 2),
+                line: Some(prep_bare.injected_begin_line.unwrap() + 2),
                 severity: Severity::Error,
                 message: "Sample error".to_owned(),
             },
@@ -2187,7 +2193,7 @@ mod tests {
         // Relative `./figure.tex` emitted by TeX must resolve against wrapper.parent(), not process cwd.
         let rel_diag = vec![BuildDiagnostic {
             source: Some(PathBuf::from("./figure.tex")),
-            line: Some(prep_bare.line_offset + 3),
+            line: Some(prep_bare.injected_begin_line.unwrap() + 3),
             severity: Severity::Error,
             message: "Relative wrapper error".to_owned(),
         }];
@@ -2206,9 +2212,13 @@ mod tests {
         let commented = "% \\documentclass{article}\n% \\begin{document}\n% Русский комментарий\n\\begin{tikzpicture}\n\\node[fit=(a),diamond] {};\n\\end{tikzpicture}\n% \\end{document}\n";
         let prep_commented = prepare_compile_source(commented);
         assert!(prep_commented.wrapped);
-        assert_eq!(prep_commented.line_offset > 0, true);
+        assert!(prep_commented.line_offset > 0);
         assert!(!prep_commented.source.contains("\\usepackage{fontspec}"));
-        assert!(prep_commented.source.contains("\\usetikzlibrary{fit,shapes.geometric}"));
+        assert!(
+            prep_commented
+                .source
+                .contains("\\usetikzlibrary{fit,shapes.geometric}")
+        );
         assert!(prep_commented.source.ends_with("\\end{document}\n"));
 
         // \documentclass without \begin{document} must place \begin{document} AFTER preamble,
@@ -2220,7 +2230,10 @@ mod tests {
         assert_eq!(prep_doc.injected_begin_line, Some(7));
         let input_pos = prep_doc.source.find("\\input{body.tex}").unwrap();
         let begin_pos = prep_doc.source.find("\\begin{document}").unwrap();
-        assert!(begin_pos < input_pos, "body \\input must sit after \\begin{{document}}");
+        assert!(
+            begin_pos < input_pos,
+            "body \\input must sit after \\begin{{document}}"
+        );
         assert!(prep_doc.source.ends_with("\\end{document}\n"));
 
         let wrapper_path = Path::new("/tmp/doc/figure.tex");
@@ -2242,9 +2255,15 @@ mod tests {
         let bare_opt = "\\usepackage[dvipsnames]{xcolor}\n\\begin{groupplot}\n\\addplot{x};\n\\end{groupplot}\n";
         let prep_opt = prepare_compile_source(bare_opt);
         assert_eq!(prep_opt.source.matches("{xcolor}").count(), 1);
-        let xcolor_pos = prep_opt.source.find("\\usepackage[dvipsnames]{xcolor}").unwrap();
+        let xcolor_pos = prep_opt
+            .source
+            .find("\\usepackage[dvipsnames]{xcolor}")
+            .unwrap();
         let opt_begin_pos = prep_opt.source.find("\\begin{document}").unwrap();
-        assert!(xcolor_pos < opt_begin_pos, "bare \\usepackage must be placed before \\begin{{document}}");
+        assert!(
+            xcolor_pos < opt_begin_pos,
+            "bare \\usepackage must be placed before \\begin{{document}}"
+        );
         assert!(prep_opt.source.contains("\\usepackage{pgfplots}"));
         assert!(prep_opt.source.contains("\\usepgfplotslibrary{groupplots}"));
         let opt_diags = vec![BuildDiagnostic {
@@ -2325,7 +2344,10 @@ mod tests {
         let dir_err = tempfile::tempdir().unwrap();
         let tex_err = dir_err.path().join("figure.tex");
         fs::write(&tex_err, prep_err.source.as_bytes()).unwrap();
-        let wrapper_canon = tex_err.canonicalize().ok().or_else(|| Some(tex_err.clone()));
+        let wrapper_canon = tex_err
+            .canonicalize()
+            .ok()
+            .or_else(|| Some(tex_err.clone()));
         let build_err = svc
             .run(&BuildRequest {
                 source: tex_err,
@@ -2406,8 +2428,13 @@ mod tests {
                     engine: TexEngineKind::XeLaTeX,
                 },
             })
-            .expect("dirty/wrapped build with temp figure.tex must not abort with InvalidProjectRoot");
+            .expect(
+                "dirty/wrapped build with temp figure.tex must not abort with InvalidProjectRoot",
+            );
         assert!(artifact.pdf.starts_with(b"%PDF-"));
-        assert_eq!(fs::read_to_string(&saved_path).unwrap(), "% old disk version\n");
+        assert_eq!(
+            fs::read_to_string(&saved_path).unwrap(),
+            "% old disk version\n"
+        );
     }
 }

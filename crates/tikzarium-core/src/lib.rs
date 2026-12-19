@@ -14,10 +14,9 @@ mod probe_process;
 mod windows_tex_security;
 
 pub use asymptote::{
-    ASYMPTOTE_LICENSE_SUMMARY, ASYMPTOTE_TRUST_NOTICE, AsymptoteBuildArtifact,
-    AsymptoteBuildError, AsymptoteBuildRequest, AsymptoteBuildService, AsymptoteDiagnostic,
-    AsymptoteEnvironment, AsymptoteTexBackend, extract_asymptote_diagnostics,
-    inspect_asymptote_version,
+    ASYMPTOTE_LICENSE_SUMMARY, ASYMPTOTE_TRUST_NOTICE, AsymptoteBuildArtifact, AsymptoteBuildError,
+    AsymptoteBuildRequest, AsymptoteBuildService, AsymptoteDiagnostic, AsymptoteEnvironment,
+    AsymptoteTexBackend, extract_asymptote_diagnostics, inspect_asymptote_version,
 };
 pub use build::{
     BuildArtifact, BuildError, BuildOptions, BuildRequest, BuildService, parse_fls,

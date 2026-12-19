@@ -7,8 +7,8 @@
 
 use crate::{
     build::{read_capped, terminate_child},
-    discovery::{TexEngineKind, discover_tex_engine, find_executable},
     diagnostics::Severity,
+    discovery::{TexEngineKind, discover_tex_engine, find_executable},
     preview::{Preview, render_first_page},
     probe_process::run_probe,
     windows_tex_security::require_safe_external_document_child,
@@ -31,8 +31,7 @@ use thiserror::Error;
 
 /// Verified licensing & trust boundary notice for the external Asymptote backend.
 pub const ASYMPTOTE_LICENSE_SUMMARY: &str = "GPL-3+ (внешний процесс, без поставки и линковки)";
-pub const ASYMPTOTE_TRUST_NOTICE: &str =
-    "Asymptote (-safe, -noglobalread, -noglobalwrite) не является песочницей ОС. Компилируйте только доверенные .asy.";
+pub const ASYMPTOTE_TRUST_NOTICE: &str = "Asymptote (-safe, -noglobalread, -noglobalwrite) не является песочницей ОС. Компилируйте только доверенные .asy.";
 
 /// Explicit TeX typesetting backend passed via `-tex` to Asymptote.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -559,7 +558,10 @@ warning: deprecated option\n";
         assert_eq!(diags[0].line, Some(3));
         assert_eq!(diags[0].column, Some(1));
         assert_eq!(diags[0].severity, Severity::Error);
-        assert_eq!(diags[1].file.as_deref(), Some(Path::new("C:\\work\\plot.asy")));
+        assert_eq!(
+            diags[1].file.as_deref(),
+            Some(Path::new("C:\\work\\plot.asy"))
+        );
         assert_eq!(diags[1].line, Some(12));
         assert_eq!(diags[1].column, Some(5));
         assert_eq!(diags[3].severity, Severity::Error);
@@ -678,7 +680,11 @@ warning: deprecated option\n";
 
         // 4. Diagnostic line/column extraction on syntax/name error.
         let bad_src = dir.path().join("bad.asy");
-        fs::write(&bad_src, "size(4cm);\ndraw((0,0)--(1,1));\nundefinedSymbol();\n").unwrap();
+        fs::write(
+            &bad_src,
+            "size(4cm);\ndraw((0,0)--(1,1));\nundefinedSymbol();\n",
+        )
+        .unwrap();
         let bad_err = svc
             .run(&AsymptoteBuildRequest {
                 source: bad_src,
@@ -690,12 +696,9 @@ warning: deprecated option\n";
                 pdf_renderer: None,
             })
             .expect_err("undefinedSymbol must fail");
-        assert!(
-            bad_err
-                .diagnostics()
-                .iter()
-                .any(|d| d.line == Some(3) && d.column == Some(1) && d.message.contains("undefinedSymbol"))
-        );
+        assert!(bad_err.diagnostics().iter().any(|d| d.line == Some(3)
+            && d.column == Some(1)
+            && d.message.contains("undefinedSymbol")));
 
         // 5. Real -tex xelatex plot with scientific graph when xelatex is installed.
         if discover_tex_engine(TexEngineKind::XeLaTeX).0.is_some() {
