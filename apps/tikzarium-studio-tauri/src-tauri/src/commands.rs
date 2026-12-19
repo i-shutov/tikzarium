@@ -2954,6 +2954,10 @@ mod tests {
                 .expect("PNG 300 DPI export should succeed");
         assert!(png_res.ok);
         assert_eq!(png_res.dpi, Some(300));
-        assert!(fs::read(&png_out).unwrap().starts_with(b"\x89PNG\r\n\x1a\n"));
+        assert!(
+            fs::read(&png_out)
+                .unwrap()
+                .starts_with(b"\x89PNG\r\n\x1a\n")
+        );
     }
 }

@@ -86,7 +86,10 @@ fn discover_pdftocairo_with_override(
 /// before searching `PATH`.
 #[must_use]
 pub fn discover_pdftocairo(pdf_renderer_hint: Option<&Path>) -> Option<PathBuf> {
-    discover_pdftocairo_with_override(env::var_os("TIKZARIUM_PDFTOCAIRO").as_deref(), pdf_renderer_hint)
+    discover_pdftocairo_with_override(
+        env::var_os("TIKZARIUM_PDFTOCAIRO").as_deref(),
+        pdf_renderer_hint,
+    )
 }
 
 struct OwnedExportChild(std::process::Child);
@@ -150,9 +153,9 @@ fn decode_xml_entities_for_audit(input: &str) -> String {
                 "colon" => Some(':'),
                 "tab" => Some('\t'),
                 "newline" => Some('\n'),
-                s if s.starts_with("#x") => {
-                    u32::from_str_radix(&s[2..], 16).ok().and_then(char::from_u32)
-                }
+                s if s.starts_with("#x") => u32::from_str_radix(&s[2..], 16)
+                    .ok()
+                    .and_then(char::from_u32),
                 s if s.starts_with('#') => s[1..].parse::<u32>().ok().and_then(char::from_u32),
                 _ => None,
             };
@@ -251,7 +254,12 @@ pub fn audit_safe_publication_svg(svg_bytes: &[u8]) -> Result<(), PublicationExp
         .chars()
         .filter(|c| !matches!(c, '\0'..='\x1f'))
         .collect();
-    for scheme in ["javascript:", "vbscript:", "data:text/html", "data:image/svg+xml"] {
+    for scheme in [
+        "javascript:",
+        "vbscript:",
+        "data:text/html",
+        "data:image/svg+xml",
+    ] {
         if no_ctrl.contains(scheme) {
             return Err(PublicationExportError::UnsafeSvgContent(format!(
                 "obfuscated URI scheme '{scheme}'"
@@ -406,7 +414,13 @@ pub fn export_pdf_first_page_svg(
         pdf.as_os_str().to_owned(),
         svg_out.as_os_str().to_owned(),
     ];
-    run_poppler_export("pdftocairo", pdftocairo, &args, EXPORT_TIMEOUT, &stderr_file)?;
+    run_poppler_export(
+        "pdftocairo",
+        pdftocairo,
+        &args,
+        EXPORT_TIMEOUT,
+        &stderr_file,
+    )?;
     let svg = read_bounded(&svg_out, MAX_PUBLICATION_EXPORT_BYTES)?;
     audit_safe_publication_svg(&svg)?;
     Ok(svg)

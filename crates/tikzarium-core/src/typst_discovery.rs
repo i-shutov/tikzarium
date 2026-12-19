@@ -28,7 +28,10 @@ pub fn inspect_typst_version(executable: &Path) -> io::Result<String> {
     require_safe_tex_child()?;
     let mut busy_retries = 0;
     let output = loop {
-        match run_probe(Command::new(executable).arg("--version"), Duration::from_secs(5)) {
+        match run_probe(
+            Command::new(executable).arg("--version"),
+            Duration::from_secs(5),
+        ) {
             Err(error) if cfg!(unix) && error.raw_os_error() == Some(26) && busy_retries < 6 => {
                 busy_retries += 1;
                 thread::sleep(Duration::from_millis(25));
@@ -130,10 +133,7 @@ mod tests {
 
         let good_env = discover_typst_with_override(Some(good.as_os_str()));
         assert_eq!(good_env.executable.as_deref(), Some(good.as_path()));
-        assert_eq!(
-            good_env.version.as_deref(),
-            Some("typst 0.13.1 (8ace67d9)")
-        );
+        assert_eq!(good_env.version.as_deref(), Some("typst 0.13.1 (8ace67d9)"));
 
         let bad_env = discover_typst_with_override(Some(imposter.as_os_str()));
         assert_eq!(bad_env.executable.as_deref(), Some(imposter.as_path()));
