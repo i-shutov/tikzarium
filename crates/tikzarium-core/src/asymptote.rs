@@ -358,6 +358,14 @@ impl AsymptoteBuildService {
         let stdout_file = temp.path().join("asy.stdout.log");
         let stderr_file = temp.path().join("asy.stderr.log");
 
+        // Recheck cancel/deadline after potentially slow version/TeX probes, before spawning `asy`.
+        if self.cancelled.load(Ordering::SeqCst) {
+            return Err(AsymptoteBuildError::Cancelled);
+        }
+        if started.elapsed() > request.timeout {
+            return Err(AsymptoteBuildError::Timeout(request.timeout));
+        }
+
         require_safe_external_document_child()?;
         let mut command = Command::new(&request.executable);
         if let Some(dir) = tex_bin_dir {
@@ -404,18 +412,18 @@ impl AsymptoteBuildService {
 
         let status = loop {
             if self.cancelled.load(Ordering::SeqCst) {
-                terminate_child(&mut child);
+                terminate_asy_child(&mut child);
                 return Err(AsymptoteBuildError::Cancelled);
             }
             if started.elapsed() > request.timeout {
-                terminate_child(&mut child);
+                terminate_asy_child(&mut child);
                 return Err(AsymptoteBuildError::Timeout(request.timeout));
             }
             match child.try_wait() {
                 Ok(Some(status)) => break status,
                 Ok(None) => thread::sleep(Duration::from_millis(60)),
                 Err(error) => {
-                    terminate_child(&mut child);
+                    terminate_asy_child(&mut child);
                     return Err(error.into());
                 }
             }
@@ -483,6 +491,24 @@ impl AsymptoteBuildService {
             elapsed: started.elapsed(),
         })
     }
+}
+
+fn terminate_asy_child(child: &mut std::process::Child) {
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        let pid = child.id();
+        if pid > 0 {
+            let _ = Command::new("taskkill")
+                .args(["/PID", &pid.to_string(), "/T", "/F"])
+                .creation_flags(0x0800_0000)
+                .stdin(Stdio::null())
+                .stdout(Stdio::null())
+                .stderr(Stdio::null())
+                .status();
+        }
+    }
+    terminate_child(child);
 }
 
 fn asy_source_operand(filename: &OsStr) -> OsString {

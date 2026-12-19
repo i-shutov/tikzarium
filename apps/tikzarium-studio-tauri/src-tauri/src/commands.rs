@@ -366,7 +366,7 @@ pub fn tz_runtime_info() -> TauriRuntimeInfoDto {
         lualatex_version,
         pdftoppm_present: env.pdf_renderer.is_some(),
         kpsewhich_present: env.kpsewhich.is_some(),
-        asymptote_present: asy.executable.is_some(),
+        asymptote_present: asy.executable.is_some() && asy.version.is_some(),
         asymptote_version: asy.version,
         devtools_enabled,
     }
@@ -571,10 +571,12 @@ fn is_preamble_line(clean_trimmed: &str) -> bool {
     [
         "\\documentclass",
         "\\usepackage",
+        "\\RequirePackage",
         "\\usetikzlibrary",
         "\\usepgfplotslibrary",
         "\\pgfplotsset",
         "\\tikzset",
+        "\\tikzstyle",
         "\\definecolor",
         "\\colorlet",
         "\\setmainfont",
@@ -583,8 +585,12 @@ fn is_preamble_line(clean_trimmed: &str) -> bool {
         "\\newcommand",
         "\\renewcommand",
         "\\providecommand",
+        "\\def",
+        "\\newlength",
+        "\\setlength",
+        "\\graphicspath",
+        "\\pgfdeclarelayer",
         "\\Declare",
-        "\\input",
         "\\title",
         "\\author",
         "\\date",
@@ -592,6 +598,40 @@ fn is_preamble_line(clean_trimmed: &str) -> bool {
     ]
     .iter()
     .any(|prefix| clean_trimmed.starts_with(prefix))
+}
+
+fn find_preamble_insert_index(clean_lines: &[&str]) -> usize {
+    let mut insert_idx = 0usize;
+    let mut brace_depth = 0i32;
+    let mut bracket_depth = 0i32;
+    for (idx, clean_line) in clean_lines.iter().enumerate() {
+        let trimmed = clean_line.trim();
+        if brace_depth > 0 || bracket_depth > 0 || is_preamble_line(trimmed) {
+            insert_idx = idx + 1;
+            let mut backslashes = 0usize;
+            for ch in clean_line.chars() {
+                if ch == '\\' {
+                    backslashes += 1;
+                    continue;
+                }
+                let escaped = backslashes % 2 == 1;
+                backslashes = 0;
+                if escaped {
+                    continue;
+                }
+                match ch {
+                    '{' => brace_depth += 1,
+                    '}' => brace_depth = (brace_depth - 1).max(0),
+                    '[' => bracket_depth += 1,
+                    ']' => bracket_depth = (bracket_depth - 1).max(0),
+                    _ => {}
+                }
+            }
+        } else {
+            break;
+        }
+    }
+    insert_idx
 }
 
 /// Auto-wraps bare TikZ/PGFPlots fragments (or documents missing `\begin{document}`)
@@ -614,23 +654,7 @@ pub(crate) fn prepare_compile_source(source: &str) -> PreparedCompileSource {
     if has_docclass && !has_begin_doc {
         let raw_lines: Vec<&str> = source.split_inclusive('\n').collect();
         let clean_lines: Vec<&str> = clean.split_inclusive('\n').collect();
-        let mut insert_idx = 0usize;
-        let mut brace_depth = 0i32;
-        for (idx, clean_line) in clean_lines.iter().enumerate() {
-            let trimmed = clean_line.trim();
-            if brace_depth > 0 || is_preamble_line(trimmed) {
-                insert_idx = idx + 1;
-                for ch in clean_line.chars() {
-                    if ch == '{' {
-                        brace_depth += 1;
-                    } else if ch == '}' {
-                        brace_depth = (brace_depth - 1).max(0);
-                    }
-                }
-            } else {
-                break;
-            }
-        }
+        let insert_idx = find_preamble_insert_index(&clean_lines);
         let mut wrapped_source = String::with_capacity(source.len() + 36);
         for line in &raw_lines[..insert_idx] {
             wrapped_source.push_str(line);
@@ -746,14 +770,31 @@ pub(crate) fn prepare_compile_source(source: &str) -> PreparedCompileSource {
         header.push_str("\\usepgfplotslibrary{groupplots}\n");
     }
 
-    if !has_begin_doc {
-        header.push_str("\\begin{document}\n");
-    }
-
     let line_offset = header.bytes().filter(|&b| b == b'\n').count();
-    let mut wrapped_source = String::with_capacity(header.len() + source.len() + 24);
+    let mut wrapped_source = String::with_capacity(header.len() + source.len() + 40);
     wrapped_source.push_str(&header);
-    wrapped_source.push_str(source);
+    let injected_begin_line = if has_begin_doc {
+        wrapped_source.push_str(source);
+        None
+    } else {
+        // Keep bare-snippet preamble lines (e.g. \usepackage[dvipsnames]{xcolor}, \definecolor)
+        // before \begin{document} so LaTeX never rejects them as body-only errors.
+        let raw_lines: Vec<&str> = source.split_inclusive('\n').collect();
+        let clean_lines: Vec<&str> = clean.split_inclusive('\n').collect();
+        let insert_idx = find_preamble_insert_index(&clean_lines);
+        for line in &raw_lines[..insert_idx] {
+            wrapped_source.push_str(line);
+        }
+        if insert_idx > 0 && !wrapped_source.ends_with('\n') {
+            wrapped_source.push('\n');
+        }
+        let begin_line = wrapped_source.bytes().filter(|&b| b == b'\n').count() + 1;
+        wrapped_source.push_str("\\begin{document}\n");
+        for line in &raw_lines[insert_idx..] {
+            wrapped_source.push_str(line);
+        }
+        Some(begin_line)
+    };
     if !has_end_doc {
         if !wrapped_source.ends_with('\n') {
             wrapped_source.push('\n');
@@ -764,7 +805,7 @@ pub(crate) fn prepare_compile_source(source: &str) -> PreparedCompileSource {
     PreparedCompileSource {
         source: wrapped_source,
         line_offset,
-        injected_begin_line: None,
+        injected_begin_line,
         wrapped: true,
     }
 }
@@ -776,7 +817,19 @@ fn diag_targets_wrapper(source_path: Option<&Path>, wrapper_path: Option<&Path>)
     if diag_path == wrapper {
         return true;
     }
-    match (diag_path.canonicalize(), wrapper.canonicalize()) {
+    // TeX `-file-line-error` emits relative paths (e.g. `./figure.tex`) against the build cwd (`wrapper.parent()`).
+    let resolved_diag = if diag_path.is_relative() {
+        let Some(base) = wrapper.parent() else {
+            return false;
+        };
+        base.join(diag_path)
+    } else {
+        diag_path.to_path_buf()
+    };
+    if resolved_diag == wrapper {
+        return true;
+    }
+    match (resolved_diag.canonicalize(), wrapper.canonicalize()) {
         (Ok(a), Ok(b)) => a == b,
         _ => false,
     }
@@ -795,21 +848,19 @@ fn map_diagnostic_line_and_note(
     let Some(ln) = line else {
         return (None, false);
     };
-    if line_offset > 0 {
-        return if ln > line_offset {
-            (Some(ln - line_offset), false)
-        } else {
-            (None, true)
-        };
+    if ln <= line_offset {
+        return (None, true);
     }
+    let after_header = ln - line_offset;
     if let Some(injected) = injected_begin_line {
-        return match ln.cmp(&injected) {
-            std::cmp::Ordering::Less => (Some(ln), false),
+        let local_injected = injected.saturating_sub(line_offset);
+        return match after_header.cmp(&local_injected) {
+            std::cmp::Ordering::Less => (Some(after_header), false),
             std::cmp::Ordering::Equal => (None, true),
-            std::cmp::Ordering::Greater => (Some(ln - 1), false),
+            std::cmp::Ordering::Greater => (Some(after_header - 1), false),
         };
     }
-    (Some(ln), false)
+    (Some(after_header), false)
 }
 
 fn map_diagnostics_with_offset(
@@ -1161,7 +1212,7 @@ pub async fn tz_render_asymptote(
             return Ok(render_failure_response(
                 revision,
                 source_digest,
-                format!("asymptote:{other}"),
+                "asymptote".to_owned(),
                 format!("Неподдерживаемый TeX-бэкенд Asymptote: {other}"),
                 0.0,
                 0.0,
@@ -1207,7 +1258,7 @@ pub async fn tz_render_asymptote(
             );
         };
 
-        let tex_env = TexEnvironment::discover();
+        let pdftoppm = find_executable("pdftoppm");
         let Ok(work_dir) = tempfile::tempdir() else {
             return render_failure_response(
                 revision,
@@ -1238,8 +1289,12 @@ pub async fn tz_render_asymptote(
 
         let (compile_source, project_root) = match saved_source {
             Some(saved_path) => {
-                let root = saved_path.parent().map(Path::to_path_buf);
-                (saved_path, root)
+                let root = saved_path
+                    .parent()
+                    .filter(|p| !p.as_os_str().is_empty())
+                    .unwrap_or_else(|| Path::new("."))
+                    .to_path_buf();
+                (saved_path, Some(root))
             }
             None => {
                 let asy_path = work_dir.path().join("figure.asy");
@@ -1267,17 +1322,19 @@ pub async fn tz_render_asymptote(
             project_root,
             timeout: Duration::from_secs(30),
             rasterize_first_page: false,
-            pdf_renderer: tex_env.pdf_renderer.clone(),
+            pdf_renderer: pdftoppm.clone(),
         };
 
         match asy_service.run(&build_req) {
             Ok(artifact) => {
                 let pdf_path = work_dir.path().join("figure.pdf");
-                let _ = fs::write(&pdf_path, &artifact.pdf);
-                let png_data_url =
-                    rasterize_pdf_page_at_dpi(tex_env.pdf_renderer.as_deref(), &pdf_path, 1, dpi)
-                        .ok()
-                        .map(|bytes| format!("data:image/png;base64,{}", BASE64.encode(bytes)));
+                let (png_data_url, raster_err) = match fs::write(&pdf_path, &artifact.pdf) {
+                    Ok(()) => match rasterize_pdf_page_at_dpi(pdftoppm.as_deref(), &pdf_path, 1, dpi) {
+                        Ok(bytes) => (Some(format!("data:image/png;base64,{}", BASE64.encode(bytes))), None),
+                        Err(err) => (None, Some(err)),
+                    },
+                    Err(err) => (None, Some(format!("Ошибка записи временного figure.pdf: {err}"))),
+                };
                 let diagnostics = map_asymptote_diagnostics(&artifact.diagnostics);
                 let ver = asy_env.version.unwrap_or_else(|| "Asymptote".to_owned());
 
@@ -1300,7 +1357,7 @@ pub async fn tz_render_asymptote(
                     diagnostics,
                     dependencies_count: 0,
                     dependency_hashes_verified: false,
-                    error_ru: None,
+                    error_ru: raster_err,
                 }
             }
             Err(err) => {
@@ -1420,14 +1477,18 @@ pub async fn tz_doctor_environment() -> Result<serde_json::Value, String> {
                 binary: "asy".to_owned(),
                 role: format!("Внешняя векторная научная графика (.asy -> PDF); {ASYMPTOTE_LICENSE_SUMMARY}"),
                 required_for_release: false,
-                status: if asy_env.executable.is_some() { "PRESENT" } else { "MISSING" },
+                status: match (&asy_env.executable, &asy_env.version) {
+                    (Some(_), Some(_)) => "PRESENT",
+                    (Some(_), None) => "UNVERIFIED",
+                    (None, _) => "MISSING",
+                },
                 path: asy_env.executable.as_ref().map(|p| p.display().to_string()),
                 version: asy_env.version.clone(),
-                detail: asy_env
-                    .executable
-                    .as_ref()
-                    .map(|p| format!("Обнаружен: {}. {ASYMPTOTE_TRUST_NOTICE}", p.display()))
-                    .unwrap_or_else(|| "Не установлен локально (опциональный профиль v1.1.0 Asymptote)".to_owned()),
+                detail: match (&asy_env.executable, &asy_env.version) {
+                    (Some(p), Some(_)) => format!("Обнаружен: {}. {ASYMPTOTE_TRUST_NOTICE}", p.display()),
+                    (Some(p), None) => format!("Найден файл {}, но --version не подтвердил Asymptote (сборка будет отклонена).", p.display()),
+                    (None, _) => "Не установлен локально (опциональный профиль v1.1.0 Asymptote)".to_owned(),
+                },
             },
         ];
 
@@ -2114,7 +2175,7 @@ mod tests {
         let mapped = map_diagnostics_with_offset(
             &shifted_diag,
             prep_bare.line_offset,
-            None,
+            prep_bare.injected_begin_line,
             Some(wrapper_path),
         );
         assert_eq!(mapped[0].line, Some(2));
@@ -2122,6 +2183,21 @@ mod tests {
         assert!(mapped[1].message.starts_with("[временная обвязка]"));
         assert_eq!(mapped[2].line, Some(prep_bare.line_offset + 5));
         assert_eq!(mapped[3].line, Some(prep_bare.line_offset + 3));
+
+        // Relative `./figure.tex` emitted by TeX must resolve against wrapper.parent(), not process cwd.
+        let rel_diag = vec![BuildDiagnostic {
+            source: Some(PathBuf::from("./figure.tex")),
+            line: Some(prep_bare.line_offset + 3),
+            severity: Severity::Error,
+            message: "Relative wrapper error".to_owned(),
+        }];
+        let mapped_rel = map_diagnostics_with_offset(
+            &rel_diag,
+            prep_bare.line_offset,
+            prep_bare.injected_begin_line,
+            Some(wrapper_path),
+        );
+        assert_eq!(mapped_rel[0].line, Some(3));
     }
 
     #[test]
@@ -2135,22 +2211,22 @@ mod tests {
         assert!(prep_commented.source.contains("\\usetikzlibrary{fit,shapes.geometric}"));
         assert!(prep_commented.source.ends_with("\\end{document}\n"));
 
-        // \documentclass without \begin{document} must place \begin{document} AFTER preamble.
-        let docclass_only = "\\documentclass[tikz]{standalone}\n\\usepackage[dvipsnames]{xcolor}\n\\begin{tikzpicture}\n\\draw (0,0)--(1,1);\n\\end{tikzpicture}\n";
+        // \documentclass without \begin{document} must place \begin{document} AFTER preamble,
+        // including multi-line options, escaped braces, and \newlength, but NOT \input{body.tex}.
+        let docclass_only = "\\documentclass[\n  tikz,\n]{standalone}\n\\usepackage[dvipsnames]{xcolor}\n\\newcommand{\\lb}{\\{}\n\\newlength{\\foo}\n\\input{body.tex}\n\\begin{tikzpicture}\n\\draw (0,0)--(1,1);\n\\end{tikzpicture}\n";
         let prep_doc = prepare_compile_source(docclass_only);
         assert!(prep_doc.wrapped);
         assert_eq!(prep_doc.line_offset, 0);
-        assert_eq!(prep_doc.injected_begin_line, Some(3));
-        let dc_pos = prep_doc.source.find("\\documentclass").unwrap();
-        let pkg_pos = prep_doc.source.find("\\usepackage[dvipsnames]{xcolor}").unwrap();
+        assert_eq!(prep_doc.injected_begin_line, Some(7));
+        let input_pos = prep_doc.source.find("\\input{body.tex}").unwrap();
         let begin_pos = prep_doc.source.find("\\begin{document}").unwrap();
-        assert!(dc_pos < pkg_pos && pkg_pos < begin_pos);
+        assert!(begin_pos < input_pos, "body \\input must sit after \\begin{{document}}");
         assert!(prep_doc.source.ends_with("\\end{document}\n"));
 
         let wrapper_path = Path::new("/tmp/doc/figure.tex");
         let diags = vec![BuildDiagnostic {
             source: Some(wrapper_path.to_path_buf()),
-            line: Some(5),
+            line: Some(9),
             severity: Severity::Error,
             message: "Body error".to_owned(),
         }];
@@ -2160,14 +2236,30 @@ mod tests {
             prep_doc.injected_begin_line,
             Some(wrapper_path),
         );
-        assert_eq!(mapped[0].line, Some(4));
+        assert_eq!(mapped[0].line, Some(8));
 
-        // Optioned \usepackage in bare snippet must not be duplicated.
+        // Optioned \usepackage in bare snippet must sit BEFORE \begin{document} and not be duplicated.
         let bare_opt = "\\usepackage[dvipsnames]{xcolor}\n\\begin{groupplot}\n\\addplot{x};\n\\end{groupplot}\n";
         let prep_opt = prepare_compile_source(bare_opt);
         assert_eq!(prep_opt.source.matches("{xcolor}").count(), 1);
+        let xcolor_pos = prep_opt.source.find("\\usepackage[dvipsnames]{xcolor}").unwrap();
+        let opt_begin_pos = prep_opt.source.find("\\begin{document}").unwrap();
+        assert!(xcolor_pos < opt_begin_pos, "bare \\usepackage must be placed before \\begin{{document}}");
         assert!(prep_opt.source.contains("\\usepackage{pgfplots}"));
         assert!(prep_opt.source.contains("\\usepgfplotslibrary{groupplots}"));
+        let opt_diags = vec![BuildDiagnostic {
+            source: Some(wrapper_path.to_path_buf()),
+            line: Some(prep_opt.injected_begin_line.unwrap() + 2),
+            severity: Severity::Error,
+            message: "Addplot error".to_owned(),
+        }];
+        let mapped_opt = map_diagnostics_with_offset(
+            &opt_diags,
+            prep_opt.line_offset,
+            prep_opt.injected_begin_line,
+            Some(wrapper_path),
+        );
+        assert_eq!(mapped_opt[0].line, Some(3));
     }
 
     #[test]
@@ -2237,8 +2329,8 @@ mod tests {
         let build_err = svc
             .run(&BuildRequest {
                 source: tex_err,
-                xelatex,
-                pdf_renderer: env.pdf_renderer,
+                xelatex: xelatex.clone(),
+                pdf_renderer: env.pdf_renderer.clone(),
                 options: BuildOptions {
                     timeout: Duration::from_secs(25),
                     rasterize_first_page: false,
@@ -2260,6 +2352,28 @@ mod tests {
                 .any(|d| d.severity == "error" && d.line == Some(2)),
             "expected diagnostic mapped back to user buffer line 2, got: {mapped_err:?}"
         );
+
+        // Real XeLaTeX compile of bare snippet with optioned \usepackage[dvipsnames]{xcolor}.
+        let bare_pkg = "\\usepackage[dvipsnames]{xcolor}\n\\begin{tikzpicture}\n\\node[fill=RoyalBlue!15] {ok};\n\\end{tikzpicture}\n";
+        let prep_pkg = prepare_compile_source(bare_pkg);
+        let dir_pkg = tempfile::tempdir().unwrap();
+        let tex_pkg = dir_pkg.path().join("figure.tex");
+        fs::write(&tex_pkg, prep_pkg.source.as_bytes()).unwrap();
+        let pkg_art = svc
+            .run(&BuildRequest {
+                source: tex_pkg,
+                xelatex,
+                pdf_renderer: None,
+                options: BuildOptions {
+                    timeout: Duration::from_secs(25),
+                    rasterize_first_page: false,
+                    log_path: None,
+                    project_root: None,
+                    engine: TexEngineKind::XeLaTeX,
+                },
+            })
+            .expect("bare snippet with \\usepackage[dvipsnames]{xcolor} must compile cleanly");
+        assert!(pkg_art.pdf.starts_with(b"%PDF-"));
     }
 
     #[test]
