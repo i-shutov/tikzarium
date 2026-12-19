@@ -164,7 +164,7 @@ export const ASYMPTOTE_F1_CATALOG: ReadonlyArray<AsymptoteF1Entry> = [
   {
     id: 'import-three',
     token: 'three',
-    aliases: ['import three', 'unitcube', 'unitsphere', 'Arrow3'],
+    aliases: ['import three', 'unitcube', 'unitsphere'],
     categoryRu: '3D (three)',
     syntax: 'import three; draw(unitcube, blue + 0.7pt); draw(O--1.4*X, red + 1pt, Arrow3);',
     paramsAndUnitsRu: 'Модуль трёхмерной графики: примитивы unitcube, unitsphere, оси X/Y/Z, начало O, трёхмерная стрелка Arrow3.',

@@ -199,6 +199,7 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
   const sessionSeqRef = useRef<number>(1);
   const docIdRef = useRef<string>('asy-workbench-1');
   const mountedRef = useRef<boolean>(true);
+  const findConfirmedRef = useRef<boolean>(false);
   const prevFocusRef = useRef<HTMLElement | null>(null);
   const dialogRef = useRef<HTMLDivElement | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
@@ -278,7 +279,8 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
       if (!payload.docId || payload.docId !== docIdRef.current) return;
       const diskSha = computeSourceDigest(payload.diskSource);
       const currentSha = computeSourceDigest(liveRef.current.effectiveSource);
-      if (diskSha === currentSha) return;
+      const baseline = liveRef.current.baselineSha256;
+      if (diskSha === currentSha || (baseline && diskSha === baseline)) return;
       setExternalConflict({
         diskSource: payload.diskSource,
         filename: payload.filename,
@@ -352,6 +354,8 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
     () => (searchMode === 'find' ? findMatchOffsets(editorText, findQuery) : []),
     [editorText, findQuery, searchMode]
   );
+  const effectiveFindIndex =
+    matchOffsets.length > 0 ? Math.min(findIndex, matchOffsets.length - 1) : 0;
 
   const physicalDimsLabel = useMemo(
     () =>
@@ -394,6 +398,7 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
   const handleUndo = useCallback(() => {
     const res = undoAsymptoteHistory(liveRef.current.history);
     if (!res) return;
+    liveRef.current.history = res.stack;
     setHistory(res.stack);
     restoreCaret(res.entry.caretOffset);
     setStatusMessage(`Отмена: ${res.entry.labelRu}`);
@@ -402,6 +407,7 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
   const handleRedo = useCallback(() => {
     const res = redoAsymptoteHistory(liveRef.current.history);
     if (!res) return;
+    liveRef.current.history = res.stack;
     setHistory(res.stack);
     restoreCaret(res.entry.caretOffset);
     setStatusMessage(`Повтор: ${res.entry.labelRu}`);
@@ -696,6 +702,8 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
 
   const handleAcceptExternalConflict = useCallback(() => {
     if (!externalConflict) return;
+    invalidateInFlightBuild();
+    revisionRef.current += 1;
     const disk = externalConflict.diskSource;
     const nextLf = toLf(disk);
     setLineEnding(disk.includes('\r\n') ? 'CRLF' : 'LF');
@@ -707,7 +715,7 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
     setLiteralDrafts({});
     setExternalConflict(null);
     setStatusMessage(`Принята обновлённая версия ${externalConflict.filename} с диска.`);
-  }, [externalConflict]);
+  }, [externalConflict, invalidateInFlightBuild]);
 
   const jumpToDiagnostic = useCallback(
     (diag: BuildDiagnosticItem) => {
@@ -739,8 +747,10 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
   const jumpToFindMatch = useCallback(
     (direction: 1 | -1) => {
       if (matchOffsets.length === 0 || !findQuery) return;
-      const nextIdx =
-        (findIndex + direction + matchOffsets.length) % matchOffsets.length;
+      const nextIdx = !findConfirmedRef.current && direction === 1
+        ? effectiveFindIndex
+        : (effectiveFindIndex + direction + matchOffsets.length) % matchOffsets.length;
+      findConfirmedRef.current = true;
       setFindIndex(nextIdx);
       const offset = matchOffsets[nextIdx];
       const el = textareaRef.current;
@@ -754,7 +764,7 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
       el.scrollTop = Math.max(0, (pos.line - 3) * lineHeightPx);
       if (gutterRef.current) gutterRef.current.scrollTop = el.scrollTop;
     },
-    [findIndex, findQuery, fontSizePt, matchOffsets]
+    [effectiveFindIndex, findQuery, fontSizePt, matchOffsets]
   );
 
   const runGotoLine = useCallback(() => {
@@ -781,6 +791,7 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
   useEffect(() => {
     if (!open) return;
     const onKeyDown = (ev: KeyboardEvent) => {
+      if (ev.isComposing) return;
       const target = ev.target;
       const inEditor = target === textareaRef.current;
       if (ev.key === 'Escape') {
@@ -836,6 +847,7 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
       ) {
         ev.preventDefault();
         ev.stopPropagation();
+        findConfirmedRef.current = false;
         setFindIndex(0);
         setSearchMode('find');
         return;
@@ -1273,6 +1285,7 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
                     value={findQuery}
                     placeholder="Найти в .asy…"
                     onChange={(ev) => {
+                      findConfirmedRef.current = false;
                       setFindQuery(ev.target.value);
                       setFindIndex(0);
                     }}
@@ -1285,7 +1298,7 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
                     className="flex-1 min-w-0 h-6 px-1.5 rounded bg-[var(--tz-bg)] border border-[var(--tz-outline)] text-[var(--tz-text)] font-mono"
                   />
                   <span className="font-mono text-[10px] text-[var(--tz-muted)] shrink-0">
-                    {matchOffsets.length > 0 ? `${findIndex + 1} / ${matchOffsets.length}` : '0'}
+                    {matchOffsets.length > 0 ? `${effectiveFindIndex + 1} / ${matchOffsets.length}` : '0'}
                   </span>
                   <button
                     type="button"

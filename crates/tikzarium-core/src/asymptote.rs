@@ -316,7 +316,7 @@ fn parse_pdf_box_size_pt(pdf: &[u8], key: &[u8]) -> Option<(f64, f64)> {
         if nums.len() == 4 && nums.iter().all(|v| v.is_finite()) {
             let width = (nums[2] - nums[0]).abs();
             let height = (nums[3] - nums[1]).abs();
-            if width > 0.0 && height > 0.0 {
+            if width.is_finite() && height.is_finite() && width > 0.0 && height > 0.0 {
                 return Some((width, height));
             }
         }
@@ -690,7 +690,8 @@ runtime: Write to other directories disabled\n";
         assert!((w - 227.63).abs() < 1e-6);
         assert!((h - 141.73).abs() < 1e-6);
 
-        let wrapped = b"%PDF-1.5\n<< /MediaBox [0 0 612 792]\n /CropBox [\n -10 5.5 104.98 120.5 \n] >>\n";
+        let wrapped =
+            b"%PDF-1.5\n<< /MediaBox [0 0 612 792]\n /CropBox [\n -10 5.5 104.98 120.5 \n] >>\n";
         let (cw, ch) = inspect_pdf_page_geometry(wrapped).unwrap();
         assert!((cw - 114.98).abs() < 1e-6);
         assert!((ch - 115.0).abs() < 1e-6);

@@ -4552,7 +4552,7 @@ export default function App() {
                 if (buildStatus === 'running' || pdfUnderlayLoading) {
                   setPdfUnderlayLoading(false);
                   if (isTauriRuntime()) {
-                    void tauriCancelActiveBuild().catch(() => {});
+                    void tauriCancelActiveBuild(undefined, 'tex').catch(() => {});
                   }
                 }
                 setTexEngine(nextEngine);

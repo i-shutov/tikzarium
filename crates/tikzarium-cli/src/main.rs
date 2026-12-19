@@ -80,11 +80,9 @@ fn parse_build_args(args: &[String]) -> Result<ParsedBuildArgs, String> {
 
     let asy_tex_backend = if is_asymptote_source(&source) {
         let spec = raw_tex.as_deref().unwrap_or("xelatex");
-        Some(
-            AsymptoteTexBackend::parse_explicit(spec).map_err(|bad| {
-                format!("Unsupported Asymptote --tex backend '{bad}' (expected xelatex|lualatex|none).")
-            })?,
-        )
+        Some(AsymptoteTexBackend::parse_explicit(spec).map_err(|bad| {
+            format!("Unsupported Asymptote --tex backend '{bad}' (expected xelatex|lualatex|none).")
+        })?)
     } else {
         if raw_tex.is_some() {
             return Err("Option --tex is only supported for Asymptote (.asy) inputs.".to_owned());
@@ -224,21 +222,28 @@ fn main() -> ExitCode {
                 }
             }
             let asy_env = AsymptoteEnvironment::discover();
-            match (&asy_env.executable, &asy_env.version, &asy_env.probe_error) {
-                (Some(path), Some(ver), None) => {
-                    println!("Asymptote (optional v1.1.0): present ({}, {ver})", path.display());
-                }
-                (Some(path), _, Some(err)) => {
+            match (&asy_env.executable, &asy_env.version) {
+                (Some(path), Some(ver)) => {
                     println!(
-                        "Asymptote (optional v1.1.0): UNVERIFIED ({}: {err})",
+                        "Asymptote (optional v1.1.0): present ({}, {ver})",
                         path.display()
                     );
                 }
-                (None, _, Some(err)) => {
-                    println!("Asymptote (optional v1.1.0): UNVERIFIED ({err})");
+                (Some(path), None) => {
+                    println!(
+                        "Asymptote (optional v1.1.0): UNVERIFIED ({}: --version check failed)",
+                        path.display()
+                    );
                 }
-                _ => {
-                    println!("Asymptote (optional v1.1.0): not installed");
+                (None, _) => {
+                    if let Some(configured) = env::var_os("TIKZARIUM_ASY") {
+                        println!(
+                            "Asymptote (optional v1.1.0): INVALID TIKZARIUM_ASY={} (no fallback to PATH)",
+                            Path::new(&configured).display()
+                        );
+                    } else {
+                        println!("Asymptote (optional v1.1.0): not installed");
+                    }
                 }
             }
             match environment.probe_package("asymptote.sty") {
@@ -285,16 +290,26 @@ fn main() -> ExitCode {
 
             if let Some(tex_backend) = asy_tex_backend {
                 let asy_env = AsymptoteEnvironment::discover();
-                if let Some(err) = asy_env.probe_error.as_deref() {
-                    eprintln!("Asymptote: UNVERIFIED ({err})");
-                    return ExitCode::from(2);
-                }
                 let Some(executable) = asy_env.executable else {
-                    eprintln!(
-                        "Asymptote: MISSING (install external Asymptote; no silent fallback)"
-                    );
+                    if let Some(configured) = env::var_os("TIKZARIUM_ASY") {
+                        eprintln!(
+                            "Asymptote: INVALID TIKZARIUM_ASY={} (no fallback to PATH)",
+                            Path::new(&configured).display()
+                        );
+                    } else {
+                        eprintln!(
+                            "Asymptote: MISSING (install external Asymptote; no silent fallback)"
+                        );
+                    }
                     return ExitCode::from(2);
                 };
+                if asy_env.version.is_none() {
+                    eprintln!(
+                        "Asymptote: UNVERIFIED ({}: --version check failed)",
+                        executable.display()
+                    );
+                    return ExitCode::from(2);
+                }
                 let req = AsymptoteBuildRequest {
                     source,
                     executable,
@@ -306,11 +321,20 @@ fn main() -> ExitCode {
                 };
                 return match AsymptoteBuildService::new().run(&req) {
                     Ok(artifact) => {
-                        if let Some(ref log) = log_path
-                            && let Err(error) = write_log_file(log, &artifact.log)
-                        {
-                            eprintln!("Cannot write Asymptote log {}: {error}", log.display());
-                        }
+                        let log_written = if let Some(ref log) = log_path {
+                            match write_log_file(log, &artifact.log) {
+                                Ok(()) => true,
+                                Err(error) => {
+                                    eprintln!(
+                                        "Cannot write Asymptote log {}: {error}",
+                                        log.display()
+                                    );
+                                    false
+                                }
+                            }
+                        } else {
+                            false
+                        };
                         match write_pdf(&destination, &artifact.pdf) {
                             Ok(()) => {
                                 let dims = match artifact.page_size_pt {
@@ -323,7 +347,7 @@ fn main() -> ExitCode {
                                     artifact.elapsed,
                                     tex_backend.as_str()
                                 );
-                                if let Some(log) = log_path {
+                                if log_written && let Some(log) = log_path {
                                     println!("Persistent Asymptote log: {}", log.display());
                                 }
                                 ExitCode::SUCCESS
@@ -337,8 +361,12 @@ fn main() -> ExitCode {
                     Err(error) => {
                         if let Some(ref log) = log_path
                             && let AsymptoteBuildError::CompileFailure { log_excerpt, .. } = &error
+                            && let Err(write_err) = write_log_file(log, log_excerpt)
                         {
-                            let _ = write_log_file(log, log_excerpt);
+                            eprintln!(
+                                "Cannot write Asymptote log {}: {write_err}",
+                                log.display()
+                            );
                         }
                         eprintln!("Asymptote build failed: {error}");
                         ExitCode::from(3)
@@ -431,14 +459,23 @@ mod tests {
         assert_eq!(tex.asy_tex_backend, None);
         assert_eq!(tex.log_path, None);
 
-        let tex_log =
-            parse_build_args(&s(&["tikzarium-cli", "build", "a.tex", "b.pdf", "--log", "c.log"]))
-                .unwrap();
+        let tex_log = parse_build_args(&s(&[
+            "tikzarium-cli",
+            "build",
+            "a.tex",
+            "b.pdf",
+            "--log",
+            "c.log",
+        ]))
+        .unwrap();
         assert_eq!(tex_log.log_path, Some(PathBuf::from("c.log")));
 
         let asy_default =
             parse_build_args(&s(&["tikzarium-cli", "build", "a.asy", "b.pdf"])).unwrap();
-        assert_eq!(asy_default.asy_tex_backend, Some(AsymptoteTexBackend::XeLaTeX));
+        assert_eq!(
+            asy_default.asy_tex_backend,
+            Some(AsymptoteTexBackend::XeLaTeX)
+        );
 
         let asy_none = parse_build_args(&s(&[
             "tikzarium-cli",
@@ -455,20 +492,40 @@ mod tests {
         assert_eq!(asy_none.log_path, Some(PathBuf::from("out.log")));
 
         assert!(
-            parse_build_args(&s(&["tikzarium-cli", "build", "a.asy", "b.pdf", "--tex", "pdflatex"]))
-                .is_err()
+            parse_build_args(&s(&[
+                "tikzarium-cli",
+                "build",
+                "a.asy",
+                "b.pdf",
+                "--tex",
+                "pdflatex"
+            ]))
+            .is_err()
         );
         assert!(
-            parse_build_args(&s(&["tikzarium-cli", "build", "a.tex", "b.pdf", "--tex", "none"]))
-                .is_err()
+            parse_build_args(&s(&[
+                "tikzarium-cli",
+                "build",
+                "a.tex",
+                "b.pdf",
+                "--tex",
+                "none"
+            ]))
+            .is_err()
         );
         assert!(
-            parse_build_args(&s(&["tikzarium-cli", "build", "a.asy", "b.pdf", "--log", "out.txt"]))
-                .is_err()
+            parse_build_args(&s(&[
+                "tikzarium-cli",
+                "build",
+                "a.asy",
+                "b.pdf",
+                "--log",
+                "out.txt"
+            ]))
+            .is_err()
         );
         assert!(
-            parse_build_args(&s(&["tikzarium-cli", "build", "a.asy", "b.pdf", "--wat"]))
-                .is_err()
+            parse_build_args(&s(&["tikzarium-cli", "build", "a.asy", "b.pdf", "--wat"])).is_err()
         );
     }
 }
