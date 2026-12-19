@@ -17,6 +17,7 @@ pub use asymptote::{
     ASYMPTOTE_LICENSE_SUMMARY, ASYMPTOTE_TRUST_NOTICE, AsymptoteBuildArtifact, AsymptoteBuildError,
     AsymptoteBuildRequest, AsymptoteBuildService, AsymptoteDiagnostic, AsymptoteEnvironment,
     AsymptoteTexBackend, extract_asymptote_diagnostics, inspect_asymptote_version,
+    inspect_pdf_page_geometry,
 };
 pub use build::{
     BuildArtifact, BuildError, BuildOptions, BuildRequest, BuildService, parse_fls,

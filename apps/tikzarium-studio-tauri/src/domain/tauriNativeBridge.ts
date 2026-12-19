@@ -370,10 +370,15 @@ export async function tauriSetWindowTitle(
 }
 
 export async function tauriCancelActiveBuild(
-  explicitGlobal?: Record<string, unknown>
+  explicitGlobal?: Record<string, unknown>,
+  target?: 'all' | 'tex' | 'asymptote'
 ): Promise<boolean> {
   if (!isTauriRuntime(explicitGlobal)) return false;
-  return invokeTauriCommand<boolean>('tz_cancel_active_build', {}, explicitGlobal);
+  return invokeTauriCommand<boolean>(
+    'tz_cancel_active_build',
+    target ? { target } : {},
+    explicitGlobal
+  );
 }
 
 export async function tauriDoctorEnvironment<T = unknown>(

@@ -1358,6 +1358,7 @@ pub async fn tz_render_asymptote(
                     map_asymptote_diagnostics(&artifact.diagnostics, compiled_temp_wrapper);
                 let ver = asy_env.version.unwrap_or_else(|| "Asymptote".to_owned());
 
+                let (page_width_pt, page_height_pt) = artifact.page_size_pt.unwrap_or((0.0, 0.0));
                 PdfUnderlayRenderResponse {
                     ok: png_data_url.is_some(),
                     revision,
@@ -1369,8 +1370,8 @@ pub async fn tz_render_asymptote(
                     ),
                     png_data_url,
                     pdf_base64: Some(BASE64.encode(&artifact.pdf)),
-                    page_width_pt: 0.0,
-                    page_height_pt: 0.0,
+                    page_width_pt,
+                    page_height_pt,
                     render_ms: artifact.elapsed.as_millis() as u64,
                     objects_rendered: 1,
                     hitboxes: Vec::new(),
@@ -1414,14 +1415,43 @@ pub async fn tz_render_asymptote(
     Ok(blocking_out)
 }
 
+fn cancel_builds_by_target(
+    active_tex: &BuildService,
+    active_asy: &AsymptoteBuildService,
+    target: Option<&str>,
+) -> Result<(), String> {
+    match target {
+        None | Some("") | Some("all") => {
+            active_tex.cancel();
+            active_asy.cancel();
+            Ok(())
+        }
+        Some("tex") => {
+            active_tex.cancel();
+            Ok(())
+        }
+        Some("asymptote") => {
+            active_asy.cancel();
+            Ok(())
+        }
+        Some(other) => Err(format!("Неизвестная цель отмены сборки: '{other}'")),
+    }
+}
+
 #[tauri::command]
-pub fn tz_cancel_active_build(state: State<'_, StudioTauriState>) -> Result<bool, String> {
+pub fn tz_cancel_active_build(
+    target: Option<String>,
+    state: State<'_, StudioTauriState>,
+) -> Result<bool, String> {
     let guard = state
         .inner
         .lock()
         .map_err(|_| "Блокировка сессии повреждена".to_owned())?;
-    guard.active_build.cancel();
-    guard.active_asy_build.cancel();
+    cancel_builds_by_target(
+        &guard.active_build,
+        &guard.active_asy_build,
+        target.as_deref(),
+    )?;
     Ok(true)
 }
 
@@ -2484,5 +2514,63 @@ mod tests {
         let saved_mapped = map_asymptote_diagnostics(&items, false);
         assert_eq!(saved_mapped[0].file.as_deref(), Some("./figure.asy"));
         assert_eq!(saved_mapped[1].file.as_deref(), Some("./helper.asy"));
+    }
+
+    #[test]
+    fn cancel_builds_by_target_isolates_tex_and_asymptote_jobs() {
+        let dir = tempfile::tempdir().unwrap();
+        let tex_src = dir.path().join("a.tex");
+        let asy_src = dir.path().join("a.asy");
+        let fake_bin = dir.path().join("fake");
+        fs::write(&tex_src, "x").unwrap();
+        fs::write(&asy_src, "x").unwrap();
+        fs::write(&fake_bin, "").unwrap();
+
+        let tex_req = BuildRequest {
+            source: tex_src.clone(),
+            xelatex: fake_bin.clone(),
+            pdf_renderer: None,
+            options: BuildOptions::default(),
+        };
+        let asy_req = AsymptoteBuildRequest {
+            source: asy_src.clone(),
+            executable: fake_bin.clone(),
+            tex_backend: AsymptoteTexBackend::None,
+            project_root: None,
+            timeout: Duration::from_secs(5),
+            rasterize_first_page: false,
+            pdf_renderer: None,
+        };
+
+        // Cancelling "tex" leaves Asymptote uncancelled.
+        let tex1 = BuildService::new();
+        let asy1 = AsymptoteBuildService::new();
+        cancel_builds_by_target(&tex1, &asy1, Some("tex")).unwrap();
+        assert!(matches!(tex1.run(&tex_req), Err(BuildError::Cancelled)));
+        assert!(!matches!(
+            asy1.run(&asy_req),
+            Err(AsymptoteBuildError::Cancelled)
+        ));
+
+        // Cancelling "asymptote" leaves TeX uncancelled.
+        let tex2 = BuildService::new();
+        let asy2 = AsymptoteBuildService::new();
+        cancel_builds_by_target(&tex2, &asy2, Some("asymptote")).unwrap();
+        assert!(!matches!(tex2.run(&tex_req), Err(BuildError::Cancelled)));
+        assert!(matches!(
+            asy2.run(&asy_req),
+            Err(AsymptoteBuildError::Cancelled)
+        ));
+
+        // Cancelling "all" / None cancels both; unknown target errors cleanly.
+        let tex3 = BuildService::new();
+        let asy3 = AsymptoteBuildService::new();
+        assert!(cancel_builds_by_target(&tex3, &asy3, Some("bogus")).is_err());
+        cancel_builds_by_target(&tex3, &asy3, None).unwrap();
+        assert!(matches!(tex3.run(&tex_req), Err(BuildError::Cancelled)));
+        assert!(matches!(
+            asy3.run(&asy_req),
+            Err(AsymptoteBuildError::Cancelled)
+        ));
     }
 }

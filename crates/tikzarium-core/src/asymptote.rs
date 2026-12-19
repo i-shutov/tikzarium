@@ -193,6 +193,29 @@ pub fn extract_asymptote_diagnostics(log: &str) -> Vec<AsymptoteDiagnostic> {
             }
             continue;
         }
+        if line.starts_with("freeglut ") || line.starts_with("freeglut(") {
+            out.push(AsymptoteDiagnostic {
+                file: None,
+                line: None,
+                column: None,
+                severity: Severity::Error,
+                message: line.to_owned(),
+            });
+            continue;
+        }
+        if let Some(msg) = line.strip_prefix("runtime:") {
+            let trimmed = msg.trim();
+            if !trimmed.is_empty() {
+                out.push(AsymptoteDiagnostic {
+                    file: None,
+                    line: None,
+                    column: None,
+                    severity: Severity::Error,
+                    message: format!("runtime: {trimmed}"),
+                });
+            }
+            continue;
+        }
         // Split on ": " so Windows drive letters ("C:\dir\a.asy") stay intact.
         let mut parts = line.splitn(3, ": ");
         let (Some(file_part), Some(loc_part), Some(msg_part)) =
@@ -236,6 +259,79 @@ pub struct AsymptoteBuildArtifact {
     pub diagnostics: Vec<AsymptoteDiagnostic>,
     pub preview: Result<Option<Preview>, String>,
     pub elapsed: Duration,
+    pub page_size_pt: Option<(f64, f64)>,
+}
+
+fn format_failure_details(
+    diagnostics: &[AsymptoteDiagnostic],
+    log: &str,
+    fallback_msg: &str,
+) -> String {
+    diagnostics
+        .iter()
+        .find(|d| d.severity == Severity::Error)
+        .map(|d| match (d.line, d.column) {
+            (Some(ln), Some(col)) => format!("line {ln}.{col}: {}", d.message),
+            (Some(ln), None) => format!("line {ln}: {}", d.message),
+            _ => d.message.clone(),
+        })
+        .unwrap_or_else(|| {
+            let trimmed = log.trim();
+            if trimmed.is_empty() {
+                fallback_msg.to_owned()
+            } else {
+                trimmed.to_owned()
+            }
+        })
+}
+
+fn parse_pdf_box_size_pt(pdf: &[u8], key: &[u8]) -> Option<(f64, f64)> {
+    let mut search_from = 0usize;
+    while search_from < pdf.len() {
+        let rel = pdf[search_from..]
+            .windows(key.len())
+            .position(|w| w == key)?;
+        let after_key = search_from + rel + key.len();
+        search_from = after_key;
+        let rest = &pdf[after_key..];
+        let mut idx = 0usize;
+        while idx < rest.len() && rest[idx].is_ascii_whitespace() {
+            idx += 1;
+        }
+        if idx >= rest.len() || rest[idx] != b'[' {
+            continue;
+        }
+        let content_start = idx + 1;
+        let Some(close_rel) = rest[content_start..].iter().position(|&b| b == b']') else {
+            continue;
+        };
+        let slice = &rest[content_start..content_start + close_rel];
+        let Ok(text) = std::str::from_utf8(slice) else {
+            continue;
+        };
+        let nums: Vec<f64> = text
+            .split_ascii_whitespace()
+            .filter_map(|tok| tok.parse::<f64>().ok())
+            .collect();
+        if nums.len() == 4 && nums.iter().all(|v| v.is_finite()) {
+            let width = (nums[2] - nums[0]).abs();
+            let height = (nums[3] - nums[1]).abs();
+            if width > 0.0 && height > 0.0 {
+                return Some((width, height));
+            }
+        }
+    }
+    None
+}
+
+/// Pure byte scanner extracting `(width_pt, height_pt)` from `/CropBox` (if present)
+/// or `/MediaBox` of a single-page PDF produced by Asymptote/TeX.
+#[must_use]
+pub fn inspect_pdf_page_geometry(pdf: &[u8]) -> Option<(f64, f64)> {
+    if !pdf.starts_with(b"%PDF-") {
+        return None;
+    }
+    parse_pdf_box_size_pt(pdf, b"/CropBox").or_else(|| parse_pdf_box_size_pt(pdf, b"/MediaBox"))
 }
 
 #[derive(Debug, Error)]
@@ -443,22 +539,11 @@ impl AsymptoteBuildService {
         let diagnostics = extract_asymptote_diagnostics(&log);
 
         if !status.success() {
-            let details = diagnostics
-                .iter()
-                .find(|d| d.severity == Severity::Error)
-                .map(|d| match (d.line, d.column) {
-                    (Some(ln), Some(col)) => format!("line {ln}.{col}: {}", d.message),
-                    (Some(ln), None) => format!("line {ln}: {}", d.message),
-                    _ => d.message.clone(),
-                })
-                .unwrap_or_else(|| {
-                    let trimmed = log.trim();
-                    if trimmed.is_empty() {
-                        "Asymptote exited with failure without diagnostic output".to_owned()
-                    } else {
-                        trimmed.to_owned()
-                    }
-                });
+            let details = format_failure_details(
+                &diagnostics,
+                &log,
+                "Asymptote exited with failure without diagnostic output",
+            );
             return Err(AsymptoteBuildError::CompileFailure {
                 code: status.code(),
                 details,
@@ -468,9 +553,31 @@ impl AsymptoteBuildService {
         }
 
         if !pdf_path.is_file() {
+            if !diagnostics.is_empty() || !log.trim().is_empty() {
+                let details = format_failure_details(
+                    &diagnostics,
+                    &log,
+                    "Asymptote exited 0 without producing PDF output",
+                );
+                return Err(AsymptoteBuildError::CompileFailure {
+                    code: status.code(),
+                    details,
+                    log_excerpt: log,
+                    diagnostics,
+                });
+            }
             return Err(AsymptoteBuildError::MissingPdf(pdf_path));
         }
         let pdf = fs::read(&pdf_path)?;
+        if !pdf.starts_with(b"%PDF-") {
+            return Err(AsymptoteBuildError::CompileFailure {
+                code: status.code(),
+                details: "Asymptote output does not start with %PDF- header".to_owned(),
+                log_excerpt: log,
+                diagnostics,
+            });
+        }
+        let page_size_pt = inspect_pdf_page_geometry(&pdf);
         let preview = if request.rasterize_first_page {
             match &request.pdf_renderer {
                 Some(renderer) => render_first_page(renderer, &pdf_path)
@@ -488,6 +595,7 @@ impl AsymptoteBuildService {
             diagnostics,
             preview,
             elapsed: started.elapsed(),
+            page_size_pt,
         })
     }
 }
@@ -551,9 +659,11 @@ mod tests {
 C:\\work\\plot.asy: 12.5: syntax error\n\
 /usr/share/asymptote/plain_strings.asy: 135.3: system() call disabled; override with option -nosafe\n\
 error: could not load module './f3d.asy'\n\
-warning: deprecated option\n";
+warning: deprecated option\n\
+freeglut (asy): failed to open display ''\n\
+runtime: Write to other directories disabled\n";
         let diags = extract_asymptote_diagnostics(log);
-        assert_eq!(diags.len(), 5);
+        assert_eq!(diags.len(), 7);
         assert_eq!(diags[0].file.as_deref(), Some(Path::new("./bad.asy")));
         assert_eq!(diags[0].line, Some(3));
         assert_eq!(diags[0].column, Some(1));
@@ -567,6 +677,33 @@ warning: deprecated option\n";
         assert_eq!(diags[3].severity, Severity::Error);
         assert!(diags[3].message.contains("could not load module"));
         assert_eq!(diags[4].severity, Severity::Warning);
+        assert_eq!(diags[5].severity, Severity::Error);
+        assert!(diags[5].message.contains("freeglut"));
+        assert_eq!(diags[6].severity, Severity::Error);
+        assert!(diags[6].message.starts_with("runtime:"));
+    }
+
+    #[test]
+    fn inspect_pdf_page_geometry_parses_cropbox_mediabox_and_rejects_invalid() {
+        let simple = b"%PDF-1.4\n1 0 obj << /MediaBox [0 0 227.63 141.73] >> endobj\n";
+        let (w, h) = inspect_pdf_page_geometry(simple).unwrap();
+        assert!((w - 227.63).abs() < 1e-6);
+        assert!((h - 141.73).abs() < 1e-6);
+
+        let wrapped = b"%PDF-1.5\n<< /MediaBox [0 0 612 792]\n /CropBox [\n -10 5.5 104.98 120.5 \n] >>\n";
+        let (cw, ch) = inspect_pdf_page_geometry(wrapped).unwrap();
+        assert!((cw - 114.98).abs() < 1e-6);
+        assert!((ch - 115.0).abs() < 1e-6);
+
+        assert_eq!(inspect_pdf_page_geometry(b"not a pdf"), None);
+        assert_eq!(
+            inspect_pdf_page_geometry(b"%PDF-1.4\n/MediaBox [0 0 0 100]\n"),
+            None
+        );
+        assert_eq!(
+            inspect_pdf_page_geometry(b"%PDF-1.4\n/MediaBox [1 2 3]\n"),
+            None
+        );
     }
 
     #[test]
@@ -733,7 +870,7 @@ warning: deprecated option\n";
         let art_3d = svc
             .run(&AsymptoteBuildRequest {
                 source: src_3d,
-                executable: asy_bin,
+                executable: asy_bin.clone(),
                 tex_backend: AsymptoteTexBackend::None,
                 project_root: None,
                 timeout: Duration::from_secs(30),
@@ -742,6 +879,12 @@ warning: deprecated option\n";
             })
             .expect("real Asymptote 3D vector build should succeed");
         assert!(art_3d.pdf.starts_with(b"%PDF-"));
+        assert!(
+            art_3d
+                .page_size_pt
+                .is_some_and(|(w, h)| w > 10.0 && h > 10.0),
+            "3D vector PDF must expose positive page geometry"
+        );
         let entries_3d: Vec<_> = fs::read_dir(src_3d_dir.path())
             .unwrap()
             .map(|e| e.unwrap().file_name())
@@ -751,5 +894,43 @@ warning: deprecated option\n";
             vec![std::ffi::OsString::from("f3d.asy")],
             "3D build must keep source directory clean"
         );
+
+        // 7. Shaded OpenGL 3D (`settings.prc=false; settings.render=4;`):
+        // succeeds under Xvfb/display; without DISPLAY, `asy` 2.87 exits 0 with freeglut error
+        // and no PDF — verify fail-closed CompileFailure with diagnostics.
+        let r3d_dir = tempfile::tempdir().unwrap();
+        let r3d_src = r3d_dir.path().join("r3d.asy");
+        fs::write(
+            &r3d_src,
+            "settings.outformat=\"pdf\";\nsettings.prc=false;\nsettings.render=4;\nimport three;\nsize(4cm);\ndraw(unitsphere, lightblue);\n",
+        )
+        .unwrap();
+        match svc.run(&AsymptoteBuildRequest {
+            source: r3d_src,
+            executable: asy_bin,
+            tex_backend: AsymptoteTexBackend::None,
+            project_root: None,
+            timeout: Duration::from_secs(40),
+            rasterize_first_page: false,
+            pdf_renderer: None,
+        }) {
+            Ok(art) => {
+                assert!(art.pdf.starts_with(b"%PDF-"));
+                assert!(
+                    art.page_size_pt.is_some_and(|(w, h)| w > 10.0 && h > 10.0),
+                    "OpenGL 3D PDF must expose positive page geometry"
+                );
+            }
+            Err(err) => {
+                assert!(
+                    matches!(err, AsymptoteBuildError::CompileFailure { .. }),
+                    "headless OpenGL failure must return CompileFailure with diagnostics, got: {err}"
+                );
+                assert!(
+                    !err.diagnostics().is_empty(),
+                    "headless OpenGL failure must surface freeglut/display diagnostics"
+                );
+            }
+        }
     }
 }

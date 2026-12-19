@@ -46,7 +46,8 @@
 | Блокировка внешней записи | `output("/ext/temp/.../escaped.txt")` при `-noglobalwrite` | `1` | `NOGLOBALWRITE_BLOCKED=YES`: `runtime: Write to other directories disabled; override with option -globalwrite`. |
 | Попытка `\immediate\write18` | `tex("\\immediate\\write18{touch ...}")` | `1` | `TEX_WRITE18_BLOCKED=YES` (в TeX Live 2023 действует `shell_escape = p`). |
 | Формат ошибки | `undefinedSymbol();` на строке 3 | `1` | `./bad.asy: 3.1: no matching variable 'undefinedSymbol'`. |
-| 3D `import three;` (`settings.render=0`) | `-safe -noglobalread -noglobalwrite -noV -nobatchView -nointeractiveView -f pdf -tex none` / `-tex xelatex` | `0` | **`PASS`:** векторный `figure.pdf` (`2 834` Б, `unitcube` + `Arrow3`) под обеими политиками `-tex none` и `-tex xelatex`, исходный каталог остался чистым. Более ранняя ошибка `could not load module './f3d.asy'` возникала только из-за размещения тестового `f3d.asy` вне `cwd`. Растеризованный OpenGL 3D (`settings.render > 0` под headless Xvfb/Mesa) остаётся отдельной будущей задачей. |
+| 3D `import three;` (`settings.render=0`) | `-safe -noglobalread -noglobalwrite -noV -nobatchView -nointeractiveView -f pdf -tex none` / `-tex xelatex` | `0` | **`PASS`:** векторный `figure.pdf` (`2 834` Б, `unitcube` + `Arrow3`) под обеими политиками `-tex none` и `-tex xelatex`, исходный каталог остался чистым. Более ранняя ошибка `could not load module './f3d.asy'` возникала только из-за размещения тестового `f3d.asy` вне `cwd`. |
+| 3D `import three;` (`settings.prc=false; settings.render=4;`) | `LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a asy -safe -noglobalread -noglobalwrite -noV -nobatchView -nointeractiveView -f pdf -tex none` | `0` | **`PASS` под Xvfb:** `fig.pdf` (`27 820` Б, `114.98 × 115 pt`, 6 тайлов OpenGL, `gs -P -dSAFER -c .setsafe`, PDF 1.4). **Без `DISPLAY`:** `asy 2.87` печатает `freeglut (asy): failed to open display ''` и возвращает **`RC=0` без PDF** — защищено fail-closed в `AsymptoteBuildService::run` (`CompileFailure` + диагностика `freeglut`). |
 
 ---
 
@@ -61,12 +62,12 @@
 
 ## 4. Область вертикального среза `v1.1.0` (ME-L2)
 
-- **В текущем срезе `v1.1.0` (реализовано в `crates/tikzarium-core/src/asymptote.rs`, Tauri IPC `tz_render_asymptote` и UI `AsymptoteWorkbenchModal`):**
+- **В текущем срезе `v1.1.0` (реализовано в `crates/tikzarium-core/src/asymptote.rs`, `crates/tikzarium-cli`, Tauri IPC `tz_render_asymptote` и UI `AsymptoteWorkbenchModal`):**
   - Обнаружение `AsymptoteEnvironment` (`TIKZARIUM_ASY` / `PATH`, read-only `--version` проверка идентичности `Asymptote`).
-  - Исполнитель `AsymptoteBuildService` (`-safe -noglobalread -noglobalwrite -noV -nobatchView -nointeractiveView -f pdf -tex <none|xelatex|lualatex> -o <temp>/figure ./<name>`), отмена группы процессов, таймаут, сохранение чистоты `cwd`, опциональная растеризация через Poppler `pdftoppm`.
-  - Парсер диагностик `extract_asymptote_diagnostics` (`<file>: <line>.<col>: <msg>` и `error: <msg>`).
-  - Unit-тесты и реальные интеграционные тесты `asy` (`2D graph`, кириллица `xelatex`, `lualatex`, `-tex none`, векторный 3D `import three; settings.render=0;`, `-safe` блокирует `system()`, `-noglobalwrite` блокирует внешнюю запись, диагностика строки/колонки).
-  - Паспорт рантайма (`tz_runtime_info` → `asymptotePresent`, `asymptoteVersion`) и запись `asymptote` в `tz_doctor_environment` (опциональный, `requiredForRelease: false`).
-  - Эргономичная мастерская Asymptote (`.asy`): нативное открытие/сохранение `.asy` (`tz_open_document` / `tz_save_document`), 4 проверенных шаблона, явный выбор `-tex` без тихого отката, честное предупреждение `GPL-3+` / не-песочница, экспорт PDF только для актуального SHA-256 и выбранного `-tex`.
+  - Исполнитель `AsymptoteBuildService` (`-safe -noglobalread -noglobalwrite -noV -nobatchView -nointeractiveView -f pdf -tex <none|xelatex|lualatex> -o <temp>/figure ./<name>`), отмена группы процессов, таймаут, сохранение чистоты `cwd`, защита от `exit 0` без валидного `%PDF-`, парсинг физических размеров `inspect_pdf_page_geometry` (`/CropBox` → `/MediaBox`), опциональная растеризация через Poppler `pdftoppm`.
+  - Парсер диагностик `extract_asymptote_diagnostics` (`<file>: <line>.<col>: <msg>`, `error:`, `warning:`, `freeglut`, `runtime:`).
+  - Unit-тесты и реальные интеграционные тесты `asy` (`2D graph`, кириллица `xelatex`, `lualatex`, `-tex none`, векторный 3D `settings.render=0;`, OpenGL 3D `settings.render=4;` / `freeglut` защита, `-safe` блокирует `system()`, `-noglobalwrite` блокирует внешнюю запись, диагностика строки/колонки).
+  - Паспорт рантайма (`tz_runtime_info` → `asymptotePresent`, `asymptoteVersion`), запись `asymptote` в `tz_doctor_environment` и опциональная проверка в `tikzarium-cli doctor` (`requiredForRelease: false`), сборка `.asy` через `tikzarium-cli build <src.asy> <out.pdf> [--tex <xelatex|lualatex|none>] [--log <file.log>]`.
+  - Эргономичная мастерская Asymptote (`.asy`): нативное открытие/сохранение `.asy`, 5 проверенных шаблонов (включая векторный 3D и OpenGL 3D), явный выбор `-tex` без тихого отката, честное предупреждение `GPL-3+` / не-песочница, раздельная отмена TikZ/Asymptote, scoped `ME-L3` параметры (`size`, `settings.render`, `settings.prc`, `n=...`, толщина пера) с ревизионно-проверенными патчами и Undo/Redo, русская `F1` (14 записей с проверенными дефолтами Asymptote `2.87`), поиск / Go-to-line, физические размеры PDF, экспорт PDF только для актуального SHA-256 и выбранного `-tex`.
 - **Не входит в этот срез (следующие задачи `v1.1.0`):**
-  - Визуальное редактирование `.asy` (`ME-L3` / `ME-L4`), растеризованный OpenGL 3D (`settings.render > 0` под headless Xvfb/Mesa), нативная квалификация Windows 11 (`asy.exe` / MiKTeX), а также установка и аудит `Typst / CeTZ` (`NO_TYPST`).
+  - Двусторонний визуальный `canvas`/`ME-L4` для `.asy`, нативная квалификация Windows 11 (`asy.exe` / MiKTeX), а также установка и аудит `Typst / CeTZ` (`NO_TYPST`).

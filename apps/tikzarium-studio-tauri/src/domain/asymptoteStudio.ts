@@ -107,6 +107,24 @@ export const ASYMPTOTE_PRESETS: ReadonlyArray<AsymptotePresetSpec> = [
       '',
     ].join('\n'),
   },
+  {
+    id: 'shaded-3d-sphere-opengl',
+    labelRu: '3D-сфера с освещением (OpenGL render=4)',
+    shortHintRu: 'import three; settings.prc=false; settings.render=4; (нужен дисплей / Xvfb)',
+    suggestedFilename: 'shaded_sphere_3d.asy',
+    texBackend: 'none',
+    source: [
+      'settings.outformat = "pdf";',
+      'settings.prc = false;',
+      'settings.render = 4;',
+      'import three;',
+      'size(5cm);',
+      '',
+      'draw(unitsphere, lightblue);',
+      'draw(O--1.5*Z, deepblue + 1pt, Arrow3);',
+      '',
+    ].join('\n'),
+  },
 ];
 
 export interface AsymptoteExportCheck {
@@ -226,4 +244,24 @@ export function isDiagnosticForActiveAsymptoteBuffer(
     (activeSourcePath ? activeSourcePath.trim().split(/[\\/]/).pop() : null) ||
     'figure.asy';
   return diagBase.toLowerCase() === activeBase.toLowerCase();
+}
+
+/**
+ * Formats physical PDF page dimensions (PostScript `bp`/`pt` -> `mm`, 1 pt = 25.4 / 72 mm).
+ */
+export function formatPhysicalPdfDimensionsRu(
+  widthPt: number,
+  heightPt: number
+): string | null {
+  if (
+    !Number.isFinite(widthPt) ||
+    !Number.isFinite(heightPt) ||
+    !(widthPt > 0 && heightPt > 0)
+  ) {
+    return null;
+  }
+  const mmPerPt = 25.4 / 72;
+  const widthMm = widthPt * mmPerPt;
+  const heightMm = heightPt * mmPerPt;
+  return `${widthPt.toFixed(1)} × ${heightPt.toFixed(1)} pt (${widthMm.toFixed(1)} × ${heightMm.toFixed(1)} мм)`;
 }

@@ -824,7 +824,7 @@ export default function App() {
         const targetDocId =
           payload.docId ??
           Object.entries(nativeDocSessionsRef.current).find(([, s]) => s.path === payload.path)?.[0];
-        if (!targetDocId) return;
+        if (!targetDocId || targetDocId.startsWith('asy-workbench-')) return;
         const trackedBaseline = nativeDocSessionsRef.current[targetDocId]?.baselineSha256;
         if (
           (targetDocId === activeDocIdRef.current &&
@@ -3429,7 +3429,7 @@ export default function App() {
     buildGateRef.current.invalidate();
     setPdfUnderlayLoading(false);
     setBuildStatus('cancelled');
-    void tauriCancelActiveBuild().catch((error) =>
+    void tauriCancelActiveBuild(undefined, 'tex').catch((error) =>
       setToastBanner(`IPC отмены: ${error instanceof Error ? error.message : String(error)}`));
     setToastBanner('Результат отменённой сборки не будет принят; исходник не изменён.');
   };

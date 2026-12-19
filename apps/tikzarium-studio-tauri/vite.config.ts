@@ -49,8 +49,13 @@ export default defineConfig({
               priority: 15,
             },
             {
+              name: 'studio-asymptote',
+              test: /src[\\/](components[\\/]AsymptoteWorkbenchModal|domain[\\/](asymptoteStudio|asymptoteCatalogAndPatch))/,
+              priority: 16,
+            },
+            {
               name: 'studio-modals',
-              test: /src[\\/]components[\\/](StudioWorkshopsHubModal|PdfManualAnchorModal|PublicationAndHistoryModals|NewDocumentTemplateModal|AdvancedCadAndLayersModal|FormatterRefactorAndCadModal|ScientificAndProjectModals|ScientificNotationsAndOutlinerModal|AsymptoteWorkbenchModal)/,
+              test: /src[\\/]components[\\/](StudioWorkshopsHubModal|PdfManualAnchorModal|PublicationAndHistoryModals|NewDocumentTemplateModal|AdvancedCadAndLayersModal|FormatterRefactorAndCadModal|ScientificAndProjectModals|ScientificNotationsAndOutlinerModal)/,
               priority: 15,
             },
           ],

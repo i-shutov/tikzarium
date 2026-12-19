@@ -5,6 +5,7 @@ import {
   createAdaptiveEngineAdapter,
   isTauriRuntime,
   subscribeTauriExternalFileChanges,
+  tauriCancelActiveBuild,
   tauriCloseTexDocument,
   tauriDoctorEnvironment,
   tauriExportAuthoritativePdf,
@@ -439,4 +440,26 @@ test('tauriPickAndOpenAsymptoteFile and tauriSaveAsymptoteDocument use .asy dial
   assert.equal(savedExisting?.path, '/tmp/existing.asy');
   assert.equal(calls.length, callsBefore + 1);
   assert.equal(calls[callsBefore]?.cmd, 'tz_save_document');
+});
+
+test('tauriCancelActiveBuild passes optional target for decoupled TikZ/Asymptote cancel', async () => {
+  const calls: Array<{ cmd: string; args?: Record<string, unknown> }> = [];
+  const mockGlobal: Record<string, unknown> = {
+    __TAURI_INTERNALS__: {
+      async invoke(cmd: string, args?: Record<string, unknown>) {
+        calls.push({ cmd, args });
+        return true;
+      },
+    },
+  };
+
+  assert.equal(await tauriCancelActiveBuild({}), false);
+  assert.equal(await tauriCancelActiveBuild(mockGlobal), true);
+  assert.equal(await tauriCancelActiveBuild(mockGlobal, 'tex'), true);
+  assert.equal(await tauriCancelActiveBuild(mockGlobal, 'asymptote'), true);
+  assert.deepEqual(calls, [
+    { cmd: 'tz_cancel_active_build', args: {} },
+    { cmd: 'tz_cancel_active_build', args: { target: 'tex' } },
+    { cmd: 'tz_cancel_active_build', args: { target: 'asymptote' } },
+  ]);
 });

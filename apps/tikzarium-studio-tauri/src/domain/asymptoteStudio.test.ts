@@ -5,6 +5,7 @@ import {
   ASYMPTOTE_TEX_BACKENDS,
   canExportCurrentAsymptotePdf,
   diagnosticFileBadge,
+  formatPhysicalPdfDimensionsRu,
   isDiagnosticForActiveAsymptoteBuffer,
   lineColumnToOffset,
   parseAsymptoteColumnFromMessage,
@@ -12,8 +13,8 @@ import {
 } from './asymptoteStudio';
 import { computeSourceDigest } from './sourceDigest';
 
-test('ASYMPTOTE_PRESETS includes 4 verified presets covering xelatex, none, and 3D render=0', () => {
-  assert.equal(ASYMPTOTE_PRESETS.length, 4);
+test('ASYMPTOTE_PRESETS includes 5 verified presets covering xelatex, none, vector 3D, and OpenGL 3D', () => {
+  assert.equal(ASYMPTOTE_PRESETS.length, 5);
   assert.deepEqual(
     ASYMPTOTE_TEX_BACKENDS.map((b) => b.id),
     ['xelatex', 'lualatex', 'none']
@@ -24,12 +25,19 @@ test('ASYMPTOTE_PRESETS includes 4 verified presets covering xelatex, none, and 
     'cyrillic-optics-2d',
     'pure-vector-geometry',
     'vector-3d-unitcube',
+    'shaded-3d-sphere-opengl',
   ]);
   const preset3d = ASYMPTOTE_PRESETS.find((p) => p.id === 'vector-3d-unitcube');
   assert.ok(preset3d);
   assert.equal(preset3d.texBackend, 'none');
   assert.match(preset3d.source, /import three;/);
   assert.match(preset3d.source, /settings\.render\s*=\s*0;/);
+
+  const presetGl = ASYMPTOTE_PRESETS.find((p) => p.id === 'shaded-3d-sphere-opengl');
+  assert.ok(presetGl);
+  assert.equal(presetGl.texBackend, 'none');
+  assert.match(presetGl.source, /settings\.prc\s*=\s*false;/);
+  assert.match(presetGl.source, /settings\.render\s*=\s*4;/);
 });
 
 test('canExportCurrentAsymptotePdf fails closed on missing PDF, source mismatch, or backend mismatch', () => {
@@ -103,4 +111,14 @@ test('isDiagnosticForActiveAsymptoteBuffer matches active file and rejects inclu
   assert.equal(isDiagnosticForActiveAsymptoteBuffer('./helper.asy', null), false);
   assert.equal(diagnosticFileBadge('./helper.asy'), 'helper.asy');
   assert.equal(diagnosticFileBadge('  '), null);
+});
+
+test('formatPhysicalPdfDimensionsRu converts pt to mm and rejects non-positive/non-finite sizes', () => {
+  assert.equal(formatPhysicalPdfDimensionsRu(0, 100), null);
+  assert.equal(formatPhysicalPdfDimensionsRu(-10, 50), null);
+  assert.equal(formatPhysicalPdfDimensionsRu(Number.NaN, 50), null);
+  assert.equal(
+    formatPhysicalPdfDimensionsRu(198.425, 127.559),
+    '198.4 × 127.6 pt (70.0 × 45.0 мм)'
+  );
 });
