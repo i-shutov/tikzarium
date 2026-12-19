@@ -863,18 +863,39 @@ export function validateAndApplyAsymptoteLiteralPatch(
   let formattedValue = '';
 
   switch (literal.kind) {
-    case 'size-width':
-    case 'size-height':
     case 'pen-linewidth': {
+      const m = /^(\d+(?:\.\d+)?)\s*(pt|bp)?$/.exec(trimmed);
+      if (!m) {
+        return buildFailClosedPatchResult(
+          source,
+          literal,
+          descriptionRu,
+          'Недопустимая толщина: ожидается положительное число (с необязательной единицей pt или bp).'
+        );
+      }
+      const numStr = m[1];
+      const num = Number(numStr);
+      if (!Number.isFinite(num) || num <= 0 || num > 5000) {
+        return buildFailClosedPatchResult(
+          source,
+          literal,
+          descriptionRu,
+          'Толщина пера должна быть конечным числом в диапазоне (0; 5000].'
+        );
+      }
+      const unit = (m[2] ?? literal.unit) as '' | 'pt' | 'bp';
+      formattedValue = `${numStr}${unit}`;
+      break;
+    }
+    case 'size-width':
+    case 'size-height': {
       const m = /^(\d+(?:\.\d+)?)\s*(cm|mm|pt|bp)?$/.exec(trimmed);
       if (!m) {
         return buildFailClosedPatchResult(
           source,
           literal,
           descriptionRu,
-          literal.kind === 'pen-linewidth'
-            ? 'Недопустимая толщина: ожидается положительное число (с необязательной единицей cm, mm, pt или bp).'
-            : 'Недопустимый размер: ожидается положительное число с единицей cm, mm, pt или bp.'
+          'Недопустимый размер: ожидается положительное число с единицей cm, mm, pt или bp.'
         );
       }
       const numStr = m[1];
@@ -888,7 +909,7 @@ export function validateAndApplyAsymptoteLiteralPatch(
         );
       }
       const unit = (m[2] ?? literal.unit) as '' | 'cm' | 'mm' | 'pt' | 'bp';
-      if (!unit && literal.kind !== 'pen-linewidth') {
+      if (!unit) {
         return buildFailClosedPatchResult(
           source,
           literal,

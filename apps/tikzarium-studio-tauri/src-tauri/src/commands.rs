@@ -23,9 +23,10 @@ use tauri::{AppHandle, Emitter, State};
 use tikzarium_core::{
     ASYMPTOTE_LICENSE_SUMMARY, ASYMPTOTE_TRUST_NOTICE, AsymptoteBuildError, AsymptoteBuildRequest,
     AsymptoteBuildService, AsymptoteDiagnostic, AsymptoteEnvironment, AsymptoteTexBackend,
-    BuildDiagnostic, BuildError, BuildOptions, BuildRequest, BuildService, PackageProbe, Severity,
-    TYPST_LICENSE_SUMMARY, TYPST_READINESS_NOTICE, TexDistribution, TexEngineKind, TexEnvironment,
-    TypstEnvironment, discover_pdftocairo, discover_tex_engine, export_pdf_first_page_png_dpi,
+    BuildDiagnostic, BuildError, BuildOptions, BuildRequest, BuildService,
+    MAX_PUBLICATION_EXPORT_BYTES, PackageProbe, Severity, TYPST_LICENSE_SUMMARY,
+    TYPST_READINESS_NOTICE, TexDistribution, TexEngineKind, TexEnvironment, TypstEnvironment,
+    discover_pdftocairo, discover_tex_engine, export_pdf_first_page_png_dpi,
     export_pdf_first_page_svg, find_executable,
 };
 use tikzarium_extensions::manual_anchors::ManualAnchorCatalog;
@@ -1947,9 +1948,23 @@ pub fn export_pdf_bytes(
         return Err("Экспорт отклонён: не указан корректный путь назначения PDF.".to_owned());
     }
 
+    let trimmed_b64 = pdf_base64.trim();
+    let max_b64_len = (MAX_PUBLICATION_EXPORT_BYTES as usize).div_ceil(3) * 4 + 4;
+    if trimmed_b64.len() > max_b64_len {
+        return Err(format!(
+            "Экспорт отклонён: размер входного PDF превышает лимит {} байт.",
+            MAX_PUBLICATION_EXPORT_BYTES
+        ));
+    }
     let pdf_bytes = BASE64
-        .decode(pdf_base64.trim())
+        .decode(trimmed_b64)
         .map_err(|err| format!("Экспорт отклонён: некорректный base64 PDF ({err})."))?;
+    if pdf_bytes.len() as u64 > MAX_PUBLICATION_EXPORT_BYTES {
+        return Err(format!(
+            "Экспорт отклонён: размер входного PDF превышает лимит {} байт.",
+            MAX_PUBLICATION_EXPORT_BYTES
+        ));
+    }
     if !pdf_bytes.starts_with(b"%PDF-") {
         return Err("Экспорт отклонён: декодированные данные не имеют заголовка %PDF-.".to_owned());
     }
@@ -2107,9 +2122,23 @@ pub fn export_publication_graphic_bytes(
 
     check_safe_export_target(destination, &norm_fmt)?;
 
+    let trimmed_b64 = pdf_base64.trim();
+    let max_b64_len = (MAX_PUBLICATION_EXPORT_BYTES as usize).div_ceil(3) * 4 + 4;
+    if trimmed_b64.len() > max_b64_len {
+        return Err(format!(
+            "Экспорт отклонён: размер входного PDF превышает лимит {} байт.",
+            MAX_PUBLICATION_EXPORT_BYTES
+        ));
+    }
     let pdf_bytes = BASE64
-        .decode(pdf_base64.trim())
+        .decode(trimmed_b64)
         .map_err(|err| format!("Экспорт отклонён: некорректный base64 PDF ({err})."))?;
+    if pdf_bytes.len() as u64 > MAX_PUBLICATION_EXPORT_BYTES {
+        return Err(format!(
+            "Экспорт отклонён: размер входного PDF превышает лимит {} байт.",
+            MAX_PUBLICATION_EXPORT_BYTES
+        ));
+    }
     if !pdf_bytes.starts_with(b"%PDF-") {
         return Err("Экспорт отклонён: декодированные данные не имеют заголовка %PDF-.".to_owned());
     }

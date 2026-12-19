@@ -89,14 +89,25 @@ pub fn discover_pdftocairo(pdf_renderer_hint: Option<&Path>) -> Option<PathBuf> 
     discover_pdftocairo_with_override(env::var_os("TIKZARIUM_PDFTOCAIRO").as_deref(), pdf_renderer_hint)
 }
 
-fn is_ascii_ident_char(b: u8) -> bool {
-    b.is_ascii_alphanumeric() || b == b'_' || b == b'-'
+struct OwnedExportChild(std::process::Child);
+
+impl Drop for OwnedExportChild {
+    fn drop(&mut self) {
+        if !matches!(self.0.try_wait(), Ok(Some(_))) {
+            let _ = self.0.kill();
+            let _ = self.0.wait();
+        }
+    }
+}
+
+fn is_event_attr_separator(b: u8) -> bool {
+    b.is_ascii_whitespace() || matches!(b, b'/' | b'"' | b'\'')
 }
 
 fn has_inline_event_handler(lower: &[u8]) -> bool {
     let mut i = 0usize;
     while i + 4 < lower.len() {
-        if lower[i].is_ascii_whitespace()
+        if is_event_attr_separator(lower[i])
             && lower[i + 1] == b'o'
             && lower[i + 2] == b'n'
             && lower[i + 3].is_ascii_alphabetic()
@@ -109,11 +120,7 @@ fn has_inline_event_handler(lower: &[u8]) -> bool {
                 j += 1;
             }
             if j < lower.len() && lower[j] == b'=' {
-                // Avoid matching word suffixes such as ` data-onfoo=` (checked above by whitespace).
-                let prev = lower[i];
-                if prev.is_ascii_whitespace() && !is_ascii_ident_char(prev) {
-                    return true;
-                }
+                return true;
             }
             i = j;
             continue;
@@ -123,10 +130,78 @@ fn has_inline_event_handler(lower: &[u8]) -> bool {
     false
 }
 
+fn decode_xml_entities_for_audit(input: &str) -> String {
+    let bytes = input.as_bytes();
+    let mut out = String::with_capacity(input.len());
+    let mut i = 0usize;
+    while i < bytes.len() {
+        if bytes[i] == b'&'
+            && let Some(semi_rel) = bytes[i + 1..bytes.len().min(i + 16)]
+                .iter()
+                .position(|&b| b == b';')
+        {
+            let entity = &input[i + 1..i + 1 + semi_rel];
+            let decoded_char = match entity.to_ascii_lowercase().as_str() {
+                "lt" => Some('<'),
+                "gt" => Some('>'),
+                "quot" => Some('"'),
+                "apos" => Some('\''),
+                "amp" => Some('&'),
+                "colon" => Some(':'),
+                "tab" => Some('\t'),
+                "newline" => Some('\n'),
+                s if s.starts_with("#x") => {
+                    u32::from_str_radix(&s[2..], 16).ok().and_then(char::from_u32)
+                }
+                s if s.starts_with('#') => s[1..].parse::<u32>().ok().and_then(char::from_u32),
+                _ => None,
+            };
+            if let Some(ch) = decoded_char {
+                out.push(ch);
+                i += semi_rel + 2;
+                continue;
+            }
+        }
+        let ch = input[i..].chars().next().unwrap_or('\0');
+        out.push(ch);
+        i += ch.len_utf8();
+    }
+    out
+}
+
+fn has_protocol_relative_href(compact_lower: &str) -> bool {
+    let bytes = compact_lower.as_bytes();
+    for needle in [b"href=".as_slice()] {
+        let mut start = 0usize;
+        while let Some(rel) = bytes[start..]
+            .windows(needle.len())
+            .position(|w| w == needle)
+        {
+            let after = start + rel + needle.len();
+            let rest = &bytes[after..];
+            let trimmed = rest
+                .iter()
+                .skip_while(|b| b.is_ascii_whitespace())
+                .copied()
+                .collect::<Vec<u8>>();
+            let unquoted = match trimmed.first() {
+                Some(b'"' | b'\'') => &trimmed[1..],
+                _ => &trimmed[..],
+            };
+            if unquoted.starts_with(b"//") {
+                return true;
+            }
+            start = after;
+        }
+    }
+    false
+}
+
 /// Static safety check on exported SVG bytes: enforces UTF-8, byte budget,
-/// `<svg` root presence, and rejects active script/HTML elements, inline event
-/// handlers, dangerous URI schemes, and external network URLs (allowing only
-/// standard W3C SVG/XLink/XML namespace identifiers).
+/// `<svg` root presence, entity decoding, and rejects active script/SMIL/HTML
+/// elements, inline event handlers, CSS `@import` / `url(//...)`, dangerous URI
+/// schemes, and external network URLs (allowing only standard W3C SVG/XLink/XML
+/// namespace identifiers).
 pub fn audit_safe_publication_svg(svg_bytes: &[u8]) -> Result<(), PublicationExportError> {
     if svg_bytes.len() as u64 > MAX_PUBLICATION_EXPORT_BYTES {
         return Err(PublicationExportError::OversizedOutput {
@@ -136,7 +211,8 @@ pub fn audit_safe_publication_svg(svg_bytes: &[u8]) -> Result<(), PublicationExp
     }
     let text = std::str::from_utf8(svg_bytes)
         .map_err(|_| PublicationExportError::InvalidOutputMagic("UTF-8 SVG"))?;
-    let lower = text.to_ascii_lowercase();
+    let decoded = decode_xml_entities_for_audit(text);
+    let lower = decoded.to_ascii_lowercase();
     if !lower.contains("<svg") {
         return Err(PublicationExportError::InvalidOutputMagic("SVG (<svg)"));
     }
@@ -144,9 +220,18 @@ pub fn audit_safe_publication_svg(svg_bytes: &[u8]) -> Result<(), PublicationExp
     for forbidden in [
         "<script",
         "<foreignobject",
+        "<animate",
+        "<set",
+        "<animatetransform",
+        "<animatemotion",
+        "<?xml-stylesheet",
+        "@import",
         "javascript:",
         "vbscript:",
         "data:text/html",
+        "data:image/svg+xml",
+        "data:application/xhtml+xml",
+        "data:text/xml",
     ] {
         if lower.contains(forbidden) {
             return Err(PublicationExportError::UnsafeSvgContent(format!(
@@ -161,7 +246,20 @@ pub fn audit_safe_publication_svg(svg_bytes: &[u8]) -> Result<(), PublicationExp
         ));
     }
 
-    let mut sanitized = lower;
+    // Collapse ASCII control chars inside URI scheme probes (e.g. `java&#x09;script:`).
+    let no_ctrl: String = lower
+        .chars()
+        .filter(|c| !matches!(c, '\0'..='\x1f'))
+        .collect();
+    for scheme in ["javascript:", "vbscript:", "data:text/html", "data:image/svg+xml"] {
+        if no_ctrl.contains(scheme) {
+            return Err(PublicationExportError::UnsafeSvgContent(format!(
+                "obfuscated URI scheme '{scheme}'"
+            )));
+        }
+    }
+
+    let mut sanitized = no_ctrl;
     for ns in [
         "\"http://www.w3.org/2000/svg\"",
         "'http://www.w3.org/2000/svg'",
@@ -173,13 +271,19 @@ pub fn audit_safe_publication_svg(svg_bytes: &[u8]) -> Result<(), PublicationExp
         sanitized = sanitized.replace(ns, "\"\"");
     }
 
-    for net in ["http://", "https://", "xlink:href=\"//", "xlink:href='//", "href=\"//", "href='//"]
-    {
+    for net in ["http://", "https://", "ftp://", "file://", "url(//"] {
         if sanitized.contains(net) {
             return Err(PublicationExportError::UnsafeSvgContent(format!(
-                "external network reference '{net}'"
+                "external network/local reference '{net}'"
             )));
         }
+    }
+
+    let no_eq_ws = sanitized.replace(" =", "=").replace("= ", "=");
+    if has_protocol_relative_href(&no_eq_ws) {
+        return Err(PublicationExportError::UnsafeSvgContent(
+            "protocol-relative href reference".to_owned(),
+        ));
     }
 
     Ok(())
@@ -216,7 +320,7 @@ fn read_bounded(path: &Path, limit: u64) -> Result<Vec<u8>, PublicationExportErr
 }
 
 fn read_stderr_excerpt(path: &Path) -> String {
-    let Ok(mut file) = File::open(path) else {
+    let Ok(file) = File::open(path) else {
         return String::new();
     };
     let mut bytes = Vec::new();
@@ -245,20 +349,22 @@ fn run_poppler_export(
         // CREATE_NO_WINDOW prevents flashing console windows over Tauri GUI.
         command.creation_flags(0x0800_0000);
     }
-    let mut child = command
-        .args(args)
-        .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .stderr(Stdio::from(File::create(stderr_file)?))
-        .spawn()?;
+    let mut child = OwnedExportChild(
+        command
+            .args(args)
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::from(File::create(stderr_file)?))
+            .spawn()?,
+    );
 
     let started = Instant::now();
     let exit = loop {
-        match child.try_wait() {
+        match child.0.try_wait() {
             Ok(Some(status)) => break status,
             Ok(None) if started.elapsed() >= timeout => {
-                let _ = child.kill();
-                let _ = child.wait();
+                let _ = child.0.kill();
+                let _ = child.0.wait();
                 return Err(PublicationExportError::Timeout {
                     tool: tool_name,
                     timeout,
@@ -266,8 +372,8 @@ fn run_poppler_export(
             }
             Ok(None) => thread::sleep(Duration::from_millis(25)),
             Err(error) => {
-                let _ = child.kill();
-                let _ = child.wait();
+                let _ = child.0.kill();
+                let _ = child.0.wait();
                 return Err(PublicationExportError::Io(error));
             }
         }
@@ -349,11 +455,11 @@ mod tests {
 
     #[test]
     fn audit_safe_publication_svg_accepts_cairo_and_blocks_active_or_remote_content() {
-        let valid = br#"<?xml version="1.0" encoding="UTF-8"?>
+        let valid = br##"<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="100" height="50">
   <defs><g id="g1"><path d="M 0 0 L 10 10"/></g></defs>
   <use xlink:href="#g1" x="1" y="2"/>
-</svg>"#;
+</svg>"##;
         assert!(audit_safe_publication_svg(valid).is_ok());
 
         for bad in [
@@ -361,9 +467,22 @@ mod tests {
             br#"<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>"#,
             br#"<svg xmlns="http://www.w3.org/2000/svg"><foreignObject>x</foreignObject></svg>"#,
             br#"<svg xmlns="http://www.w3.org/2000/svg" onload="alert(1)"></svg>"#,
+            br#"<svg/onload="alert(1)"></svg>"#,
+            br#"<svg width="1"onload="alert(1)"></svg>"#,
             br#"<svg xmlns="http://www.w3.org/2000/svg"><a href="javascript:alert(1)">x</a></svg>"#,
+            br#"<svg xmlns="http://www.w3.org/2000/svg"><a href="&#106;avascript:alert(1)">x</a></svg>"#,
+            br#"<svg xmlns="http://www.w3.org/2000/svg"><a href="java&#x09;script:alert(1)">x</a></svg>"#,
+            br#"<svg xmlns="http://www.w3.org/2000/svg">&#x3c;script>alert(1)&#x3c;/script></svg>"#,
+            br#"<svg xmlns="http://www.w3.org/2000/svg"><animate attributeName="x" from="0" to="1"/></svg>"#,
+            br#"<?xml-stylesheet type="text/xsl" href="evil.xsl"?><svg xmlns="http://www.w3.org/2000/svg"/>"#,
+            br#"<svg xmlns="http://www.w3.org/2000/svg"><style>@import url(evil.css);</style></svg>"#,
             br#"<svg xmlns="http://www.w3.org/2000/svg"><image href="https://evil.example/a.png"/></svg>"#,
+            br#"<svg xmlns="http://www.w3.org/2000/svg"><use href="&#x68;ttps://evil.example/x.svg#g"/></svg>"#,
             br#"<svg xmlns="http://www.w3.org/2000/svg"><image xlink:href="//evil.example/a.png"/></svg>"#,
+            br#"<svg xmlns="http://www.w3.org/2000/svg"><image href = "//evil.example/a.png"/></svg>"#,
+            br#"<svg xmlns="http://www.w3.org/2000/svg"><image href="data:image/svg+xml,<svg/>"/></svg>"#,
+            br#"<svg xmlns="http://www.w3.org/2000/svg"><image href="file:///etc/passwd"/></svg>"#,
+            br#"<svg xmlns="http://www.w3.org/2000/svg"><image href="ftp://evil.example/a.png"/></svg>"#,
         ] {
             assert!(
                 audit_safe_publication_svg(bad).is_err(),

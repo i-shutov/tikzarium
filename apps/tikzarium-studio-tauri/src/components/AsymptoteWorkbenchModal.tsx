@@ -626,11 +626,14 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
   }, [invalidateInFlightBuild]);
 
   const lineDiff = useMemo(() => {
+    if (!open || !drawerOpen || drawerTab !== 'diff') {
+      return { addedCount: 0, removedCount: 0, rows: [], truncated: false };
+    }
     if (diffMode === 'disk' && externalConflict) {
       return computeAsymptoteLineDiff(editorText, toLf(externalConflict.diskSource));
     }
     return computeAsymptoteLineDiff(savedTextLf, editorText);
-  }, [diffMode, editorText, externalConflict, savedTextLf]);
+  }, [diffMode, drawerOpen, drawerTab, editorText, externalConflict, open, savedTextLf]);
 
   const handleExportSvg = useCallback(async () => {
     if (!exportCheck.allowed || !lastGoodPdfBase64 || !lastBuiltSha256) {
