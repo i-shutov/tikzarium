@@ -711,7 +711,7 @@ warning: deprecated option\n";
             let sci_art = svc
                 .run(&AsymptoteBuildRequest {
                     source: sci_src,
-                    executable: asy_bin,
+                    executable: asy_bin.clone(),
                     tex_backend: AsymptoteTexBackend::XeLaTeX,
                     project_root: None,
                     timeout: Duration::from_secs(30),
@@ -721,5 +721,35 @@ warning: deprecated option\n";
                 .expect("real Asymptote -tex xelatex build should succeed");
             assert!(sci_art.pdf.starts_with(b"%PDF-"));
         }
+
+        // 6. Vector 3D (`import three; settings.render=0;`) works under -safe -noglobalread -noglobalwrite.
+        let src_3d_dir = tempfile::tempdir().unwrap();
+        let src_3d = src_3d_dir.path().join("f3d.asy");
+        fs::write(
+            &src_3d,
+            "settings.outformat=\"pdf\";\nsettings.render=0;\nimport three;\nsize(5cm);\ndraw(unitcube, blue);\ndraw(O--X, red, Arrow3);\n",
+        )
+        .unwrap();
+        let art_3d = svc
+            .run(&AsymptoteBuildRequest {
+                source: src_3d,
+                executable: asy_bin,
+                tex_backend: AsymptoteTexBackend::None,
+                project_root: None,
+                timeout: Duration::from_secs(30),
+                rasterize_first_page: false,
+                pdf_renderer: None,
+            })
+            .expect("real Asymptote 3D vector build should succeed");
+        assert!(art_3d.pdf.starts_with(b"%PDF-"));
+        let entries_3d: Vec<_> = fs::read_dir(src_3d_dir.path())
+            .unwrap()
+            .map(|e| e.unwrap().file_name())
+            .collect();
+        assert_eq!(
+            entries_3d,
+            vec![std::ffi::OsString::from("f3d.asy")],
+            "3D build must keep source directory clean"
+        );
     }
 }

@@ -99,6 +99,11 @@ const EguiNativeBlueprintView = lazy(() =>
     default: m.EguiNativeBlueprintView,
   }))
 );
+const AsymptoteWorkbenchModal = lazy(() =>
+  import('./components/AsymptoteWorkbenchModal').then((m) => ({
+    default: m.AsymptoteWorkbenchModal,
+  }))
+);
 import {
   DOCUMENT_TEMPLATES,
   buildDocumentFromTemplate,
@@ -473,6 +478,12 @@ export default function App() {
 
   // Stage 1–4 (E01–E08, F01–F16) & Atomic Figure Specialization Profile
   const [workshopsHubOpen, setWorkshopsHubOpen] = useState<boolean>(false);
+  const [asymptoteModalOpen, setAsymptoteModalOpen] = useState<boolean>(false);
+  const [asymptoteModalMounted, setAsymptoteModalMounted] = useState<boolean>(false);
+  const openAsymptoteWorkbench = useCallback(() => {
+    setAsymptoteModalMounted(true);
+    setAsymptoteModalOpen(true);
+  }, []);
   const [workshopsHubTab, setWorkshopsHubTab] = useState<StudioHubTabId>('extensions');
   const [workshopsHubExtensionId, setWorkshopsHubExtensionId] = useState<
     TikzExtensionId | undefined
@@ -3543,6 +3554,13 @@ export default function App() {
         },
       },
       {
+        id: 'act-asymptote-workbench',
+        categoryRu: 'Движки',
+        labelRu: 'Открыть мастерскую Asymptote (.asy) · v1.1.0 ST-SCI',
+        keywords: 'asymptote asy 3d three graph xelatex lualatex мастерская',
+        run: () => openAsymptoteWorkbench(),
+      },
+      {
         id: 'act-group-primitives',
         categoryRu: 'Группы',
         labelRu: 'Сгруппировать выделенные объекты на холсте в единый блок',
@@ -4419,6 +4437,15 @@ export default function App() {
               <Star className="w-3 h-3 text-amber-400 fill-amber-400" />
             </button>
           </div>
+          <button
+            type="button"
+            data-testid="open-asymptote-workbench-btn"
+            onClick={openAsymptoteWorkbench}
+            title="Мастерская Asymptote (.asy) · v1.1.0 ST-SCI"
+            className="h-7 inline-flex items-center px-2 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[var(--tz-text)] border border-[var(--tz-outline)] font-mono text-[11px] font-semibold whitespace-nowrap shrink-0"
+          >
+            Asy .asy
+          </button>
 
           {openBarPopover === 'favorites' && (
             <div className="absolute left-0 top-full mt-1 w-64 z-50 rounded border border-[var(--tz-outline)] bg-[var(--tz-panel)] shadow-2xl py-1.5 text-xs">
@@ -5684,6 +5711,19 @@ export default function App() {
               setSaveModalOpen(false);
               void handleSaveAndBuildClick();
             }}
+          />
+        </Suspense>
+      )}
+
+      {asymptoteModalMounted && (
+        <Suspense fallback={null}>
+          <AsymptoteWorkbenchModal
+            open={asymptoteModalOpen}
+            onClose={() => setAsymptoteModalOpen(false)}
+            runtimeInfo={tauriRuntimeInfo}
+            fontSizePt={fontSizePt}
+            onOpenDoctor={() => setActiveTab('connections')}
+            onNotify={(msg) => setToastBanner(msg)}
           />
         </Suspense>
       )}

@@ -444,6 +444,68 @@ export async function tauriSaveTexDocument(
   );
 }
 
+export async function tauriPickAndOpenAsymptoteFile(
+  explicitGlobal?: Record<string, unknown>,
+  docId?: string
+): Promise<TauriOpenedDocument | null> {
+  const selected = await invokeTauriCommand<string | string[] | null>(
+    'plugin:dialog|open',
+    {
+      options: {
+        multiple: false,
+        directory: false,
+        title: 'Открыть рисунок Asymptote (.asy)',
+        filters: [{ name: 'Документы Asymptote (.asy)', extensions: ['asy'] }],
+      },
+    },
+    explicitGlobal
+  );
+  const pickedPath = Array.isArray(selected) ? selected[0] : selected;
+  if (!pickedPath || typeof pickedPath !== 'string') return null;
+  return invokeTauriCommand<TauriOpenedDocument>(
+    'tz_open_document',
+    { path: pickedPath, ...(docId ? { docId } : {}) },
+    explicitGlobal
+  );
+}
+
+export async function tauriSaveAsymptoteDocument(
+  source: string,
+  existingPath: string | null,
+  defaultFilename: string,
+  explicitGlobal?: Record<string, unknown>,
+  options?: { docId?: string; expectedBaselineSha256?: string | null }
+): Promise<TauriSavedDocument | null> {
+  let targetPath = existingPath;
+  if (!targetPath) {
+    const picked = await invokeTauriCommand<string | null>(
+      'plugin:dialog|save',
+      {
+        options: {
+          defaultPath: defaultFilename,
+          title: 'Сохранить рисунок Asymptote (.asy)',
+          filters: [{ name: 'Документы Asymptote (.asy)', extensions: ['asy'] }],
+        },
+      },
+      explicitGlobal
+    );
+    if (!picked) return null;
+    targetPath = picked;
+  }
+  return invokeTauriCommand<TauriSavedDocument>(
+    'tz_save_document',
+    {
+      path: targetPath,
+      source,
+      ...(options?.docId ? { docId: options.docId } : {}),
+      ...(options?.expectedBaselineSha256
+        ? { expectedBaselineSha256: options.expectedBaselineSha256 }
+        : {}),
+    },
+    explicitGlobal
+  );
+}
+
 export async function tauriReloadTexDocument(
   path: string,
   docId?: string,

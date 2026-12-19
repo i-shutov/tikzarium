@@ -50,7 +50,7 @@ export default defineConfig({
             },
             {
               name: 'studio-modals',
-              test: /src[\\/]components[\\/](StudioWorkshopsHubModal|PdfManualAnchorModal|PublicationAndHistoryModals|NewDocumentTemplateModal|AdvancedCadAndLayersModal|FormatterRefactorAndCadModal|ScientificAndProjectModals|ScientificNotationsAndOutlinerModal)/,
+              test: /src[\\/]components[\\/](StudioWorkshopsHubModal|PdfManualAnchorModal|PublicationAndHistoryModals|NewDocumentTemplateModal|AdvancedCadAndLayersModal|FormatterRefactorAndCadModal|ScientificAndProjectModals|ScientificNotationsAndOutlinerModal|AsymptoteWorkbenchModal)/,
               priority: 15,
             },
           ],

@@ -8,9 +8,11 @@ import {
   tauriCloseTexDocument,
   tauriDoctorEnvironment,
   tauriExportAuthoritativePdf,
+  tauriPickAndOpenAsymptoteFile,
   tauriPickAndOpenTexFile,
   tauriPlanScientificLiteralEdit,
   tauriRenderAsymptote,
+  tauriSaveAsymptoteDocument,
   tauriSaveTexDocument,
   tauriScanScientificSource,
 } from './tauriNativeBridge';
@@ -355,4 +357,86 @@ test('tauriRenderAsymptote routes via IPC and fails honestly outside Tauri', asy
   assert.equal(out.ok, true);
   assert.equal(out.engine, 'asymptote');
   assert.deepEqual(seen[0]?.cmd, 'tz_render_asymptote');
+});
+
+test('tauriPickAndOpenAsymptoteFile and tauriSaveAsymptoteDocument use .asy dialog filters and existing IPC commands', async () => {
+  const calls: Array<{ cmd: string; args?: Record<string, unknown> }> = [];
+  const mockGlobal: Record<string, unknown> = {
+    __TAURI_INTERNALS__: {
+      async invoke(cmd: string, args?: Record<string, unknown>) {
+        calls.push({ cmd, args });
+        if (cmd === 'plugin:dialog|open') return '/tmp/plot.asy';
+        if (cmd === 'plugin:dialog|save') return '/tmp/saved.asy';
+        if (cmd === 'tz_open_document') {
+          return {
+            docId: String(args?.docId ?? ''),
+            path: String(args?.path ?? ''),
+            filename: 'plot.asy',
+            source: 'size(4cm);\ndraw((0,0)--(1,1));\n',
+            sourceSha256: 'c'.repeat(64),
+            classDeclared: false,
+            lineEnding: 'LF',
+          };
+        }
+        if (cmd === 'tz_save_document') {
+          return {
+            ok: true,
+            docId: typeof args?.docId === 'string' ? args.docId : undefined,
+            path: String(args?.path ?? ''),
+            dirty: false,
+            sha256Short: '0123456789abcdef',
+            sha256: 'd'.repeat(64),
+          };
+        }
+        throw new Error(`Unexpected IPC command: ${cmd}`);
+      },
+    },
+  };
+
+  const opened = await tauriPickAndOpenAsymptoteFile(mockGlobal, 'asy-1');
+  assert.equal(opened?.filename, 'plot.asy');
+  assert.equal(opened?.docId, 'asy-1');
+  assert.deepEqual(
+    (calls[0]?.args?.options as { filters?: unknown }).filters,
+    [{ name: 'Документы Asymptote (.asy)', extensions: ['asy'] }]
+  );
+  assert.deepEqual(calls[1], {
+    cmd: 'tz_open_document',
+    args: { path: '/tmp/plot.asy', docId: 'asy-1' },
+  });
+
+  const savedNew = await tauriSaveAsymptoteDocument(
+    'size(4cm);',
+    null,
+    'figure.asy',
+    mockGlobal,
+    { docId: 'asy-1', expectedBaselineSha256: 'c'.repeat(64) }
+  );
+  assert.equal(savedNew?.path, '/tmp/saved.asy');
+  assert.deepEqual(
+    (calls[2]?.args?.options as { filters?: unknown }).filters,
+    [{ name: 'Документы Asymptote (.asy)', extensions: ['asy'] }]
+  );
+  assert.deepEqual(calls[3], {
+    cmd: 'tz_save_document',
+    args: {
+      path: '/tmp/saved.asy',
+      source: 'size(4cm);',
+      docId: 'asy-1',
+      expectedBaselineSha256: 'c'.repeat(64),
+    },
+  });
+
+  // Saving an already bound path skips plugin:dialog|save.
+  const callsBefore = calls.length;
+  const savedExisting = await tauriSaveAsymptoteDocument(
+    'size(5cm);',
+    '/tmp/existing.asy',
+    'existing.asy',
+    mockGlobal,
+    { docId: 'asy-1' }
+  );
+  assert.equal(savedExisting?.path, '/tmp/existing.asy');
+  assert.equal(calls.length, callsBefore + 1);
+  assert.equal(calls[callsBefore]?.cmd, 'tz_save_document');
 });
