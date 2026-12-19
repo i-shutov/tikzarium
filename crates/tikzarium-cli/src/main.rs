@@ -363,10 +363,7 @@ fn main() -> ExitCode {
                             && let AsymptoteBuildError::CompileFailure { log_excerpt, .. } = &error
                             && let Err(write_err) = write_log_file(log, log_excerpt)
                         {
-                            eprintln!(
-                                "Cannot write Asymptote log {}: {write_err}",
-                                log.display()
-                            );
+                            eprintln!("Cannot write Asymptote log {}: {write_err}", log.display());
                         }
                         eprintln!("Asymptote build failed: {error}");
                         ExitCode::from(3)

@@ -118,8 +118,9 @@ fn doctor_reports_present_and_missing_without_installer_invocation() {
     assert!(stdout.contains("unicode-math.sty: present"));
     assert!(stdout.contains("pgflibraryarrows.meta.code.tex: present"));
     assert!(stdout.contains("MiKTeX user с пробелом"));
+    assert!(stdout.contains("asymptote.sty (optional):"));
     let calls = fs::read_to_string(&marker).unwrap();
-    assert_eq!(calls.lines().count(), 7);
+    assert_eq!(calls.lines().count(), 8);
     assert!(!calls.contains("--must-exist"));
     assert!(!calls.contains("--enable-installer"));
 
