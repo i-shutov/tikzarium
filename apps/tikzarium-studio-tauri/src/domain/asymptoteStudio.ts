@@ -191,3 +191,39 @@ export function lineColumnToOffset(source: string, line1: number, column1 = 1): 
       : rawLineEnd;
   return Math.min(lineEnd, lineStart + (safeCol - 1));
 }
+
+/**
+ * Restores the document's line-ending convention after HTML `<textarea>` normalizes CRLF to LF.
+ */
+export function restoreAsymptoteLineEnding(
+  rawTextareaValue: string,
+  lineEnding: 'LF' | 'CRLF'
+): string {
+  const lf = rawTextareaValue.replace(/\r\n/g, '\n');
+  return lineEnding === 'CRLF' ? lf.replace(/\n/g, '\r\n') : lf;
+}
+
+/**
+ * Extracts the basename of a diagnostic path for compact UI display.
+ */
+export function diagnosticFileBadge(diagFile: string | null | undefined): string | null {
+  if (!diagFile || !diagFile.trim()) return null;
+  const base = diagFile.trim().split(/[\\/]/).pop() ?? '';
+  return base || null;
+}
+
+/**
+ * Guards against jumping the active Asymptote editor buffer to a line number
+ * originating from a different included module (e.g. `helper.asy`).
+ */
+export function isDiagnosticForActiveAsymptoteBuffer(
+  diagFile: string | null | undefined,
+  activeSourcePath: string | null
+): boolean {
+  const diagBase = diagnosticFileBadge(diagFile);
+  if (!diagBase) return true;
+  const activeBase =
+    (activeSourcePath ? activeSourcePath.trim().split(/[\\/]/).pop() : null) ||
+    'figure.asy';
+  return diagBase.toLowerCase() === activeBase.toLowerCase();
+}

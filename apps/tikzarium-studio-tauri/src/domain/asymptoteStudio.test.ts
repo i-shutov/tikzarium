@@ -4,8 +4,11 @@ import {
   ASYMPTOTE_PRESETS,
   ASYMPTOTE_TEX_BACKENDS,
   canExportCurrentAsymptotePdf,
+  diagnosticFileBadge,
+  isDiagnosticForActiveAsymptoteBuffer,
   lineColumnToOffset,
   parseAsymptoteColumnFromMessage,
+  restoreAsymptoteLineEnding,
 } from './asymptoteStudio';
 import { computeSourceDigest } from './sourceDigest';
 
@@ -75,4 +78,29 @@ test('lineColumnToOffset jumps accurately with LF and CRLF line endings', () => 
   const crlf = 'abc\r\ndefg\r\nhi';
   assert.equal(lineColumnToOffset(crlf, 2, 1), 5);
   assert.equal(lineColumnToOffset(crlf, 2, 10), 9); // stops before \r\n
+});
+
+test('restoreAsymptoteLineEnding preserves CRLF, LF, and mixed pastes', () => {
+  assert.equal(restoreAsymptoteLineEnding('a\nb\nc', 'LF'), 'a\nb\nc');
+  assert.equal(restoreAsymptoteLineEnding('a\nb\nc', 'CRLF'), 'a\r\nb\r\nc');
+  assert.equal(restoreAsymptoteLineEnding('a\r\nb\nc', 'CRLF'), 'a\r\nb\r\nc');
+  assert.equal(restoreAsymptoteLineEnding('a\r\nb\nc', 'LF'), 'a\nb\nc');
+});
+
+test('isDiagnosticForActiveAsymptoteBuffer matches active file and rejects included modules', () => {
+  assert.equal(isDiagnosticForActiveAsymptoteBuffer(null, null), true);
+  assert.equal(isDiagnosticForActiveAsymptoteBuffer('', '/tmp/plot.asy'), true);
+  assert.equal(isDiagnosticForActiveAsymptoteBuffer('./figure.asy', null), true);
+  assert.equal(isDiagnosticForActiveAsymptoteBuffer('figure.asy', null), true);
+  assert.equal(
+    isDiagnosticForActiveAsymptoteBuffer('C:\\figs\\Plot.ASY', 'c:/figs/plot.asy'),
+    true
+  );
+  assert.equal(
+    isDiagnosticForActiveAsymptoteBuffer('/tmp/dir/helper.asy', '/tmp/dir/plot.asy'),
+    false
+  );
+  assert.equal(isDiagnosticForActiveAsymptoteBuffer('./helper.asy', null), false);
+  assert.equal(diagnosticFileBadge('./helper.asy'), 'helper.asy');
+  assert.equal(diagnosticFileBadge('  '), null);
 });

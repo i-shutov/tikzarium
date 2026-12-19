@@ -17,8 +17,11 @@ import {
   ASYMPTOTE_PRESETS,
   ASYMPTOTE_TEX_BACKENDS,
   canExportCurrentAsymptotePdf,
+  diagnosticFileBadge,
+  isDiagnosticForActiveAsymptoteBuffer,
   lineColumnToOffset,
   parseAsymptoteColumnFromMessage,
+  restoreAsymptoteLineEnding,
 } from '../domain/asymptoteStudio';
 import type {
   AsymptotePresetSpec,
@@ -29,6 +32,7 @@ import type { BuildDiagnosticItem } from '../domain/sourcePatchEngine';
 import {
   isTauriRuntime,
   tauriCancelActiveBuild,
+  tauriCloseTexDocument,
   tauriExportAuthoritativePdf,
   tauriPickAndOpenAsymptoteFile,
   tauriRenderAsymptote,
@@ -111,6 +115,7 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
 
   const revisionRef = useRef<number>(1);
   const buildTicketRef = useRef<number>(0);
+  const sessionSeqRef = useRef<number>(1);
   const docIdRef = useRef<string>('asy-workbench-1');
   const mountedRef = useRef<boolean>(true);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
@@ -124,7 +129,19 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
     return () => {
       mountedRef.current = false;
       buildTicketRef.current += 1;
+      if (isTauriRuntime() && liveRef.current.nativePath) {
+        void tauriCloseTexDocument(docIdRef.current).catch(() => {});
+      }
     };
+  }, []);
+
+  const rotateSessionDocId = useCallback(() => {
+    const prevId = docIdRef.current;
+    if (isTauriRuntime() && liveRef.current.nativePath) {
+      void tauriCloseTexDocument(prevId).catch(() => {});
+    }
+    sessionSeqRef.current += 1;
+    docIdRef.current = `asy-workbench-${sessionSeqRef.current}`;
   }, []);
 
   useEffect(() => {
@@ -177,6 +194,7 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
   const applyPresetNow = useCallback(
     (preset: AsymptotePresetSpec) => {
       invalidateInFlightBuild();
+      rotateSessionDocId();
       revisionRef.current += 1;
       setFilename(preset.suggestedFilename);
       setNativePath(null);
@@ -193,7 +211,7 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
       setCaretPos({ line: 1, col: 1 });
       setStatusMessage(`Загружен шаблон «${preset.labelRu}».`);
     },
-    [invalidateInFlightBuild]
+    [invalidateInFlightBuild, rotateSessionDocId]
   );
 
   const requestPreset = useCallback(
@@ -216,9 +234,21 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
       setStatusMessage('Открытие .asy доступно только в нативном окне Tauri v2.');
       return;
     }
+    const candidateSeq = sessionSeqRef.current + 1;
+    const candidateDocId = `asy-workbench-${candidateSeq}`;
     try {
-      const opened = await tauriPickAndOpenAsymptoteFile(undefined, docIdRef.current);
-      if (!opened || !mountedRef.current) return;
+      const opened = await tauriPickAndOpenAsymptoteFile(undefined, candidateDocId);
+      if (!opened) return;
+      if (!mountedRef.current) {
+        void tauriCloseTexDocument(candidateDocId).catch(() => {});
+        return;
+      }
+      const prevId = docIdRef.current;
+      if (liveRef.current.nativePath && prevId !== candidateDocId) {
+        void tauriCloseTexDocument(prevId).catch(() => {});
+      }
+      sessionSeqRef.current = candidateSeq;
+      docIdRef.current = candidateDocId;
       invalidateInFlightBuild();
       revisionRef.current += 1;
       setFilename(opened.filename);
@@ -277,7 +307,6 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
       if (liveRef.current.source === snapSource) {
         setSavedSource(snapSource);
       }
-      setLineEnding(snapSource.includes('\r\n') ? 'CRLF' : 'LF');
       const msg = `Сохранён ${nextName} (SHA-256 ${saved.sha256Short}).`;
       setStatusMessage(msg);
       onNotify?.(msg);
@@ -388,10 +417,18 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
 
   const jumpToDiagnostic = useCallback(
     (diag: BuildDiagnosticItem) => {
+      if (!isDiagnosticForActiveAsymptoteBuffer(diag.file, nativePath)) {
+        const badge = diagnosticFileBadge(diag.file) ?? 'подключаемый файл';
+        const linePart = diag.line ? ` (стр. ${diag.line})` : '';
+        setStatusMessage(
+          `Диагностика относится к другому файлу «${badge}»${linePart} — переход в активном буфере отклонён.`
+        );
+        return;
+      }
       const el = textareaRef.current;
       if (!el || !diag.line || diag.line < 1) return;
       const col = parseAsymptoteColumnFromMessage(diag.message) ?? 1;
-      const offset = lineColumnToOffset(source, diag.line, col);
+      const offset = lineColumnToOffset(el.value, diag.line, col);
       el.focus();
       el.setSelectionRange(offset, offset);
       setCaretPos({ line: diag.line, col });
@@ -401,7 +438,7 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
         gutterRef.current.scrollTop = el.scrollTop;
       }
     },
-    [fontSizePt, source]
+    [fontSizePt, nativePath]
   );
 
   useEffect(() => {
@@ -445,8 +482,8 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
       const el = ev.currentTarget;
       const start = el.selectionStart ?? 0;
       const end = el.selectionEnd ?? start;
-      const next = source.slice(0, start) + '  ' + source.slice(end);
-      setSource(next);
+      const nextLf = el.value.slice(0, start) + '  ' + el.value.slice(end);
+      setSource(restoreAsymptoteLineEnding(nextLf, lineEnding));
       requestAnimationFrame(() => {
         if (!textareaRef.current) return;
         textareaRef.current.setSelectionRange(start + 2, start + 2);
@@ -735,7 +772,7 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
                 wrap={softWrap ? 'soft' : 'off'}
                 style={{ fontSize: `${fontSizePt}px`, lineHeight: 1.45 }}
                 onChange={(ev) => {
-                  setSource(ev.target.value);
+                  setSource(restoreAsymptoteLineEnding(ev.target.value, lineEnding));
                   updateCaretFromEl(ev.target);
                 }}
                 onKeyDown={handleEditorKeyDown}
@@ -769,27 +806,35 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
                   Ошибок и предупреждений нет.
                 </div>
               )}
-              {diagnostics.map((diag, idx) => (
-                <button
-                  key={`${diag.line ?? 'x'}-${idx}`}
-                  type="button"
-                  onClick={() => jumpToDiagnostic(diag)}
-                  className="w-full text-left px-1.5 py-0.5 rounded hover:bg-[var(--tz-hover)] font-mono flex items-start gap-2"
-                >
-                  <span
-                    className={`shrink-0 font-semibold ${
-                      diag.severity === 'error'
-                        ? 'text-rose-300'
-                        : diag.severity === 'warning'
-                          ? 'text-amber-300'
-                          : 'text-sky-300'
-                    }`}
+              {diagnostics.map((diag, idx) => {
+                const isForeign = !isDiagnosticForActiveAsymptoteBuffer(
+                  diag.file,
+                  nativePath
+                );
+                const foreignBadge = isForeign ? diagnosticFileBadge(diag.file) : null;
+                return (
+                  <button
+                    key={`${diag.file ?? ''}-${diag.line ?? 'x'}-${idx}`}
+                    type="button"
+                    onClick={() => jumpToDiagnostic(diag)}
+                    className="w-full text-left px-1.5 py-0.5 rounded hover:bg-[var(--tz-hover)] font-mono flex items-start gap-2"
                   >
-                    {diag.line ? `L${diag.line}` : '•'}
-                  </span>
-                  <span className="break-words">{diag.message}</span>
-                </button>
-              ))}
+                    <span
+                      className={`shrink-0 font-semibold ${
+                        diag.severity === 'error'
+                          ? 'text-rose-300'
+                          : diag.severity === 'warning'
+                            ? 'text-amber-300'
+                            : 'text-sky-300'
+                      }`}
+                    >
+                      {foreignBadge ? `[${foreignBadge}] ` : ''}
+                      {diag.line ? `L${diag.line}` : '•'}
+                    </span>
+                    <span className="break-words">{diag.message}</span>
+                  </button>
+                );
+              })}
             </div>
           </div>
 
