@@ -501,5 +501,53 @@ test('LaTeX backslash parity fixes false TEX-UNCLOSED-MATH on \\\\$ and multi-li
   assert.ok(unclosedDiags.some((d) => d.code === 'TEX-UNCLOSED-MATH'));
 });
 
+test('analyzeTexDiagnostics ignores commented \\documentclass when respecting backslash parity', () => {
+  const commentedDocClass = [
+    '% \\documentclass{standalone}',
+    '\\begin{tikzpicture}',
+    '  \\draw[-{Stealth}] (0,0) -- (1,0);',
+    '\\end{tikzpicture}',
+  ].join('\n');
+  assert.equal(
+    analyzeTexDiagnostics(commentedDocClass).some((d) => d.code === 'PGF-ARROW-TIP'),
+    false
+  );
+
+  const evenBackslashComment = [
+    '\\\\ % \\documentclass{standalone}',
+    '\\begin{tikzpicture}',
+    '  \\draw[-{Stealth}] (0,0) -- (1,0);',
+    '\\end{tikzpicture}',
+  ].join('\n');
+  assert.equal(
+    analyzeTexDiagnostics(evenBackslashComment).some((d) => d.code === 'PGF-ARROW-TIP'),
+    false
+  );
+
+  const realDocClassWithComment = [
+    '\\documentclass{standalone} % comment',
+    '\\begin{document}',
+    '\\begin{tikzpicture}',
+    '  \\draw[-{Stealth}] (0,0) -- (1,0);',
+    '\\end{tikzpicture}',
+    '\\end{document}',
+  ].join('\n');
+  assert.equal(
+    analyzeTexDiagnostics(realDocClassWithComment).some((d) => d.code === 'PGF-ARROW-TIP'),
+    true
+  );
+
+  const escapedPercentBeforeDocClass = [
+    '\\% \\documentclass{standalone}',
+    '\\begin{tikzpicture}',
+    '  \\draw[-{Stealth}] (0,0) -- (1,0);',
+    '\\end{tikzpicture}',
+  ].join('\n');
+  assert.equal(
+    analyzeTexDiagnostics(escapedPercentBeforeDocClass).some((d) => d.code === 'PGF-ARROW-TIP'),
+    true
+  );
+});
+
 
 

@@ -329,3 +329,150 @@ test('parseScenePackageObjects parses nested braces, multi-command lines, named 
   assert.equal(arrows[1].x1Cm, 4.2);
   assert.equal(arrows[1].x2Cm, 8.4);
 });
+
+test('multi-command lines: translate, patch, delete, and structure tree operate per command slice and preserve CRLF/comments', () => {
+  const crlfDoc = [
+    '\\documentclass[tikz]{standalone}',
+    '\\begin{document}',
+    '\\begin{tikzpicture}',
+    '  \\draw (0,0)--(1,0); \\draw (2,0)--(3,0); \\draw (4,0)--(5,0); % keep (9,9)',
+    '  \\node[font={\\small}] (a) at (0,2) {left}; \\node (b) at (3,2) {хранение\\\\$S(T)\\propto e^{-\\gamma_sT}$}; % tail',
+    '  \\node[state] (q0) at (0,4) {old};',
+    '  \\node at (2,4) {\\chemfig{C(-[2]H)(-[6]H)}};',
+    '\\end{tikzpicture}',
+    '\\end{document}',
+    '',
+  ].join('\r\n');
+
+  const objs = parseScenePackageObjects(crlfDoc);
+  const line4Objs = objs.filter((o) => o.startLine === 4);
+  assert.deepEqual(
+    line4Objs.map((o) => o.objectId),
+    ['pkg-L4', 'pkg-L4-c1', 'pkg-L4-c2']
+  );
+
+  // Structure tree keeps every object on line 4 and line 5 without overwriting earlier entries
+  const tree = buildFigureStructureTree(crlfDoc, [], objs);
+  assert.deepEqual(
+    tree.filter((item) => item.lineNumber === 4).map((item) => item.packageObjectId),
+    ['pkg-L4', 'pkg-L4-c1', 'pkg-L4-c2']
+  );
+  assert.deepEqual(
+    tree.filter((item) => item.lineNumber === 5).map((item) => item.packageObjectId),
+    ['pkg-L5', 'pkg-L5-c1']
+  );
+
+  // Translate middle command only; siblings, comment (9,9), and CRLF stay intact
+  const movedMid = translatePackageObjectInSource(crlfDoc, 'pkg-L4-c1', 0.5, 1.0);
+  assert.equal(movedMid.ok, true);
+  assert.equal(
+    movedMid.nextSource.split('\r\n')[3],
+    '  \\draw (0,0)--(1,0); \\draw (2.50cm,1.00cm)--(3.50cm,1.00cm); \\draw (4,0)--(5,0); % keep (9,9)'
+  );
+  assert.ok(!movedMid.nextSource.replace(/\r\n/g, '').includes('\n'));
+
+  // Translate first and last commands independently
+  const movedFirst = translatePackageObjectInSource(crlfDoc, 'pkg-L4', 1.0, 0);
+  assert.equal(movedFirst.ok, true);
+  assert.equal(
+    movedFirst.nextSource.split('\r\n')[3],
+    '  \\draw (1.00cm,0.00cm)--(2.00cm,0.00cm); \\draw (2,0)--(3,0); \\draw (4,0)--(5,0); % keep (9,9)'
+  );
+  const movedLast = translatePackageObjectInSource(crlfDoc, 'pkg-L4-c2', 0, -1.0);
+  assert.equal(movedLast.ok, true);
+  assert.equal(
+    movedLast.nextSource.split('\r\n')[3],
+    '  \\draw (0,0)--(1,0); \\draw (2,0)--(3,0); \\draw (4.00cm,-1.00cm)--(5.00cm,-1.00cm); % keep (9,9)'
+  );
+
+  // Patch nested-brace node on multi-command line (including $$ / $1 literal chars)
+  const patchedNode = patchPackageObjectInSource(crlfDoc, 'pkg-L5-c1', {
+    labelLatex: 'новое\\\\$$x_{1}$$',
+  });
+  assert.equal(patchedNode.ok, true);
+  assert.equal(
+    patchedNode.nextSource.split('\r\n')[4],
+    '  \\node[font={\\small}] (a) at (0,2) {left}; \\node (b) at (3,2) {новое\\\\$$x_{1}$$}; % tail'
+  );
+
+  // Patching label on a command without a trailing braced label fails honestly instead of returning ok: true
+  const badLabelPatch = patchPackageObjectInSource(crlfDoc, 'pkg-L4-c1', { labelLatex: 'oops' });
+  assert.equal(badLabelPatch.ok, false);
+  assert.equal(badLabelPatch.nextSource, crlfDoc);
+
+  // Patch automata-state and chemfig-molecule (nested braces in replacement / \chemfig formula)
+  assert.equal(objs.find((o) => o.objectId === 'pkg-L6')?.kind, 'automata-state');
+  const patchedState = patchPackageObjectInSource(crlfDoc, 'pkg-L6', {
+    stateInitial: true,
+    labelLatex: '$$q_{0}^{1}$$',
+  });
+  assert.equal(patchedState.ok, true);
+  assert.equal(
+    patchedState.nextSource.split('\r\n')[5],
+    '  \\node[state, initial] (q0) at (0,4) {$$q_{0}^{1}$$};'
+  );
+  // Second patch updates an automata-state label that already contains nested braces
+  const patchedStateAgain = patchPackageObjectInSource(patchedState.nextSource, 'pkg-L6', {
+    stateAccepting: true,
+    labelLatex: '$q_f$',
+  });
+  // Note: parseScenePackageObjects classifies automata-state with nested braces as clean-node,
+  // while patchPackageObjectInSource still patches its balanced-brace label cleanly.
+  assert.equal(patchedStateAgain.ok, true);
+  assert.ok(patchedStateAgain.nextSource.split('\r\n')[5].includes('{$q_f$};'));
+
+  const patchedChem = patchPackageObjectInSource(crlfDoc, 'pkg-L7', {
+    chemFormula: 'A(-[2]B{1})',
+  });
+  assert.equal(patchedChem.ok, true);
+  assert.equal(
+    patchedChem.nextSource.split('\r\n')[6],
+    '  \\node at (2,4) {\\chemfig{A(-[2]B{1})}};'
+  );
+
+  // Delete middle, then first, then last command on line 4; line vanishes only after the last sibling
+  const delMid = deletePackageObjectFromSource(crlfDoc, 'pkg-L4-c1');
+  assert.equal(delMid.ok, true);
+  assert.equal(
+    delMid.nextSource.split('\r\n')[3],
+    '  \\draw (0,0)--(1,0); \\draw (4,0)--(5,0); % keep (9,9)'
+  );
+  const delFirst = deletePackageObjectFromSource(delMid.nextSource, 'pkg-L4');
+  assert.equal(delFirst.ok, true);
+  assert.equal(delFirst.nextSource.split('\r\n')[3], '  \\draw (4,0)--(5,0); % keep (9,9)');
+  const delLast = deletePackageObjectFromSource(delFirst.nextSource, 'pkg-L4');
+  assert.equal(delLast.ok, true);
+  assert.ok(!delLast.nextSource.includes('% keep (9,9)'));
+  assert.equal(delLast.nextSource.split('\r\n')[3], crlfDoc.split('\r\n')[4]);
+  assert.ok(!delLast.nextSource.replace(/\r\n/g, '').includes('\n'));
+});
+
+test('parseDefinedColors strips unescaped % comments and rejects empty RGB/rgb channels', () => {
+  const src = [
+    '% \\definecolor{Commented}{HTML}{FF0000}',
+    '\\\\ % \\definecolor{EvenSlashComment}{RGB}{1, 2, 3}',
+    '\\% \\definecolor{EscapedPercentLine}{HTML}{00FF00}',
+    '\\definecolor{InlineReal}{HTML}{112233} % \\definecolor{TrailingComment}{HTML}{445566}',
+    '\\definecolor{EmptyMidRGB}{RGB}{10, , 20}',
+    '\\definecolor{EmptyLeadRGB}{RGB}{, 10, 20}',
+    '\\definecolor{EmptyTrailRGB}{RGB}{10, 20, }',
+    '\\definecolor{EmptyMidSmallRgb}{rgb}{0.1, , 0.5}',
+    '\\definecolor{BadAlphaRGB}{RGB}{10, abc, 20}',
+    '\\definecolor{ValidRGB}{RGB}{10, 20, 30}',
+    '\\definecolor{ValidSmallRgb}{rgb}{0.5, 0, 1}',
+  ].join('\n');
+
+  const colors = parseDefinedColors(src);
+  assert.equal(colors.Commented, undefined);
+  assert.equal(colors.EvenSlashComment, undefined);
+  assert.equal(colors.TrailingComment, undefined);
+  assert.equal(colors.EmptyMidRGB, undefined);
+  assert.equal(colors.EmptyLeadRGB, undefined);
+  assert.equal(colors.EmptyTrailRGB, undefined);
+  assert.equal(colors.EmptyMidSmallRgb, undefined);
+  assert.equal(colors.BadAlphaRGB, undefined);
+  assert.equal(colors.EscapedPercentLine, '#00FF00');
+  assert.equal(colors.InlineReal, '#112233');
+  assert.equal(colors.ValidRGB, 'rgb(10, 20, 30)');
+  assert.equal(colors.ValidSmallRgb, 'rgb(128, 0, 255)');
+});

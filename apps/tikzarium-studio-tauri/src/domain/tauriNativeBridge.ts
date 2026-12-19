@@ -37,7 +37,17 @@ export interface TauriRuntimeInfo {
   lualatexVersion?: string | null;
   pdftoppmPresent: boolean;
   kpsewhichPresent: boolean;
+  asymptotePresent?: boolean;
+  asymptoteVersion?: string | null;
   devtoolsEnabled?: boolean;
+}
+
+export interface TauriAsymptoteRenderRequest {
+  source: string;
+  revision: number;
+  dpi?: number;
+  texBackend?: 'none' | 'xelatex' | 'lualatex';
+  sourcePath?: string | null;
 }
 
 export interface TauriExportPdfResult {
@@ -245,6 +255,20 @@ export const TAURI_V2_IPC_CATALOG: readonly TauriIpcCommandSpec[] = [
     upstreamCrateBinding: 'tikzarium_extensions::{scientific_scan,scientific_resources}',
     purposeRu: 'Лексическое распознавание научных конструкций CP09 (PGFPlots/TableTypeset/NativePlot) и ресурсов .dat/.csv с UTF-16 диапазонами.',
     securityInvariantRu: 'Только чтение исходника без макрораскрытия, записи и запуска внешних процессов TeX.',
+  },
+  {
+    command: 'tz_set_window_title',
+    rustHandler: 'commands::tz_set_window_title',
+    upstreamCrateBinding: 'tauri::Window::set_title',
+    purposeRu: 'Обновление заголовка нативного окна [*] <имя_файла> — TikZarium Studio.',
+    securityInvariantRu: 'Меняет только отображаемый заголовок собственного окна приложения.',
+  },
+  {
+    command: 'tz_render_asymptote',
+    rustHandler: 'commands::tz_render_asymptote',
+    upstreamCrateBinding: 'tikzarium_core::AsymptoteBuildService::run + pdftoppm',
+    purposeRu: 'Внешняя компиляция .asy -> PDF/PNG (v1.1.0 / ST-SCI) с явным -tex none|xelatex|lualatex.',
+    securityInvariantRu: 'Внешний GPL-3+ процесс с -safe -noglobalread -noglobalwrite (не песочница ОС), без тихого отката движка.',
   },
   {
     command: 'tz_plan_scientific_literal_edit',
@@ -553,6 +577,52 @@ export async function tauriScanScientificSource(
     { source, revision },
     explicitGlobal
   );
+}
+
+export async function tauriRenderAsymptote(
+  req: TauriAsymptoteRenderRequest,
+  explicitGlobal?: Record<string, unknown>
+): Promise<PdfUnderlayRenderResponse> {
+  if (!isTauriRuntime(explicitGlobal)) {
+    return {
+      ok: false,
+      revision: req.revision,
+      sourceDigest: computeHexDigest(req.source),
+      engine: 'asymptote',
+      engineLabelRu: 'Asymptote недоступен в браузерном режиме',
+      pngDataUrl: null,
+      pdfBase64: null,
+      pageWidthPt: 0,
+      pageHeightPt: 0,
+      renderMs: 0,
+      objectsRendered: 0,
+      hitboxes: [],
+      errorRu: 'Компиляция Asymptote (.asy) поддерживается только в нативном окне Tauri v2.',
+    };
+  }
+  try {
+    return await invokeTauriCommand<PdfUnderlayRenderResponse>(
+      'tz_render_asymptote',
+      { req },
+      explicitGlobal
+    );
+  } catch (err) {
+    return {
+      ok: false,
+      revision: req.revision,
+      sourceDigest: computeHexDigest(req.source),
+      engine: 'asymptote',
+      engineLabelRu: 'Ошибка IPC-вызова tz_render_asymptote (Tauri v2)',
+      pngDataUrl: null,
+      pdfBase64: null,
+      pageWidthPt: 0,
+      pageHeightPt: 0,
+      renderMs: 0,
+      objectsRendered: 0,
+      hitboxes: [],
+      errorRu: err instanceof Error ? err.message : String(err),
+    };
+  }
 }
 
 export async function tauriPlanScientificLiteralEdit(

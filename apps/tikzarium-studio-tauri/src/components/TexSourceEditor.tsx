@@ -246,6 +246,8 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
   const [compactMetaPreview, setCompactMetaPreview] = useState(false);
   const [bodyScrollbarW, setBodyScrollbarW] = useState(0);
   const [preambleScrollbarW, setPreambleScrollbarW] = useState(0);
+  const prevSoftWrapRef = useRef<boolean>(softWrap);
+  const wrapHeightsAppliedRef = useRef<boolean>(false);
   const [outlineOpen, setOutlineOpen] = useState(false);
   const [internalSearchMode, setInternalSearchMode] = useState<'find' | 'replace' | 'goto'>(
     searchMode ?? 'find'
@@ -291,6 +293,9 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
     [rawBodyStartCharOffset, rawBodyStartLine, rawBodyText]
   );
   const hasFullDocTab = splitDoc.hasPreamble || innerBody.hasDocumentWrapper;
+  const isBodyTabActive =
+    activeEditorTab === 'body' ||
+    (!splitDoc.hasPreamble && !(innerBody.hasDocumentWrapper && activeEditorTab === 'full'));
   const bodyEditorValue = activeEditorTab === 'body' ? innerBody.innerText : source;
   const bodyLines = useMemo(() => bodyEditorValue.split(/\r?\n/), [bodyEditorValue]);
   const bodyBaseLineNumber = activeEditorTab === 'body' ? innerBody.innerStartLine : 1;
@@ -450,6 +455,9 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
   };
 
   useLayoutEffect(() => {
+    const wasSoftWrap = prevSoftWrapRef.current;
+    const isTurningOffSoftWrap = wasSoftWrap && !softWrap;
+
     const syncPaneWrapGeometry = (
       ta: HTMLTextAreaElement | null,
       backdrop: HTMLDivElement | null,
@@ -460,19 +468,31 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
       if (!ta || !backdrop || !gutter) return;
       const sbw = Math.max(0, ta.offsetWidth - ta.clientWidth);
       setScrollbarW((prev) => (prev === sbw ? prev : sbw));
-      const gutterRows = gutter.querySelectorAll<HTMLElement>('[data-gutter-line]');
       if (!softWrap || lineCount > 2500) {
-        gutterRows.forEach((row) => {
-          if (row.style.height) row.style.height = '';
-        });
+        if (wrapHeightsAppliedRef.current && (isTurningOffSoftWrap || softWrap)) {
+          const gutterRows = gutter.querySelectorAll<HTMLElement>('[data-gutter-line]');
+          gutterRows.forEach((row) => {
+            if (row.style.height) row.style.height = '';
+          });
+          wrapHeightsAppliedRef.current = false;
+        }
         return;
       }
+      const gutterRows = gutter.querySelectorAll<HTMLElement>('[data-gutter-line]');
       const backdropRows = backdrop.querySelectorAll<HTMLElement>('[data-backdrop-line]');
       const count = Math.min(gutterRows.length, backdropRows.length);
+      const heights = new Array<number>(count);
       for (let i = 0; i < count; i++) {
-        const h = backdropRows[i].getBoundingClientRect().height;
-        gutterRows[i].style.height = h > 0 ? `${h}px` : '';
+        heights[i] = backdropRows[i].getBoundingClientRect().height;
       }
+      for (let i = 0; i < count; i++) {
+        const h = heights[i];
+        const nextHeight = h > 0 ? `${h}px` : '';
+        if (gutterRows[i].style.height !== nextHeight) {
+          gutterRows[i].style.height = nextHeight;
+        }
+      }
+      wrapHeightsAppliedRef.current = count > 0;
     };
 
     const runSync = () => {
@@ -496,6 +516,10 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
     };
 
     runSync();
+    if (isTurningOffSoftWrap) {
+      wrapHeightsAppliedRef.current = false;
+    }
+    prevSoftWrapRef.current = softWrap;
 
     if (typeof ResizeObserver === 'undefined') return;
     const ro = new ResizeObserver(() => runSync());
@@ -505,9 +529,11 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
   }, [
     activeEditorTab,
     bodyLines.length,
+    bodyScrollbarW,
     compactMetaPreview,
     fontSizePt,
     preambleLines.length,
+    preambleScrollbarW,
     softWrap,
     splitDoc.hasPreamble,
     source,
@@ -780,7 +806,7 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
     const targetInPreamble =
       activeEditorTab !== 'full' && splitDoc.hasPreamble && targetLine <= splitDoc.preambleLineCount;
     const targetOutsideInnerBody =
-      activeEditorTab === 'body' &&
+      activeEditorTab !== 'full' &&
       !targetInPreamble &&
       innerBody.hasDocumentWrapper &&
       (clampedOff < innerBody.innerStartCharOffset ||
@@ -1001,6 +1027,7 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
     }
     if (!mod && !e.shiftKey && e.altKey && e.key.toLowerCase() === 'z') {
       e.preventDefault();
+      e.stopPropagation();
       onToggleSoftWrap();
       return;
     }
@@ -1358,7 +1385,7 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
             type="button"
             role="tab"
             data-testid="editor-tab-body"
-            aria-selected={activeEditorTab === 'body' || !splitDoc.hasPreamble}
+            aria-selected={isBodyTabActive}
             onClick={() => {
               setActiveEditorTab('body');
               if (activeLine <= splitDoc.preambleLineCount) {
@@ -1366,7 +1393,7 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
               }
             }}
             className={`px-2 py-0.5 rounded-sm font-medium whitespace-nowrap transition-colors ${
-              activeEditorTab === 'body' || !splitDoc.hasPreamble
+              isBodyTabActive
                 ? 'bg-[var(--tz-active)] text-[var(--tz-text)] font-semibold'
                 : 'text-[var(--tz-muted)] hover:text-[var(--tz-text)]'
             }`}
@@ -1825,7 +1852,7 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
       {activeEditorTab !== 'preamble' && (
       <div
         data-testid="tex-figure-body-pane"
-        className="flex-1 min-h-0 flex flex-col overflow-hidden bg-[var(--tz-window)]"
+        className="flex-1 min-h-0 flex flex-col bg-[var(--tz-window)]"
       >
         <div className="flex flex-wrap items-center justify-between gap-1 px-2 py-1 bg-[var(--tz-window)] border-b border-[var(--tz-outline)] relative shrink-0">
           <div className="flex items-center gap-1.5 min-w-0 text-[11px] text-[var(--tz-muted)] font-mono tabular-nums">

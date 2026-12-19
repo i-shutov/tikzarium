@@ -10,6 +10,7 @@ import {
   tauriExportAuthoritativePdf,
   tauriPickAndOpenTexFile,
   tauriPlanScientificLiteralEdit,
+  tauriRenderAsymptote,
   tauriSaveTexDocument,
   tauriScanScientificSource,
 } from './tauriNativeBridge';
@@ -18,7 +19,7 @@ test('Adaptive EngineAdapter selects web-express-gs-xelatex when __TAURI_INTERNA
   assert.equal(isTauriRuntime({}), false);
   const webAdapter = createAdaptiveEngineAdapter('', {});
   assert.equal(webAdapter.adapterId, 'web-express-gs-xelatex');
-  assert.equal(TAURI_V2_IPC_CATALOG.length, 13);
+  assert.equal(TAURI_V2_IPC_CATALOG.length, 15);
 });
 
 test('Adaptive EngineAdapter routes renderPdfUnderlay, doctor, save, and file watcher via Tauri v2 IPC', async () => {
@@ -318,4 +319,40 @@ test('tauriScanScientificSource and tauriPlanScientificLiteralEdit use exact Tau
       replacement: '35',
     },
   });
+});
+
+test('tauriRenderAsymptote routes via IPC and fails honestly outside Tauri', async () => {
+  const browserOut = await tauriRenderAsymptote({ source: 'draw((0,0)--(1,1));', revision: 1, texBackend: 'none' }, {});
+  assert.equal(browserOut.ok, false);
+  assert.equal(browserOut.engine, 'asymptote');
+
+  const seen: Array<{ cmd: string; args?: Record<string, unknown> }> = [];
+  const mockGlobal: Record<string, unknown> = {
+    __TAURI_INTERNALS__: {
+      async invoke(cmd: string, args?: Record<string, unknown>) {
+        seen.push({ cmd, args });
+        return {
+          ok: true,
+          revision: 3,
+          sourceDigest: 'deadbeef',
+          engine: 'asymptote',
+          engineLabelRu: 'Внешний Asymptote version 2.87 (-tex none)',
+          pngDataUrl: 'data:image/png;base64,AA==',
+          pdfBase64: 'JVBERi0xLjU=',
+          pageWidthPt: 0,
+          pageHeightPt: 0,
+          renderMs: 12,
+          objectsRendered: 1,
+          hitboxes: [],
+        };
+      },
+    },
+  };
+  const out = await tauriRenderAsymptote(
+    { source: 'size(3cm); draw((0,0)--(1,1));', revision: 3, texBackend: 'none' },
+    mockGlobal
+  );
+  assert.equal(out.ok, true);
+  assert.equal(out.engine, 'asymptote');
+  assert.deepEqual(seen[0]?.cmd, 'tz_render_asymptote');
 });

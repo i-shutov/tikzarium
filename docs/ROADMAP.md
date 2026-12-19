@@ -1,6 +1,13 @@
 # TikZarium Studio — единый roadmap: научная графика первой, данные последними
 
-## Current release & QA update — 2026-12-08
+## Current release & QA update — 2026-12-19 (`v1.0.0` & `v1.0.1` released; `v1.1.0` open)
+
+- **Released (`v1.0.0` → `v1.0.1`):** Stable **TikZ/PGFPlots Scientific Studio** on **Tauri v2 + Rust** shipped at `v1.0.0` (`f3a5829a`, `2026-12-10`) and patch `v1.0.1` (`66b80eaf`, `2026-12-11`) — [RELEASE_NOTES_1_0_1_RU.md](RELEASE_NOTES_1_0_1_RU.md), [RELEASE_NOTES_1_0_0_RU.md](RELEASE_NOTES_1_0_0_RU.md), [KNOWN_ISSUES_WINDOWS_1_0_RU.md](KNOWN_ISSUES_WINDOWS_1_0_RU.md).
+- **Qualified desktop platform:** **Windows 11 Pro x64 (`build 22631`, `96 DPI / 100%`)** (latest full interactive `W3` with real Japanese IME on `a878b3ac`; automated gates `Win11-Tauri-v1.0.1` passed on `66b80eaf`; manual Win11 `W3` smoke for `v1.0.1` patch changes remains open).
+- **Post-`1.0` platform backlog (NOT qualified):** Windows **`120 DPI (125%)` / `192 DPI (200%)`**, physical **Windows 10 Pro x64 `W3`**, Authenticode signing, and native Linux/macOS desktop releases (`shiny239` / CI remain regression contours). Mandatory **Server 2025 `W2b`** was removed from `v1.0.0` hard gates.
+- **Active release cycle (`v1.1.0`, inside `ST-SCI`, before `ST-UML`):** **Asymptote** ([primary-source audit](V1_1_0_ASYMPTOTE_PRIMARY_AUDIT_RU.md), `crates/tikzarium-core/src/asymptote.rs`) → **Typst/CeTZ** (`NO_TYPST` on `shiny239`, pending install/audit) + **Penrose** feasibility research.
+
+## Historical release & QA update — 2026-12-08
 
 - **v1.0.0 target (updated 2026-12-08):** Full **TikZ/PGFPlots Scientific Studio** on **Tauri v2 + Rust** (`UX-F01…F14`, `G3`, 4 themes, `UI-01/02/03`, multi-document Save/Build/PDF/Export, CP09 parity, `PGFPlots SC3/AT4`, `SCI142 142/103`, scientific `AI88` `85 XeLaTeX + 3 LuaLaTeX` `65/68/86`).
 - **v1.1.0 (inside `ST-SCI`, before `ST-UML`):** **Asymptote** and **Typst/CeTZ** (+ Penrose feasibility).
@@ -29,7 +36,7 @@ Release state **NO-GO** until science corpus, engine/operation matrix, all sourc
 
 | Приоритет | Постоянный ID | Предметная поставка | Состояние планирования |
 | --- | --- | --- | --- |
-| 1 | ST-SCI | Научная графика, математика, статическая 2D/3D-графика | **ТЕКУЩИЙ ФОКУС; НЕ ПРИНЯТО** |
+| 1 | ST-SCI | Научная графика, математика, статическая 2D/3D-графика | **TikZ/PGFPlots выпущен в `v1.0.0`/`v1.0.1` (Win11 `96 DPI`); `v1.1.0` (Asymptote → Typst/CeTZ) В РАБОТЕ** |
 | 2 | ST-UML | UML: структурные и поведенческие диаграммы | QUEUED_BY_PRIORITY |
 | 3 | ST-BPMN | BPMN: моделирование бизнес-процессов | QUEUED_BY_PRIORITY |
 | 4 | ST-ENG | Инженерные схемы | QUEUED_BY_PRIORITY |

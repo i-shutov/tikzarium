@@ -469,19 +469,17 @@ function parseCoordPairCm(insideParens: string): { x: number; y: number } | null
   return { x, y };
 }
 
-function stripInlineTexComment(line: string): string {
+function splitInlineTexCommentRaw(line: string): { active: string; comment: string } {
   for (let i = 0; i < line.length; i++) {
-    if (line[i] === '%') {
-      let bs = 0;
-      let k = i - 1;
-      while (k >= 0 && line[k] === '\\') {
-        bs++;
-        k--;
-      }
-      if (bs % 2 === 0) return line.slice(0, i).trim();
+    if (line[i] === '%' && !isEscapedByBackslash(line, i)) {
+      return { active: line.slice(0, i), comment: line.slice(i) };
     }
   }
-  return line.trim();
+  return { active: line, comment: '' };
+}
+
+function stripInlineTexComment(line: string): string {
+  return splitInlineTexCommentRaw(line).active.trim();
 }
 
 function ensurePackagesAndLibsInPreamble(
@@ -621,50 +619,126 @@ function extractBalancedBraces(
   return null;
 }
 
-export function splitTikzCommandsOnLine(cleanLine: string): string[] {
-  const out: string[] = [];
+interface LineCommandSpan {
+  text: string;
+  start: number;
+  end: number;
+}
+
+function splitTikzCommandSpansOnLine(line: string): LineCommandSpan[] {
+  const out: LineCommandSpan[] = [];
   let braceDepth = 0;
   let bracketDepth = 0;
   let start = 0;
-  for (let i = 0; i < cleanLine.length; i++) {
-    const ch = cleanLine[i];
-    if (!isEscapedByBackslash(cleanLine, i)) {
+  const pushTrimmed = (rawStart: number, rawEnd: number) => {
+    let s = rawStart;
+    let e = rawEnd;
+    while (s < e && /\s/.test(line[s])) s++;
+    while (e > s && /\s/.test(line[e - 1])) e--;
+    if (s < e) {
+      out.push({ text: line.slice(s, e), start: s, end: e });
+    }
+  };
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (!isEscapedByBackslash(line, i)) {
       if (ch === '{') braceDepth++;
       else if (ch === '}') braceDepth = Math.max(0, braceDepth - 1);
       else if (ch === '[' && braceDepth === 0) bracketDepth++;
       else if (ch === ']' && braceDepth === 0) bracketDepth = Math.max(0, bracketDepth - 1);
       else if (ch === ';' && braceDepth === 0 && bracketDepth === 0) {
-        const chunk = cleanLine.slice(start, i + 1).trim();
-        if (chunk) out.push(chunk);
+        pushTrimmed(start, i + 1);
         start = i + 1;
       }
     }
   }
-  const tail = cleanLine.slice(start).trim();
-  if (tail) out.push(tail);
+  pushTrimmed(start, line.length);
   return out;
+}
+
+export function splitTikzCommandsOnLine(cleanLine: string): string[] {
+  return splitTikzCommandSpansOnLine(cleanLine).map((span) => span.text);
+}
+
+function parseObjectCommandIndex(objectId: string, startLine: number): number {
+  if (objectId === `pkg-L${startLine}`) return 0;
+  const prefix = `pkg-L${startLine}-c`;
+  if (objectId.startsWith(prefix)) {
+    const raw = objectId.slice(prefix.length);
+    if (/^\d+$/.test(raw)) return Number.parseInt(raw, 10);
+  }
+  return -1;
+}
+
+function resolveObjectCommandSpan(
+  rawLine: string,
+  objectId: string,
+  startLine: number
+): { spans: LineCommandSpan[]; cmdIdx: number; span: LineCommandSpan } | null {
+  const cmdIdx = parseObjectCommandIndex(objectId, startLine);
+  if (cmdIdx < 0) return null;
+  const { active } = splitInlineTexCommentRaw(rawLine);
+  const spans = splitTikzCommandSpansOnLine(active);
+  if (cmdIdx >= spans.length) return null;
+  return { spans, cmdIdx, span: spans[cmdIdx] };
+}
+
+function replaceTrailingBracedLabel(cmd: string, nextLabel: string): string | null {
+  let bracketDepth = 0;
+  for (let i = 0; i < cmd.length; i++) {
+    const ch = cmd[i];
+    if (isEscapedByBackslash(cmd, i)) continue;
+    if (ch === '[') {
+      bracketDepth++;
+    } else if (ch === ']') {
+      bracketDepth = Math.max(0, bracketDepth - 1);
+    } else if (ch === '{') {
+      const balanced = extractBalancedBraces(cmd, i);
+      if (!balanced) return null;
+      if (bracketDepth === 0 && cmd.slice(balanced.endIdx + 1).trim() === ';') {
+        return `${cmd.slice(0, i)}{${nextLabel}}${cmd.slice(balanced.endIdx + 1)}`;
+      }
+      i = balanced.endIdx;
+    }
+  }
+  return null;
+}
+
+function replaceChemfigFormula(cmd: string, nextFormula: string): string | null {
+  const m = /\\chemfig\s*\{/.exec(cmd);
+  if (!m) return null;
+  const openIdx = m.index + m[0].length - 1;
+  const balanced = extractBalancedBraces(cmd, openIdx);
+  if (!balanced) return null;
+  return `${cmd.slice(0, openIdx)}{${nextFormula}}${cmd.slice(balanced.endIdx + 1)}`;
 }
 
 export function parseDefinedColors(source: string): Record<string, string> {
   const colors: Record<string, string> = {};
+  const activeSource = source
+    .split(/\r?\n/)
+    .map((line) => splitInlineTexCommentRaw(line).active)
+    .join('\n');
   const re = /\\definecolor\s*\{\s*([^}\s]+)\s*\}\s*\{\s*(HTML|RGB|rgb)\s*\}\s*\{\s*([^}]+)\s*\}/g;
   let m: RegExpExecArray | null;
-  while ((m = re.exec(source)) !== null) {
+  while ((m = re.exec(activeSource)) !== null) {
     const name = m[1].trim();
     const model = m[2];
     const spec = m[3].trim();
     if (!name) continue;
     if (model === 'HTML' && /^[0-9a-fA-F]{6}$/.test(spec)) {
       colors[name] = `#${spec}`;
-    } else if (model === 'RGB') {
-      const parts = spec.split(',').map((s) => Math.max(0, Math.min(255, Math.round(Number(s.trim())))));
-      if (parts.length === 3 && parts.every((n) => Number.isFinite(n))) {
-        colors[name] = `rgb(${parts[0]}, ${parts[1]}, ${parts[2]})`;
-      }
-    } else if (model === 'rgb') {
-      const parts = spec.split(',').map((s) => Math.max(0, Math.min(255, Math.round(Number(s.trim()) * 255))));
-      if (parts.length === 3 && parts.every((n) => Number.isFinite(n))) {
-        colors[name] = `rgb(${parts[0]}, ${parts[1]}, ${parts[2]})`;
+    } else if (model === 'RGB' || model === 'rgb') {
+      const rawParts = spec.split(',').map((s) => s.trim());
+      if (rawParts.length === 3 && rawParts.every((p) => p.length > 0)) {
+        const nums = rawParts.map((p) => Number(p));
+        if (nums.every((n) => Number.isFinite(n))) {
+          const scaled =
+            model === 'RGB'
+              ? nums.map((n) => Math.max(0, Math.min(255, Math.round(n))))
+              : nums.map((n) => Math.max(0, Math.min(255, Math.round(n * 255))));
+          colors[name] = `rgb(${scaled[0]}, ${scaled[1]}, ${scaled[2]})`;
+        }
       }
     }
   }
@@ -1487,14 +1561,23 @@ export function translatePackageObjectInSource(
   }
 
   const origLine = lines[obj.startLine - 1];
-  // Shift every literal `(x,y)` coordinate pair on the line while leaving symbolic `(q0)` untouched!
-  const shiftedLine = origLine.replace(/\(([^()]+)\)/g, (full, inner: string) => {
+  const spanInfo = resolveObjectCommandSpan(origLine, obj.objectId, obj.startLine);
+  if (!spanInfo) {
+    return {
+      ok: false,
+      nextSource: source,
+      summaryRu: 'Не удалось точно сопоставить команду объекта в строке.',
+    };
+  }
+  const { span } = spanInfo;
+  // Shift every literal `(x,y)` coordinate pair inside this command slice while leaving siblings, comments, and symbolic `(q0)` untouched.
+  const shiftedCmd = span.text.replace(/\(([^()]+)\)/g, (full, inner: string) => {
     const pt = parseCoordPairCm(inner);
     if (!pt) return full;
     return `(${fmtCm(pt.x + dxCm)},${fmtCm(pt.y + dyCm)})`;
   });
 
-  if (shiftedLine === origLine) {
+  if (shiftedCmd === span.text) {
     return {
       ok: false,
       nextSource: source,
@@ -1502,6 +1585,7 @@ export function translatePackageObjectInSource(
     };
   }
 
+  const shiftedLine = origLine.slice(0, span.start) + shiftedCmd + origLine.slice(span.end);
   const res = applyCheckedLineRangePatch(
     source,
     obj.startLine,
@@ -1592,29 +1676,81 @@ export function patchPackageObjectInSource(
     return { ok: res.ok, nextSource: res.nextSource, summaryRu: 'Обновлён паспорт осей pgfplots' };
   }
 
-  let line = lines[obj.startLine - 1];
+  const origLine = lines[obj.startLine - 1];
+  const spanInfo = resolveObjectCommandSpan(origLine, obj.objectId, obj.startLine);
+  if (!spanInfo) {
+    return {
+      ok: false,
+      nextSource: source,
+      summaryRu: 'Не удалось точно сопоставить команду объекта в строке.',
+    };
+  }
+  const { span } = spanInfo;
+  let nextCmd = span.text;
 
   if (obj.kind === 'circuit-bipole') {
     const nextKind = patch.circuitKind ?? obj.circuitKind ?? 'R';
     const nextLbl = patch.labelLatex ?? obj.labelLatex ?? `$${nextKind}$`;
-    line = line.replace(
-      /to\s*\[\s*(?:R|C|L|V|I|Do|D\*|lamp|american resistor|european resistor)[^\]]*\]/,
-      `to[${nextKind}, l=${nextLbl}${nextKind === 'V' || nextKind === 'Do' ? '' : ', *-*'}]`
+    const bipoleRe =
+      /to\s*\[\s*(?:R|C|L|V|I|Do|D\*|lamp|american resistor|european resistor)[^\]]*\]/;
+    if (!bipoleRe.test(nextCmd)) {
+      return {
+        ok: false,
+        nextSource: source,
+        summaryRu: 'Не удалось обновить параметры двухполюсника.',
+      };
+    }
+    nextCmd = nextCmd.replace(
+      bipoleRe,
+      () => `to[${nextKind}, l=${nextLbl}${nextKind === 'V' || nextKind === 'Do' ? '' : ', *-*'}]`
     );
   } else if (obj.kind === 'automata-state') {
     const init = patch.stateInitial ?? obj.stateInitial ?? false;
     const acc = patch.stateAccepting ?? obj.stateAccepting ?? false;
     const flags = ['state', ...(init ? ['initial'] : []), ...(acc ? ['accepting'] : [])].join(', ');
-    line = line.replace(/\\node\s*\[[^\]]*\]/, `\\node[${flags}]`);
+    const nodeOptRe = /\\node\s*\[[^\]]*\]/;
+    if (!nodeOptRe.test(nextCmd)) {
+      return {
+        ok: false,
+        nextSource: source,
+        summaryRu: 'Не удалось обновить опции состояния автомата.',
+      };
+    }
+    nextCmd = nextCmd.replace(nodeOptRe, () => `\\node[${flags}]`);
     if (patch.labelLatex !== undefined) {
-      line = line.replace(/\{[^}]*\}\s*;/, `{${patch.labelLatex}};`);
+      const updated = replaceTrailingBracedLabel(nextCmd, patch.labelLatex);
+      if (updated === null) {
+        return {
+          ok: false,
+          nextSource: source,
+          summaryRu: 'Не удалось обновить подпись состояния автомата.',
+        };
+      }
+      nextCmd = updated;
     }
   } else if (obj.kind === 'chemfig-molecule' && patch.chemFormula !== undefined) {
-    line = line.replace(/\\chemfig\{[^}]*\}/, `\\chemfig{${patch.chemFormula}}`);
+    const updated = replaceChemfigFormula(nextCmd, patch.chemFormula);
+    if (updated === null) {
+      return {
+        ok: false,
+        nextSource: source,
+        summaryRu: 'Не удалось обновить формулу \\chemfig.',
+      };
+    }
+    nextCmd = updated;
   } else if (patch.labelLatex !== undefined) {
-    line = line.replace(/\{[^}]*\}\s*;/, `{${patch.labelLatex}};`);
+    const updated = replaceTrailingBracedLabel(nextCmd, patch.labelLatex);
+    if (updated === null) {
+      return {
+        ok: false,
+        nextSource: source,
+        summaryRu: 'Не удалось обновить подпись объекта.',
+      };
+    }
+    nextCmd = updated;
   }
 
+  const line = origLine.slice(0, span.start) + nextCmd + origLine.slice(span.end);
   const res = applyCheckedLineRangePatch(
     source,
     obj.startLine,
@@ -1633,6 +1769,37 @@ export function deletePackageObjectFromSource(
   const obj = objs.find((o) => o.objectId === objectId);
   if (!obj) {
     return { ok: false, nextSource: source, summaryRu: 'Объект не найден.' };
+  }
+  if (obj.kind !== 'pgfplots-axis' && obj.startLine === obj.endLine) {
+    const lines = source.split(/\r?\n/);
+    const origLine = lines[obj.startLine - 1];
+    const spanInfo = resolveObjectCommandSpan(origLine, obj.objectId, obj.startLine);
+    if (!spanInfo) {
+      return {
+        ok: false,
+        nextSource: source,
+        summaryRu: 'Не удалось точно сопоставить команду объекта в строке.',
+      };
+    }
+    const { spans, cmdIdx } = spanInfo;
+    if (spans.length > 1) {
+      const nextLine =
+        cmdIdx === 0
+          ? origLine.slice(0, spans[0].start) + origLine.slice(spans[1].start)
+          : origLine.slice(0, spans[cmdIdx - 1].end) + origLine.slice(spans[cmdIdx].end);
+      const res = applyCheckedLineRangePatch(
+        source,
+        obj.startLine,
+        obj.startLine,
+        [nextLine],
+        `Удалён объект ${obj.packageOwner}`
+      );
+      return {
+        ok: res.ok,
+        nextSource: res.nextSource,
+        summaryRu: `Удалена команда объекта ${obj.packageOwner} (строка ${obj.startLine})`,
+      };
+    }
   }
   const res = applyCheckedLineRangePatch(
     source,
@@ -1672,8 +1839,12 @@ export function buildFigureStructureTree(
   const lines = source.split(/\r?\n/);
   const byLineN1 = new Map<number, OwnedPrimitive>();
   for (const p of ownedPrimitives) byLineN1.set(p.lineNumber, p);
-  const byLinePkg = new Map<number, RecognizedPackageObject>();
-  for (const po of packageObjects) byLinePkg.set(po.startLine, po);
+  const byLinePkg = new Map<number, RecognizedPackageObject[]>();
+  for (const po of packageObjects) {
+    const existing = byLinePkg.get(po.startLine);
+    if (existing) existing.push(po);
+    else byLinePkg.set(po.startLine, [po]);
+  }
 
   let depth = 0;
   for (let idx = 0; idx < lines.length; idx++) {
@@ -1703,28 +1874,30 @@ export function buildFigureStructureTree(
       continue;
     }
 
-    const pkgObj = byLinePkg.get(ln);
-    if (pkgObj) {
-      items.push({
-        id: pkgObj.objectId,
-        kind: 'package-object',
-        titleRu:
-          pkgObj.kind === 'pgfplots-axis'
-            ? `Оси ${pkgObj.axisEnv} (${pkgObj.axisSeries?.length ?? 0} сер.)`
-            : pkgObj.kind === 'circuit-bipole'
-              ? `Цепь ${pkgObj.circuitKind}: ${pkgObj.labelLatex ?? ''}`
-              : pkgObj.kind === 'automata-state'
-                ? `Состояние ${pkgObj.nodeName}: ${pkgObj.labelLatex ?? ''}`
-                : pkgObj.kind === 'automata-edge'
-                  ? `Переход ${pkgObj.fromStateId}→${pkgObj.toStateId}`
-                  : pkgObj.kind === 'chemfig-molecule'
-                    ? `Молекула ${pkgObj.chemFormula ?? ''}`
-                    : `${pkgObj.kind} ${pkgObj.labelLatex ?? ''}`.trim(),
-        packageBadge: pkgObj.packageOwner,
-        lineNumber: ln,
-        depth,
-        packageObjectId: pkgObj.objectId,
-      });
+    const pkgObjs = byLinePkg.get(ln);
+    if (pkgObjs && pkgObjs.length > 0) {
+      for (const pkgObj of pkgObjs) {
+        items.push({
+          id: pkgObj.objectId,
+          kind: 'package-object',
+          titleRu:
+            pkgObj.kind === 'pgfplots-axis'
+              ? `Оси ${pkgObj.axisEnv} (${pkgObj.axisSeries?.length ?? 0} сер.)`
+              : pkgObj.kind === 'circuit-bipole'
+                ? `Цепь ${pkgObj.circuitKind}: ${pkgObj.labelLatex ?? ''}`
+                : pkgObj.kind === 'automata-state'
+                  ? `Состояние ${pkgObj.nodeName}: ${pkgObj.labelLatex ?? ''}`
+                  : pkgObj.kind === 'automata-edge'
+                    ? `Переход ${pkgObj.fromStateId}→${pkgObj.toStateId}`
+                    : pkgObj.kind === 'chemfig-molecule'
+                      ? `Молекула ${pkgObj.chemFormula ?? ''}`
+                      : `${pkgObj.kind} ${pkgObj.labelLatex ?? ''}`.trim(),
+          packageBadge: pkgObj.packageOwner,
+          lineNumber: ln,
+          depth,
+          packageObjectId: pkgObj.objectId,
+        });
+      }
       continue;
     }
 

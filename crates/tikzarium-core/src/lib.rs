@@ -1,5 +1,6 @@
 //! Platform independent XeLaTeX build, project and preview services.
 //! No GUI dependency, no implicit remote services and no implicit compiler fallback.
+pub mod asymptote;
 pub mod build;
 pub mod dependencies;
 pub mod diagnostics;
@@ -12,6 +13,12 @@ pub mod preview;
 mod probe_process;
 mod windows_tex_security;
 
+pub use asymptote::{
+    ASYMPTOTE_LICENSE_SUMMARY, ASYMPTOTE_TRUST_NOTICE, AsymptoteBuildArtifact,
+    AsymptoteBuildError, AsymptoteBuildRequest, AsymptoteBuildService, AsymptoteDiagnostic,
+    AsymptoteEnvironment, AsymptoteTexBackend, extract_asymptote_diagnostics,
+    inspect_asymptote_version,
+};
 pub use build::{
     BuildArtifact, BuildError, BuildOptions, BuildRequest, BuildService, parse_fls,
     parse_fls_with_cwd,

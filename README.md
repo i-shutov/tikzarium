@@ -2,7 +2,7 @@
 
 > **Стабильный патч-релиз `v1.0.1` (`2026-12-11`):** выпущена обновлённая **TikZ/PGFPlots Scientific Studio** на базе **Tauri v2 + Rust** для **Windows 11 Pro x64 (`96 DPI / 100%`)** (включает все возможности `v1.0.0` + исправления парсинга `\\$`, вложенных фигурных скобок и многокомандных строк TikZ, нативной прокрутки редактора, Softwrap `Alt+Z` и редактирования чистого кода TikZ во вкладке `Код рисунка` с автообвязкой `\begin{document}` при сборке). Масштабы Windows `120/192 DPI` и физический Windows 10 `W3` перенесены в пост-`1.0` бэклог (в `1.0.1` не квалифицированы); `Asymptote` и `Typst/CeTZ` запланированы на `v1.1.0`.
 >
-> - [Релизные заметки `v1.0.1`](docs/RELEASE_NOTES_1_0_1_RU.md) · [Релизные заметки `v1.0.0`](docs/RELEASE_NOTES_1_0_0_RU.md) · [Известные ограничения](docs/KNOWN_ISSUES_WINDOWS_1_0_RU.md) · [Пререквизиты Windows 11](docs/WINDOWS_PREREQUISITES_RU.md) · [Контроль выпуска Windows](docs/WINDOWS_1_0_RELEASE_CONTROL_RU.md) · [План выпуска](plans/2026-12-08_RELEASE_1_0_PLAN_RU.md)
+> - [Релизные заметки `v1.0.1`](docs/RELEASE_NOTES_1_0_1_RU.md) · [Релизные заметки `v1.0.0`](docs/RELEASE_NOTES_1_0_0_RU.md) · [Известные ограничения](docs/KNOWN_ISSUES_WINDOWS_1_0_RU.md) · [Smoke-чек-лист Win11 `v1.0.1`](docs/WIN11_V1_0_1_SMOKE_CHECKLIST_RU.md) · [Пререквизиты Windows 11](docs/WINDOWS_PREREQUISITES_RU.md) · [Контроль выпуска Windows](docs/WINDOWS_1_0_RELEASE_CONTROL_RU.md) · [Аудит Asymptote `v1.1.0`](docs/V1_1_0_ASYMPTOTE_PRIMARY_AUDIT_RU.md) · [План выпуска](plans/2026-12-08_RELEASE_1_0_PLAN_RU.md)
 
 Основной интерфейс по решению владельца от 17.11.2026: `apps/tikzarium-studio-tauri/`. Исторический egui-срез сохранён тегом `archive/egui-cp09-20261117`; его научные операции переносятся по отдельной матрице, без возврата старой оболочки.
 
@@ -18,7 +18,9 @@ npm run tauri:dev
 
 [План перехода](plans/2026-11-17_TAURI_PRIMARY_MIGRATION_RU.md) · [находки и решения](insights/2026-11-17_TAURI_SOURCE_BUILD_CONTRACTS_RU.md). Промежуточная интеграция не означает готовый Scientific Studio 1.0, Win10/IME/DPI или перенос всех операций CP09.
 
-## Историческая документация egui и общих компонентов
+## Историческая документация egui и общих компонентов (архив, не текущий статус `v1.0.1`)
+
+> Раздел ниже сохранён для исторической трассируемости (`egui`, Linux `1.0.0-rc.1`, старые статусы `NO-GO` до выпуска `v1.0.0` / `v1.0.1` на Tauri v2 + Rust). Актуальный статус см. в баннере выше, [ROADMAP.md](docs/ROADMAP.md) и [KNOWN_ISSUES_WINDOWS_1_0_RU.md](docs/KNOWN_ISSUES_WINDOWS_1_0_RU.md).
 
 # TikZarium
 

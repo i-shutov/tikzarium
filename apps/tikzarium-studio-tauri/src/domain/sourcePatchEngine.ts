@@ -239,7 +239,7 @@ export interface PdfUnderlayRenderResponse {
   ok: boolean;
   revision: number;
   sourceDigest: string;
-  engine: TexEngineId | 'gs-pdfwrite-9.55' | 'svg-vector-fallback';
+  engine: TexEngineId | 'asymptote' | 'gs-pdfwrite-9.55' | 'svg-vector-fallback';
   engineLabelRu: string;
   pngDataUrl: string | null;
   pdfBase64: string | null;

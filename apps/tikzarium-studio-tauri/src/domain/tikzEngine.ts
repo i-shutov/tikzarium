@@ -1423,10 +1423,10 @@ export function proposeLibraryDisconnect(source: string, libraryName: string): S
 export function analyzeTexDiagnostics(source: string): TexDiagnostic[] {
   const diagnostics: TexDiagnostic[] = [];
   const inspection = inspectPreambleConnections(source);
-  const hasDocumentClass = /\\documentclass\b/.test(source);
+  const lines = source.split(/\r?\n/);
+  const hasDocumentClass = lines.some((rawLine) => /\\documentclass\b/.test(stripUnescapedComment(rawLine).active));
   const loadedLibs = new Set(inspection.tikzLibraries.map((l) => l.name));
   const loadedPkgs = new Set(inspection.packages.map((p) => p.name));
-  const lines = source.split(/\r?\n/);
 
   let openTikzLine = -1;
   let closeTikzLine = -1;

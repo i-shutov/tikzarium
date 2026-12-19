@@ -3215,6 +3215,7 @@ export default function App() {
       }
 
       if (!mod && !ev.shiftKey && ev.altKey && lower === 'z') {
+        if (ev.defaultPrevented) return;
         ev.preventDefault();
         setSoftWrap((v) => !v);
         return;
@@ -5143,8 +5144,8 @@ export default function App() {
                   )}
                 </div>
                 <div
-                  className={`shrink-0 border-t border-[var(--tz-outline)] overflow-hidden transition-[height] duration-150 ${
-                    splitCodeCollapsed ? 'h-9' : 'h-[210px] lg:h-[240px]'
+                  className={`shrink-0 border-t border-[var(--tz-outline)] transition-[height] duration-150 ${
+                    splitCodeCollapsed ? 'h-9 overflow-hidden' : 'h-[210px] lg:h-[240px] overflow-visible relative z-20'
                   }`}
                 >
                   {texEditorNode}

@@ -412,7 +412,7 @@ fn read_fls_recorder(path: &Path) -> Option<String> {
     String::from_utf8(bytes).ok()
 }
 
-fn terminate_child(child: &mut Child) {
+pub(crate) fn terminate_child(child: &mut Child) {
     #[cfg(unix)]
     {
         let pgid = child.id();
@@ -562,7 +562,7 @@ fn parse_fls_with_cwd_preserving_links(log: &str, cwd: &Path) -> Vec<PathBuf> {
         .collect()
 }
 
-fn read_capped(path: &Path, cap: usize) -> io::Result<String> {
+pub(crate) fn read_capped(path: &Path, cap: usize) -> io::Result<String> {
     let mut file = File::open(path)?;
     let size = file.metadata()?.len();
     let start = size.saturating_sub(cap as u64);

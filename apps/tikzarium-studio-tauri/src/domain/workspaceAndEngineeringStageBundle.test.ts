@@ -389,3 +389,64 @@ test('extractInnerFigureBody & rejoinInnerFigureBody hide document wrapper while
   assert.equal(innerPure.hasDocumentWrapper, false);
   assert.equal(innerPure.innerText, pureTikz);
 });
+
+test('rejoinInnerFigureBody inserts newline separator for standalone \\begin{document} or \\end{document} without surrounding newlines', () => {
+  const beginOnly = extractInnerFigureBody('\\begin{document}', 1, 0);
+  assert.equal(beginOnly.hasDocumentWrapper, true);
+  assert.equal(rejoinInnerFigureBody(beginOnly, beginOnly.innerText, '\n'), '\\begin{document}');
+  assert.equal(
+    rejoinInnerFigureBody(beginOnly, '\\draw (0,0)--(1,1);', '\n'),
+    '\\begin{document}\n\\draw (0,0)--(1,1);'
+  );
+  assert.equal(
+    rejoinInnerFigureBody(beginOnly, '\\draw (0,0)--(1,1);', '\r\n'),
+    '\\begin{document}\r\n\\draw (0,0)--(1,1);'
+  );
+  assert.equal(
+    rejoinInnerFigureBody(beginOnly, '\n\\draw (0,0)--(1,1);', '\n'),
+    '\\begin{document}\n\\draw (0,0)--(1,1);'
+  );
+
+  const endOnly = extractInnerFigureBody('\\end{document}', 1, 0);
+  assert.equal(endOnly.hasDocumentWrapper, true);
+  assert.equal(rejoinInnerFigureBody(endOnly, endOnly.innerText, '\n'), '\\end{document}');
+  assert.equal(
+    rejoinInnerFigureBody(endOnly, '\\draw (0,0)--(1,1);', '\n'),
+    '\\draw (0,0)--(1,1);\n\\end{document}'
+  );
+  assert.equal(
+    rejoinInnerFigureBody(endOnly, '\\draw (0,0)--(1,1);', '\r\n'),
+    '\\draw (0,0)--(1,1);\r\n\\end{document}'
+  );
+  assert.equal(
+    rejoinInnerFigureBody(endOnly, '\\draw (0,0)--(1,1);\n', '\n'),
+    '\\draw (0,0)--(1,1);\n\\end{document}'
+  );
+
+  const endWithNl = extractInnerFigureBody('\\end{document}\n', 1, 0);
+  assert.equal(rejoinInnerFigureBody(endWithNl, endWithNl.innerText, '\n'), '\\end{document}\n');
+  assert.equal(
+    rejoinInnerFigureBody(endWithNl, '\\draw (0,0)--(1,1);', '\n'),
+    '\\draw (0,0)--(1,1);\n\\end{document}\n'
+  );
+
+  const emptyPairLf = extractInnerFigureBody('\\begin{document}\n\\end{document}', 1, 0);
+  assert.equal(
+    rejoinInnerFigureBody(emptyPairLf, emptyPairLf.innerText, '\n'),
+    '\\begin{document}\n\\end{document}'
+  );
+  assert.equal(
+    rejoinInnerFigureBody(emptyPairLf, '\\draw (0,0)--(1,1);', '\n'),
+    '\\begin{document}\n\\draw (0,0)--(1,1);\n\\end{document}'
+  );
+
+  const emptyPairCrlf = extractInnerFigureBody('\\begin{document}\r\n\\end{document}\r\n', 1, 0);
+  assert.equal(
+    rejoinInnerFigureBody(emptyPairCrlf, emptyPairCrlf.innerText, '\r\n'),
+    '\\begin{document}\r\n\\end{document}\r\n'
+  );
+  assert.equal(
+    rejoinInnerFigureBody(emptyPairCrlf, '\\draw (0,0)--(1,1);', '\r\n'),
+    '\\begin{document}\r\n\\draw (0,0)--(1,1);\r\n\\end{document}\r\n'
+  );
+});

@@ -187,7 +187,21 @@ export function rejoinInnerFigureBody(
   if (!extracted.hasDocumentWrapper) {
     return normInner;
   }
-  return `${extracted.prefix}${normInner}${extracted.suffix}`;
+  if (normInner.length === 0) {
+    return `${extracted.prefix}${extracted.suffix}`;
+  }
+  const leadingSep =
+    extracted.prefix.length > 0 && !extracted.prefix.endsWith('\n') && !normInner.startsWith(lineEnding)
+      ? lineEnding
+      : '';
+  const trailingSep =
+    extracted.suffix.length > 0 &&
+    !extracted.suffix.startsWith('\n') &&
+    !extracted.suffix.startsWith('\r\n') &&
+    !normInner.endsWith(lineEnding)
+      ? lineEnding
+      : '';
+  return `${extracted.prefix}${leadingSep}${normInner}${trailingSep}${extracted.suffix}`;
 }
 
 export type PreambleSplitterPresetId = 'collapsed' | 'compact' | 'balanced' | 'expanded';

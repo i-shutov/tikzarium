@@ -1,5 +1,9 @@
 # TikZarium Studio — engineering instructions
 
+## Release status note — 2026-12-19: `v1.0.0` & `v1.0.1` released; `v1.1.0` (`ST-SCI`) open on `develop`
+
+Stable **`v1.0.0`** (`f3a5829abf9368dd99647dab1372369c02edef54`, `2026-12-10`) and patch release **`v1.0.1`** (`66b80eaf34a0c5a79b8153583e37a301d2bccf14`, `2026-12-11`) are released on `main` with tags `v1.0.0` / `v1.0.1` (all active manifests are `1.0.1`). Qualified desktop platform: **Windows 11 Pro x64 (`build 22631`, `96 DPI / 100%`)**; Windows `120/192 DPI`, physical Windows 10 `W3`, and Authenticode signing remain in the post-`1.0` backlog (never claimed as PASS). Note that manual interactive `W3` smoke on `v1.0.1` (`66b80ea`) is still recommended/open (`a878b3ac` holds the latest full interactive Win11 `W3` run). Ongoing `v1.1.0` (`ST-SCI`: **Asymptote** → **Typst/CeTZ**, before `ST-UML`) proceeds on `develop` / feature branches off `develop`. Primary-source Asymptote audit: [V1_1_0_ASYMPTOTE_PRIMARY_AUDIT_RU.md](docs/V1_1_0_ASYMPTOTE_PRIMARY_AUDIT_RU.md). Historical release-gate decisions below are preserved unchanged.
+
 ## Owner release gate update — 2026-12-10: Windows 11 96 DPI accepted for v1.0.0 (120/192 DPI moved to post-1.0 backlog)
 
 By explicit owner decision on **2026-12-10**, native Windows **`120 DPI` (`125%`)** and **`192 DPI` (`200%`)** interactive GUI qualification is moved to the **post-`v1.0.0` backlog** (alongside physical Windows 10 `W3`):

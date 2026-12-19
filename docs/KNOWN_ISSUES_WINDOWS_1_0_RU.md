@@ -1,5 +1,13 @@
 # TikZarium Windows 1.0 — известные ограничения и непроверенные режимы
 
+## TikZarium Scientific Studio `v1.0.1` (`2026-12-11`, патч-релиз; актуализировано `2026-12-19`)
+
+Релизные заметки: [RELEASE_NOTES_1_0_1_RU.md](RELEASE_NOTES_1_0_1_RU.md) · [RELEASE_NOTES_1_0_0_RU.md](RELEASE_NOTES_1_0_0_RU.md) · Пререквизиты: [WINDOWS_PREREQUISITES_RU.md](WINDOWS_PREREQUISITES_RU.md).
+
+- Все ограничения `v1.0.0` ниже сохраняются для **`v1.0.1`** (`120/192 DPI` и физический `W3` на Windows 10 Pro x64 **не квалифицированы**; портативный ZIP **не подписан** Authenticode; внешние MiKTeX / LuaLaTeX / системные шрифты кириллицы и политика «только доверенные документы» без изменений).
+- **Открытая проверка `v1.0.1` (`66b80ea`):** автоматические ворота `shiny239` (вкл. WebKit2GTK под `xvfb-run`), CI и `Win11-Tauri-v1.0.1` пройдены, однако последний полный **интерактивный** прогон `W3` на Windows 11 (`96 DPI`, Japanese IME, 6 инструментов, Export, Reopen) относится к `a878b3ac` (`2026-12-10`); ручная проверка изменений `v1.0.1` (`\\$`, скролл, Softwrap `Alt+Z`, вкладка `Код рисунка`, автообвязка без `varwidth.sty`) на Windows 11 остаётся рекомендуемым чеком.
+- **Ограничения автообвязки `prepare_compile_source` (`v1.0.1`):** в `v1.0.1` директивы и библиотеки определяются по подстроке (`source.contains`); усиление с игнорированием `%`-комментариев и расширенным набором библиотек выполняется в цикле `v1.1.0` на `develop`.
+
 ## TikZarium Scientific Studio `v1.0.0` (`2026-12-10`, Tauri v2 + Rust, Windows 11 Pro x64)
 
 Актуальные релизные заметки: [RELEASE_NOTES_1_0_0_RU.md](RELEASE_NOTES_1_0_0_RU.md) · Пререквизиты: [WINDOWS_PREREQUISITES_RU.md](WINDOWS_PREREQUISITES_RU.md).

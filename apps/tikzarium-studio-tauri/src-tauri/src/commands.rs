@@ -21,14 +21,18 @@ use std::{
 };
 use tauri::{AppHandle, Emitter, State};
 use tikzarium_core::{
-    BuildDiagnostic, BuildError, BuildOptions, BuildRequest, BuildService, PackageProbe, Severity,
-    TexDistribution, TexEngineKind, TexEnvironment, discover_tex_engine, find_executable,
+    ASYMPTOTE_LICENSE_SUMMARY, ASYMPTOTE_TRUST_NOTICE, AsymptoteBuildError,
+    AsymptoteBuildRequest, AsymptoteBuildService, AsymptoteDiagnostic, AsymptoteEnvironment,
+    AsymptoteTexBackend, BuildDiagnostic, BuildError, BuildOptions, BuildRequest, BuildService,
+    PackageProbe, Severity, TexDistribution, TexEngineKind, TexEnvironment, discover_tex_engine,
+    find_executable,
 };
 use tikzarium_extensions::manual_anchors::ManualAnchorCatalog;
 
 pub struct StudioSessionInner {
     pub sessions: DocumentSessionStore,
     pub active_build: Arc<BuildService>,
+    pub active_asy_build: Arc<AsymptoteBuildService>,
     pub fs_watchers: HashMap<String, RecommendedWatcher>,
 }
 
@@ -37,6 +41,7 @@ impl Default for StudioSessionInner {
         Self {
             sessions: DocumentSessionStore::default(),
             active_build: Arc::new(BuildService::new()),
+            active_asy_build: Arc::new(AsymptoteBuildService::new()),
             fs_watchers: HashMap::new(),
         }
     }
@@ -126,7 +131,22 @@ pub struct TauriRuntimeInfoDto {
     pub lualatex_version: Option<String>,
     pub pdftoppm_present: bool,
     pub kpsewhich_present: bool,
+    pub asymptote_present: bool,
+    pub asymptote_version: Option<String>,
     pub devtools_enabled: bool,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AsymptoteRenderRequest {
+    pub source: String,
+    pub revision: u64,
+    #[serde(default)]
+    pub dpi: Option<u32>,
+    #[serde(default)]
+    pub tex_backend: Option<String>,
+    #[serde(default)]
+    pub source_path: Option<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
@@ -332,6 +352,7 @@ fn format_utc_iso8601_now() -> String {
 pub fn tz_runtime_info() -> TauriRuntimeInfoDto {
     let env = TexEnvironment::discover();
     let (lualatex, lualatex_version) = discover_tex_engine(TexEngineKind::LuaLaTeX);
+    let asy = AsymptoteEnvironment::discover();
     let env_devtools = std::env::var("TIKZARIUM_DEVTOOLS").ok();
     let devtools_enabled = resolve_devtools_enabled_from(std::env::args(), env_devtools.as_deref());
     TauriRuntimeInfoDto {
@@ -345,6 +366,8 @@ pub fn tz_runtime_info() -> TauriRuntimeInfoDto {
         lualatex_version,
         pdftoppm_present: env.pdf_renderer.is_some(),
         kpsewhich_present: env.kpsewhich.is_some(),
+        asymptote_present: asy.executable.is_some(),
+        asymptote_version: asy.version,
         devtools_enabled,
     }
 }
@@ -459,69 +482,268 @@ fn is_redundant_fatal_error_summary(message: &str) -> bool {
 pub(crate) struct PreparedCompileSource {
     pub source: String,
     pub line_offset: usize,
+    /// Set when `\begin{document}` was injected after a preamble (1-based line number of that injected line).
+    pub injected_begin_line: Option<usize>,
     pub wrapped: bool,
 }
 
-/// Auto-wraps bare TikZ/PGFPlots fragments (or `\begin{document}` fragments lacking `\documentclass`)
+/// Strip unescaped TeX `%` comments (respecting backslash parity) while keeping newline structure.
+pub(crate) fn strip_tex_comments(source: &str) -> String {
+    let mut out = String::with_capacity(source.len());
+    for chunk in source.split_inclusive('\n') {
+        let (line_body, newline) = match chunk.strip_suffix('\n') {
+            Some(body) => (body, "\n"),
+            None => (chunk, ""),
+        };
+        let mut backslashes = 0usize;
+        let mut cut = line_body.len();
+        for (idx, ch) in line_body.char_indices() {
+            if ch == '\\' {
+                backslashes += 1;
+            } else if ch == '%' && backslashes % 2 == 0 {
+                cut = idx;
+                break;
+            } else {
+                backslashes = 0;
+            }
+        }
+        out.push_str(&line_body[..cut]);
+        if !newline.is_empty() {
+            if line_body.ends_with('\r') && cut == line_body.len() {
+                // Already included in line_body.
+            } else if line_body.ends_with('\r') && cut < line_body.len() {
+                out.push('\r');
+            }
+            out.push('\n');
+        }
+    }
+    out
+}
+
+fn contains_tex_command(clean: &str, cmd: &str) -> bool {
+    let mut search = clean;
+    while let Some(pos) = search.find(cmd) {
+        let after = &search[pos + cmd.len()..];
+        let next_is_letter = after.chars().next().is_some_and(|c| c.is_ascii_alphabetic());
+        if !next_is_letter {
+            return true;
+        }
+        search = after;
+    }
+    false
+}
+
+fn has_usepackage(clean: &str, package: &str) -> bool {
+    let mut search = clean;
+    while let Some(pos) = search.find("\\usepackage") {
+        let mut rest = &search[pos + "\\usepackage".len()..];
+        let next_is_letter = rest.chars().next().is_some_and(|c| c.is_ascii_alphabetic());
+        if next_is_letter {
+            search = rest;
+            continue;
+        }
+        rest = rest.trim_start();
+        if let Some(opt_rest) = rest.strip_prefix('[') {
+            let Some(end_opt) = opt_rest.find(']') else {
+                break;
+            };
+            rest = opt_rest[end_opt + 1..].trim_start();
+        }
+        if let Some(brace_rest) = rest.strip_prefix('{')
+            && let Some(end_brace) = brace_rest.find('}')
+        {
+            let list = &brace_rest[..end_brace];
+            if list.split(',').any(|item| item.trim() == package) {
+                return true;
+            }
+            search = &brace_rest[end_brace + 1..];
+            continue;
+        }
+        search = rest;
+    }
+    false
+}
+
+fn is_preamble_line(clean_trimmed: &str) -> bool {
+    if clean_trimmed.is_empty() {
+        return true;
+    }
+    [
+        "\\documentclass",
+        "\\usepackage",
+        "\\usetikzlibrary",
+        "\\usepgfplotslibrary",
+        "\\pgfplotsset",
+        "\\tikzset",
+        "\\definecolor",
+        "\\colorlet",
+        "\\setmainfont",
+        "\\setsansfont",
+        "\\setmonofont",
+        "\\newcommand",
+        "\\renewcommand",
+        "\\providecommand",
+        "\\Declare",
+        "\\input",
+        "\\title",
+        "\\author",
+        "\\date",
+        "\\pagestyle",
+    ]
+    .iter()
+    .any(|prefix| clean_trimmed.starts_with(prefix))
+}
+
+/// Auto-wraps bare TikZ/PGFPlots fragments (or documents missing `\begin{document}`)
 /// with a temporary `standalone` preamble at compile time without mutating user `.tex` / `.tikz` files.
 pub(crate) fn prepare_compile_source(source: &str) -> PreparedCompileSource {
-    let has_docclass = source.contains("\\documentclass");
-    let has_begin_doc = source.contains("\\begin{document}");
+    let clean = strip_tex_comments(source);
+    let has_docclass = contains_tex_command(&clean, "\\documentclass");
+    let has_begin_doc = clean.contains("\\begin{document}");
+    let has_end_doc = clean.contains("\\end{document}");
     if has_docclass && has_begin_doc {
         return PreparedCompileSource {
             source: source.to_owned(),
             line_offset: 0,
+            injected_begin_line: None,
             wrapped: false,
         };
     }
 
+    // Never prepend `\begin{document}` before `\documentclass`: inject it right after the preamble.
+    if has_docclass && !has_begin_doc {
+        let raw_lines: Vec<&str> = source.split_inclusive('\n').collect();
+        let clean_lines: Vec<&str> = clean.split_inclusive('\n').collect();
+        let mut insert_idx = 0usize;
+        let mut brace_depth = 0i32;
+        for (idx, clean_line) in clean_lines.iter().enumerate() {
+            let trimmed = clean_line.trim();
+            if brace_depth > 0 || is_preamble_line(trimmed) {
+                insert_idx = idx + 1;
+                for ch in clean_line.chars() {
+                    if ch == '{' {
+                        brace_depth += 1;
+                    } else if ch == '}' {
+                        brace_depth = (brace_depth - 1).max(0);
+                    }
+                }
+            } else {
+                break;
+            }
+        }
+        let mut wrapped_source = String::with_capacity(source.len() + 36);
+        for line in &raw_lines[..insert_idx] {
+            wrapped_source.push_str(line);
+        }
+        if !wrapped_source.is_empty() && !wrapped_source.ends_with('\n') {
+            wrapped_source.push('\n');
+        }
+        let injected_begin_line = wrapped_source.bytes().filter(|&b| b == b'\n').count() + 1;
+        wrapped_source.push_str("\\begin{document}\n");
+        for line in &raw_lines[insert_idx..] {
+            wrapped_source.push_str(line);
+        }
+        if !has_end_doc {
+            if !wrapped_source.ends_with('\n') {
+                wrapped_source.push('\n');
+            }
+            wrapped_source.push_str("\\end{document}\n");
+        }
+        return PreparedCompileSource {
+            source: wrapped_source,
+            line_offset: 0,
+            injected_begin_line: Some(injected_begin_line),
+            wrapped: true,
+        };
+    }
+
     let mut header = String::new();
-    if !has_docclass {
-        header.push_str("\\documentclass[tikz,border=6pt]{standalone}\n");
+    header.push_str("\\documentclass[tikz,border=6pt]{standalone}\n");
+    if !has_usepackage(&clean, "amsmath") && !has_usepackage(&clean, "amssymb") {
         header.push_str("\\usepackage{amsmath,amssymb}\n");
+    } else {
+        if !has_usepackage(&clean, "amsmath") {
+            header.push_str("\\usepackage{amsmath}\n");
+        }
+        if !has_usepackage(&clean, "amssymb") {
+            header.push_str("\\usepackage{amssymb}\n");
+        }
+    }
+    if !has_usepackage(&clean, "xcolor") {
         header.push_str("\\usepackage{xcolor}\n");
+    }
+    if !has_usepackage(&clean, "tikz") {
         header.push_str("\\usepackage{tikz}\n");
+    }
 
-        if !source.is_ascii() {
-            header.push_str("\\usepackage{fontspec}\n");
-            #[cfg(target_os = "windows")]
-            header.push_str("\\setmainfont{Arial}\n");
-            #[cfg(not(target_os = "windows"))]
-            header.push_str("\\setmainfont{DejaVu Sans}\n");
-        }
+    if !clean.is_ascii() && !has_usepackage(&clean, "fontspec") {
+        header.push_str("\\usepackage{fontspec}\n");
+        #[cfg(target_os = "windows")]
+        header.push_str("\\setmainfont{Arial}\n");
+        #[cfg(target_os = "macos")]
+        header.push_str("\\setmainfont{Helvetica}\n");
+        #[cfg(not(any(target_os = "windows", target_os = "macos")))]
+        header.push_str("\\setmainfont{DejaVu Sans}\n");
+    }
 
-        let mut libs: Vec<&'static str> = Vec::new();
-        if source.contains("Stealth") || source.contains("Latex") || source.contains("Barb") {
-            libs.push("arrows.meta");
-        }
-        if source.contains("=of ") || source.contains("= of ") {
-            libs.push("positioning");
-        }
-        if source.contains("$(") {
-            libs.push("calc");
-        }
-        if source.contains("pattern=") {
-            libs.push("patterns");
-        }
-        if source.contains("decoration={brace") {
-            libs.push("decorations.pathreplacing");
-        }
-        if source.contains("snake") || source.contains("zigzag") || source.contains("coil") {
-            libs.push("decorations.pathmorphing");
-        }
-        if !libs.is_empty() {
-            header.push_str("\\usetikzlibrary{");
-            header.push_str(&libs.join(","));
-            header.push_str("}\n");
-        }
+    let mut libs: Vec<&'static str> = Vec::new();
+    if clean.contains("Stealth") || clean.contains("Latex") || clean.contains("Barb") {
+        libs.push("arrows.meta");
+    }
+    if clean.contains("=of ") || clean.contains("= of ") {
+        libs.push("positioning");
+    }
+    if clean.contains("$(") {
+        libs.push("calc");
+    }
+    if clean.contains("pattern=") {
+        libs.push("patterns");
+    }
+    if clean.contains("decoration={brace") {
+        libs.push("decorations.pathreplacing");
+    }
+    if clean.contains("snake") || clean.contains("zigzag") || clean.contains("coil") {
+        libs.push("decorations.pathmorphing");
+    }
+    if clean.contains("fit=(") || clean.contains("fit = (") {
+        libs.push("fit");
+    }
+    if clean.contains("on background layer") {
+        libs.push("backgrounds");
+    }
+    if clean.contains("name path=") || clean.contains("name intersections=") {
+        libs.push("intersections");
+    }
+    if clean.contains("regular polygon")
+        || clean.contains("trapezium")
+        || clean.contains("isosceles triangle")
+        || clean.contains("diamond")
+    {
+        libs.push("shapes.geometric");
+    }
+    if clean.contains("angle=") || clean.contains("right angle") {
+        libs.push("angles");
+    }
+    if clean.contains("pic[\"") || clean.contains("quotes") {
+        libs.push("quotes");
+    }
+    if !libs.is_empty() {
+        header.push_str("\\usetikzlibrary{");
+        header.push_str(&libs.join(","));
+        header.push_str("}\n");
+    }
 
-        if source.contains("\\begin{axis}")
-            || source.contains("\\begin{semilogxaxis}")
-            || source.contains("\\begin{loglogaxis}")
-            || source.contains("\\addplot")
-        {
-            header.push_str("\\usepackage{pgfplots}\n\\pgfplotsset{compat=1.18}\n");
-        }
+    let needs_pgfplots = clean.contains("\\begin{axis}")
+        || clean.contains("\\begin{semilogxaxis}")
+        || clean.contains("\\begin{loglogaxis}")
+        || clean.contains("\\begin{polaraxis}")
+        || clean.contains("\\begin{groupplot}")
+        || clean.contains("\\addplot");
+    if needs_pgfplots && !has_usepackage(&clean, "pgfplots") {
+        header.push_str("\\usepackage{pgfplots}\n\\pgfplotsset{compat=1.18}\n");
+    }
+    if clean.contains("\\begin{groupplot}") {
+        header.push_str("\\usepgfplotslibrary{groupplots}\n");
     }
 
     if !has_begin_doc {
@@ -532,7 +754,7 @@ pub(crate) fn prepare_compile_source(source: &str) -> PreparedCompileSource {
     let mut wrapped_source = String::with_capacity(header.len() + source.len() + 24);
     wrapped_source.push_str(&header);
     wrapped_source.push_str(source);
-    if !source.contains("\\end{document}") {
+    if !has_end_doc {
         if !wrapped_source.ends_with('\n') {
             wrapped_source.push('\n');
         }
@@ -542,34 +764,59 @@ pub(crate) fn prepare_compile_source(source: &str) -> PreparedCompileSource {
     PreparedCompileSource {
         source: wrapped_source,
         line_offset,
+        injected_begin_line: None,
         wrapped: true,
     }
 }
 
-fn map_diagnostic_line(
+fn diag_targets_wrapper(source_path: Option<&Path>, wrapper_path: Option<&Path>) -> bool {
+    let (Some(diag_path), Some(wrapper)) = (source_path, wrapper_path) else {
+        return false;
+    };
+    if diag_path == wrapper {
+        return true;
+    }
+    match (diag_path.canonicalize(), wrapper.canonicalize()) {
+        (Ok(a), Ok(b)) => a == b,
+        _ => false,
+    }
+}
+
+fn map_diagnostic_line_and_note(
     source_path: Option<&Path>,
     line: Option<usize>,
     line_offset: usize,
-) -> Option<usize> {
-    match (line, line_offset) {
-        (Some(ln), offset) if offset > 0 => {
-            let targets_wrapper = source_path
-                .and_then(|p| p.file_name())
-                .and_then(|n| n.to_str())
-                .is_none_or(|name| name.eq_ignore_ascii_case("figure.tex"));
-            if targets_wrapper && ln > offset {
-                Some(ln - offset)
-            } else {
-                Some(ln)
-            }
-        }
-        _ => line,
+    injected_begin_line: Option<usize>,
+    wrapper_path: Option<&Path>,
+) -> (Option<usize>, bool) {
+    if !diag_targets_wrapper(source_path, wrapper_path) {
+        return (line, false);
     }
+    let Some(ln) = line else {
+        return (None, false);
+    };
+    if line_offset > 0 {
+        return if ln > line_offset {
+            (Some(ln - line_offset), false)
+        } else {
+            (None, true)
+        };
+    }
+    if let Some(injected) = injected_begin_line {
+        return match ln.cmp(&injected) {
+            std::cmp::Ordering::Less => (Some(ln), false),
+            std::cmp::Ordering::Equal => (None, true),
+            std::cmp::Ordering::Greater => (Some(ln - 1), false),
+        };
+    }
+    (Some(ln), false)
 }
 
 fn map_diagnostics_with_offset(
     items: &[BuildDiagnostic],
     line_offset: usize,
+    injected_begin_line: Option<usize>,
+    wrapper_path: Option<&Path>,
 ) -> Vec<BuildDiagnosticDto> {
     let has_specific_error = items
         .iter()
@@ -581,14 +828,28 @@ fn map_diagnostics_with_offset(
                 && diag.severity == Severity::Error
                 && is_redundant_fatal_error_summary(&diag.message))
         })
-        .map(|diag| BuildDiagnosticDto {
-            file: diag.source.as_ref().map(|p| p.display().to_string()),
-            line: map_diagnostic_line(diag.source.as_deref(), diag.line, line_offset),
-            severity: match diag.severity {
-                Severity::Error => "error",
-                Severity::Warning => "warning",
-            },
-            message: diag.message.clone(),
+        .map(|diag| {
+            let (mapped_line, in_wrapper) = map_diagnostic_line_and_note(
+                diag.source.as_deref(),
+                diag.line,
+                line_offset,
+                injected_begin_line,
+                wrapper_path,
+            );
+            let message = if in_wrapper {
+                format!("[временная обвязка] {}", diag.message)
+            } else {
+                diag.message.clone()
+            };
+            BuildDiagnosticDto {
+                file: diag.source.as_ref().map(|p| p.display().to_string()),
+                line: mapped_line,
+                severity: match diag.severity {
+                    Severity::Error => "error",
+                    Severity::Warning => "warning",
+                },
+                message,
+            }
         })
         .collect()
 }
@@ -726,10 +987,11 @@ pub async fn tz_render_pdf_underlay(
 
         let compile_from_saved = saved_source.is_some();
         let line_offset = prepared.line_offset;
-        let (compile_source, project_root) = match saved_source {
+        let injected_begin_line = prepared.injected_begin_line;
+        let (compile_source, project_root, wrapper_path) = match saved_source {
             Some(saved_path) => {
                 let root = saved_path.parent().map(Path::to_path_buf);
-                (saved_path, root)
+                (saved_path, root, None)
             }
             None => {
                 let tex_path = work_dir.path().join("figure.tex");
@@ -746,13 +1008,10 @@ pub async fn tz_render_pdf_underlay(
                         err.to_string(),
                     );
                 }
-                let root = source_path_clone
-                    .as_deref()
-                    .map(Path::new)
-                    .and_then(|p| p.parent())
-                    .filter(|p| p.is_dir())
-                    .map(Path::to_path_buf);
-                (tex_path, root)
+                // Keep project_root: None for temp work_dir/figure.tex so BuildService's
+                // containment check (source.starts_with(project_root)) never rejects dirty/wrapped saves.
+                let canonical_wrapper = tex_path.canonicalize().ok().or_else(|| Some(tex_path.clone()));
+                (tex_path, None, canonical_wrapper)
             }
         };
 
@@ -777,7 +1036,12 @@ pub async fn tz_render_pdf_underlay(
                     rasterize_pdf_page_at_dpi(env.pdf_renderer.as_deref(), &pdf_path, 1, dpi)
                         .ok()
                         .map(|bytes| format!("data:image/png;base64,{}", BASE64.encode(bytes)));
-                let diagnostics = map_diagnostics_with_offset(&artifact.diagnostics, line_offset);
+                let diagnostics = map_diagnostics_with_offset(
+                    &artifact.diagnostics,
+                    line_offset,
+                    injected_begin_line,
+                    wrapper_path.as_deref(),
+                );
                 let dependencies_count = artifact.dependencies.len();
                 let dependency_hashes_verified = compile_from_saved
                     && artifact.project_dependencies.recorder_complete()
@@ -809,15 +1073,33 @@ pub async fn tz_render_pdf_underlay(
                 }
             }
             Err(build_err) => {
-                let diagnostics =
-                    map_diagnostics_with_offset(build_err.diagnostics(), line_offset);
+                let diagnostics = map_diagnostics_with_offset(
+                    build_err.diagnostics(),
+                    line_offset,
+                    injected_begin_line,
+                    wrapper_path.as_deref(),
+                );
                 let first_diag = build_err
                     .diagnostics()
                     .iter()
                     .find(|d| d.severity == Severity::Error)
-                    .map(|d| match map_diagnostic_line(d.source.as_deref(), d.line, line_offset) {
-                        Some(ln) => format!("Строка {ln}: {}", d.message),
-                        None => d.message.clone(),
+                    .map(|d| {
+                        let (mapped_ln, in_wrapper) = map_diagnostic_line_and_note(
+                            d.source.as_deref(),
+                            d.line,
+                            line_offset,
+                            injected_begin_line,
+                            wrapper_path.as_deref(),
+                        );
+                        let msg = if in_wrapper {
+                            format!("[временная обвязка] {}", d.message)
+                        } else {
+                            d.message.clone()
+                        };
+                        match mapped_ln {
+                            Some(ln) => format!("Строка {ln}: {msg}"),
+                            None => msg,
+                        }
                     });
                 let detail = match &build_err {
                     BuildError::Cancelled => "Сборка отменена пользователем.".to_owned(),
@@ -843,6 +1125,217 @@ pub async fn tz_render_pdf_underlay(
     Ok(blocking_out)
 }
 
+fn map_asymptote_diagnostics(items: &[AsymptoteDiagnostic]) -> Vec<BuildDiagnosticDto> {
+    items
+        .iter()
+        .map(|d| BuildDiagnosticDto {
+            file: d.file.as_ref().map(|p| p.display().to_string()),
+            line: d.line,
+            severity: match d.severity {
+                Severity::Error => "error",
+                Severity::Warning => "warning",
+            },
+            message: match d.column {
+                Some(col) => format!("колонка {col}: {}", d.message),
+                None => d.message.clone(),
+            },
+        })
+        .collect()
+}
+
+#[tauri::command]
+pub async fn tz_render_asymptote(
+    req: AsymptoteRenderRequest,
+    state: State<'_, StudioTauriState>,
+) -> Result<PdfUnderlayRenderResponse, String> {
+    let started = Instant::now();
+    let dpi = req.dpi.unwrap_or(144).clamp(96, 240);
+    let source_digest = sha256_hex(&req.source);
+    let revision = req.revision;
+
+    let tex_backend = match AsymptoteTexBackend::parse_explicit(
+        req.tex_backend.as_deref().unwrap_or("xelatex"),
+    ) {
+        Ok(backend) => backend,
+        Err(other) => {
+            return Ok(render_failure_response(
+                revision,
+                source_digest,
+                format!("asymptote:{other}"),
+                format!("Неподдерживаемый TeX-бэкенд Asymptote: {other}"),
+                0.0,
+                0.0,
+                started.elapsed().as_millis() as u64,
+                Vec::new(),
+                format!(
+                    "Недопустимый TeX-бэкенд '{other}'. Допустимы только 'none', 'xelatex' и 'lualatex' (без скрытого отката)."
+                ),
+            ));
+        }
+    };
+
+    let asy_service = {
+        let mut guard = state
+            .inner
+            .lock()
+            .map_err(|_| "Блокировка состояния сессии повреждена".to_owned())?;
+        guard.active_asy_build.cancel();
+        let fresh = Arc::new(AsymptoteBuildService::new());
+        guard.active_asy_build = Arc::clone(&fresh);
+        fresh
+    };
+
+    let source_clone = req.source.clone();
+    let source_path_clone = req.source_path.clone();
+    let digest_clone = source_digest.clone();
+
+    let blocking_out = tauri::async_runtime::spawn_blocking(move || {
+        let asy_env = AsymptoteEnvironment::discover();
+        let Some(asy_bin) = asy_env.executable else {
+            return render_failure_response(
+                revision,
+                digest_clone,
+                "asymptote".to_owned(),
+                "Внешний Asymptote (asy) не найден".to_owned(),
+                0.0,
+                0.0,
+                started.elapsed().as_millis() as u64,
+                Vec::new(),
+                format!(
+                    "Asymptote (asy) не установлен локально ({ASYMPTOTE_LICENSE_SUMMARY}). Тихая установка запрещена."
+                ),
+            );
+        };
+
+        let tex_env = TexEnvironment::discover();
+        let Ok(work_dir) = tempfile::tempdir() else {
+            return render_failure_response(
+                revision,
+                digest_clone,
+                "asymptote".to_owned(),
+                "Ошибка создания временного каталога Asymptote".to_owned(),
+                0.0,
+                0.0,
+                started.elapsed().as_millis() as u64,
+                Vec::new(),
+                "Не удалось выделить временную директорию ОС.".to_owned(),
+            );
+        };
+
+        let saved_source = source_path_clone
+            .as_deref()
+            .map(Path::new)
+            .filter(|path| {
+                path.extension()
+                    .and_then(|ext| ext.to_str())
+                    .is_some_and(|ext| ext.eq_ignore_ascii_case("asy"))
+                    && path.is_file()
+                    && fs::read(path)
+                        .map(|disk| disk == source_clone.as_bytes())
+                        .unwrap_or(false)
+            })
+            .map(Path::to_path_buf);
+
+        let (compile_source, project_root) = match saved_source {
+            Some(saved_path) => {
+                let root = saved_path.parent().map(Path::to_path_buf);
+                (saved_path, root)
+            }
+            None => {
+                let asy_path = work_dir.path().join("figure.asy");
+                if let Err(err) = fs::write(&asy_path, source_clone.as_bytes()) {
+                    return render_failure_response(
+                        revision,
+                        digest_clone,
+                        "asymptote".to_owned(),
+                        "Ошибка записи figure.asy".to_owned(),
+                        0.0,
+                        0.0,
+                        started.elapsed().as_millis() as u64,
+                        Vec::new(),
+                        err.to_string(),
+                    );
+                }
+                (asy_path, None)
+            }
+        };
+
+        let build_req = AsymptoteBuildRequest {
+            source: compile_source,
+            executable: asy_bin,
+            tex_backend,
+            project_root,
+            timeout: Duration::from_secs(30),
+            rasterize_first_page: false,
+            pdf_renderer: tex_env.pdf_renderer.clone(),
+        };
+
+        match asy_service.run(&build_req) {
+            Ok(artifact) => {
+                let pdf_path = work_dir.path().join("figure.pdf");
+                let _ = fs::write(&pdf_path, &artifact.pdf);
+                let png_data_url =
+                    rasterize_pdf_page_at_dpi(tex_env.pdf_renderer.as_deref(), &pdf_path, 1, dpi)
+                        .ok()
+                        .map(|bytes| format!("data:image/png;base64,{}", BASE64.encode(bytes)));
+                let diagnostics = map_asymptote_diagnostics(&artifact.diagnostics);
+                let ver = asy_env.version.unwrap_or_else(|| "Asymptote".to_owned());
+
+                PdfUnderlayRenderResponse {
+                    ok: png_data_url.is_some(),
+                    revision,
+                    source_digest: digest_clone,
+                    engine: "asymptote".to_owned(),
+                    engine_label_ru: format!(
+                        "Внешний {ver} (-tex {})",
+                        tex_backend.as_str()
+                    ),
+                    png_data_url,
+                    pdf_base64: Some(BASE64.encode(&artifact.pdf)),
+                    page_width_pt: 0.0,
+                    page_height_pt: 0.0,
+                    render_ms: artifact.elapsed.as_millis() as u64,
+                    objects_rendered: 1,
+                    hitboxes: Vec::new(),
+                    diagnostics,
+                    dependencies_count: 0,
+                    dependency_hashes_verified: false,
+                    error_ru: None,
+                }
+            }
+            Err(err) => {
+                let diagnostics = map_asymptote_diagnostics(err.diagnostics());
+                let detail = match &err {
+                    AsymptoteBuildError::Cancelled => "Сборка Asymptote отменена пользователем.".to_owned(),
+                    _ => diagnostics
+                        .iter()
+                        .find(|d| d.severity == "error")
+                        .map(|d| match d.line {
+                            Some(ln) => format!("Строка {ln}: {}", d.message),
+                            None => d.message.clone(),
+                        })
+                        .unwrap_or_else(|| err.to_string()),
+                };
+                render_failure_response(
+                    revision,
+                    digest_clone,
+                    "asymptote".to_owned(),
+                    format!("Ошибка компиляции Asymptote (-tex {})", tex_backend.as_str()),
+                    0.0,
+                    0.0,
+                    started.elapsed().as_millis() as u64,
+                    diagnostics,
+                    detail,
+                )
+            }
+        }
+    })
+    .await
+    .map_err(|e| format!("spawn_blocking error: {e}"))?;
+
+    Ok(blocking_out)
+}
+
 #[tauri::command]
 pub fn tz_cancel_active_build(state: State<'_, StudioTauriState>) -> Result<bool, String> {
     let guard = state
@@ -850,6 +1343,7 @@ pub fn tz_cancel_active_build(state: State<'_, StudioTauriState>) -> Result<bool
         .lock()
         .map_err(|_| "Блокировка сессии повреждена".to_owned())?;
     guard.active_build.cancel();
+    guard.active_asy_build.cancel();
     Ok(true)
 }
 
@@ -859,6 +1353,7 @@ pub async fn tz_doctor_environment() -> Result<serde_json::Value, String> {
     tauri::async_runtime::spawn_blocking(move || {
         let env = TexEnvironment::discover();
         let (lualatex_bin, lualatex_version) = discover_tex_engine(TexEngineKind::LuaLaTeX);
+        let asy_env = AsymptoteEnvironment::discover();
         let probes = vec![
             BinaryProbeDto {
                 id: "xelatex".to_owned(),
@@ -918,6 +1413,21 @@ pub async fn tz_doctor_environment() -> Result<serde_json::Value, String> {
                     .as_ref()
                     .map(|p| format!("Доступен по пути {}", p.display()))
                     .unwrap_or_else(|| "Опциональный инструмент (резерв: Ghostscript gs)".to_owned()),
+            },
+            BinaryProbeDto {
+                id: "asymptote".to_owned(),
+                label: "Asymptote (v1.1.0 / ST-SCI, опционально)".to_owned(),
+                binary: "asy".to_owned(),
+                role: format!("Внешняя векторная научная графика (.asy -> PDF); {ASYMPTOTE_LICENSE_SUMMARY}"),
+                required_for_release: false,
+                status: if asy_env.executable.is_some() { "PRESENT" } else { "MISSING" },
+                path: asy_env.executable.as_ref().map(|p| p.display().to_string()),
+                version: asy_env.version.clone(),
+                detail: asy_env
+                    .executable
+                    .as_ref()
+                    .map(|p| format!("Обнаружен: {}. {ASYMPTOTE_TRUST_NOTICE}", p.display()))
+                    .unwrap_or_else(|| "Не установлен локально (опциональный профиль v1.1.0 Asymptote)".to_owned()),
             },
         ];
 
@@ -1532,7 +2042,7 @@ mod tests {
                 message: " ==> Fatal error occurred, no output PDF file produced!".to_owned(),
             },
         ];
-        let mapped = map_diagnostics_with_offset(&paired, 0);
+        let mapped = map_diagnostics_with_offset(&paired, 0, None, None);
         assert_eq!(mapped.len(), 1);
         assert_eq!(mapped[0].line, Some(7));
         assert_eq!(mapped[0].message, "Undefined control sequence.");
@@ -1543,7 +2053,7 @@ mod tests {
             severity: Severity::Error,
             message: " ==> Fatal error occurred, no output PDF file produced!".to_owned(),
         }];
-        let mapped_solo = map_diagnostics_with_offset(&solo_fatal, 0);
+        let mapped_solo = map_diagnostics_with_offset(&solo_fatal, 0, None, None);
         assert_eq!(mapped_solo.len(), 1);
     }
 
@@ -1553,6 +2063,7 @@ mod tests {
         let prep_full = prepare_compile_source(full);
         assert!(!prep_full.wrapped);
         assert_eq!(prep_full.line_offset, 0);
+        assert_eq!(prep_full.injected_begin_line, None);
         assert_eq!(prep_full.source, full);
 
         let bare = "\\begin{tikzpicture}[>=Stealth]\n\\node at (0,0) {запись\\\\$|\\Omega_c|\\downarrow$};\n\\draw[->] (0,0)--(2,0);\n\\end{tikzpicture}\\par\\medskip\n";
@@ -1573,14 +2084,90 @@ mod tests {
         );
         assert!(prep_bare.source.ends_with("\\end{document}\n"));
 
-        let shifted_diag = vec![BuildDiagnostic {
-            source: Some(PathBuf::from("/tmp/xyz/figure.tex")),
-            line: Some(prep_bare.line_offset + 2),
-            severity: Severity::Error,
-            message: "Sample error".to_owned(),
-        }];
-        let mapped = map_diagnostics_with_offset(&shifted_diag, prep_bare.line_offset);
+        let wrapper_path = Path::new("/tmp/xyz/figure.tex");
+        let shifted_diag = vec![
+            BuildDiagnostic {
+                source: Some(wrapper_path.to_path_buf()),
+                line: Some(prep_bare.line_offset + 2),
+                severity: Severity::Error,
+                message: "Sample error".to_owned(),
+            },
+            BuildDiagnostic {
+                source: Some(wrapper_path.to_path_buf()),
+                line: Some(1),
+                severity: Severity::Error,
+                message: "Preamble error".to_owned(),
+            },
+            BuildDiagnostic {
+                source: Some(PathBuf::from("/project/sub/figure.tex")),
+                line: Some(prep_bare.line_offset + 5),
+                severity: Severity::Error,
+                message: "Included file error".to_owned(),
+            },
+            BuildDiagnostic {
+                source: None,
+                line: Some(prep_bare.line_offset + 3),
+                severity: Severity::Error,
+                message: "Unattributed error".to_owned(),
+            },
+        ];
+        let mapped = map_diagnostics_with_offset(
+            &shifted_diag,
+            prep_bare.line_offset,
+            None,
+            Some(wrapper_path),
+        );
         assert_eq!(mapped[0].line, Some(2));
+        assert_eq!(mapped[1].line, None);
+        assert!(mapped[1].message.starts_with("[временная обвязка]"));
+        assert_eq!(mapped[2].line, Some(prep_bare.line_offset + 5));
+        assert_eq!(mapped[3].line, Some(prep_bare.line_offset + 3));
+    }
+
+    #[test]
+    fn prepare_compile_source_handles_comments_docclass_without_begin_and_packages() {
+        // Commented directives must not suppress wrapping or closing \end{document}.
+        let commented = "% \\documentclass{article}\n% \\begin{document}\n% Русский комментарий\n\\begin{tikzpicture}\n\\node[fit=(a),diamond] {};\n\\end{tikzpicture}\n% \\end{document}\n";
+        let prep_commented = prepare_compile_source(commented);
+        assert!(prep_commented.wrapped);
+        assert_eq!(prep_commented.line_offset > 0, true);
+        assert!(!prep_commented.source.contains("\\usepackage{fontspec}"));
+        assert!(prep_commented.source.contains("\\usetikzlibrary{fit,shapes.geometric}"));
+        assert!(prep_commented.source.ends_with("\\end{document}\n"));
+
+        // \documentclass without \begin{document} must place \begin{document} AFTER preamble.
+        let docclass_only = "\\documentclass[tikz]{standalone}\n\\usepackage[dvipsnames]{xcolor}\n\\begin{tikzpicture}\n\\draw (0,0)--(1,1);\n\\end{tikzpicture}\n";
+        let prep_doc = prepare_compile_source(docclass_only);
+        assert!(prep_doc.wrapped);
+        assert_eq!(prep_doc.line_offset, 0);
+        assert_eq!(prep_doc.injected_begin_line, Some(3));
+        let dc_pos = prep_doc.source.find("\\documentclass").unwrap();
+        let pkg_pos = prep_doc.source.find("\\usepackage[dvipsnames]{xcolor}").unwrap();
+        let begin_pos = prep_doc.source.find("\\begin{document}").unwrap();
+        assert!(dc_pos < pkg_pos && pkg_pos < begin_pos);
+        assert!(prep_doc.source.ends_with("\\end{document}\n"));
+
+        let wrapper_path = Path::new("/tmp/doc/figure.tex");
+        let diags = vec![BuildDiagnostic {
+            source: Some(wrapper_path.to_path_buf()),
+            line: Some(5),
+            severity: Severity::Error,
+            message: "Body error".to_owned(),
+        }];
+        let mapped = map_diagnostics_with_offset(
+            &diags,
+            prep_doc.line_offset,
+            prep_doc.injected_begin_line,
+            Some(wrapper_path),
+        );
+        assert_eq!(mapped[0].line, Some(4));
+
+        // Optioned \usepackage in bare snippet must not be duplicated.
+        let bare_opt = "\\usepackage[dvipsnames]{xcolor}\n\\begin{groupplot}\n\\addplot{x};\n\\end{groupplot}\n";
+        let prep_opt = prepare_compile_source(bare_opt);
+        assert_eq!(prep_opt.source.matches("{xcolor}").count(), 1);
+        assert!(prep_opt.source.contains("\\usepackage{pgfplots}"));
+        assert!(prep_opt.source.contains("\\usepgfplotslibrary{groupplots}"));
     }
 
     #[test]
@@ -1646,6 +2233,7 @@ mod tests {
         let dir_err = tempfile::tempdir().unwrap();
         let tex_err = dir_err.path().join("figure.tex");
         fs::write(&tex_err, prep_err.source.as_bytes()).unwrap();
+        let wrapper_canon = tex_err.canonicalize().ok().or_else(|| Some(tex_err.clone()));
         let build_err = svc
             .run(&BuildRequest {
                 source: tex_err,
@@ -1660,12 +2248,52 @@ mod tests {
                 },
             })
             .expect_err("undefined color OlyaNavy should produce a TeX error");
-        let mapped_err = map_diagnostics_with_offset(build_err.diagnostics(), prep_err.line_offset);
+        let mapped_err = map_diagnostics_with_offset(
+            build_err.diagnostics(),
+            prep_err.line_offset,
+            prep_err.injected_begin_line,
+            wrapper_canon.as_deref(),
+        );
         assert!(
             mapped_err
                 .iter()
                 .any(|d| d.severity == "error" && d.line == Some(2)),
             "expected diagnostic mapped back to user buffer line 2, got: {mapped_err:?}"
         );
+    }
+
+    #[test]
+    fn dirty_saved_tex_temp_build_keeps_project_root_none_for_containment() {
+        let env = TexEnvironment::discover();
+        let Some(xelatex) = env.engine_executable(TexEngineKind::XeLaTeX) else {
+            return;
+        };
+        let user_dir = tempfile::tempdir().unwrap();
+        let saved_path = user_dir.path().join("saved.tex");
+        fs::write(&saved_path, "% old disk version\n").unwrap();
+        let work_dir = tempfile::tempdir().unwrap();
+        let dirty_source = "\\begin{tikzpicture}\n\\draw (0,0)--(1,1);\n\\end{tikzpicture}\n";
+        let prepared = prepare_compile_source(dirty_source);
+        let temp_tex = work_dir.path().join("figure.tex");
+        fs::write(&temp_tex, prepared.source.as_bytes()).unwrap();
+
+        // Mirrors tz_render_pdf_underlay: temp figure.tex must pass project_root: None.
+        let svc = BuildService::new();
+        let artifact = svc
+            .run(&BuildRequest {
+                source: temp_tex,
+                xelatex,
+                pdf_renderer: env.pdf_renderer,
+                options: BuildOptions {
+                    timeout: Duration::from_secs(25),
+                    rasterize_first_page: false,
+                    log_path: None,
+                    project_root: None,
+                    engine: TexEngineKind::XeLaTeX,
+                },
+            })
+            .expect("dirty/wrapped build with temp figure.tex must not abort with InvalidProjectRoot");
+        assert!(artifact.pdf.starts_with(b"%PDF-"));
+        assert_eq!(fs::read_to_string(&saved_path).unwrap(), "% old disk version\n");
     }
 }
