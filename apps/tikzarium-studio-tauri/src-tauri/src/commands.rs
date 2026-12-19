@@ -1178,20 +1178,36 @@ pub async fn tz_render_pdf_underlay(
     Ok(blocking_out)
 }
 
-fn map_asymptote_diagnostics(items: &[AsymptoteDiagnostic]) -> Vec<BuildDiagnosticDto> {
+fn map_asymptote_diagnostics(
+    items: &[AsymptoteDiagnostic],
+    compiled_temp_wrapper: bool,
+) -> Vec<BuildDiagnosticDto> {
     items
         .iter()
-        .map(|d| BuildDiagnosticDto {
-            file: d.file.as_ref().map(|p| p.display().to_string()),
-            line: d.line,
-            severity: match d.severity {
-                Severity::Error => "error",
-                Severity::Warning => "warning",
-            },
-            message: match d.column {
-                Some(col) => format!("колонка {col}: {}", d.message),
-                None => d.message.clone(),
-            },
+        .map(|d| {
+            let file = d.file.as_ref().and_then(|p| {
+                let is_temp_entry = compiled_temp_wrapper
+                    && p.file_name()
+                        .and_then(|n| n.to_str())
+                        .is_some_and(|n| n.eq_ignore_ascii_case("figure.asy"));
+                if is_temp_entry {
+                    None
+                } else {
+                    Some(p.display().to_string())
+                }
+            });
+            BuildDiagnosticDto {
+                file,
+                line: d.line,
+                severity: match d.severity {
+                    Severity::Error => "error",
+                    Severity::Warning => "warning",
+                },
+                message: match d.column {
+                    Some(col) => format!("колонка {col}: {}", d.message),
+                    None => d.message.clone(),
+                },
+            }
         })
         .collect()
 }
@@ -1289,6 +1305,7 @@ pub async fn tz_render_asymptote(
             })
             .map(Path::to_path_buf);
 
+        let compiled_temp_wrapper = saved_source.is_none();
         let (compile_source, project_root) = match saved_source {
             Some(saved_path) => {
                 let root = saved_path
@@ -1337,7 +1354,8 @@ pub async fn tz_render_asymptote(
                     },
                     Err(err) => (None, Some(format!("Ошибка записи временного figure.pdf: {err}"))),
                 };
-                let diagnostics = map_asymptote_diagnostics(&artifact.diagnostics);
+                let diagnostics =
+                    map_asymptote_diagnostics(&artifact.diagnostics, compiled_temp_wrapper);
                 let ver = asy_env.version.unwrap_or_else(|| "Asymptote".to_owned());
 
                 PdfUnderlayRenderResponse {
@@ -1363,7 +1381,8 @@ pub async fn tz_render_asymptote(
                 }
             }
             Err(err) => {
-                let diagnostics = map_asymptote_diagnostics(err.diagnostics());
+                let diagnostics =
+                    map_asymptote_diagnostics(err.diagnostics(), compiled_temp_wrapper);
                 let detail = match &err {
                     AsymptoteBuildError::Cancelled => "Сборка Asymptote отменена пользователем.".to_owned(),
                     _ => diagnostics
@@ -2436,5 +2455,34 @@ mod tests {
             fs::read_to_string(&saved_path).unwrap(),
             "% old disk version\n"
         );
+    }
+
+    #[test]
+    fn map_asymptote_diagnostics_strips_temp_wrapper_filename_only() {
+        let items = vec![
+            AsymptoteDiagnostic {
+                file: Some(PathBuf::from("./figure.asy")),
+                line: Some(3),
+                column: Some(1),
+                severity: Severity::Error,
+                message: "undefinedSymbol".to_owned(),
+            },
+            AsymptoteDiagnostic {
+                file: Some(PathBuf::from("./helper.asy")),
+                line: Some(7),
+                column: None,
+                severity: Severity::Warning,
+                message: "warn".to_owned(),
+            },
+        ];
+
+        let temp_mapped = map_asymptote_diagnostics(&items, true);
+        assert_eq!(temp_mapped[0].file, None);
+        assert_eq!(temp_mapped[0].message, "колонка 1: undefinedSymbol");
+        assert_eq!(temp_mapped[1].file.as_deref(), Some("./helper.asy"));
+
+        let saved_mapped = map_asymptote_diagnostics(&items, false);
+        assert_eq!(saved_mapped[0].file.as_deref(), Some("./figure.asy"));
+        assert_eq!(saved_mapped[1].file.as_deref(), Some("./helper.asy"));
     }
 }

@@ -3234,6 +3234,7 @@ export default function App() {
   // Global desktop-grade keyboard shortcuts
   useEffect(() => {
     const onKeyDown = (ev: KeyboardEvent) => {
+      if (asymptoteModalOpen) return;
       const mod = ev.ctrlKey || ev.metaKey;
       const lower = ev.key.toLowerCase();
 
@@ -3401,6 +3402,7 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [
     activeTab,
+    asymptoteModalOpen,
     canvasMode,
     caretManualAnchorId,
     handleCopyRenderedCanvasToClipboard,

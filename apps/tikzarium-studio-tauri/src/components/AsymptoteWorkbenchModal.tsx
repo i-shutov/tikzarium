@@ -87,8 +87,12 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
   const [nativePath, setNativePath] = useState<string | null>(null);
   const [baselineSha256, setBaselineSha256] = useState<string | null>(null);
   const [lineEnding, setLineEnding] = useState<'LF' | 'CRLF'>('LF');
-  const [source, setSource] = useState<string>(DEFAULT_PRESET.source);
+  // Controlled `<textarea>` stays LF-normalized so React 19 never reassigns CRLF and wipes native Undo.
+  const [editorText, setEditorText] = useState<string>(() =>
+    DEFAULT_PRESET.source.replace(/\r\n/g, '\n')
+  );
   const [savedSource, setSavedSource] = useState<string>(DEFAULT_PRESET.source);
+  const [hasEdits, setHasEdits] = useState<boolean>(false);
   const [texBackend, setTexBackend] = useState<AsymptoteTexBackendId>(
     DEFAULT_PRESET.texBackend
   );
@@ -113,16 +117,55 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
   const [pendingPreset, setPendingPreset] = useState<AsymptotePresetSpec | null>(null);
   const [pendingOpenConfirm, setPendingOpenConfirm] = useState<boolean>(false);
 
+  const effectiveSource = useMemo(
+    () => (hasEdits ? restoreAsymptoteLineEnding(editorText, lineEnding) : savedSource),
+    [editorText, hasEdits, lineEnding, savedSource]
+  );
+
   const revisionRef = useRef<number>(1);
   const buildTicketRef = useRef<number>(0);
   const sessionSeqRef = useRef<number>(1);
   const docIdRef = useRef<string>('asy-workbench-1');
   const mountedRef = useRef<boolean>(true);
+  const prevFocusRef = useRef<HTMLElement | null>(null);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const gutterRef = useRef<HTMLDivElement | null>(null);
   const presetMenuRef = useRef<HTMLDivElement | null>(null);
-  const liveRef = useRef({ source, texBackend, nativePath, filename, baselineSha256 });
-  liveRef.current = { source, texBackend, nativePath, filename, baselineSha256 };
+  const liveRef = useRef({
+    effectiveSource,
+    texBackend,
+    nativePath,
+    filename,
+    baselineSha256,
+  });
+  liveRef.current = {
+    effectiveSource,
+    texBackend,
+    nativePath,
+    filename,
+    baselineSha256,
+  };
+
+  useEffect(() => {
+    if (open) {
+      prevFocusRef.current =
+        document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      requestAnimationFrame(() => {
+        if (textareaRef.current) {
+          textareaRef.current.focus();
+        } else {
+          dialogRef.current?.focus();
+        }
+      });
+    } else if (prevFocusRef.current) {
+      const target = prevFocusRef.current;
+      prevFocusRef.current = null;
+      requestAnimationFrame(() => {
+        if (target.isConnected) target.focus();
+      });
+    }
+  }, [open]);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -158,8 +201,8 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
     return () => window.removeEventListener('mousedown', onPointerDown);
   }, [presetsOpen]);
 
-  const dirty = source !== savedSource;
-  const lineCount = useMemo(() => source.split('\n').length, [source]);
+  const dirty = hasEdits && effectiveSource !== savedSource;
+  const lineCount = useMemo(() => editorText.split('\n').length, [editorText]);
   const lineNumbers = useMemo(
     () => Array.from({ length: lineCount }, (_, idx) => idx + 1),
     [lineCount]
@@ -170,11 +213,11 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
       canExportCurrentAsymptotePdf(
         lastGoodPdfBase64,
         lastBuiltSha256,
-        source,
+        effectiveSource,
         lastBuiltBackend,
         texBackend
       ),
-    [lastGoodPdfBase64, lastBuiltSha256, source, lastBuiltBackend, texBackend]
+    [lastGoodPdfBase64, lastBuiltSha256, effectiveSource, lastBuiltBackend, texBackend]
   );
 
   const hasPreview = Boolean(lastGoodPng);
@@ -200,8 +243,9 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
       setNativePath(null);
       setBaselineSha256(null);
       setLineEnding('LF');
-      setSource(preset.source);
+      setEditorText(preset.source.replace(/\r\n/g, '\n'));
       setSavedSource(preset.source);
+      setHasEdits(false);
       setTexBackend(preset.texBackend);
       setDiagnostics([]);
       setErrorRu(null);
@@ -234,7 +278,7 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
       setStatusMessage('Открытие .asy доступно только в нативном окне Tauri v2.');
       return;
     }
-    const candidateSeq = sessionSeqRef.current + 1;
+    const candidateSeq = ++sessionSeqRef.current;
     const candidateDocId = `asy-workbench-${candidateSeq}`;
     try {
       const opened = await tauriPickAndOpenAsymptoteFile(undefined, candidateDocId);
@@ -247,16 +291,17 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
       if (liveRef.current.nativePath && prevId !== candidateDocId) {
         void tauriCloseTexDocument(prevId).catch(() => {});
       }
-      sessionSeqRef.current = candidateSeq;
       docIdRef.current = candidateDocId;
+      liveRef.current.nativePath = opened.path;
       invalidateInFlightBuild();
       revisionRef.current += 1;
       setFilename(opened.filename);
       setNativePath(opened.path);
       setBaselineSha256(opened.sourceSha256 ?? computeSourceDigest(opened.source));
       setLineEnding(opened.lineEnding === 'CRLF' ? 'CRLF' : 'LF');
-      setSource(opened.source);
+      setEditorText(opened.source.replace(/\r\n/g, '\n'));
       setSavedSource(opened.source);
+      setHasEdits(false);
       setDiagnostics([]);
       setErrorRu(null);
       setCaretPos({ line: 1, col: 1 });
@@ -282,8 +327,9 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
       setStatusMessage('Сохранение .asy доступно только в нативном окне Tauri v2.');
       return;
     }
+    const snapDocId = docIdRef.current;
     const {
-      source: snapSource,
+      effectiveSource: snapSource,
       nativePath: snapPath,
       filename: snapName,
       baselineSha256: snapSha,
@@ -295,17 +341,23 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
         snapName,
         undefined,
         {
-          docId: docIdRef.current,
+          docId: snapDocId,
           expectedBaselineSha256: snapSha,
         }
       );
-      if (!saved || !mountedRef.current) return;
+      if (!saved) return;
+      if (!mountedRef.current || docIdRef.current !== snapDocId) {
+        void tauriCloseTexDocument(snapDocId).catch(() => {});
+        return;
+      }
       const nextName = saved.path.split(/[\\/]/).pop() || snapName;
+      liveRef.current.nativePath = saved.path;
       setNativePath(saved.path);
       setFilename(nextName);
       setBaselineSha256(saved.sha256 ?? computeSourceDigest(snapSource));
-      if (liveRef.current.source === snapSource) {
+      if (liveRef.current.effectiveSource === snapSource) {
         setSavedSource(snapSource);
+        setHasEdits(false);
       }
       const msg = `Сохранён ${nextName} (SHA-256 ${saved.sha256Short}).`;
       setStatusMessage(msg);
@@ -320,7 +372,7 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
   const handleBuild = useCallback(async () => {
     const ticket = ++buildTicketRef.current;
     const rev = ++revisionRef.current;
-    const snapSource = liveRef.current.source;
+    const snapSource = liveRef.current.effectiveSource;
     const snapBackend = liveRef.current.texBackend;
     const snapPath = liveRef.current.nativePath;
     setBuilding(true);
@@ -451,6 +503,11 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
           setPresetsOpen(false);
           return;
         }
+        if (pendingPreset || pendingOpenConfirm) {
+          setPendingPreset(null);
+          setPendingOpenConfirm(false);
+          return;
+        }
         onClose();
         return;
       }
@@ -460,13 +517,24 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
         void handleBuild();
         return;
       }
-      if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 's') {
+      if (
+        (ev.ctrlKey || ev.metaKey) &&
+        !ev.shiftKey &&
+        !ev.altKey &&
+        (ev.code === 'KeyS' || ev.key.toLowerCase() === 's')
+      ) {
         ev.preventDefault();
         ev.stopPropagation();
         void handleSave();
         return;
       }
-      if (ev.altKey && !ev.ctrlKey && !ev.metaKey && ev.key.toLowerCase() === 'z') {
+      if (
+        ev.altKey &&
+        !ev.ctrlKey &&
+        !ev.metaKey &&
+        !ev.shiftKey &&
+        (ev.code === 'KeyZ' || ev.key.toLowerCase() === 'z')
+      ) {
         ev.preventDefault();
         ev.stopPropagation();
         setSoftWrap((prev) => !prev);
@@ -474,7 +542,7 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
     };
     window.addEventListener('keydown', onKeyDown, true);
     return () => window.removeEventListener('keydown', onKeyDown, true);
-  }, [handleBuild, handleSave, onClose, open, presetsOpen]);
+  }, [handleBuild, handleSave, onClose, open, pendingOpenConfirm, pendingPreset, presetsOpen]);
 
   const handleEditorKeyDown = (ev: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (ev.key === 'Tab') {
@@ -483,7 +551,8 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
       const start = el.selectionStart ?? 0;
       const end = el.selectionEnd ?? start;
       const nextLf = el.value.slice(0, start) + '  ' + el.value.slice(end);
-      setSource(restoreAsymptoteLineEnding(nextLf, lineEnding));
+      setEditorText(nextLf);
+      setHasEdits(true);
       requestAnimationFrame(() => {
         if (!textareaRef.current) return;
         textareaRef.current.setSelectionRange(start + 2, start + 2);
@@ -512,6 +581,8 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
 
   return (
     <div
+      ref={dialogRef}
+      tabIndex={-1}
       className={
         open
           ? 'fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-3'
@@ -767,12 +838,13 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
                 ref={textareaRef}
                 aria-label="Исходный код Asymptote (.asy)"
                 data-testid="asymptote-source-editor"
-                value={source}
+                value={editorText}
                 spellCheck={false}
                 wrap={softWrap ? 'soft' : 'off'}
                 style={{ fontSize: `${fontSizePt}px`, lineHeight: 1.45 }}
                 onChange={(ev) => {
-                  setSource(restoreAsymptoteLineEnding(ev.target.value, lineEnding));
+                  setEditorText(ev.target.value);
+                  setHasEdits(true);
                   updateCaretFromEl(ev.target);
                 }}
                 onKeyDown={handleEditorKeyDown}
