@@ -59,19 +59,19 @@ export interface BackendConnectionReport {
       binary: string;
       role: string;
       requiredForRelease: boolean;
-      status: 'PRESENT' | 'MISSING' | 'NOT_CHECKED';
+      status: 'PRESENT' | 'MISSING' | 'UNVERIFIED' | 'NOT_CHECKED';
       path: string | null;
       version: string | null;
       detail: string;
     }[];
     texPackages: {
       file: string;
-      status: 'PRESENT' | 'MISSING' | 'NOT_CHECKED';
+      status: 'PRESENT' | 'MISSING' | 'UNVERIFIED' | 'NOT_CHECKED';
       detail: string;
     }[];
     lualatexPackages?: {
       file: string;
-      status: 'PRESENT' | 'MISSING' | 'NOT_CHECKED';
+      status: 'PRESENT' | 'MISSING' | 'UNVERIFIED' | 'NOT_CHECKED';
       detail: string;
     }[];
   };
@@ -407,6 +407,11 @@ export const ConnectionsAuditView: React.FC<ConnectionsAuditViewProps> = ({
                             <XCircle className="w-3.5 h-3.5" />
                             <span>MISSING</span>
                           </span>
+                        ) : p.status === 'UNVERIFIED' ? (
+                          <span className="inline-flex items-center gap-1 text-rose-400 font-medium" title={p.detail}>
+                            <AlertTriangle className="w-3.5 h-3.5" />
+                            <span>UNVERIFIED</span>
+                          </span>
                         ) : (
                           <span className="text-[var(--tz-muted)] font-mono">NOT_CHECKED</span>
                         )}
@@ -416,6 +421,9 @@ export const ConnectionsAuditView: React.FC<ConnectionsAuditViewProps> = ({
                           <div>
                             <div>{p.path}</div>
                             {p.version && <div className="text-[var(--tz-muted)]">{p.version}</div>}
+                            {p.status === 'UNVERIFIED' && (
+                              <div className="text-rose-400 font-sans mt-0.5">{p.detail}</div>
+                            )}
                           </div>
                         ) : (
                           <span className="text-[var(--tz-muted)]">{p.detail}</span>

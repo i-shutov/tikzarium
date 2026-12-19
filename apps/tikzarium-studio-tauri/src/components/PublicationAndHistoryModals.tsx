@@ -259,7 +259,10 @@ interface PublicationExportModalProps {
   ownedPrimitives: OwnedPrimitive[];
   pdfStatus: 'absent' | 'current' | 'stale';
   hasAuthoritativePdf?: boolean;
+  pdftocairoAvailable?: boolean;
   onExportAuthoritativePdf?: () => Promise<void> | void;
+  onExportAuthoritativeSvg?: () => Promise<void> | void;
+  onExportAuthoritativePng?: (dpi: 300 | 600) => Promise<void> | void;
   onBuildPdfNow?: () => void;
   onSaveWorkingTex?: () => Promise<void> | void;
   onNotify: (msg: string) => void;
@@ -446,7 +449,10 @@ export const PublicationExportModal: React.FC<PublicationExportModalProps> = ({
   ownedPrimitives,
   pdfStatus,
   hasAuthoritativePdf = false,
+  pdftocairoAvailable = true,
   onExportAuthoritativePdf,
+  onExportAuthoritativeSvg,
+  onExportAuthoritativePng,
   onBuildPdfNow,
   onSaveWorkingTex,
   onNotify,
@@ -849,6 +855,63 @@ export const PublicationExportModal: React.FC<PublicationExportModalProps> = ({
                     </button>
                   </div>
                 </div>
+                {(onExportAuthoritativeSvg || onExportAuthoritativePng) && (
+                  <div className="pt-2.5 border-t border-[var(--tz-outline)] flex flex-wrap items-center gap-2">
+                    <span className="text-[11px] text-[var(--tz-muted)]">
+                      Производные из эталонного PDF (Poppler):
+                    </span>
+                    {onExportAuthoritativeSvg && (
+                      <button
+                        type="button"
+                        data-testid="export-authoritative-svg-btn"
+                        disabled={!canExportCurrentPdf || !pdftocairoAvailable}
+                        onClick={() => void onExportAuthoritativeSvg()}
+                        title={
+                          !pdftocairoAvailable
+                            ? 'Инструмент Poppler pdftocairo не найден в системе.'
+                            : canExportCurrentPdf
+                              ? 'Векторный SVG из актуального PDF (pdftocairo, с проверкой безопасности SVG).'
+                              : 'Сначала соберите актуальный PDF.'
+                        }
+                        className="px-2.5 py-1 text-xs font-medium rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] border border-[var(--tz-outline)] disabled:opacity-45 disabled:cursor-not-allowed whitespace-nowrap"
+                      >
+                        Экспорт векторного SVG (Poppler pdftocairo)…
+                      </button>
+                    )}
+                    {onExportAuthoritativePng && (
+                      <>
+                        <button
+                          type="button"
+                          data-testid="export-authoritative-png-btn"
+                          disabled={!canExportCurrentPdf}
+                          onClick={() => void onExportAuthoritativePng(300)}
+                          title={
+                            canExportCurrentPdf
+                              ? 'Эталонный PNG (300 DPI) из актуального PDF (Poppler pdftoppm).'
+                              : 'Сначала соберите актуальный PDF.'
+                          }
+                          className="px-2.5 py-1 text-xs font-medium rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] border border-[var(--tz-outline)] disabled:opacity-45 disabled:cursor-not-allowed whitespace-nowrap"
+                        >
+                          PNG 300 DPI…
+                        </button>
+                        <button
+                          type="button"
+                          data-testid="export-authoritative-png-600-btn"
+                          disabled={!canExportCurrentPdf}
+                          onClick={() => void onExportAuthoritativePng(600)}
+                          title={
+                            canExportCurrentPdf
+                              ? 'Эталонный PNG (600 DPI) из актуального PDF (Poppler pdftoppm).'
+                              : 'Сначала соберите актуальный PDF.'
+                          }
+                          className="px-2.5 py-1 text-xs font-medium rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] border border-[var(--tz-outline)] disabled:opacity-45 disabled:cursor-not-allowed whitespace-nowrap"
+                        >
+                          PNG 600 DPI…
+                        </button>
+                      </>
+                    )}
+                  </div>
+                )}
               </div>
 
               {/* Card B: Draft Canvas SVG / PNG */}

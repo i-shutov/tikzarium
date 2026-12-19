@@ -9,6 +9,7 @@ import {
   redoAsymptoteHistory,
   resolveAsymptoteF1AtCursor,
   scanAsymptoteEditableLiterals,
+  toggleAsymptoteLineComments,
   undoAsymptoteHistory,
   validateAndApplyAsymptoteLiteralPatch,
 } from './asymptoteCatalogAndPatch';
@@ -173,7 +174,7 @@ test('scanAsymptoteEditableLiterals records OPAQUE notices and caps pen-linewidt
   assert.equal(penLiterals.length, 8);
   assert.deepEqual(
     penLiterals.map((l) => l.currentValue),
-    ['1pt', '0.5pt', '0.6pt', '0.7pt', '0.8pt', '0.9pt', '1.0pt', '1.2bp']
+    ['0.5pt', '0.6pt', '0.7pt', '0.8pt', '0.9pt', '1.0pt', '1.2bp', '1.3bp']
   );
 
   // Surrogate pair in string before size(6cm) must not shift offset; foo.size(5cm) skipped
@@ -320,4 +321,206 @@ test('AsymptoteHistoryStack coalesces typing within 600ms, separates non-coalesc
   assert.equal(capped.entries.length, 4);
   assert.equal(capped.index, 3);
   assert.equal(capped.entries[3].textLf, 'v5');
+});
+
+test('pen-linewidth rejects coordinates/shifts/dot-methods and accepts + and linewidth() with CRLF & inverse roundtrip', () => {
+  const falsePositives = [
+    'draw((3pt, 1.5pt)--(8pt, 4pt));',
+    'transform t = shift(2pt, 4pt);',
+    'draw(graph(f, 0, 1, n=50), 1pt);',
+    'foo.linewidth(2.5pt);',
+    'foo.linewidth(1.2);',
+    'size(7pt, 4pt);',
+    'size(1pt + 2pt);',
+  ].join('\n');
+
+  const fpScan = scanAsymptoteEditableLiterals(falsePositives);
+  assert.deepEqual(
+    fpScan.literals.filter((l) => l.kind === 'pen-linewidth'),
+    []
+  );
+
+  const crlf = [
+    '// Проверка pen-linewidth',
+    'draw(A--B, blue + 1.1pt);',
+    'draw(B--C, 0.8bp + dashed);',
+    'draw(C--D, linewidth(1.5));',
+    'draw(D--E, linewidth(1.5pt));',
+    'draw(E--F, blue + 0.9pt + dashed);',
+    '',
+  ].join('\r\n');
+
+  const digest0 = computeSourceDigest(crlf);
+  const scan = scanAsymptoteEditableLiterals(crlf);
+  const pens = scan.literals.filter((l) => l.kind === 'pen-linewidth');
+  assert.deepEqual(
+    pens.map((p) => [p.currentValue, p.unit, p.line]),
+    [
+      ['1.1pt', 'pt', 2],
+      ['0.8bp', 'bp', 3],
+      ['1.5', '', 4],
+      ['1.5pt', 'pt', 5],
+      ['0.9pt', 'pt', 6],
+    ]
+  );
+
+  // Patching unitless linewidth(1.5) accepts bare positive number and explicit unit
+  const bareTarget = pens[2];
+  assert.equal(validateAndApplyAsymptoteLiteralPatch(crlf, digest0, bareTarget, '0').ok, false);
+  assert.equal(validateAndApplyAsymptoteLiteralPatch(crlf, digest0, bareTarget, '-1').ok, false);
+  assert.equal(validateAndApplyAsymptoteLiteralPatch(crlf, digest0, bareTarget, '5001').ok, false);
+
+  const patchedBare = validateAndApplyAsymptoteLiteralPatch(crlf, digest0, bareTarget, '2.25');
+  assert.equal(patchedBare.ok, true);
+  assert.equal(patchedBare.lineEnding, '\r\n');
+  assert.ok(patchedBare.nextSource.includes('linewidth(2.25)'));
+  assert.equal(patchedBare.nextSource.replace(/\r\n/g, '').includes('\n'), false);
+  assert.ok(patchedBare.inversePatch);
+  const restoredBare = applyCheckedSourcePatch(
+    patchedBare.nextSource,
+    patchedBare.inversePatch!,
+    patchedBare.afterDigest
+  );
+  assert.equal(restoredBare.ok, true);
+  assert.equal(restoredBare.nextSource, crlf);
+  assert.equal(restoredBare.afterDigest, digest0);
+
+  // Patching unitless linewidth(1.5) with explicit unit also succeeds and round-trips
+  const patchedUnit = validateAndApplyAsymptoteLiteralPatch(crlf, digest0, bareTarget, '2pt');
+  assert.equal(patchedUnit.ok, true);
+  assert.ok(patchedUnit.nextSource.includes('linewidth(2pt)'));
+  const restoredUnit = applyCheckedSourcePatch(
+    patchedUnit.nextSource,
+    patchedUnit.inversePatch!,
+    patchedUnit.afterDigest
+  );
+  assert.equal(restoredUnit.ok, true);
+  assert.equal(restoredUnit.nextSource, crlf);
+
+  // Patching `0.8bp + dashed` preserves CRLF and round-trips inverse patch
+  const bpTarget = pens[1];
+  const patchedBp = validateAndApplyAsymptoteLiteralPatch(crlf, digest0, bpTarget, '1.25');
+  assert.equal(patchedBp.ok, true);
+  assert.ok(patchedBp.nextSource.includes('1.25bp + dashed'));
+  const restoredBp = applyCheckedSourcePatch(
+    patchedBp.nextSource,
+    patchedBp.inversePatch!,
+    patchedBp.afterDigest
+  );
+  assert.equal(restoredBp.ok, true);
+  assert.equal(restoredBp.nextSource, crlf);
+});
+
+test('scanAsymptoteEditableLiterals emits OPAQUE notice for out-of-range settings.render integers', () => {
+  const srcHigh = 'settings.render = 99;';
+  const scanHigh = scanAsymptoteEditableLiterals(srcHigh);
+  assert.equal(scanHigh.literals.length, 0);
+  assert.equal(scanHigh.opaqueNotices.length, 1);
+  assert.equal(scanHigh.opaqueNotices[0].line, 1);
+  assert.equal(scanHigh.opaqueNotices[0].construct, 'settings.render = 99;');
+  assert.equal(
+    scanHigh.opaqueNotices[0].reasonRu,
+    'Значение settings.render вне диапазона -1..16 (режим OPAQUE — правка вручную)'
+  );
+
+  const srcLow = 'settings.render = -2;';
+  const scanLow = scanAsymptoteEditableLiterals(srcLow);
+  assert.equal(scanLow.literals.length, 0);
+  assert.equal(scanLow.opaqueNotices.length, 1);
+  assert.equal(
+    scanLow.opaqueNotices[0].reasonRu,
+    'Значение settings.render вне диапазона -1..16 (режим OPAQUE — правка вручную)'
+  );
+
+  // Boundary valid values -1 and 16 remain editable
+  const scanBounds = scanAsymptoteEditableLiterals('settings.render = -1;\nsettings.render = 16;');
+  assert.equal(scanBounds.opaqueNotices.length, 0);
+  assert.deepEqual(
+    scanBounds.literals.map((l) => [l.kind, l.currentValue, l.line]),
+    [
+      ['settings-render', '-1', 1],
+      ['settings-render', '16', 2],
+    ]
+  );
+});
+
+test('toggleAsymptoteLineComments handles single line, trailing newline exclusion, mixed selection, empty lines, and exact offsets', () => {
+  // Single line comment & uncomment with accurate caret shift
+  const single = '  draw(A--B);';
+  const c1 = toggleAsymptoteLineComments(single, 6, 6);
+  assert.equal(c1.action, 'comment');
+  assert.equal(c1.toggledLines, 1);
+  assert.equal(c1.nextTextLf, '  // draw(A--B);');
+  assert.equal(c1.nextSelStart, 9);
+  assert.equal(c1.nextSelEnd, 9);
+
+  const u1 = toggleAsymptoteLineComments(c1.nextTextLf, c1.nextSelStart, c1.nextSelEnd);
+  assert.equal(u1.action, 'uncomment');
+  assert.equal(u1.toggledLines, 1);
+  assert.equal(u1.nextTextLf, single);
+  assert.equal(u1.nextSelStart, 6);
+  assert.equal(u1.nextSelEnd, 6);
+
+  // Caret inside `// ` clamps cleanly to comment start on uncomment
+  const uInside = toggleAsymptoteLineComments('  // draw(A--B);', 3, 3);
+  assert.equal(uInside.action, 'uncomment');
+  assert.equal(uInside.nextTextLf, '  draw(A--B);');
+  assert.equal(uInside.nextSelStart, 2);
+  assert.equal(uInside.nextSelEnd, 2);
+
+  // Uncomment removes `//` even without trailing space
+  const uNoSpace = toggleAsymptoteLineComments('  //draw(A--B);', 8, 8);
+  assert.equal(uNoSpace.action, 'uncomment');
+  assert.equal(uNoSpace.nextTextLf, '  draw(A--B);');
+  assert.equal(uNoSpace.nextSelStart, 6);
+  assert.equal(uNoSpace.nextSelEnd, 6);
+
+  // Multi-line selection ending right after `\n` excludes trailing untouched line
+  const multi = 'size(5cm);\ndraw(A--B);\nlabel("x", A);';
+  const endAfterLine2 = 'size(5cm);\ndraw(A--B);\n'.length;
+  const cMulti = toggleAsymptoteLineComments(multi, 0, endAfterLine2);
+  assert.equal(cMulti.action, 'comment');
+  assert.equal(cMulti.toggledLines, 2);
+  assert.equal(cMulti.nextTextLf, '// size(5cm);\n// draw(A--B);\nlabel("x", A);');
+  assert.equal(cMulti.nextSelStart, 3);
+  assert.equal(cMulti.nextSelEnd, endAfterLine2 + 6);
+
+  const uMulti = toggleAsymptoteLineComments(cMulti.nextTextLf, cMulti.nextSelStart, cMulti.nextSelEnd);
+  assert.equal(uMulti.action, 'uncomment');
+  assert.equal(uMulti.toggledLines, 2);
+  assert.equal(uMulti.nextTextLf, multi);
+  assert.equal(uMulti.nextSelStart, 0);
+  assert.equal(uMulti.nextSelEnd, endAfterLine2);
+
+  // Mixed commented/uncommented selection comments all non-empty lines at minIndent, then uncomments cleanly
+  const mixed = '  // a = 1;\n    b = 2;\n\n  c = 3;';
+  const cMixed = toggleAsymptoteLineComments(mixed, 0, mixed.length);
+  assert.equal(cMixed.action, 'comment');
+  assert.equal(cMixed.toggledLines, 3);
+  assert.equal(cMixed.nextTextLf, '  // // a = 1;\n  //   b = 2;\n\n  // c = 3;');
+
+  const uMixed = toggleAsymptoteLineComments(cMixed.nextTextLf, cMixed.nextSelStart, cMixed.nextSelEnd);
+  assert.equal(uMixed.action, 'uncomment');
+  assert.equal(uMixed.toggledLines, 3);
+  assert.equal(uMixed.nextTextLf, mixed);
+  assert.equal(uMixed.nextSelStart, 0);
+  assert.equal(uMixed.nextSelEnd, mixed.length);
+
+  // All-empty selection inserts `// ` at column 0 and uncomments back
+  const emptyLines = '\n';
+  const cEmpty = toggleAsymptoteLineComments(emptyLines, 0, 1);
+  assert.equal(cEmpty.action, 'comment');
+  assert.equal(cEmpty.toggledLines, 1);
+  assert.equal(cEmpty.nextTextLf, '// \n');
+
+  const uEmpty = toggleAsymptoteLineComments(cEmpty.nextTextLf, cEmpty.nextSelStart, cEmpty.nextSelEnd);
+  assert.equal(uEmpty.action, 'uncomment');
+  assert.equal(uEmpty.toggledLines, 1);
+  assert.equal(uEmpty.nextTextLf, emptyLines);
+
+  // Out-of-bounds clamping
+  const clamped = toggleAsymptoteLineComments('a = 1;', -10, 999);
+  assert.equal(clamped.nextTextLf, '// a = 1;');
+  assert.equal(clamped.nextSelStart, 3);
+  assert.equal(clamped.nextSelEnd, 9);
 });

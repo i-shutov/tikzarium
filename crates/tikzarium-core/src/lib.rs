@@ -11,6 +11,8 @@ pub mod fonts;
 pub mod one_figure_session;
 pub mod preview;
 mod probe_process;
+pub mod publication_export;
+pub mod typst_discovery;
 mod windows_tex_security;
 
 pub use asymptote::{
@@ -42,5 +44,12 @@ pub use one_figure_session::{
     FigureBuildEpoch, FigurePreviewState, FigureSessionError, OneFigureSession,
 };
 pub use preview::{Preview, PreviewError, render_first_page};
+pub use publication_export::{
+    MAX_PUBLICATION_EXPORT_BYTES, PublicationExportError, audit_safe_publication_svg,
+    discover_pdftocairo, export_pdf_first_page_png_dpi, export_pdf_first_page_svg,
+};
+pub use typst_discovery::{
+    TYPST_LICENSE_SUMMARY, TYPST_READINESS_NOTICE, TypstEnvironment, inspect_typst_version,
+};
 pub use windows_tex_security::external_document_privilege_notice;
 pub use windows_tex_security::require_safe_external_document_child;

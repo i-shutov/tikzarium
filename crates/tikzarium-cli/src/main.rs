@@ -10,7 +10,7 @@ use std::{
 use tikzarium_core::{
     AsymptoteBuildError, AsymptoteBuildRequest, AsymptoteBuildService, AsymptoteEnvironment,
     AsymptoteTexBackend, BuildOptions, BuildRequest, BuildService, PackageProbe, TexDistribution,
-    TexEnvironment, audit_font_log, inspect_xelatex,
+    TexEnvironment, TypstEnvironment, audit_font_log, discover_pdftocairo, inspect_xelatex,
 };
 
 fn usage() {
@@ -255,6 +255,49 @@ fn main() -> ExitCode {
                 }
                 PackageProbe::Unavailable => {
                     println!("asymptote.sty (optional): not checked");
+                }
+            }
+            match discover_pdftocairo(environment.pdf_renderer.as_deref()) {
+                Some(path) => {
+                    println!(
+                        "Poppler SVG vector (pdftocairo, optional): present ({})",
+                        path.display()
+                    );
+                }
+                None => {
+                    if let Some(configured) = env::var_os("TIKZARIUM_PDFTOCAIRO") {
+                        println!(
+                            "Poppler SVG vector (pdftocairo, optional): INVALID TIKZARIUM_PDFTOCAIRO={} (no fallback)",
+                            Path::new(&configured).display()
+                        );
+                    } else {
+                        println!("Poppler SVG vector (pdftocairo, optional): not installed");
+                    }
+                }
+            }
+            let typst_env = TypstEnvironment::discover();
+            match (&typst_env.executable, &typst_env.version) {
+                (Some(path), Some(ver)) => {
+                    println!(
+                        "Typst (optional v1.1.0 ST-SCI): present ({}, {ver})",
+                        path.display()
+                    );
+                }
+                (Some(path), None) => {
+                    println!(
+                        "Typst (optional v1.1.0 ST-SCI): UNVERIFIED ({}: --version check failed)",
+                        path.display()
+                    );
+                }
+                (None, _) => {
+                    if let Some(configured) = env::var_os("TIKZARIUM_TYPST") {
+                        println!(
+                            "Typst (optional v1.1.0 ST-SCI): INVALID TIKZARIUM_TYPST={} (no fallback to PATH)",
+                            Path::new(&configured).display()
+                        );
+                    } else {
+                        println!("Typst (optional v1.1.0 ST-SCI): not installed");
+                    }
                 }
             }
             println!(

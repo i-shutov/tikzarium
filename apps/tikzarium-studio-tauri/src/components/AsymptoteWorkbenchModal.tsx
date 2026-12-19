@@ -8,6 +8,7 @@ import {
   ChevronRight,
   Download,
   FolderOpen,
+  GitCompareArrows,
   Play,
   Redo2,
   Save,
@@ -29,6 +30,7 @@ import {
   redoAsymptoteHistory,
   resolveAsymptoteF1AtCursor,
   scanAsymptoteEditableLiterals,
+  toggleAsymptoteLineComments,
   undoAsymptoteHistory,
   validateAndApplyAsymptoteLiteralPatch,
 } from '../domain/asymptoteCatalogAndPatch';
@@ -41,6 +43,7 @@ import {
   ASYMPTOTE_PRESETS,
   ASYMPTOTE_TEX_BACKENDS,
   canExportCurrentAsymptotePdf,
+  computeAsymptoteLineDiff,
   diagnosticFileBadge,
   formatPhysicalPdfDimensionsRu,
   isDiagnosticForActiveAsymptoteBuffer,
@@ -60,6 +63,8 @@ import {
   tauriCancelActiveBuild,
   tauriCloseTexDocument,
   tauriExportAuthoritativePdf,
+  tauriExportAuthoritativePng,
+  tauriExportAuthoritativeSvg,
   tauriPickAndOpenAsymptoteFile,
   tauriRenderAsymptote,
   tauriSaveAsymptoteDocument,
@@ -77,7 +82,8 @@ export interface AsymptoteWorkbenchModalProps {
 
 type PreviewZoomMode = 'fit' | '75' | '100' | '150' | '200';
 type SearchBarMode = null | 'find' | 'goto';
-type DrawerTab = 'l3' | 'f1';
+type DrawerTab = 'l3' | 'f1' | 'diff';
+type DiffCompareMode = 'saved' | 'disk';
 
 interface ExternalAsyConflict {
   diskSource: string;
@@ -91,11 +97,16 @@ function toLf(text: string): string {
   return text.replace(/\r\n/g, '\n');
 }
 
-function defaultPdfNameFor(asyFilename: string): string {
+function defaultExtNameFor(asyFilename: string, ext: 'pdf' | 'svg' | 'png'): string {
   const trimmed = asyFilename.trim() || 'figure.asy';
-  return trimmed.toLowerCase().endsWith('.asy')
-    ? `${trimmed.slice(0, -4)}.pdf`
-    : `${trimmed}.pdf`;
+  const stem = trimmed.toLowerCase().endsWith('.asy')
+    ? trimmed.slice(0, -4)
+    : trimmed;
+  return ext === 'png' ? `${stem}_300dpi.png` : `${stem}.${ext}`;
+}
+
+function defaultPdfNameFor(asyFilename: string): string {
+  return defaultExtNameFor(asyFilename, 'pdf');
 }
 
 function getLineColAtOffset(source: string, offset: number): { line: number; col: number } {
@@ -157,6 +168,7 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
   const [gotoQuery, setGotoQuery] = useState<string>('');
   const [drawerOpen, setDrawerOpen] = useState<boolean>(false);
   const [drawerTab, setDrawerTab] = useState<DrawerTab>('l3');
+  const [diffMode, setDiffMode] = useState<DiffCompareMode>('saved');
   const [selectedF1Id, setSelectedF1Id] = useState<string | null>(null);
   const [literalDrafts, setLiteralDrafts] = useState<Record<string, string>>({});
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
@@ -613,6 +625,72 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
     }
   }, [invalidateInFlightBuild]);
 
+  const lineDiff = useMemo(() => {
+    if (diffMode === 'disk' && externalConflict) {
+      return computeAsymptoteLineDiff(editorText, toLf(externalConflict.diskSource));
+    }
+    return computeAsymptoteLineDiff(savedTextLf, editorText);
+  }, [diffMode, editorText, externalConflict, savedTextLf]);
+
+  const handleExportSvg = useCallback(async () => {
+    if (!exportCheck.allowed || !lastGoodPdfBase64 || !lastBuiltSha256) {
+      setStatusMessage(exportCheck.reasonRu);
+      return;
+    }
+    if (runtimeInfo?.pdftocairoPresent === false) {
+      setStatusMessage('Экспорт SVG недоступен: Poppler pdftocairo не найден в системе.');
+      return;
+    }
+    if (!isTauriRuntime()) {
+      setStatusMessage('Эталонный экспорт SVG доступен только в нативном окне Tauri v2.');
+      return;
+    }
+    try {
+      const exported = await tauriExportAuthoritativeSvg(
+        lastGoodPdfBase64,
+        defaultExtNameFor(filename, 'svg'),
+        exportCheck.currentSourceSha256,
+        lastBuiltSha256
+      );
+      if (!exported || !mountedRef.current) return;
+      const msg = `Экспортирован SVG (${exported.bytes} Б, SHA-256 ${exported.artifactSha256.slice(0, 12)}…).`;
+      setStatusMessage(msg);
+      onNotify?.(msg);
+    } catch (err) {
+      if (!mountedRef.current) return;
+      const msg = err instanceof Error ? err.message : String(err);
+      setStatusMessage(`Экспорт SVG отклонён: ${msg}`);
+    }
+  }, [exportCheck, filename, lastBuiltSha256, lastGoodPdfBase64, onNotify, runtimeInfo?.pdftocairoPresent]);
+
+  const handleExportPng = useCallback(async () => {
+    if (!exportCheck.allowed || !lastGoodPdfBase64 || !lastBuiltSha256) {
+      setStatusMessage(exportCheck.reasonRu);
+      return;
+    }
+    if (!isTauriRuntime()) {
+      setStatusMessage('Эталонный экспорт PNG доступен только в нативном окне Tauri v2.');
+      return;
+    }
+    try {
+      const exported = await tauriExportAuthoritativePng(
+        lastGoodPdfBase64,
+        defaultExtNameFor(filename, 'png'),
+        300,
+        exportCheck.currentSourceSha256,
+        lastBuiltSha256
+      );
+      if (!exported || !mountedRef.current) return;
+      const msg = `Экспортирован PNG 300 DPI (${exported.bytes} Б, SHA-256 ${exported.artifactSha256.slice(0, 12)}…).`;
+      setStatusMessage(msg);
+      onNotify?.(msg);
+    } catch (err) {
+      if (!mountedRef.current) return;
+      const msg = err instanceof Error ? err.message : String(err);
+      setStatusMessage(`Экспорт PNG отклонён: ${msg}`);
+    }
+  }, [exportCheck, filename, lastBuiltSha256, lastGoodPdfBase64, onNotify]);
+
   const handleExportPdf = useCallback(async () => {
     if (!exportCheck.allowed || !lastGoodPdfBase64 || !lastBuiltSha256) {
       setStatusMessage(exportCheck.reasonRu);
@@ -910,6 +988,36 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
   ]);
 
   const handleEditorKeyDown = (ev: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (ev.nativeEvent.isComposing) return;
+    if (
+      (ev.ctrlKey || ev.metaKey) &&
+      !ev.shiftKey &&
+      !ev.altKey &&
+      (ev.code === 'Slash' || ev.key === '/')
+    ) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      const el = ev.currentTarget;
+      const start = el.selectionStart ?? 0;
+      const end = el.selectionEnd ?? start;
+      const toggled = toggleAsymptoteLineComments(el.value, start, end);
+      const labelRu =
+        toggled.action === 'comment'
+          ? `Комментарий // (${toggled.toggledLines} стр.)`
+          : `Снят комментарий // (${toggled.toggledLines} стр.)`;
+      setHistory((prev) =>
+        pushAsymptoteHistory(prev, toggled.nextTextLf, toggled.nextSelStart, labelRu)
+      );
+      requestAnimationFrame(() => {
+        const target = textareaRef.current;
+        if (!target) return;
+        target.focus();
+        target.setSelectionRange(toggled.nextSelStart, toggled.nextSelEnd);
+        setCaretOffset(toggled.nextSelStart);
+        setCaretPos(getLineColAtOffset(target.value, toggled.nextSelStart));
+      });
+      return;
+    }
     if (ev.key === 'Tab') {
       ev.preventDefault();
       const el = ev.currentTarget;
@@ -1158,7 +1266,37 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
               className="h-7 inline-flex items-center gap-1 px-2 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] disabled:opacity-45 border border-[var(--tz-outline)]"
             >
               <Download className="w-3.5 h-3.5" />
-              <span>Экспорт PDF</span>
+              <span>PDF</span>
+            </button>
+            <button
+              type="button"
+              data-testid="asymptote-export-svg-btn"
+              disabled={!exportCheck.allowed || runtimeInfo?.pdftocairoPresent === false}
+              onClick={() => void handleExportSvg()}
+              title={
+                runtimeInfo?.pdftocairoPresent === false
+                  ? 'Poppler pdftocairo не найден в системе.'
+                  : exportCheck.allowed
+                    ? 'Экспортировать эталонный векторный SVG (pdftocairo).'
+                    : exportCheck.reasonRu
+              }
+              className="h-7 inline-flex items-center px-1.5 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] disabled:opacity-45 border border-[var(--tz-outline)] font-mono text-[11px]"
+            >
+              SVG
+            </button>
+            <button
+              type="button"
+              data-testid="asymptote-export-png-btn"
+              disabled={!exportCheck.allowed}
+              onClick={() => void handleExportPng()}
+              title={
+                exportCheck.allowed
+                  ? 'Экспортировать эталонный PNG 300 DPI (pdftoppm).'
+                  : exportCheck.reasonRu
+              }
+              className="h-7 inline-flex items-center px-1.5 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] disabled:opacity-45 border border-[var(--tz-outline)] font-mono text-[11px]"
+            >
+              PNG
             </button>
 
             <button
@@ -1558,14 +1696,27 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
                 <button
                   type="button"
                   onClick={() => setDrawerTab('f1')}
-                  className={`flex-1 py-1.5 px-2 inline-flex items-center justify-center gap-1 border-b-2 font-semibold ${
+                  className={`flex-1 py-1.5 px-1.5 inline-flex items-center justify-center gap-1 border-b-2 font-semibold ${
                     drawerTab === 'f1'
                       ? 'border-[var(--tz-accent)] text-[var(--tz-link)]'
                       : 'border-transparent text-[var(--tz-muted)] hover:text-[var(--tz-text)]'
                   }`}
                 >
                   <BookOpen className="w-3.5 h-3.5" />
-                  <span>Справка F1</span>
+                  <span>F1</span>
+                </button>
+                <button
+                  type="button"
+                  data-testid="asymptote-drawer-diff-tab"
+                  onClick={() => setDrawerTab('diff')}
+                  className={`flex-1 py-1.5 px-1.5 inline-flex items-center justify-center gap-1 border-b-2 font-semibold ${
+                    drawerTab === 'diff'
+                      ? 'border-[var(--tz-accent)] text-[var(--tz-link)]'
+                      : 'border-transparent text-[var(--tz-muted)] hover:text-[var(--tz-text)]'
+                  }`}
+                >
+                  <GitCompareArrows className="w-3.5 h-3.5" />
+                  <span>Diff</span>
                 </button>
               </div>
 
@@ -1661,6 +1812,75 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
                     </div>
                   )}
                 </div>
+              ) : drawerTab === 'diff' ? (
+                <div className="flex-1 min-h-0 flex flex-col p-2.5 gap-2 text-[11px]">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-mono text-[10px]">
+                      <span className="text-emerald-400">+{lineDiff.addedCount}</span>{' '}
+                      <span className="text-rose-400">−{lineDiff.removedCount}</span>
+                      {lineDiff.truncated ? ' (prefix/suffix)' : ''}
+                    </span>
+                    {externalConflict && (
+                      <div className="inline-flex rounded border border-[var(--tz-outline)] overflow-hidden text-[10px]">
+                        <button
+                          type="button"
+                          onClick={() => setDiffMode('saved')}
+                          className={`px-1.5 py-0.5 ${
+                            diffMode === 'saved'
+                              ? 'bg-[var(--tz-accent)]/25 text-[var(--tz-link)]'
+                              : 'bg-[var(--tz-panel)] text-[var(--tz-muted)]'
+                          }`}
+                        >
+                          Сохр.
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setDiffMode('disk')}
+                          className={`px-1.5 py-0.5 ${
+                            diffMode === 'disk'
+                              ? 'bg-amber-500/25 text-amber-200'
+                              : 'bg-[var(--tz-panel)] text-[var(--tz-muted)]'
+                          }`}
+                        >
+                          Диск
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                  <div className="text-[10px] text-[var(--tz-muted)]">
+                    {diffMode === 'disk' && externalConflict
+                      ? 'Сравнение: Буфер ↔ Внешний диск'
+                      : 'Сравнение: Сохранено ↔ Буфер'}
+                  </div>
+                  <div className="flex-1 min-h-0 overflow-auto rounded border border-[var(--tz-outline)] bg-[var(--tz-panel)] font-mono text-[10px]">
+                    {lineDiff.addedCount === 0 && lineDiff.removedCount === 0 ? (
+                      <div className="p-3 text-center text-[var(--tz-muted)] font-sans">
+                        Отличий нет (построчное совпадение).
+                      </div>
+                    ) : (
+                      lineDiff.rows.map((row, idx) => (
+                        <div
+                          key={`${row.kind}-${row.oldLine ?? 'n'}-${row.newLine ?? 'n'}-${idx}`}
+                          className={`px-2 py-0.5 whitespace-pre ${
+                            row.kind === 'added'
+                              ? 'bg-emerald-500/15 text-emerald-300'
+                              : row.kind === 'removed'
+                                ? 'bg-rose-500/15 text-rose-300'
+                                : 'text-[var(--tz-muted)]'
+                          }`}
+                        >
+                          <span className="inline-block w-6 text-right opacity-60 mr-1.5">
+                            {row.kind === 'added' ? row.newLine : row.oldLine}
+                          </span>
+                          <span className="inline-block w-3 font-bold">
+                            {row.kind === 'added' ? '+' : row.kind === 'removed' ? '−' : ' '}
+                          </span>
+                          {row.text}
+                        </div>
+                      ))
+                    )}
+                  </div>
+                </div>
               ) : (
                 <div className="flex-1 min-h-0 overflow-y-auto p-2.5 space-y-2.5">
                   <div className="flex flex-wrap gap-1">
@@ -1750,7 +1970,7 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
         <div className="flex items-center justify-between gap-2 px-3 py-1 border-t border-[var(--tz-outline)] bg-[var(--tz-bg)] text-[11px] text-[var(--tz-muted)]">
           <span className="truncate">{statusMessage ?? 'Готово.'}</span>
           <span className="font-mono shrink-0">
-            Ctrl+Enter сборка · Ctrl+S сохр. · Ctrl+Z/Y отмена · Ctrl+F/G поиск · F1 справка · Esc
+            Ctrl+Enter сборка · Ctrl+S сохр. · Ctrl+/ комм. · Ctrl+Z/Y отмена · Ctrl+F/G поиск · F1 · Esc
           </span>
         </div>
       </div>

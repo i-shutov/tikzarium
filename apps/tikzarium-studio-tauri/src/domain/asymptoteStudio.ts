@@ -265,3 +265,127 @@ export function formatPhysicalPdfDimensionsRu(
   const heightMm = heightPt * mmPerPt;
   return `${widthPt.toFixed(1)} × ${heightPt.toFixed(1)} pt (${widthMm.toFixed(1)} × ${heightMm.toFixed(1)} мм)`;
 }
+
+export interface AsymptoteDiffRow {
+  kind: 'same' | 'added' | 'removed';
+  oldLine: number | null;
+  newLine: number | null;
+  text: string;
+}
+
+export interface AsymptoteLineDiffResult {
+  addedCount: number;
+  removedCount: number;
+  rows: AsymptoteDiffRow[];
+  truncated: boolean;
+}
+
+/**
+ * Self-contained LCS line diff helper for the Asymptote workbench `Diff` tab
+ * (keeps `studio-asymptote` decoupled from `ergonomicsBundle`).
+ */
+export function computeAsymptoteLineDiff(
+  baseLf: string,
+  targetLf: string,
+  maxMatrixCells = 160_000
+): AsymptoteLineDiffResult {
+  if (baseLf === targetLf) {
+    const lines = baseLf.split('\n');
+    return {
+      addedCount: 0,
+      removedCount: 0,
+      rows: lines.map((text, idx) => ({
+        kind: 'same',
+        oldLine: idx + 1,
+        newLine: idx + 1,
+        text,
+      })),
+      truncated: false,
+    };
+  }
+  const a = baseLf.split('\n');
+  const b = targetLf.split('\n');
+  const m = a.length;
+  const n = b.length;
+
+  // Fallback to simple prefix/suffix diff on very large files to bound memory.
+  if (m * n > maxMatrixCells) {
+    let prefix = 0;
+    while (prefix < m && prefix < n && a[prefix] === b[prefix]) prefix++;
+    let suffix = 0;
+    while (
+      suffix < m - prefix &&
+      suffix < n - prefix &&
+      a[m - 1 - suffix] === b[n - 1 - suffix]
+    ) {
+      suffix++;
+    }
+    const rows: AsymptoteDiffRow[] = [];
+    for (let i = 0; i < prefix; i++) {
+      rows.push({ kind: 'same', oldLine: i + 1, newLine: i + 1, text: a[i] });
+    }
+    const removedCount = m - prefix - suffix;
+    const addedCount = n - prefix - suffix;
+    for (let i = prefix; i < m - suffix; i++) {
+      rows.push({ kind: 'removed', oldLine: i + 1, newLine: null, text: a[i] });
+    }
+    for (let j = prefix; j < n - suffix; j++) {
+      rows.push({ kind: 'added', oldLine: null, newLine: j + 1, text: b[j] });
+    }
+    for (let s = 0; s < suffix; s++) {
+      rows.push({
+        kind: 'same',
+        oldLine: m - suffix + s + 1,
+        newLine: n - suffix + s + 1,
+        text: a[m - suffix + s],
+      });
+    }
+    return { addedCount, removedCount, rows, truncated: true };
+  }
+
+  const dp = new Uint32Array((m + 1) * (n + 1));
+  const stride = n + 1;
+  for (let i = m - 1; i >= 0; i--) {
+    for (let j = n - 1; j >= 0; j--) {
+      if (a[i] === b[j]) {
+        dp[i * stride + j] = dp[(i + 1) * stride + j + 1] + 1;
+      } else {
+        const down = dp[(i + 1) * stride + j];
+        const right = dp[i * stride + j + 1];
+        dp[i * stride + j] = down >= right ? down : right;
+      }
+    }
+  }
+
+  const rows: AsymptoteDiffRow[] = [];
+  let i = 0;
+  let j = 0;
+  let addedCount = 0;
+  let removedCount = 0;
+  while (i < m && j < n) {
+    if (a[i] === b[j]) {
+      rows.push({ kind: 'same', oldLine: i + 1, newLine: j + 1, text: a[i] });
+      i++;
+      j++;
+    } else if (dp[(i + 1) * stride + j] >= dp[i * stride + j + 1]) {
+      rows.push({ kind: 'removed', oldLine: i + 1, newLine: null, text: a[i] });
+      removedCount++;
+      i++;
+    } else {
+      rows.push({ kind: 'added', oldLine: null, newLine: j + 1, text: b[j] });
+      addedCount++;
+      j++;
+    }
+  }
+  while (i < m) {
+    rows.push({ kind: 'removed', oldLine: i + 1, newLine: null, text: a[i] });
+    removedCount++;
+    i++;
+  }
+  while (j < n) {
+    rows.push({ kind: 'added', oldLine: null, newLine: j + 1, text: b[j] });
+    addedCount++;
+    j++;
+  }
+  return { addedCount, removedCount, rows, truncated: false };
+}

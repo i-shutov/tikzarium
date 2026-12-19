@@ -4,6 +4,7 @@ import {
   ASYMPTOTE_PRESETS,
   ASYMPTOTE_TEX_BACKENDS,
   canExportCurrentAsymptotePdf,
+  computeAsymptoteLineDiff,
   diagnosticFileBadge,
   formatPhysicalPdfDimensionsRu,
   isDiagnosticForActiveAsymptoteBuffer,
@@ -121,4 +122,24 @@ test('formatPhysicalPdfDimensionsRu converts pt to mm and rejects non-positive/n
     formatPhysicalPdfDimensionsRu(198.425, 127.559),
     '198.4 × 127.6 pt (70.0 × 45.0 мм)'
   );
+});
+
+test('computeAsymptoteLineDiff computes exact LCS rows and handles bounded fallback', () => {
+  const same = computeAsymptoteLineDiff('a\nb', 'a\nb');
+  assert.equal(same.addedCount, 0);
+  assert.equal(same.removedCount, 0);
+  assert.equal(same.truncated, false);
+
+  const lcs = computeAsymptoteLineDiff('size(4cm);\ndraw(a);\nlabel("x");', 'size(6cm);\ndraw(a);\nlabel("x");\n// ok');
+  assert.equal(lcs.removedCount, 1);
+  assert.equal(lcs.addedCount, 2);
+  assert.equal(lcs.truncated, false);
+  assert.equal(lcs.rows[0].kind, 'removed');
+  assert.equal(lcs.rows[1].kind, 'added');
+  assert.equal(lcs.rows[2].kind, 'same');
+
+  const fb = computeAsymptoteLineDiff('a\nb\nc', 'a\nX\nc', 1);
+  assert.equal(fb.truncated, true);
+  assert.equal(fb.removedCount, 1);
+  assert.equal(fb.addedCount, 1);
 });

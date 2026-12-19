@@ -655,17 +655,26 @@ export function scanAsymptoteEditableLiterals(source: string): AsymptoteScanResu
 
     if (/^-?\d+$/.test(rhs.raw)) {
       const currentValue = source.slice(rhs.start, rhs.end);
-      literals.push({
-        id: `settings-render-${rhs.start}`,
-        kind: 'settings-render',
-        labelRu: 'Режим 3D (settings.render)',
-        line,
-        currentValue,
-        unit: '',
-        startOffset: rhs.start,
-        endOffset: rhs.end,
-        confidence: 'lexical',
-      });
+      const parsed = Number.parseInt(rhs.raw, 10);
+      if (Number.isSafeInteger(parsed) && parsed >= -1 && parsed <= 16) {
+        literals.push({
+          id: `settings-render-${rhs.start}`,
+          kind: 'settings-render',
+          labelRu: 'Режим 3D (settings.render)',
+          line,
+          currentValue,
+          unit: '',
+          startOffset: rhs.start,
+          endOffset: rhs.end,
+          confidence: 'lexical',
+        });
+      } else {
+        opaqueNotices.push({
+          line,
+          construct: `settings.render = ${currentValue.trim()};`,
+          reasonRu: 'Значение settings.render вне диапазона -1..16 (режим OPAQUE — правка вручную)',
+        });
+      }
     } else {
       opaqueNotices.push({
         line,
@@ -735,32 +744,79 @@ export function scanAsymptoteEditableLiterals(source: string): AsymptoteScanResu
     }
   }
 
-  // e) Pen line-width `<num>(pt|bp)` preceded by `+`, `(`, or `,` (outside `size(...)`), capped at 8.
-  const penRe = /([+(,])(\s*)((\d+(?:\.\d+)?)\s*(pt|bp))\b/g;
-  let penCount = 0;
-  while ((match = penRe.exec(masked)) !== null) {
-    if (penCount >= MAX_PEN_LINEWIDTH_LITERALS) break;
-    const startOffset = match.index + match[1].length + match[2].length;
-    const valueText = match[3];
-    const endOffset = startOffset + valueText.length;
+  // e) Pen line-width:
+  //    (1) `<num>(pt|bp)` adjacent to a pen `+` operator (`+ <num>(pt|bp)` or `<num>(pt|bp) +`,
+  //        allowing optional spaces/tabs around `+`), OR
+  //    (2) inside `linewidth(<num>(pt|bp)?)` (skipping dot-prefixed method calls).
+  //    Outside `size(...)`, deduplicated by offset and capped at 8 in document order.
+  const penCandidates: AsymptoteEditableLiteral[] = [];
+  const seenPenStarts = new Set<number>();
 
+  const addPenCandidate = (
+    startOffset: number,
+    endOffset: number,
+    unit: '' | 'pt' | 'bp'
+  ): void => {
+    if (seenPenStarts.has(startOffset)) return;
     const insideSize = sizeArgRanges.some(
       (range) => startOffset >= range.start && startOffset < range.end
     );
-    if (insideSize) continue;
-
-    literals.push({
+    if (insideSize) return;
+    seenPenStarts.add(startOffset);
+    penCandidates.push({
       id: `pen-linewidth-${startOffset}`,
       kind: 'pen-linewidth',
       labelRu: 'Толщина пера',
       line: offsetToLine1WithTable(lineStarts, startOffset),
       currentValue: source.slice(startOffset, endOffset),
-      unit: match[5] as 'pt' | 'bp',
+      unit,
       startOffset,
       endOffset,
       confidence: 'lexical',
     });
-    penCount++;
+  };
+
+  // e.1) `<num>(pt|bp)` adjacent to `+` with optional spaces/tabs
+  const penDimRe = /(?<![A-Za-z0-9_.])(\d+(?:\.\d+)?)[ \t]*(pt|bp)\b/g;
+  while ((match = penDimRe.exec(masked)) !== null) {
+    const startOffset = match.index;
+    const endOffset = startOffset + match[0].length;
+
+    let left = startOffset - 1;
+    while (left >= 0 && (masked[left] === ' ' || masked[left] === '\t')) left--;
+    const hasLeadingPlus =
+      left >= 0 && masked[left] === '+' && (left === 0 || masked[left - 1] !== '+');
+
+    let right = endOffset;
+    while (right < masked.length && (masked[right] === ' ' || masked[right] === '\t')) right++;
+    const hasTrailingPlus =
+      right < masked.length &&
+      masked[right] === '+' &&
+      (right + 1 === masked.length || masked[right + 1] !== '+');
+
+    if (hasLeadingPlus || hasTrailingPlus) {
+      addPenCandidate(startOffset, endOffset, match[2] as 'pt' | 'bp');
+    }
+  }
+
+  // e.2) `linewidth(<num>(pt|bp)?)`
+  const linewidthCallRe = /\blinewidth\s*\(/g;
+  while ((match = linewidthCallRe.exec(masked)) !== null) {
+    if (isPrecededByDot(masked, match.index)) continue;
+    const openIdx = match.index + match[0].length - 1;
+    const closeIdx = findMatchingParen(masked, openIdx);
+    if (closeIdx === -1) continue;
+
+    const inner = trimSlice(masked, openIdx + 1, closeIdx);
+    const lwMatch = /^(\d+(?:\.\d+)?)(?:[ \t]*(pt|bp))?$/.exec(inner.raw);
+    if (!lwMatch) continue;
+    const unit = (lwMatch[2] ?? '') as '' | 'pt' | 'bp';
+    addPenCandidate(inner.start, inner.end, unit);
+  }
+
+  penCandidates.sort((a, b) => a.startOffset - b.startOffset);
+  for (let i = 0; i < Math.min(penCandidates.length, MAX_PEN_LINEWIDTH_LITERALS); i++) {
+    literals.push(penCandidates[i]);
   }
 
   literals.sort((a, b) => a.startOffset - b.startOffset);
@@ -816,7 +872,9 @@ export function validateAndApplyAsymptoteLiteralPatch(
           source,
           literal,
           descriptionRu,
-          'Недопустимый размер: ожидается положительное число с единицей cm, mm, pt или bp.'
+          literal.kind === 'pen-linewidth'
+            ? 'Недопустимая толщина: ожидается положительное число (с необязательной единицей cm, mm, pt или bp).'
+            : 'Недопустимый размер: ожидается положительное число с единицей cm, mm, pt или bp.'
         );
       }
       const numStr = m[1];
@@ -830,7 +888,7 @@ export function validateAndApplyAsymptoteLiteralPatch(
         );
       }
       const unit = (m[2] ?? literal.unit) as '' | 'cm' | 'mm' | 'pt' | 'bp';
-      if (!unit) {
+      if (!unit && literal.kind !== 'pen-linewidth') {
         return buildFailClosedPatchResult(
           source,
           literal,
@@ -1059,5 +1117,107 @@ export function redoAsymptoteHistory(
   return {
     stack: { ...state, index: nextIndex },
     entry: state.entries[nextIndex],
+  };
+}
+
+// ============================================================================
+// Line-Comment Toggle Helper (`Ctrl+/`)
+// ============================================================================
+
+export interface AsymptoteCommentToggleResult {
+  nextTextLf: string;
+  nextSelStart: number;
+  nextSelEnd: number;
+  toggledLines: number;
+  action: 'comment' | 'uncomment';
+}
+
+/**
+ * Toggles Asymptote `// ` line comments across all lines covered by
+ * `[selStart, selEnd]` in an LF-normalized buffer, preserving empty lines when
+ * non-empty lines are present, aligning inserted `// ` at the minimum
+ * indentation of non-empty lines, and tracking exact selection offset shifts.
+ */
+export function toggleAsymptoteLineComments(
+  textLf: string,
+  selStart: number,
+  selEnd: number
+): AsymptoteCommentToggleResult {
+  const len = textLf.length;
+  const a = Math.max(0, Math.min(len, Math.floor(Number.isFinite(selStart) ? selStart : 0)));
+  const b = Math.max(0, Math.min(len, Math.floor(Number.isFinite(selEnd) ? selEnd : a)));
+  const start = Math.min(a, b);
+  const end = Math.max(a, b);
+
+  const effectiveEnd = end > start && textLf[end - 1] === '\n' ? end - 1 : end;
+  const rangeStart = start === 0 ? 0 : textLf.lastIndexOf('\n', start - 1) + 1;
+  const nextNl = textLf.indexOf('\n', effectiveEnd);
+  const rangeEnd = nextNl === -1 ? len : nextNl;
+
+  const lines = textLf.slice(rangeStart, rangeEnd).split('\n');
+  const nonEmptyLines = lines.filter((line) => line.trim().length > 0);
+  const allNonEmptyCommented =
+    nonEmptyLines.length > 0 && nonEmptyLines.every((line) => /^[ \t]*\/\//.test(line));
+  const action: 'comment' | 'uncomment' = allNonEmptyCommented ? 'uncomment' : 'comment';
+
+  let minIndent = 0;
+  if (action === 'comment' && nonEmptyLines.length > 0) {
+    minIndent = Infinity;
+    for (const line of nonEmptyLines) {
+      const indentMatch = /^[ \t]*/.exec(line);
+      const indentLen = indentMatch ? indentMatch[0].length : 0;
+      if (indentLen < minIndent) minIndent = indentLen;
+    }
+  }
+
+  let startShift = 0;
+  let endShift = 0;
+  let toggledLines = 0;
+  let lineOffset = rangeStart;
+  const updatedLines: string[] = [];
+
+  for (const line of lines) {
+    if (action === 'uncomment') {
+      if (line.trim().length === 0) {
+        updatedLines.push(line);
+      } else {
+        const m = /^([ \t]*)(\/\/ ?)/.exec(line);
+        if (m) {
+          const delStart = lineOffset + m[1].length;
+          const delLen = m[2].length;
+          const delEnd = delStart + delLen;
+          if (start >= delEnd) startShift -= delLen;
+          else if (start > delStart) startShift -= start - delStart;
+          if (end >= delEnd) endShift -= delLen;
+          else if (end > delStart) endShift -= end - delStart;
+          updatedLines.push(line.slice(0, m[1].length) + line.slice(m[1].length + delLen));
+          toggledLines++;
+        } else {
+          updatedLines.push(line);
+        }
+      }
+    } else {
+      const shouldComment = nonEmptyLines.length === 0 || line.trim().length > 0;
+      if (!shouldComment) {
+        updatedLines.push(line);
+      } else {
+        const insertCol = nonEmptyLines.length === 0 ? 0 : minIndent;
+        const insertPos = lineOffset + insertCol;
+        if (start >= insertPos) startShift += 3;
+        if (end >= insertPos) endShift += 3;
+        updatedLines.push(line.slice(0, insertCol) + '// ' + line.slice(insertCol));
+        toggledLines++;
+      }
+    }
+    lineOffset += line.length + 1;
+  }
+
+  const nextTextLf = textLf.slice(0, rangeStart) + updatedLines.join('\n') + textLf.slice(rangeEnd);
+  return {
+    nextTextLf,
+    nextSelStart: Math.max(0, Math.min(nextTextLf.length, start + startShift)),
+    nextSelEnd: Math.max(0, Math.min(nextTextLf.length, end + endShift)),
+    toggledLines,
+    action,
   };
 }

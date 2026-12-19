@@ -24,7 +24,9 @@ use tikzarium_core::{
     ASYMPTOTE_LICENSE_SUMMARY, ASYMPTOTE_TRUST_NOTICE, AsymptoteBuildError, AsymptoteBuildRequest,
     AsymptoteBuildService, AsymptoteDiagnostic, AsymptoteEnvironment, AsymptoteTexBackend,
     BuildDiagnostic, BuildError, BuildOptions, BuildRequest, BuildService, PackageProbe, Severity,
-    TexDistribution, TexEngineKind, TexEnvironment, discover_tex_engine, find_executable,
+    TYPST_LICENSE_SUMMARY, TYPST_READINESS_NOTICE, TexDistribution, TexEngineKind, TexEnvironment,
+    TypstEnvironment, discover_pdftocairo, discover_tex_engine, export_pdf_first_page_png_dpi,
+    export_pdf_first_page_svg, find_executable,
 };
 use tikzarium_extensions::manual_anchors::ManualAnchorCatalog;
 
@@ -129,9 +131,12 @@ pub struct TauriRuntimeInfoDto {
     pub lualatex_present: bool,
     pub lualatex_version: Option<String>,
     pub pdftoppm_present: bool,
+    pub pdftocairo_present: bool,
     pub kpsewhich_present: bool,
     pub asymptote_present: bool,
     pub asymptote_version: Option<String>,
+    pub typst_present: bool,
+    pub typst_version: Option<String>,
     pub devtools_enabled: bool,
 }
 
@@ -155,6 +160,17 @@ pub struct ExportPdfResultDto {
     pub path: String,
     pub bytes: usize,
     pub pdf_sha256: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ExportPublicationGraphicResultDto {
+    pub ok: bool,
+    pub path: String,
+    pub bytes: usize,
+    pub artifact_sha256: String,
+    pub format: String,
+    pub dpi: Option<u32>,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -352,6 +368,8 @@ pub fn tz_runtime_info() -> TauriRuntimeInfoDto {
     let env = TexEnvironment::discover();
     let (lualatex, lualatex_version) = discover_tex_engine(TexEngineKind::LuaLaTeX);
     let asy = AsymptoteEnvironment::discover();
+    let typst = TypstEnvironment::discover();
+    let pdftocairo = discover_pdftocairo(env.pdf_renderer.as_deref());
     let env_devtools = std::env::var("TIKZARIUM_DEVTOOLS").ok();
     let devtools_enabled = resolve_devtools_enabled_from(std::env::args(), env_devtools.as_deref());
     TauriRuntimeInfoDto {
@@ -364,9 +382,12 @@ pub fn tz_runtime_info() -> TauriRuntimeInfoDto {
         lualatex_present: lualatex.is_some(),
         lualatex_version,
         pdftoppm_present: env.pdf_renderer.is_some(),
+        pdftocairo_present: pdftocairo.is_some(),
         kpsewhich_present: env.kpsewhich.is_some(),
         asymptote_present: asy.executable.is_some() && asy.version.is_some(),
         asymptote_version: asy.version,
+        typst_present: typst.executable.is_some() && typst.version.is_some(),
+        typst_version: typst.version,
         devtools_enabled,
     }
 }
@@ -1462,6 +1483,8 @@ pub async fn tz_doctor_environment() -> Result<serde_json::Value, String> {
         let env = TexEnvironment::discover();
         let (lualatex_bin, lualatex_version) = discover_tex_engine(TexEngineKind::LuaLaTeX);
         let asy_env = AsymptoteEnvironment::discover();
+        let typst_env = TypstEnvironment::discover();
+        let pdftocairo_bin = discover_pdftocairo(env.pdf_renderer.as_deref());
         let probes = vec![
             BinaryProbeDto {
                 id: "xelatex".to_owned(),
@@ -1539,6 +1562,39 @@ pub async fn tz_doctor_environment() -> Result<serde_json::Value, String> {
                     (Some(p), Some(_)) => format!("Обнаружен: {}. {ASYMPTOTE_TRUST_NOTICE}", p.display()),
                     (Some(p), None) => format!("Найден файл {}, но --version не подтвердил Asymptote (сборка будет отклонена).", p.display()),
                     (None, _) => "Не установлен локально (опциональный профиль v1.1.0 Asymptote)".to_owned(),
+                },
+            },
+            BinaryProbeDto {
+                id: "pdftocairo".to_owned(),
+                label: "Poppler SVG Export (pdftocairo, опционально)".to_owned(),
+                binary: "pdftocairo".to_owned(),
+                role: "Публикационный экспорт эталонного PDF -> векторный SVG (с проверкой безопасности SVG)".to_owned(),
+                required_for_release: false,
+                status: if pdftocairo_bin.is_some() { "PRESENT" } else { "MISSING" },
+                path: pdftocairo_bin.as_ref().map(|p| p.display().to_string()),
+                version: None,
+                detail: pdftocairo_bin
+                    .as_ref()
+                    .map(|p| format!("Доступен по пути {}", p.display()))
+                    .unwrap_or_else(|| "Не установлен локально (нужен только для эталонного SVG-экспорта)".to_owned()),
+            },
+            BinaryProbeDto {
+                id: "typst".to_owned(),
+                label: "Typst / CeTZ (v1.1.0 / ST-SCI, опционально)".to_owned(),
+                binary: "typst".to_owned(),
+                role: format!("Будущий научный профиль .typ / CeTZ; {TYPST_LICENSE_SUMMARY}"),
+                required_for_release: false,
+                status: match (&typst_env.executable, &typst_env.version) {
+                    (Some(_), Some(_)) => "PRESENT",
+                    (Some(_), None) => "UNVERIFIED",
+                    (None, _) => "MISSING",
+                },
+                path: typst_env.executable.as_ref().map(|p| p.display().to_string()),
+                version: typst_env.version.clone(),
+                detail: match (&typst_env.executable, &typst_env.version) {
+                    (Some(p), Some(_)) => format!("Обнаружен: {}. {TYPST_READINESS_NOTICE}", p.display()),
+                    (Some(p), None) => format!("Найден файл {}, но --version не подтвердил Typst.", p.display()),
+                    (None, _) => format!("Не установлен локально. {TYPST_READINESS_NOTICE}"),
                 },
             },
         ];
@@ -1968,6 +2024,171 @@ pub fn tz_export_pdf(
         &expected_source_sha256,
         &built_source_sha256,
     )
+}
+
+fn check_safe_export_target(destination: &Path, expected_ext: &str) -> Result<(), String> {
+    if destination.as_os_str().is_empty() || destination.file_name().is_none() {
+        return Err("Экспорт отклонён: не указан корректный путь назначения.".to_owned());
+    }
+    let ext_ok = destination
+        .extension()
+        .and_then(|e| e.to_str())
+        .is_some_and(|e| e.eq_ignore_ascii_case(expected_ext));
+    if !ext_ok {
+        return Err(format!(
+            "Экспорт отклонён: ожидается расширение .{expected_ext}."
+        ));
+    }
+    match fs::symlink_metadata(destination) {
+        Ok(info) => {
+            if info.file_type().is_symlink() {
+                return Err(
+                    "Экспорт отклонён: путь назначения является символической ссылкой.".to_owned(),
+                );
+            }
+            if !info.is_file() {
+                return Err(
+                    "Экспорт отклонён: путь назначения не является обычным файлом.".to_owned(),
+                );
+            }
+            if info.permissions().readonly() {
+                return Err(
+                    "Экспорт отклонён: файл назначения доступен только для чтения.".to_owned(),
+                );
+            }
+        }
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound => {}
+        Err(err) => {
+            return Err(format!(
+                "Экспорт отклонён: не удалось проверить путь {}: {err}",
+                destination.display()
+            ));
+        }
+    }
+    Ok(())
+}
+
+/// Fail-closed authoritative publication export (`PDF -> vector SVG` via `pdftocairo`
+/// or `PDF -> high-DPI PNG` via `pdftoppm`) with atomic persistence and SHA-256 verification.
+pub fn export_publication_graphic_bytes(
+    pdf_base64: &str,
+    destination: &Path,
+    format: &str,
+    dpi: Option<u32>,
+    expected_source_sha256: &str,
+    built_source_sha256: &str,
+) -> Result<ExportPublicationGraphicResultDto, String> {
+    if !is_valid_sha256_hex(expected_source_sha256) || !is_valid_sha256_hex(built_source_sha256) {
+        return Err("Экспорт отклонён: некорректный формат SHA-256 ревизии исходника.".to_owned());
+    }
+    if expected_source_sha256 != built_source_sha256 {
+        return Err(
+            "Экспорт отклонён: артефакт устарел относительно текущей ревизии исходника.".to_owned(),
+        );
+    }
+    let norm_fmt = format.trim().to_ascii_lowercase();
+    let effective_dpi = match norm_fmt.as_str() {
+        "svg" => None,
+        "png" => {
+            let value = dpi.unwrap_or(300);
+            if !(72..=600).contains(&value) {
+                return Err(format!(
+                    "Экспорт отклонён: DPI {value} вне допустимого диапазона 72..=600."
+                ));
+            }
+            Some(value)
+        }
+        other => {
+            return Err(format!(
+                "Экспорт отклонён: неподдерживаемый формат публикации '{other}' (ожидается svg или png)."
+            ));
+        }
+    };
+
+    check_safe_export_target(destination, &norm_fmt)?;
+
+    let pdf_bytes = BASE64
+        .decode(pdf_base64.trim())
+        .map_err(|err| format!("Экспорт отклонён: некорректный base64 PDF ({err})."))?;
+    if !pdf_bytes.starts_with(b"%PDF-") {
+        return Err("Экспорт отклонён: декодированные данные не имеют заголовка %PDF-.".to_owned());
+    }
+
+    let pdf_temp_dir =
+        tempfile::tempdir().map_err(|err| format!("Ошибка создания временного каталога: {err}"))?;
+    let pdf_path = pdf_temp_dir.path().join("source.pdf");
+    fs::write(&pdf_path, &pdf_bytes)
+        .map_err(|err| format!("Ошибка записи временного source.pdf: {err}"))?;
+
+    let env = TexEnvironment::discover();
+    let output_bytes = match norm_fmt.as_str() {
+        "svg" => {
+            let pdftocairo = discover_pdftocairo(env.pdf_renderer.as_deref()).ok_or_else(|| {
+                "Экспорт SVG недоступен: внешний инструмент Poppler pdftocairo не найден."
+                    .to_owned()
+            })?;
+            export_pdf_first_page_svg(&pdftocairo, &pdf_path)
+                .map_err(|err| format!("Ошибка экспорта векторного SVG: {err}"))?
+        }
+        "png" => {
+            let pdftoppm = env.pdf_renderer.ok_or_else(|| {
+                "Экспорт PNG недоступен: внешний инструмент Poppler pdftoppm не найден.".to_owned()
+            })?;
+            export_pdf_first_page_png_dpi(&pdftoppm, &pdf_path, effective_dpi.unwrap_or(300))
+                .map_err(|err| format!("Ошибка экспорта эталонного PNG: {err}"))?
+        }
+        _ => unreachable!(),
+    };
+
+    let dir = destination
+        .parent()
+        .filter(|path| !path.as_os_str().is_empty())
+        .unwrap_or_else(|| Path::new("."));
+    fs::create_dir_all(dir)
+        .map_err(|err| format!("Экспорт отклонён: не удалось создать каталог: {err}"))?;
+    let mut temp = tempfile::NamedTempFile::new_in(dir)
+        .map_err(|err| format!("Экспорт отклонён: не удалось создать временный файл: {err}"))?;
+    temp.write_all(&output_bytes)
+        .map_err(|err| format!("Экспорт отклонён: ошибка записи: {err}"))?;
+    temp.flush()
+        .map_err(|err| format!("Экспорт отклонён: ошибка flush: {err}"))?;
+    temp.as_file()
+        .sync_all()
+        .map_err(|err| format!("Экспорт отклонён: ошибка sync_all: {err}"))?;
+    temp.persist(destination)
+        .map_err(|err| format!("Экспорт отклонён: ошибка атомарной замены: {}", err.error))?;
+
+    Ok(ExportPublicationGraphicResultDto {
+        ok: true,
+        path: destination.display().to_string(),
+        bytes: output_bytes.len(),
+        artifact_sha256: sha256_bytes_hex(&output_bytes),
+        format: norm_fmt,
+        dpi: effective_dpi,
+    })
+}
+
+#[tauri::command]
+pub async fn tz_export_publication_graphic(
+    pdf_base64: String,
+    destination_path: String,
+    format: String,
+    dpi: Option<u32>,
+    expected_source_sha256: String,
+    built_source_sha256: String,
+) -> Result<ExportPublicationGraphicResultDto, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        export_publication_graphic_bytes(
+            &pdf_base64,
+            Path::new(&destination_path),
+            &format,
+            dpi,
+            &expected_source_sha256,
+            &built_source_sha256,
+        )
+    })
+    .await
+    .map_err(|e| format!("spawn_blocking error: {e}"))?
 }
 
 /// Сканирует научный исходник `.tex`/`.tikz` и возвращает распознанные конструкции,
@@ -2572,5 +2793,138 @@ mod tests {
             asy3.run(&asy_req),
             Err(AsymptoteBuildError::Cancelled)
         ));
+    }
+
+    #[test]
+    fn export_publication_graphic_rejects_stale_extension_mismatch_and_non_pdf() {
+        let dir = tempfile::tempdir().unwrap();
+        let sha_a = "a".repeat(64);
+        let sha_b = "b".repeat(64);
+        let valid_pdf_b64 = BASE64.encode(b"%PDF-1.4\n%%EOF\n");
+
+        // Stale SHA mismatch
+        assert!(
+            export_publication_graphic_bytes(
+                &valid_pdf_b64,
+                &dir.path().join("out.svg"),
+                "svg",
+                None,
+                &sha_a,
+                &sha_b,
+            )
+            .is_err()
+        );
+        // Extension mismatch
+        assert!(
+            export_publication_graphic_bytes(
+                &valid_pdf_b64,
+                &dir.path().join("out.png"),
+                "svg",
+                None,
+                &sha_a,
+                &sha_a,
+            )
+            .is_err()
+        );
+        // Invalid format & out-of-range DPI
+        assert!(
+            export_publication_graphic_bytes(
+                &valid_pdf_b64,
+                &dir.path().join("out.gif"),
+                "gif",
+                None,
+                &sha_a,
+                &sha_a,
+            )
+            .is_err()
+        );
+        assert!(
+            export_publication_graphic_bytes(
+                &valid_pdf_b64,
+                &dir.path().join("out.png"),
+                "png",
+                Some(900),
+                &sha_a,
+                &sha_a,
+            )
+            .is_err()
+        );
+        // Non-PDF payload
+        assert!(
+            export_publication_graphic_bytes(
+                &BASE64.encode(b"not a pdf"),
+                &dir.path().join("out.svg"),
+                "svg",
+                None,
+                &sha_a,
+                &sha_a,
+            )
+            .is_err()
+        );
+        // Unsupported symlink target (Unix)
+        #[cfg(unix)]
+        {
+            let real_target = dir.path().join("real.svg");
+            fs::write(&real_target, b"<svg/>").unwrap();
+            let link = dir.path().join("link.svg");
+            std::os::unix::fs::symlink(&real_target, &link).unwrap();
+            assert!(
+                export_publication_graphic_bytes(
+                    &valid_pdf_b64,
+                    &link,
+                    "svg",
+                    None,
+                    &sha_a,
+                    &sha_a,
+                )
+                .is_err()
+            );
+        }
+    }
+
+    #[test]
+    fn export_publication_graphic_real_svg_and_png_when_tools_present() {
+        let env = TexEnvironment::discover();
+        let Some(xelatex) = env.engine_executable(TexEngineKind::XeLaTeX) else {
+            return;
+        };
+        let Some(pdftoppm) = env.pdf_renderer.as_deref() else {
+            return;
+        };
+        if discover_pdftocairo(Some(pdftoppm)).is_none() {
+            return;
+        }
+        let dir = tempfile::tempdir().unwrap();
+        let tex_path = dir.path().join("fig.tex");
+        fs::write(
+            &tex_path,
+            "\\documentclass[tikz]{standalone}\n\\begin{document}\n\\begin{tikzpicture}\\draw (0,0)--(1,1);\\end{tikzpicture}\n\\end{document}\n",
+        )
+        .unwrap();
+        let art = BuildService::new()
+            .run(&BuildRequest {
+                source: tex_path,
+                xelatex,
+                pdf_renderer: Some(pdftoppm.to_path_buf()),
+                options: BuildOptions::default(),
+            })
+            .expect("xelatex fixture build should succeed");
+        let sha = "c".repeat(64);
+        let pdf_b64 = BASE64.encode(&art.pdf);
+
+        let svg_out = dir.path().join("fig.svg");
+        let svg_res = export_publication_graphic_bytes(&pdf_b64, &svg_out, "svg", None, &sha, &sha)
+            .expect("SVG export should succeed");
+        assert!(svg_res.ok);
+        assert_eq!(svg_res.format, "svg");
+        assert!(fs::read_to_string(&svg_out).unwrap().contains("<svg"));
+
+        let png_out = dir.path().join("fig.png");
+        let png_res =
+            export_publication_graphic_bytes(&pdf_b64, &png_out, "png", Some(300), &sha, &sha)
+                .expect("PNG 300 DPI export should succeed");
+        assert!(png_res.ok);
+        assert_eq!(png_res.dpi, Some(300));
+        assert!(fs::read(&png_out).unwrap().starts_with(b"\x89PNG\r\n\x1a\n"));
     }
 }

@@ -283,6 +283,8 @@ import {
   tauriCloseTexDocument,
   tauriDoctorEnvironment,
   tauriExportAuthoritativePdf,
+  tauriExportAuthoritativePng,
+  tauriExportAuthoritativeSvg,
   tauriGetRuntimeInfo,
   tauriPickAndOpenTexFile,
   tauriPlanScientificLiteralEdit,
@@ -5385,6 +5387,78 @@ export default function App() {
             source
           ).allowed
         }
+        pdftocairoAvailable={tauriRuntimeInfo?.pdftocairoPresent !== false}
+        onExportAuthoritativeSvg={async () => {
+          const builtSha = builtSource ? computeSourceDigest(builtSource) : '';
+          const guard = canExportCurrentPdf(
+            pdfStatus,
+            pdfUnderlayResponse?.pdfBase64,
+            builtSha,
+            source
+          );
+          if (!guard.allowed || !pdfUnderlayResponse?.pdfBase64 || pdfUnderlayResponse.engine !== texEngine) {
+            setToastBanner(guard.reasonRu ?? 'Экспорт векторного SVG заблокирован.');
+            return;
+          }
+          if (!isTauriRuntime()) {
+            setToastBanner('Эталонный экспорт SVG (pdftocairo) доступен только в окне Tauri v2.');
+            return;
+          }
+          try {
+            const stem = filename.replace(/\.(tex|tikz)$/i, '') || 'figure';
+            const res = await tauriExportAuthoritativeSvg(
+              pdfUnderlayResponse.pdfBase64,
+              `${stem}.svg`,
+              computeSourceDigest(source),
+              builtSha
+            );
+            if (!res) {
+              setToastBanner('Экспорт SVG отменён пользователем.');
+              return;
+            }
+            setToastBanner(`Эталонный векторный SVG сохранён: ${res.path} (${res.bytes} Б).`);
+          } catch (err) {
+            setToastBanner(
+              `Ошибка экспорта SVG: ${err instanceof Error ? err.message : String(err)}`
+            );
+          }
+        }}
+        onExportAuthoritativePng={async (dpi) => {
+          const builtSha = builtSource ? computeSourceDigest(builtSource) : '';
+          const guard = canExportCurrentPdf(
+            pdfStatus,
+            pdfUnderlayResponse?.pdfBase64,
+            builtSha,
+            source
+          );
+          if (!guard.allowed || !pdfUnderlayResponse?.pdfBase64 || pdfUnderlayResponse.engine !== texEngine) {
+            setToastBanner(guard.reasonRu ?? 'Экспорт эталонного PNG заблокирован.');
+            return;
+          }
+          if (!isTauriRuntime()) {
+            setToastBanner('Эталонный экспорт PNG (pdftoppm) доступен только в окне Tauri v2.');
+            return;
+          }
+          try {
+            const stem = filename.replace(/\.(tex|tikz)$/i, '') || 'figure';
+            const res = await tauriExportAuthoritativePng(
+              pdfUnderlayResponse.pdfBase64,
+              `${stem}_${dpi}dpi.png`,
+              dpi,
+              computeSourceDigest(source),
+              builtSha
+            );
+            if (!res) {
+              setToastBanner('Экспорт PNG отменён пользователем.');
+              return;
+            }
+            setToastBanner(`Эталонный PNG (${dpi} DPI) сохранён: ${res.path} (${res.bytes} Б).`);
+          } catch (err) {
+            setToastBanner(
+              `Ошибка экспорта PNG: ${err instanceof Error ? err.message : String(err)}`
+            );
+          }
+        }}
         onExportAuthoritativePdf={async () => {
           const builtSha = builtSource ? computeSourceDigest(builtSource) : '';
           const guard = canExportCurrentPdf(

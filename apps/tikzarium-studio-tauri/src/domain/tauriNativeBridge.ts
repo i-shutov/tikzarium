@@ -36,9 +36,12 @@ export interface TauriRuntimeInfo {
   lualatexPresent?: boolean;
   lualatexVersion?: string | null;
   pdftoppmPresent: boolean;
+  pdftocairoPresent?: boolean;
   kpsewhichPresent: boolean;
   asymptotePresent?: boolean;
   asymptoteVersion?: string | null;
+  typstPresent?: boolean;
+  typstVersion?: string | null;
   devtoolsEnabled?: boolean;
 }
 
@@ -55,6 +58,15 @@ export interface TauriExportPdfResult {
   path: string;
   bytes: number;
   pdfSha256: string;
+}
+
+export interface TauriExportGraphicResult {
+  ok: boolean;
+  path: string;
+  bytes: number;
+  artifactSha256: string;
+  format: 'svg' | 'png';
+  dpi: number | null;
 }
 
 export interface TauriOpenedDocument {
@@ -276,6 +288,13 @@ export const TAURI_V2_IPC_CATALOG: readonly TauriIpcCommandSpec[] = [
     upstreamCrateBinding: 'tikzarium_extensions::scientific_scan::plan_literal_key_edit',
     purposeRu: 'Планирование минимального ревизионно-проверенного SourcePatch для безопасного литерального свойства научной конструкции.',
     securityInvariantRu: 'Отклоняет OPAQUE-макросы, неоднозначные ключи и конфликты ревизии без модификации байтов исходника.',
+  },
+  {
+    command: 'tz_export_publication_graphic',
+    rustHandler: 'commands::tz_export_publication_graphic',
+    upstreamCrateBinding: 'tikzarium_core::publication_export (pdftocairo / pdftoppm)',
+    purposeRu: 'Эталонный публикационный экспорт актуального PDF → векторный SVG или PNG 300/600 DPI.',
+    securityInvariantRu: 'Проверяет совпадение SHA-256 исходника, запрещает симлинки, ограничивает размер (32 МиБ) и блокирует скрипты/сетевые URL в SVG.',
   },
 ] as const;
 
@@ -627,6 +646,81 @@ export async function tauriExportAuthoritativePdf(
     {
       destinationPath: picked,
       pdfBase64,
+      expectedSourceSha256,
+      builtSourceSha256,
+    },
+    explicitGlobal
+  );
+}
+
+/** Exports an authoritative current PDF's first page as safe vector SVG via Poppler `pdftocairo`. */
+export async function tauriExportAuthoritativeSvg(
+  pdfBase64: string,
+  defaultSvgFilename: string,
+  expectedSourceSha256: string,
+  builtSourceSha256: string,
+  explicitGlobal?: Record<string, unknown>
+): Promise<TauriExportGraphicResult | null> {
+  if (!pdfBase64.trim() || !expectedSourceSha256 || expectedSourceSha256 !== builtSourceSha256) {
+    throw new Error('Экспорт SVG заблокирован: PDF отсутствует или устарел для текущей ревизии исходника.');
+  }
+  const picked = await invokeTauriCommand<string | null>(
+    'plugin:dialog|save',
+    {
+      options: {
+        defaultPath: defaultSvgFilename,
+        title: 'Экспортировать эталонный векторный SVG',
+        filters: [{ name: 'Векторная графика SVG', extensions: ['svg'] }],
+      },
+    },
+    explicitGlobal
+  );
+  if (!picked) return null;
+  return invokeTauriCommand<TauriExportGraphicResult>(
+    'tz_export_publication_graphic',
+    {
+      destinationPath: picked,
+      pdfBase64,
+      format: 'svg',
+      dpi: null,
+      expectedSourceSha256,
+      builtSourceSha256,
+    },
+    explicitGlobal
+  );
+}
+
+/** Exports an authoritative current PDF's first page as high-DPI PNG via Poppler `pdftoppm`. */
+export async function tauriExportAuthoritativePng(
+  pdfBase64: string,
+  defaultPngFilename: string,
+  dpi: 300 | 600,
+  expectedSourceSha256: string,
+  builtSourceSha256: string,
+  explicitGlobal?: Record<string, unknown>
+): Promise<TauriExportGraphicResult | null> {
+  if (!pdfBase64.trim() || !expectedSourceSha256 || expectedSourceSha256 !== builtSourceSha256) {
+    throw new Error('Экспорт PNG заблокирован: PDF отсутствует или устарел для текущей ревизии исходника.');
+  }
+  const picked = await invokeTauriCommand<string | null>(
+    'plugin:dialog|save',
+    {
+      options: {
+        defaultPath: defaultPngFilename,
+        title: `Экспортировать эталонный PNG (${dpi} DPI)`,
+        filters: [{ name: 'Изображение PNG', extensions: ['png'] }],
+      },
+    },
+    explicitGlobal
+  );
+  if (!picked) return null;
+  return invokeTauriCommand<TauriExportGraphicResult>(
+    'tz_export_publication_graphic',
+    {
+      destinationPath: picked,
+      pdfBase64,
+      format: 'png',
+      dpi,
       expectedSourceSha256,
       builtSourceSha256,
     },

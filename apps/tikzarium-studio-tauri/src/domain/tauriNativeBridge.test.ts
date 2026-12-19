@@ -9,6 +9,8 @@ import {
   tauriCloseTexDocument,
   tauriDoctorEnvironment,
   tauriExportAuthoritativePdf,
+  tauriExportAuthoritativePng,
+  tauriExportAuthoritativeSvg,
   tauriPickAndOpenAsymptoteFile,
   tauriPickAndOpenTexFile,
   tauriPlanScientificLiteralEdit,
@@ -22,7 +24,7 @@ test('Adaptive EngineAdapter selects web-express-gs-xelatex when __TAURI_INTERNA
   assert.equal(isTauriRuntime({}), false);
   const webAdapter = createAdaptiveEngineAdapter('', {});
   assert.equal(webAdapter.adapterId, 'web-express-gs-xelatex');
-  assert.equal(TAURI_V2_IPC_CATALOG.length, 15);
+  assert.equal(TAURI_V2_IPC_CATALOG.length, 16);
 });
 
 test('Adaptive EngineAdapter routes renderPdfUnderlay, doctor, save, and file watcher via Tauri v2 IPC', async () => {
@@ -462,4 +464,66 @@ test('tauriCancelActiveBuild passes optional target for decoupled TikZ/Asymptote
     { cmd: 'tz_cancel_active_build', args: { target: 'tex' } },
     { cmd: 'tz_cancel_active_build', args: { target: 'asymptote' } },
   ]);
+});
+
+test('tauriExportAuthoritativeSvg and tauriExportAuthoritativePng fail closed and pass exact IPC args', async () => {
+  const sha = 'a'.repeat(64);
+  await assert.rejects(() => tauriExportAuthoritativeSvg('JVBERi0=', 'fig.svg', sha, 'b'.repeat(64), {}));
+  await assert.rejects(() => tauriExportAuthoritativePng('', 'fig.png', 300, sha, sha, {}));
+
+  const calls: Array<{ cmd: string; args?: Record<string, unknown> }> = [];
+  let cancelNext = false;
+  const mockGlobal: Record<string, unknown> = {
+    __TAURI_INTERNALS__: {
+      async invoke(cmd: string, args?: Record<string, unknown>) {
+        calls.push({ cmd, args });
+        if (cmd === 'plugin:dialog|save') {
+          if (cancelNext) return null;
+          return (args?.options as { defaultPath?: string }).defaultPath === 'fig.svg'
+            ? '/tmp/fig.svg'
+            : '/tmp/fig.png';
+        }
+        return {
+          ok: true,
+          path: String(args?.destinationPath ?? ''),
+          bytes: 1234,
+          artifactSha256: 'c'.repeat(64),
+          format: String(args?.format ?? ''),
+          dpi: args?.dpi ?? null,
+        };
+      },
+    },
+  };
+
+  const svgRes = await tauriExportAuthoritativeSvg('JVBERi0=', 'fig.svg', sha, sha, mockGlobal);
+  assert.equal(svgRes?.format, 'svg');
+  assert.deepEqual(calls[1], {
+    cmd: 'tz_export_publication_graphic',
+    args: {
+      destinationPath: '/tmp/fig.svg',
+      pdfBase64: 'JVBERi0=',
+      format: 'svg',
+      dpi: null,
+      expectedSourceSha256: sha,
+      builtSourceSha256: sha,
+    },
+  });
+
+  const pngRes = await tauriExportAuthoritativePng('JVBERi0=', 'fig.png', 600, sha, sha, mockGlobal);
+  assert.equal(pngRes?.format, 'png');
+  assert.equal(pngRes?.dpi, 600);
+  assert.deepEqual(calls[3], {
+    cmd: 'tz_export_publication_graphic',
+    args: {
+      destinationPath: '/tmp/fig.png',
+      pdfBase64: 'JVBERi0=',
+      format: 'png',
+      dpi: 600,
+      expectedSourceSha256: sha,
+      builtSourceSha256: sha,
+    },
+  });
+
+  cancelNext = true;
+  assert.equal(await tauriExportAuthoritativeSvg('JVBERi0=', 'fig.svg', sha, sha, mockGlobal), null);
 });

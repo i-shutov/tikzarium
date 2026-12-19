@@ -26,6 +26,7 @@ pub fn run() {
             commands::tz_render_manual_page,
             commands::tz_resolve_manual_token,
             commands::tz_export_pdf,
+            commands::tz_export_publication_graphic,
             commands::tz_scan_scientific_source,
             commands::tz_plan_scientific_literal_edit,
         ])

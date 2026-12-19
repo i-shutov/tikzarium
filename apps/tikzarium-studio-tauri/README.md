@@ -7,7 +7,7 @@
 
 При этом корневой `Cargo.toml`, `Cargo.lock` (`I40 qa_cargo_lock.py`) и нативный эталон `crates/tikzarium-app/src` (`egui = 0.33.3`, B42 lease) остаются нетронутыми, поэтому обе редакции (`egui` и `Tauri v2`) сосуществуют поверх одного чистого Rust-ядра.
 
-## Архитектура IPC-моста (`#[tauri::command]`, 15 команд)
+## Архитектура IPC-моста (`#[tauri::command]`, 16 команд)
 
 В десктопном окне Tauri v2 фронтенд общается с Rust напрямую по внутреннему IPC (`window.__TAURI_INTERNALS__.invoke`) **без Node.js и без локальных HTTP-портов**:
 
@@ -26,6 +26,7 @@
 | `tz_render_manual_page` | Поиск локального лицензионного PDF через `kpsewhich` (`AGENTS.md п.5`) и рендер ровно одной страницы мануала `[page..page]`. |
 | `tz_resolve_manual_token` | Разрешение команды LaTeX/TikZ в точную секцию, `NamedDest` и нормализованный `bbox` из `ManualAnchorCatalog::bundled()`. |
 | `tz_export_pdf` | Экспорт подтверждённого актуального PDF на диск с проверкой SHA-256 исходника и сигнатуры `%PDF-`. |
+| `tz_export_publication_graphic` | Публикационный экспорт актуального PDF → векторный SVG (`pdftocairo`, с проверкой безопасности SVG) или PNG 300/600 DPI (`pdftoppm`) с проверкой SHA-256. |
 | `tz_scan_scientific_source` | Лексическое распознавание научных конструкций CP09 (`PGFPlots`/`TableTypeset`/`NativePlot`) и `.dat`/`.csv` зависимостей с UTF-16 диапазонами. |
 | `tz_plan_scientific_literal_edit` | Планирование минимального ревизионно-проверенного `SourcePatch` для литерального свойства научной конструкции (отклоняет `OPAQUE`). |
 
