@@ -50,3 +50,40 @@
 | `tauri-migration-bootstrap.yml` | `HISTORICAL_PR_GATE` | `push` (`integration/tauri-primary-20261117`), `dispatch` | Rust **`1.91.0`**, archive refs | Кандидат в архив |
 
 *Итого: `2` `ACTIVE_TAURI`, `5` `ACTIVE_SHARED`, `5` `WINDOWS_MAINTENANCE`, `5` `LEGACY_EGUI`, `8` `HISTORICAL_PR_GATE`; **13** файлов всё ещё указывают старый Rust `1.91.0`, а `qa-w2b-readonly-wts.yml` запускается по крону каждые 30 минут.*
+
+---
+
+## 3. Проведённые раунды независимого `review-agent`, исправления и верификация на `shiny239`
+
+### Ветка и коммиты (без push и без изменений `main`/`v1.0.1`)
+- База: `develop` `552bbd705cf994702a87706ebe5109f6b07eceb1` → ветка **`feat/v1.1.0-kickoff-and-hygiene`**.
+- `0569bb7483e1d720608f1a6c98717612d6e0dc4a`: устранение дефектов ревью `v1.0.1` (`20f65ac` + `66b80ea`), актуализация документации (`AGENTS.md`, `ROADMAP.md`, `KNOWN_ISSUES_WINDOWS_1_0_RU.md`, `README.md`), создание `WIN11_V1_0_1_SMOKE_CHECKLIST_RU.md` и `V1_1_0_ASYMPTOTE_PRIMARY_AUDIT_RU.md`, реализация `crates/tikzarium-core/src/asymptote.rs` и IPC-среза `tz_render_asymptote`.
+- `2139183a8607ce903ede6bfd0dd0230aafaf67cf`: устранение всех замечаний `P1`–`P3` второго независимого `review-agent` (`diag_targets_wrapper` для `./figure.tex`, размещение `\usepackage` до `\begin{document}` в голых сниппетах, глубина `[`/`]` и экранированные `\{`/`\}`, исключение `\input` из преамбулы, `fs::write`/`error_ru` при сбое растеризации Asymptote, защита от пустого `parent()`, повторная проверка отмены/таймаута перед `spawn`, `taskkill /PID /T /F` на Windows, статус `UNVERIFIED` при провале `--version`, `engine: "asymptote"`).
+- `18599508cb3f82bbf9be590db6feecaf0e189c39`: `rustfmt`, Clippy `1.100` (`is_multiple_of(2)`, `assert!`) и точный тестовый сдвиг `injected_begin_line + 2/+3`.
+
+### Закрытые дефекты `v1.0.1` (ревью 1: `0385d6c0-8c25-4fab-a007-670bfbb47649`)
+- **`[P0]`** `commands.rs`: временный `work_dir/figure.tex` для dirty/обёрнутых сохранённых `.tex` переведён на `project_root: None` (контейнмент `build.rs:190` сохранён).
+- **`[P1]`** `TexSourceEditor.tsx` + `App.tsx`: устранено обрезание меню `Код ▾` в `compactDock`.
+- **`[P1]`** `packageCanvasSemantics.ts`: пооперационное разделение команд на одной строке (`translate`, `patch`, `delete`, `buildFigureStructureTree`) и замена подписей со вложенными `{}`/`\chemfig{...}`.
+- **`[P1]`** `commands.rs`: переработан `prepare_compile_source` (игнор `%`-комментариев, корректная вставка `\begin{document}` после преамбулы, дедупликация `\usepackage`, библиотеки `fit`/`backgrounds`/`intersections`/`shapes.geometric`/`angles`/`quotes`/`polaraxis`/`groupplot`, `fontspec` только для не-ASCII вне комментариев, `Helvetica` на macOS).
+- **`[P2]`** `TexSourceEditor.tsx` + `App.tsx`: убран двойной toggle `Alt+Z` (`stopPropagation` + `defaultPrevented`); в `syncPaneWrapGeometry` разделены чтения/записи и пропущен `querySelectorAll` при `!softWrap`.
+- **`[P2]`** `commands.rs`: точное сопоставление с путём временного `figure.tex` и тег `[временная обвязка]` для строк `1..=offset`.
+- **`[P3]`** `TexSourceEditor.tsx`, `packageCanvasSemantics.ts`, `tikzEngine.ts`, `workspaceAndEngineeringStageBundle.ts`: `scrollbarW` в deps `useLayoutEffect`, `isBodyTabActive`, переход с `preamble` на `\begin{document}`/`\end{document}`, `%`-комментарии и пустые каналы `RGB` в `parseDefinedColors`, `%`-комментарии в `hasDocumentClass`, перенос строки в `rejoinInnerFigureBody`.
+
+### Результаты финального прогона на `shiny239` (`18599508cb3f82bbf9be590db6feecaf0e189c39`)
+- **Job ID:** `tikzarium-v110-1859950-20261219` (`/ext/ruser/sandbox/artifacts/tikzarium-v110-1859950-20261219/`, `manifest.sha256`: **`36/36 OK`**).
+- **Итог `scripts/shiny239_qa.sh` (`TIKZARIUM_REQUIRE_REAL_ASY=1`, `TIKZARIUM_REQUIRE_REAL_TEX=1`):** **`17/17` шагов `= 0`, `FAILURES=0`**:
+  - `frontend`: `npm ci=0`, `npm test` **`128/128 PASS`**, `tsc --noEmit=0`, `vite build=0` (`1.06s`, макс. чанк `domain-ledgers-CA9LqI44.js` `462.39 kB < 500 kB`).
+  - `rust_shared`: `fmt=0`, `clippy -D warnings=0`, `test` **`286 passed, 0 failed, 3 ignored`** (вкл. **`real_asymptote_safe_mode_pdf_and_diagnostics_when_present`** на `Asymptote 2.87`).
+  - `tauri_rust`: `fmt=0`, `clippy -D warnings=0`, `test` **`30 passed` unit/IPC + `4 passed` E2E (`0 failed`)**, `build=0` (`SHA-256 b6c7674b49302cc2d4c5e85fc0c593fdc4da890b2ca091da19379af5013e846e`).
+  - `Xvfb` (`WebKit2GTK`): `startup=0`, `viewports=0` (`1180×680`, `1366×768`, `1024×640`).
+  - `CLI`: `doctor=0`, `quickstart.pdf` (`3 703` Б), `cyrillic.pdf` (`10 612` Б, кириллица `Точка` / `Кириллица`), `fontspec-cyrillic-math.pdf` (`20 894` Б).
+- **`package_tauri_windows_portable.py --self-test`:** `SELF_TEST_PASS` (5 tamper-проверок).
+- **`qa_ux_f01_f14_audit.py`:** `14/14 PASS` (`VERIFIED_STATIC_CODE_AUDIT_ONLY_NOT_WIN10`).
+- **Примечание по SSH:** ранее в `pwsh` вызовы `ssh` без `-T -n` зависали после первого вывода; с `-T -n` и таймаутами Python `subprocess` все прогоны выполнялись штатно (~2 мин).
+
+### Остаётся открытым (честные ограничения, не заявляются как PASS)
+1. Ручная проверка **`v1.0.1` + фикс `P0`** на **Windows 11 Pro x64 (`96 DPI`)** по [WIN11_V1_0_1_SMOKE_CHECKLIST_RU.md](../docs/WIN11_V1_0_1_SMOKE_CHECKLIST_RU.md) (рекомендуется выпустить патч **`v1.0.2`** после проверки на Windows 11, т.к. в опубликованном `v1.0.1` присутствует `P0` `InvalidProjectRoot` на dirty/wrapped сохранённых `.tex`).
+2. `Windows 120/192 DPI`, физический `Win10 W3`, подпись кода `Authenticode`, нативные релизы Linux/macOS.
+3. `v1.1.0`: запуск `asy.exe` на Windows 11 (вкл. проверку MiKTeX `--disable-installer` / `shell_escape`), расследование 3D `import three;` под `-noglobalread`, UI-переключатель `.asy`, установка и аудит `Typst / CeTZ` (`NO_TYPST`).
+4. Архивирование устаревших `.github/workflows/*.yml` и обновление Rust `1.91.0 → 1.100.1` в 13 файлах (по решению владельца).
