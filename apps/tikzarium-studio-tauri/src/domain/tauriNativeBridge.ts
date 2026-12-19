@@ -5,7 +5,7 @@
  *   (`tz_render_pdf_underlay`, `tz_doctor_environment`, `tz_open_document`, `tz_save_document`,
  *   `tz_cancel_active_build`, `tz_render_manual_page`, `tz_resolve_manual_token`) идут напрямую
  *   в Rust (`crates/tikzarium-core` + `crates/tikzarium-extensions`) по IPC без HTTP-портов и без Node.js.
- * - В браузерном стенде автоматически используется прозрачный HTTP-адаптер Express + Ghostscript/XeLaTeX.
+ * - В браузерном стенде используется web-preview адаптер без нативных вызовов Rust/TeX/Asymptote.
  */
 
 import {

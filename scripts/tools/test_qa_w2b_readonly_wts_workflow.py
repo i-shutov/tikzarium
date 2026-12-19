@@ -12,9 +12,10 @@ class ReadonlyWtsWatcherContract(unittest.TestCase):
         self.workflow=FLOW.read_text(encoding='utf-8')
         self.probe=WTS.read_text(encoding='utf-8')
 
-    def test_only_schedule_and_explicit_manual_on_default_main(self):
+    def test_only_explicit_manual_on_default_main(self):
         src=self.workflow
-        self.assertIn("    - cron: '3,33 * * * *'",src)
+        self.assertNotIn('  schedule:',src)
+        self.assertNotIn('cron:',src)
         self.assertIn('  workflow_dispatch:',src)
         self.assertIn("if: github.ref == 'refs/heads/main'",src)
         self.assertNotIn('  pull_request:',src)

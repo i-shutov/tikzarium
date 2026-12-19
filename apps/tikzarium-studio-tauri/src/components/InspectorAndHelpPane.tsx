@@ -2790,7 +2790,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                   )}
                 </div>
 
-                {/* Z3: Live 1:1 Rendered PDF Underlay (XeLaTeX / Ghostscript) */}
+                {/* Z3: Live 1:1 Rendered PDF Underlay (Tauri v2 IPC: XeLaTeX / LuaLaTeX) */}
                 <div
                   role="listitem"
                   onClick={() => setSelectedLayerTarget('pdf')}

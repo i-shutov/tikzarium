@@ -16,7 +16,6 @@ import {
   FilePlus2,
   History,
   Zap,
-  HardDrive,
   Compass,
   Star,
   ArrowLeft,
@@ -26,7 +25,6 @@ import {
   Menu,
   Sun,
   Moon,
-  X,
   CheckCircle2,
   AlertTriangle,
 } from 'lucide-react';
@@ -71,16 +69,36 @@ import type {
 import { ConnectionsAuditView } from './components/ConnectionsAuditView';
 import type { BackendConnectionReport } from './components/ConnectionsAuditView';
 import {
-  LibrariesManagerView,
-  UxAuditMatrixView,
-  SaveAndBuildModal,
-} from './components/LibrariesAndUxViews';
+  ExternalDiskConflictBanner,
+  FloatingToastBanner,
+  StudioStatusBar,
+} from './components/StudioChromeBanners';
 import {
   CommandPaletteModal,
   DirtyDocumentGuardModal,
 } from './components/CommandPaletteAndGuards';
 import type { CommandPaletteAction } from './components/CommandPaletteAndGuards';
-import { EguiNativeBlueprintView } from './components/EguiNativeBlueprintView';
+
+const SaveAndBuildModal = lazy(() =>
+  import('./components/LibrariesAndUxViews').then((m) => ({
+    default: m.SaveAndBuildModal,
+  }))
+);
+const LibrariesManagerView = lazy(() =>
+  import('./components/LibrariesAndUxViews').then((m) => ({
+    default: m.LibrariesManagerView,
+  }))
+);
+const UxAuditMatrixView = lazy(() =>
+  import('./components/LibrariesAndUxViews').then((m) => ({
+    default: m.UxAuditMatrixView,
+  }))
+);
+const EguiNativeBlueprintView = lazy(() =>
+  import('./components/EguiNativeBlueprintView').then((m) => ({
+    default: m.EguiNativeBlueprintView,
+  }))
+);
 import {
   DOCUMENT_TEMPLATES,
   buildDocumentFromTemplate,
@@ -4753,71 +4771,28 @@ export default function App() {
 
       {/* OS File Watcher External Conflict Banner */}
       {externalDiskChange && (
-        <div
-          role="alert"
-          data-testid="external-disk-banner"
-          className="px-4 py-1.5 bg-amber-500/15 border-b border-amber-500/40 text-xs flex flex-wrap items-center justify-between gap-2 shrink-0"
-        >
-          <div className="flex items-center gap-2 text-amber-300">
-            <HardDrive className="w-3.5 h-3.5 shrink-0" />
-            <span>
-              Файл <code className="font-mono">{externalDiskChange.filename}</code> изменён на диске внешним редактором ({externalDiskChange.externalEditor})
-            </span>
-          </div>
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => setHistoryModalOpen(true)}
-              className="px-2.5 py-0.5 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[var(--tz-text)] border border-[var(--tz-outline)] whitespace-nowrap"
-            >
-              Сравнить Diff
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                void handleAcceptExternalDiskChange();
-              }}
-              className="px-2.5 py-0.5 rounded bg-[var(--tz-accent)] text-white font-medium whitespace-nowrap"
-            >
-              Перезагрузить с диска
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                const targetDocId = externalDiskChange.docId ?? specimenId;
-                clearServerExternalDiskChange(externalDiskChange.filename);
-                delete externalChangesByDocRef.current[targetDocId];
-                setExternalDiskChange(null);
-              }}
-              className="px-2 py-0.5 text-[var(--tz-muted)] hover:text-[var(--tz-text)] whitespace-nowrap"
-            >
-              Оставить буфер
-            </button>
-          </div>
-        </div>
+        <ExternalDiskConflictBanner
+          conflict={externalDiskChange}
+          onCompareDiff={() => setHistoryModalOpen(true)}
+          onReloadFromDisk={() => {
+            void handleAcceptExternalDiskChange();
+          }}
+          onKeepBuffer={() => {
+            const targetDocId = externalDiskChange.docId ?? specimenId;
+            clearServerExternalDiskChange(externalDiskChange.filename);
+            delete externalChangesByDocRef.current[targetDocId];
+            setExternalDiskChange(null);
+          }}
+        />
       )}
 
       {/* Non-Blocking Floating Toast (never shifts layout or clips bottom status bar) */}
       {toastBanner && (
-        <div
-          role="status"
-          data-testid="floating-toast-banner"
-          className={`fixed bottom-8 right-4 z-40 max-w-md px-3 py-2 rounded border shadow-2xl text-xs flex items-start justify-between gap-3 ${
-            isErrorToast
-              ? 'bg-rose-950/95 border-rose-500/60 text-rose-100'
-              : 'bg-[var(--tz-panel)]/95 border-[var(--tz-outline)] text-[var(--tz-text)]'
-          }`}
-        >
-          <span className="leading-snug">{toastBanner}</span>
-          <button
-            type="button"
-            onClick={() => setToastBanner(null)}
-            aria-label="Скрыть уведомление"
-            className="text-[var(--tz-muted)] hover:text-[var(--tz-text)] shrink-0 mt-0.5"
-          >
-            <X className="w-3.5 h-3.5" />
-          </button>
-        </div>
+        <FloatingToastBanner
+          message={toastBanner}
+          isError={isErrorToast}
+          onDismiss={() => setToastBanner(null)}
+        />
       )}
 
       {/* MAIN VIEWPORT */}
@@ -5256,31 +5231,37 @@ export default function App() {
         )}
 
         {activeTab === 'libraries' && devtoolsEnabled && (
-          <LibrariesManagerView
-            source={source}
-            toolchainReady={Boolean(toolchainReady)}
-            onApplySourcePatch={(nextSrc, summary) => {
-              pushSourceChange(nextSrc, summary);
-            }}
-          />
+          <Suspense fallback={null}>
+            <LibrariesManagerView
+              source={source}
+              toolchainReady={Boolean(toolchainReady)}
+              onApplySourcePatch={(nextSrc, summary) => {
+                pushSourceChange(nextSrc, summary);
+              }}
+            />
+          </Suspense>
         )}
 
         {activeTab === 'ux-audit' && devtoolsEnabled && (
-          <UxAuditMatrixView onJumpToSolution={handleJumpToUxSolution} />
+          <Suspense fallback={null}>
+            <UxAuditMatrixView onJumpToSolution={handleJumpToUxSolution} />
+          </Suspense>
         )}
 
         {activeTab === 'egui-native' && devtoolsEnabled && (
-          <EguiNativeBlueprintView
-            onJumpToEditorDemo={() => {
-              setActiveTab('studio');
-              if (layoutFocus === 'focus-canvas') setLayoutFocus('tri-pane');
-              setHighlightedZone('editor');
-              setToastBanner(
-                'Наведите курсор на LaTeX-команду в редакторе или нажмите Ctrl+Space для автодополнения.'
-              );
-              window.setTimeout(() => setHighlightedZone(null), 2600);
-            }}
-          />
+          <Suspense fallback={null}>
+            <EguiNativeBlueprintView
+              onJumpToEditorDemo={() => {
+                setActiveTab('studio');
+                if (layoutFocus === 'focus-canvas') setLayoutFocus('tri-pane');
+                setHighlightedZone('editor');
+                setToastBanner(
+                  'Наведите курсор на LaTeX-команду в редакторе или нажмите Ctrl+Space для автодополнения.'
+                );
+                window.setTimeout(() => setHighlightedZone(null), 2600);
+              }}
+            />
+          </Suspense>
         )}
 
         {activeTab === 'tauri-v2' && devtoolsEnabled && (
@@ -5291,78 +5272,45 @@ export default function App() {
       </main>
 
       {/* Unified 28px Bottom App Status Bar */}
-      <footer
-        data-testid="app-status-bar"
-        className="h-7 shrink-0 px-3 border-t border-[var(--tz-outline)] bg-[var(--tz-window)] flex items-center justify-between gap-3 text-[11px] text-[var(--tz-muted)] font-mono tabular-nums whitespace-nowrap"
-      >
-        <div className="flex items-center gap-2 min-w-0">
-          <button
-            type="button"
-            onClick={() => {
-              setActiveTab('connections');
-              runConnectionsCheck(connProfile);
-            }}
-            className="inline-flex items-center gap-1 hover:text-[var(--tz-text)]"
-            title="Открыть диагностику окружения TeX (Doctor)"
-          >
-            <span
-              className={`w-1.5 h-1.5 rounded-full ${
-                toolchainReady ? 'bg-emerald-500' : 'bg-amber-500'
-              }`}
-            />
-            <span>{texEngine === 'lualatex' ? 'LuaLaTeX' : 'XeLaTeX'}</span>
-          </button>
-          <span aria-hidden="true">·</span>
-          <span className="truncate text-[var(--tz-text)]">
-            {filename}
-            {isDirtyDocument ? ' ● не сохранён' : ''}
-          </span>
-          <span aria-hidden="true" className="hidden sm:inline">
-            ·
-          </span>
-          <span className="hidden sm:inline">Объектов: {ownedPrimitives.length + packageObjects.length}</span>
-        </div>
-
-        <div className="flex items-center gap-2 shrink-0">
-          {activeTab === 'studio' && (
-            <button
-              type="button"
-              onClick={() => {
-                if (layoutFocus === 'focus-canvas') setLayoutFocus('tri-pane');
-                if (canvasMode === 'split') setSplitCodeCollapsed(false);
-                setSearchMode('goto');
-                setSearchBarOpen(true);
-              }}
-              title="Перейти к строке (Ctrl+G)"
-              className="hover:text-[var(--tz-text)]"
-            >
-              Стр. {activeLine}
-            </button>
-          )}
-          <span aria-hidden="true">·</span>
-          <span
-            className={
-              buildStatus === 'failed'
-                ? 'text-rose-400'
-                : pdfStatus === 'current'
-                  ? 'text-emerald-400'
-                  : pdfStatus === 'stale'
-                    ? 'text-amber-400'
-                    : ''
-            }
-          >
-            {buildStatus === 'running'
-              ? 'PDF: сборка…'
-              : buildStatus === 'failed'
-                ? `PDF: ошибка (${actionableErrorCount})`
-                : pdfStatus === 'current'
-                  ? 'PDF: актуален'
-                  : pdfStatus === 'stale'
-                    ? 'PDF: устарел'
-                    : 'PDF: не собран'}
-          </span>
-        </div>
-      </footer>
+      <StudioStatusBar
+        engineLabel={texEngine === 'lualatex' ? 'LuaLaTeX' : 'XeLaTeX'}
+        toolchainReady={Boolean(toolchainReady)}
+        filename={filename}
+        isDirtyDocument={isDirtyDocument}
+        objectCount={ownedPrimitives.length + packageObjects.length}
+        showLineButton={activeTab === 'studio'}
+        activeLine={activeLine}
+        pdfStatusToneClass={
+          buildStatus === 'failed'
+            ? 'text-rose-400'
+            : pdfStatus === 'current'
+              ? 'text-emerald-400'
+              : pdfStatus === 'stale'
+                ? 'text-amber-400'
+                : ''
+        }
+        pdfStatusLabel={
+          buildStatus === 'running'
+            ? 'PDF: сборка…'
+            : buildStatus === 'failed'
+              ? `PDF: ошибка (${actionableErrorCount})`
+              : pdfStatus === 'current'
+                ? 'PDF: актуален'
+                : pdfStatus === 'stale'
+                  ? 'PDF: устарел'
+                  : 'PDF: не собран'
+        }
+        onOpenDoctor={() => {
+          setActiveTab('connections');
+          runConnectionsCheck(connProfile);
+        }}
+        onOpenGotoLine={() => {
+          if (layoutFocus === 'focus-canvas') setLayoutFocus('tri-pane');
+          if (canvasMode === 'split') setSplitCodeCollapsed(false);
+          setSearchMode('goto');
+          setSearchBarOpen(true);
+        }}
+      />
 
       <NewDocumentTemplateModal
         open={newTemplateModalOpen}
@@ -5725,16 +5673,20 @@ export default function App() {
         onClose={() => setManualModalOpen(false)}
       />
 
-      <SaveAndBuildModal
-        open={saveModalOpen}
-        defaultFilename={filename}
-        onClose={() => setSaveModalOpen(false)}
-        onConfirmSaveAndBuild={() => {
-          // A preview path field is not a disk write; choose the real path in the OS dialog.
-          setSaveModalOpen(false);
-          void handleSaveAndBuildClick();
-        }}
-      />
+      {saveModalOpen && (
+        <Suspense fallback={null}>
+          <SaveAndBuildModal
+            open={saveModalOpen}
+            defaultFilename={filename}
+            onClose={() => setSaveModalOpen(false)}
+            onConfirmSaveAndBuild={() => {
+              // A preview path field is not a disk write; choose the real path in the OS dialog.
+              setSaveModalOpen(false);
+              void handleSaveAndBuildClick();
+            }}
+          />
+        </Suspense>
+      )}
 
       <CommandPaletteModal
         open={cmdPaletteOpen}

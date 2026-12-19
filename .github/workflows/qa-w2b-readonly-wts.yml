@@ -3,8 +3,6 @@ name: TikZarium W2b RDP readiness (read-only, never GUI proof)
 # Uses only accepted main, not PR code. This is NOT a desktop test.
 # A disconnected RDP user session should not trigger another 30-minute W1.
 on:
-  schedule:
-    - cron: '3,33 * * * *'
   workflow_dispatch:
 
 permissions:
