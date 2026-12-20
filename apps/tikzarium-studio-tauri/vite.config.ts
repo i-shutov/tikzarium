@@ -29,8 +29,13 @@ export default defineConfig({
               priority: 25,
             },
             {
+              name: 'domain-extensions',
+              test: /src[\\/]domain[\\/]tikzExtensionsSuite/,
+              priority: 22,
+            },
+            {
               name: 'domain-ledgers',
-              test: /src[\\/]domain[\\/](requirementsLedger|insightsAndPlans|workspaceAndEngineeringStageBundle|tikzExtensionsSuite|scientificNotationsAndAuditBundle)/,
+              test: /src[\\/]domain[\\/](requirementsLedger|insightsAndPlans|workspaceAndEngineeringStageBundle|scientificNotationsAndAuditBundle)/,
               priority: 20,
             },
             {

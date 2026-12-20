@@ -2,7 +2,7 @@
 
 Дата генерации: **`2026-12-20`**
 Источники: `Q:\iwork-sci.GL\science-work\courses` (5 курсов: `fsl-course`, `usp-course`, `lsm-course`, `qm-seminars`, `course-template`) и [packages_summary.json](../fixtures/courses-tikz/packages_summary.json).
-Сравнение выполнено с текущим каталогом **TikZarium Studio**: `TIKZ_LIBRARIES` (`32` библиотеки в [catalog.ts](../apps/tikzarium-studio-tauri/src/domain/catalog.ts), `+6` из Волны B1), `PGFPLOTS_LIBRARIES` (`4` библиотеки) и `TIKZ_EXTENSION_PACKAGES` (`12` пакетов в [tikzExtensionsSuite.ts](../apps/tikzarium-studio-tauri/src/domain/tikzExtensionsSuite.ts)).
+Сравнение выполнено с текущим каталогом **TikZarium Studio**: `TIKZ_LIBRARIES` (`32` библиотеки в [catalog.ts](../apps/tikzarium-studio-tauri/src/domain/catalog.ts), `+6` из Волны B1), `PGFPLOTS_LIBRARIES` (`4` библиотеки) и `TIKZ_EXTENSION_PACKAGES` (`16` пакетов в [tikzExtensionsSuite.ts](../apps/tikzarium-studio-tauri/src/domain/tikzExtensionsSuite.ts), `+4` из Волны B2).
 
 ---
 
@@ -48,12 +48,12 @@
 | Пакет | Сырые объявления (преамбулы) | В `573` рисунках | В мин. наборе (`20`) | В `EXTENSION_PACKAGES` | `shiny239` (TeX Live) | Локальный Win MiKTeX |
 | --- | ---: | ---: | ---: | :---: | :---: | :---: |
 | `pgfplots` | 63 | 116 | 6 | ✅ Есть | ✅ OK | ✅ OK |
-| `siunitx` | 0 | 4 | 1 | ❌ Нет (F1/hover + Doctor probe) | ✅ OK | ✅ OK (`mpm --install=siunitx`, 2026-12-20) |
+| `siunitx` | 0 | 4 | 1 | ✅ Есть (Волна B2 + Doctor probe) | ✅ OK | ✅ OK (`mpm --install=siunitx`, 2026-12-20) |
 | `array` | 9 | 1 | 1 | (базовый LaTeX) | ✅ OK | ✅ OK |
 | `booktabs` | 31 | 1 | 1 | (типографика) | ✅ OK | ✅ OK |
-| `physics` | 11 | 1 | 1 | ❌ **Нет** | ✅ OK | ✅ OK |
+| `physics` | 11 | 1 | 1 | ✅ Есть (Волна B2 + Doctor probe) | ✅ OK | ✅ OK |
 | `tikz-3dplot` | 2 | 1 | 1 | ✅ Есть | ✅ OK | ✅ OK |
-| `tikz-dimline` | 2 | 1 | 1 | ❌ Нет (F1/hover + диагностика + Doctor probe) | ✅ OK | ✅ OK |
+| `tikz-dimline` | 2 | 1 | 1 | ✅ Есть (Волна B2 + Doctor probe) | ✅ OK | ✅ OK |
 
 > **Примечание по `tcolorbox`:** в исходных `.tex`-файлах `tcolorbox` объявляется только в преамбулах общих конспектов/семинаров для текстовых рамок, но не внутри самих тел `tikzpicture`, поэтому из standalone-образцов `fixtures/courses-tikz/` он честно исключён.
 
@@ -64,7 +64,7 @@
 | `fontspec` | 138 | Шрифты OpenType/TrueType в XeLaTeX |
 | `amsmath` | 97 | Базовая математика AMS |
 | `amssymb` | 93 | Символы AMS |
-| `mathtools` | 82 | Расширенная математика (приоритет B2) |
+| `mathtools` | 82 | Расширенная математика (`✅ Есть`, Волна B2 + Doctor probe) |
 | `babel` | 80 | Локализация (учёт конфликта с `quotes`) |
 | `unicode-math` | 68 | Юникод-математика OpenType |
 | `xcolor` | 64 | Палитры и модели цветов |

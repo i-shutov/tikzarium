@@ -74,6 +74,11 @@ export interface BackendConnectionReport {
       status: 'PRESENT' | 'MISSING' | 'UNVERIFIED' | 'NOT_CHECKED';
       detail: string;
     }[];
+    optionalPackages?: {
+      file: string;
+      status: 'PRESENT' | 'MISSING' | 'UNVERIFIED' | 'NOT_CHECKED';
+      detail: string;
+    }[];
   };
 }
 
@@ -138,6 +143,7 @@ export const ConnectionsAuditView: React.FC<ConnectionsAuditViewProps> = ({
   onBackToStudio,
 }) => {
   const [copiedLuaCmd, setCopiedLuaCmd] = useState(false);
+  const [copiedOptCmd, setCopiedOptCmd] = useState(false);
   const preamble = inspectPreambleConnections(activeSource);
   const owned = parseOwnedPrimitives(activeSource);
 
@@ -156,6 +162,26 @@ export const ConnectionsAuditView: React.FC<ConnectionsAuditViewProps> = ({
       window.setTimeout(() => setCopiedLuaCmd(false), 2000);
     } catch {
       setCopiedLuaCmd(false);
+    }
+  };
+
+  const optionalPackages = report?.doctor.optionalPackages ?? [];
+  const missingOptionalNames = optionalPackages
+    .filter((pkg) => pkg.status === 'MISSING')
+    .map((pkg) => pkg.file.replace(/\.sty$/i, ''));
+  const optionalInstallHint =
+    missingOptionalNames.length > 0
+      ? `${missingOptionalNames.map((name) => `mpm --install=${name}`).join(' && ')}  # или TeX Live: tlmgr install ${missingOptionalNames.join(' ')}`
+      : '';
+
+  const handleCopyOptCmd = async () => {
+    if (!optionalInstallHint) return;
+    try {
+      await navigator.clipboard?.writeText(optionalInstallHint);
+      setCopiedOptCmd(true);
+      window.setTimeout(() => setCopiedOptCmd(false), 2000);
+    } catch {
+      setCopiedOptCmd(false);
     }
   };
 
@@ -537,6 +563,103 @@ export const ConnectionsAuditView: React.FC<ConnectionsAuditViewProps> = ({
                     className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[var(--tz-text)] border border-[var(--tz-outline)] text-xs font-medium whitespace-nowrap shrink-0"
                   >
                     {copiedLuaCmd ? (
+                      <>
+                        <Check className="w-3.5 h-3.5 text-emerald-500" />
+                        <span>Скопировано</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="w-3.5 h-3.5" />
+                        <span>Копировать</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+              </div>
+            )}
+          </section>
+        )}
+
+        {/* Section: Optional Scientific Companion Packages (Wave B2) */}
+        {report && optionalPackages.length > 0 && (
+          <section
+            data-testid="optional-packages-section"
+            className="rounded border border-[var(--tz-outline)] bg-[var(--tz-window)] p-4 flex flex-col gap-3"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="text-sm font-semibold text-[var(--tz-text)]">
+                  Опциональные научные пакеты-компаньоны (read-only опрос)
+                </h2>
+                <p className="text-xs text-[var(--tz-muted)] mt-0.5">
+                  Пакеты из реальных курсов (<code className="font-mono">siunitx</code>, <code className="font-mono">tikz-dimline</code>, <code className="font-mono">physics</code>, <code className="font-mono">mathtools</code>). Приложение не устанавливает пакеты автоматически.
+                </p>
+              </div>
+              <span
+                className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded text-xs font-medium border ${
+                  missingOptionalNames.length > 0
+                    ? 'bg-amber-500/10 text-amber-500 border-amber-500/40'
+                    : 'bg-emerald-500/10 text-emerald-500 border-emerald-500/40'
+                }`}
+              >
+                {missingOptionalNames.length > 0 ? (
+                  <>
+                    <AlertTriangle className="w-3.5 h-3.5" />
+                    <span>Отсутствует: {missingOptionalNames.length}</span>
+                  </>
+                ) : (
+                  <>
+                    <CheckCircle2 className="w-3.5 h-3.5" />
+                    <span>Все доступны</span>
+                  </>
+                )}
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 text-xs">
+              {optionalPackages.map((pkg) => (
+                <div
+                  key={pkg.file}
+                  title={pkg.detail}
+                  className="px-3 py-2 rounded border border-[var(--tz-outline)] bg-[var(--tz-panel)] flex items-center justify-between gap-2"
+                >
+                  <code className="font-mono text-[11px] text-[var(--tz-text)] truncate">
+                    {pkg.file}
+                  </code>
+                  {pkg.status === 'PRESENT' ? (
+                    <span className="inline-flex items-center gap-1 text-emerald-500 font-medium text-[11px] shrink-0">
+                      <CheckCircle2 className="w-3 h-3" />
+                      <span>OK</span>
+                    </span>
+                  ) : pkg.status === 'MISSING' ? (
+                    <span className="inline-flex items-center gap-1 text-amber-500 font-medium text-[11px] shrink-0">
+                      <XCircle className="w-3 h-3" />
+                      <span>MISSING</span>
+                    </span>
+                  ) : (
+                    <span className="text-[10.5px] font-mono text-[var(--tz-muted)] shrink-0">
+                      NOT_CHECKED
+                    </span>
+                  )}
+                </div>
+              ))}
+            </div>
+
+            {missingOptionalNames.length > 0 && (
+              <div className="p-3 rounded border border-amber-500/40 bg-amber-500/10 flex flex-col gap-2 text-xs">
+                <div className="text-[var(--tz-text)] font-medium">
+                  Подсказка для ручной установки (автоустановка отключена):
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <code className="flex-1 min-w-0 px-2.5 py-1.5 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] font-mono text-[11px] text-[var(--tz-text)] overflow-x-auto select-all">
+                    {optionalInstallHint}
+                  </code>
+                  <button
+                    type="button"
+                    onClick={() => void handleCopyOptCmd()}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[var(--tz-text)] border border-[var(--tz-outline)] text-xs font-medium whitespace-nowrap shrink-0"
+                  >
+                    {copiedOptCmd ? (
                       <>
                         <Check className="w-3.5 h-3.5 text-emerald-500" />
                         <span>Скопировано</span>

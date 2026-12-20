@@ -566,8 +566,21 @@ export function resolveTexCommandHover(
   }
 
   // 2. Check TikZ path keywords/operators (`circle`, `rectangle`, `controls`, `--`, `..`, `Stealth`) on \draw/\node lines
+  let mathCmdHit: { text: string; start: number; end: number } | null = null;
+  if (hitSpan.kind === 'math') {
+    const cmdRe = /\\[A-Za-z@]+/g;
+    let mm: RegExpExecArray | null;
+    while ((mm = cmdRe.exec(hitSpan.text)) !== null) {
+      const s = hitSpan.start + mm.index;
+      const e = s + mm[0].length;
+      if (colIndex >= s && colIndex < e) {
+        mathCmdHit = { text: mm[0], start: s, end: e };
+        break;
+      }
+    }
+  }
   const lineTool = detectPrimitiveToolFromLine(activeCode, owned?.tool);
-  if (lineTool && hitSpan.kind !== 'command') {
+  if (lineTool && hitSpan.kind !== 'command' && !mathCmdHit) {
     if (hitSpan.kind === 'operator' && (hitSpan.text === '--' || hitSpan.text === '..' || hitSpan.text === '->')) {
       return buildPrimitiveHover(
         lineTool,
@@ -603,9 +616,10 @@ export function resolveTexCommandHover(
     return null;
   }
 
-  // 3. Handle \command tokens
-  if (hitSpan.kind !== 'command') return null;
-  const cmd = hitSpan.text;
+  // 3. Handle \command tokens (including \commands inside inline math $...$)
+  if (hitSpan.kind !== 'command' && !mathCmdHit) return null;
+  const cmd = mathCmdHit ? mathCmdHit.text : hitSpan.text;
+  const cmdSpan = mathCmdHit ?? hitSpan;
 
   if (cmd === '\\draw' || cmd === '\\node') {
     const resolvedTool = lineTool ?? (cmd === '\\node' ? 'node' : 'line');
@@ -848,6 +862,88 @@ export function resolveTexCommandHover(
           currentValue: extractFirstBraceArg(activeCode, hitSpan.end),
         },
       ],
+    };
+  }
+
+  if (cmd === '\\ket' || cmd === '\\bra' || cmd === '\\braket') {
+    return {
+      lineNumber,
+      tokenStart: cmdSpan.start,
+      tokenEnd: cmdSpan.end,
+      hoveredToken: cmd,
+      categoryRu: 'Пакет расширения TikZ',
+      titleRu: 'Квантовая нотация Дирака (physics)',
+      signature: cmd === '\\braket' ? '\\braket{<bra>}{<ket>}' : `${cmd}{<состояние>}`,
+      summaryRu: 'Форматирует векторы состояний и скалярное произведение в квантовой механике и оптике.',
+      dependencyNoteRu: 'Требует \\usepackage{physics} (либо авторский \\providecommand{\\ket}/\\bra/\\braket)',
+      arguments: [
+        {
+          name: cmd === '\\braket' ? '{<bra>}{<ket>}' : '{<состояние>}',
+          typeRu: 'математическое выражение',
+          constraintRu: 'Например \\ket{\\psi} или \\braket{0}{1}',
+          currentValue: extractFirstBraceArg(activeCode, cmdSpan.end),
+        },
+      ],
+    };
+  }
+
+  if (cmd === '\\dv' || cmd === '\\pdv') {
+    const isPartial = cmd === '\\pdv';
+    return {
+      lineNumber,
+      tokenStart: cmdSpan.start,
+      tokenEnd: cmdSpan.end,
+      hoveredToken: cmd,
+      categoryRu: 'Пакет расширения TikZ',
+      titleRu: isPartial ? 'Частная производная (physics)' : 'Обыкновенная производная (physics)',
+      signature: `${cmd}[<порядок>]{<функция>}{<переменная>}`,
+      summaryRu: isPartial
+        ? 'Набирает частную производную ∂^n f / ∂x^n компактной командой.'
+        : 'Набирает обыкновенную производную d^n f / dx^n компактной командой.',
+      dependencyNoteRu: 'Требует \\usepackage{physics}',
+      arguments: [
+        {
+          name: '[<порядок>]',
+          typeRu: 'порядок производной (необяз.)',
+          constraintRu: 'Целое число, например 2',
+          currentValue: extractFirstBracketOpt(activeCode, cmdSpan.end) ?? '1',
+        },
+        {
+          name: '{<функция>}',
+          typeRu: 'числитель / функция',
+          constraintRu: 'Например E, f(x)',
+          currentValue: extractFirstBraceArg(activeCode, cmdSpan.end),
+        },
+      ],
+    };
+  }
+
+  if (cmd === '\\coloneqq' || cmd === '\\DeclarePairedDelimiter') {
+    const isDelim = cmd === '\\DeclarePairedDelimiter';
+    return {
+      lineNumber,
+      tokenStart: cmdSpan.start,
+      tokenEnd: cmdSpan.end,
+      hoveredToken: cmd,
+      categoryRu: 'Пакет расширения TikZ',
+      titleRu: isDelim ? 'Объявление парных скобок (mathtools)' : 'Символ определения := (mathtools)',
+      signature: isDelim
+        ? '\\DeclarePairedDelimiter{\\<имя>}{<лев>}{<прав>}'
+        : 'A \\coloneqq B',
+      summaryRu: isDelim
+        ? 'Создаёт команду парных разделителей с поддержкой автоматического масштабирования (*-форма).'
+        : 'Типографски выровненный символ определения «:=» (двоеточие по центру знака равенства).',
+      dependencyNoteRu: 'Требует \\usepackage{mathtools} (расширение amsmath)',
+      arguments: isDelim
+        ? [
+            {
+              name: '{\\<имя>}',
+              typeRu: 'имя команды',
+              constraintRu: 'Например \\norm или \\abs',
+              currentValue: extractFirstBraceArg(activeCode, cmdSpan.end),
+            },
+          ]
+        : [],
     };
   }
 

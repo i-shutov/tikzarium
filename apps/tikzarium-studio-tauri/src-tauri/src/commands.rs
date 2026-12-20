@@ -1631,7 +1631,12 @@ pub async fn tz_doctor_environment() -> Result<serde_json::Value, String> {
             "lualatex.fmt",
         ];
 
-        let optional_course_pkgs = ["siunitx.sty", "tikz-dimline.sty"];
+        let optional_course_pkgs = [
+            "siunitx.sty",
+            "tikz-dimline.sty",
+            "physics.sty",
+            "mathtools.sty",
+        ];
 
         let lualatex_bin_ref = lualatex_bin.as_deref();
         let lualatex_ver_ref = lualatex_version.as_deref();

@@ -13,7 +13,11 @@ export type PdfManualDocId =
   | 'quantikz'
   | 'tkz-euclide'
   | 'tikz-timing'
-  | 'tikz-optics';
+  | 'tikz-optics'
+  | 'tikz-dimline'
+  | 'siunitx'
+  | 'physics'
+  | 'mathtools';
 
 export type ManualDiagramPreviewKind =
   | 'line'
@@ -199,6 +203,46 @@ export const PDF_MANUAL_DOCUMENTS: PdfManualDocumentMeta[] = [
     totalPages: 42,
     texdocKey: 'tikz-optics',
     sha256Short: '5e29b814…a10f',
+  },
+  {
+    id: 'tikz-dimline',
+    filename: 'tikz-dimline.pdf',
+    titleEn: 'The tikz-dimline Package — Technical Dimension Lines',
+    titleRu: 'Руководство tikz-dimline (инженерные размерные линии и выносы)',
+    version: '1.0',
+    totalPages: 12,
+    texdocKey: 'tikz-dimline',
+    sha256Short: 'c01d0e01…dim1',
+  },
+  {
+    id: 'siunitx',
+    filename: 'siunitx.pdf',
+    titleEn: 'siunitx — A comprehensive (SI) units package',
+    titleRu: 'Руководство siunitx (числа, погрешности и единицы СИ)',
+    version: '3.x',
+    totalPages: 90,
+    texdocKey: 'siunitx',
+    sha256Short: 'c01d0e02…siu3',
+  },
+  {
+    id: 'physics',
+    filename: 'physics.pdf',
+    titleEn: 'The physics package — Derivatives, Vectors and Dirac Notation',
+    titleRu: 'Руководство physics (производные, операторы и нотация Дирака)',
+    version: '1.3',
+    totalPages: 16,
+    texdocKey: 'physics',
+    sha256Short: 'c01d0e03…phy1',
+  },
+  {
+    id: 'mathtools',
+    filename: 'mathtools.pdf',
+    titleEn: 'The mathtools package — Mathematical tools to use with amsmath',
+    titleRu: 'Руководство mathtools (расширение математики AMS)',
+    version: '1.30',
+    totalPages: 40,
+    texdocKey: 'mathtools',
+    sha256Short: 'c01d0e04…mth1',
   },
 ];
 
@@ -828,6 +872,85 @@ export const PDF_MANUAL_ANCHORS: PdfManualAnchor[] = [
     matchedTokens: ['tikz-optics', 'stanli', 'use optics', '\\beam', '\\support', '\\lineload'],
     previewKind: 'circle-arc',
   },
+  {
+    id: 'ext.dimline.dimensions',
+    docId: 'tikz-dimline',
+    section: '§2',
+    chapterTitleEn: 'Dimension Lines and Extension Styles',
+    titleRu: 'tikz-dimline: размерные линии и выносные штрихи',
+    page: 2,
+    namedDest: 'section.2',
+    bboxNorm: { x0: 0.1, y0: 0.18, x1: 0.9, y1: 0.48 },
+    originalDeclarationEn: '\\dimline[options]{(x1,y1)}{(x2,y2)}{label}',
+    originalExcerptEn:
+      'Draws technical dimension lines between two TikZ coordinates with configurable extension lines, arrows, and label placement.',
+    originalExampleTex: `\\usepackage{tikz-dimline}
+\\begin{tikzpicture}
+  \\draw (0,0) rectangle (3,1.5);
+  \\dimline[extension start length=0.5cm]{(0,-0.4)}{(3,-0.4)}{L};
+\\end{tikzpicture}`,
+    russianCommentaryRu:
+      'Удобен для вынесения баз и габаритов на чертежах и оптических схемах; наличие пакета проверяется в Doctor.',
+    matchedTokens: ['tikz-dimline', '\\dimline'],
+    previewKind: 'line',
+  },
+  {
+    id: 'ext.siunitx.quantities',
+    docId: 'siunitx',
+    section: '§3',
+    chapterTitleEn: 'Numbers, Uncertainties and SI Units (\\qty, \\unit, \\num)',
+    titleRu: 'siunitx: числа, погрешности и прямые единицы СИ',
+    page: 10,
+    namedDest: 'section.3',
+    bboxNorm: { x0: 0.1, y0: 0.2, x1: 0.9, y1: 0.5 },
+    originalDeclarationEn: '\\qty{532}{\\nano\\meter}  |  \\unit{\\milli\\meter}  |  \\num{1.23e-4}',
+    originalExcerptEn:
+      'Formats physical quantities and SI units upright in both text and math modes consistently across XeLaTeX and LuaLaTeX.',
+    originalExampleTex: `\\usepackage{siunitx}
+\\node {$\\lambda = \\qty{532}{\\nano\\meter}$};`,
+    russianCommentaryRu:
+      'Опциональный пакет для научной типографики по ГОСТ. Приложение не ставит siunitx автоматически — статус виден в Doctor.',
+    matchedTokens: ['siunitx', '\\qty', '\\SI', '\\unit', '\\num'],
+    previewKind: 'node-anchors',
+  },
+  {
+    id: 'ext.physics.dirac',
+    docId: 'physics',
+    section: '§2.3 & §2.7',
+    chapterTitleEn: 'Derivatives (\\dv, \\pdv) and Dirac Bra-Ket Notation',
+    titleRu: 'physics: производные и нотация Дирака (\\ket, \\bra, \\braket)',
+    page: 4,
+    namedDest: 'section.2.3',
+    bboxNorm: { x0: 0.1, y0: 0.2, x1: 0.9, y1: 0.5 },
+    originalDeclarationEn: '\\ket{\\psi}  |  \\bra{\\phi}  |  \\braket{\\phi}{\\psi}  |  \\dv{f}{x}  |  \\pdv{E}{t}',
+    originalExcerptEn:
+      'Provides shorthand commands for ordinary and partial derivatives, vector operators, and quantum bra-ket expressions.',
+    originalExampleTex: `\\usepackage{physics}
+\\node {$\\pdv{E}{t},\\; \\ket{\\psi},\\; \\braket{0}{1}$};`,
+    russianCommentaryRu:
+      'Если в преамбуле уже задан авторский \\providecommand{\\ket}, диагностика не требует подключать physics повторно.',
+    matchedTokens: ['physics', '\\ket', '\\bra', '\\braket', '\\dv', '\\pdv'],
+    previewKind: 'node-anchors',
+  },
+  {
+    id: 'ext.mathtools.amsmath',
+    docId: 'mathtools',
+    section: '§3.2 & §3.6',
+    chapterTitleEn: 'Extensible Arrows, dcases, \\coloneqq and Paired Delimiters',
+    titleRu: 'mathtools: \\coloneqq, \\DeclarePairedDelimiter и dcases',
+    page: 8,
+    namedDest: 'section.3.2',
+    bboxNorm: { x0: 0.1, y0: 0.2, x1: 0.9, y1: 0.5 },
+    originalDeclarationEn: '\\coloneqq  |  \\DeclarePairedDelimiter{\\norm}{\\lVert}{\\rVert}  |  \\begin{dcases}',
+    originalExcerptEn:
+      'Extends amsmath with semantic definitions (\\coloneqq), automatically scalable delimiters, and display-style cases inside nodes.',
+    originalExampleTex: `\\usepackage{mathtools}
+\\node {$f(x) \\coloneqq \\begin{dcases} e^{-x^2}, & x \\ge 0 \\end{dcases}$};`,
+    russianCommentaryRu:
+      'Расширение amsmath, встречающееся в 82 объявлениях курсов. Полностью поддерживается в XeLaTeX и LuaLaTeX.',
+    matchedTokens: ['mathtools', '\\coloneqq', '\\DeclarePairedDelimiter', 'dcases'],
+    previewKind: 'node-anchors',
+  },
 ];
 
 const TOOL_TO_ANCHOR_ID: Record<ToolId, string> = {
@@ -852,6 +975,10 @@ const EXTENSION_TO_ANCHOR_ID: Record<TikzExtensionId, string> = {
   'tikz-timing': 'ext.timing.waveforms',
   'tikz-optics': 'ext.optics.bench',
   'pgf-core-suites': 'pgf.lib.automata.petri',
+  'tikz-dimline': 'ext.dimline.dimensions',
+  siunitx: 'ext.siunitx.quantities',
+  physics: 'ext.physics.dirac',
+  mathtools: 'ext.mathtools.amsmath',
 };
 
 export function resolveManualDocumentMeta(docId: PdfManualDocId): PdfManualDocumentMeta {

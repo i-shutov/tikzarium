@@ -134,7 +134,7 @@ function buildPreambleLines(
     lines.push('\\usepackage{fontspec}');
     if (spec.id === 'msu-scientific') {
       lines.push('\\IfFontExistsTF{Noto Sans}{\\setsansfont{Noto Sans}\\setmainfont{Noto Sans}}{\\setsansfont{DejaVu Sans}\\setmainfont{DejaVu Serif}}');
-      lines.push('\\setmonofont{DejaVu Sans Mono}');
+      lines.push('\\IfFontExistsTF{DejaVu Sans Mono}{\\setmonofont{DejaVu Sans Mono}}{}');
     } else {
       lines.push('\\usepackage{unicode-math}');
     }

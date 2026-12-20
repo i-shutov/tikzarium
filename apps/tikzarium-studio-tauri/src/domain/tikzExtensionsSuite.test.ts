@@ -24,8 +24,8 @@ const BASE_STANDALONE_TEX = `\\documentclass[tikz,border=6pt]{standalone}
 \\end{document}
 `;
 
-test('TIKZ_EXTENSION_PACKAGES covers all 12 extension studios and generates error-free LaTeX + n1 primitives for every preset', () => {
-  assert.equal(TIKZ_EXTENSION_PACKAGES.length, 12);
+test('TIKZ_EXTENSION_PACKAGES covers all 16 extension studios and generates error-free LaTeX + n1 primitives for every preset', () => {
+  assert.equal(TIKZ_EXTENSION_PACKAGES.length, 16);
 
   for (const pkg of TIKZ_EXTENSION_PACKAGES) {
     assert.ok(pkg.presets.length >= 2, `Expected >=2 presets for ${pkg.id}`);
@@ -144,5 +144,28 @@ test('detectActiveExtensionsInSource identifies loaded preamble packages and pur
     (s) => s.id
   );
   assert.ok(detectedIds.includes('pgfplots'));
+});
+
+test('Wave B2 companion packages (tikz-dimline, siunitx, physics, mathtools) support hybrid/native-tex insertion and detection', () => {
+  const cases: { extId: 'tikz-dimline' | 'siunitx' | 'physics' | 'mathtools'; presetId: string; expectPkg: string; expectToken: string }[] = [
+    { extId: 'tikz-dimline', presetId: 'dimline-span', expectPkg: '\\usepackage{tikz-dimline}', expectToken: '\\dimline' },
+    { extId: 'siunitx', presetId: 'siunitx-laser', expectPkg: '\\usepackage{siunitx}', expectToken: '\\qty{' },
+    { extId: 'physics', presetId: 'physics-bloch', expectPkg: '\\usepackage{physics}', expectToken: '\\ket{' },
+    { extId: 'mathtools', presetId: 'mathtools-mapping', expectPkg: '\\usepackage{mathtools}', expectToken: '\\coloneqq' },
+  ];
+  for (const c of cases) {
+    const res = insertTikzExtensionIntoSource(BASE_STANDALONE_TEX, {
+      extensionId: c.extId,
+      presetId: c.presetId,
+      outputMode: 'native-tex',
+    });
+    assert.equal(res.ok, true, `Expected ok for ${c.extId}/${c.presetId}`);
+    assert.ok(res.nextSource.includes(c.expectPkg), `Expected ${c.expectPkg} in ${c.extId}`);
+    assert.ok(res.nextSource.includes(c.expectToken), `Expected ${c.expectToken} in ${c.extId}`);
+    const errs = analyzeTexDiagnostics(res.nextSource).filter((d) => d.severity === 'error');
+    assert.deepEqual(errs, [], `Unexpected errors for ${c.extId}: ${JSON.stringify(errs)}`);
+    const detected = detectActiveExtensionsInSource(res.nextSource).map((s) => s.id);
+    assert.ok(detected.includes(c.extId), `Expected ${c.extId} to be detected`);
+  }
 });
 

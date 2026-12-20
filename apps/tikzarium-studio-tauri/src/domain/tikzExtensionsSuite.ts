@@ -17,7 +17,11 @@ export type TikzExtensionId =
   | 'tkz-euclide'
   | 'tikz-timing'
   | 'tikz-optics'
-  | 'pgf-core-suites';
+  | 'pgf-core-suites'
+  | 'tikz-dimline'
+  | 'siunitx'
+  | 'physics'
+  | 'mathtools';
 
 export type ExtensionDomainGroup =
   | 'all'
@@ -94,7 +98,7 @@ export const EXTENSION_DOMAIN_GROUP_LABELS: {
   id: ExtensionDomainGroup;
   labelRu: string;
 }[] = [
-  { id: 'all', labelRu: 'Все пакеты (12)' },
+  { id: 'all', labelRu: 'Все пакеты (16)' },
   { id: 'plots-3d', labelRu: 'Графики и 3D' },
   { id: 'engineering', labelRu: 'Электросхемы, ПЛИС и Гант' },
   { id: 'phys-chem', labelRu: 'Физика, Химия и Кванты' },
@@ -637,6 +641,132 @@ export const TIKZ_EXTENSION_PACKAGES: TikzExtensionPackageSpec[] = [
       { key: 's1', labelRu: 'Узел 2', kind: 'text', defaultValue: 'q_1' },
       { key: 's2', labelRu: 'Узел 3', kind: 'text', defaultValue: 'q_2' },
       { key: 'edgeSym', labelRu: 'Метка перехода', kind: 'text', defaultValue: 'a' },
+    ],
+  },
+  {
+    id: 'tikz-dimline',
+    packageName: 'tikz-dimline',
+    companionPackages: [],
+    displayTitleRu: 'tikz-dimline — Инженерные размерные линии',
+    shortBadgeRu: 'dimline',
+    domainGroup: 'engineering',
+    ctanUrl: 'https://ctan.org/pkg/tikz-dimline',
+    xelatexStatus: 'native',
+    xelatexNoteRu: 'Полная поддержка в XeLaTeX; опциональная проверка tikz-dimline.sty в Doctor.',
+    summaryRu:
+      'Выносные линии, стрелки и подписи размеров между произвольными координатами TikZ для чертежей и оптических схем.',
+    defaultLibraries: ['arrows.meta', 'calc'],
+    presets: [
+      {
+        id: 'dimline-span',
+        titleRu: 'Горизонтальный и вертикальный размеры детали',
+        summaryRu: 'Пара перпендикулярных размерных линий с выносными штрихами.',
+      },
+      {
+        id: 'dimline-aligned',
+        titleRu: 'Размер между центрами оптических элементов',
+        summaryRu: 'Расстояние базы L между двумя опорами/линзами на оптической оси.',
+      },
+    ],
+    paramFields: [
+      { key: 'lengthLabel', labelRu: 'Подпись длины', kind: 'text', defaultValue: 'L = 120' },
+      { key: 'heightLabel', labelRu: 'Подпись высоты', kind: 'text', defaultValue: 'H = 40' },
+      { key: 'extensionCm', labelRu: 'Вынос (см)', kind: 'number', defaultValue: '0.6' },
+    ],
+  },
+  {
+    id: 'siunitx',
+    packageName: 'siunitx',
+    companionPackages: [],
+    displayTitleRu: 'siunitx — Числа, погрешности и единицы СИ (ГОСТ)',
+    shortBadgeRu: 'siunitx',
+    domainGroup: 'phys-chem',
+    ctanUrl: 'https://ctan.org/pkg/siunitx',
+    xelatexStatus: 'compat-note',
+    xelatexNoteRu:
+      'Совместим с XeLaTeX; наличие siunitx.sty проверяется в Doctor (read-only). При отсутствии ставится вручную через mpm/tlmgr без автоустановки.',
+    summaryRu:
+      'Типографика чисел с неопределённостью, диапазонов и прямых единиц СИ (\\qty, \\unit, \\num) в подписях TikZ и PGFPlots.',
+    defaultLibraries: ['arrows.meta'],
+    presets: [
+      {
+        id: 'siunitx-laser',
+        titleRu: 'Паспорт лазерного пучка (\\qty / \\unit)',
+        summaryRu: 'Аннотирование длины волны, длительности импульса и энергии в TikZ.',
+      },
+      {
+        id: 'siunitx-uncertainty',
+        titleRu: 'Экспериментальные данные с погрешностью',
+        summaryRu: 'Оформление интервалов и значений вида \\qty{532(2)}{\\nano\\meter}.',
+      },
+    ],
+    paramFields: [
+      { key: 'wavelength', labelRu: 'Длина волны (нм)', kind: 'number', defaultValue: '532' },
+      { key: 'power', labelRu: 'Мощность (мВт)', kind: 'number', defaultValue: '12.5' },
+      { key: 'uncertainty', labelRu: 'Погрешность', kind: 'number', defaultValue: '0.3' },
+    ],
+  },
+  {
+    id: 'physics',
+    packageName: 'physics',
+    companionPackages: ['amsmath'],
+    displayTitleRu: 'physics — Дирак-нотация и производные (\\ket, \\bra, \\dv)',
+    shortBadgeRu: 'physics',
+    domainGroup: 'phys-chem',
+    ctanUrl: 'https://ctan.org/pkg/physics',
+    xelatexStatus: 'compat-note',
+    xelatexNoteRu:
+      'Удобная нотация \\ket/\\bra/\\dv/\\pdv для курсов КМ и оптики. Учитывайте возможный конфликт имён с braket/amsmath и авторскими \\providecommand{\\ket}.',
+    summaryRu:
+      'Компактные команды квантовых состояний (\\ket, \\bra, \\braket), обычных и частных производных (\\dv, \\pdv) и векторных операторов.',
+    defaultLibraries: ['arrows.meta'],
+    presets: [
+      {
+        id: 'physics-bloch',
+        titleRu: 'Базисные состояния кубита (\\ket{0}, \\ket{1})',
+        summaryRu: 'Двухуровневая диаграмма с матричным элементом \\braket{\\psi}{\\phi}.',
+      },
+      {
+        id: 'physics-derivatives',
+        titleRu: 'Производные и уравнение поля (\\dv, \\pdv)',
+        summaryRu: 'Схема волнового уравнения с частными производными по времени и координате.',
+      },
+    ],
+    paramFields: [
+      { key: 'stateA', labelRu: 'Состояние A', kind: 'text', defaultValue: '0' },
+      { key: 'stateB', labelRu: 'Состояние B', kind: 'text', defaultValue: '1' },
+      { key: 'fieldSym', labelRu: 'Поле / функция', kind: 'text', defaultValue: 'E' },
+    ],
+  },
+  {
+    id: 'mathtools',
+    packageName: 'mathtools',
+    companionPackages: ['amsmath', 'amssymb'],
+    displayTitleRu: 'mathtools — Расширенная математика AMS (\\coloneqq, скобки)',
+    shortBadgeRu: 'mathtools',
+    domainGroup: 'math-cs',
+    ctanUrl: 'https://ctan.org/pkg/mathtools',
+    xelatexStatus: 'native',
+    xelatexNoteRu: 'Расширяет amsmath (82 объявления в курсах); полная поддержка в XeLaTeX и LuaLaTeX.',
+    summaryRu:
+      'Определения \\coloneqq, настраиваемые разделители \\DeclarePairedDelimiter, подписи над стрелками \\xrightarrow и dcases внутри узлов TikZ.',
+    defaultLibraries: ['arrows.meta', 'positioning'],
+    presets: [
+      {
+        id: 'mathtools-mapping',
+        titleRu: 'Диаграмма отображения и определения (\\coloneqq)',
+        summaryRu: 'Узлы с выверенными формулами присваивания и подписанной стрелкой \\xrightarrow.',
+      },
+      {
+        id: 'mathtools-cases',
+        titleRu: 'Кусочно-заданная функция (dcases)',
+        summaryRu: 'Компактная аннотация ветвей функции рядом с графической схемой.',
+      },
+    ],
+    paramFields: [
+      { key: 'lhs', labelRu: 'Левая часть', kind: 'text', defaultValue: 'f(x)' },
+      { key: 'rhs', labelRu: 'Правая часть', kind: 'text', defaultValue: 'e^{-x^2}' },
+      { key: 'arrowLabel', labelRu: 'Метка стрелки', kind: 'text', defaultValue: 'x \\to 0' },
     ],
   },
 ];
@@ -1853,6 +1983,217 @@ export function buildTikzExtensionBundle(opts: ExtensionBuildOptions): Extension
       );
       break;
     }
+
+    case 'tikz-dimline': {
+      preambleRequirements.push({ pkg: 'tikz-dimline' });
+      const extCm = Math.max(0.2, Math.min(2.0, numOr(p.extensionCm, 0.6)));
+      if (preset.id === 'dimline-aligned') {
+        nativeTexLines.push(
+          `  % Пакет tikz-dimline: база между оптическими элементами`,
+          `  \\draw[thick] (${fmtCm(ox)},${fmtCm(oy)}) rectangle (${fmtCm(ox + 0.4)},${fmtCm(oy + 1.6)});`,
+          `  \\draw[thick] (${fmtCm(ox + 3.6)},${fmtCm(oy)}) rectangle (${fmtCm(ox + 4.0)},${fmtCm(oy + 1.6)});`,
+          `  \\dimline[extension start length=${fmtCm(extCm)}, extension end length=${fmtCm(extCm)}]{(${fmtCm(ox + 0.2)},${fmtCm(oy - 0.5)})}{(${fmtCm(ox + 3.8)},${fmtCm(oy - 0.5)})}{${p.lengthLabel}};`
+        );
+      } else {
+        nativeTexLines.push(
+          `  % Пакет tikz-dimline: габаритные размеры детали`,
+          `  \\draw[thick] (${fmtCm(ox)},${fmtCm(oy)}) rectangle (${fmtCm(ox + 4.0)},${fmtCm(oy + 1.8)});`,
+          `  \\dimline[extension start length=${fmtCm(extCm)}, extension end length=${fmtCm(extCm)}]{(${fmtCm(ox)},${fmtCm(oy - 0.5)})}{(${fmtCm(ox + 4.0)},${fmtCm(oy - 0.5)})}{${p.lengthLabel}};`,
+          `  \\dimline[extension start length=${fmtCm(extCm)}, extension end length=${fmtCm(extCm)}]{(${fmtCm(ox + 4.6)},${fmtCm(oy)})}{(${fmtCm(ox + 4.6)},${fmtCm(oy + 1.8)})}{${p.heightLabel}};`
+        );
+      }
+      canvasPrimitives.push(
+        {
+          tool: 'rectangle',
+          values: {
+            start_x: fmtCm(ox),
+            start_y: fmtCm(oy),
+            end_x: fmtCm(ox + 4.0),
+            end_y: fmtCm(oy + 1.8),
+            stroke_color: 'black',
+            stroke_width: 'thick',
+          },
+        },
+        {
+          tool: 'arrow',
+          values: {
+            start_x: fmtCm(ox),
+            start_y: fmtCm(oy - 0.45),
+            end_x: fmtCm(ox + 4.0),
+            end_y: fmtCm(oy - 0.45),
+            tip: 'Stealth',
+          },
+        },
+        {
+          tool: 'node',
+          values: {
+            x: fmtCm(ox + 2.0),
+            y: fmtCm(oy - 0.72),
+            mode: 'text',
+            content: p.lengthLabel,
+          },
+        }
+      );
+      break;
+    }
+
+    case 'siunitx': {
+      preambleRequirements.push({ pkg: 'siunitx' });
+      const wl = numOr(p.wavelength, 532);
+      const pw = numOr(p.power, 12.5);
+      const unc = numOr(p.uncertainty, 0.3);
+      if (preset.id === 'siunitx-uncertainty') {
+        nativeTexLines.push(
+          `  % Пакет siunitx: значения с погрешностью по ГОСТ`,
+          `  \\node[draw, rounded corners=2pt, inner sep=4pt] at (${fmtCm(ox + 2.0)},${fmtCm(oy + 1.2)}) {$\\lambda = \\qty{${wl} \\pm ${unc}}{\\nano\\meter}$};`,
+          `  \\node[draw, rounded corners=2pt, inner sep=4pt] at (${fmtCm(ox + 2.0)},${fmtCm(oy + 0.3)}) {$P = \\qty{${pw}}{\\milli\\watt}$};`
+        );
+      } else {
+        nativeTexLines.push(
+          `  % Пакет siunitx: паспорт лазерного пучка`,
+          `  \\draw[thick, ->] (${fmtCm(ox)},${fmtCm(oy + 1.0)}) -- (${fmtCm(ox + 4.2)},${fmtCm(oy + 1.0)});`,
+          `  \\node[above] at (${fmtCm(ox + 2.1)},${fmtCm(oy + 1.1)}) {$\\lambda = \\qty{${wl}}{\\nano\\meter},\\; P = \\qty{${pw}}{\\milli\\watt}$};`,
+          `  \\node[below] at (${fmtCm(ox + 2.1)},${fmtCm(oy + 0.85)}) {\\unit{\\joule\\per\\centi\\meter\\squared}};`
+        );
+      }
+      canvasPrimitives.push(
+        {
+          tool: 'arrow',
+          values: {
+            start_x: fmtCm(ox),
+            start_y: fmtCm(oy + 1.0),
+            end_x: fmtCm(ox + 4.2),
+            end_y: fmtCm(oy + 1.0),
+            tip: 'Stealth',
+          },
+        },
+        {
+          tool: 'node',
+          values: {
+            x: fmtCm(ox + 2.1),
+            y: fmtCm(oy + 1.35),
+            mode: 'math',
+            content: `\\lambda = ${wl}\\,\\mathrm{nm}`,
+          },
+        },
+        {
+          tool: 'node',
+          values: {
+            x: fmtCm(ox + 2.1),
+            y: fmtCm(oy + 0.6),
+            mode: 'math',
+            content: `P = ${pw}\\,\\mathrm{mW}`,
+          },
+        }
+      );
+      break;
+    }
+
+    case 'physics': {
+      preambleRequirements.push({ pkg: 'amsmath' }, { pkg: 'physics' });
+      const sA = p.stateA || '0';
+      const sB = p.stateB || '1';
+      const fld = p.fieldSym || 'E';
+      if (preset.id === 'physics-derivatives') {
+        nativeTexLines.push(
+          `  % Пакет physics: производные и операторное уравнение`,
+          `  \\node[draw, rounded corners=2pt, inner sep=4pt] at (${fmtCm(ox + 2.2)},${fmtCm(oy + 1.2)}) {$\\pdv[2]{${fld}}{x} - \\frac{1}{c^2}\\pdv[2]{${fld}}{t} = 0$};`,
+          `  \\node[below] at (${fmtCm(ox + 2.2)},${fmtCm(oy + 0.55)}) {$\\dv{${fld}}{t}$};`
+        );
+      } else {
+        nativeTexLines.push(
+          `  % Пакет physics: двухуровневая система в нотации Дирака`,
+          `  \\draw[thick] (${fmtCm(ox)},${fmtCm(oy + 0.4)}) -- (${fmtCm(ox + 3.0)},${fmtCm(oy + 0.4)}) node[right] {$\\ket{${sA}}$};`,
+          `  \\draw[thick] (${fmtCm(ox)},${fmtCm(oy + 1.8)}) -- (${fmtCm(ox + 3.0)},${fmtCm(oy + 1.8)}) node[right] {$\\ket{${sB}}$};`,
+          `  \\draw[<->, thick] (${fmtCm(ox + 1.5)},${fmtCm(oy + 0.45)}) -- (${fmtCm(ox + 1.5)},${fmtCm(oy + 1.75)}) node[midway, right] {$\\braket{${sB}}{${sA}}$};`
+        );
+      }
+      canvasPrimitives.push(
+        {
+          tool: 'line',
+          values: {
+            start_x: fmtCm(ox),
+            start_y: fmtCm(oy + 0.4),
+            end_x: fmtCm(ox + 3.0),
+            end_y: fmtCm(oy + 0.4),
+            stroke_width: 'thick',
+          },
+        },
+        {
+          tool: 'line',
+          values: {
+            start_x: fmtCm(ox),
+            start_y: fmtCm(oy + 1.8),
+            end_x: fmtCm(ox + 3.0),
+            end_y: fmtCm(oy + 1.8),
+            stroke_width: 'thick',
+          },
+        },
+        {
+          tool: 'arrow',
+          values: {
+            start_x: fmtCm(ox + 1.5),
+            start_y: fmtCm(oy + 0.45),
+            end_x: fmtCm(ox + 1.5),
+            end_y: fmtCm(oy + 1.75),
+            tip: 'Stealth',
+          },
+        }
+      );
+      break;
+    }
+
+    case 'mathtools': {
+      preambleRequirements.push({ pkg: 'amsmath' }, { pkg: 'amssymb' }, { pkg: 'mathtools' });
+      const lhs = p.lhs || 'f(x)';
+      const rhs = p.rhs || 'e^{-x^2}';
+      const arrowLabel = p.arrowLabel || 'x \\to 0';
+      if (preset.id === 'mathtools-cases') {
+        nativeTexLines.push(
+          `  % Пакет mathtools: кусочная функция (dcases)`,
+          `  \\node[draw, rounded corners=2pt, inner sep=4pt] at (${fmtCm(ox + 2.2)},${fmtCm(oy + 1.1)}) {$${lhs} \\coloneqq \\begin{dcases} ${rhs}, & x \\ge 0, \\\\ 0, & x < 0. \\end{dcases}$};`
+        );
+      } else {
+        nativeTexLines.push(
+          `  % Пакет mathtools: определение и подписанная стрелка`,
+          `  \\node[draw, rounded corners=2pt, inner sep=4pt] (lhs) at (${fmtCm(ox + 0.9)},${fmtCm(oy + 1.1)}) {$${lhs} \\coloneqq ${rhs}$};`,
+          `  \\node[draw, rounded corners=2pt, inner sep=4pt] (rhs) at (${fmtCm(ox + 4.2)},${fmtCm(oy + 1.1)}) {$\\xrightarrow{${arrowLabel}} 1$};`
+        );
+      }
+      canvasPrimitives.push(
+        {
+          tool: 'rectangle',
+          values: {
+            start_x: fmtCm(ox),
+            start_y: fmtCm(oy + 0.6),
+            end_x: fmtCm(ox + 1.8),
+            end_y: fmtCm(oy + 1.6),
+            stroke_color: 'blue!75!black',
+            stroke_width: 'thick',
+          },
+        },
+        {
+          tool: 'arrow',
+          values: {
+            start_x: fmtCm(ox + 1.85),
+            start_y: fmtCm(oy + 1.1),
+            end_x: fmtCm(ox + 3.15),
+            end_y: fmtCm(oy + 1.1),
+            tip: 'Stealth',
+          },
+        },
+        {
+          tool: 'node',
+          values: {
+            x: fmtCm(ox + 2.5),
+            y: fmtCm(oy + 1.45),
+            mode: 'math',
+            content: `${lhs} = ${rhs}`,
+          },
+        }
+      );
+      break;
+    }
   }
 
   const preamblePreviewLines: string[] = [];
@@ -2055,6 +2396,10 @@ const EXTENSION_BODY_SIGNATURES: Record<TikzExtensionId, RegExp> = {
   'tikz-timing': /\\begin\{tikztimingtable\}|\\texttiming\b/,
   'tikz-optics': /\buse optics\b|\\usetikzlibrary\{[^}]*\boptics\b/,
   'pgf-core-suites': /\\usetikzlibrary\{[^}]*\b(automata|mindmap|trees|er|petri|spy)\b/,
+  'tikz-dimline': /\\dimline\b/,
+  siunitx: /\\(?:SI|qty|unit|num)\s*[\[{]/,
+  physics: /\\(?:ket|bra|braket|dv|pdv|grad|curl)\s*[\[{]/,
+  mathtools: /\\(?:coloneqq|DeclarePairedDelimiter|mathclap)\b|\bbegin\{dcases\}/,
 };
 
 /**

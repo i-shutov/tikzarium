@@ -846,5 +846,76 @@ test('Wave B1 review regressions: probeFiles, hover afterIdx, PGFPlots spacing/E
   assert.equal(msuSpec.summaryRu.includes('Okabe'), false);
 });
 
+test('Wave B2: companion package diagnostics, preamble macro suppression, hover cards, and msu-scientific monofont guard', () => {
+  // 1. Missing siunitx / physics / mathtools trigger TEX-MISSING-EXT-PKG and QuickFix connects them
+  const missingComp = [
+    '\\documentclass{standalone}',
+    '\\usepackage{tikz}',
+    '\\begin{document}',
+    '\\begin{tikzpicture}',
+    '  \\node {$\\qty{532}{\\nano\\meter}$};',
+    '  \\node {$\\pdv[2]{E}{t}$};',
+    '  \\node {$f(x) \\coloneqq x^2$};',
+    '\\end{tikzpicture}',
+    '\\end{document}',
+  ].join('\n');
+  const compDiags = analyzeTexDiagnostics(missingComp).filter((d) => d.code === 'TEX-MISSING-EXT-PKG');
+  assert.deepEqual(
+    compDiags.map((d) => d.quickFixId),
+    ['connect-ext-pkg:siunitx', 'connect-ext-pkg:physics', 'connect-ext-pkg:mathtools']
+  );
+  const fixedSi = applyDiagnosticQuickFix(missingComp, compDiags[0]);
+  assert.equal(fixedSi.ok, true);
+  assert.equal(fixedSi.nextSource.includes('\\usepackage{siunitx}'), true);
+
+  // 2. Preamble \providecommand{\ket} suppresses physics diagnostic for \ket, but NOT for undefined \pdv
+  const customKet = [
+    '\\documentclass{standalone}',
+    '\\usepackage{tikz}',
+    '\\providecommand{\\ket}[1]{\\lvert #1\\rangle}',
+    '\\begin{document}',
+    '\\begin{tikzpicture}',
+    '  \\node {$\\ket{+z}$};',
+    '  \\node {$\\pdv{E}{x}$};',
+    '\\end{tikzpicture}',
+    '\\end{document}',
+  ].join('\n');
+  const ketDiags = analyzeTexDiagnostics(customKet).filter((d) => d.code === 'TEX-MISSING-EXT-PKG');
+  assert.equal(ketDiags.length, 1);
+  assert.equal(ketDiags[0].lineNumber, 7);
+  assert.equal(ketDiags[0].quickFixId, 'connect-ext-pkg:physics');
+
+  // 3. Russian hover cards for physics/mathtools use afterIdx = hitSpan.end
+  const lineKet = '  \\node {$\\ket{\\psi}$};';
+  const hKet = resolveTexCommandHover(lineKet, 1, lineKet.indexOf('\\ket') + 1);
+  assert.equal(hKet?.arguments[0]?.currentValue, '\\psi');
+  assert.ok(hKet?.titleRu.includes('Дирака'));
+
+  const linePdv = '  \\node {$\\pdv[2]{E}{t}$};';
+  const hPdv = resolveTexCommandHover(linePdv, 1, linePdv.indexOf('\\pdv') + 1);
+  assert.equal(hPdv?.arguments[0]?.currentValue, '2');
+  assert.equal(hPdv?.arguments[1]?.currentValue, 'E');
+
+  const lineCol = '  \\node {$A \\coloneqq B$};';
+  const hCol = resolveTexCommandHover(lineCol, 1, lineCol.indexOf('\\coloneqq') + 1);
+  assert.ok(hCol?.titleRu.includes('mathtools'));
+
+  // 4. msu-scientific guards \setmonofont with \IfFontExistsTF
+  const msu = buildDocumentFromTemplate('msu-scientific', {
+    filename: 'msu_mono_guard.tex',
+    includeCyrillicFontspec: true,
+    borderPt: 4,
+    lineEnding: 'LF',
+  });
+  assert.equal(
+    msu.source.includes('\\IfFontExistsTF{DejaVu Sans Mono}{\\setmonofont{DejaVu Sans Mono}}{}'),
+    true
+  );
+  assert.deepEqual(
+    analyzeTexDiagnostics(msu.source).filter((d) => d.severity === 'error'),
+    []
+  );
+});
+
 
 

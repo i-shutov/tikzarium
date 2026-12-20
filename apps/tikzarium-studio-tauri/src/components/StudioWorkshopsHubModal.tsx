@@ -148,15 +148,19 @@ function resolveSectionForExtension(extId: TikzExtensionId): SidebarSectionId {
     case 'circuitikz':
     case 'tikz-timing':
     case 'pgfgantt':
+    case 'tikz-dimline':
       return 'ext-engineering';
     case 'chemfig':
     case 'quantikz':
     case 'tikz-optics':
+    case 'siunitx':
+    case 'physics':
       return 'phys-chem';
     case 'tikz-cd':
     case 'forest':
     case 'tkz-euclide':
     case 'pgf-core-suites':
+    case 'mathtools':
       return 'geometry-math';
   }
 }

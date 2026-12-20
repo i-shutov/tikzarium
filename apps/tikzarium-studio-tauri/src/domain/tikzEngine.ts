@@ -1639,6 +1639,23 @@ export function analyzeTexDiagnostics(source: string): TexDiagnostic[] {
   const loadedPgfplotsLibs = new Set(inspection.pgfplotsLibraries.map((l) => l.name));
   const loadedPkgs = new Set(inspection.packages.map((p) => p.name));
 
+  // Wave B2: collect author-defined preamble macros so custom \providecommand{\ket} etc. never trigger false positives
+  const definedPreambleMacros = new Set<string>();
+  if (inspection.hasBeginDocument) {
+    const preLines = source.slice(0, inspection.beginDocumentOffset).split(/\r?\n/);
+    const macroDeclRe =
+      /\\(?:newcommand|renewcommand|providecommand|DeclareMathOperator|DeclarePairedDelimiter)\*?\s*\{?\s*(\\[A-Za-z@]+)/g;
+    const defDeclRe = /\\def\s*(\\[A-Za-z@]+)/g;
+    for (const rawPreLine of preLines) {
+      const activePre = stripUnescapedComment(rawPreLine).active;
+      macroDeclRe.lastIndex = 0;
+      defDeclRe.lastIndex = 0;
+      let mm: RegExpExecArray | null;
+      while ((mm = macroDeclRe.exec(activePre)) !== null) definedPreambleMacros.add(mm[1]);
+      while ((mm = defDeclRe.exec(activePre)) !== null) definedPreambleMacros.add(mm[1]);
+    }
+  }
+
   let openTikzLine = -1;
   let closeTikzLine = -1;
   let inDocumentBody = false;
@@ -2007,7 +2024,7 @@ export function analyzeTexDiagnostics(source: string): TexDiagnostic[] {
 
     // Check missing extension \usepackage{...} when document has a preamble
     if (hasDocumentClass && inDocumentBody && inspection.hasBeginDocument) {
-      const extChecks: { pkg: string; pattern: RegExp; label: string }[] = [
+      const extChecks: { pkg: string; pattern: RegExp; label: string; suppressIfMacroDefined?: boolean }[] = [
         { pkg: 'pgfplots', pattern: /\\begin\{(?:axis|polaraxis|groupplot)\}|\\addplot3?\b/, label: 'pgfplots' },
         { pkg: 'circuitikz', pattern: /\\begin\{circuitikz\}|\bnode\[(?:op amp|nmos|pmos)\]/, label: 'circuitikz' },
         { pkg: 'tikz-cd', pattern: /\\begin\{tikzcd\}/, label: 'tikz-cd' },
@@ -2018,10 +2035,27 @@ export function analyzeTexDiagnostics(source: string): TexDiagnostic[] {
         { pkg: 'quantikz', pattern: /\\begin\{quantikz\}/, label: 'quantikz' },
         { pkg: 'tkz-euclide', pattern: /\\tkzDefPoint\b/, label: 'tkz-euclide' },
         { pkg: 'tikz-timing', pattern: /\\begin\{tikztimingtable\}/, label: 'tikz-timing' },
-        { pkg: 'tikz-dimline', pattern: /\\dimline\b/, label: 'tikz-dimline' },
+        { pkg: 'tikz-dimline', pattern: /(\\dimline)\b/g, label: 'tikz-dimline', suppressIfMacroDefined: true },
+        { pkg: 'siunitx', pattern: /(\\(?:SI|qty|unit|num))\s*[\[{]/g, label: 'siunitx', suppressIfMacroDefined: true },
+        { pkg: 'physics', pattern: /(\\(?:ket|bra|braket|dv|pdv|grad|curl))\s*[\[{]/g, label: 'physics', suppressIfMacroDefined: true },
+        { pkg: 'mathtools', pattern: /(\\(?:coloneqq|DeclarePairedDelimiter|mathclap))\b/g, label: 'mathtools', suppressIfMacroDefined: true },
       ];
       for (const chk of extChecks) {
-        if (chk.pattern.test(active) && !loadedPkgs.has(chk.pkg)) {
+        if (loadedPkgs.has(chk.pkg)) continue;
+        let triggered = false;
+        if (chk.suppressIfMacroDefined) {
+          chk.pattern.lastIndex = 0;
+          let m: RegExpExecArray | null;
+          while ((m = chk.pattern.exec(active)) !== null) {
+            if (!definedPreambleMacros.has(m[1])) {
+              triggered = true;
+              break;
+            }
+          }
+        } else {
+          triggered = chk.pattern.test(active);
+        }
+        if (triggered) {
           diagnostics.push({
             severity: 'error',
             lineNumber,
