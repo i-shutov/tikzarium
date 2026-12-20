@@ -187,7 +187,7 @@ export const ASYMPTOTE_PRESETS: ReadonlyArray<AsymptotePresetSpec> = [
   {
     id: 'fourier-harmonics-2d',
     labelRu: 'Частичные суммы ряда Фурье',
-    shortHintRu: 'import graph; S1, S3, S7 для меандра на [-pi, pi]',
+    shortHintRu: 'import graph; S1, S3, S9 для меандра на [-pi, pi]',
     category: 'graphs-2d',
     categoryRu: 'Графики 2D',
     suggestedFilename: 'fourier_harmonics_2d.asy',
@@ -381,11 +381,18 @@ export const ASYMPTOTE_STDLIB_MODULES: ReadonlySet<string> = new Set([
   'webgl',
 ]);
 
+function tailOfChunks(chunks: readonly string[], maxChars: number): string {
+  let acc = '';
+  for (let idx = chunks.length - 1; idx >= 0 && acc.length < maxChars; idx--) {
+    acc = chunks[idx] + acc;
+  }
+  return acc.length > maxChars ? acc.slice(acc.length - maxChars) : acc;
+}
+
 function stripAsymptoteCommentsAndStrings(source: string): string {
   // Replace `// ...` and `/* ... */` comments with spaces while preserving `\n` so
-  // line numbers stay exact; keep string literals intact only where directives read them
-  // by blanking non-directive strings? Wait: better to preserve quoted strings immediately
-  // following import/include/from, and mask other string contents with spaces.
+  // line numbers stay exact; keep quoted string targets only immediately after
+  // statement-level `import` / `include` / `from`.
   const out: string[] = [];
   let i = 0;
   const n = source.length;
@@ -435,10 +442,8 @@ function stripAsymptoteCommentsAndStrings(source: string): string {
         i++;
       }
       const rawLit = source.slice(start, i);
-      const prevJoined = out.join('');
-      const isDirectiveTarget = /(?:^|[\n;])[ \t]*(?:import|include|from)[ \t]+$/.test(
-        prevJoined.slice(Math.max(0, prevJoined.length - 64))
-      );
+      const tail = tailOfChunks(out, 64);
+      const isDirectiveTarget = /(?:^|[\n;{}])[ \t]*(?:import|include|from)[ \t]+$/.test(tail);
       if (isDirectiveTarget) {
         out.push(rawLit);
       } else {
@@ -470,7 +475,7 @@ export function scanAsymptoteDependencies(source: string): AsymptoteDependencyRe
   const results: AsymptoteDependencyRef[] = [];
   const seen = new Set<string>();
   const re =
-    /(^|[\n;])[ \t]*(import|include|from)[ \t]+(?:"([^"\r\n]+)"|'([^'\r\n]+)'|([A-Za-z_][A-Za-z0-9_]*))(?=[ \t]*(?:as\b|access\b|;|$|\r?\n))/g;
+    /(^|[\n;{}])[ \t]*(import|include|from)[ \t]+(?:"([^"\r\n]+)"|'([^'\r\n]+)'|([A-Za-z_][A-Za-z0-9_]*))(?=[ \t]*(?:as\b|access\b|;|$|\r?\n))/g;
 
   let match: RegExpExecArray | null;
   while ((match = re.exec(cleaned)) !== null) {
@@ -505,21 +510,22 @@ export function scanAsymptoteDependencies(source: string): AsymptoteDependencyRe
     const isStdlib = !hasSlash && ASYMPTOTE_STDLIB_MODULES.has(bareName);
 
     let resolvedPath: string;
+    let isRelativeSafe: boolean;
     if (isStdlib) {
       resolvedPath = bareName;
+      isRelativeSafe = true;
     } else {
-      let norm = rawTarget
+      const normRaw = rawTarget
         .replace(/\\\\/g, '/')
         .replace(/\\/g, '/')
         .replace(/^(?:\.\/)+/, '');
-      if (!/\.asy$/i.test(norm)) {
-        norm = `${norm}.asy`;
-      }
+      const safeBeforeExt = isRelativeAsyPathSafe(normRaw);
+      const norm = /\.asy$/i.test(normRaw) ? normRaw : `${normRaw}.asy`;
       resolvedPath = norm;
+      isRelativeSafe = safeBeforeExt && isRelativeAsyPathSafe(norm);
     }
 
-    const isRelativeSafe = isStdlib ? true : isRelativeAsyPathSafe(resolvedPath);
-    const dedupKey = `${kind}:${resolvedPath.toLowerCase()}`;
+    const dedupKey = `${kind}:${resolvedPath}`;
     if (seen.has(dedupKey)) continue;
     seen.add(dedupKey);
 

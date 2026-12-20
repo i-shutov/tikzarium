@@ -256,6 +256,18 @@ pub struct AsymptoteBuildRequest {
     pub pdf_renderer: Option<PathBuf>,
 }
 
+#[cfg(windows)]
+fn strip_windows_verbatim_prefix(path: PathBuf) -> PathBuf {
+    let raw = path.to_string_lossy();
+    if let Some(rest) = raw.strip_prefix(r"\\?\UNC\") {
+        return PathBuf::from(format!(r"\\{rest}"));
+    }
+    if let Some(rest) = raw.strip_prefix(r"\\?\") {
+        return PathBuf::from(rest);
+    }
+    path
+}
+
 fn resolve_extra_search_dir(extra: Option<&Path>) -> Result<Option<PathBuf>, AsymptoteBuildError> {
     let Some(dir) = extra else {
         return Ok(None);
@@ -272,6 +284,8 @@ fn resolve_extra_search_dir(extra: Option<&Path>) -> Result<Option<PathBuf>, Asy
             details: "extra_search_dir must be an existing directory".into(),
         });
     }
+    #[cfg(windows)]
+    let canon = strip_windows_verbatim_prefix(canon);
     Ok(Some(canon))
 }
 
@@ -498,15 +512,19 @@ impl AsymptoteBuildService {
             }
         }
         if let Some(extra_dir) = extra_search_dir {
-            let mut asy_dirs = vec![extra_dir];
+            let mut asy_dirs = vec![extra_dir.clone()];
             if let Some(existing) = env::var_os("ASYMPTOTE_DIR") {
                 asy_dirs.extend(
                     env::split_paths(&existing).filter(|p| !p.as_os_str().is_empty()),
                 );
             }
-            if let Ok(joined) = env::join_paths(asy_dirs) {
-                command.env("ASYMPTOTE_DIR", joined);
-            }
+            let joined = env::join_paths(asy_dirs).map_err(|error| {
+                AsymptoteBuildError::InvalidProjectRoot {
+                    path: extra_dir,
+                    details: format!("cannot encode ASYMPTOTE_DIR: {error}"),
+                }
+            })?;
+            command.env("ASYMPTOTE_DIR", joined);
         }
         #[cfg(unix)]
         {

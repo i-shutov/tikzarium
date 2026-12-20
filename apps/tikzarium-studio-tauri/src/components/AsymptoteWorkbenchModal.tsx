@@ -102,6 +102,7 @@ interface ExternalAsyConflict {
 }
 
 const DEFAULT_PRESET = ASYMPTOTE_PRESETS[0];
+const MAX_ASY_DEP_PATHS = 64;
 
 function toLf(text: string): string {
   return text.replace(/\r\n/g, '\n');
@@ -399,6 +400,8 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
   );
 
   const depHasWarning = useMemo(() => {
+    if (depErrorRu) return true;
+    if (localDepPaths.length > MAX_ASY_DEP_PATHS) return true;
     if (localAsyDeps.some((d) => !d.isRelativeSafe)) return true;
     return depRows.some(
       (r) =>
@@ -406,14 +409,24 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
         r.status === 'MISSING' ||
         r.status === 'UNSAFE_PATH' ||
         r.status === 'TOO_LARGE' ||
-        (lastBuiltSha256 !== null && r.status === 'UNBUILT')
+        (lastBuiltSha256 !== null &&
+          (r.status === 'UNBUILT' || r.status === 'NO_BASE_DIR'))
     );
-  }, [depRows, lastBuiltSha256, localAsyDeps]);
+  }, [depErrorRu, depRows, lastBuiltSha256, localAsyDeps, localDepPaths.length]);
 
   const staleDependencyReasonRu = useMemo(() => {
+    if (depErrorRu) {
+      return `Экспорт заблокирован: ${depErrorRu}`;
+    }
+    if (localDepPaths.length > MAX_ASY_DEP_PATHS) {
+      return `Экспорт заблокирован: найдено ${localDepPaths.length} локальных зависимостей (лимит проверки SHA-256: ${MAX_ASY_DEP_PATHS}).`;
+    }
     const unsafe = localAsyDeps.find((d) => !d.isRelativeSafe);
     if (unsafe) {
       return `Экспорт заблокирован: небезопасный путь зависимости «${unsafe.resolvedPath}».`;
+    }
+    if (depChecking && lastBuiltSha256 !== null && localDepPaths.length > 0) {
+      return 'Экспорт временно заблокирован: выполняется проверка SHA-256 локальных зависимостей…';
     }
     const problem = depRows.find(
       (r) =>
@@ -421,7 +434,8 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
         r.status === 'MISSING' ||
         r.status === 'UNSAFE_PATH' ||
         r.status === 'TOO_LARGE' ||
-        (lastBuiltSha256 !== null && r.status === 'UNBUILT')
+        (lastBuiltSha256 !== null &&
+          (r.status === 'UNBUILT' || r.status === 'NO_BASE_DIR'))
     );
     if (!problem) return null;
     switch (problem.status) {
@@ -435,10 +449,12 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
         return `Экспорт заблокирован: зависимость «${problem.path}» превышает лимит 16 МиБ.`;
       case 'UNBUILT':
         return `PDF устарел: зависимость «${problem.path}» добавлена после сборки.`;
+      case 'NO_BASE_DIR':
+        return `Экспорт заблокирован: сохраните .asy рядом с зависимостью «${problem.path}» для проверки SHA-256.`;
       default:
         return null;
     }
-  }, [depRows, lastBuiltSha256, localAsyDeps]);
+  }, [depChecking, depErrorRu, depRows, lastBuiltSha256, localAsyDeps, localDepPaths.length]);
 
   const refreshDependencies = useCallback(
     async (overrideBuiltDigests?: Record<string, string>): Promise<Record<string, string>> => {
@@ -482,6 +498,7 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
           return {};
         }
         const msg = err instanceof Error ? err.message : String(err);
+        setDepRows([]);
         setDepErrorRu(`Ошибка проверки SHA-256 зависимостей: ${msg}`);
         return {};
       } finally {
@@ -742,11 +759,19 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
         return;
       }
       const nextName = saved.path.split(/[\\/]/).pop() || snapName;
+      const pathChanged = saved.path !== snapPath;
       liveRef.current.nativePath = saved.path;
       setNativePath(saved.path);
       setFilename(nextName);
       setBaselineSha256(saved.sha256 ?? computeSourceDigest(snapSource));
       setExternalConflict(null);
+      if (pathChanged) {
+        depSeqRef.current += 1;
+        setDepRows([]);
+        setBuiltDepDigests({});
+        setDepErrorRu(null);
+        setDepChecking(false);
+      }
       if (liveRef.current.effectiveSource === snapSource) {
         setSavedSource(snapSource);
       }
@@ -774,7 +799,7 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
     setStatusMessage(`Сборка .asy (-tex ${snapBackend})…`);
 
     // Snapshot local dependency SHA-256 before build so concurrent edits are flagged STALE.
-    let preBuildDigests: Record<string, string> = {};
+    let preBuildDigests: Record<string, string> | null = {};
     const buildBaseDir = dirnameOfPath(snapPath);
     if (isTauriRuntime() && buildBaseDir && snapLocalPaths.length > 0) {
       try {
@@ -789,7 +814,7 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
           }
         }
       } catch {
-        preBuildDigests = {};
+        preBuildDigests = null;
       }
       if (!mountedRef.current || ticket !== buildTicketRef.current || epoch !== docEpochRef.current) {
         return;
@@ -825,9 +850,20 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
           : null
       );
       setLastEngineLabelRu(resp.engineLabelRu);
-      setBuiltDepDigests(preBuildDigests);
-      if (isTauriRuntime() && snapLocalPaths.length > 0) {
-        void refreshDependencies(preBuildDigests);
+      if (preBuildDigests === null) {
+        depSeqRef.current += 1;
+        setDepRows([]);
+        setBuiltDepDigests({});
+        setDepChecking(false);
+        setDepErrorRu('Не удалось снять SHA-256 зависимостей перед сборкой.');
+      } else {
+        setDepRows([]);
+        setDepErrorRu(null);
+        setBuiltDepDigests(preBuildDigests);
+        if (isTauriRuntime() && snapLocalPaths.length > 0) {
+          setDepChecking(true);
+          void refreshDependencies(preBuildDigests);
+        }
       }
       setErrorRu(null);
       setStatusMessage(`Готово за ${resp.renderMs} мс (${resp.engineLabelRu}).`);
@@ -1026,6 +1062,7 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
     setDepRows([]);
     setBuiltDepDigests({});
     setDepErrorRu(null);
+    setDepChecking(false);
     setExternalConflict(null);
     setStatusMessage(`Принята обновлённая версия ${externalConflict.filename} с диска.`);
   }, [externalConflict, invalidateInFlightBuild]);
@@ -2035,6 +2072,13 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
                     </div>
                   )}
 
+                  {localDepPaths.length > MAX_ASY_DEP_PATHS && (
+                    <div className="p-2 rounded border border-rose-500/40 bg-rose-500/10 text-rose-200 text-[10px]">
+                      Найдено {localDepPaths.length} локальных зависимостей (лимит проверки SHA-256:{' '}
+                      {MAX_ASY_DEP_PATHS}). Экспорт заблокирован.
+                    </div>
+                  )}
+
                   {localAsyDeps.length === 0 ? (
                     <div className="text-[11px] text-[var(--tz-muted)] py-1">
                       Локальных зависимостей (<code>import</code>/<code>include</code>) не найдено.
@@ -2043,16 +2087,25 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
                     <div className="space-y-1.5">
                       {localAsyDeps.map((dep) => {
                         const statusRow = depStatusByPath.get(dep.resolvedPath);
+                        const uniqueIdx = localDepPaths.indexOf(dep.resolvedPath);
                         const statusLabel = !dep.isRelativeSafe
                           ? 'UNSAFE_PATH'
-                          : statusRow?.status ?? (!nativePath ? 'NO_BASE_DIR' : inTauri ? '—' : 'WEB');
+                          : statusRow?.status ??
+                            (uniqueIdx >= MAX_ASY_DEP_PATHS
+                              ? 'OVER_LIMIT'
+                              : !nativePath
+                                ? 'NO_BASE_DIR'
+                                : inTauri
+                                  ? '—'
+                                  : 'WEB');
                         const badgeClass =
                           statusLabel === 'FRESH'
                             ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40'
                             : statusLabel === 'STALE' ||
                                 statusLabel === 'MISSING' ||
                                 statusLabel === 'UNSAFE_PATH' ||
-                                statusLabel === 'TOO_LARGE'
+                                statusLabel === 'TOO_LARGE' ||
+                                statusLabel === 'OVER_LIMIT'
                               ? 'bg-rose-500/15 text-rose-300 border-rose-500/40'
                               : statusLabel === 'UNBUILT' || statusLabel === 'NO_BASE_DIR'
                                 ? 'bg-amber-500/15 text-amber-300 border-amber-500/40'

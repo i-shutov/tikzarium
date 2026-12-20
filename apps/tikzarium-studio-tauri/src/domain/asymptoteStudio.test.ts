@@ -64,6 +64,10 @@ test('ASYMPTOTE_PRESETS includes 10 categorized scientific presets covering 2D, 
   assert.equal(paraboloid.texBackend, 'none');
   assert.match(paraboloid.source, /settings\.prc\s*=\s*false;/);
   assert.match(paraboloid.source, /settings\.render\s*=\s*4;/);
+
+  const fourier = ASYMPTOTE_PRESETS.find((p) => p.id === 'fourier-harmonics-2d');
+  assert.ok(fourier);
+  assert.match(fourier.shortHintRu, /S9/);
 });
 
 test('scanAsymptoteDependencies parses import/include/from while ignoring comments and strings', () => {
@@ -114,6 +118,32 @@ test('scanAsymptoteDependencies parses import/include/from while ignoring commen
     '/abs/path.asy',
     'C:/win/abs.asy',
   ]);
+});
+
+test('scanAsymptoteDependencies preserves case-sensitive files, handles {}-blocks, and flags pre-extension traversal', () => {
+  const src = [
+    'import "Foo.asy";',
+    'import "foo.asy";',
+    'if (true) { include "scoped/mod.asy"; }',
+    '{ import inline_mod; }',
+    'import "sub/..";',
+  ].join('\n');
+  const deps = scanAsymptoteDependencies(src);
+  assert.deepEqual(
+    deps.map((d) => ({
+      kind: d.kind,
+      resolvedPath: d.resolvedPath,
+      isRelativeSafe: d.isRelativeSafe,
+      line: d.line,
+    })),
+    [
+      { kind: 'import', resolvedPath: 'Foo.asy', isRelativeSafe: true, line: 1 },
+      { kind: 'import', resolvedPath: 'foo.asy', isRelativeSafe: true, line: 2 },
+      { kind: 'include', resolvedPath: 'scoped/mod.asy', isRelativeSafe: true, line: 3 },
+      { kind: 'import', resolvedPath: 'inline_mod.asy', isRelativeSafe: true, line: 4 },
+      { kind: 'import', resolvedPath: 'sub/...asy', isRelativeSafe: false, line: 5 },
+    ]
+  );
 });
 
 test('canExportCurrentAsymptotePdf fails closed on missing PDF, source mismatch, or backend mismatch', () => {
