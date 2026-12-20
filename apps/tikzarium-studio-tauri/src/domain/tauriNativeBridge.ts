@@ -42,7 +42,16 @@ export interface TauriRuntimeInfo {
   asymptoteVersion?: string | null;
   typstPresent?: boolean;
   typstVersion?: string | null;
+  typstCetzPresent?: boolean;
+  typstCetzVersion?: string | null;
   devtoolsEnabled?: boolean;
+}
+
+export interface TauriTypstRenderRequest {
+  source: string;
+  revision: number;
+  dpi?: number;
+  sourcePath?: string | null;
 }
 
 export interface TauriAsymptoteRenderRequest {
@@ -404,7 +413,7 @@ export async function tauriSetWindowTitle(
 
 export async function tauriCancelActiveBuild(
   explicitGlobal?: Record<string, unknown>,
-  target?: 'all' | 'tex' | 'asymptote'
+  target?: 'all' | 'tex' | 'asymptote' | 'typst'
 ): Promise<boolean> {
   if (!isTauriRuntime(explicitGlobal)) return false;
   return invokeTauriCommand<boolean>(
@@ -752,6 +761,114 @@ export async function tauriScanScientificSource(
     { source, revision },
     explicitGlobal
   );
+}
+
+export async function tauriPickAndOpenTypstFile(
+  explicitGlobal?: Record<string, unknown>,
+  docId?: string
+): Promise<TauriOpenedDocument | null> {
+  const selected = await invokeTauriCommand<string | string[] | null>(
+    'plugin:dialog|open',
+    {
+      options: {
+        multiple: false,
+        directory: false,
+        title: 'Открыть документ Typst / CeTZ (.typ)',
+        filters: [{ name: 'Документы Typst', extensions: ['typ'] }],
+      },
+    },
+    explicitGlobal
+  );
+  const pickedPath = Array.isArray(selected) ? selected[0] : selected;
+  if (!pickedPath || typeof pickedPath !== 'string') return null;
+  return invokeTauriCommand<TauriOpenedDocument>(
+    'tz_open_document',
+    { path: pickedPath, ...(docId ? { docId } : {}) },
+    explicitGlobal
+  );
+}
+
+export async function tauriSaveTypstDocument(
+  source: string,
+  existingPath: string | null,
+  defaultFilename: string,
+  explicitGlobal?: Record<string, unknown>,
+  options?: { docId?: string; expectedBaselineSha256?: string | null }
+): Promise<TauriSavedDocument | null> {
+  let targetPath = existingPath;
+  if (!targetPath) {
+    const picked = await invokeTauriCommand<string | null>(
+      'plugin:dialog|save',
+      {
+        options: {
+          defaultPath: defaultFilename,
+          title: 'Сохранить документ Typst / CeTZ (.typ)',
+          filters: [{ name: 'Документы Typst', extensions: ['typ'] }],
+        },
+      },
+      explicitGlobal
+    );
+    if (!picked) return null;
+    targetPath = picked;
+  }
+  return invokeTauriCommand<TauriSavedDocument>(
+    'tz_save_document',
+    {
+      path: targetPath,
+      source,
+      ...(options?.docId ? { docId: options.docId } : {}),
+      ...(options?.expectedBaselineSha256
+        ? { expectedBaselineSha256: options.expectedBaselineSha256 }
+        : {}),
+    },
+    explicitGlobal
+  );
+}
+
+export async function tauriRenderTypst(
+  req: TauriTypstRenderRequest,
+  explicitGlobal?: Record<string, unknown>
+): Promise<PdfUnderlayRenderResponse> {
+  if (!isTauriRuntime(explicitGlobal)) {
+    return {
+      ok: false,
+      revision: req.revision,
+      sourceDigest: computeHexDigest(req.source),
+      engine: 'typst',
+      engineLabelRu: 'Typst недоступен в браузерном режиме',
+      pngDataUrl: null,
+      pdfBase64: null,
+      pageWidthPt: 0,
+      pageHeightPt: 0,
+      renderMs: 0,
+      objectsRendered: 0,
+      hitboxes: [],
+      errorRu: 'Компиляция Typst / CeTZ (.typ) поддерживается только в нативном окне Tauri v2.',
+    };
+  }
+  try {
+    return await invokeTauriCommand<PdfUnderlayRenderResponse>(
+      'tz_render_typst',
+      { req },
+      explicitGlobal
+    );
+  } catch (err) {
+    return {
+      ok: false,
+      revision: req.revision,
+      sourceDigest: computeHexDigest(req.source),
+      engine: 'typst',
+      engineLabelRu: 'Ошибка IPC-вызова tz_render_typst (Tauri v2)',
+      pngDataUrl: null,
+      pdfBase64: null,
+      pageWidthPt: 0,
+      pageHeightPt: 0,
+      renderMs: 0,
+      objectsRendered: 0,
+      hitboxes: [],
+      errorRu: err instanceof Error ? err.message : String(err),
+    };
+  }
 }
 
 export async function tauriRenderAsymptote(

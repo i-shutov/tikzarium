@@ -12,6 +12,7 @@ pub mod one_figure_session;
 pub mod preview;
 mod probe_process;
 pub mod publication_export;
+pub mod typst;
 pub mod typst_discovery;
 mod windows_tex_security;
 
@@ -48,8 +49,13 @@ pub use publication_export::{
     MAX_PUBLICATION_EXPORT_BYTES, PublicationExportError, audit_safe_publication_svg,
     discover_pdftocairo, export_pdf_first_page_png_dpi, export_pdf_first_page_svg,
 };
+pub use typst::{
+    TypstBuildArtifact, TypstBuildError, TypstBuildRequest, TypstBuildService, TypstDiagnostic,
+    extract_typst_diagnostics,
+};
 pub use typst_discovery::{
-    TYPST_LICENSE_SUMMARY, TYPST_READINESS_NOTICE, TypstEnvironment, inspect_typst_version,
+    TYPST_LICENSE_SUMMARY, TYPST_READINESS_NOTICE, TypstCetzPackageInfo, TypstEnvironment,
+    discover_local_cetz_package, discover_local_cetz_package_in_roots, inspect_typst_version,
 };
 pub use windows_tex_security::external_document_privilege_notice;
 pub use windows_tex_security::require_safe_external_document_child;

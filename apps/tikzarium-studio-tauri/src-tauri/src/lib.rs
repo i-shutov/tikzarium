@@ -17,6 +17,7 @@ pub fn run() {
             commands::tz_set_window_title,
             commands::tz_render_pdf_underlay,
             commands::tz_render_asymptote,
+            commands::tz_render_typst,
             commands::tz_cancel_active_build,
             commands::tz_doctor_environment,
             commands::tz_open_document,

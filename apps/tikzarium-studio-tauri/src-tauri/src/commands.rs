@@ -25,9 +25,10 @@ use tikzarium_core::{
     AsymptoteBuildService, AsymptoteDiagnostic, AsymptoteEnvironment, AsymptoteTexBackend,
     BuildDiagnostic, BuildError, BuildOptions, BuildRequest, BuildService,
     MAX_PUBLICATION_EXPORT_BYTES, PackageProbe, Severity, TYPST_LICENSE_SUMMARY,
-    TYPST_READINESS_NOTICE, TexDistribution, TexEngineKind, TexEnvironment, TypstEnvironment,
-    discover_pdftocairo, discover_tex_engine, export_pdf_first_page_png_dpi,
-    export_pdf_first_page_svg, find_executable,
+    TYPST_READINESS_NOTICE, TexDistribution, TexEngineKind, TexEnvironment, TypstBuildError,
+    TypstBuildRequest, TypstBuildService, TypstDiagnostic, TypstEnvironment,
+    discover_local_cetz_package, discover_pdftocairo, discover_tex_engine,
+    export_pdf_first_page_png_dpi, export_pdf_first_page_svg, find_executable,
 };
 use tikzarium_extensions::manual_anchors::ManualAnchorCatalog;
 
@@ -35,6 +36,7 @@ pub struct StudioSessionInner {
     pub sessions: DocumentSessionStore,
     pub active_build: Arc<BuildService>,
     pub active_asy_build: Arc<AsymptoteBuildService>,
+    pub active_typst_build: Arc<TypstBuildService>,
     pub fs_watchers: HashMap<String, RecommendedWatcher>,
 }
 
@@ -44,6 +46,7 @@ impl Default for StudioSessionInner {
             sessions: DocumentSessionStore::default(),
             active_build: Arc::new(BuildService::new()),
             active_asy_build: Arc::new(AsymptoteBuildService::new()),
+            active_typst_build: Arc::new(TypstBuildService::new()),
             fs_watchers: HashMap::new(),
         }
     }
@@ -138,7 +141,20 @@ pub struct TauriRuntimeInfoDto {
     pub asymptote_version: Option<String>,
     pub typst_present: bool,
     pub typst_version: Option<String>,
+    pub typst_cetz_present: bool,
+    pub typst_cetz_version: Option<String>,
     pub devtools_enabled: bool,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TypstRenderRequest {
+    pub source: String,
+    pub revision: u64,
+    #[serde(default)]
+    pub dpi: Option<u32>,
+    #[serde(default)]
+    pub source_path: Option<String>,
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -370,6 +386,7 @@ pub fn tz_runtime_info() -> TauriRuntimeInfoDto {
     let (lualatex, lualatex_version) = discover_tex_engine(TexEngineKind::LuaLaTeX);
     let asy = AsymptoteEnvironment::discover();
     let typst = TypstEnvironment::discover();
+    let cetz = discover_local_cetz_package();
     let pdftocairo = discover_pdftocairo(env.pdf_renderer.as_deref());
     let env_devtools = std::env::var("TIKZARIUM_DEVTOOLS").ok();
     let devtools_enabled = resolve_devtools_enabled_from(std::env::args(), env_devtools.as_deref());
@@ -389,6 +406,8 @@ pub fn tz_runtime_info() -> TauriRuntimeInfoDto {
         asymptote_version: asy.version,
         typst_present: typst.executable.is_some() && typst.version.is_some(),
         typst_version: typst.version,
+        typst_cetz_present: cetz.is_some(),
+        typst_cetz_version: cetz.map(|c| c.version),
         devtools_enabled,
     }
 }
@@ -1463,15 +1482,212 @@ pub async fn tz_render_asymptote(
     Ok(blocking_out)
 }
 
+fn map_typst_diagnostics(items: &[TypstDiagnostic]) -> Vec<BuildDiagnosticDto> {
+    items
+        .iter()
+        .map(|d| BuildDiagnosticDto {
+            file: d.file.as_ref().map(|p| p.display().to_string()),
+            line: d.line,
+            severity: match d.severity {
+                Severity::Error => "error",
+                Severity::Warning => "warning",
+            },
+            message: match d.column {
+                Some(col) => format!("колонка {col}: {}", d.message),
+                None => d.message.clone(),
+            },
+        })
+        .collect()
+}
+
+#[tauri::command]
+pub async fn tz_render_typst(
+    req: TypstRenderRequest,
+    state: State<'_, StudioTauriState>,
+) -> Result<PdfUnderlayRenderResponse, String> {
+    let started = Instant::now();
+    let dpi = req.dpi.unwrap_or(144).clamp(96, 240);
+    let source_digest = sha256_hex(&req.source);
+    let revision = req.revision;
+
+    let typst_service = {
+        let mut guard = state
+            .inner
+            .lock()
+            .map_err(|_| "Блокировка состояния сессии повреждена".to_owned())?;
+        guard.active_typst_build.cancel();
+        let fresh = Arc::new(TypstBuildService::new());
+        guard.active_typst_build = Arc::clone(&fresh);
+        fresh
+    };
+
+    let source_clone = req.source.clone();
+    let source_path_clone = req.source_path.clone();
+    let digest_clone = source_digest.clone();
+
+    let blocking_out = tauri::async_runtime::spawn_blocking(move || {
+        let typst_env = TypstEnvironment::discover();
+        let Some(typst_bin) = typst_env.executable else {
+            return render_failure_response(
+                revision,
+                digest_clone,
+                "typst".to_owned(),
+                "Внешний Typst (typst) не найден".to_owned(),
+                0.0,
+                0.0,
+                started.elapsed().as_millis() as u64,
+                Vec::new(),
+                format!(
+                    "Typst CLI не установлен локально ({TYPST_LICENSE_SUMMARY}). Тихая автоустановка запрещена."
+                ),
+            );
+        };
+
+        let pdftoppm = find_executable("pdftoppm");
+        let Ok(work_dir) = tempfile::tempdir() else {
+            return render_failure_response(
+                revision,
+                digest_clone,
+                "typst".to_owned(),
+                "Ошибка создания временного каталога Typst".to_owned(),
+                0.0,
+                0.0,
+                started.elapsed().as_millis() as u64,
+                Vec::new(),
+                "Не удалось выделить временную директорию ОС.".to_owned(),
+            );
+        };
+
+        let saved_source = source_path_clone
+            .as_deref()
+            .map(Path::new)
+            .filter(|path| {
+                path.extension()
+                    .and_then(|ext| ext.to_str())
+                    .is_some_and(|ext| ext.eq_ignore_ascii_case("typ"))
+                    && path.is_file()
+                    && fs::read(path)
+                        .map(|disk| disk == source_clone.as_bytes())
+                        .unwrap_or(false)
+            })
+            .map(Path::to_path_buf);
+
+        let build_req = match saved_source {
+            Some(saved_path) => {
+                let root = saved_path
+                    .parent()
+                    .filter(|p| !p.as_os_str().is_empty())
+                    .unwrap_or_else(|| Path::new("."))
+                    .to_path_buf();
+                TypstBuildRequest {
+                    source: saved_path,
+                    stdin_source: None,
+                    executable: typst_bin,
+                    project_root: Some(root),
+                    package_path: None,
+                    timeout: Duration::from_secs(30),
+                }
+            }
+            None => {
+                let root = source_path_clone
+                    .as_deref()
+                    .map(Path::new)
+                    .filter(|path| {
+                        path.extension()
+                            .and_then(|ext| ext.to_str())
+                            .is_some_and(|ext| ext.eq_ignore_ascii_case("typ"))
+                    })
+                    .and_then(|path| path.parent())
+                    .filter(|dir| !dir.as_os_str().is_empty() && dir.is_dir())
+                    .map(Path::to_path_buf)
+                    .unwrap_or_else(|| work_dir.path().to_path_buf());
+                TypstBuildRequest {
+                    source: root.join("figure.typ"),
+                    stdin_source: Some(source_clone.into_bytes()),
+                    executable: typst_bin,
+                    project_root: Some(root),
+                    package_path: None,
+                    timeout: Duration::from_secs(30),
+                }
+            }
+        };
+
+        match typst_service.run(&build_req) {
+            Ok(artifact) => {
+                let pdf_path = work_dir.path().join("figure.pdf");
+                let (png_data_url, raster_err) = match fs::write(&pdf_path, &artifact.pdf) {
+                    Ok(()) => match rasterize_pdf_page_at_dpi(pdftoppm.as_deref(), &pdf_path, 1, dpi) {
+                        Ok(bytes) => (Some(format!("data:image/png;base64,{}", BASE64.encode(bytes))), None),
+                        Err(err) => (None, Some(err)),
+                    },
+                    Err(err) => (None, Some(format!("Ошибка записи временного figure.pdf: {err}"))),
+                };
+                let diagnostics = map_typst_diagnostics(&artifact.diagnostics);
+                let ver = typst_env.version.unwrap_or_else(|| "Typst".to_owned());
+                let (page_width_pt, page_height_pt) = artifact.page_size_pt.unwrap_or((0.0, 0.0));
+                PdfUnderlayRenderResponse {
+                    ok: png_data_url.is_some(),
+                    revision,
+                    source_digest: digest_clone,
+                    engine: "typst".to_owned(),
+                    engine_label_ru: format!("Внешний {ver}"),
+                    png_data_url,
+                    pdf_base64: Some(BASE64.encode(&artifact.pdf)),
+                    page_width_pt,
+                    page_height_pt,
+                    render_ms: artifact.elapsed.as_millis() as u64,
+                    objects_rendered: 1,
+                    hitboxes: Vec::new(),
+                    diagnostics,
+                    dependencies_count: 0,
+                    dependency_hashes_verified: false,
+                    error_ru: raster_err,
+                }
+            }
+            Err(err) => {
+                let diagnostics = map_typst_diagnostics(err.diagnostics());
+                let detail = match &err {
+                    TypstBuildError::Cancelled => "Сборка Typst отменена пользователем.".to_owned(),
+                    _ => diagnostics
+                        .iter()
+                        .find(|d| d.severity == "error")
+                        .map(|d| match d.line {
+                            Some(ln) => format!("Строка {ln}: {}", d.message),
+                            None => d.message.clone(),
+                        })
+                        .unwrap_or_else(|| err.to_string()),
+                };
+                render_failure_response(
+                    revision,
+                    digest_clone,
+                    "typst".to_owned(),
+                    "Ошибка компиляции Typst / CeTZ".to_owned(),
+                    0.0,
+                    0.0,
+                    started.elapsed().as_millis() as u64,
+                    diagnostics,
+                    detail,
+                )
+            }
+        }
+    })
+    .await
+    .map_err(|e| format!("spawn_blocking error: {e}"))?;
+
+    Ok(blocking_out)
+}
+
 fn cancel_builds_by_target(
     active_tex: &BuildService,
     active_asy: &AsymptoteBuildService,
+    active_typst: &TypstBuildService,
     target: Option<&str>,
 ) -> Result<(), String> {
     match target {
         None | Some("") | Some("all") => {
             active_tex.cancel();
             active_asy.cancel();
+            active_typst.cancel();
             Ok(())
         }
         Some("tex") => {
@@ -1480,6 +1696,10 @@ fn cancel_builds_by_target(
         }
         Some("asymptote") => {
             active_asy.cancel();
+            Ok(())
+        }
+        Some("typst") => {
+            active_typst.cancel();
             Ok(())
         }
         Some(other) => Err(format!("Неизвестная цель отмены сборки: '{other}'")),
@@ -1498,6 +1718,7 @@ pub fn tz_cancel_active_build(
     cancel_builds_by_target(
         &guard.active_build,
         &guard.active_asy_build,
+        &guard.active_typst_build,
         target.as_deref(),
     )?;
     Ok(true)
@@ -1511,6 +1732,7 @@ pub async fn tz_doctor_environment() -> Result<serde_json::Value, String> {
         let (lualatex_bin, lualatex_version) = discover_tex_engine(TexEngineKind::LuaLaTeX);
         let asy_env = AsymptoteEnvironment::discover();
         let typst_env = TypstEnvironment::discover();
+        let typst_cetz = discover_local_cetz_package();
         let pdftocairo_bin = discover_pdftocairo(env.pdf_renderer.as_deref());
         let probes = vec![
             BinaryProbeDto {
@@ -1619,7 +1841,18 @@ pub async fn tz_doctor_environment() -> Result<serde_json::Value, String> {
                 path: typst_env.executable.as_ref().map(|p| p.display().to_string()),
                 version: typst_env.version.clone(),
                 detail: match (&typst_env.executable, &typst_env.version) {
-                    (Some(p), Some(_)) => format!("Обнаружен: {}. {TYPST_READINESS_NOTICE}", p.display()),
+                    (Some(p), Some(_)) => match &typst_cetz {
+                        Some(cetz) => format!(
+                            "Обнаружен: {}; локальный CeTZ v{} ({}). {TYPST_READINESS_NOTICE}",
+                            p.display(),
+                            cetz.version,
+                            cetz.path.display()
+                        ),
+                        None => format!(
+                            "Обнаружен: {}; локальный @preview/cetz не найден в кэше (для оффлайн-диаграмм). {TYPST_READINESS_NOTICE}",
+                            p.display()
+                        ),
+                    },
                     (Some(p), None) => format!("Найден файл {}, но --version не подтвердил Typst.", p.display()),
                     (None, _) => format!("Не установлен локально. {TYPST_READINESS_NOTICE}"),
                 },
@@ -3309,9 +3542,11 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let tex_src = dir.path().join("a.tex");
         let asy_src = dir.path().join("a.asy");
+        let typ_src = dir.path().join("a.typ");
         let fake_bin = dir.path().join("fake");
         fs::write(&tex_src, "x").unwrap();
         fs::write(&asy_src, "x").unwrap();
+        fs::write(&typ_src, "x").unwrap();
         fs::write(&fake_bin, "").unwrap();
 
         let tex_req = BuildRequest {
@@ -3330,36 +3565,74 @@ mod tests {
             rasterize_first_page: false,
             pdf_renderer: None,
         };
+        let typ_req = TypstBuildRequest {
+            source: typ_src.clone(),
+            stdin_source: None,
+            executable: fake_bin.clone(),
+            project_root: None,
+            package_path: None,
+            timeout: Duration::from_secs(5),
+        };
 
-        // Cancelling "tex" leaves Asymptote uncancelled.
+        // Cancelling "tex" leaves Asymptote and Typst uncancelled.
         let tex1 = BuildService::new();
         let asy1 = AsymptoteBuildService::new();
-        cancel_builds_by_target(&tex1, &asy1, Some("tex")).unwrap();
+        let typ1 = TypstBuildService::new();
+        cancel_builds_by_target(&tex1, &asy1, &typ1, Some("tex")).unwrap();
         assert!(matches!(tex1.run(&tex_req), Err(BuildError::Cancelled)));
         assert!(!matches!(
             asy1.run(&asy_req),
             Err(AsymptoteBuildError::Cancelled)
         ));
+        assert!(!matches!(
+            typ1.run(&typ_req),
+            Err(TypstBuildError::Cancelled)
+        ));
 
-        // Cancelling "asymptote" leaves TeX uncancelled.
+        // Cancelling "asymptote" leaves TeX and Typst uncancelled.
         let tex2 = BuildService::new();
         let asy2 = AsymptoteBuildService::new();
-        cancel_builds_by_target(&tex2, &asy2, Some("asymptote")).unwrap();
+        let typ2 = TypstBuildService::new();
+        cancel_builds_by_target(&tex2, &asy2, &typ2, Some("asymptote")).unwrap();
         assert!(!matches!(tex2.run(&tex_req), Err(BuildError::Cancelled)));
         assert!(matches!(
             asy2.run(&asy_req),
             Err(AsymptoteBuildError::Cancelled)
         ));
+        assert!(!matches!(
+            typ2.run(&typ_req),
+            Err(TypstBuildError::Cancelled)
+        ));
 
-        // Cancelling "all" / None cancels both; unknown target errors cleanly.
+        // Cancelling "typst" leaves TeX and Asymptote uncancelled.
+        let tex_t = BuildService::new();
+        let asy_t = AsymptoteBuildService::new();
+        let typ_t = TypstBuildService::new();
+        cancel_builds_by_target(&tex_t, &asy_t, &typ_t, Some("typst")).unwrap();
+        assert!(!matches!(tex_t.run(&tex_req), Err(BuildError::Cancelled)));
+        assert!(!matches!(
+            asy_t.run(&asy_req),
+            Err(AsymptoteBuildError::Cancelled)
+        ));
+        assert!(matches!(
+            typ_t.run(&typ_req),
+            Err(TypstBuildError::Cancelled)
+        ));
+
+        // Cancelling "all" / None cancels all three; unknown target errors cleanly.
         let tex3 = BuildService::new();
         let asy3 = AsymptoteBuildService::new();
-        assert!(cancel_builds_by_target(&tex3, &asy3, Some("bogus")).is_err());
-        cancel_builds_by_target(&tex3, &asy3, None).unwrap();
+        let typ3 = TypstBuildService::new();
+        assert!(cancel_builds_by_target(&tex3, &asy3, &typ3, Some("bogus")).is_err());
+        cancel_builds_by_target(&tex3, &asy3, &typ3, None).unwrap();
         assert!(matches!(tex3.run(&tex_req), Err(BuildError::Cancelled)));
         assert!(matches!(
             asy3.run(&asy_req),
             Err(AsymptoteBuildError::Cancelled)
+        ));
+        assert!(matches!(
+            typ3.run(&typ_req),
+            Err(TypstBuildError::Cancelled)
         ));
     }
 

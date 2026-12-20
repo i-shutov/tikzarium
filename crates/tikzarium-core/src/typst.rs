@@ -1,0 +1,686 @@
+//! External Typst CLI build service (`v1.1.0` / `ST-SCI`).
+//!
+//! Uses direct argv invocation (`typst compile --format pdf --diagnostic-format short`),
+//! bounded logs, process-tree cancellation, `--root` containment, and offline-first
+//! local package lookup without bundling Typst or auto-installing packages.
+
+use crate::{
+    asymptote::inspect_pdf_page_geometry,
+    diagnostics::Severity,
+    typst_discovery::{discover_local_cetz_package, inspect_typst_version},
+    windows_tex_security::require_safe_external_document_child,
+};
+use std::{
+    env,
+    fs::{self, File},
+    io::{self, Read, Write},
+    path::{Path, PathBuf},
+    process::{Child, Command, Stdio},
+    sync::{
+        Arc,
+        atomic::{AtomicBool, Ordering},
+    },
+    thread,
+    time::{Duration, Instant},
+};
+use thiserror::Error;
+
+const MAX_TYPST_LOG_BYTES: usize = 256_000;
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct TypstDiagnostic {
+    pub file: Option<PathBuf>,
+    pub line: Option<usize>,
+    pub column: Option<usize>,
+    pub severity: Severity,
+    pub message: String,
+}
+
+fn split_typst_short_location(prefix: &str) -> Option<(Option<PathBuf>, usize, usize)> {
+    // Handles:
+    //   "path/to/file.typ:12:4"
+    //   "C:\dir\file.typ:12:4"
+    //   "<stdin>:2:1"
+    let (before_col, col_str) = prefix.rsplit_once(':')?;
+    let col = col_str.parse::<usize>().ok()?;
+    let (file_raw, line_str) = before_col.rsplit_once(':')?;
+    let line = line_str.parse::<usize>().ok()?;
+    if line == 0 || col == 0 {
+        return None;
+    }
+    let trimmed_file = file_raw.trim();
+    let file = if trimmed_file.is_empty() || trimmed_file == "<stdin>" {
+        None
+    } else {
+        Some(PathBuf::from(trimmed_file))
+    };
+    Some((file, line, col))
+}
+
+/// Parse diagnostic lines emitted by `typst compile --diagnostic-format short`, e.g.:
+/// `fig.typ:2:1: error: unknown variable: badcall`
+/// `<stdin>:4:3: warning: unknown font family`
+/// `error: file not found`
+#[must_use]
+pub fn extract_typst_diagnostics(log: &str) -> Vec<TypstDiagnostic> {
+    let mut out = Vec::new();
+    for raw_line in log.lines() {
+        let line = raw_line.trim_end_matches('\r').trim();
+        if line.is_empty() {
+            continue;
+        }
+        if let Some(msg) = line.strip_prefix("error:") {
+            let trimmed = msg.trim();
+            if !trimmed.is_empty() {
+                out.push(TypstDiagnostic {
+                    file: None,
+                    line: None,
+                    column: None,
+                    severity: Severity::Error,
+                    message: trimmed.to_owned(),
+                });
+            }
+            continue;
+        }
+        if let Some(msg) = line.strip_prefix("warning:") {
+            let trimmed = msg.trim();
+            if !trimmed.is_empty() {
+                out.push(TypstDiagnostic {
+                    file: None,
+                    line: None,
+                    column: None,
+                    severity: Severity::Warning,
+                    message: trimmed.to_owned(),
+                });
+            }
+            continue;
+        }
+
+        for (needle, severity) in [
+            (": error: ", Severity::Error),
+            (": warning: ", Severity::Warning),
+        ] {
+            if let Some((loc_part, msg_part)) = line.split_once(needle) {
+                let msg = msg_part.trim();
+                if msg.is_empty() {
+                    continue;
+                }
+                if let Some((file, ln, col)) = split_typst_short_location(loc_part) {
+                    out.push(TypstDiagnostic {
+                        file,
+                        line: Some(ln),
+                        column: Some(col),
+                        severity,
+                        message: msg.to_owned(),
+                    });
+                } else {
+                    out.push(TypstDiagnostic {
+                        file: None,
+                        line: None,
+                        column: None,
+                        severity,
+                        message: msg.to_owned(),
+                    });
+                }
+                break;
+            }
+        }
+    }
+    out
+}
+
+#[derive(Debug, Clone)]
+pub struct TypstBuildRequest {
+    /// Source file path on disk (ignored for reading when `stdin_source` is `Some`).
+    pub source: PathBuf,
+    /// When `Some`, compile this UTF-8 source directly from stdin (`-`) with `--root` set to
+    /// `project_root` (or `source.parent()`), keeping the project directory untouched.
+    pub stdin_source: Option<Vec<u8>>,
+    pub executable: PathBuf,
+    pub project_root: Option<PathBuf>,
+    pub package_path: Option<PathBuf>,
+    pub timeout: Duration,
+}
+
+#[derive(Debug)]
+pub struct TypstBuildArtifact {
+    pub pdf: Vec<u8>,
+    pub log: String,
+    pub diagnostics: Vec<TypstDiagnostic>,
+    pub elapsed: Duration,
+    pub page_size_pt: Option<(f64, f64)>,
+}
+
+#[derive(Debug, Error)]
+pub enum TypstBuildError {
+    #[error("Typst source file does not exist: {0}")]
+    MissingSource(PathBuf),
+    #[error("Typst executable is missing: {0}")]
+    MissingEngine(PathBuf),
+    #[error("Cannot verify Typst executable at {path}: {details}; build refused")]
+    UnverifiedEngine { path: PathBuf, details: String },
+    #[error("Invalid Typst project root {path}: {details}")]
+    InvalidProjectRoot { path: PathBuf, details: String },
+    #[error("Typst build cancelled")]
+    Cancelled,
+    #[error("Typst exceeded timeout of {0:?}")]
+    Timeout(Duration),
+    #[error("Typst exited with {code:?}: {details}")]
+    CompileFailure {
+        code: Option<i32>,
+        details: String,
+        log_excerpt: String,
+        diagnostics: Vec<TypstDiagnostic>,
+    },
+    #[error("Typst produced no PDF at {0}")]
+    MissingPdf(PathBuf),
+    #[error("I/O: {0}")]
+    Io(#[from] io::Error),
+}
+
+impl TypstBuildError {
+    #[must_use]
+    pub fn diagnostics(&self) -> &[TypstDiagnostic] {
+        match self {
+            Self::CompileFailure { diagnostics, .. } => diagnostics,
+            _ => &[],
+        }
+    }
+}
+
+fn format_failure_details(
+    diagnostics: &[TypstDiagnostic],
+    log: &str,
+    fallback_msg: &str,
+) -> String {
+    diagnostics
+        .iter()
+        .find(|d| d.severity == Severity::Error)
+        .map(|d| match (d.line, d.column) {
+            (Some(ln), Some(col)) => format!("line {ln}:{col}: {}", d.message),
+            (Some(ln), None) => format!("line {ln}: {}", d.message),
+            _ => d.message.clone(),
+        })
+        .unwrap_or_else(|| {
+            let trimmed = log.trim();
+            if trimmed.is_empty() {
+                fallback_msg.to_owned()
+            } else {
+                trimmed.to_owned()
+            }
+        })
+}
+
+fn read_capped(path: &Path, limit: usize) -> io::Result<String> {
+    let mut file = File::open(path)?;
+    let mut buf = Vec::new();
+    file.by_ref()
+        .take(limit.saturating_add(1) as u64)
+        .read_to_end(&mut buf)?;
+    let truncated = buf.len() > limit;
+    if truncated {
+        buf.truncate(limit);
+    }
+    let mut text = String::from_utf8_lossy(&buf).into_owned();
+    if truncated {
+        text.push_str("\n...[log truncated]");
+    }
+    Ok(text)
+}
+
+fn terminate_typst_child(child: &mut Child) {
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        let pid = child.id();
+        if pid > 0 {
+            let _ = Command::new("taskkill")
+                .args(["/PID", &pid.to_string(), "/T", "/F"])
+                .creation_flags(0x0800_0000)
+                .stdin(Stdio::null())
+                .stdout(Stdio::null())
+                .stderr(Stdio::null())
+                .status();
+        }
+    }
+    #[cfg(unix)]
+    {
+        let pid = child.id();
+        if pid > 0 {
+            let _ = Command::new("kill")
+                .args(["-KILL", &format!("-{pid}")])
+                .stdin(Stdio::null())
+                .stdout(Stdio::null())
+                .stderr(Stdio::null())
+                .status();
+        }
+    }
+    let _ = child.kill();
+    let _ = child.wait();
+}
+
+struct OwnedTypstChild<'a>(&'a mut Child, bool);
+
+impl Drop for OwnedTypstChild<'_> {
+    fn drop(&mut self) {
+        if !self.1 {
+            terminate_typst_child(self.0);
+        }
+    }
+}
+
+#[derive(Clone, Default)]
+pub struct TypstBuildService {
+    cancelled: Arc<AtomicBool>,
+}
+
+impl TypstBuildService {
+    #[must_use]
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    pub fn cancel(&self) {
+        self.cancelled.store(true, Ordering::SeqCst);
+    }
+
+    pub fn run(&self, request: &TypstBuildRequest) -> Result<TypstBuildArtifact, TypstBuildError> {
+        if request.stdin_source.is_none() && !request.source.is_file() {
+            return Err(TypstBuildError::MissingSource(request.source.clone()));
+        }
+        if !request.executable.is_file() {
+            return Err(TypstBuildError::MissingEngine(request.executable.clone()));
+        }
+        if self.cancelled.load(Ordering::SeqCst) {
+            return Err(TypstBuildError::Cancelled);
+        }
+
+        let started = Instant::now();
+        inspect_typst_version(&request.executable).map_err(|err| {
+            TypstBuildError::UnverifiedEngine {
+                path: request.executable.clone(),
+                details: err.to_string(),
+            }
+        })?;
+
+        let temp = tempfile::tempdir()?;
+        let out_pdf = temp.path().join("figure.pdf");
+        let stdout_file = temp.path().join("typst.stdout.log");
+        let stderr_file = temp.path().join("typst.stderr.log");
+
+        let (project_root, input_arg) = if request.stdin_source.is_some() {
+            let requested_root = request
+                .project_root
+                .as_deref()
+                .or_else(|| request.source.parent().filter(|p| !p.as_os_str().is_empty()))
+                .unwrap_or(temp.path());
+            let canon_root =
+                requested_root
+                    .canonicalize()
+                    .map_err(|error| TypstBuildError::InvalidProjectRoot {
+                        path: requested_root.to_path_buf(),
+                        details: error.to_string(),
+                    })?;
+            if !canon_root.is_dir() {
+                return Err(TypstBuildError::InvalidProjectRoot {
+                    path: requested_root.to_path_buf(),
+                    details: "project root must be an existing directory".into(),
+                });
+            }
+            (canon_root, std::ffi::OsString::from("-"))
+        } else {
+            let canon_source = request.source.canonicalize()?;
+            let cwd = canon_source.parent().unwrap_or_else(|| Path::new("."));
+            let requested_root = request.project_root.as_deref().unwrap_or(cwd);
+            let canon_root =
+                requested_root
+                    .canonicalize()
+                    .map_err(|error| TypstBuildError::InvalidProjectRoot {
+                        path: requested_root.to_path_buf(),
+                        details: error.to_string(),
+                    })?;
+            if !canon_root.is_dir() || !canon_source.starts_with(&canon_root) {
+                return Err(TypstBuildError::InvalidProjectRoot {
+                    path: requested_root.to_path_buf(),
+                    details: "must be a directory containing the author source".into(),
+                });
+            }
+            (canon_root, canon_source.into_os_string())
+        };
+
+        let explicit_pkg_root = request
+            .package_path
+            .clone()
+            .or_else(|| {
+                env::var_os("TIKZARIUM_TYPST_PACKAGE_PATH")
+                    .filter(|v| !v.is_empty())
+                    .map(PathBuf::from)
+            })
+            .or_else(|| discover_local_cetz_package().map(|info| info.package_root));
+
+        if self.cancelled.load(Ordering::SeqCst) {
+            return Err(TypstBuildError::Cancelled);
+        }
+        if started.elapsed() > request.timeout {
+            return Err(TypstBuildError::Timeout(request.timeout));
+        }
+
+        require_safe_external_document_child()?;
+        let mut command = Command::new(&request.executable);
+        #[cfg(unix)]
+        {
+            use std::os::unix::process::CommandExt;
+            command.process_group(0);
+        }
+        #[cfg(windows)]
+        {
+            use std::os::windows::process::CommandExt;
+            command.creation_flags(0x0800_0000);
+        }
+
+        command
+            .current_dir(&project_root)
+            .arg("compile")
+            .arg("--format")
+            .arg("pdf")
+            .arg("--diagnostic-format")
+            .arg("short")
+            .arg("--root")
+            .arg(&project_root);
+
+        if let Some(pkg_root) = explicit_pkg_root
+            && pkg_root.is_dir()
+        {
+            command.arg("--package-path").arg(pkg_root);
+        }
+
+        command
+            .arg(&input_arg)
+            .arg(&out_pdf)
+            .stdin(if request.stdin_source.is_some() {
+                Stdio::piped()
+            } else {
+                Stdio::null()
+            })
+            .stdout(Stdio::from(File::create(&stdout_file)?))
+            .stderr(Stdio::from(File::create(&stderr_file)?));
+
+        let mut child = command.spawn()?;
+        let stdin_writer = if let (Some(bytes), Some(mut stdin)) =
+            (request.stdin_source.clone(), child.stdin.take())
+        {
+            Some(thread::spawn(move || {
+                let _ = stdin.write_all(&bytes);
+                let _ = stdin.flush();
+            }))
+        } else {
+            None
+        };
+
+        let mut guard = OwnedTypstChild(&mut child, false);
+        let status = loop {
+            if self.cancelled.load(Ordering::SeqCst) {
+                drop(guard);
+                if let Some(handle) = stdin_writer {
+                    let _ = handle.join();
+                }
+                return Err(TypstBuildError::Cancelled);
+            }
+            if started.elapsed() > request.timeout {
+                drop(guard);
+                if let Some(handle) = stdin_writer {
+                    let _ = handle.join();
+                }
+                return Err(TypstBuildError::Timeout(request.timeout));
+            }
+            match guard.0.try_wait() {
+                Ok(Some(status)) => {
+                    guard.1 = true;
+                    break status;
+                }
+                Ok(None) => thread::sleep(Duration::from_millis(40)),
+                Err(error) => {
+                    drop(guard);
+                    if let Some(handle) = stdin_writer {
+                        let _ = handle.join();
+                    }
+                    return Err(error.into());
+                }
+            }
+        };
+        if let Some(handle) = stdin_writer {
+            let _ = handle.join();
+        }
+
+        let stdout = read_capped(&stdout_file, MAX_TYPST_LOG_BYTES).unwrap_or_default();
+        let stderr = read_capped(&stderr_file, MAX_TYPST_LOG_BYTES).unwrap_or_default();
+        let mut log = String::with_capacity(stdout.len() + stderr.len() + 1);
+        if !stdout.is_empty() {
+            log.push_str(&stdout);
+        }
+        if !stderr.is_empty() {
+            if !log.is_empty() && !log.ends_with('\n') {
+                log.push('\n');
+            }
+            log.push_str(&stderr);
+        }
+        let diagnostics = extract_typst_diagnostics(&log);
+
+        if !status.success() {
+            let details = format_failure_details(
+                &diagnostics,
+                &log,
+                "Typst exited with failure without diagnostic output",
+            );
+            return Err(TypstBuildError::CompileFailure {
+                code: status.code(),
+                details,
+                log_excerpt: log,
+                diagnostics,
+            });
+        }
+
+        if !out_pdf.is_file() {
+            return Err(TypstBuildError::MissingPdf(out_pdf));
+        }
+        let pdf = fs::read(&out_pdf)?;
+        if !pdf.starts_with(b"%PDF-") {
+            return Err(TypstBuildError::CompileFailure {
+                code: status.code(),
+                details: "Typst output does not start with %PDF- header".to_owned(),
+                log_excerpt: log,
+                diagnostics,
+            });
+        }
+        let page_size_pt = inspect_pdf_page_geometry(&pdf);
+
+        Ok(TypstBuildArtifact {
+            pdf,
+            log,
+            diagnostics,
+            elapsed: started.elapsed(),
+            page_size_pt,
+        })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::typst_discovery::TypstEnvironment;
+
+    #[test]
+    fn extract_typst_diagnostics_handles_unix_windows_stdin_and_warnings() {
+        let log = "\
+../../tmp/bad.typ:2:1: error: unknown variable: badcall
+<stdin>:4:12: warning: unknown font family: foo
+C:\\figs\\main.typ:10:5: error: expected semicolon
+error: file not found (searched at x.typ)
+";
+        let diags = extract_typst_diagnostics(log);
+        assert_eq!(diags.len(), 4);
+        assert_eq!(diags[0].line, Some(2));
+        assert_eq!(diags[0].column, Some(1));
+        assert_eq!(diags[0].severity, Severity::Error);
+        assert_eq!(
+            diags[0].file.as_deref(),
+            Some(Path::new("../../tmp/bad.typ"))
+        );
+
+        assert_eq!(diags[1].file, None);
+        assert_eq!(diags[1].line, Some(4));
+        assert_eq!(diags[1].column, Some(12));
+        assert_eq!(diags[1].severity, Severity::Warning);
+
+        assert_eq!(diags[2].line, Some(10));
+        assert_eq!(diags[2].column, Some(5));
+        assert_eq!(
+            diags[2].file.as_deref(),
+            Some(Path::new(r"C:\figs\main.typ"))
+        );
+
+        assert_eq!(diags[3].file, None);
+        assert_eq!(diags[3].line, None);
+        assert_eq!(diags[3].severity, Severity::Error);
+    }
+
+    #[test]
+    fn cancelled_typst_job_never_runs() {
+        let dir = tempfile::tempdir().unwrap();
+        let src = dir.path().join("fig.typ");
+        let exe = dir.path().join("typst");
+        fs::write(&src, "Hello").unwrap();
+        fs::write(&exe, "").unwrap();
+        let svc = TypstBuildService::new();
+        svc.cancel();
+        let req = TypstBuildRequest {
+            source: src,
+            stdin_source: None,
+            executable: exe,
+            project_root: None,
+            package_path: None,
+            timeout: Duration::from_secs(10),
+        };
+        assert!(matches!(svc.run(&req), Err(TypstBuildError::Cancelled)));
+    }
+
+    #[test]
+    fn real_typst_pdf_diagnostics_root_jail_dirty_import_and_offline_cetz() {
+        let require_real = env::var_os("TIKZARIUM_REQUIRE_REAL_TYPST").is_some();
+        let typst_env = TypstEnvironment::discover();
+        let Some(typst_bin) = typst_env.executable else {
+            if require_real {
+                panic!("TIKZARIUM_REQUIRE_REAL_TYPST is set, but `typst` was not found");
+            }
+            return;
+        };
+        let ver = typst_env.version.expect("real typst must report version");
+        assert!(ver.to_ascii_lowercase().starts_with("typst "));
+
+        let svc = TypstBuildService::new();
+        let dir = tempfile::tempdir().unwrap();
+
+        // 1. Pure Typst Cyrillic + math PDF.
+        let src = dir.path().join("hello.typ");
+        fs::write(
+            &src,
+            "#set page(width: auto, height: auto, margin: 10pt)\nВектор $vec(E) = -nabla phi$\n",
+        )
+        .unwrap();
+        let art = svc
+            .run(&TypstBuildRequest {
+                source: src,
+                stdin_source: None,
+                executable: typst_bin.clone(),
+                project_root: None,
+                package_path: None,
+                timeout: Duration::from_secs(20),
+            })
+            .expect("pure Typst PDF should compile");
+        assert!(art.pdf.starts_with(b"%PDF-"));
+        assert!(
+            art.page_size_pt
+                .is_some_and(|(w, h)| w > 10.0 && h > 10.0)
+        );
+
+        // 2. Diagnostic line/column extraction.
+        let bad = dir.path().join("bad.typ");
+        fs::write(&bad, "line1\n#badcall()\n").unwrap();
+        let err = svc
+            .run(&TypstBuildRequest {
+                source: bad,
+                stdin_source: None,
+                executable: typst_bin.clone(),
+                project_root: None,
+                package_path: None,
+                timeout: Duration::from_secs(20),
+            })
+            .expect_err("unknown variable must fail");
+        assert!(
+            err.diagnostics()
+                .iter()
+                .any(|d| d.line == Some(2) && d.column == Some(1) && d.message.contains("badcall"))
+        );
+
+        // 3. --root jail rejects reading outside project_root.
+        let outside = tempfile::tempdir().unwrap();
+        let secret = outside.path().join("secret.txt");
+        fs::write(&secret, "TOPSECRET").unwrap();
+        let jail_dir = tempfile::tempdir().unwrap();
+        let jail_src = jail_dir.path().join("escape.typ");
+        fs::write(
+            &jail_src,
+            format!("#read(\"../{}/secret.txt\")\n", outside.path().file_name().unwrap().to_string_lossy()),
+        )
+        .unwrap();
+        let jail_err = svc
+            .run(&TypstBuildRequest {
+                source: jail_src,
+                stdin_source: None,
+                executable: typst_bin.clone(),
+                project_root: Some(jail_dir.path().to_path_buf()),
+                package_path: None,
+                timeout: Duration::from_secs(20),
+            })
+            .expect_err("--root must reject path traversal outside project root");
+        assert!(!jail_err.diagnostics().is_empty());
+
+        // 4. Dirty buffer via stdin resolves local #import without touching project dir.
+        let proj = tempfile::tempdir().unwrap();
+        fs::write(proj.path().join("helper.typ"), "#let amp = 2\n").unwrap();
+        let dirty_bytes = b"#import \"helper.typ\": amp\n#set page(width: auto, height: auto, margin: 8pt)\n$A = #amp$\n".to_vec();
+        let dirty_art = svc
+            .run(&TypstBuildRequest {
+                source: proj.path().join("figure.typ"),
+                stdin_source: Some(dirty_bytes),
+                executable: typst_bin.clone(),
+                project_root: Some(proj.path().to_path_buf()),
+                package_path: None,
+                timeout: Duration::from_secs(20),
+            })
+            .expect("dirty buffer stdin build should resolve local import");
+        assert!(dirty_art.pdf.starts_with(b"%PDF-"));
+        assert!(!proj.path().join("figure.typ").exists());
+
+        // 5. Offline @preview/cetz canvas when locally cached.
+        if let Some(cetz) = discover_local_cetz_package() {
+            let cetz_src = format!(
+                "#import \"@preview/cetz:{}\"\n#set page(width: auto, height: auto, margin: 6pt)\n#cetz.canvas({{ import cetz.draw: *; circle((0,0), radius: 1, stroke: blue) }})\n",
+                cetz.version
+            );
+            let cetz_art = svc
+                .run(&TypstBuildRequest {
+                    source: dir.path().join("cetz.typ"),
+                    stdin_source: Some(cetz_src.into_bytes()),
+                    executable: typst_bin,
+                    project_root: Some(dir.path().to_path_buf()),
+                    package_path: Some(cetz.package_root),
+                    timeout: Duration::from_secs(20),
+                })
+                .expect("offline local CeTZ build should succeed");
+            assert!(cetz_art.pdf.starts_with(b"%PDF-"));
+        } else if require_real {
+            panic!("TIKZARIUM_REQUIRE_REAL_TYPST is set, but local @preview/cetz cache was not found");
+        }
+    }
+}

@@ -10,7 +10,8 @@ use std::{
 use tikzarium_core::{
     AsymptoteBuildError, AsymptoteBuildRequest, AsymptoteBuildService, AsymptoteEnvironment,
     AsymptoteTexBackend, BuildOptions, BuildRequest, BuildService, PackageProbe, TexDistribution,
-    TexEnvironment, TypstEnvironment, audit_font_log, discover_pdftocairo, inspect_xelatex,
+    TexEnvironment, TypstEnvironment, audit_font_log, discover_local_cetz_package,
+    discover_pdftocairo, inspect_xelatex,
 };
 
 fn usage() {
@@ -298,6 +299,18 @@ fn main() -> ExitCode {
                     } else {
                         println!("Typst (optional v1.1.0 ST-SCI): not installed");
                     }
+                }
+            }
+            match discover_local_cetz_package() {
+                Some(cetz) => {
+                    println!(
+                        "Typst CeTZ (offline cache): present (v{}, {})",
+                        cetz.version,
+                        cetz.path.display()
+                    );
+                }
+                None => {
+                    println!("Typst CeTZ (offline cache): not cached locally");
                 }
             }
             println!(

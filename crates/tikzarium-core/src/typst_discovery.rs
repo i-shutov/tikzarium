@@ -20,7 +20,110 @@ use std::{
 pub const TYPST_LICENSE_SUMMARY: &str =
     "Apache-2.0 (внешний CLI typst; не линкуется и не поставляется в составе TikZarium)";
 pub const TYPST_READINESS_NOTICE: &str =
-    "Профиль Typst / CeTZ (v1.1.0 ST-SCI): только read-only обнаружение; автоустановка запрещена.";
+    "Профиль Typst / CeTZ (v1.1.0 ST-SCI): внешний CLI, локальный кэш пакетов; тихая автоустановка запрещена.";
+
+/// Read-only descriptor of a locally cached `@preview/cetz` package.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct TypstCetzPackageInfo {
+    pub version: String,
+    pub path: PathBuf,
+    /// Root package directory (parent of `preview/cetz/<version>`) suitable for `--package-path`.
+    pub package_root: PathBuf,
+}
+
+fn parse_semver_tuple(name: &str) -> Option<(u64, u64, u64)> {
+    let mut parts = name.split('.');
+    let major = parts.next()?.parse::<u64>().ok()?;
+    let minor = parts.next()?.parse::<u64>().ok()?;
+    let patch = parts.next()?.parse::<u64>().ok()?;
+    if parts.next().is_some() {
+        return None;
+    }
+    Some((major, minor, patch))
+}
+
+fn collect_typst_package_roots() -> Vec<PathBuf> {
+    let mut roots = Vec::new();
+    for key in [
+        "TIKZARIUM_TYPST_PACKAGE_PATH",
+        "TYPST_PACKAGE_PATH",
+        "TYPST_PACKAGE_CACHE_PATH",
+    ] {
+        if let Some(val) = env::var_os(key) {
+            for p in env::split_paths(&val) {
+                if !p.as_os_str().is_empty() {
+                    roots.push(p);
+                }
+            }
+        }
+    }
+    if let Some(xdg_cache) = env::var_os("XDG_CACHE_HOME").filter(|v| !v.is_empty()) {
+        roots.push(PathBuf::from(xdg_cache).join("typst").join("packages"));
+    }
+    if let Some(home) = env::var_os("HOME").filter(|v| !v.is_empty()) {
+        roots.push(
+            PathBuf::from(home)
+                .join(".cache")
+                .join("typst")
+                .join("packages"),
+        );
+    }
+    if let Some(xdg_data) = env::var_os("XDG_DATA_HOME").filter(|v| !v.is_empty()) {
+        roots.push(PathBuf::from(xdg_data).join("typst").join("packages"));
+    }
+    if let Some(local_app_data) = env::var_os("LOCALAPPDATA").filter(|v| !v.is_empty()) {
+        roots.push(PathBuf::from(local_app_data).join("typst").join("packages"));
+    }
+    if let Some(app_data) = env::var_os("APPDATA").filter(|v| !v.is_empty()) {
+        roots.push(PathBuf::from(app_data).join("typst").join("packages"));
+    }
+    roots
+}
+
+/// Discover the highest semver-installed local `@preview/cetz` package without network access.
+#[must_use]
+pub fn discover_local_cetz_package_in_roots(roots: &[PathBuf]) -> Option<TypstCetzPackageInfo> {
+    let mut best: Option<((u64, u64, u64), TypstCetzPackageInfo)> = None;
+    for root in roots {
+        let cetz_dir = root.join("preview").join("cetz");
+        let Ok(entries) = std::fs::read_dir(&cetz_dir) else {
+            continue;
+        };
+        for entry in entries.flatten() {
+            let ver_path = entry.path();
+            if !ver_path.join("typst.toml").is_file() {
+                continue;
+            }
+            let Some(name) = entry.file_name().into_string().ok() else {
+                continue;
+            };
+            let Some(tuple) = parse_semver_tuple(&name) else {
+                continue;
+            };
+            let replace = match &best {
+                None => true,
+                Some((best_tuple, _)) => tuple > *best_tuple,
+            };
+            if replace {
+                best = Some((
+                    tuple,
+                    TypstCetzPackageInfo {
+                        version: name,
+                        path: ver_path,
+                        package_root: root.clone(),
+                    },
+                ));
+            }
+        }
+    }
+    best.map(|(_, info)| info)
+}
+
+/// Discover the highest locally cached `@preview/cetz` package across configured/standard dirs.
+#[must_use]
+pub fn discover_local_cetz_package() -> Option<TypstCetzPackageInfo> {
+    discover_local_cetz_package_in_roots(&collect_typst_package_roots())
+}
 
 /// Run a bounded read-only `typst --version` probe and confirm the executable
 /// identifies itself as Typst.
@@ -138,5 +241,24 @@ mod tests {
         let bad_env = discover_typst_with_override(Some(imposter.as_os_str()));
         assert_eq!(bad_env.executable.as_deref(), Some(imposter.as_path()));
         assert_eq!(bad_env.version, None);
+    }
+
+    #[test]
+    fn discover_local_cetz_picks_highest_semver_with_manifest() {
+        let dir = tempfile::tempdir().unwrap();
+        let v03 = dir.path().join("preview/cetz/0.3.4");
+        let v05 = dir.path().join("preview/cetz/0.5.3");
+        let v99_incomplete = dir.path().join("preview/cetz/9.9.9");
+        std::fs::create_dir_all(&v03).unwrap();
+        std::fs::create_dir_all(&v05).unwrap();
+        std::fs::create_dir_all(&v99_incomplete).unwrap();
+        std::fs::write(v03.join("typst.toml"), "[package]\nname = \"cetz\"\n").unwrap();
+        std::fs::write(v05.join("typst.toml"), "[package]\nname = \"cetz\"\n").unwrap();
+
+        let found = discover_local_cetz_package_in_roots(&[dir.path().to_path_buf()])
+            .expect("should find highest valid semver cetz");
+        assert_eq!(found.version, "0.5.3");
+        assert_eq!(found.package_root, dir.path());
+        assert_eq!(found.path, v05);
     }
 }

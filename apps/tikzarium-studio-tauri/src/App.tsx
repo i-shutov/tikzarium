@@ -104,6 +104,11 @@ const AsymptoteWorkbenchModal = lazy(() =>
     default: m.AsymptoteWorkbenchModal,
   }))
 );
+const TypstWorkbenchModal = lazy(() =>
+  import('./components/TypstWorkbenchModal').then((m) => ({
+    default: m.TypstWorkbenchModal,
+  }))
+);
 const CourseSamplesModal = lazy(() =>
   import('./components/CourseSamplesModal').then((m) => ({
     default: m.CourseSamplesModal,
@@ -502,6 +507,12 @@ export default function App() {
   const openAsymptoteWorkbench = useCallback(() => {
     setAsymptoteModalMounted(true);
     setAsymptoteModalOpen(true);
+  }, []);
+  const [typstModalOpen, setTypstModalOpen] = useState<boolean>(false);
+  const [typstModalMounted, setTypstModalMounted] = useState<boolean>(false);
+  const openTypstWorkbench = useCallback(() => {
+    setTypstModalMounted(true);
+    setTypstModalOpen(true);
   }, []);
   const [courseSamplesOpen, setCourseSamplesOpen] = useState<boolean>(false);
   const [courseSamplesMounted, setCourseSamplesMounted] = useState<boolean>(false);
@@ -3687,6 +3698,13 @@ export default function App() {
         run: () => openAsymptoteWorkbench(),
       },
       {
+        id: 'act-typst-workbench',
+        categoryRu: 'Движки',
+        labelRu: 'Открыть мастерскую Typst / CeTZ (.typ) · v1.1.0 ST-SCI',
+        keywords: 'typst cetz typ canvas диаграмма график мастерская',
+        run: () => openTypstWorkbench(),
+      },
+      {
         id: 'act-group-primitives',
         categoryRu: 'Группы',
         labelRu: 'Сгруппировать выделенные объекты на холсте в единый блок',
@@ -4571,6 +4589,15 @@ export default function App() {
             className="h-7 inline-flex items-center px-2 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[var(--tz-text)] border border-[var(--tz-outline)] font-mono text-[11px] font-semibold whitespace-nowrap shrink-0"
           >
             Asy .asy
+          </button>
+          <button
+            type="button"
+            data-testid="open-typst-workbench-btn"
+            onClick={openTypstWorkbench}
+            title="Мастерская Typst / CeTZ (.typ) · v1.1.0 ST-SCI"
+            className="h-7 inline-flex items-center px-2 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[var(--tz-text)] border border-[var(--tz-outline)] font-mono text-[11px] font-semibold whitespace-nowrap shrink-0"
+          >
+            Typst .typ
           </button>
           <button
             type="button"
@@ -5930,6 +5957,19 @@ export default function App() {
           <AsymptoteWorkbenchModal
             open={asymptoteModalOpen}
             onClose={() => setAsymptoteModalOpen(false)}
+            runtimeInfo={tauriRuntimeInfo}
+            fontSizePt={fontSizePt}
+            onOpenDoctor={() => setActiveTab('connections')}
+            onNotify={(msg) => setToastBanner(msg)}
+          />
+        </Suspense>
+      )}
+
+      {typstModalMounted && (
+        <Suspense fallback={null}>
+          <TypstWorkbenchModal
+            open={typstModalOpen}
+            onClose={() => setTypstModalOpen(false)}
             runtimeInfo={tauriRuntimeInfo}
             fontSizePt={fontSizePt}
             onOpenDoctor={() => setActiveTab('connections')}
