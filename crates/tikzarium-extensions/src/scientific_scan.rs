@@ -2406,7 +2406,7 @@ mod native_plot_tests {
     fn pgfplots_axis_variants_recognize_multiline_addplot_and_patch_width() {
         for env in ["semilogyaxis", "loglogaxis", "polaraxis"] {
             let doc = format!(
-                "\\begin{{tikzpicture}}\n\\begin{{{env}}}[\n  width=75mm,\n  height=43mm,\n]\n  \\addplot[thick, blue]\n    table[col sep=comma, x=x, y=y] {{data/curve.csv}};\n\\end{{{env}}}\n\\end{{tikzpicture}}\n"
+                "\\begin{{tikzpicture}}\n\\begin{{{env}}}[\n  width=7.5cm,\n  height=4.3cm,\n]\n  \\addplot[thick, blue]\n    table[col sep=comma, x=x, y=y] {{data/curve.csv}};\n\\end{{{env}}}\n\\end{{tikzpicture}}\n"
             );
             let items = scan_scientific_source(view(&doc)).unwrap_or_else(|e| {
                 panic!("expected {env} to scan cleanly, got {e:?}");
@@ -2420,13 +2420,13 @@ mod native_plot_tests {
                 view: view(&doc),
                 instance: &items[0],
                 key: "width",
-                expected_old: "75mm",
-                replacement: "90mm",
+                expected_old: "7.5cm",
+                replacement: "9cm",
             })
             .expect("width edit should plan cleanly on axis variant");
             let mut next = doc.clone();
             p.apply(&mut next, &mut 17).unwrap();
-            assert_eq!(next, doc.replacen("width=75mm", "width=90mm", 1));
+            assert_eq!(next, doc.replacen("width=7.5cm", "width=9cm", 1));
         }
 
         let mismatched = "\\begin{tikzpicture}\n\\begin{semilogyaxis}[width=75mm]\n\\end{axis}\n\\end{tikzpicture}\n";
