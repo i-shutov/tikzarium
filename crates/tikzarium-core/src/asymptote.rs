@@ -272,12 +272,12 @@ fn resolve_extra_search_dir(extra: Option<&Path>) -> Result<Option<PathBuf>, Asy
     let Some(dir) = extra else {
         return Ok(None);
     };
-    let canon = dir.canonicalize().map_err(|error| {
-        AsymptoteBuildError::InvalidProjectRoot {
+    let canon = dir
+        .canonicalize()
+        .map_err(|error| AsymptoteBuildError::InvalidProjectRoot {
             path: dir.to_path_buf(),
             details: error.to_string(),
-        }
-    })?;
+        })?;
     if !canon.is_dir() {
         return Err(AsymptoteBuildError::InvalidProjectRoot {
             path: dir.to_path_buf(),
@@ -514,9 +514,7 @@ impl AsymptoteBuildService {
         if let Some(extra_dir) = extra_search_dir {
             let mut asy_dirs = vec![extra_dir.clone()];
             if let Some(existing) = env::var_os("ASYMPTOTE_DIR") {
-                asy_dirs.extend(
-                    env::split_paths(&existing).filter(|p| !p.as_os_str().is_empty()),
-                );
+                asy_dirs.extend(env::split_paths(&existing).filter(|p| !p.as_os_str().is_empty()));
             }
             let joined = env::join_paths(asy_dirs).map_err(|error| {
                 AsymptoteBuildError::InvalidProjectRoot {
