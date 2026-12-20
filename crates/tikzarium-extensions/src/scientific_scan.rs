@@ -851,11 +851,6 @@ fn add(
     Ok(index)
 }
 
-/// Recognizes literal TikZ picture commands and an explicit table typesetting
-/// command outside a picture for the bounded existing-corpus columns reorder.
-/// New groupplot/table descriptors require the closed invocation vocabulary;
-/// unknown top-level commands/contexts remain source-only. Bodies of
-/// \def/\foreach are skipped, without macro expansion or execution claims.
 fn is_pgfplots_axis_env(env: &str) -> bool {
     matches!(
         env,
@@ -863,6 +858,11 @@ fn is_pgfplots_axis_env(env: &str) -> bool {
     )
 }
 
+/// Recognizes literal TikZ picture commands and an explicit table typesetting
+/// command outside a picture for the bounded existing-corpus columns reorder.
+/// New groupplot/table descriptors require the closed invocation vocabulary;
+/// unknown top-level commands/contexts remain source-only. Bodies of
+/// \def/\foreach are skipped, without macro expansion or execution claims.
 pub fn scan_scientific_source(
     view: SourceView<'_>,
 ) -> Result<Vec<RecognizedInstance>, ScanRefusal> {

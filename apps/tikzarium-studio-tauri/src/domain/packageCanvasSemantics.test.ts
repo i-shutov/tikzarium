@@ -527,4 +527,16 @@ test('Wave B3: multiline \\addplot table parsing and semilogyaxis/polaraxis/grou
   const stemDotDoc = '\\begin{tikzpicture}\\begin{axis}\\addplot table {data/a..b.csv};\\end{axis}\\end{tikzpicture}';
   const stemDeps = inspectDataFileDependencies(stemDotDoc, []);
   assert.equal(stemDeps[0].isRelativeSafe, true);
+
+  // Refuse unsafe cross-conversion between groupplot and axis environments
+  const groupObj = objs[2];
+  const badToAxis = patchPackageObjectInSource(src, groupObj.objectId, { axisEnv: 'axis' });
+  assert.equal(badToAxis.ok, false);
+  const axisObj = objs[0];
+  const badToGroup = patchPackageObjectInSource(src, axisObj.objectId, { axisEnv: 'groupplot' });
+  assert.equal(badToGroup.ok, false);
+
+  // Escaped newline \\addplot must NOT be parsed as an \addplot series
+  const escapedAdd = '\\begin{tikzpicture}\\begin{axis}\n  \\\\addplot table {data/fake.csv};\n\\end{axis}\\end{tikzpicture}';
+  assert.equal(inspectDataFileDependencies(escapedAdd, []).length, 0);
 });

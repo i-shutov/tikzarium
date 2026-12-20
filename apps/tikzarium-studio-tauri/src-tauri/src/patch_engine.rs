@@ -45,10 +45,15 @@ pub struct CheckedSourcePatchResult {
 }
 
 #[must_use]
-pub fn sha256_hex(source: &str) -> String {
+pub fn sha256_bytes_hex(bytes: &[u8]) -> String {
     let mut hasher = Sha256::new();
-    hasher.update(source.as_bytes());
+    hasher.update(bytes);
     format!("{:x}", hasher.finalize())
+}
+
+#[must_use]
+pub fn sha256_hex(source: &str) -> String {
+    sha256_bytes_hex(source.as_bytes())
 }
 
 #[must_use]

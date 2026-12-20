@@ -553,6 +553,10 @@ function collectMultilineAddplotStatements(
       if (startOffset === -1) {
         const idx = clean.indexOf('\\addplot', pos);
         if (idx === -1) break;
+        if (isEscapedByBackslash(clean, idx)) {
+          pos = idx + 8;
+          continue;
+        }
         const after = clean[idx + 8];
         if (after && /[A-Za-z@]/.test(after) && after !== '3') {
           pos = idx + 8;
@@ -1711,6 +1715,14 @@ export function patchPackageObjectInSource(
     const block = [...lines.slice(obj.startLine - 1, obj.endLine)];
     const targetEnv = patch.axisEnv ?? obj.axisEnv ?? 'axis';
     if (patch.axisEnv && patch.axisEnv !== obj.axisEnv) {
+      if (obj.axisEnv === 'groupplot' || targetEnv === 'groupplot') {
+        return {
+          ok: false,
+          nextSource: source,
+          summaryRu:
+            'Автоматическое преобразование groupplot ↔ axis отклонено (сохраняет структуру \\nextgroupplot). Отредактируйте окружение вручную.',
+        };
+      }
       block[0] = block[0].replace(`\\begin{${obj.axisEnv}}`, `\\begin{${targetEnv}}`);
       block[block.length - 1] = block[block.length - 1].replace(
         `\\end{${obj.axisEnv}}`,

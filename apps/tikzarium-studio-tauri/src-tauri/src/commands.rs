@@ -2542,20 +2542,26 @@ pub fn inspect_data_dependencies_sync(
 
     let mut seen = std::collections::HashSet::new();
     let mut items = Vec::new();
-    for raw in req.paths.iter().take(MAX_DATA_DEP_PATHS) {
+    let mut unique_paths = Vec::new();
+    for raw in &req.paths {
         let key = raw.trim();
-        if key.is_empty() || !seen.insert(key.to_owned()) {
-            continue;
+        if !key.is_empty() && seen.insert(key.to_owned()) {
+            unique_paths.push(key.to_owned());
+            if unique_paths.len() >= MAX_DATA_DEP_PATHS {
+                break;
+            }
         }
+    }
+    for key in unique_paths {
         let built_sha = req
             .built_hashes
-            .get(key)
+            .get(&key)
             .map(|s| s.trim().to_ascii_lowercase())
             .filter(|s| !s.is_empty());
 
-        if !is_safe_relative_data_path(key) {
+        if !is_safe_relative_data_path(&key) {
             items.push(DataDependencyStatusDto {
-                path: key.to_owned(),
+                path: key,
                 status: "UNSAFE_PATH",
                 bytes: None,
                 sha256: None,
@@ -2569,7 +2575,7 @@ pub fn inspect_data_dependencies_sync(
 
         let Some(ref base_canon) = canonical_base else {
             items.push(DataDependencyStatusDto {
-                path: key.to_owned(),
+                path: key,
                 status: "NO_BASE_DIR",
                 bytes: None,
                 sha256: None,
@@ -2587,21 +2593,49 @@ pub fn inspect_data_dependencies_sync(
                 candidate.push(seg);
             }
         }
-        if !candidate.exists() {
-            items.push(DataDependencyStatusDto {
-                path: key.to_owned(),
-                status: "MISSING",
-                bytes: None,
-                sha256: None,
-                built_sha256: built_sha,
-                modified_unix_ms: None,
-                detail_ru: "Файл данных не найден относительно каталога рисунка.".to_owned(),
-            });
-            continue;
+        match fs::symlink_metadata(&candidate) {
+            Ok(sym_meta) => {
+                if sym_meta.file_type().is_symlink() && !candidate.exists() {
+                    items.push(DataDependencyStatusDto {
+                        path: key,
+                        status: "UNSAFE_PATH",
+                        bytes: None,
+                        sha256: None,
+                        built_sha256: built_sha,
+                        modified_unix_ms: None,
+                        detail_ru: "Обнаружена битая символьная ссылка.".to_owned(),
+                    });
+                    continue;
+                }
+            }
+            Err(err) if err.kind() == std::io::ErrorKind::NotFound => {
+                items.push(DataDependencyStatusDto {
+                    path: key,
+                    status: "MISSING",
+                    bytes: None,
+                    sha256: None,
+                    built_sha256: built_sha,
+                    modified_unix_ms: None,
+                    detail_ru: "Файл данных не найден относительно каталога рисунка.".to_owned(),
+                });
+                continue;
+            }
+            Err(_) => {
+                items.push(DataDependencyStatusDto {
+                    path: key,
+                    status: "UNSAFE_PATH",
+                    bytes: None,
+                    sha256: None,
+                    built_sha256: built_sha,
+                    modified_unix_ms: None,
+                    detail_ru: "Не удалось проверить метаданные файла данных.".to_owned(),
+                });
+                continue;
+            }
         }
         let Ok(file_canon) = fs::canonicalize(&candidate) else {
             items.push(DataDependencyStatusDto {
-                path: key.to_owned(),
+                path: key,
                 status: "UNSAFE_PATH",
                 bytes: None,
                 sha256: None,
@@ -2613,7 +2647,7 @@ pub fn inspect_data_dependencies_sync(
         };
         if !file_canon.starts_with(base_canon) {
             items.push(DataDependencyStatusDto {
-                path: key.to_owned(),
+                path: key,
                 status: "UNSAFE_PATH",
                 bytes: None,
                 sha256: None,
@@ -2623,9 +2657,21 @@ pub fn inspect_data_dependencies_sync(
             });
             continue;
         }
-        let Ok(meta) = fs::metadata(&file_canon) else {
+        let Ok(file) = fs::File::open(&file_canon) else {
             items.push(DataDependencyStatusDto {
-                path: key.to_owned(),
+                path: key,
+                status: "MISSING",
+                bytes: None,
+                sha256: None,
+                built_sha256: built_sha,
+                modified_unix_ms: None,
+                detail_ru: "Не удалось открыть файл данных.".to_owned(),
+            });
+            continue;
+        };
+        let Ok(meta) = file.metadata() else {
+            items.push(DataDependencyStatusDto {
+                path: key,
                 status: "MISSING",
                 bytes: None,
                 sha256: None,
@@ -2637,7 +2683,7 @@ pub fn inspect_data_dependencies_sync(
         };
         if !meta.is_file() {
             items.push(DataDependencyStatusDto {
-                path: key.to_owned(),
+                path: key,
                 status: "UNSAFE_PATH",
                 bytes: None,
                 sha256: None,
@@ -2647,15 +2693,38 @@ pub fn inspect_data_dependencies_sync(
             });
             continue;
         }
-        let len = meta.len();
+        let modified_unix_ms = meta
+            .modified()
+            .ok()
+            .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+            .map(|d| d.as_millis() as u64);
+        use std::io::Read as _;
+        let mut bytes = Vec::new();
+        if file
+            .take(MAX_DATA_DEP_BYTES + 1)
+            .read_to_end(&mut bytes)
+            .is_err()
+        {
+            items.push(DataDependencyStatusDto {
+                path: key,
+                status: "MISSING",
+                bytes: None,
+                sha256: None,
+                built_sha256: built_sha,
+                modified_unix_ms,
+                detail_ru: "Не удалось прочитать содержимое файла данных.".to_owned(),
+            });
+            continue;
+        }
+        let len = bytes.len() as u64;
         if len > MAX_DATA_DEP_BYTES {
             items.push(DataDependencyStatusDto {
-                path: key.to_owned(),
+                path: key,
                 status: "TOO_LARGE",
                 bytes: Some(len),
                 sha256: None,
                 built_sha256: built_sha,
-                modified_unix_ms: None,
+                modified_unix_ms,
                 detail_ru: format!(
                     "Файл превышает лимит read-only хэширования ({} МиБ).",
                     MAX_DATA_DEP_BYTES / (1024 * 1024)
@@ -2663,24 +2732,7 @@ pub fn inspect_data_dependencies_sync(
             });
             continue;
         }
-        let modified_unix_ms = meta
-            .modified()
-            .ok()
-            .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
-            .map(|d| d.as_millis() as u64);
-        let Ok(bytes) = fs::read(&file_canon) else {
-            items.push(DataDependencyStatusDto {
-                path: key.to_owned(),
-                status: "MISSING",
-                bytes: Some(len),
-                sha256: None,
-                built_sha256: built_sha,
-                modified_unix_ms,
-                detail_ru: "Не удалось прочитать содержимое файла данных.".to_owned(),
-            });
-            continue;
-        };
-        let digest = sha256_hex(&bytes);
+        let digest = crate::patch_engine::sha256_bytes_hex(&bytes);
         let (status, detail_ru) = match built_sha.as_deref() {
             Some(prev) if prev == digest => (
                 "FRESH",
@@ -2697,7 +2749,7 @@ pub fn inspect_data_dependencies_sync(
             ),
         };
         items.push(DataDependencyStatusDto {
-            path: key.to_owned(),
+            path: key,
             status,
             bytes: Some(len),
             sha256: Some(digest),
@@ -2720,7 +2772,7 @@ pub fn inspect_data_dependencies_sync(
 pub async fn tz_inspect_data_dependencies(
     request: InspectDataDependenciesRequest,
 ) -> Result<InspectDataDependenciesResponse, String> {
-    tokio::task::spawn_blocking(move || inspect_data_dependencies_sync(&request))
+    tauri::async_runtime::spawn_blocking(move || inspect_data_dependencies_sync(&request))
         .await
         .map_err(|e| format!("data dependency inspection failed: {e}"))
 }
@@ -3587,7 +3639,7 @@ mod tests {
         fs::create_dir_all(&data_dir).unwrap();
         let csv_path = data_dir.join("curve.csv");
         fs::write(&csv_path, b"x,y\n0,0\n1,1\n").unwrap();
-        let h1 = sha256_hex(b"x,y\n0,0\n1,1\n");
+        let h1 = crate::patch_engine::sha256_bytes_hex(b"x,y\n0,0\n1,1\n");
 
         // UNBUILT + MISSING + UNSAFE_PATH (../ and absolute)
         let mut built = std::collections::HashMap::new();
@@ -3654,6 +3706,15 @@ mod tests {
                 built_hashes: std::collections::HashMap::new(),
             });
             assert_eq!(sym_resp.items[0].status, "UNSAFE_PATH");
+
+            let broken_link = data_dir.join("broken_link.csv");
+            std::os::unix::fs::symlink(outside_dir.path().join("nope.csv"), &broken_link).unwrap();
+            let broken_resp = inspect_data_dependencies_sync(&InspectDataDependenciesRequest {
+                base_dir: Some(dir.path().display().to_string()),
+                paths: vec!["data/broken_link.csv".to_owned()],
+                built_hashes: std::collections::HashMap::new(),
+            });
+            assert_eq!(broken_resp.items[0].status, "UNSAFE_PATH");
         }
     }
 }

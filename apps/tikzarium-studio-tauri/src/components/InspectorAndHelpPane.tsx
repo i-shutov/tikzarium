@@ -746,22 +746,27 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                   <div className="grid grid-cols-1 xl:grid-cols-2 gap-2 text-[11px]">
                     <label className="flex flex-col gap-0.5 min-w-0">
                       <span className="text-[var(--tz-muted)]">Шкала осей</span>
-                      <select
-                        value={selectedPackageObject.axisEnv ?? 'axis'}
-                        onChange={(e) =>
-                          onPatchPackageObject(selectedPackageObject.objectId, {
-                            axisEnv: e.target.value as PgfplotsAxisEnv,
-                          })
-                        }
-                        className="px-2 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] font-mono text-xs"
-                      >
-                        <option value="axis">axis (линейная)</option>
-                        <option value="semilogxaxis">semilogxaxis</option>
-                        <option value="semilogyaxis">semilogyaxis</option>
-                        <option value="loglogaxis">loglogaxis</option>
-                        <option value="polaraxis">polaraxis</option>
-                        <option value="groupplot">groupplot</option>
-                      </select>
+                      {selectedPackageObject.axisEnv === 'groupplot' ? (
+                        <div className="px-2 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] font-mono text-xs text-[var(--tz-muted)]">
+                          groupplot (матрица)
+                        </div>
+                      ) : (
+                        <select
+                          value={selectedPackageObject.axisEnv ?? 'axis'}
+                          onChange={(e) =>
+                            onPatchPackageObject(selectedPackageObject.objectId, {
+                              axisEnv: e.target.value as PgfplotsAxisEnv,
+                            })
+                          }
+                          className="px-2 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] font-mono text-xs"
+                        >
+                          <option value="axis">axis (линейная)</option>
+                          <option value="semilogxaxis">semilogxaxis</option>
+                          <option value="semilogyaxis">semilogyaxis</option>
+                          <option value="loglogaxis">loglogaxis</option>
+                          <option value="polaraxis">polaraxis</option>
+                        </select>
+                      )}
                     </label>
                     <label className="flex flex-col gap-0.5">
                       <span className="text-[var(--tz-muted)]">Заголовок title</span>
@@ -3239,69 +3244,103 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
             </div>
 
             {/* 3. SC-DATA External Table Dependency Containment & SHA-256 Freshness Audit (Wave B3) */}
-            {(dataAuditEntries.length > 0 || dataDependencyStatuses.length > 0) && (
-              <div
-                data-testid="inspector-data-audit"
-                className="p-3 bg-[var(--tz-window)] text-[11px] flex flex-col gap-1.5"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <div className="font-semibold text-[var(--tz-text)]">
-                    Файлы данных таблицы ({dataAuditEntries.length})
+            {(dataAuditEntries.length > 0 || dataDependencyStatuses.length > 0) && (() => {
+              const matchedPaths = new Set(dataAuditEntries.map((e) => e.path));
+              const unmatchedStatuses = dataDependencyStatuses.filter((it) => !matchedPaths.has(it.path));
+              const badgeClassFor = (status?: TauriDataDependencyStatusDto['status']) =>
+                status === 'FRESH'
+                  ? 'text-emerald-500 border-emerald-500/40 bg-emerald-500/10'
+                  : status === 'STALE'
+                    ? 'text-amber-500 border-amber-500/40 bg-amber-500/10'
+                    : status === 'MISSING' || status === 'UNSAFE_PATH' || status === 'TOO_LARGE'
+                      ? 'text-rose-500 border-rose-500/40 bg-rose-500/10'
+                      : 'text-[var(--tz-muted)] border-[var(--tz-outline)] bg-[var(--tz-inset)]';
+              return (
+                <div
+                  data-testid="inspector-data-audit"
+                  className="p-3 bg-[var(--tz-window)] text-[11px] flex flex-col gap-1.5"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="font-semibold text-[var(--tz-text)]">
+                      Файлы данных таблицы ({dataAuditEntries.length + unmatchedStatuses.length})
+                    </div>
+                    {onRefreshDataDependencies && (
+                      <button
+                        type="button"
+                        disabled={dataDependencyLoading}
+                        onClick={onRefreshDataDependencies}
+                        className="px-2 py-0.5 rounded text-[10px] font-medium border border-[var(--tz-outline)] bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[var(--tz-text)] disabled:opacity-50"
+                      >
+                        {dataDependencyLoading ? 'Проверка…' : 'Обновить SHA-256'}
+                      </button>
+                    )}
                   </div>
-                  {onRefreshDataDependencies && (
-                    <button
-                      type="button"
-                      disabled={dataDependencyLoading}
-                      onClick={onRefreshDataDependencies}
-                      className="px-2 py-0.5 rounded text-[10px] font-medium border border-[var(--tz-outline)] bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[var(--tz-text)] disabled:opacity-50"
-                    >
-                      {dataDependencyLoading ? 'Проверка…' : 'Обновить SHA-256'}
-                    </button>
-                  )}
-                </div>
-                {dataAuditEntries.map((entry, idx) => {
-                  const statusItem = dataDependencyStatuses.find((it) => it.path === entry.path);
-                  const badgeClass =
-                    statusItem?.status === 'FRESH'
-                      ? 'text-emerald-500 border-emerald-500/40 bg-emerald-500/10'
-                      : statusItem?.status === 'STALE'
-                        ? 'text-amber-500 border-amber-500/40 bg-amber-500/10'
-                        : statusItem?.status === 'MISSING' || statusItem?.status === 'UNSAFE_PATH' || statusItem?.status === 'TOO_LARGE'
-                          ? 'text-rose-500 border-rose-500/40 bg-rose-500/10'
-                          : 'text-[var(--tz-muted)] border-[var(--tz-outline)] bg-[var(--tz-inset)]';
-                  return (
+                  {dataAuditEntries.map((entry, idx) => {
+                    const statusItem = dataDependencyStatuses.find((it) => it.path === entry.path);
+                    return (
+                      <div
+                        key={`${entry.path}-${idx}`}
+                        className="flex flex-col gap-0.5 py-1 border-t border-[var(--tz-outline)]/60 first:border-t-0"
+                      >
+                        <div className="flex items-center justify-between gap-2 font-mono tabular-nums">
+                          <span
+                            className={
+                              entry.isRelativeSafe ? 'text-emerald-500 truncate' : 'text-rose-500 truncate'
+                            }
+                            title={entry.violationRu ?? statusItem?.detailRu ?? entry.command}
+                          >
+                            {entry.path}
+                          </span>
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            {statusItem && (
+                              <span
+                                title={statusItem.detailRu}
+                                className={`px-1 py-0 rounded border text-[9.5px] font-semibold ${badgeClassFor(statusItem.status)}`}
+                              >
+                                {statusItem.status}
+                              </span>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => onJumpToLine(entry.lineNumber)}
+                              className="text-[10px] text-[var(--tz-link)] hover:underline"
+                            >
+                              стр.{entry.lineNumber}
+                            </button>
+                          </div>
+                        </div>
+                        {statusItem && (statusItem.sha256 || statusItem.bytes !== null) && (
+                          <div
+                            className="text-[10px] font-mono text-[var(--tz-muted)] truncate tabular-nums"
+                            title={statusItem.sha256 ?? statusItem.detailRu}
+                          >
+                            {statusItem.sha256 ? `sha256: ${statusItem.sha256.slice(0, 12)}…` : ''}
+                            {statusItem.bytes !== null ? ` · ${statusItem.bytes} Б` : ''}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                  {unmatchedStatuses.map((statusItem) => (
                     <div
-                      key={`${entry.path}-${idx}`}
-                      className="flex flex-col gap-0.5 py-1 border-t border-[var(--tz-outline)]/60 first:border-t-0"
+                      key={`unmatched-${statusItem.path}`}
+                      className="flex flex-col gap-0.5 py-1 border-t border-[var(--tz-outline)]/60"
                     >
                       <div className="flex items-center justify-between gap-2 font-mono tabular-nums">
                         <span
-                          className={
-                            entry.isRelativeSafe ? 'text-emerald-500 truncate' : 'text-rose-500 truncate'
-                          }
-                          title={entry.violationRu ?? statusItem?.detailRu ?? entry.command}
+                          className="text-[var(--tz-text)] truncate"
+                          title={statusItem.detailRu}
                         >
-                          {entry.path}
+                          {statusItem.path}
                         </span>
-                        <div className="flex items-center gap-1.5 shrink-0">
-                          {statusItem && (
-                            <span
-                              title={statusItem.detailRu}
-                              className={`px-1 py-0 rounded border text-[9.5px] font-semibold ${badgeClass}`}
-                            >
-                              {statusItem.status}
-                            </span>
-                          )}
-                          <button
-                            type="button"
-                            onClick={() => onJumpToLine(entry.lineNumber)}
-                            className="text-[10px] text-[var(--tz-link)] hover:underline"
-                          >
-                            стр.{entry.lineNumber}
-                          </button>
-                        </div>
+                        <span
+                          title={statusItem.detailRu}
+                          className={`px-1 py-0 rounded border text-[9.5px] font-semibold shrink-0 ${badgeClassFor(statusItem.status)}`}
+                        >
+                          {statusItem.status}
+                        </span>
                       </div>
-                      {statusItem && (statusItem.sha256 || statusItem.bytes !== null) && (
+                      {(statusItem.sha256 || statusItem.bytes !== null) && (
                         <div
                           className="text-[10px] font-mono text-[var(--tz-muted)] truncate tabular-nums"
                           title={statusItem.sha256 ?? statusItem.detailRu}
@@ -3311,10 +3350,10 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                         </div>
                       )}
                     </div>
-                  );
-                })}
-              </div>
-            )}
+                  ))}
+                </div>
+              );
+            })()}
           </div>
         )}
 

@@ -452,6 +452,7 @@ export default function App() {
   const [builtDataDepHashes, setBuiltDataDepHashes] = useState<Record<string, string>>({});
   const [dataDepItems, setDataDepItems] = useState<TauriDataDependencyStatusDto[]>([]);
   const [dataDepLoading, setDataDepLoading] = useState<boolean>(false);
+  const dataDepSeqRef = useRef<number>(0);
   const [saveModalOpen, setSaveModalOpen] = useState<boolean>(false);
   const [newTemplateModalOpen, setNewTemplateModalOpen] = useState<boolean>(false);
   const [initialTemplateId, setInitialTemplateId] = useState<DocumentTemplateId>('diagram');
@@ -721,13 +722,20 @@ export default function App() {
     [allDocuments, pendingSpecimenId]
   );
 
-  const hasStaleDataDep = dataDepItems.some((item) => item.status === 'STALE');
+  const hasStaleDataDep = dataDepItems.some(
+    (item) =>
+      item.status === 'STALE' ||
+      (item.builtSha256 !== null &&
+        (item.status === 'MISSING' || item.status === 'UNSAFE_PATH' || item.status === 'TOO_LARGE'))
+  );
   const pdfStatus: 'absent' | 'current' | 'stale' =
     builtRevision === null ? 'absent' :
       builtRevision === sourceRevision && builtSource === source && buildStatus === 'succeeded' &&
       pdfUnderlayResponse !== null && externalDiskChange === null && !hasStaleDataDep ? 'current' : 'stale';
 
   const handleRefreshDataDependencies = useCallback(async () => {
+    const reqEpoch = documentEpochRef.current;
+    const reqSeq = ++dataDepSeqRef.current;
     const depPaths = Array.from(
       new Set([
         ...inspectDataFileDependencies(source, activeSpecimenMeta.dataDependencies).map((e) => e.path),
@@ -736,6 +744,7 @@ export default function App() {
     ).filter((p) => p.trim().length > 0);
     if (depPaths.length === 0) {
       setDataDepItems([]);
+      setDataDepLoading(false);
       return;
     }
     const baseDir = nativeFilePath ? nativeFilePath.replace(/[\\/][^\\/]+$/, '') : null;
@@ -746,9 +755,17 @@ export default function App() {
         paths: depPaths,
         builtHashes: builtDataDepHashes,
       });
+      if (reqEpoch !== documentEpochRef.current || reqSeq !== dataDepSeqRef.current) return;
       setDataDepItems(resp.items);
+    } catch (err) {
+      if (reqEpoch !== documentEpochRef.current || reqSeq !== dataDepSeqRef.current) return;
+      setToastBanner(
+        `Ошибка проверки SHA-256 зависимостей: ${err instanceof Error ? err.message : String(err)}`
+      );
     } finally {
-      setDataDepLoading(false);
+      if (reqEpoch === documentEpochRef.current && reqSeq === dataDepSeqRef.current) {
+        setDataDepLoading(false);
+      }
     }
   }, [activeSpecimenMeta.dataDependencies, builtDataDepHashes, nativeFilePath, source]);
 
@@ -1028,6 +1045,34 @@ export default function App() {
         if (engineAdapter.adapterId !== 'rust-tauri-v2-ipc') {
           throw new Error('Browser preview не подтверждает нативную сборку. Откройте Studio в Tauri.');
         }
+        // Snapshot external data dependency hashes BEFORE compiling so mid-build disk edits show as STALE.
+        const buildDepPaths = Array.from(
+          new Set(inspectDataFileDependencies(targetSource, activeSpecimenMeta.dataDependencies).map((e) => e.path))
+        ).filter((p) => p.trim().length > 0);
+        const buildBaseDir = nativeFilePath ? nativeFilePath.replace(/[\\/][^\\/]+$/, '') : null;
+        let preBuildHashes: Record<string, string> | null = {};
+        let preBuildItems: TauriDataDependencyStatusDto[] = [];
+        if (buildDepPaths.length > 0 && buildBaseDir && isTauriRuntime()) {
+          try {
+            const preResp = await tauriInspectDataDependencies({
+              baseDir: buildBaseDir,
+              paths: buildDepPaths,
+              builtHashes: {},
+            });
+            const nextHashes: Record<string, string> = {};
+            preBuildItems = preResp.items.map((it) => {
+              if (it.sha256) {
+                nextHashes[it.path] = it.sha256;
+                return { ...it, status: 'FRESH' as const, builtSha256: it.sha256 };
+              }
+              return it;
+            });
+            preBuildHashes = nextHashes;
+          } catch {
+            preBuildHashes = null;
+            preBuildItems = [];
+          }
+        }
         const buildReq: PdfUnderlayRenderRequest = {
           source: targetSource,
           revision: targetRev,
@@ -1080,27 +1125,26 @@ export default function App() {
         setBuildStatus('succeeded');
         setBuiltRevision(targetRev);
         setBuiltSource(targetSource);
-        const buildDepPaths = Array.from(
-          new Set(inspectDataFileDependencies(targetSource, activeSpecimenMeta.dataDependencies).map((e) => e.path))
-        ).filter((p) => p.trim().length > 0);
-        if (buildDepPaths.length > 0 && nativeFilePath && isTauriRuntime()) {
-          const baseDir = nativeFilePath.replace(/[\\/][^\\/]+$/, '');
-          void tauriInspectDataDependencies({ baseDir, paths: buildDepPaths, builtHashes: {} })
-            .then((depResp) => {
-              if (!current()) return;
-              const nextHashes: Record<string, string> = {};
-              const freshItems = depResp.items.map((it) => {
-                if (it.sha256) {
-                  nextHashes[it.path] = it.sha256;
-                  return { ...it, status: 'FRESH' as const, builtSha256: it.sha256 };
-                }
-                return it;
-              });
-              setBuiltDataDepHashes(nextHashes);
-              setDataDepItems(freshItems);
+        const postDepSeq = ++dataDepSeqRef.current;
+        if (preBuildHashes === null) {
+          setBuiltDataDepHashes({});
+          setDataDepItems([]);
+          setToastBanner('Предупреждение: не удалось зафиксировать SHA-256 файлов данных до сборки.');
+        } else if (buildDepPaths.length > 0 && buildBaseDir && isTauriRuntime()) {
+          setBuiltDataDepHashes(preBuildHashes);
+          setDataDepItems(preBuildItems);
+          const baselineHashes = preBuildHashes;
+          void tauriInspectDataDependencies({
+            baseDir: buildBaseDir,
+            paths: buildDepPaths,
+            builtHashes: baselineHashes,
+          })
+            .then((postResp) => {
+              if (!current() || postDepSeq !== dataDepSeqRef.current) return;
+              setDataDepItems(postResp.items);
             })
             .catch(() => {
-              // Read-only dependency hash snapshot is best-effort and never breaks a successful build.
+              // Post-build re-check is best-effort; pre-build hashes remain authoritative.
             });
         } else {
           setBuiltDataDepHashes({});
@@ -1167,8 +1211,10 @@ export default function App() {
       setPdfUnderlayLoading(false);
       setPdfUnderlayResponse(null);
       setBuiltSource(null);
+      dataDepSeqRef.current++;
       setBuiltDataDepHashes({});
       setDataDepItems([]);
+      setDataDepLoading(false);
       setSpecimenId(doc.id);
       setFilename(doc.filename);
       setExternalDiskChange(externalChangesByDocRef.current[doc.id] ?? null);
