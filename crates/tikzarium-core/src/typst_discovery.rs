@@ -19,8 +19,7 @@ use std::{
 
 pub const TYPST_LICENSE_SUMMARY: &str =
     "Apache-2.0 (внешний CLI typst; не линкуется и не поставляется в составе TikZarium)";
-pub const TYPST_READINESS_NOTICE: &str =
-    "Профиль Typst / CeTZ (v1.1.0 ST-SCI): внешний CLI, локальный кэш пакетов; тихая автоустановка запрещена.";
+pub const TYPST_READINESS_NOTICE: &str = "Профиль Typst / CeTZ (v1.1.0 ST-SCI): внешний CLI, локальный кэш пакетов; тихая автоустановка запрещена.";
 
 /// Read-only descriptor of a locally cached `@preview/cetz` package.
 #[derive(Clone, Debug, PartialEq, Eq)]

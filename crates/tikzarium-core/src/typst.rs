@@ -133,10 +133,7 @@ fn extract_preview_package_specs(src: &str) -> Vec<(String, String)> {
 /// Fail-closed offline check: verify every referenced `@preview/<name>:<version>` exists
 /// in local package roots (`<root>/preview/<name>/<version>/typst.toml`).
 /// Prevents `typst compile` from silently downloading uncached packages from Typst Universe.
-fn find_missing_offline_preview_packages(
-    source_text: &str,
-    roots: &[PathBuf],
-) -> Vec<String> {
+fn find_missing_offline_preview_packages(source_text: &str, roots: &[PathBuf]) -> Vec<String> {
     let mut missing = Vec::new();
     for (name, ver) in extract_preview_package_specs(source_text) {
         let present = roots.iter().any(|root| {
@@ -374,7 +371,7 @@ fn format_failure_details(
 fn read_capped(path: &Path, limit: usize) -> io::Result<String> {
     let mut file = File::open(path)?;
     let mut buf = Vec::new();
-    file.by_ref()
+    io::Read::by_ref(&mut file)
         .take(limit.saturating_add(1) as u64)
         .read_to_end(&mut buf)?;
     let truncated = buf.len() > limit;
@@ -473,7 +470,12 @@ impl TypstBuildService {
                 let requested_root = request
                     .project_root
                     .as_deref()
-                    .or_else(|| request.source.parent().filter(|p| !p.as_os_str().is_empty()))
+                    .or_else(|| {
+                        request
+                            .source
+                            .parent()
+                            .filter(|p| !p.as_os_str().is_empty())
+                    })
                     .unwrap_or(temp.path());
                 let canon_root = requested_root.canonicalize().map_err(|error| {
                     TypstBuildError::InvalidProjectRoot {
@@ -777,9 +779,12 @@ error: file not found (searched at x.typ)
         fs::write(&pkg_manifest, "[package]\nname = \"cetz\"\n").unwrap();
 
         let src_ok = "// #import \"@preview/missing:9.9.9\"\n#import \"@preview/cetz:0.5.3\"\n#let s = \"@preview/nope:1.0.0\"\n";
-        assert!(find_missing_offline_preview_packages(src_ok, &[dir.path().to_path_buf()]).is_empty());
+        assert!(
+            find_missing_offline_preview_packages(src_ok, &[dir.path().to_path_buf()]).is_empty()
+        );
 
-        let src_missing = "#import \"@preview/cetz:0.5.3\"\n#import \"@preview/uninstalled:0.1.0\": *\n";
+        let src_missing =
+            "#import \"@preview/cetz:0.5.3\"\n#import \"@preview/uninstalled:0.1.0\": *\n";
         assert_eq!(
             find_missing_offline_preview_packages(src_missing, &[dir.path().to_path_buf()]),
             vec!["@preview/uninstalled:0.1.0".to_owned()]
@@ -820,10 +825,7 @@ error: file not found (searched at x.typ)
             })
             .expect("pure Typst PDF should compile");
         assert!(art.pdf.starts_with(b"%PDF-"));
-        assert!(
-            art.page_size_pt
-                .is_some_and(|(w, h)| w > 10.0 && h > 10.0)
-        );
+        assert!(art.page_size_pt.is_some_and(|(w, h)| w > 10.0 && h > 10.0));
 
         // 2. Diagnostic line/column extraction.
         let bad = dir.path().join("bad.typ");
@@ -852,7 +854,10 @@ error: file not found (searched at x.typ)
         let jail_src = jail_dir.path().join("escape.typ");
         fs::write(
             &jail_src,
-            format!("#read(\"../{}/secret.txt\")\n", outside.path().file_name().unwrap().to_string_lossy()),
+            format!(
+                "#read(\"../{}/secret.txt\")\n",
+                outside.path().file_name().unwrap().to_string_lossy()
+            ),
         )
         .unwrap();
         let jail_err = svc
@@ -902,7 +907,9 @@ error: file not found (searched at x.typ)
                 .expect("offline local CeTZ build should succeed");
             assert!(cetz_art.pdf.starts_with(b"%PDF-"));
         } else if require_real {
-            panic!("TIKZARIUM_REQUIRE_REAL_TYPST is set, but local @preview/cetz cache was not found");
+            panic!(
+                "TIKZARIUM_REQUIRE_REAL_TYPST is set, but local @preview/cetz cache was not found"
+            );
         }
     }
 }
