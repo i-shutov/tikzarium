@@ -426,9 +426,9 @@ fn compose_texinputs_value(extra_dir: &Path, existing: Option<OsString>) -> Opti
         .canonicalize()
         .unwrap_or_else(|_| extra_dir.to_path_buf());
     #[cfg(windows)]
-    let sep = ';';
+    let sep = ";";
     #[cfg(not(windows))]
-    let sep = ':';
+    let sep = ":";
     let dir_str = normalize_texinputs_dir(&canon.to_string_lossy());
     // Reject paths containing the TEXINPUTS list separator, kpathsea recursive "//", or NUL.
     if dir_str.is_empty()
@@ -829,9 +829,9 @@ mod tests {
         let val = compose_texinputs_value(dir.path(), None).expect("existing dir");
         let s = val.to_string_lossy();
         #[cfg(windows)]
-        let sep = ';';
+        let sep = ";";
         #[cfg(not(windows))]
-        let sep = ':';
+        let sep = ":";
         assert!(s.ends_with(sep), "trailing separator required: {s}");
         assert!(!s.starts_with(r"\\?\"), "verbatim prefix stripped: {s}");
 
