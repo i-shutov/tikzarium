@@ -1644,15 +1644,23 @@ export function analyzeTexDiagnostics(source: string): TexDiagnostic[] {
   if (inspection.hasBeginDocument) {
     const preLines = source.slice(0, inspection.beginDocumentOffset).split(/\r?\n/);
     const macroDeclRe =
-      /\\(?:newcommand|renewcommand|providecommand|DeclareMathOperator|DeclarePairedDelimiter)\*?\s*\{?\s*(\\[A-Za-z@]+)/g;
-    const defDeclRe = /\\def\s*(\\[A-Za-z@]+)/g;
+      /\\(?:newcommand|renewcommand|providecommand|NewDocumentCommand|DeclareMathOperator|DeclarePairedDelimiter)\*?\s*\{?\s*(\\[A-Za-z@]+)/g;
+    const defDeclRe = /\\(?:[egx]?def)\s*(\\[A-Za-z@]+)/g;
     for (const rawPreLine of preLines) {
       const activePre = stripUnescapedComment(rawPreLine).active;
       macroDeclRe.lastIndex = 0;
       defDeclRe.lastIndex = 0;
       let mm: RegExpExecArray | null;
-      while ((mm = macroDeclRe.exec(activePre)) !== null) definedPreambleMacros.add(mm[1]);
-      while ((mm = defDeclRe.exec(activePre)) !== null) definedPreambleMacros.add(mm[1]);
+      while ((mm = macroDeclRe.exec(activePre)) !== null) {
+        if (!isEscapedByBackslash(activePre, mm.index)) {
+          definedPreambleMacros.add(mm[1]);
+        }
+      }
+      while ((mm = defDeclRe.exec(activePre)) !== null) {
+        if (!isEscapedByBackslash(activePre, mm.index)) {
+          definedPreambleMacros.add(mm[1]);
+        }
+      }
     }
   }
 
@@ -2036,7 +2044,14 @@ export function analyzeTexDiagnostics(source: string): TexDiagnostic[] {
         { pkg: 'tkz-euclide', pattern: /\\tkzDefPoint\b/, label: 'tkz-euclide' },
         { pkg: 'tikz-timing', pattern: /\\begin\{tikztimingtable\}/, label: 'tikz-timing' },
         { pkg: 'tikz-dimline', pattern: /(\\dimline)\b/g, label: 'tikz-dimline', suppressIfMacroDefined: true },
-        { pkg: 'siunitx', pattern: /(\\(?:SI|qty|unit|num))\s*[\[{]/g, label: 'siunitx', suppressIfMacroDefined: true },
+        {
+          pkg: 'siunitx',
+          pattern: loadedPkgs.has('physics')
+            ? /(\\(?:SI|unit|num))\s*[\[{]/g
+            : /(\\(?:SI|qty|unit|num))\s*[\[{]/g,
+          label: 'siunitx',
+          suppressIfMacroDefined: true,
+        },
         { pkg: 'physics', pattern: /(\\(?:ket|bra|braket|dv|pdv|grad|curl))\s*[\[{]/g, label: 'physics', suppressIfMacroDefined: true },
         { pkg: 'mathtools', pattern: /(\\(?:coloneqq|DeclarePairedDelimiter|mathclap))\b/g, label: 'mathtools', suppressIfMacroDefined: true },
       ];

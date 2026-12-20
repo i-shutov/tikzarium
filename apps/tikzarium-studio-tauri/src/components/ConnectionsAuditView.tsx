@@ -143,7 +143,7 @@ export const ConnectionsAuditView: React.FC<ConnectionsAuditViewProps> = ({
   onBackToStudio,
 }) => {
   const [copiedLuaCmd, setCopiedLuaCmd] = useState(false);
-  const [copiedOptCmd, setCopiedOptCmd] = useState(false);
+  const [copiedOptTarget, setCopiedOptTarget] = useState<'miktex' | 'texlive' | null>(null);
   const preamble = inspectPreambleConnections(activeSource);
   const owned = parseOwnedPrimitives(activeSource);
 
@@ -168,20 +168,25 @@ export const ConnectionsAuditView: React.FC<ConnectionsAuditViewProps> = ({
   const optionalPackages = report?.doctor.optionalPackages ?? [];
   const missingOptionalNames = optionalPackages
     .filter((pkg) => pkg.status === 'MISSING')
-    .map((pkg) => pkg.file.replace(/\.sty$/i, ''));
-  const optionalInstallHint =
+    .map((pkg) => pkg.file.replace(/\.sty$/i, ''))
+    .filter((name) => /^[a-z0-9-]+$/i.test(name));
+  const miktexInstallCmd =
     missingOptionalNames.length > 0
-      ? `${missingOptionalNames.map((name) => `mpm --install=${name}`).join(' && ')}  # или TeX Live: tlmgr install ${missingOptionalNames.join(' ')}`
+      ? `miktex packages install ${missingOptionalNames.join(' ')}`
+      : '';
+  const texliveInstallCmd =
+    missingOptionalNames.length > 0
+      ? `tlmgr install ${missingOptionalNames.join(' ')}`
       : '';
 
-  const handleCopyOptCmd = async () => {
-    if (!optionalInstallHint) return;
+  const handleCopyOptCmd = async (target: 'miktex' | 'texlive', cmd: string) => {
+    if (!cmd) return;
     try {
-      await navigator.clipboard?.writeText(optionalInstallHint);
-      setCopiedOptCmd(true);
-      window.setTimeout(() => setCopiedOptCmd(false), 2000);
+      await navigator.clipboard?.writeText(cmd);
+      setCopiedOptTarget(target);
+      window.setTimeout(() => setCopiedOptTarget(null), 2000);
     } catch {
-      setCopiedOptCmd(false);
+      setCopiedOptTarget(null);
     }
   };
 
@@ -636,9 +641,14 @@ export const ConnectionsAuditView: React.FC<ConnectionsAuditViewProps> = ({
                       <XCircle className="w-3 h-3" />
                       <span>MISSING</span>
                     </span>
+                  ) : pkg.status === 'UNVERIFIED' ? (
+                    <span className="inline-flex items-center gap-1 text-rose-400 font-medium text-[11px] shrink-0">
+                      <AlertTriangle className="w-3 h-3" />
+                      <span>UNVERIFIED</span>
+                    </span>
                   ) : (
                     <span className="text-[10.5px] font-mono text-[var(--tz-muted)] shrink-0">
-                      NOT_CHECKED
+                      {pkg.status}
                     </span>
                   )}
                 </div>
@@ -648,29 +658,55 @@ export const ConnectionsAuditView: React.FC<ConnectionsAuditViewProps> = ({
             {missingOptionalNames.length > 0 && (
               <div className="p-3 rounded border border-amber-500/40 bg-amber-500/10 flex flex-col gap-2 text-xs">
                 <div className="text-[var(--tz-text)] font-medium">
-                  Подсказка для ручной установки (автоустановка отключена):
+                  Подсказки для ручной установки (автоустановка отключена):
                 </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <code className="flex-1 min-w-0 px-2.5 py-1.5 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] font-mono text-[11px] text-[var(--tz-text)] overflow-x-auto select-all">
-                    {optionalInstallHint}
-                  </code>
-                  <button
-                    type="button"
-                    onClick={() => void handleCopyOptCmd()}
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[var(--tz-text)] border border-[var(--tz-outline)] text-xs font-medium whitespace-nowrap shrink-0"
-                  >
-                    {copiedOptCmd ? (
-                      <>
-                        <Check className="w-3.5 h-3.5 text-emerald-500" />
-                        <span>Скопировано</span>
-                      </>
-                    ) : (
-                      <>
-                        <Copy className="w-3.5 h-3.5" />
-                        <span>Копировать</span>
-                      </>
-                    )}
-                  </button>
+                <div className="flex flex-col gap-1.5">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-[11px] text-[var(--tz-muted)] w-20 shrink-0">MiKTeX:</span>
+                    <code className="flex-1 min-w-0 px-2.5 py-1.5 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] font-mono text-[11px] text-[var(--tz-text)] overflow-x-auto select-all">
+                      {miktexInstallCmd}
+                    </code>
+                    <button
+                      type="button"
+                      onClick={() => void handleCopyOptCmd('miktex', miktexInstallCmd)}
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[var(--tz-text)] border border-[var(--tz-outline)] text-xs font-medium whitespace-nowrap shrink-0"
+                    >
+                      {copiedOptTarget === 'miktex' ? (
+                        <>
+                          <Check className="w-3.5 h-3.5 text-emerald-500" />
+                          <span>Скопировано</span>
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="w-3.5 h-3.5" />
+                          <span>Копировать</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-[11px] text-[var(--tz-muted)] w-20 shrink-0">TeX Live:</span>
+                    <code className="flex-1 min-w-0 px-2.5 py-1.5 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] font-mono text-[11px] text-[var(--tz-text)] overflow-x-auto select-all">
+                      {texliveInstallCmd}
+                    </code>
+                    <button
+                      type="button"
+                      onClick={() => void handleCopyOptCmd('texlive', texliveInstallCmd)}
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[var(--tz-text)] border border-[var(--tz-outline)] text-xs font-medium whitespace-nowrap shrink-0"
+                    >
+                      {copiedOptTarget === 'texlive' ? (
+                        <>
+                          <Check className="w-3.5 h-3.5 text-emerald-500" />
+                          <span>Скопировано</span>
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="w-3.5 h-3.5" />
+                          <span>Копировать</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
                 </div>
               </div>
             )}

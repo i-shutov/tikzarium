@@ -917,5 +917,70 @@ test('Wave B2: companion package diagnostics, preamble macro suppression, hover 
   );
 });
 
+test('Wave B2 review regressions: inline-math cmdSpan, physics/siunitx \\qty clash, \\\\def guard, and manual anchors', () => {
+  // 1. \qty inside inline math $...$ highlights only \qty and extracts '532'
+  const lineQtyMath = '  \\node {$\\lambda = \\qty{532}{\\nano\\meter}$};';
+  const qtyCol = lineQtyMath.indexOf('\\qty');
+  const hQtyMath = resolveTexCommandHover(lineQtyMath, 1, qtyCol + 1);
+  assert.equal(hQtyMath?.tokenStart, qtyCol);
+  assert.equal(hQtyMath?.tokenEnd, qtyCol + 4);
+  assert.equal(hQtyMath?.arguments[0]?.currentValue, '532');
+
+  // 2. physics/mathtools hover cards carry direct PDF manual anchor metadata
+  const lineKet = '  \\node {$\\ket{\\psi}$};';
+  const hKet = resolveTexCommandHover(lineKet, 1, lineKet.indexOf('\\ket') + 1);
+  assert.equal(hKet?.manualAnchorId, 'ext.physics.dirac');
+  const lineCol = '  \\node {$A \\coloneqq B$};';
+  const hCol = resolveTexCommandHover(lineCol, 1, lineCol.indexOf('\\coloneqq') + 1);
+  assert.equal(hCol?.manualAnchorId, 'ext.mathtools.amsmath');
+
+  // 3. When physics is loaded, \qty does NOT trigger missing siunitx, while \unit DOES
+  const physicsQty = [
+    '\\documentclass{standalone}',
+    '\\usepackage{tikz}',
+    '\\usepackage{physics}',
+    '\\begin{document}',
+    '\\begin{tikzpicture}',
+    '  \\node {$\\qty{x + y}$};',
+    '  \\node {$\\unit{\\meter}$};',
+    '\\end{tikzpicture}',
+    '\\end{document}',
+  ].join('\n');
+  const phyDiags = analyzeTexDiagnostics(physicsQty).filter((d) => d.quickFixId === 'connect-ext-pkg:siunitx');
+  assert.equal(phyDiags.length, 1);
+  assert.equal(phyDiags[0].lineNumber, 7);
+
+  // 4. Escaped newline \\def \ket does NOT suppress physics diagnostic; real \def\ket DOES
+  const escapedDef = [
+    '\\documentclass{standalone}',
+    '\\usepackage{tikz}',
+    '\\\\def \\ket{x}',
+    '\\begin{document}',
+    '\\begin{tikzpicture}',
+    '  \\node {$\\ket{0}$};',
+    '\\end{tikzpicture}',
+    '\\end{document}',
+  ].join('\n');
+  assert.equal(
+    analyzeTexDiagnostics(escapedDef).some((d) => d.quickFixId === 'connect-ext-pkg:physics'),
+    true
+  );
+
+  const realDef = [
+    '\\documentclass{standalone}',
+    '\\usepackage{tikz}',
+    '\\def\\ket#1{|#1\\rangle}',
+    '\\begin{document}',
+    '\\begin{tikzpicture}',
+    '  \\node {$\\ket{0}$};',
+    '\\end{tikzpicture}',
+    '\\end{document}',
+  ].join('\n');
+  assert.equal(
+    analyzeTexDiagnostics(realDef).some((d) => d.quickFixId === 'connect-ext-pkg:physics'),
+    false
+  );
+});
+
 
 

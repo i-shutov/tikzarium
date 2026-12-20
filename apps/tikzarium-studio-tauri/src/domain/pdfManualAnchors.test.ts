@@ -60,6 +60,12 @@ test('Token, hover, caret, and diagnostic resolvers map complex TikZ & extension
   assert.ok(circuitAnchor);
   assert.equal(circuitAnchor.docId, 'circuitikz');
 
+  for (const tok of ['siunitx', '\\qty', '\\unit', '\\SI', '\\num']) {
+    const siAnchor = resolveManualAnchorForToken(tok);
+    assert.ok(siAnchor, `Expected manual anchor for ${tok}`);
+    assert.equal(siAnchor.docId, 'siunitx', `Expected ${tok} to map to siunitx manual, got ${siAnchor.docId}`);
+  }
+
   const sampleDoc = [
     '\\documentclass[border=4pt]{standalone}',
     '\\usepackage{tikz}',

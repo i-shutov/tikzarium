@@ -716,7 +716,7 @@ export const TIKZ_EXTENSION_PACKAGES: TikzExtensionPackageSpec[] = [
     ctanUrl: 'https://ctan.org/pkg/physics',
     xelatexStatus: 'compat-note',
     xelatexNoteRu:
-      'Удобная нотация \\ket/\\bra/\\dv/\\pdv для курсов КМ и оптики. Учитывайте возможный конфликт имён с braket/amsmath и авторскими \\providecommand{\\ket}.',
+      'Удобная нотация \\ket/\\bra/\\dv/\\pdv для курсов КМ и оптики. Учитывайте возможный конфликт имён с braket/amsmath, макросом \\qty из siunitx и авторскими \\providecommand{\\ket}.',
     summaryRu:
       'Компактные команды квантовых состояний (\\ket, \\bra, \\braket), обычных и частных производных (\\dv, \\pdv) и векторных операторов.',
     defaultLibraries: ['arrows.meta'],
@@ -2403,7 +2403,7 @@ const EXTENSION_BODY_SIGNATURES: Record<TikzExtensionId, RegExp> = {
 };
 
 /**
- * Detects which of the 12 TikZ extension packages are currently loaded in the preamble
+ * Detects which of the 16 TikZ extension packages are currently loaded in the preamble
  * or actively used inside the figure body (including pure native-tex figures with 0 n1 primitives).
  */
 export function detectActiveExtensionsInSource(source: string): TikzExtensionPackageSpec[] {
@@ -2423,6 +2423,9 @@ export function detectActiveExtensionsInSource(source: string): TikzExtensionPac
     }
     if (loadedPkgs.has(spec.packageName)) {
       return true;
+    }
+    if (spec.id === 'siunitx' && loadedPkgs.has('physics')) {
+      return /\\(?:SI|unit|num)\s*[\[{]/.test(source);
     }
     return EXTENSION_BODY_SIGNATURES[spec.id].test(source);
   });

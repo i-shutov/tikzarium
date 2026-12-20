@@ -626,8 +626,8 @@ export function resolveTexCommandHover(
     return buildPrimitiveHover(
       resolvedTool,
       lineNumber,
-      hitSpan.start,
-      hitSpan.end,
+      cmdSpan.start,
+      cmdSpan.end,
       cmd,
       activeCode,
       owned,
@@ -640,8 +640,8 @@ export function resolveTexCommandHover(
     const cls = extractFirstBraceArg(activeCode);
     return {
       lineNumber,
-      tokenStart: hitSpan.start,
-      tokenEnd: hitSpan.end,
+      tokenStart: cmdSpan.start,
+      tokenEnd: cmdSpan.end,
       hoveredToken: cmd,
       categoryRu: 'Преамбула LaTeX',
       titleRu: 'Класс документа LaTeX',
@@ -670,8 +670,8 @@ export function resolveTexCommandHover(
     const pkg = extractFirstBraceArg(activeCode);
     return {
       lineNumber,
-      tokenStart: hitSpan.start,
-      tokenEnd: hitSpan.end,
+      tokenStart: cmdSpan.start,
+      tokenEnd: cmdSpan.end,
       hoveredToken: cmd,
       categoryRu: 'Преамбула LaTeX',
       titleRu: 'Подключение пакета LaTeX',
@@ -706,8 +706,8 @@ export function resolveTexCommandHover(
     return withAnchorMeta(
       {
         lineNumber,
-        tokenStart: hitSpan.start,
-        tokenEnd: hitSpan.end,
+        tokenStart: cmdSpan.start,
+        tokenEnd: cmdSpan.end,
         hoveredToken: cmd,
         categoryRu: 'Преамбула LaTeX',
         titleRu: 'Подключение библиотек PGF/TikZ',
@@ -728,7 +728,7 @@ export function resolveTexCommandHover(
   }
 
   if (cmd === '\\usepgfplotslibrary') {
-    const libsRaw = extractFirstBraceArg(activeCode, hitSpan.end) ?? '';
+    const libsRaw = extractFirstBraceArg(activeCode, cmdSpan.end) ?? '';
     const libList = libsRaw
       .split(',')
       .map((s) => s.trim())
@@ -736,8 +736,8 @@ export function resolveTexCommandHover(
     const knownCount = libList.filter((n) => PGFPLOTS_LIBRARIES.some((k) => k.name === n)).length;
     return {
       lineNumber,
-      tokenStart: hitSpan.start,
-      tokenEnd: hitSpan.end,
+      tokenStart: cmdSpan.start,
+      tokenEnd: cmdSpan.end,
       hoveredToken: cmd,
       categoryRu: 'Преамбула LaTeX',
       titleRu: 'Подключение библиотек PGFPlots',
@@ -758,8 +758,8 @@ export function resolveTexCommandHover(
   if (cmd === '\\nextgroupplot') {
     return {
       lineNumber,
-      tokenStart: hitSpan.start,
-      tokenEnd: hitSpan.end,
+      tokenStart: cmdSpan.start,
+      tokenEnd: cmdSpan.end,
       hoveredToken: cmd,
       categoryRu: 'Пакет расширения TikZ',
       titleRu: 'Следующая панель матрицы графиков (groupplots)',
@@ -771,7 +771,7 @@ export function resolveTexCommandHover(
           name: '[<ключи axis>]',
           typeRu: 'опции оси (необяз.)',
           constraintRu: 'title, xmin/xmax, ymin/ymax, ylabel и т. п.',
-          currentValue: extractFirstBracketOpt(activeCode, hitSpan.end) ?? '—',
+          currentValue: extractFirstBracketOpt(activeCode, cmdSpan.end) ?? '—',
         },
       ],
     };
@@ -780,8 +780,8 @@ export function resolveTexCommandHover(
   if (cmd === '\\dimline') {
     return {
       lineNumber,
-      tokenStart: hitSpan.start,
-      tokenEnd: hitSpan.end,
+      tokenStart: cmdSpan.start,
+      tokenEnd: cmdSpan.end,
       hoveredToken: cmd,
       categoryRu: 'Пакет расширения TikZ',
       titleRu: 'Размерная линия со стрелками (tikz-dimline)',
@@ -793,7 +793,7 @@ export function resolveTexCommandHover(
           name: '{<A>}{<B>}{<подпись>}',
           typeRu: 'две координаты и текст/формула',
           constraintRu: 'Координаты TikZ, например (0,0) и (3,0)',
-          currentValue: extractFirstBraceArg(activeCode, hitSpan.end),
+          currentValue: extractFirstBraceArg(activeCode, cmdSpan.end),
         },
       ],
     };
@@ -802,8 +802,8 @@ export function resolveTexCommandHover(
   if (cmd === '\\SI' || cmd === '\\qty' || cmd === '\\unit') {
     return {
       lineNumber,
-      tokenStart: hitSpan.start,
-      tokenEnd: hitSpan.end,
+      tokenStart: cmdSpan.start,
+      tokenEnd: cmdSpan.end,
       hoveredToken: cmd,
       categoryRu: 'Пакет расширения TikZ',
       titleRu: 'Число и физическая единица СИ (siunitx)',
@@ -815,7 +815,7 @@ export function resolveTexCommandHover(
           name: '{<величина>}',
           typeRu: 'числовое значение / единица',
           constraintRu: 'Например \\qty{532}{\\nano\\meter} или \\unit{\\milli\\meter}',
-          currentValue: extractFirstBraceArg(activeCode, hitSpan.end),
+          currentValue: extractFirstBraceArg(activeCode, cmdSpan.end),
         },
       ],
     };
@@ -824,8 +824,8 @@ export function resolveTexCommandHover(
   if (cmd === '\\tdplotsetmaincoords') {
     return {
       lineNumber,
-      tokenStart: hitSpan.start,
-      tokenEnd: hitSpan.end,
+      tokenStart: cmdSpan.start,
+      tokenEnd: cmdSpan.end,
       hoveredToken: cmd,
       categoryRu: 'Преамбула LaTeX',
       titleRu: 'Углы обзора 3D-проекции (tikz-3dplot)',
@@ -837,7 +837,7 @@ export function resolveTexCommandHover(
           name: '{<theta>}{<phi>}',
           typeRu: 'углы в градусах',
           constraintRu: 'Например \\tdplotsetmaincoords{70}{110}',
-          currentValue: extractFirstBraceArg(activeCode, hitSpan.end),
+          currentValue: extractFirstBraceArg(activeCode, cmdSpan.end),
         },
       ],
     };
@@ -846,8 +846,8 @@ export function resolveTexCommandHover(
   if (cmd === '\\pgfmathdeclarefunction') {
     return {
       lineNumber,
-      tokenStart: hitSpan.start,
-      tokenEnd: hitSpan.end,
+      tokenStart: cmdSpan.start,
+      tokenEnd: cmdSpan.end,
       hoveredToken: cmd,
       categoryRu: 'Преамбула LaTeX',
       titleRu: 'Объявление функции PGF Math',
@@ -859,92 +859,101 @@ export function resolveTexCommandHover(
           name: '{<имя>}',
           typeRu: 'идентификатор функции',
           constraintRu: 'Используется в выражениях PGF/PGFPlots',
-          currentValue: extractFirstBraceArg(activeCode, hitSpan.end),
+          currentValue: extractFirstBraceArg(activeCode, cmdSpan.end),
         },
       ],
     };
   }
 
   if (cmd === '\\ket' || cmd === '\\bra' || cmd === '\\braket') {
-    return {
-      lineNumber,
-      tokenStart: cmdSpan.start,
-      tokenEnd: cmdSpan.end,
-      hoveredToken: cmd,
-      categoryRu: 'Пакет расширения TikZ',
-      titleRu: 'Квантовая нотация Дирака (physics)',
-      signature: cmd === '\\braket' ? '\\braket{<bra>}{<ket>}' : `${cmd}{<состояние>}`,
-      summaryRu: 'Форматирует векторы состояний и скалярное произведение в квантовой механике и оптике.',
-      dependencyNoteRu: 'Требует \\usepackage{physics} (либо авторский \\providecommand{\\ket}/\\bra/\\braket)',
-      arguments: [
-        {
-          name: cmd === '\\braket' ? '{<bra>}{<ket>}' : '{<состояние>}',
-          typeRu: 'математическое выражение',
-          constraintRu: 'Например \\ket{\\psi} или \\braket{0}{1}',
-          currentValue: extractFirstBraceArg(activeCode, cmdSpan.end),
-        },
-      ],
-    };
+    return withAnchorMeta(
+      {
+        lineNumber,
+        tokenStart: cmdSpan.start,
+        tokenEnd: cmdSpan.end,
+        hoveredToken: cmd,
+        categoryRu: 'Пакет расширения TikZ',
+        titleRu: 'Квантовая нотация Дирака (physics)',
+        signature: cmd === '\\braket' ? '\\braket{<bra>}{<ket>}' : `${cmd}{<состояние>}`,
+        summaryRu: 'Форматирует векторы состояний и скалярное произведение в квантовой механике и оптике.',
+        dependencyNoteRu: 'Требует \\usepackage{physics} (либо авторский \\providecommand{\\ket}/\\bra/\\braket)',
+        arguments: [
+          {
+            name: cmd === '\\braket' ? '{<bra>}{<ket>}' : '{<состояние>}',
+            typeRu: 'математическое выражение',
+            constraintRu: 'Например \\ket{\\psi} или \\braket{0}{1}',
+            currentValue: extractFirstBraceArg(activeCode, cmdSpan.end),
+          },
+        ],
+      },
+      'ext.physics.dirac'
+    );
   }
 
   if (cmd === '\\dv' || cmd === '\\pdv') {
     const isPartial = cmd === '\\pdv';
-    return {
-      lineNumber,
-      tokenStart: cmdSpan.start,
-      tokenEnd: cmdSpan.end,
-      hoveredToken: cmd,
-      categoryRu: 'Пакет расширения TikZ',
-      titleRu: isPartial ? 'Частная производная (physics)' : 'Обыкновенная производная (physics)',
-      signature: `${cmd}[<порядок>]{<функция>}{<переменная>}`,
-      summaryRu: isPartial
-        ? 'Набирает частную производную ∂^n f / ∂x^n компактной командой.'
-        : 'Набирает обыкновенную производную d^n f / dx^n компактной командой.',
-      dependencyNoteRu: 'Требует \\usepackage{physics}',
-      arguments: [
-        {
-          name: '[<порядок>]',
-          typeRu: 'порядок производной (необяз.)',
-          constraintRu: 'Целое число, например 2',
-          currentValue: extractFirstBracketOpt(activeCode, cmdSpan.end) ?? '1',
-        },
-        {
-          name: '{<функция>}',
-          typeRu: 'числитель / функция',
-          constraintRu: 'Например E, f(x)',
-          currentValue: extractFirstBraceArg(activeCode, cmdSpan.end),
-        },
-      ],
-    };
+    return withAnchorMeta(
+      {
+        lineNumber,
+        tokenStart: cmdSpan.start,
+        tokenEnd: cmdSpan.end,
+        hoveredToken: cmd,
+        categoryRu: 'Пакет расширения TikZ',
+        titleRu: isPartial ? 'Частная производная (physics)' : 'Обыкновенная производная (physics)',
+        signature: `${cmd}[<порядок>]{<функция>}{<переменная>}`,
+        summaryRu: isPartial
+          ? 'Набирает частную производную ∂^n f / ∂x^n компактной командой.'
+          : 'Набирает обыкновенную производную d^n f / dx^n компактной командой.',
+        dependencyNoteRu: 'Требует \\usepackage{physics}',
+        arguments: [
+          {
+            name: '[<порядок>]',
+            typeRu: 'порядок производной (необяз.)',
+            constraintRu: 'Целое число, например 2',
+            currentValue: extractFirstBracketOpt(activeCode, cmdSpan.end) ?? '1',
+          },
+          {
+            name: '{<функция>}',
+            typeRu: 'числитель / функция',
+            constraintRu: 'Например E, f(x)',
+            currentValue: extractFirstBraceArg(activeCode, cmdSpan.end),
+          },
+        ],
+      },
+      'ext.physics.dirac'
+    );
   }
 
   if (cmd === '\\coloneqq' || cmd === '\\DeclarePairedDelimiter') {
     const isDelim = cmd === '\\DeclarePairedDelimiter';
-    return {
-      lineNumber,
-      tokenStart: cmdSpan.start,
-      tokenEnd: cmdSpan.end,
-      hoveredToken: cmd,
-      categoryRu: 'Пакет расширения TikZ',
-      titleRu: isDelim ? 'Объявление парных скобок (mathtools)' : 'Символ определения := (mathtools)',
-      signature: isDelim
-        ? '\\DeclarePairedDelimiter{\\<имя>}{<лев>}{<прав>}'
-        : 'A \\coloneqq B',
-      summaryRu: isDelim
-        ? 'Создаёт команду парных разделителей с поддержкой автоматического масштабирования (*-форма).'
-        : 'Типографски выровненный символ определения «:=» (двоеточие по центру знака равенства).',
-      dependencyNoteRu: 'Требует \\usepackage{mathtools} (расширение amsmath)',
-      arguments: isDelim
-        ? [
-            {
-              name: '{\\<имя>}',
-              typeRu: 'имя команды',
-              constraintRu: 'Например \\norm или \\abs',
-              currentValue: extractFirstBraceArg(activeCode, cmdSpan.end),
-            },
-          ]
-        : [],
-    };
+    return withAnchorMeta(
+      {
+        lineNumber,
+        tokenStart: cmdSpan.start,
+        tokenEnd: cmdSpan.end,
+        hoveredToken: cmd,
+        categoryRu: 'Пакет расширения TikZ',
+        titleRu: isDelim ? 'Объявление парных скобок (mathtools)' : 'Символ определения := (mathtools)',
+        signature: isDelim
+          ? '\\DeclarePairedDelimiter{\\<имя>}{<лев>}{<прав>}'
+          : 'A \\coloneqq B',
+        summaryRu: isDelim
+          ? 'Создаёт команду парных разделителей с поддержкой автоматического масштабирования (*-форма).'
+          : 'Типографски выровненный символ определения «:=» (двоеточие по центру знака равенства).',
+        dependencyNoteRu: 'Требует \\usepackage{mathtools} (расширение amsmath)',
+        arguments: isDelim
+          ? [
+              {
+                name: '{\\<имя>}',
+                typeRu: 'имя команды',
+                constraintRu: 'Например \\norm или \\abs',
+                currentValue: extractFirstBraceArg(activeCode, cmdSpan.end),
+              },
+            ]
+          : [],
+      },
+      'ext.mathtools.amsmath'
+    );
   }
 
   if (
@@ -957,8 +966,8 @@ export function resolveTexCommandHover(
     const isMath = cmd === '\\setmathfont';
     return {
       lineNumber,
-      tokenStart: hitSpan.start,
-      tokenEnd: hitSpan.end,
+      tokenStart: cmdSpan.start,
+      tokenEnd: cmdSpan.end,
       hoveredToken: cmd,
       categoryRu: 'Преамбула LaTeX',
       titleRu: isMath ? 'Математический OpenType-шрифт' : 'Основной OpenType/TTF шрифт текста',
@@ -983,8 +992,8 @@ export function resolveTexCommandHover(
     return withAnchorMeta(
       {
         lineNumber,
-        tokenStart: hitSpan.start,
-        tokenEnd: hitSpan.end,
+        tokenStart: cmdSpan.start,
+        tokenEnd: cmdSpan.end,
         hoveredToken: cmd,
         categoryRu: 'Преамбула LaTeX',
         titleRu: 'Конфигурация пакета PGFPlots',
@@ -1020,8 +1029,8 @@ export function resolveTexCommandHover(
     return withAnchorMeta(
       {
         lineNumber,
-        tokenStart: hitSpan.start,
-        tokenEnd: hitSpan.end,
+        tokenStart: cmdSpan.start,
+        tokenEnd: cmdSpan.end,
         hoveredToken: cmd,
         categoryRu: cmd === '\\tikzset' ? 'Преамбула LaTeX' : 'Примитив TikZ',
         titleRu: coreAnchor.titleRu,
@@ -1045,13 +1054,13 @@ export function resolveTexCommandHover(
   const extAnchor = resolveManualAnchorForToken(cmd);
   if (extAnchor) {
     const docMeta = resolveManualDocumentMeta(extAnchor.docId);
-    const opt = extractFirstBracketOpt(activeCode, hitSpan.end);
-    const brace = extractFirstBraceArg(activeCode, hitSpan.end);
+    const opt = extractFirstBracketOpt(activeCode, cmdSpan.end);
+    const brace = extractFirstBraceArg(activeCode, cmdSpan.end);
     return withAnchorMeta(
       {
         lineNumber,
-        tokenStart: hitSpan.start,
-        tokenEnd: hitSpan.end,
+        tokenStart: cmdSpan.start,
+        tokenEnd: cmdSpan.end,
         hoveredToken: cmd,
         categoryRu: 'Пакет расширения TikZ',
         titleRu: extAnchor.titleRu,
@@ -1089,8 +1098,8 @@ export function resolveTexCommandHover(
     const m = /\\newcommand\{\\(\w+)\}(?:\[(\d+)\])?/.exec(activeCode);
     return {
       lineNumber,
-      tokenStart: hitSpan.start,
-      tokenEnd: hitSpan.end,
+      tokenStart: cmdSpan.start,
+      tokenEnd: cmdSpan.end,
       hoveredToken: cmd,
       categoryRu: 'Макрос автора',
       titleRu: 'Объявление пользовательского макроса LaTeX',
@@ -1118,11 +1127,11 @@ export function resolveTexCommandHover(
   const userMacros = scanUserDeclaredMacros(source);
   const declared = userMacros.get(cmd);
   if (declared) {
-    const callArg = extractFirstBraceArg(activeCode, hitSpan.end);
+    const callArg = extractFirstBraceArg(activeCode, cmdSpan.end);
     return {
       lineNumber,
-      tokenStart: hitSpan.start,
-      tokenEnd: hitSpan.end,
+      tokenStart: cmdSpan.start,
+      tokenEnd: cmdSpan.end,
       hoveredToken: cmd,
       categoryRu: 'Макрос автора',
       titleRu: `Макрос документа ${declared.name}`,
@@ -1156,8 +1165,8 @@ export function resolveTexCommandHover(
   if (KNOWN_STANDARD_MACROS.has(cmd)) {
     return {
       lineNumber,
-      tokenStart: hitSpan.start,
-      tokenEnd: hitSpan.end,
+      tokenStart: cmdSpan.start,
+      tokenEnd: cmdSpan.end,
       hoveredToken: cmd,
       categoryRu: 'Преамбула LaTeX',
       titleRu: `Стандартная команда TeX ${cmd}`,
@@ -1174,7 +1183,7 @@ export function resolveTexCommandHover(
                 name: '{<текст>}',
                 typeRu: 'строка UTF-8',
                 constraintRu: 'Корректно рендерит русские единицы измерения (например \\text{мм})',
-                currentValue: extractFirstBraceArg(activeCode, hitSpan.end),
+                currentValue: extractFirstBraceArg(activeCode, cmdSpan.end),
               },
             ]
           : [],
@@ -1184,8 +1193,8 @@ export function resolveTexCommandHover(
   // 5. Unknown / potentially broken control sequence (e.g. \undefinedTikzCommand)
   return {
     lineNumber,
-    tokenStart: hitSpan.start,
-    tokenEnd: hitSpan.end,
+    tokenStart: cmdSpan.start,
+    tokenEnd: cmdSpan.end,
     hoveredToken: cmd,
     categoryRu: 'Неизвестная команда',
     titleRu: `Нераспознанная команда ${cmd}`,

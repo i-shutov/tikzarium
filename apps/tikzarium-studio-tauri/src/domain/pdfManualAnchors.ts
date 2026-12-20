@@ -206,23 +206,23 @@ export const PDF_MANUAL_DOCUMENTS: PdfManualDocumentMeta[] = [
   },
   {
     id: 'tikz-dimline',
-    filename: 'tikz-dimline.pdf',
+    filename: 'tikz-dimline-doc.pdf',
     titleEn: 'The tikz-dimline Package — Technical Dimension Lines',
     titleRu: 'Руководство tikz-dimline (инженерные размерные линии и выносы)',
     version: '1.0',
     totalPages: 12,
     texdocKey: 'tikz-dimline',
-    sha256Short: 'c01d0e01…dim1',
+    sha256Short: 'UNKNOWN',
   },
   {
     id: 'siunitx',
     filename: 'siunitx.pdf',
     titleEn: 'siunitx — A comprehensive (SI) units package',
     titleRu: 'Руководство siunitx (числа, погрешности и единицы СИ)',
-    version: '3.x',
+    version: 'UNKNOWN',
     totalPages: 90,
     texdocKey: 'siunitx',
-    sha256Short: 'c01d0e02…siu3',
+    sha256Short: 'UNKNOWN',
   },
   {
     id: 'physics',
@@ -232,7 +232,7 @@ export const PDF_MANUAL_DOCUMENTS: PdfManualDocumentMeta[] = [
     version: '1.3',
     totalPages: 16,
     texdocKey: 'physics',
-    sha256Short: 'c01d0e03…phy1',
+    sha256Short: 'UNKNOWN',
   },
   {
     id: 'mathtools',
@@ -242,7 +242,7 @@ export const PDF_MANUAL_DOCUMENTS: PdfManualDocumentMeta[] = [
     version: '1.30',
     totalPages: 40,
     texdocKey: 'mathtools',
-    sha256Short: 'c01d0e04…mth1',
+    sha256Short: 'UNKNOWN',
   },
 ];
 
@@ -617,7 +617,7 @@ export const PDF_MANUAL_ANCHORS: PdfManualAnchor[] = [
 \\end{circuitikz}`,
     russianCommentaryRu:
       'Опция пакета [european, straightvoltages] включает прямоугольные резисторы по ГОСТ 2.728 / IEC 60617 и прямые стрелки напряжений вместо изогнутых европейских дуг. Контактные узлы ставятся ключами полюсов: «*-*», «o-*».',
-    matchedTokens: ['circuitikz', 'siunitx', '\\qty', '\\unit', '\\SI'],
+    matchedTokens: ['circuitikz'],
     previewKind: 'circuitikz',
   },
   {
