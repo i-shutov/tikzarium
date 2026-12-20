@@ -781,5 +781,70 @@ test('Wave B1: course TikZ/PGFPlots libraries, QuickFixes, msu-scientific templa
   assert.equal(unitHover!.signature, '\\unit[<опции>]{<единица>}');
 });
 
+test('Wave B1 review regressions: probeFiles, hover afterIdx, PGFPlots spacing/EOL/compat, pattern & 3d precision', () => {
+  // 1. PGFPlots probeFiles match real TeX Live / MiKTeX filenames
+  for (const lib of PGFPLOTS_LIBRARIES) {
+    assert.deepEqual(lib.probeFiles, [`tikzlibrarypgfplots.${lib.name}.code.tex`]);
+  }
+
+  // 2. Hover argument previews start after hitSpan.end
+  const lineQty = '  \\node {\\qty{532}{\\nano\\meter}};';
+  const hQty = resolveTexCommandHover(lineQty, 1, lineQty.indexOf('\\qty') + 1);
+  assert.equal(hQty?.arguments[0]?.currentValue, '532');
+
+  const lineNext = '\\begin{groupplot}[group style={group size=2 by 1}] \\nextgroupplot[title={A}]';
+  const hNext = resolveTexCommandHover(lineNext, 1, lineNext.indexOf('\\nextgroupplot') + 1);
+  assert.equal(hNext?.arguments[0]?.currentValue, 'title={A}');
+
+  const lineDim = '\\draw[postaction={decorate}] \\dimline{(0,0)}{(3,0)}{L};';
+  const hDim = resolveTexCommandHover(lineDim, 1, lineDim.indexOf('\\dimline') + 1);
+  assert.equal(hDim?.arguments[0]?.currentValue, '(0,0)');
+
+  // 3. Whitespace before brace works in both inspect & disconnect; mixed per-line EOL preserved
+  const spacedAndMixed =
+    '\\documentclass{standalone}\r\n\\usepgfplotslibrary {groupplots,fillbetween}\n\\begin{document}\r\n\\end{document}\r\n';
+  assert.equal(
+    inspectPreambleConnections(spacedAndMixed).pgfplotsLibraries.some((l) => l.name === 'groupplots'),
+    true
+  );
+  const discSpaced = proposePgfplotsLibraryDisconnect(spacedAndMixed, 'groupplots');
+  assert.equal(discSpaced.ok, true);
+  assert.equal(discSpaced.nextSource.includes('\\usepgfplotslibrary {fillbetween}\n'), false);
+  assert.equal(discSpaced.nextSource.includes('\\usepgfplotslibrary{fillbetween}\n'), true);
+
+  // Space-separated names are ignored by comma-delimited inspect/disconnect
+  const spaceDelim = '\\documentclass{standalone}\n\\usepgfplotslibrary{groupplots fillbetween}\n\\begin{document}\n\\end{document}\n';
+  assert.equal(inspectPreambleConnections(spaceDelim).pgfplotsLibraries.some((l) => l.name === 'groupplots'), false);
+
+  // 4. Existing \pgfplotsset suppresses duplicate compat=1.18 line
+  const hasCompatOnly = '\\documentclass{standalone}\n\\pgfplotsset{compat=1.17}\n\\begin{document}\n\\end{document}\n';
+  const connCompat = proposePgfplotsLibraryConnect(hasCompatOnly, 'polar');
+  assert.equal(connCompat.ok, true);
+  assert.equal(connCompat.nextSource.includes('compat=1.18'), false);
+  assert.equal(connCompat.nextSource.includes('\\usepackage{pgfplots}\n\\usepgfplotslibrary{polar}'), true);
+
+  // 5. PGF-PATTERNS-META requires pattern= context, supports Stars, and suppresses PGF-PATTERNS-LIB; PGF-3D-LIB rejects xx plane
+  const patPrecision = [
+    '\\documentclass{standalone}',
+    '\\usepackage{tikz}',
+    '\\begin{document}',
+    '\\begin{tikzpicture}',
+    '  \\fill[pattern={Stars[distance=5pt]}] (0,0) rectangle (1,1);',
+    '  \\node {Lines[0]};',
+    '  \\begin{scope}[canvas is xx plane at z=0]\\end{scope}',
+    '\\end{tikzpicture}',
+    '\\end{document}',
+  ].join('\n');
+  const pDiags = analyzeTexDiagnostics(patPrecision);
+  assert.equal(pDiags.some((d) => d.lineNumber === 5 && d.code === 'PGF-PATTERNS-META'), true);
+  assert.equal(pDiags.some((d) => d.lineNumber === 5 && d.code === 'PGF-PATTERNS-LIB'), false);
+  assert.equal(pDiags.some((d) => d.lineNumber === 6 && d.code === 'PGF-PATTERNS-META'), false);
+  assert.equal(pDiags.some((d) => d.lineNumber === 7 && d.code === 'PGF-3D-LIB'), false);
+
+  // 6. msu-scientific summary matches emitted preamble (no Okabe–Ito claim)
+  const msuSpec = DOCUMENT_TEMPLATES.find((t) => t.id === 'msu-scientific')!;
+  assert.equal(msuSpec.summaryRu.includes('Okabe'), false);
+});
+
 
 

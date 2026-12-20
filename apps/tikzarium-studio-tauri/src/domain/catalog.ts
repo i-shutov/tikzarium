@@ -1116,7 +1116,7 @@ export const PGFPLOTS_LIBRARIES: LibraryCatalogEntry[] = [
   {
     id: 'pgfplots.library.groupplots',
     name: 'groupplots',
-    probeFiles: ['pgfplotslibrarygroupplots.code.tex'],
+    probeFiles: ['tikzlibrarypgfplots.groupplots.code.tex'],
     titleRu: 'Матрицы согласованных графиков (groupplots)',
     syntax: '\\usepgfplotslibrary{groupplots}',
     helpRu: 'Окружение groupplot и команда \\nextgroupplot для многопанельных научных рисунков с общими осями и подписями.',
@@ -1132,7 +1132,7 @@ export const PGFPLOTS_LIBRARIES: LibraryCatalogEntry[] = [
   {
     id: 'pgfplots.library.fillbetween',
     name: 'fillbetween',
-    probeFiles: ['pgfplotslibraryfillbetween.code.tex'],
+    probeFiles: ['tikzlibrarypgfplots.fillbetween.code.tex'],
     titleRu: 'Заливка областей между кривыми (fillbetween)',
     syntax: '\\usepgfplotslibrary{fillbetween}',
     helpRu: 'Закрашивает доверительные интервалы и площади между кривыми, помеченными ключом name path=..., через \\addplot fill between.',
@@ -1148,7 +1148,7 @@ export const PGFPLOTS_LIBRARIES: LibraryCatalogEntry[] = [
   {
     id: 'pgfplots.library.statistics',
     name: 'statistics',
-    probeFiles: ['pgfplotslibrarystatistics.code.tex'],
+    probeFiles: ['tikzlibrarypgfplots.statistics.code.tex'],
     titleRu: 'Гистограммы и boxplot (statistics)',
     syntax: '\\usepgfplotslibrary{statistics}',
     helpRu: 'Поддерживает boxplot, boxplot prepared и статистические распределения прямо внутри axis.',
@@ -1164,7 +1164,7 @@ export const PGFPLOTS_LIBRARIES: LibraryCatalogEntry[] = [
   {
     id: 'pgfplots.library.polar',
     name: 'polar',
-    probeFiles: ['pgfplotslibrarypolar.code.tex'],
+    probeFiles: ['tikzlibrarypgfplots.polar.code.tex'],
     titleRu: 'Полярные диаграммы (polar)',
     syntax: '\\usepgfplotslibrary{polar}',
     helpRu: 'Окружение polaraxis для диаграмм направленности, углового рассеяния и фазовых портретов.',

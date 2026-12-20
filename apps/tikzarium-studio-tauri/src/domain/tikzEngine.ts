@@ -1346,7 +1346,7 @@ export function inspectPreambleConnections(source: string): PreambleInspection {
   let pgfLibMatch: RegExpExecArray | null;
   while ((pgfLibMatch = pgfLibRe.exec(activePreamble)) !== null) {
     const info = offsetToLineInfo(pgfLibMatch.index);
-    const names = pgfLibMatch[1].split(/[,\s]+/).map((s) => s.trim()).filter(Boolean);
+    const names = pgfLibMatch[1].split(',').map((s) => s.trim()).filter(Boolean);
     for (const name of names) {
       const key = `${name}@${info.lineNumber}`;
       if (!seenPgfplotsLibs.has(key)) {
@@ -1522,8 +1522,18 @@ export function proposePgfplotsLibraryConnect(source: string, libraryName: strin
 
   const eol = inspection.lineEnding;
   const hasPgfplots = inspection.packages.some((p) => p.name === 'pgfplots');
+  const activePreamble = source
+    .slice(0, inspection.beginDocumentOffset)
+    .split(/\r?\n/)
+    .map((line) => stripUnescapedComment(line).active)
+    .join('\n');
+  const hasPgfplotsset = /\\pgfplotsset\b/.test(activePreamble);
   const decl = `\\usepgfplotslibrary{${libraryName}}`;
-  const prefix = hasPgfplots ? '' : `\\usepackage{pgfplots}${eol}\\pgfplotsset{compat=1.18}${eol}`;
+  const prefix = hasPgfplots
+    ? ''
+    : hasPgfplotsset
+      ? `\\usepackage{pgfplots}${eol}`
+      : `\\usepackage{pgfplots}${eol}\\pgfplotsset{compat=1.18}${eol}`;
   const idx = inspection.beginDocumentOffset;
   const nextSource = source.slice(0, idx) + prefix + decl + eol + source.slice(idx);
 
@@ -1551,7 +1561,6 @@ export function proposePgfplotsLibraryDisconnect(source: string, libraryName: st
     };
   }
 
-  const eol = inspection.lineEnding;
   let offset = 0;
   let lineNum = 1;
 
@@ -1563,7 +1572,7 @@ export function proposePgfplotsLibraryDisconnect(source: string, libraryName: st
     const line = source.slice(offset, cleanEnd);
 
     const { active, hasComment } = stripUnescapedComment(line);
-    const libMatch = /^(\s*)\\usepgfplotslibrary\{([^}]+)\}\s*$/.exec(active);
+    const libMatch = /^(\s*)\\usepgfplotslibrary\s*\{([^}]+)\}\s*$/.exec(active);
     if (libMatch) {
       const indent = libMatch[1];
       const names = libMatch[2].split(',').map((s) => s.trim()).filter(Boolean);
@@ -1592,7 +1601,8 @@ export function proposePgfplotsLibraryDisconnect(source: string, libraryName: st
           };
         }
         const afterLine = `${indent}\\usepgfplotslibrary{${remaining.join(',')}}`;
-        const nextSource = source.slice(0, offset) + afterLine + eol + source.slice(termEnd);
+        const lineEol = source.slice(cleanEnd, termEnd);
+        const nextSource = source.slice(0, offset) + afterLine + lineEol + source.slice(termEnd);
         return {
           ok: true,
           action: 'disconnect',
@@ -1848,7 +1858,14 @@ export function analyzeTexDiagnostics(source: string): TexDiagnostic[] {
     }
 
     // P38: Check missing patterns library when pattern= is used (only when document owns its preamble)
-    if (hasDocumentClass && active.includes('pattern=') && !loadedLibs.has('patterns') && !loadedLibs.has('patterns.meta')) {
+    const usesPatternsMeta = /pattern\s*=\s*\{?\s*(?:Lines|Dots|Hatch|Stars)\[/.test(active);
+    if (
+      hasDocumentClass &&
+      active.includes('pattern=') &&
+      !usesPatternsMeta &&
+      !loadedLibs.has('patterns') &&
+      !loadedLibs.has('patterns.meta')
+    ) {
       diagnostics.push({
         severity: 'error',
         lineNumber,
@@ -1907,16 +1924,12 @@ export function analyzeTexDiagnostics(source: string): TexDiagnostic[] {
         quickFixLabelRu: 'Подключить \\usetikzlibrary{decorations.markings}',
       });
     }
-    if (
-      hasDocumentClass &&
-      /\b(?:Lines|Dots|Hatch|CrossHatch)\[/.test(active) &&
-      !loadedLibs.has('patterns.meta')
-    ) {
+    if (hasDocumentClass && usesPatternsMeta && !loadedLibs.has('patterns.meta')) {
       diagnostics.push({
         severity: 'error',
         lineNumber,
         code: 'PGF-PATTERNS-META',
-        messageRu: 'Параметрическая штриховка Lines/Dots/Hatch[...] требует \\usetikzlibrary{patterns.meta}.',
+        messageRu: 'Параметрическая штриховка Lines/Dots/Hatch/Stars[...] требует \\usetikzlibrary{patterns.meta}.',
         hintRu: 'Подключите patterns.meta кнопкой автоисправления ниже.',
         quickFixId: 'connect-tikz-lib:patterns.meta',
         quickFixLabelRu: 'Подключить \\usetikzlibrary{patterns.meta}',
@@ -1924,7 +1937,7 @@ export function analyzeTexDiagnostics(source: string): TexDiagnostic[] {
     }
     if (
       hasDocumentClass &&
-      /\bcanvas is [xyz]{2} plane\b/.test(active) &&
+      /\bcanvas is (?:xy|xz|yx|yz|zx|zy) plane\b/.test(active) &&
       !loadedLibs.has('3d')
     ) {
       diagnostics.push({

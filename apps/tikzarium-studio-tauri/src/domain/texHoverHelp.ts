@@ -714,7 +714,7 @@ export function resolveTexCommandHover(
   }
 
   if (cmd === '\\usepgfplotslibrary') {
-    const libsRaw = extractFirstBraceArg(activeCode) ?? '';
+    const libsRaw = extractFirstBraceArg(activeCode, hitSpan.end) ?? '';
     const libList = libsRaw
       .split(',')
       .map((s) => s.trim())
@@ -757,7 +757,7 @@ export function resolveTexCommandHover(
           name: '[<ключи axis>]',
           typeRu: 'опции оси (необяз.)',
           constraintRu: 'title, xmin/xmax, ymin/ymax, ylabel и т. п.',
-          currentValue: extractFirstBracketOpt(activeCode) ?? '—',
+          currentValue: extractFirstBracketOpt(activeCode, hitSpan.end) ?? '—',
         },
       ],
     };
@@ -779,7 +779,7 @@ export function resolveTexCommandHover(
           name: '{<A>}{<B>}{<подпись>}',
           typeRu: 'две координаты и текст/формула',
           constraintRu: 'Координаты TikZ, например (0,0) и (3,0)',
-          currentValue: extractFirstBraceArg(activeCode),
+          currentValue: extractFirstBraceArg(activeCode, hitSpan.end),
         },
       ],
     };
@@ -801,7 +801,7 @@ export function resolveTexCommandHover(
           name: '{<величина>}',
           typeRu: 'числовое значение / единица',
           constraintRu: 'Например \\qty{532}{\\nano\\meter} или \\unit{\\milli\\meter}',
-          currentValue: extractFirstBraceArg(activeCode),
+          currentValue: extractFirstBraceArg(activeCode, hitSpan.end),
         },
       ],
     };
@@ -823,7 +823,7 @@ export function resolveTexCommandHover(
           name: '{<theta>}{<phi>}',
           typeRu: 'углы в градусах',
           constraintRu: 'Например \\tdplotsetmaincoords{70}{110}',
-          currentValue: extractFirstBraceArg(activeCode),
+          currentValue: extractFirstBraceArg(activeCode, hitSpan.end),
         },
       ],
     };
@@ -845,7 +845,7 @@ export function resolveTexCommandHover(
           name: '{<имя>}',
           typeRu: 'идентификатор функции',
           constraintRu: 'Используется в выражениях PGF/PGFPlots',
-          currentValue: extractFirstBraceArg(activeCode),
+          currentValue: extractFirstBraceArg(activeCode, hitSpan.end),
         },
       ],
     };

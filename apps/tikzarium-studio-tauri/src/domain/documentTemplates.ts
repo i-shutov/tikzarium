@@ -89,7 +89,7 @@ export const DOCUMENT_TEMPLATES: DocumentTemplateSpec[] = [
     categoryRu: 'Курсовые и публикационные рисунки',
     defaultFilename: 'msu_scientific_figure.tex',
     summaryRu:
-      'Переносимая преамбула XeLaTeX под стиль курсов (Noto Sans / DejaVu fallback, amsmath/mathtools, pgfplots 1.18, arrows.meta/calc/positioning, палитра CourseScience и Okabe–Ito).',
+      'Переносимая преамбула XeLaTeX под стиль курсов (Noto Sans / DejaVu fallback, amsmath/mathtools, pgfplots 1.18, arrows.meta/calc/positioning, палитра CourseScience).',
     packages: ['amsmath', 'amssymb', 'mathtools', 'xcolor', 'pgfplots', 'tikz'],
     libraries: ['arrows.meta', 'calc', 'positioning'],
     primitiveCount: 4,
