@@ -680,7 +680,7 @@ impl TypstBuildService {
             return Err(TypstBuildError::MissingPdf(out_pdf));
         }
         let pdf_len = fs::metadata(&out_pdf)?.len();
-        if pdf_len > MAX_PUBLICATION_EXPORT_BYTES as u64 {
+        if pdf_len > MAX_PUBLICATION_EXPORT_BYTES {
             return Err(TypstBuildError::CompileFailure {
                 code: status.code(),
                 details: format!(
