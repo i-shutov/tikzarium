@@ -2417,7 +2417,7 @@ mod native_plot_tests {
             assert_eq!(items[1].parent_axis, Some(0));
 
             let p = plan_literal_key_edit(LiteralEditRequest {
-                source: view(&doc),
+                view: view(&doc),
                 instance: &items[0],
                 key: "width",
                 expected_old: "75mm",
