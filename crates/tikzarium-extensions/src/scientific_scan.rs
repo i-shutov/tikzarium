@@ -856,6 +856,13 @@ fn add(
 /// New groupplot/table descriptors require the closed invocation vocabulary;
 /// unknown top-level commands/contexts remain source-only. Bodies of
 /// \def/\foreach are skipped, without macro expansion or execution claims.
+fn is_pgfplots_axis_env(env: &str) -> bool {
+    matches!(
+        env,
+        "axis" | "semilogxaxis" | "semilogyaxis" | "loglogaxis" | "polaraxis"
+    )
+}
+
 pub fn scan_scientific_source(
     view: SourceView<'_>,
 ) -> Result<Vec<RecognizedInstance>, ScanRefusal> {
@@ -868,7 +875,7 @@ pub fn scan_scientific_source(
     let mut out = Vec::new();
     let mut i = 0;
     let mut picture_depth = 0usize;
-    let mut axis_stack: Vec<usize> = Vec::new();
+    let mut axis_stack: Vec<(usize, &str)> = Vec::new();
     // Unconsumed arguments of unknown commands do not establish ownership
     // for the new scoped adapters. Existing axis scanning keeps its contract.
     let mut unowned_groups: Vec<u8> = Vec::new();
@@ -1016,6 +1023,10 @@ pub fn scan_scientific_source(
                     "document"
                         | "tikzpicture"
                         | "axis"
+                        | "semilogxaxis"
+                        | "semilogyaxis"
+                        | "loglogaxis"
+                        | "polaraxis"
                         | "groupplot"
                         | "verbatim"
                         | "lstlisting"
@@ -1042,15 +1053,18 @@ pub fn scan_scientific_source(
                     i = end;
                     continue;
                 }
-                ("end", "axis") if picture_depth > 0 => {
+                ("end", env) if picture_depth > 0 && is_pgfplots_axis_env(env) => {
                     if groupplot.is_some() {
                         return Err(ScanRefusal::UnbalancedSource);
                     }
-                    axis_stack.pop();
+                    match axis_stack.pop() {
+                        Some((_, open_env)) if open_env == env => {}
+                        _ => return Err(ScanRefusal::UnbalancedSource),
+                    }
                     i = end;
                     continue;
                 }
-                ("begin", "axis") if picture_depth > 0 => {
+                ("begin", env) if picture_depth > 0 && is_pgfplots_axis_env(env) => {
                     if groupplot.is_some() {
                         return Err(ScanRefusal::UnbalancedSource);
                     }
@@ -1061,13 +1075,13 @@ pub fn scan_scientific_source(
                             kind: ScientificKind::Axis,
                             range: start..finish,
                             option_range: options,
-                            parent_axis: axis_stack.last().copied(),
+                            parent_axis: axis_stack.last().map(|(idx, _)| *idx),
                             confidence: RecognitionConfidence::Lexical,
                             revision: view.revision,
                             source_sha256: sha,
                         },
                     )?;
-                    axis_stack.push(index);
+                    axis_stack.push((index, env));
                     i = finish;
                     continue;
                 }
@@ -1143,7 +1157,7 @@ pub fn scan_scientific_source(
             i = finish;
             continue;
         }
-        let parent_axis = axis_stack.last().copied().or_else(|| {
+        let parent_axis = axis_stack.last().map(|(idx, _)| *idx).or_else(|| {
             unowned_groups
                 .is_empty()
                 .then(|| groupplot.and_then(|(_, current)| current))
@@ -2386,5 +2400,44 @@ mod native_plot_tests {
         let mut wrong = items[1].clone();
         wrong.option_range = items[2].option_range.clone();
         assert_eq!(patch(&text, &wrong), Err(EditRefusal::SourceConflict));
+    }
+
+    #[test]
+    fn pgfplots_axis_variants_recognize_multiline_addplot_and_patch_width() {
+        for env in ["semilogyaxis", "loglogaxis", "polaraxis"] {
+            let doc = format!(
+                "\\begin{{tikzpicture}}\n\\begin{{{env}}}[\n  width=75mm,\n  height=43mm,\n]\n  \\addplot[thick, blue]\n    table[col sep=comma, x=x, y=y] {{data/curve.csv}};\n\\end{{{env}}}\n\\end{{tikzpicture}}\n"
+            );
+            let items = scan_scientific_source(view(&doc)).unwrap_or_else(|e| {
+                panic!("expected {env} to scan cleanly, got {e:?}");
+            });
+            assert_eq!(items.len(), 2, "expected Axis + AddPlot for {env}");
+            assert_eq!(items[0].kind, ScientificKind::Axis);
+            assert_eq!(items[1].kind, ScientificKind::AddPlot);
+            assert_eq!(items[1].parent_axis, Some(0));
+
+            let p = plan_literal_key_edit(LiteralEditRequest {
+                source: view(&doc),
+                instance: &items[0],
+                key: "width",
+                expected_old: "75mm",
+                replacement: "90mm",
+            })
+            .expect("width edit should plan cleanly on axis variant");
+            let mut next = doc.clone();
+            p.apply(&mut next, &mut 17).unwrap();
+            assert_eq!(next, doc.replacen("width=75mm", "width=90mm", 1));
+        }
+
+        let mismatched = "\\begin{tikzpicture}\n\\begin{semilogyaxis}[width=75mm]\n\\end{axis}\n\\end{tikzpicture}\n";
+        assert_eq!(
+            scan_scientific_source(view(mismatched)),
+            Err(ScanRefusal::UnbalancedSource)
+        );
+        let orphan_end = "\\begin{tikzpicture}\n\\end{loglogaxis}\n\\end{tikzpicture}\n";
+        assert_eq!(
+            scan_scientific_source(view(orphan_end)),
+            Err(ScanRefusal::UnbalancedSource)
+        );
     }
 }

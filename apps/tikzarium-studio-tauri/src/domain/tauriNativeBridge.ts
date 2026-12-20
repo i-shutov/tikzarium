@@ -303,6 +303,13 @@ export const TAURI_V2_IPC_CATALOG: readonly TauriIpcCommandSpec[] = [
     purposeRu: 'Read-only реестр минимального множества уникальных TikZ-образцов курсов с фильтрацией по пакетам, библиотекам и выразительным средствам.',
     securityInvariantRu: 'Канонизация пути и блокировка выхода за пределы каталога fixtures/courses-tikz.',
   },
+  {
+    command: 'tz_inspect_data_dependencies',
+    rustHandler: 'commands::tz_inspect_data_dependencies',
+    upstreamCrateBinding: 'commands::inspect_data_dependencies_sync (SHA-256 read-only)',
+    purposeRu: 'Read-only аудит .csv/.dat зависимостей рисунка: расчёт SHA-256, размер и проверка свежести (FRESH / STALE / UNBUILT / MISSING).',
+    securityInvariantRu: 'Канонизация base_dir и каждого файла, блокировка .., абсолютных путей, управляющих символов, выхода symlink и лимит 16 МиБ.',
+  },
 ] as const;
 
 function resolveGlobalTauriInternals(
@@ -841,6 +848,71 @@ export async function tauriOpenCourseSampleFile(
   return invokeTauriCommand<TauriOpenedDocument>(
     'tz_open_document',
     { path: absPath, ...(docId ? { docId } : {}) },
+    explicitGlobal
+  );
+}
+
+export type TauriDataDependencyStatus =
+  | 'FRESH'
+  | 'STALE'
+  | 'UNBUILT'
+  | 'MISSING'
+  | 'UNSAFE_PATH'
+  | 'NO_BASE_DIR'
+  | 'TOO_LARGE';
+
+export interface TauriDataDependencyStatusDto {
+  path: string;
+  status: TauriDataDependencyStatus;
+  bytes: number | null;
+  sha256: string | null;
+  builtSha256: string | null;
+  modifiedUnixMs: number | null;
+  detailRu: string;
+}
+
+export interface TauriInspectDataDependenciesRequest {
+  baseDir: string | null;
+  paths: string[];
+  builtHashes?: Record<string, string>;
+}
+
+export interface TauriInspectDataDependenciesResponse {
+  baseDir: string | null;
+  checkedAt: string;
+  hasStale: boolean;
+  items: TauriDataDependencyStatusDto[];
+}
+
+export async function tauriInspectDataDependencies(
+  request: TauriInspectDataDependenciesRequest,
+  explicitGlobal?: Record<string, unknown>
+): Promise<TauriInspectDataDependenciesResponse> {
+  if (!isTauriRuntime(explicitGlobal)) {
+    return {
+      baseDir: request.baseDir,
+      checkedAt: new Date().toISOString(),
+      hasStale: false,
+      items: request.paths.map((p) => ({
+        path: p,
+        status: 'NO_BASE_DIR',
+        bytes: null,
+        sha256: null,
+        builtSha256: request.builtHashes?.[p] ?? null,
+        modifiedUnixMs: null,
+        detailRu: 'Проверка SHA-256 на диске доступна только в нативном приложении Tauri v2.',
+      })),
+    };
+  }
+  return invokeTauriCommand<TauriInspectDataDependenciesResponse>(
+    'tz_inspect_data_dependencies',
+    {
+      request: {
+        baseDir: request.baseDir,
+        paths: request.paths,
+        builtHashes: request.builtHashes ?? {},
+      },
+    },
     explicitGlobal
   );
 }

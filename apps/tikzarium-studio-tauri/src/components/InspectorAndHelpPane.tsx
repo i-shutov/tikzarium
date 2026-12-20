@@ -81,9 +81,13 @@ import {
 } from '../domain/packageCanvasSemantics';
 import type {
   PackageObjectSemanticPatch,
+  PgfplotsAxisEnv,
   RecognizedPackageObject,
 } from '../domain/packageCanvasSemantics';
-import type { TauriScientificScanResponse } from '../domain/tauriNativeBridge';
+import type {
+  TauriDataDependencyStatusDto,
+  TauriScientificScanResponse,
+} from '../domain/tauriNativeBridge';
 import { countActionableErrors } from '../domain/nativeBuildGate';
 import {
   PackageSchematicIcon,
@@ -152,6 +156,9 @@ interface InspectorAndHelpPaneProps {
   onPatchPackageObject?: (objectId: string, patch: PackageObjectSemanticPatch) => void;
   onDeletePackageObject?: (objectId: string) => void;
   declaredDataFiles?: string[];
+  dataDependencyStatuses?: TauriDataDependencyStatusDto[];
+  dataDependencyLoading?: boolean;
+  onRefreshDataDependencies?: () => void;
   activeTabOverride?: InspectorTabId | null;
   onConsumeTabOverride?: () => void;
   compositeLayers?: CompositeCanvasLayersState;
@@ -326,6 +333,9 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
   onPatchPackageObject,
   onDeletePackageObject,
   declaredDataFiles = [],
+  dataDependencyStatuses = [],
+  dataDependencyLoading = false,
+  onRefreshDataDependencies,
   activeTabOverride = null,
   onConsumeTabOverride,
   compositeLayers = {
@@ -740,14 +750,17 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                         value={selectedPackageObject.axisEnv ?? 'axis'}
                         onChange={(e) =>
                           onPatchPackageObject(selectedPackageObject.objectId, {
-                            axisEnv: e.target.value as 'axis' | 'semilogxaxis' | 'loglogaxis',
+                            axisEnv: e.target.value as PgfplotsAxisEnv,
                           })
                         }
                         className="px-2 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] font-mono text-xs"
                       >
                         <option value="axis">axis (линейная)</option>
                         <option value="semilogxaxis">semilogxaxis</option>
+                        <option value="semilogyaxis">semilogyaxis</option>
                         <option value="loglogaxis">loglogaxis</option>
+                        <option value="polaraxis">polaraxis</option>
+                        <option value="groupplot">groupplot</option>
                       </select>
                     </label>
                     <label className="flex flex-col gap-0.5">
@@ -3225,37 +3238,81 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
               </div>
             </div>
 
-            {/* 3. SC-DATA External Table Dependency Containment Audit */}
-            {dataAuditEntries.length > 0 && (
+            {/* 3. SC-DATA External Table Dependency Containment & SHA-256 Freshness Audit (Wave B3) */}
+            {(dataAuditEntries.length > 0 || dataDependencyStatuses.length > 0) && (
               <div
                 data-testid="inspector-data-audit"
-                className="p-3 bg-[var(--tz-window)] text-[11px] flex flex-col gap-1"
+                className="p-3 bg-[var(--tz-window)] text-[11px] flex flex-col gap-1.5"
               >
-                <div className="font-semibold text-[var(--tz-text)]">
-                  Файлы данных таблицы ({dataAuditEntries.length})
-                </div>
-                {dataAuditEntries.map((entry, idx) => (
-                  <div
-                    key={`${entry.path}-${idx}`}
-                    className="flex items-center justify-between gap-2 font-mono tabular-nums"
-                  >
-                    <span
-                      className={
-                        entry.isRelativeSafe ? 'text-emerald-500 truncate' : 'text-rose-500 truncate'
-                      }
-                      title={entry.violationRu ?? entry.command}
-                    >
-                      {entry.path}
-                    </span>
+                <div className="flex items-center justify-between gap-2">
+                  <div className="font-semibold text-[var(--tz-text)]">
+                    Файлы данных таблицы ({dataAuditEntries.length})
+                  </div>
+                  {onRefreshDataDependencies && (
                     <button
                       type="button"
-                      onClick={() => onJumpToLine(entry.lineNumber)}
-                      className="text-[10px] text-[var(--tz-link)] hover:underline shrink-0"
+                      disabled={dataDependencyLoading}
+                      onClick={onRefreshDataDependencies}
+                      className="px-2 py-0.5 rounded text-[10px] font-medium border border-[var(--tz-outline)] bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[var(--tz-text)] disabled:opacity-50"
                     >
-                      стр.{entry.lineNumber}
+                      {dataDependencyLoading ? 'Проверка…' : 'Обновить SHA-256'}
                     </button>
-                  </div>
-                ))}
+                  )}
+                </div>
+                {dataAuditEntries.map((entry, idx) => {
+                  const statusItem = dataDependencyStatuses.find((it) => it.path === entry.path);
+                  const badgeClass =
+                    statusItem?.status === 'FRESH'
+                      ? 'text-emerald-500 border-emerald-500/40 bg-emerald-500/10'
+                      : statusItem?.status === 'STALE'
+                        ? 'text-amber-500 border-amber-500/40 bg-amber-500/10'
+                        : statusItem?.status === 'MISSING' || statusItem?.status === 'UNSAFE_PATH' || statusItem?.status === 'TOO_LARGE'
+                          ? 'text-rose-500 border-rose-500/40 bg-rose-500/10'
+                          : 'text-[var(--tz-muted)] border-[var(--tz-outline)] bg-[var(--tz-inset)]';
+                  return (
+                    <div
+                      key={`${entry.path}-${idx}`}
+                      className="flex flex-col gap-0.5 py-1 border-t border-[var(--tz-outline)]/60 first:border-t-0"
+                    >
+                      <div className="flex items-center justify-between gap-2 font-mono tabular-nums">
+                        <span
+                          className={
+                            entry.isRelativeSafe ? 'text-emerald-500 truncate' : 'text-rose-500 truncate'
+                          }
+                          title={entry.violationRu ?? statusItem?.detailRu ?? entry.command}
+                        >
+                          {entry.path}
+                        </span>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          {statusItem && (
+                            <span
+                              title={statusItem.detailRu}
+                              className={`px-1 py-0 rounded border text-[9.5px] font-semibold ${badgeClass}`}
+                            >
+                              {statusItem.status}
+                            </span>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => onJumpToLine(entry.lineNumber)}
+                            className="text-[10px] text-[var(--tz-link)] hover:underline"
+                          >
+                            стр.{entry.lineNumber}
+                          </button>
+                        </div>
+                      </div>
+                      {statusItem && (statusItem.sha256 || statusItem.bytes !== null) && (
+                        <div
+                          className="text-[10px] font-mono text-[var(--tz-muted)] truncate tabular-nums"
+                          title={statusItem.sha256 ?? statusItem.detailRu}
+                        >
+                          {statusItem.sha256 ? `sha256: ${statusItem.sha256.slice(0, 12)}…` : ''}
+                          {statusItem.bytes !== null ? ` · ${statusItem.bytes} Б` : ''}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
             )}
           </div>

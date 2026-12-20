@@ -121,7 +121,32 @@ test('courses-tikz minimal covering corpus: 100% of samples open, parse, display
       parseDefinedColors(source);
       const pkgObjects = parseScenePackageObjects(source);
       buildFigureStructureTree(source, owned, pkgObjects);
-      inspectDataFileDependencies(source, sample.data_dependencies);
+      const depEntries = inspectDataFileDependencies(source, sample.data_dependencies);
+
+      // Wave B3: every declared CSV/DAT dependency must be detected by multiline inspectDataFileDependencies
+      for (const dep of sample.data_dependencies) {
+        if (!depEntries.some((e) => e.path === dep)) {
+          failures.push(`${sample.id}: declared data dependency '${dep}' was not detected`);
+        }
+      }
+
+      // Wave B3: verify real course semilogyaxis / groupplot / loglogaxis ME-L3 parsing
+      if (sample.id === 'fsl_source_figures_expansion-medium_L05-voigt') {
+        const ax = pkgObjects.find((o) => o.kind === 'pgfplots-axis');
+        if (!ax || ax.axisEnv !== 'semilogyaxis' || (ax.axisSeries?.length ?? 0) < 3) {
+          failures.push(`${sample.id}: expected semilogyaxis with >=3 series, got ${JSON.stringify(ax?.axisEnv)} / ${ax?.axisSeries?.length}`);
+        }
+      } else if (sample.id === 'fsl_editions_av-slides_source_tikz_lek3_20') {
+        const ax = pkgObjects.find((o) => o.kind === 'pgfplots-axis');
+        if (!ax || ax.axisEnv !== 'groupplot' || (ax.axisSeries?.length ?? 0) < 4) {
+          failures.push(`${sample.id}: expected groupplot with >=4 series, got ${JSON.stringify(ax?.axisEnv)} / ${ax?.axisSeries?.length}`);
+        }
+      } else if (sample.id === 'fsl_source_figures_acceptance_L10-model') {
+        const ax = pkgObjects.find((o) => o.kind === 'pgfplots-axis');
+        if (!ax || ax.axisEnv !== 'loglogaxis' || (ax.axisSeries?.length ?? 0) < 2) {
+          failures.push(`${sample.id}: expected loglogaxis with >=2 series, got ${JSON.stringify(ax?.axisEnv)} / ${ax?.axisSeries?.length}`);
+        }
+      }
 
       const errors = analyzeTexDiagnostics(source).filter((d) => d.severity === 'error');
       if (errors.length > 0) {

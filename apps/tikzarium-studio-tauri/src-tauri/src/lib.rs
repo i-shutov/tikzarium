@@ -30,6 +30,7 @@ pub fn run() {
             commands::tz_list_course_samples,
             commands::tz_scan_scientific_source,
             commands::tz_plan_scientific_literal_edit,
+            commands::tz_inspect_data_dependencies,
         ])
         .run(tauri::generate_context!())
         .expect("ошибка запуска нативного окна TikZarium Studio (Tauri v2)");

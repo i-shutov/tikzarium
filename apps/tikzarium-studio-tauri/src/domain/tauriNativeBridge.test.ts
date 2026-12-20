@@ -11,6 +11,7 @@ import {
   tauriExportAuthoritativePdf,
   tauriExportAuthoritativePng,
   tauriExportAuthoritativeSvg,
+  tauriInspectDataDependencies,
   tauriListCourseSamples,
   tauriPickAndOpenAsymptoteFile,
   tauriPickAndOpenTexFile,
@@ -25,7 +26,7 @@ test('Adaptive EngineAdapter selects web-express-gs-xelatex when __TAURI_INTERNA
   assert.equal(isTauriRuntime({}), false);
   const webAdapter = createAdaptiveEngineAdapter('', {});
   assert.equal(webAdapter.adapterId, 'web-express-gs-xelatex');
-  assert.equal(TAURI_V2_IPC_CATALOG.length, 17);
+  assert.equal(TAURI_V2_IPC_CATALOG.length, 18);
 });
 
 test('Adaptive EngineAdapter routes renderPdfUnderlay, doctor, save, and file watcher via Tauri v2 IPC', async () => {
@@ -571,4 +572,51 @@ test('tauriListCourseSamples returns offline error outside Tauri and queries tz_
   assert.equal(loaded.available, true);
   assert.equal(loaded.totalCount, 1);
   assert.equal(loaded.samples[0]?.id, 'sample-1');
+});
+
+test('tauriInspectDataDependencies degrades cleanly offline and invokes tz_inspect_data_dependencies inside Tauri', async () => {
+  const offline = await tauriInspectDataDependencies({
+    baseDir: null,
+    paths: ['data/curve.csv'],
+    builtHashes: {},
+  });
+  assert.equal(offline.hasStale, false);
+  assert.equal(offline.items.length, 1);
+  assert.equal(offline.items[0].status, 'NO_BASE_DIR');
+
+  let seenCmd = '';
+  const mockGlobal: Record<string, unknown> = {
+    __TAURI_INTERNALS__: {
+      async invoke(cmd: string) {
+        seenCmd = cmd;
+        return {
+          baseDir: '/tmp/fig',
+          checkedAt: '2026-12-20T12:00:00Z',
+          hasStale: true,
+          items: [
+            {
+              path: 'data/curve.csv',
+              status: 'STALE',
+              bytes: 128,
+              sha256: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+              builtSha256: 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',
+              modifiedUnixMs: 1700000000000,
+              detailRu: 'Файл данных изменился',
+            },
+          ],
+        };
+      },
+    },
+  };
+  const res = await tauriInspectDataDependencies(
+    {
+      baseDir: '/tmp/fig',
+      paths: ['data/curve.csv'],
+      builtHashes: { 'data/curve.csv': 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb' },
+    },
+    mockGlobal
+  );
+  assert.equal(seenCmd, 'tz_inspect_data_dependencies');
+  assert.equal(res.hasStale, true);
+  assert.equal(res.items[0].status, 'STALE');
 });

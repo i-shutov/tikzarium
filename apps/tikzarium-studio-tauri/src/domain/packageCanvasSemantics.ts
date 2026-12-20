@@ -406,6 +406,14 @@ export interface PgfplotsSeriesPreview {
   legend?: string;
 }
 
+export type PgfplotsAxisEnv =
+  | 'axis'
+  | 'semilogxaxis'
+  | 'semilogyaxis'
+  | 'loglogaxis'
+  | 'polaraxis'
+  | 'groupplot';
+
 export interface RecognizedPackageObject {
   objectId: string;
   kind: RecognizedPackageObjectKind;
@@ -435,7 +443,7 @@ export interface RecognizedPackageObject {
   toStateId?: string;
   bendDeg?: number;
   isSelfLoop?: boolean;
-  axisEnv?: 'axis' | 'semilogxaxis' | 'loglogaxis';
+  axisEnv?: PgfplotsAxisEnv;
   axisTitle?: string;
   axisXLabel?: string;
   axisYLabel?: string;
@@ -518,15 +526,76 @@ function ensurePackagesAndLibsInPreamble(
   return { nextSource: cur, autoConnected };
 }
 
+function collectMultilineAddplotStatements(
+  lines: string[]
+): { startLineOffset: number; statement: string }[] {
+  const out: { startLineOffset: number; statement: string }[] = [];
+  let buf = '';
+  let startOffset = -1;
+  let braceDepth = 0;
+
+  const flush = () => {
+    const trimmed = buf.trim();
+    if (trimmed) {
+      out.push({ startLineOffset: startOffset, statement: trimmed });
+    }
+    buf = '';
+    startOffset = -1;
+    braceDepth = 0;
+  };
+
+  for (let i = 0; i < lines.length; i++) {
+    const clean = stripInlineTexComment(lines[i]);
+    if (!clean) continue;
+
+    let pos = 0;
+    while (pos < clean.length) {
+      if (startOffset === -1) {
+        const idx = clean.indexOf('\\addplot', pos);
+        if (idx === -1) break;
+        const after = clean[idx + 8];
+        if (after && /[A-Za-z@]/.test(after) && after !== '3') {
+          pos = idx + 8;
+          continue;
+        }
+        startOffset = i;
+        buf = '';
+        braceDepth = 0;
+        pos = idx;
+      }
+
+      let foundSemi = -1;
+      for (let j = pos; j < clean.length; j++) {
+        const ch = clean[j];
+        if (ch === '{' && !isEscapedByBackslash(clean, j)) braceDepth++;
+        else if (ch === '}' && !isEscapedByBackslash(clean, j)) braceDepth = Math.max(0, braceDepth - 1);
+        else if (ch === ';' && braceDepth === 0) {
+          foundSemi = j;
+          break;
+        }
+      }
+
+      if (foundSemi !== -1) {
+        buf += (buf ? ' ' : '') + clean.slice(pos, foundSemi + 1);
+        flush();
+        pos = foundSemi + 1;
+      } else {
+        buf += (buf ? ' ' : '') + clean.slice(pos);
+        break;
+      }
+    }
+  }
+  if (startOffset !== -1) flush();
+  return out;
+}
+
 function parseSampleSeriesForAxis(axisBlockLines: string[]): PgfplotsSeriesPreview[] {
   const out: PgfplotsSeriesPreview[] = [];
   const rawPtsAll: { x: number; y: number; seriesIdx: number }[] = [];
   const seriesRaw: { rawLine: string; color: string; pts: { x: number; y: number }[] }[] = [];
 
-  for (const raw of axisBlockLines) {
-    const clean = stripInlineTexComment(raw);
-    if (!clean.startsWith('\\addplot')) continue;
-    const optMatch = /^\\addplot\+?\s*\[([^\]]*)\]/.exec(clean);
+  for (const { statement: clean } of collectMultilineAddplotStatements(axisBlockLines)) {
+    const optMatch = /^\\addplot3?\+?\s*\[([^\]]*)\]/.exec(clean);
     const opts = optMatch ? optMatch[1] : '';
     const color =
       opts.includes('red')
@@ -540,12 +609,20 @@ function parseSampleSeriesForAxis(axisBlockLines: string[]): PgfplotsSeriesPrevi
               : '#1d4ed8';
 
     const coordsMatch = /coordinates\s*\{([^}]*)\}/.exec(clean);
+    const isTableSeries = /\btable\b(?:\s*\[[^\]]*\])?\s*\{\s*([^}\s]+)\s*\}/.test(clean);
     const pts: { x: number; y: number }[] = [];
     if (coordsMatch) {
       const pairRe = /\(\s*([+-]?\d+(?:\.\d+)?)\s*,\s*([+-]?\d+(?:\.\d+)?)\s*\)/g;
       let pm: RegExpExecArray | null;
       while ((pm = pairRe.exec(coordsMatch[1])) !== null) {
         pts.push({ x: parseFloat(pm[1]), y: parseFloat(pm[2]) });
+      }
+    } else if (isTableSeries) {
+      // Deterministic schematic placeholder curve when table points live in an external .csv/.dat file
+      const phase = seriesRaw.length * 0.65;
+      for (let k = 0; k <= 12; k++) {
+        const x = (k / 12) * 4;
+        pts.push({ x, y: 0.45 + 0.38 * Math.sin(0.9 * x + phase) + 0.12 * x });
       }
     } else {
       const exprMatch = /\{\s*([^}]+)\s*\}\s*;/.exec(clean);
@@ -803,12 +880,12 @@ export function parseScenePackageObjects(source: string): RecognizedPackageObjec
     const clean = stripInlineTexComment(rawLine);
     if (!clean) continue;
 
-    // 1. Multi-line or single-line PGFPlots `\begin{axis|semilogxaxis|loglogaxis}` (MOD-07)
-    const axisBegin = /^\\begin\{(axis|semilogxaxis|loglogaxis)\}/.exec(clean);
+    // 1. Multi-line or single-line PGFPlots `\begin{axis|semilogxaxis|semilogyaxis|loglogaxis|polaraxis|groupplot}` (MOD-07 / Wave B3)
+    const axisBegin = /^\\begin\{(axis|semilogxaxis|semilogyaxis|loglogaxis|polaraxis|groupplot)\}/.exec(clean);
     if (axisBegin) {
-      const envName = axisBegin[1] as 'axis' | 'semilogxaxis' | 'loglogaxis';
+      const envName = axisBegin[1] as PgfplotsAxisEnv;
       let endIdx = i;
-      while (endIdx < lines.length && !lines[endIdx].includes(`\\end{${envName}}`)) {
+      while (endIdx < lines.length && !stripInlineTexComment(lines[endIdx]).includes(`\\end{${envName}}`)) {
         endIdx++;
       }
       if (endIdx >= lines.length) endIdx = i;
@@ -1608,7 +1685,7 @@ export interface PackageObjectSemanticPatch {
   axisTitle?: string;
   axisXLabel?: string;
   axisYLabel?: string;
-  axisEnv?: 'axis' | 'semilogxaxis' | 'loglogaxis';
+  axisEnv?: PgfplotsAxisEnv;
   widthCm?: number;
   heightCm?: number;
   chemFormula?: string;
@@ -1939,25 +2016,56 @@ export function inspectDataFileDependencies(
   const entries: DataDependencyAuditEntry[] = [];
   const lines = source.split(/\r?\n/);
   const declaredSet = new Set(declaredFiles.map((f) => f.trim()));
+  const seen = new Set<string>();
 
+  const pushEntry = (rawPath: string, lineNumber: number, cmdPreview: string) => {
+    const trimmed = rawPath.trim();
+    if (!trimmed || trimmed.includes('\\\\') || trimmed.includes(' ')) return;
+    const key = `${trimmed}@${lineNumber}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    const hasControl = /[\x00-\x1f\x7f]/.test(trimmed);
+    const hasTraversal =
+      hasControl ||
+      trimmed.split(/[\\/]/).includes('..') ||
+      trimmed.startsWith('/') ||
+      trimmed.startsWith('\\') ||
+      /^[a-zA-Z]:/.test(trimmed);
+    entries.push({
+      path: trimmed,
+      lineNumber,
+      command: cmdPreview.slice(0, 42),
+      isRelativeSafe: !hasTraversal,
+      isDeclaredInProject: declaredSet.has(trimmed),
+      violationRu: hasTraversal
+        ? 'Нарушение SC-DATA-004: запрещены абсолютные пути, управляющие символы и выход `..` за каталог фигуры.'
+        : undefined,
+    });
+  };
+
+  // 1. Multiline \addplot ... table[...]{path} statements
+  const tableArgRe = /\btable\b(?:\s*\[[^\]]*\])?\s*\{\s*([^}\s]+)\s*\}/g;
+  for (const { startLineOffset, statement } of collectMultilineAddplotStatements(lines)) {
+    tableArgRe.lastIndex = 0;
+    let m: RegExpExecArray | null;
+    while ((m = tableArgRe.exec(statement)) !== null) {
+      pushEntry(m[1], startLineOffset + 1, statement);
+    }
+  }
+
+  // 2. \pgfplotstableread[...]{path} (single-line or path on next line)
+  const readRe = /\\pgfplotstableread(?:\s*\[[^\]]*\])?\s*\{([^}]+)\}/g;
   for (let i = 0; i < lines.length; i++) {
     const clean = stripInlineTexComment(lines[i]);
-    const tableRe = /(?:\\addplot[^;]*?\btable\b(?:\s*\[[^\]]*\])?\s*\{\s*([^}\s]+)\s*\}|\\pgfplotstableread(?:\[[^\]]*\])?\{([^}]+)\})/g;
+    if (!clean.includes('\\pgfplotstableread')) continue;
+    let window = clean;
+    if (!readRe.test(window) && i + 1 < lines.length) {
+      window = `${clean} ${stripInlineTexComment(lines[i + 1])}`;
+    }
+    readRe.lastIndex = 0;
     let m: RegExpExecArray | null;
-    while ((m = tableRe.exec(clean)) !== null) {
-      const rawPath = (m[1] || m[2] || '').trim();
-      if (!rawPath || rawPath.includes('\\\\') || rawPath.includes(' ')) continue;
-      const hasTraversal = rawPath.includes('..') || rawPath.startsWith('/') || /^[a-zA-Z]:[\\/]/.test(rawPath);
-      entries.push({
-        path: rawPath,
-        lineNumber: i + 1,
-        command: m[0].slice(0, 42),
-        isRelativeSafe: !hasTraversal,
-        isDeclaredInProject: declaredSet.has(rawPath),
-        violationRu: hasTraversal
-          ? 'Нарушение SC-DATA-004: запрещены абсолютные пути и выход `..` за каталог фигуры.'
-          : undefined,
-      });
+    while ((m = readRe.exec(window)) !== null) {
+      pushEntry(m[1], i + 1, m[0]);
     }
   }
 

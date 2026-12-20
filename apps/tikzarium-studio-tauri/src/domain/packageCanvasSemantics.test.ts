@@ -476,3 +476,55 @@ test('parseDefinedColors strips unescaped % comments and rejects empty RGB/rgb c
   assert.equal(colors.ValidRGB, 'rgb(10, 20, 30)');
   assert.equal(colors.ValidSmallRgb, 'rgb(128, 0, 255)');
 });
+
+test('Wave B3: multiline \\addplot table parsing and semilogyaxis/polaraxis/groupplot recognition', () => {
+  const src = [
+    '\\documentclass[tikz]{standalone}',
+    '\\usepackage{pgfplots}',
+    '\\begin{document}',
+    '\\begin{tikzpicture}',
+    '\\begin{semilogyaxis}[width=7cm, height=4cm]',
+    '  \\addplot[thick, blue]',
+    '    table[col sep=comma, x=x, y=y]',
+    '    {data/exp_curve.csv};',
+    '  \\addplot[red, dashed] coordinates {',
+    '    (0,1) (1,2) (2,4)',
+    '  };',
+    '\\end{semilogyaxis}',
+    '\\begin{polaraxis}[width=5cm, height=5cm]',
+    '  \\addplot[teal, domain=0:360] {abs(cos(x))};',
+    '\\end{polaraxis}',
+    '\\begin{groupplot}[group style={group size=1 by 2}]',
+    '  \\nextgroupplot',
+    '  \\addplot[blue] table {../escape.dat};',
+    '  \\nextgroupplot',
+    '  \\addplot[orange] {x^2};',
+    '\\end{groupplot}',
+    '\\end{tikzpicture}',
+    '\\end{document}',
+  ].join('\n');
+
+  const objs = parseScenePackageObjects(src);
+  assert.equal(objs.length, 3);
+  assert.equal(objs[0].axisEnv, 'semilogyaxis');
+  assert.equal(objs[0].axisSeries?.length, 2);
+  assert.equal(objs[1].axisEnv, 'polaraxis');
+  assert.equal(objs[1].axisSeries?.length, 1);
+  assert.equal(objs[2].axisEnv, 'groupplot');
+  assert.equal(objs[2].axisSeries?.length, 2);
+
+  const deps = inspectDataFileDependencies(src, ['data/exp_curve.csv']);
+  assert.equal(deps.length, 2);
+  assert.equal(deps[0].path, 'data/exp_curve.csv');
+  assert.equal(deps[0].lineNumber, 6);
+  assert.equal(deps[0].isRelativeSafe, true);
+  assert.equal(deps[0].isDeclaredInProject, true);
+  assert.equal(deps[1].path, '../escape.dat');
+  assert.equal(deps[1].isRelativeSafe, false);
+  assert.ok(deps[1].violationRu);
+
+  // Also ensure filenames with ".." inside a valid stem (e.g. a..b.csv) are NOT falsely rejected
+  const stemDotDoc = '\\begin{tikzpicture}\\begin{axis}\\addplot table {data/a..b.csv};\\end{axis}\\end{tikzpicture}';
+  const stemDeps = inspectDataFileDependencies(stemDotDoc, []);
+  assert.equal(stemDeps[0].isRelativeSafe, true);
+});

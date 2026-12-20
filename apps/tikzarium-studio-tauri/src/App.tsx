@@ -291,6 +291,7 @@ import {
   tauriExportAuthoritativePng,
   tauriExportAuthoritativeSvg,
   tauriGetRuntimeInfo,
+  tauriInspectDataDependencies,
   tauriOpenCourseSampleFile,
   tauriPickAndOpenTexFile,
   tauriPlanScientificLiteralEdit,
@@ -299,11 +300,17 @@ import {
   tauriScanScientificSource,
   tauriSetWindowTitle,
 } from './domain/tauriNativeBridge';
-import type { CourseSampleInfo, TauriRuntimeInfo, TauriScientificScanResponse } from './domain/tauriNativeBridge';
+import type {
+  CourseSampleInfo,
+  TauriDataDependencyStatusDto,
+  TauriRuntimeInfo,
+  TauriScientificScanResponse,
+} from './domain/tauriNativeBridge';
 import {
   PACKAGE_CANVAS_TOOLS,
   deletePackageObjectFromSource,
   insertPackageCanvasObjectFromGesture,
+  inspectDataFileDependencies,
   parseScenePackageObjects,
   patchPackageObjectInSource,
   translatePackageObjectInSource,
@@ -442,6 +449,9 @@ export default function App() {
   const [builtAt, setBuiltAt] = useState<string | null>(null);
   const [lastGoodPrimitives, setLastGoodPrimitives] = useState<OwnedPrimitive[]>([]);
   const [builtSource, setBuiltSource] = useState<string | null>(null);
+  const [builtDataDepHashes, setBuiltDataDepHashes] = useState<Record<string, string>>({});
+  const [dataDepItems, setDataDepItems] = useState<TauriDataDependencyStatusDto[]>([]);
+  const [dataDepLoading, setDataDepLoading] = useState<boolean>(false);
   const [saveModalOpen, setSaveModalOpen] = useState<boolean>(false);
   const [newTemplateModalOpen, setNewTemplateModalOpen] = useState<boolean>(false);
   const [initialTemplateId, setInitialTemplateId] = useState<DocumentTemplateId>('diagram');
@@ -711,10 +721,36 @@ export default function App() {
     [allDocuments, pendingSpecimenId]
   );
 
+  const hasStaleDataDep = dataDepItems.some((item) => item.status === 'STALE');
   const pdfStatus: 'absent' | 'current' | 'stale' =
     builtRevision === null ? 'absent' :
       builtRevision === sourceRevision && builtSource === source && buildStatus === 'succeeded' &&
-      pdfUnderlayResponse !== null && externalDiskChange === null ? 'current' : 'stale';
+      pdfUnderlayResponse !== null && externalDiskChange === null && !hasStaleDataDep ? 'current' : 'stale';
+
+  const handleRefreshDataDependencies = useCallback(async () => {
+    const depPaths = Array.from(
+      new Set([
+        ...inspectDataFileDependencies(source, activeSpecimenMeta.dataDependencies).map((e) => e.path),
+        ...activeSpecimenMeta.dataDependencies,
+      ])
+    ).filter((p) => p.trim().length > 0);
+    if (depPaths.length === 0) {
+      setDataDepItems([]);
+      return;
+    }
+    const baseDir = nativeFilePath ? nativeFilePath.replace(/[\\/][^\\/]+$/, '') : null;
+    setDataDepLoading(true);
+    try {
+      const resp = await tauriInspectDataDependencies({
+        baseDir,
+        paths: depPaths,
+        builtHashes: builtDataDepHashes,
+      });
+      setDataDepItems(resp.items);
+    } finally {
+      setDataDepLoading(false);
+    }
+  }, [activeSpecimenMeta.dataDependencies, builtDataDepHashes, nativeFilePath, source]);
 
   // P20 + P49: Persist workspace settings, panelCols, snippets & recent files to eframe::Storage mirror
   useEffect(() => {
@@ -1044,6 +1080,32 @@ export default function App() {
         setBuildStatus('succeeded');
         setBuiltRevision(targetRev);
         setBuiltSource(targetSource);
+        const buildDepPaths = Array.from(
+          new Set(inspectDataFileDependencies(targetSource, activeSpecimenMeta.dataDependencies).map((e) => e.path))
+        ).filter((p) => p.trim().length > 0);
+        if (buildDepPaths.length > 0 && nativeFilePath && isTauriRuntime()) {
+          const baseDir = nativeFilePath.replace(/[\\/][^\\/]+$/, '');
+          void tauriInspectDataDependencies({ baseDir, paths: buildDepPaths, builtHashes: {} })
+            .then((depResp) => {
+              if (!current()) return;
+              const nextHashes: Record<string, string> = {};
+              const freshItems = depResp.items.map((it) => {
+                if (it.sha256) {
+                  nextHashes[it.path] = it.sha256;
+                  return { ...it, status: 'FRESH' as const, builtSha256: it.sha256 };
+                }
+                return it;
+              });
+              setBuiltDataDepHashes(nextHashes);
+              setDataDepItems(freshItems);
+            })
+            .catch(() => {
+              // Read-only dependency hash snapshot is best-effort and never breaks a successful build.
+            });
+        } else {
+          setBuiltDataDepHashes({});
+          setDataDepItems([]);
+        }
         setBuiltAt(`${engineDisplay} · rev #${targetRev} · ${new Date().toLocaleTimeString('ru-RU')}`);
         setLastGoodPrimitives(parseOwnedPrimitives(targetSource));
         if (switchToPdfTab) {
@@ -1068,7 +1130,7 @@ export default function App() {
         if (current()) setPdfUnderlayLoading(false);
       }
     },
-    [engineAdapter, filename, nativeFilePath, stageBoundsCm.minXCm, stageBoundsCm.maxXCm, stageBoundsCm.minYCm, stageBoundsCm.maxYCm, texEngine]
+    [activeSpecimenMeta.dataDependencies, engineAdapter, filename, nativeFilePath, stageBoundsCm.minXCm, stageBoundsCm.maxXCm, stageBoundsCm.minYCm, stageBoundsCm.maxYCm, texEngine]
   );
 
   // P15: Debounced Live Auto-Build on idle (900ms) when enabled
@@ -1105,6 +1167,8 @@ export default function App() {
       setPdfUnderlayLoading(false);
       setPdfUnderlayResponse(null);
       setBuiltSource(null);
+      setBuiltDataDepHashes({});
+      setDataDepItems([]);
       setSpecimenId(doc.id);
       setFilename(doc.filename);
       setExternalDiskChange(externalChangesByDocRef.current[doc.id] ?? null);
@@ -5113,6 +5177,9 @@ export default function App() {
               onPatchPackageObject={handlePatchPackageObject}
               onDeletePackageObject={handleDeletePackageObject}
               declaredDataFiles={activeSpecimenMeta.dataDependencies}
+              dataDependencyStatuses={dataDepItems}
+              dataDependencyLoading={dataDepLoading}
+              onRefreshDataDependencies={() => void handleRefreshDataDependencies()}
               activeTabOverride={inspectorTabOverride}
               onConsumeTabOverride={() => setInspectorTabOverride(null)}
               compositeLayers={compositeLayers}
