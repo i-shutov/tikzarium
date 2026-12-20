@@ -1,7 +1,7 @@
 import type { SpecimenDocument } from './catalog';
 import { generateOwnedLine } from './tikzEngine';
 
-export type DocumentTemplateId = 'diagram' | 'plot' | 'optics' | 'geometry' | 'minimal';
+export type DocumentTemplateId = 'diagram' | 'plot' | 'optics' | 'geometry' | 'minimal' | 'msu-scientific';
 
 export interface TemplateCreationOptions {
   filename: string;
@@ -83,6 +83,18 @@ export const DOCUMENT_TEMPLATES: DocumentTemplateSpec[] = [
     primitiveCount: 1,
     dataDependencies: [],
   },
+  {
+    id: 'msu-scientific',
+    titleRu: 'Научный чертёж МГУ / ГОСТ',
+    categoryRu: 'Курсовые и публикационные рисунки',
+    defaultFilename: 'msu_scientific_figure.tex',
+    summaryRu:
+      'Переносимая преамбула XeLaTeX под стиль курсов (Noto Sans / DejaVu fallback, amsmath/mathtools, pgfplots 1.18, arrows.meta/calc/positioning, палитра CourseScience и Okabe–Ito).',
+    packages: ['amsmath', 'amssymb', 'mathtools', 'xcolor', 'pgfplots', 'tikz'],
+    libraries: ['arrows.meta', 'calc', 'positioning'],
+    primitiveCount: 4,
+    dataDependencies: [],
+  },
 ];
 
 export function validateTemplateFilename(rawName: string): {
@@ -120,7 +132,12 @@ function buildPreambleLines(
   lines.push(`\\documentclass[border=${options.borderPt}pt]{standalone}`);
   if (options.includeCyrillicFontspec) {
     lines.push('\\usepackage{fontspec}');
-    lines.push('\\usepackage{unicode-math}');
+    if (spec.id === 'msu-scientific') {
+      lines.push('\\IfFontExistsTF{Noto Sans}{\\setsansfont{Noto Sans}\\setmainfont{Noto Sans}}{\\setsansfont{DejaVu Sans}\\setmainfont{DejaVu Serif}}');
+      lines.push('\\setmonofont{DejaVu Sans Mono}');
+    } else {
+      lines.push('\\usepackage{unicode-math}');
+    }
   }
   for (const pkg of spec.packages) {
     lines.push(`\\usepackage{${pkg}}`);
@@ -128,11 +145,17 @@ function buildPreambleLines(
   if (spec.libraries.length > 0) {
     lines.push(`\\usetikzlibrary{${spec.libraries.join(',')}}`);
   }
-  if (options.includeCyrillicFontspec) {
+  if (options.includeCyrillicFontspec && spec.id !== 'msu-scientific') {
     lines.push('\\setmainfont{DejaVu Serif}');
   }
   if (spec.packages.includes('pgfplots')) {
     lines.push('\\pgfplotsset{compat=1.18}');
+  }
+  if (spec.id === 'msu-scientific') {
+    lines.push('\\definecolor{ScienceTitle}{HTML}{162E52}');
+    lines.push('\\definecolor{SciencePlotA}{HTML}{1E5B88}');
+    lines.push('\\definecolor{SciencePlotB}{HTML}{B85022}');
+    lines.push('\\definecolor{SciencePlotC}{HTML}{16735F}');
   }
   return lines;
 }
@@ -354,6 +377,41 @@ function buildBodyOwnedLines(
           end_x: '4.80cm',
           end_y: '1.85cm',
           tip: 'Stealth',
+        }),
+      ];
+
+    case 'msu-scientific':
+      return [
+        '% Научный чертёж МГУ / ГОСТ: переносимые шрифты, палитра CourseScience и прямые единицы СИ',
+        generateOwnedLine(1, 'arrow', {
+          start_x: '0.60cm',
+          start_y: '0.80cm',
+          end_x: '5.40cm',
+          end_y: '0.80cm',
+          tip: 'Stealth',
+        }),
+        generateOwnedLine(2, 'arrow', {
+          start_x: '0.60cm',
+          start_y: '0.80cm',
+          end_x: '0.60cm',
+          end_y: '3.20cm',
+          tip: 'Stealth',
+        }),
+        generateOwnedLine(3, 'cubic', {
+          start_x: '0.80cm',
+          start_y: '1.00cm',
+          control1_x: '2.00cm',
+          control1_y: '3.10cm',
+          control2_x: '3.40cm',
+          control2_y: '3.00cm',
+          end_x: '4.90cm',
+          end_y: '1.10cm',
+        }),
+        generateOwnedLine(4, 'node', {
+          x: '2.80cm',
+          y: '3.25cm',
+          mode: 'math',
+          content: includeCyrillic ? 'I(\\lambda),\\;\\lambda_0 = 532\\,\\text{нм}' : 'I(\\lambda),\\;\\lambda_0 = 532\\,\\mathrm{nm}',
         }),
       ];
   }

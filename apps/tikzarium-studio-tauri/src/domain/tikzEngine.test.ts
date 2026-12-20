@@ -9,6 +9,8 @@ import {
   inspectPreambleConnections,
   proposeLibraryConnect,
   proposeLibraryDisconnect,
+  proposePgfplotsLibraryConnect,
+  proposePgfplotsLibraryDisconnect,
   analyzeTexDiagnostics,
   buildSpecimenDocuments,
   measureMetadataShare,
@@ -24,6 +26,7 @@ import {
   findInlineMathSegments,
 } from './tikzEngine';
 import { resolveTexCommandHover } from './texHoverHelp';
+import { PGFPLOTS_LIBRARIES, TIKZ_LIBRARIES } from './catalog';
 import {
   DOCUMENT_TEMPLATES,
   buildDocumentFromTemplate,
@@ -643,6 +646,139 @@ test('multi-line \\draw without terminating semicolon still emits TIKZ-MISSING-S
     analyzeTexDiagnostics(unclosedCalc).some((d) => d.code === 'TEX-UNCLOSED-MATH'),
     true
   );
+});
+
+test('Wave B1: course TikZ/PGFPlots libraries, QuickFixes, msu-scientific template, and Russian hover', () => {
+  // 1. Catalog completeness
+  assert.equal(TIKZ_LIBRARIES.length, 32);
+  for (const name of ['decorations.markings', '3d', 'patterns.meta', 'shapes.arrows', 'shadings', 'babel']) {
+    assert.equal(
+      TIKZ_LIBRARIES.some((l) => l.name === name),
+      true,
+      `Missing TikZ library in catalog: ${name}`
+    );
+  }
+  assert.equal(PGFPLOTS_LIBRARIES.length, 4);
+  for (const name of ['groupplots', 'fillbetween', 'statistics', 'polar']) {
+    assert.equal(
+      PGFPLOTS_LIBRARIES.some((l) => l.name === name),
+      true,
+      `Missing PGFPlots library in catalog: ${name}`
+    );
+  }
+
+  // 2. proposePgfplotsLibraryConnect auto-adds pgfplots + compat=1.18 when missing & preserves CRLF
+  const minimalCrlf = [
+    '\\documentclass{standalone}',
+    '\\usepackage{tikz}',
+    '\\begin{document}',
+    '\\begin{tikzpicture}',
+    '\\end{tikzpicture}',
+    '\\end{document}',
+  ].join('\r\n');
+  const connAuto = proposePgfplotsLibraryConnect(minimalCrlf, 'groupplots');
+  assert.equal(connAuto.ok, true);
+  assert.equal(connAuto.nextSource.includes('\\usepackage{pgfplots}\r\n\\pgfplotsset{compat=1.18}\r\n\\usepgfplotslibrary{groupplots}\r\n\\begin{document}'), true);
+  assert.equal(proposePgfplotsLibraryConnect(connAuto.nextSource, 'groupplots').ok, false);
+
+  // 3. proposePgfplotsLibraryDisconnect removes single entry, preserves sibling, refuses inline comment
+  const multiPgf = [
+    '\\documentclass{standalone}',
+    '\\usepackage{pgfplots}',
+    '\\usepgfplotslibrary{groupplots,fillbetween}',
+    '\\begin{document}',
+    '\\end{document}',
+  ].join('\n');
+  const discOne = proposePgfplotsLibraryDisconnect(multiPgf, 'groupplots');
+  assert.equal(discOne.ok, true);
+  assert.equal(discOne.nextSource.includes('\\usepgfplotslibrary{fillbetween}'), true);
+  assert.equal(discOne.nextSource.includes('groupplots'), false);
+  const discLast = proposePgfplotsLibraryDisconnect(discOne.nextSource, 'fillbetween');
+  assert.equal(discLast.ok, true);
+  assert.equal(discLast.nextSource.includes('\\usepgfplotslibrary'), false);
+
+  const commentedPgf = [
+    '\\documentclass{standalone}',
+    '\\usepackage{pgfplots}',
+    '\\usepgfplotslibrary{groupplots} % авторская пометка',
+    '\\begin{document}',
+    '\\end{document}',
+  ].join('\n');
+  const discCommented = proposePgfplotsLibraryDisconnect(commentedPgf, 'groupplots');
+  assert.equal(discCommented.ok, false);
+  assert.equal(discCommented.nextSource, commentedPgf);
+
+  // 4. Diagnostics & applyDiagnosticQuickFix for Wave B1 codes
+  const waveBDoc = [
+    '\\documentclass{standalone}',
+    '\\usepackage{tikz}',
+    '\\begin{document}',
+    '\\begin{tikzpicture}',
+    '  \\draw[postaction={decorate,decoration={markings,mark=at position 0.5 with {\\arrow{>}}}}] (0,0) -- (2,0);',
+    '  \\fill[pattern={Lines[angle=45]}] (0,0) rectangle (1,1);',
+    '  \\begin{scope}[canvas is xy plane at z=0]\\end{scope}',
+    '  \\begin{groupplot}\\nextgroupplot\\end{groupplot}',
+    '  \\dimline{(0,0)}{(2,0)}{$L$};',
+    '\\end{tikzpicture}',
+    '\\end{document}',
+  ].join('\n');
+  const diags = analyzeTexDiagnostics(waveBDoc);
+  const codes = new Set(diags.map((d) => d.code));
+  for (const expected of ['PGF-DECOR-MARKINGS', 'PGF-PATTERNS-META', 'PGF-3D-LIB', 'PGFPLOTS-MISSING-LIB', 'TEX-MISSING-EXT-PKG']) {
+    assert.equal(codes.has(expected), true, `Expected diagnostic ${expected}`);
+  }
+
+  const markingsDiag = diags.find((d) => d.code === 'PGF-DECOR-MARKINGS')!;
+  const fixedMarkings = applyDiagnosticQuickFix(waveBDoc, markingsDiag);
+  assert.equal(fixedMarkings.ok, true);
+  assert.equal(fixedMarkings.nextSource.includes('\\usetikzlibrary{decorations.markings}'), true);
+  assert.equal(
+    analyzeTexDiagnostics(fixedMarkings.nextSource).some((d) => d.code === 'PGF-DECOR-MARKINGS'),
+    false
+  );
+
+  const pgfLibDiag = diags.find((d) => d.code === 'PGFPLOTS-MISSING-LIB')!;
+  const fixedPgfLib = applyDiagnosticQuickFix(fixedMarkings.nextSource, pgfLibDiag);
+  assert.equal(fixedPgfLib.ok, true);
+  assert.equal(fixedPgfLib.nextSource.includes('\\usepgfplotslibrary{groupplots}'), true);
+  assert.equal(
+    analyzeTexDiagnostics(fixedPgfLib.nextSource).some((d) => d.code === 'PGFPLOTS-MISSING-LIB'),
+    false
+  );
+
+  // 5. Template 'msu-scientific' produces zero errors
+  const built = buildDocumentFromTemplate('msu-scientific', {
+    filename: 'msu_waveb_test.tex',
+    includeCyrillicFontspec: true,
+    borderPt: 4,
+    lineEnding: 'LF',
+  });
+  assert.equal(built.source.includes('SciencePlotA'), true);
+  const tplErrors = analyzeTexDiagnostics(built.source).filter((d) => d.severity === 'error');
+  assert.equal(tplErrors.length, 0, `Unexpected msu-scientific errors: ${JSON.stringify(tplErrors)}`);
+
+  // 6. Russian hover/F1 for new commands
+  const hoverCases: { line: string; token: string; match: string }[] = [
+    { line: '\\usepgfplotslibrary{groupplots,fillbetween}', token: '\\usepgfplotslibrary', match: 'PGFPlots' },
+    { line: '  \\nextgroupplot[title={A}]', token: '\\nextgroupplot', match: 'groupplots' },
+    { line: '  \\dimline{(0,0)}{(3,0)}{$L$}', token: '\\dimline', match: 'tikz-dimline' },
+    { line: '  \\node {\\qty{532}{\\nano\\meter}};', token: '\\qty', match: 'siunitx' },
+    { line: '\\tdplotsetmaincoords{70}{110}', token: '\\tdplotsetmaincoords', match: 'tikz-3dplot' },
+    { line: '\\pgfmathdeclarefunction{gauss}{3}{\\pgfmathparse{0}}', token: '\\pgfmathdeclarefunction', match: 'PGF Math' },
+  ];
+  for (const hc of hoverCases) {
+    const col = hc.line.indexOf(hc.token) + 1;
+    const h = resolveTexCommandHover(hc.line, 1, col);
+    assert.ok(h, `Expected hover for ${hc.token}`);
+    assert.equal(
+      `${h!.titleRu} ${h!.summaryRu} ${h!.dependencyNoteRu ?? ''}`.includes(hc.match),
+      true,
+      `Expected hover for ${hc.token} to mention ${hc.match}`
+    );
+  }
+  const unitHover = resolveTexCommandHover('\\unit{\\milli\\meter}', 1, 2);
+  assert.ok(unitHover);
+  assert.equal(unitHover!.signature, '\\unit[<опции>]{<единица>}');
 });
 
 

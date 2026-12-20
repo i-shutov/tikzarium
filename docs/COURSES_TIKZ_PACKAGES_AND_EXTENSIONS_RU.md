@@ -2,7 +2,7 @@
 
 Дата генерации: **`2026-12-20`**
 Источники: `Q:\iwork-sci.GL\science-work\courses` (5 курсов: `fsl-course`, `usp-course`, `lsm-course`, `qm-seminars`, `course-template`) и [packages_summary.json](../fixtures/courses-tikz/packages_summary.json).
-Сравнение выполнено с текущим каталогом **TikZarium Studio**: `TIKZ_LIBRARIES` (`26` библиотек в [catalog.ts](../apps/tikzarium-studio-tauri/src/domain/catalog.ts)) и `TIKZ_EXTENSION_PACKAGES` (`12` пакетов в [tikzExtensionsSuite.ts](../apps/tikzarium-studio-tauri/src/domain/tikzExtensionsSuite.ts)).
+Сравнение выполнено с текущим каталогом **TikZarium Studio**: `TIKZ_LIBRARIES` (`32` библиотеки в [catalog.ts](../apps/tikzarium-studio-tauri/src/domain/catalog.ts), `+6` из Волны B1), `PGFPLOTS_LIBRARIES` (`4` библиотеки) и `TIKZ_EXTENSION_PACKAGES` (`12` пакетов в [tikzExtensionsSuite.ts](../apps/tikzarium-studio-tauri/src/domain/tikzExtensionsSuite.ts)).
 
 ---
 
@@ -16,19 +16,19 @@
 | `positioning` | 103 | 78 | 4 | ✅ Есть | Сохранить; проверить `ME-L3` на 20 образцах |
 | `decorations.pathmorphing` | 95 | 35 | 1 | ✅ Есть | Сохранить; проверить `ME-L3` на 20 образцах |
 | `decorations.pathreplacing` | 93 | 24 | 3 | ✅ Есть | Сохранить; проверить `ME-L3` на 20 образцах |
-| `decorations.markings` | 84 | 24 | 1 | ❌ **Нет** | **Волна B1**: добавить в `TIKZ_LIBRARIES` + `F1` + диагностика |
+| `decorations.markings` | 84 | 24 | 1 | ✅ Есть (Волна B1) | В `TIKZ_LIBRARIES` + `PGF-DECOR-MARKINGS` + QuickFix |
 | `shapes.geometric` | 66 | 58 | 5 | ✅ Есть | Сохранить; проверить `ME-L3` на 20 образцах |
 | `fit` | 62 | 0 | 0 | ✅ Есть | Сохранить; проверить `ME-L3` на 20 образцах |
 | `backgrounds` | 34 | 25 | 1 | ✅ Есть | Сохранить; проверить `ME-L3` на 20 образцах |
-| `3d` | 24 | 0 | 0 | ❌ **Нет** | **Волна B1**: добавить в `TIKZ_LIBRARIES` + `F1` + диагностика |
+| `3d` | 24 | 0 | 0 | ✅ Есть (Волна B1) | В `TIKZ_LIBRARIES` + `PGF-3D-LIB` + QuickFix |
 | `quotes` | 4 | 55 | 6 | ✅ Есть | Сохранить; проверить `ME-L3` на 20 образцах |
 | `angles` | 4 | 46 | 5 | ✅ Есть | Сохранить; проверить `ME-L3` на 20 образцах |
 | `intersections` | 2 | 47 | 3 | ✅ Есть | Сохранить; проверить `ME-L3` на 20 образцах |
-| `patterns.meta` | 2 | 40 | 3 | ❌ **Нет** | **Волна B1**: добавить в `TIKZ_LIBRARIES` + `F1` + диагностика |
-| `shapes.arrows` | 2 | 40 | 3 | ❌ **Нет** | **Волна B1**: добавить в `TIKZ_LIBRARIES` + `F1` + диагностика |
-| `babel` | 2 | 0 | 0 | ❌ **Нет** | Документировать как compat-note (`polyglossia`/`Beamer`) |
-| `overlay-beamer-styles` | 1 | 0 | 0 | ❌ **Нет** | Документировать как compat-note (`polyglossia`/`Beamer`) |
-| `shadings` | 0 | 7 | 1 | ❌ **Нет** | **Волна B1**: добавить в `TIKZ_LIBRARIES` + `F1` + диагностика |
+| `patterns.meta` | 2 | 40 | 3 | ✅ Есть (Волна B1) | В `TIKZ_LIBRARIES` + `PGF-PATTERNS-META` + QuickFix |
+| `shapes.arrows` | 2 | 40 | 3 | ✅ Есть (Волна B1) | В `TIKZ_LIBRARIES` + `F1` |
+| `babel` | 2 | 0 | 0 | ✅ Есть (Волна B1) | В `TIKZ_LIBRARIES` (compat-note для `polyglossia`/`babel`) |
+| `overlay-beamer-styles` | 1 | 0 | 0 | ❌ **Нет** | Документировать как compat-note (`Beamer`) |
+| `shadings` | 0 | 7 | 1 | ✅ Есть (Волна B1) | В `TIKZ_LIBRARIES` + `F1` |
 
 ---
 
@@ -36,9 +36,10 @@
 
 | Библиотека PGFPlots | Сырые объявления | В `573` рисунках | В мин. наборе (`20`) | Статус в Studio | Действие |
 | --- | ---: | ---: | ---: | :---: | --- |
-| `groupplots` | 28 | 5 | 1 | ⚠️ Частично (отдельный массив `pgfplotsLibraries` в парсере) | **Волна B1**: раздел PGFPlots + `PGFPLOTS-MISSING-LIB` |
-| `fillbetween` | 2 | 47 | 3 | ⚠️ Частично (отдельный массив `pgfplotsLibraries` в парсере) | **Волна B1**: раздел PGFPlots + `PGFPLOTS-MISSING-LIB` |
-| `statistics` | 1 | 6 | 1 | ⚠️ Частично (отдельный массив `pgfplotsLibraries` в парсере) | **Волна B1**: раздел PGFPlots + `PGFPLOTS-MISSING-LIB` |
+| `groupplots` | 28 | 5 | 1 | ✅ Есть (Волна B1) | В `PGFPLOTS_LIBRARIES` + раздел UI + `PGFPLOTS-MISSING-LIB` + QuickFix |
+| `fillbetween` | 2 | 47 | 3 | ✅ Есть (Волна B1) | В `PGFPLOTS_LIBRARIES` + раздел UI + `PGFPLOTS-MISSING-LIB` + QuickFix |
+| `statistics` | 1 | 6 | 1 | ✅ Есть (Волна B1) | В `PGFPLOTS_LIBRARIES` + раздел UI + `PGFPLOTS-MISSING-LIB` + QuickFix |
+| `polar` | 0 | 0 | 0 | ✅ Есть (Волна B1) | В `PGFPLOTS_LIBRARIES` + раздел UI + `PGFPLOTS-MISSING-LIB` + QuickFix |
 
 ---
 
@@ -47,12 +48,12 @@
 | Пакет | Сырые объявления (преамбулы) | В `573` рисунках | В мин. наборе (`20`) | В `EXTENSION_PACKAGES` | `shiny239` (TeX Live) | Локальный Win MiKTeX |
 | --- | ---: | ---: | ---: | :---: | :---: | :---: |
 | `pgfplots` | 63 | 116 | 6 | ✅ Есть | ✅ OK | ✅ OK |
-| `siunitx` | 0 | 4 | 1 | ❌ **Нет** | ✅ OK | ⚠️ **MISSING** (`siunitx.sty`) |
+| `siunitx` | 0 | 4 | 1 | ❌ Нет (F1/hover + Doctor probe) | ✅ OK | ✅ OK (`mpm --install=siunitx`, 2026-12-20) |
 | `array` | 9 | 1 | 1 | (базовый LaTeX) | ✅ OK | ✅ OK |
 | `booktabs` | 31 | 1 | 1 | (типографика) | ✅ OK | ✅ OK |
 | `physics` | 11 | 1 | 1 | ❌ **Нет** | ✅ OK | ✅ OK |
 | `tikz-3dplot` | 2 | 1 | 1 | ✅ Есть | ✅ OK | ✅ OK |
-| `tikz-dimline` | 2 | 1 | 1 | ❌ **Нет** | ✅ OK | ✅ OK |
+| `tikz-dimline` | 2 | 1 | 1 | ❌ Нет (F1/hover + диагностика + Doctor probe) | ✅ OK | ✅ OK |
 
 > **Примечание по `tcolorbox`:** в исходных `.tex`-файлах `tcolorbox` объявляется только в преамбулах общих конспектов/семинаров для текстовых рамок, но не внутри самих тел `tikzpicture`, поэтому из standalone-образцов `fixtures/courses-tikz/` он честно исключён.
 
@@ -113,7 +114,7 @@
 | `Times New Roman` | 2 |
 | `FreeSerif` | 1 |
 
-> **Политика переносимости:** бинарные файлы шрифтов из курсов в `TikZarium` не копируются (`AGENTS.md` п.13). Все 20 тестовых образцов используют системный fallback `\IfFontExistsTF{Noto Sans}{...}{DejaVu Sans}` и `DejaVu Sans Mono`, что даёт `0` пропущенных реальных глифов (`nullfont_real = 0`) на `shiny239` (`20/20`) и `19/20` на локальном Windows MiKTeX (единственный пропуск — `siunitx.sty`).
+> **Политика переносимости:** бинарные файлы шрифтов из курсов в `TikZarium` не копируются (`AGENTS.md` п.13). Все 20 тестовых образцов используют системный fallback `\IfFontExistsTF{Noto Sans}{...}{DejaVu Sans}` и `DejaVu Sans Mono`, что даёт `0` пропущенных реальных глифов (`nullfont_real = 0`) на `shiny239` (`20/20`) и `20/20` на локальном Windows MiKTeX (`siunitx.sty` установлен локально `2026-12-20`, `--disable-installer`).
 
 ---
 

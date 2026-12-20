@@ -75,6 +75,8 @@ export type QuickFixKind =
   | 'close-math-dollar'
   | 'add-fontspec-cyrillic'
   | 'fix-italic-unit'
+  | `connect-tikz-lib:${string}`
+  | `connect-pgfplots-lib:${string}`
   | `connect-ext-pkg:${string}`;
 
 export interface TexDiagnostic {
@@ -1493,12 +1495,138 @@ export function proposeLibraryDisconnect(source: string, libraryName: string): S
   };
 }
 
+export function proposePgfplotsLibraryConnect(source: string, libraryName: string): SourcePatchPreview {
+  const inspection = inspectPreambleConnections(source);
+  if (!inspection.hasBeginDocument) {
+    return {
+      ok: false,
+      action: 'connect',
+      libraryName,
+      reasonRu: 'В документе отсутствует явная граница \\begin{document} — автоматическая вставка отклонена.',
+      beforeLine: '',
+      afterLine: '',
+      nextSource: source,
+    };
+  }
+  if (inspection.pgfplotsLibraries.some((l) => l.name === libraryName)) {
+    return {
+      ok: false,
+      action: 'connect',
+      libraryName,
+      reasonRu: `Библиотека PGFPlots ${libraryName} уже подключена в преамбуле.`,
+      beforeLine: '',
+      afterLine: '',
+      nextSource: source,
+    };
+  }
+
+  const eol = inspection.lineEnding;
+  const hasPgfplots = inspection.packages.some((p) => p.name === 'pgfplots');
+  const decl = `\\usepgfplotslibrary{${libraryName}}`;
+  const prefix = hasPgfplots ? '' : `\\usepackage{pgfplots}${eol}\\pgfplotsset{compat=1.18}${eol}`;
+  const idx = inspection.beginDocumentOffset;
+  const nextSource = source.slice(0, idx) + prefix + decl + eol + source.slice(idx);
+
+  return {
+    ok: true,
+    action: 'connect',
+    libraryName,
+    beforeLine: '(перед \\begin{document})',
+    afterLine: hasPgfplots ? decl : `\\usepackage{pgfplots} + ${decl}`,
+    nextSource,
+  };
+}
+
+export function proposePgfplotsLibraryDisconnect(source: string, libraryName: string): SourcePatchPreview {
+  const inspection = inspectPreambleConnections(source);
+  if (!inspection.hasBeginDocument) {
+    return {
+      ok: false,
+      action: 'disconnect',
+      libraryName,
+      reasonRu: 'Отсутствует \\begin{document} — автоматическое отключение запрещено.',
+      beforeLine: '',
+      afterLine: '',
+      nextSource: source,
+    };
+  }
+
+  const eol = inspection.lineEnding;
+  let offset = 0;
+  let lineNum = 1;
+
+  while (offset < inspection.beginDocumentOffset) {
+    const nlIdx = source.indexOf('\n', offset);
+    const rawEnd = nlIdx === -1 ? source.length : nlIdx;
+    const termEnd = nlIdx === -1 ? source.length : nlIdx + 1;
+    const cleanEnd = rawEnd > offset && source[rawEnd - 1] === '\r' ? rawEnd - 1 : rawEnd;
+    const line = source.slice(offset, cleanEnd);
+
+    const { active, hasComment } = stripUnescapedComment(line);
+    const libMatch = /^(\s*)\\usepgfplotslibrary\{([^}]+)\}\s*$/.exec(active);
+    if (libMatch) {
+      const indent = libMatch[1];
+      const names = libMatch[2].split(',').map((s) => s.trim()).filter(Boolean);
+      if (names.includes(libraryName)) {
+        if (hasComment) {
+          return {
+            ok: false,
+            action: 'disconnect',
+            libraryName,
+            reasonRu: `Строка ${lineNum} содержит строчный комментарий — отредактируйте исходник вручную (защита комментария автора).`,
+            beforeLine: line,
+            afterLine: line,
+            nextSource: source,
+          };
+        }
+        const remaining = names.filter((n) => n !== libraryName);
+        if (remaining.length === 0) {
+          const nextSource = source.slice(0, offset) + source.slice(termEnd);
+          return {
+            ok: true,
+            action: 'disconnect',
+            libraryName,
+            beforeLine: line,
+            afterLine: '(строка декларации удалена целиком)',
+            nextSource,
+          };
+        }
+        const afterLine = `${indent}\\usepgfplotslibrary{${remaining.join(',')}}`;
+        const nextSource = source.slice(0, offset) + afterLine + eol + source.slice(termEnd);
+        return {
+          ok: true,
+          action: 'disconnect',
+          libraryName,
+          beforeLine: line,
+          afterLine,
+          nextSource,
+        };
+      }
+    }
+
+    if (nlIdx === -1) break;
+    offset = termEnd;
+    lineNum++;
+  }
+
+  return {
+    ok: false,
+    action: 'disconnect',
+    libraryName,
+    reasonRu: `Библиотека PGFPlots ${libraryName} не найдена в буквальных декларациях \\usepgfplotslibrary.`,
+    beforeLine: '',
+    afterLine: '',
+    nextSource: source,
+  };
+}
+
 export function analyzeTexDiagnostics(source: string): TexDiagnostic[] {
   const diagnostics: TexDiagnostic[] = [];
   const inspection = inspectPreambleConnections(source);
   const lines = source.split(/\r?\n/);
   const hasDocumentClass = lines.some((rawLine) => /\\documentclass\b/.test(stripUnescapedComment(rawLine).active));
   const loadedLibs = new Set(inspection.tikzLibraries.map((l) => l.name));
+  const loadedPgfplotsLibs = new Set(inspection.pgfplotsLibraries.map((l) => l.name));
   const loadedPkgs = new Set(inspection.packages.map((p) => p.name));
 
   let openTikzLine = -1;
@@ -1763,6 +1891,77 @@ export function analyzeTexDiagnostics(source: string): TexDiagnostic[] {
       });
     }
 
+    // Wave B1: Real-world course TikZ library diagnostics
+    if (
+      hasDocumentClass &&
+      /(?:mark=at position|mark=between positions|decoration=\{\s*markings\b)/.test(active) &&
+      !loadedLibs.has('decorations.markings')
+    ) {
+      diagnostics.push({
+        severity: 'error',
+        lineNumber,
+        code: 'PGF-DECOR-MARKINGS',
+        messageRu: 'Метки/стрелки вдоль пути (markings) требуют \\usetikzlibrary{decorations.markings}.',
+        hintRu: 'Подключите decorations.markings кнопкой автоисправления ниже.',
+        quickFixId: 'connect-tikz-lib:decorations.markings',
+        quickFixLabelRu: 'Подключить \\usetikzlibrary{decorations.markings}',
+      });
+    }
+    if (
+      hasDocumentClass &&
+      /\b(?:Lines|Dots|Hatch|CrossHatch)\[/.test(active) &&
+      !loadedLibs.has('patterns.meta')
+    ) {
+      diagnostics.push({
+        severity: 'error',
+        lineNumber,
+        code: 'PGF-PATTERNS-META',
+        messageRu: 'Параметрическая штриховка Lines/Dots/Hatch[...] требует \\usetikzlibrary{patterns.meta}.',
+        hintRu: 'Подключите patterns.meta кнопкой автоисправления ниже.',
+        quickFixId: 'connect-tikz-lib:patterns.meta',
+        quickFixLabelRu: 'Подключить \\usetikzlibrary{patterns.meta}',
+      });
+    }
+    if (
+      hasDocumentClass &&
+      /\bcanvas is [xyz]{2} plane\b/.test(active) &&
+      !loadedLibs.has('3d')
+    ) {
+      diagnostics.push({
+        severity: 'error',
+        lineNumber,
+        code: 'PGF-3D-LIB',
+        messageRu: 'Переключение плоскости canvas is ... plane требует \\usetikzlibrary{3d}.',
+        hintRu: 'Подключите библиотеку 3d кнопкой автоисправления ниже.',
+        quickFixId: 'connect-tikz-lib:3d',
+        quickFixLabelRu: 'Подключить \\usetikzlibrary{3d}',
+      });
+    }
+
+    // Wave B1: PGFPlots library diagnostics (\usepgfplotslibrary{...})
+    if (hasDocumentClass && inDocumentBody && inspection.hasBeginDocument) {
+      const pgfLibChecks: { lib: string; pattern: RegExp }[] = [
+        { lib: 'groupplots', pattern: /\\begin\{groupplot\}|\\nextgroupplot\b/ },
+        { lib: 'fillbetween', pattern: /\bfill between\b/ },
+        { lib: 'statistics', pattern: /\bboxplot(?:\s+prepared)?\b/ },
+        { lib: 'polar', pattern: /\\begin\{polaraxis\}/ },
+      ];
+      for (const chk of pgfLibChecks) {
+        if (chk.pattern.test(active) && !loadedPgfplotsLibs.has(chk.lib)) {
+          diagnostics.push({
+            severity: 'error',
+            lineNumber,
+            code: 'PGFPLOTS-MISSING-LIB',
+            messageRu: `Конструкция требует подключения библиотеки PGFPlots \\usepgfplotslibrary{${chk.lib}}.`,
+            hintRu: 'Подключите библиотеку PGFPlots одной кнопкой ниже (или во вкладке «Библиотеки»).',
+            quickFixId: `connect-pgfplots-lib:${chk.lib}`,
+            quickFixLabelRu: `Подключить \\usepgfplotslibrary{${chk.lib}}`,
+          });
+          break;
+        }
+      }
+    }
+
     // P42: Check bare physical units inside inline math $...$ without \text{} or \mathrm{}
     for (const seg of findInlineMathSegments(active)) {
       const expr = seg.inner;
@@ -1806,6 +2005,7 @@ export function analyzeTexDiagnostics(source: string): TexDiagnostic[] {
         { pkg: 'quantikz', pattern: /\\begin\{quantikz\}/, label: 'quantikz' },
         { pkg: 'tkz-euclide', pattern: /\\tkzDefPoint\b/, label: 'tkz-euclide' },
         { pkg: 'tikz-timing', pattern: /\\begin\{tikztimingtable\}/, label: 'tikz-timing' },
+        { pkg: 'tikz-dimline', pattern: /\\dimline\b/, label: 'tikz-dimline' },
       ];
       for (const chk of extChecks) {
         if (chk.pattern.test(active) && !loadedPkgs.has(chk.pkg)) {

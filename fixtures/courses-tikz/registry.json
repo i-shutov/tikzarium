@@ -594,8 +594,8 @@
       "shiny239_fonts_embedded": true,
       "shiny239_png_bytes": 14373,
       "shiny239_nullfont_real": 0,
-      "win_miktex_status": "MISSING_PKG",
-      "win_miktex_note": "! LaTeX Error: File `siunitx.sty' not found."
+      "win_miktex_status": "PASS",
+      "win_miktex_note": "PASS after local MiKTeX siunitx install (2026-12-20, xelatex --disable-installer)"
     },
     {
       "id": "qm_source_seminar-14_seminar_14_f04",
@@ -15711,10 +15711,11 @@
       "tool": "tikzarium-cli build <src> <pdf> --log <log> + pdfinfo + pdffonts (fail-closed) + pdftoppm + nullfont"
     },
     "windows_miktex_local": {
-      "passed": 19,
+      "passed": 20,
       "total": 20,
-      "tool": "xelatex --disable-installer -no-shell-escape",
-      "missing_package_note": "siunitx.sty is not installed in local Windows MiKTeX (affects lsm_source_lectures_L06_diagrams_f02 only)"
+      "tool": "xelatex --disable-installer -interaction=nonstopmode -halt-on-error -no-shell-escape",
+      "date": "2026-12-20",
+      "note": "20/20 PASS after local MiKTeX mpm --install=siunitx (global auto-install remains disabled)"
     },
     "frontend_static_corpus_test": {
       "passed": 20,

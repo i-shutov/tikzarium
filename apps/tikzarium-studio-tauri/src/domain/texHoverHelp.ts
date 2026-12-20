@@ -1,4 +1,4 @@
-import { PRIMITIVE_TOOLS, TIKZ_LIBRARIES } from './catalog';
+import { PGFPLOTS_LIBRARIES, PRIMITIVE_TOOLS, TIKZ_LIBRARIES } from './catalog';
 import type { ToolId } from './catalog';
 import {
   resolveManualAnchorById,
@@ -704,13 +704,151 @@ export function resolveTexCommandHover(
           {
             name: '{<список_библиотек>}',
             typeRu: 'имена через запятую',
-            constraintRu: 'Например arrows.meta, calc, positioning, fit, shapes.geometric',
+            constraintRu: 'Например arrows.meta, calc, positioning, decorations.markings, patterns.meta, 3d',
             currentValue: libsRaw || undefined,
           },
         ],
       },
       firstLibAnchor?.id ?? 'pgf.lib.arrows.meta'
     );
+  }
+
+  if (cmd === '\\usepgfplotslibrary') {
+    const libsRaw = extractFirstBraceArg(activeCode) ?? '';
+    const libList = libsRaw
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const knownCount = libList.filter((n) => PGFPLOTS_LIBRARIES.some((k) => k.name === n)).length;
+    return {
+      lineNumber,
+      tokenStart: hitSpan.start,
+      tokenEnd: hitSpan.end,
+      hoveredToken: cmd,
+      categoryRu: 'Преамбула LaTeX',
+      titleRu: 'Подключение библиотек PGFPlots',
+      signature: '\\usepgfplotslibrary{<библиотека_1>,<библиотека_2>}',
+      summaryRu: 'Активирует расширения научных графиков PGFPlots (groupplots, fillbetween, statistics, polar).',
+      dependencyNoteRu: `Требует \\usepackage{pgfplots}. Распознано в каталоге: ${knownCount} из ${libList.length || 1}`,
+      arguments: [
+        {
+          name: '{<список_библиотек>}',
+          typeRu: 'имена через запятую',
+          constraintRu: 'Например groupplots, fillbetween, statistics, polar',
+          currentValue: libsRaw || undefined,
+        },
+      ],
+    };
+  }
+
+  if (cmd === '\\nextgroupplot') {
+    return {
+      lineNumber,
+      tokenStart: hitSpan.start,
+      tokenEnd: hitSpan.end,
+      hoveredToken: cmd,
+      categoryRu: 'Пакет расширения TikZ',
+      titleRu: 'Следующая панель матрицы графиков (groupplots)',
+      signature: '\\nextgroupplot[<ключи axis>]',
+      summaryRu: 'Переключает построение на следующую ячейку внутри окружения \\begin{groupplot}.',
+      dependencyNoteRu: 'Требует \\usepackage{pgfplots} и \\usepgfplotslibrary{groupplots}',
+      arguments: [
+        {
+          name: '[<ключи axis>]',
+          typeRu: 'опции оси (необяз.)',
+          constraintRu: 'title, xmin/xmax, ymin/ymax, ylabel и т. п.',
+          currentValue: extractFirstBracketOpt(activeCode) ?? '—',
+        },
+      ],
+    };
+  }
+
+  if (cmd === '\\dimline') {
+    return {
+      lineNumber,
+      tokenStart: hitSpan.start,
+      tokenEnd: hitSpan.end,
+      hoveredToken: cmd,
+      categoryRu: 'Пакет расширения TikZ',
+      titleRu: 'Размерная линия со стрелками (tikz-dimline)',
+      signature: '\\dimline[<опции>]{<A>}{<B>}{<подпись>}',
+      summaryRu: 'Чертит инженерную размерную линию с выносными штрихами и подписью между двумя координатами.',
+      dependencyNoteRu: 'Требует \\usepackage{tikz-dimline}',
+      arguments: [
+        {
+          name: '{<A>}{<B>}{<подпись>}',
+          typeRu: 'две координаты и текст/формула',
+          constraintRu: 'Координаты TikZ, например (0,0) и (3,0)',
+          currentValue: extractFirstBraceArg(activeCode),
+        },
+      ],
+    };
+  }
+
+  if (cmd === '\\SI' || cmd === '\\qty' || cmd === '\\unit') {
+    return {
+      lineNumber,
+      tokenStart: hitSpan.start,
+      tokenEnd: hitSpan.end,
+      hoveredToken: cmd,
+      categoryRu: 'Пакет расширения TikZ',
+      titleRu: 'Число и физическая единица СИ (siunitx)',
+      signature: cmd === '\\unit' ? `${cmd}[<опции>]{<единица>}` : `${cmd}[<опции>]{<число>}{<единица>}`,
+      summaryRu: 'Форматирует физические величины и единицы СИ прямым шрифтом по ГОСТ (совместимо с XeLaTeX).',
+      dependencyNoteRu: 'Требует \\usepackage{siunitx} (проверяется в Doctor как опциональный пакет)',
+      arguments: [
+        {
+          name: '{<величина>}',
+          typeRu: 'числовое значение / единица',
+          constraintRu: 'Например \\qty{532}{\\nano\\meter} или \\unit{\\milli\\meter}',
+          currentValue: extractFirstBraceArg(activeCode),
+        },
+      ],
+    };
+  }
+
+  if (cmd === '\\tdplotsetmaincoords') {
+    return {
+      lineNumber,
+      tokenStart: hitSpan.start,
+      tokenEnd: hitSpan.end,
+      hoveredToken: cmd,
+      categoryRu: 'Преамбула LaTeX',
+      titleRu: 'Углы обзора 3D-проекции (tikz-3dplot)',
+      signature: '\\tdplotsetmaincoords{<theta>}{<phi>}',
+      summaryRu: 'Задаёт полярный (theta) и азимутальный (phi) углы камеры для окружений [tdplot_main_coords].',
+      dependencyNoteRu: 'Требует \\usepackage{tikz-3dplot}',
+      arguments: [
+        {
+          name: '{<theta>}{<phi>}',
+          typeRu: 'углы в градусах',
+          constraintRu: 'Например \\tdplotsetmaincoords{70}{110}',
+          currentValue: extractFirstBraceArg(activeCode),
+        },
+      ],
+    };
+  }
+
+  if (cmd === '\\pgfmathdeclarefunction') {
+    return {
+      lineNumber,
+      tokenStart: hitSpan.start,
+      tokenEnd: hitSpan.end,
+      hoveredToken: cmd,
+      categoryRu: 'Преамбула LaTeX',
+      titleRu: 'Объявление функции PGF Math',
+      signature: '\\pgfmathdeclarefunction{<имя>}{<аргументов>}{<тело>}',
+      summaryRu: 'Регистрирует аналитическую функцию (например gauss(x,mu,sigma)) для использования в plot и \\addplot.',
+      dependencyNoteRu: 'Доступно в ядре PGF; тело должно завершаться \\pgfmathparse{...}',
+      arguments: [
+        {
+          name: '{<имя>}',
+          typeRu: 'идентификатор функции',
+          constraintRu: 'Используется в выражениях PGF/PGFPlots',
+          currentValue: extractFirstBraceArg(activeCode),
+        },
+      ],
+    };
   }
 
   if (

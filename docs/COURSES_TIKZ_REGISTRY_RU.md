@@ -18,7 +18,7 @@
 | Покрыто выразительных средств | **73/73 (100%)** |
 | Неразрешённых CSV/DAT зависимостей | **0** |
 | Проверка `shiny239` (TeX Live 2023, `tikzarium-cli build` + fail-closed `pdffonts`/`pdfinfo`/`pdftoppm`/`nullfont`) | **`20/20 PASS`** (`7.94s`) |
-| Проверка локального Windows MiKTeX (`xelatex --disable-installer`) | **`19/20 PASS`** (`1` честный пропуск: нет `siunitx.sty`) |
+| Проверка локального Windows MiKTeX (`xelatex --disable-installer`) | **`20/20 PASS`** (`siunitx.sty` установлен локально через `mpm --install=siunitx`, автоустановка отключена) |
 | Проверка статического анализатора приложения (`coursesCorpus.test.ts`, вкл. сверку `\usepackage` ↔ `registry.json`) | **`20/20 PASS` (`0` ошибок)** |
 
 ### Распределение по курсам
@@ -58,7 +58,7 @@
 | ---: | --- | --- | --- | --- | --- | ---: | --- | --- | --- |
 | 1 | [`fsl_originals_overleaf__tikz_images_f05`](../fixtures/courses-tikz/fsl-course/fsl_originals_overleaf__tikz_images_f05.tex) | `fsl-course` | PGFPlots | `fsl-course/originals/overleaf/_tikz_images.tex` (#5) | `pgfplots, tikz` / `angles, arrows.meta, calc, intersections, patterns, patterns.meta, positioning, quotes, shapes.arrows, shapes.geometric, pgf:fillbetween` | 0 | 23 (4) | `PASS` (1p, 10512 Б, nf=0) | `PASS` |
 | 2 | [`usp_source_models_tikz-schematics_arch_L08_carrier_thermalization`](../fixtures/courses-tikz/usp-course/usp_source_models_tikz-schematics_arch_L08_carrier_thermalization.tex) | `usp-course` | TikZ 2D | `usp-course/source/models/tikz-schematics/arch_L08_carrier_thermalization.tex` (#1) | `tikz` / `calc, decorations.pathmorphing` | 0 | 13 (3) | `PASS` (1p, 22090 Б, nf=0) | `PASS` |
-| 3 | [`lsm_source_lectures_L06_diagrams_f02`](../fixtures/courses-tikz/lsm-course/lsm_source_lectures_L06_diagrams_f02.tex) | `lsm-course` | TikZ 2D | `lsm-course/source/lectures/L06/diagrams.tex` (#2) | `siunitx, tikz` / `arrows.meta, quotes` | 0 | 14 (1) | `PASS` (1p, 13231 Б, nf=0) | `MISSING_PKG` (`siunitx.sty`) |
+| 3 | [`lsm_source_lectures_L06_diagrams_f02`](../fixtures/courses-tikz/lsm-course/lsm_source_lectures_L06_diagrams_f02.tex) | `lsm-course` | TikZ 2D | `lsm-course/source/lectures/L06/diagrams.tex` (#2) | `siunitx, tikz` / `arrows.meta, quotes` | 0 | 14 (1) | `PASS` (1p, 13231 Б, nf=0) | `PASS` |
 | 4 | [`qm_source_seminar-14_seminar_14_f04`](../fixtures/courses-tikz/qm-seminars/qm_source_seminar-14_seminar_14_f04.tex) | `qm-seminars` | PGFPlots + CSV | `qm-seminars/source/seminar-14/seminar_14.tex` (#4) | `pgfplots, tikz` / `angles, arrows.meta, backgrounds, calc, decorations.pathreplacing, positioning, quotes` | 1 | 16 (2) | `PASS` (1p, 44594 Б, nf=0) | `PASS` |
 | 5 | [`fsl_originals_overleaf__tikz_images_f34`](../fixtures/courses-tikz/fsl-course/fsl_originals_overleaf__tikz_images_f34.tex) | `fsl-course` | TikZ 2D | `fsl-course/originals/overleaf/_tikz_images.tex` (#34) | `tikz, tikz-dimline` / `angles, arrows.meta, calc, intersections, patterns, patterns.meta, positioning, quotes, shapes.arrows, shapes.geometric, pgf:fillbetween` | 0 | 21 (4) | `PASS` (1p, 3171 Б, nf=0) | `PASS` |
 | 6 | [`qm_source_seminar-13_figures_pgfplots_sources_f02`](../fixtures/courses-tikz/qm-seminars/qm_source_seminar-13_figures_pgfplots_sources_f02.tex) | `qm-seminars` | TikZ 3D | `qm-seminars/source/seminar-13/figures/pgfplots_sources.tex` (#2) | `tikz, tikz-3dplot` / `arrows.meta, calc, shadings` | 0 | 14 (4) | `PASS` (1p, 29016 Б, nf=0) | `PASS` |

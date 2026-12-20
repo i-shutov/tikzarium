@@ -10,6 +10,7 @@ import {
   parseOwnedPrimitives,
   parsePolyPointsList,
   proposeLibraryConnect,
+  proposePgfplotsLibraryConnect,
   replaceInlineMathSegments,
   serializePolyPointsList,
   snapCoordinateCm,
@@ -1055,6 +1056,32 @@ export function applyDiagnosticQuickFix(
       ok: true,
       nextSource: source.slice(0, beginDocIdx) + inject + source.slice(beginDocIdx),
       summaryRu: 'В преамбулу добавлены fontspec и шрифт DejaVu Serif',
+    };
+  }
+
+  if (diag.quickFixId && diag.quickFixId.startsWith('connect-tikz-lib:')) {
+    const libName = diag.quickFixId.slice('connect-tikz-lib:'.length).trim();
+    if (!libName) return { ok: false, nextSource: source, summaryRu: 'Не указано имя библиотеки TikZ' };
+    const plan = proposeLibraryConnect(source, libName);
+    return {
+      ok: plan.ok,
+      nextSource: plan.nextSource,
+      summaryRu: plan.ok
+        ? `Подключена библиотека \\usetikzlibrary{${libName}}`
+        : plan.reasonRu ?? `Не удалось подключить ${libName}`,
+    };
+  }
+
+  if (diag.quickFixId && diag.quickFixId.startsWith('connect-pgfplots-lib:')) {
+    const libName = diag.quickFixId.slice('connect-pgfplots-lib:'.length).trim();
+    if (!libName) return { ok: false, nextSource: source, summaryRu: 'Не указано имя библиотеки PGFPlots' };
+    const plan = proposePgfplotsLibraryConnect(source, libName);
+    return {
+      ok: plan.ok,
+      nextSource: plan.nextSource,
+      summaryRu: plan.ok
+        ? `Подключена библиотека PGFPlots ${libName} (${plan.afterLine})`
+        : plan.reasonRu ?? `Не удалось подключить библиотеку PGFPlots ${libName}`,
     };
   }
 

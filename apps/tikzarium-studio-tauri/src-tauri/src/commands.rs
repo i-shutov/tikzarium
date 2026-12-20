@@ -1631,6 +1631,8 @@ pub async fn tz_doctor_environment() -> Result<serde_json::Value, String> {
             "lualatex.fmt",
         ];
 
+        let optional_course_pkgs = ["siunitx.sty", "tikz-dimline.sty"];
+
         let lualatex_bin_ref = lualatex_bin.as_deref();
         let lualatex_ver_ref = lualatex_version.as_deref();
         let probe_pkg_list = |pkgs: &[&str]| -> Vec<TexPackageAuditDto> {
@@ -1664,6 +1666,7 @@ pub async fn tz_doctor_environment() -> Result<serde_json::Value, String> {
 
         let tex_packages = probe_pkg_list(&required_pkgs);
         let lualatex_packages = probe_pkg_list(&lualatex_pkgs);
+        let optional_packages = probe_pkg_list(&optional_course_pkgs);
 
         let exit_code = if env.xelatex.is_some() { 0 } else { 2 };
 
@@ -1706,7 +1709,8 @@ pub async fn tz_doctor_environment() -> Result<serde_json::Value, String> {
                 },
                 "probes": probes,
                 "texPackages": tex_packages,
-                "lualatexPackages": lualatex_packages
+                "lualatexPackages": lualatex_packages,
+                "optionalPackages": optional_packages
             }
         })
     })

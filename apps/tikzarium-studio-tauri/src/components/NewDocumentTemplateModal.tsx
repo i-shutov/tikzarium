@@ -8,6 +8,7 @@ import {
   Aperture,
   Compass,
   FileCode2,
+  BookOpen,
   Check,
 } from 'lucide-react';
 import {
@@ -42,6 +43,7 @@ const TEMPLATE_ICONS: Record<DocumentTemplateId, React.ComponentType<{ className
   optics: Aperture,
   geometry: Compass,
   minimal: FileCode2,
+  'msu-scientific': BookOpen,
 };
 
 function cmX(val: string | undefined): number {

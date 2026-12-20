@@ -9,6 +9,7 @@ import {
   ShieldAlert,
 } from 'lucide-react';
 import {
+  PGFPLOTS_LIBRARIES,
   TIKZ_LIBRARIES,
   EXTENSION_MANIFESTS,
   UX_AUDIT_FINDINGS,
@@ -19,6 +20,8 @@ import {
   inspectPreambleConnections,
   proposeLibraryConnect,
   proposeLibraryDisconnect,
+  proposePgfplotsLibraryConnect,
+  proposePgfplotsLibraryDisconnect,
 } from '../domain/tikzEngine';
 import { togglePackageInPreamble } from '../domain/atomicFigureProfile';
 import {
@@ -86,6 +89,34 @@ export const LibrariesManagerView: React.FC<LibrariesManagerViewProps> = ({
           : `Декларация ${libName} аккуратно удалена из преамбулы без затрагивания соседних пакетов.`,
     });
     setPreviewLib(null);
+  };
+
+  const preambleInspection = inspectPreambleConnections(source);
+
+  const handleTogglePgfplotsLibrary = (libName: string) => {
+    const loaded = preambleInspection.pgfplotsLibraries.some((l) => l.name === libName);
+    const plan = loaded
+      ? proposePgfplotsLibraryDisconnect(source, libName)
+      : proposePgfplotsLibraryConnect(source, libName);
+
+    if (!plan.ok) {
+      setFeedback({ tone: 'err', text: plan.reasonRu ?? 'Операция отклонена защитой преамбулы.' });
+      return;
+    }
+
+    onApplySourcePatch(
+      plan.nextSource,
+      plan.action === 'connect'
+        ? `Подключена библиотека PGFPlots ${libName} (${plan.afterLine})`
+        : `Отключена библиотека PGFPlots ${libName} из преамбулы`
+    );
+    setFeedback({
+      tone: 'ok',
+      text:
+        plan.action === 'connect'
+          ? `Подключена \\usepgfplotslibrary{${libName}} перед \\begin{document}. Доступен откат Undo.`
+          : `Декларация ${libName} аккуратно удалена из \\usepgfplotslibrary.`,
+    });
   };
 
   return (
@@ -235,6 +266,57 @@ export const LibrariesManagerView: React.FC<LibrariesManagerViewProps> = ({
                 })}
               </tbody>
             </table>
+          </div>
+        </section>
+
+        {/* PGFPlots Libraries (\usepgfplotslibrary) */}
+        <section className="rounded border border-[var(--tz-outline)] bg-[var(--tz-window)] overflow-hidden">
+          <div className="px-4 py-3 bg-[var(--tz-panel)] border-b border-[var(--tz-outline)]">
+            <h2 className="text-sm font-semibold text-[var(--tz-text)]">
+              Библиотеки PGFPlots (<code className="font-mono">\usepgfplotslibrary</code>) — Волна B1
+            </h2>
+          </div>
+          <div className="divide-y divide-[var(--tz-outline)]">
+            {PGFPLOTS_LIBRARIES.map((lib) => {
+              const loaded = preambleInspection.pgfplotsLibraries.some((l) => l.name === lib.name);
+              return (
+                <div key={lib.id} className="px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs">
+                  <div className="min-w-[240px] flex-1">
+                    <div className="font-mono font-semibold text-[var(--tz-text)]">
+                      {lib.name}{' '}
+                      <span className="font-sans font-normal text-[var(--tz-muted)]">— {lib.titleRu}</span>
+                    </div>
+                    <div className="text-[11px] text-[var(--tz-muted)] mt-0.5">{lib.helpRu}</div>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <span className={`font-mono text-[11px] ${loaded ? 'text-emerald-500' : 'text-[var(--tz-muted)]'}`}>
+                      {loaded ? 'Подключена' : 'Не подключена'}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => handleTogglePgfplotsLibrary(lib.name)}
+                      className={`inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-medium rounded transition-colors ${
+                        loaded
+                          ? 'bg-[var(--tz-button)] hover:bg-rose-500/15 text-rose-400 border border-[var(--tz-outline)]'
+                          : 'bg-[var(--tz-accent)] text-white hover:opacity-95'
+                      }`}
+                    >
+                      {loaded ? (
+                        <>
+                          <Trash2 className="w-3 h-3" />
+                          <span>Отключить</span>
+                        </>
+                      ) : (
+                        <>
+                          <Plus className="w-3 h-3" />
+                          <span>Подключить</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
           </div>
         </section>
 
