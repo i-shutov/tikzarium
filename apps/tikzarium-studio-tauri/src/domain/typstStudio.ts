@@ -89,7 +89,7 @@ export const TYPST_PRESETS: ReadonlyArray<TypstPresetSpec> = [
       '',
       '  // Оптическая ось и линза',
       '  line((-4.8, 0), (5.5, 0), stroke: (paint: gray, thickness: 0.7pt, dash: "dashed"))',
-      '  line((0, -2.2), (0, 2.2), stroke: 1.4pt + rgb("#1d4ed8"), mark: (both: ">", fill: rgb("#1d4ed8")))',
+      '  line((0, -2.2), (0, 2.2), stroke: 1.4pt + rgb("#1d4ed8"), mark: (start: ">", end: ">", fill: rgb("#1d4ed8")))',
       '  for x in (-2 * f, -f, f, 2 * f) {',
       '    circle((x, 0), radius: 0.06, fill: black, stroke: none)',
       '  }',
@@ -137,7 +137,7 @@ export const TYPST_PRESETS: ReadonlyArray<TypstPresetSpec> = [
       '      let len = calc.min(0.45, 0.55 / norm)',
       '      let dx = len * x / norm',
       '      let dy = len * y / norm',
-      '      line((x, y), (x + dx, y + dy), stroke: 0.8pt + rgb("#1e3a8a"), mark: (end: ">", size: 0.14, fill: rgb("#1e3a8a")))',
+      '      line((x, y), (x + dx, y + dy), stroke: 0.8pt + rgb("#1e3a8a"), mark: (end: ">", length: 0.14, width: 0.1, fill: rgb("#1e3a8a")))',
       '    }',
       '  }',
       '  circle((0, 0), radius: 0.22, fill: rgb("#dc2626"), stroke: 0.6pt)',
@@ -165,7 +165,7 @@ export const TYPST_PRESETS: ReadonlyArray<TypstPresetSpec> = [
       '  let C = (1.5, 2.4)',
       '  let H = (1.5, 0)',
       '',
-      '  circle((2.0, 0.35), radius: 2.03, stroke: (paint: rgb("#9ca3af"), thickness: 0.7pt, dash: "dashed"))',
+      '  circle((2.0, 0.41875), radius: 2.0434, stroke: (paint: rgb("#9ca3af"), thickness: 0.7pt, dash: "dashed"))',
       '  line(A, B, C, close: true, fill: rgb("#dbeafe"), stroke: 1.2pt + rgb("#1d4ed8"))',
       '  line(C, H, stroke: 0.9pt + rgb("#dc2626"))',
       '  rect((1.5, 0), (1.75, 0.25), stroke: 0.6pt + rgb("#dc2626"))',
@@ -486,7 +486,7 @@ function stripTypstCommentsAndStrings(source: string): string {
       const tail = tailOfChunks(out, 64);
       const isDirectiveArg =
         /(?:^|[\n;{}])[ \t]*#?(?:import|include)[ \t]+$/.test(tail) ||
-        /#?(?:image|read)[ \t]*\([ \t]*$/.test(tail);
+        /(?:^|[^A-Za-z0-9_-])#?(?:image|read)\s*\(\s*$/.test(tail);
       if (isDirectiveArg) {
         out.push(rawLit);
       } else {
@@ -519,19 +519,18 @@ export function scanTypstDependencies(source: string): TypstDependencyRef[] {
   const seen = new Set<string>();
 
   const patterns: Array<{ kind: TypstDependencyKind; re: RegExp }> = [
-    { kind: 'import', re: /(^|[\n;{}])[ \t]*#?import[ \t]+"([^"\r\n]+)"/g },
-    { kind: 'include', re: /(^|[\n;{}])[ \t]*#?include[ \t]+"([^"\r\n]+)"/g },
-    { kind: 'image', re: /#?image[ \t]*\([ \t]*"([^"\r\n]+)"/g },
-    { kind: 'read', re: /#?read[ \t]*\([ \t]*"([^"\r\n]+)"/g },
+    { kind: 'import', re: /(^|[\n;{}])[ \t]*#?import\s+"([^"\r\n]+)"/g },
+    { kind: 'include', re: /(^|[\n;{}])[ \t]*#?include\s+"([^"\r\n]+)"/g },
+    { kind: 'image', re: /(^|[^A-Za-z0-9_-])#?image\s*\(\s*"([^"\r\n]+)"/g },
+    { kind: 'read', re: /(^|[^A-Za-z0-9_-])#?read\s*\(\s*"([^"\r\n]+)"/g },
   ];
 
   for (const { kind, re } of patterns) {
     let match: RegExpExecArray | null;
     while ((match = re.exec(cleaned)) !== null) {
-      const hasPrefixGroup = kind === 'import' || kind === 'include';
-      const rawTarget = (hasPrefixGroup ? match[2] : match[1] ?? '').trim();
+      const rawTarget = (match[2] ?? '').trim();
       if (!rawTarget) continue;
-      const directiveStart = match.index + (hasPrefixGroup ? (match[1] ?? '').length : 0);
+      const directiveStart = match.index + (match[1] ?? '').length;
       let line = 1;
       for (let k = 0; k < directiveStart; k++) {
         if (cleaned[k] === '\n') line++;
@@ -746,16 +745,48 @@ export function toggleTypstLineComments(
   };
 }
 
+function normalizeComparableTypstPath(raw: string): string {
+  const parts = raw
+    .replace(/\\/g, '/')
+    .split('/')
+    .filter((seg) => seg.length > 0 && seg !== '.');
+  const resolved: string[] = [];
+  for (const seg of parts) {
+    if (seg === '..') {
+      if (resolved.length > 0) resolved.pop();
+    } else {
+      resolved.push(seg);
+    }
+  }
+  const hasRootSlash = raw.replace(/\\/g, '/').startsWith('/');
+  return `${hasRootSlash ? '/' : ''}${resolved.join('/')}`;
+}
+
 export function isDiagnosticForActiveTypstBuffer(
   diagFile: string | null | undefined,
   activeSourcePath: string | null
 ): boolean {
   if (!diagFile || !diagFile.trim()) return true;
-  const diagBase = diagFile.trim().split(/[\\/]/).pop() ?? '';
+  const trimmedDiag = diagFile.trim();
+  const diagSlash = trimmedDiag.replace(/\\/g, '/');
+  const diagBase = diagSlash.split('/').pop() ?? '';
   if (!diagBase || diagBase === '<stdin>') return true;
-  const activeBase =
-    (activeSourcePath ? activeSourcePath.trim().split(/[\\/]/).pop() : null) || 'figure.typ';
-  return diagBase.toLowerCase() === activeBase.toLowerCase();
+  if (!activeSourcePath || !activeSourcePath.trim()) {
+    return false;
+  }
+  const activeSlash = activeSourcePath.trim().replace(/\\/g, '/');
+  const activeBase = activeSlash.split('/').pop() ?? '';
+  const diagHasDir = diagSlash.includes('/');
+  if (!diagHasDir) {
+    return diagBase.toLowerCase() === activeBase.toLowerCase();
+  }
+  const activeDir = activeSlash.slice(0, Math.max(0, activeSlash.lastIndexOf('/')));
+  const isAbsDiag = diagSlash.startsWith('/') || /^[A-Za-z]:\//.test(diagSlash);
+  const fullDiag = isAbsDiag
+    ? normalizeComparableTypstPath(diagSlash)
+    : normalizeComparableTypstPath(`${activeDir}/${diagSlash}`);
+  const fullActive = normalizeComparableTypstPath(activeSlash);
+  return fullDiag.toLowerCase() === fullActive.toLowerCase();
 }
 
 export function formatPhysicalTypstPdfDimensionsRu(

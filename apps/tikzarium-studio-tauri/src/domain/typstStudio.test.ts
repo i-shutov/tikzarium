@@ -127,8 +127,32 @@ test('Typst history, comments, CRLF, column parser, and active buffer diagnostic
   assert.equal(parseTypstColumnFromMessage('колонка 7: unknown variable'), 7);
   assert.equal(isDiagnosticForActiveTypstBuffer('<stdin>', '/tmp/x.typ'), true);
   assert.equal(isDiagnosticForActiveTypstBuffer('/tmp/helper.typ', '/tmp/x.typ'), false);
+  assert.equal(isDiagnosticForActiveTypstBuffer('sub/main.typ', '/proj/main.typ'), false);
+  assert.equal(isDiagnosticForActiveTypstBuffer('figure.typ', null), false);
+  assert.equal(isDiagnosticForActiveTypstBuffer('/proj/main.typ', '/proj/main.typ'), true);
   assert.equal(
     formatPhysicalTypstPdfDimensionsRu(144, 72),
     '144.0 × 72.0 pt (50.8 × 25.4 мм)'
+  );
+});
+
+test('scanTypstDependencies ignores identifier suffixes and handles multiline image/read', () => {
+  const src = [
+    '#spread("not_a_read.txt")',
+    '#my_image("not_an_image.png")',
+    '#image(',
+    '  "figs/multi.svg",',
+    ')',
+    '#read(',
+    '  "data/multi.csv",',
+    ')',
+  ].join('\n');
+  const deps = scanTypstDependencies(src);
+  assert.deepEqual(
+    deps.map((d) => ({ kind: d.kind, resolvedPath: d.resolvedPath, line: d.line })),
+    [
+      { kind: 'image', resolvedPath: 'figs/multi.svg', line: 3 },
+      { kind: 'read', resolvedPath: 'data/multi.csv', line: 6 },
+    ]
   );
 });

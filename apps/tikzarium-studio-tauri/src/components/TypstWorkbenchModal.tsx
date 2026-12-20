@@ -251,7 +251,7 @@ export const TypstWorkbenchModal: React.FC<TypstWorkbenchModalProps> = ({
     }).then((fn) => {
       if (cancelled) fn();
       else unlisten = fn;
-    });
+    }).catch(() => {});
     return () => {
       cancelled = true;
       if (unlisten) unlisten();
@@ -528,7 +528,7 @@ export const TypstWorkbenchModal: React.FC<TypstWorkbenchModalProps> = ({
     try {
       const opened = await tauriPickAndOpenTypstFile(undefined, candidateDocId);
       if (!opened) return;
-      if (!mountedRef.current) {
+      if (!mountedRef.current || candidateSeq !== sessionSeqRef.current) {
         void tauriCloseTexDocument(candidateDocId).catch(() => {});
         return;
       }

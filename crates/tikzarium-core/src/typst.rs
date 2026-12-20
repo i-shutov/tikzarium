@@ -7,7 +7,10 @@
 use crate::{
     asymptote::inspect_pdf_page_geometry,
     diagnostics::Severity,
-    typst_discovery::{discover_local_cetz_package, inspect_typst_version},
+    publication_export::MAX_PUBLICATION_EXPORT_BYTES,
+    typst_discovery::{
+        collect_typst_package_roots, discover_local_cetz_package, inspect_typst_version,
+    },
     windows_tex_security::require_safe_external_document_child,
 };
 use std::{
@@ -26,6 +29,163 @@ use std::{
 use thiserror::Error;
 
 const MAX_TYPST_LOG_BYTES: usize = 256_000;
+
+#[cfg(windows)]
+fn strip_windows_verbatim_prefix(path: PathBuf) -> PathBuf {
+    let raw = path.to_string_lossy();
+    if let Some(rest) = raw.strip_prefix(r"\\?\UNC\") {
+        return PathBuf::from(format!(r"\\{rest}"));
+    }
+    if let Some(rest) = raw.strip_prefix(r"\\?\") {
+        return PathBuf::from(rest);
+    }
+    path
+}
+
+fn strip_typst_comments(src: &str) -> String {
+    let bytes = src.as_bytes();
+    let mut out = String::with_capacity(src.len());
+    let mut i = 0usize;
+    while i < bytes.len() {
+        if bytes[i] == b'/' && i + 1 < bytes.len() && bytes[i + 1] == b'/' {
+            out.push_str("  ");
+            i += 2;
+            while i < bytes.len() && bytes[i] != b'\n' {
+                out.push(' ');
+                i += 1;
+            }
+            continue;
+        }
+        if bytes[i] == b'/' && i + 1 < bytes.len() && bytes[i + 1] == b'*' {
+            let mut depth = 1usize;
+            out.push_str("  ");
+            i += 2;
+            while i < bytes.len() && depth > 0 {
+                if bytes[i] == b'/' && i + 1 < bytes.len() && bytes[i + 1] == b'*' {
+                    depth += 1;
+                    out.push_str("  ");
+                    i += 2;
+                    continue;
+                }
+                if bytes[i] == b'*' && i + 1 < bytes.len() && bytes[i + 1] == b'/' {
+                    depth -= 1;
+                    out.push_str("  ");
+                    i += 2;
+                    continue;
+                }
+                out.push(if bytes[i] == b'\n' { '\n' } else { ' ' });
+                i += 1;
+            }
+            continue;
+        }
+        let ch = src[i..].chars().next().unwrap();
+        out.push(ch);
+        i += ch.len_utf8();
+    }
+    out
+}
+
+/// Extract `@preview/<name>:<version>` package specs referenced by Typst `#import`/`#include`
+/// statements (ignoring comments and non-import string literals).
+fn extract_preview_package_specs(src: &str) -> Vec<(String, String)> {
+    let cleaned = strip_typst_comments(src);
+    let mut out = Vec::new();
+    let mut search_from = 0usize;
+    while let Some(rel) = cleaned[search_from..].find("\"@preview/") {
+        let quote_start = search_from + rel;
+        let spec_start = quote_start + 1;
+        let Some(end_rel) = cleaned[spec_start..].find('"') else {
+            break;
+        };
+        let spec_end = spec_start + end_rel;
+        let spec = &cleaned[spec_start..spec_end];
+        search_from = spec_end + 1;
+
+        // Only treat as a package import when preceded by `import` or `include`.
+        let before = cleaned[..quote_start].trim_end();
+        let is_import_or_include = before.ends_with("import") || before.ends_with("include");
+        if !is_import_or_include {
+            continue;
+        }
+        let Some(rest) = spec.strip_prefix("@preview/") else {
+            continue;
+        };
+        let Some((name, ver)) = rest.split_once(':') else {
+            continue;
+        };
+        if name.is_empty()
+            || ver.is_empty()
+            || !name
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_')
+            || !ver.bytes().all(|b| b.is_ascii_digit() || b == b'.')
+        {
+            continue;
+        }
+        let pair = (name.to_owned(), ver.to_owned());
+        if !out.contains(&pair) {
+            out.push(pair);
+        }
+    }
+    out
+}
+
+/// Fail-closed offline check: verify every referenced `@preview/<name>:<version>` exists
+/// in local package roots (`<root>/preview/<name>/<version>/typst.toml`).
+/// Prevents `typst compile` from silently downloading uncached packages from Typst Universe.
+fn find_missing_offline_preview_packages(
+    source_text: &str,
+    roots: &[PathBuf],
+) -> Vec<String> {
+    let mut missing = Vec::new();
+    for (name, ver) in extract_preview_package_specs(source_text) {
+        let present = roots.iter().any(|root| {
+            root.join("preview")
+                .join(&name)
+                .join(&ver)
+                .join("typst.toml")
+                .is_file()
+        });
+        if !present {
+            missing.push(format!("@preview/{name}:{ver}"));
+        }
+    }
+    missing
+}
+
+fn select_package_root(
+    explicit: Option<&Path>,
+    source_text: &str,
+    roots: &[PathBuf],
+) -> Option<PathBuf> {
+    if let Some(dir) = explicit
+        && dir.is_dir()
+    {
+        return Some(dir.to_path_buf());
+    }
+    let specs = extract_preview_package_specs(source_text);
+    if !specs.is_empty() {
+        for (name, ver) in &specs {
+            if let Some(found) = roots.iter().find(|r| {
+                r.join("preview")
+                    .join(name)
+                    .join(ver)
+                    .join("typst.toml")
+                    .is_file()
+            }) {
+                return Some(found.clone());
+            }
+        }
+    }
+    if let Some(val) = env::var_os("TIKZARIUM_TYPST_PACKAGE_PATH") {
+        for p in env::split_paths(&val) {
+            if p.is_dir() {
+                return Some(p);
+            }
+        }
+    }
+    discover_local_cetz_package().map(|info| info.package_root)
+}
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct TypstDiagnostic {
@@ -308,55 +468,89 @@ impl TypstBuildService {
         let stdout_file = temp.path().join("typst.stdout.log");
         let stderr_file = temp.path().join("typst.stderr.log");
 
-        let (project_root, input_arg) = if request.stdin_source.is_some() {
-            let requested_root = request
-                .project_root
-                .as_deref()
-                .or_else(|| request.source.parent().filter(|p| !p.as_os_str().is_empty()))
-                .unwrap_or(temp.path());
-            let canon_root =
-                requested_root
-                    .canonicalize()
-                    .map_err(|error| TypstBuildError::InvalidProjectRoot {
+        let (project_root, input_arg, source_text_for_offline_check) =
+            if let Some(stdin_bytes) = request.stdin_source.as_deref() {
+                let requested_root = request
+                    .project_root
+                    .as_deref()
+                    .or_else(|| request.source.parent().filter(|p| !p.as_os_str().is_empty()))
+                    .unwrap_or(temp.path());
+                let canon_root = requested_root.canonicalize().map_err(|error| {
+                    TypstBuildError::InvalidProjectRoot {
                         path: requested_root.to_path_buf(),
                         details: error.to_string(),
-                    })?;
-            if !canon_root.is_dir() {
-                return Err(TypstBuildError::InvalidProjectRoot {
-                    path: requested_root.to_path_buf(),
-                    details: "project root must be an existing directory".into(),
-                });
-            }
-            (canon_root, std::ffi::OsString::from("-"))
-        } else {
-            let canon_source = request.source.canonicalize()?;
-            let cwd = canon_source.parent().unwrap_or_else(|| Path::new("."));
-            let requested_root = request.project_root.as_deref().unwrap_or(cwd);
-            let canon_root =
-                requested_root
-                    .canonicalize()
-                    .map_err(|error| TypstBuildError::InvalidProjectRoot {
+                    }
+                })?;
+                if !canon_root.is_dir() {
+                    return Err(TypstBuildError::InvalidProjectRoot {
+                        path: requested_root.to_path_buf(),
+                        details: "project root must be an existing directory".into(),
+                    });
+                }
+                #[cfg(windows)]
+                let canon_root = strip_windows_verbatim_prefix(canon_root);
+                (
+                    canon_root,
+                    std::ffi::OsString::from("-"),
+                    String::from_utf8_lossy(stdin_bytes).into_owned(),
+                )
+            } else {
+                let canon_source = request.source.canonicalize()?;
+                let cwd = canon_source.parent().unwrap_or_else(|| Path::new("."));
+                let requested_root = request.project_root.as_deref().unwrap_or(cwd);
+                let canon_root = requested_root.canonicalize().map_err(|error| {
+                    TypstBuildError::InvalidProjectRoot {
                         path: requested_root.to_path_buf(),
                         details: error.to_string(),
-                    })?;
-            if !canon_root.is_dir() || !canon_source.starts_with(&canon_root) {
-                return Err(TypstBuildError::InvalidProjectRoot {
-                    path: requested_root.to_path_buf(),
-                    details: "must be a directory containing the author source".into(),
-                });
-            }
-            (canon_root, canon_source.into_os_string())
-        };
+                    }
+                })?;
+                if !canon_root.is_dir() || !canon_source.starts_with(&canon_root) {
+                    return Err(TypstBuildError::InvalidProjectRoot {
+                        path: requested_root.to_path_buf(),
+                        details: "must be a directory containing the author source".into(),
+                    });
+                }
+                #[cfg(windows)]
+                let canon_root = strip_windows_verbatim_prefix(canon_root);
+                #[cfg(windows)]
+                let canon_source = strip_windows_verbatim_prefix(canon_source);
+                let src_text = fs::read_to_string(&canon_source).unwrap_or_default();
+                (canon_root, canon_source.into_os_string(), src_text)
+            };
 
-        let explicit_pkg_root = request
-            .package_path
-            .clone()
-            .or_else(|| {
-                env::var_os("TIKZARIUM_TYPST_PACKAGE_PATH")
-                    .filter(|v| !v.is_empty())
-                    .map(PathBuf::from)
-            })
-            .or_else(|| discover_local_cetz_package().map(|info| info.package_root));
+        // Fail closed offline before spawning `typst` so uncached `@preview/*` packages
+        // cannot trigger silent network downloads (AGENTS.md #8).
+        let mut search_roots = Vec::new();
+        if let Some(pkg) = request.package_path.as_ref() {
+            search_roots.push(pkg.clone());
+        }
+        search_roots.extend(collect_typst_package_roots());
+        let missing_pkgs =
+            find_missing_offline_preview_packages(&source_text_for_offline_check, &search_roots);
+        if !missing_pkgs.is_empty() {
+            let msg = format!(
+                "Оффлайн-режим: отсутствуют локальные пакеты Typst ({}). Тихая загрузка из сети запрещена.",
+                missing_pkgs.join(", ")
+            );
+            return Err(TypstBuildError::CompileFailure {
+                code: None,
+                details: msg.clone(),
+                log_excerpt: msg.clone(),
+                diagnostics: vec![TypstDiagnostic {
+                    file: None,
+                    line: None,
+                    column: None,
+                    severity: Severity::Error,
+                    message: msg,
+                }],
+            });
+        }
+
+        let explicit_pkg_root = select_package_root(
+            request.package_path.as_deref(),
+            &source_text_for_offline_check,
+            &search_roots,
+        );
 
         if self.cancelled.load(Ordering::SeqCst) {
             return Err(TypstBuildError::Cancelled);
@@ -483,6 +677,17 @@ impl TypstBuildService {
         if !out_pdf.is_file() {
             return Err(TypstBuildError::MissingPdf(out_pdf));
         }
+        let pdf_len = fs::metadata(&out_pdf)?.len();
+        if pdf_len > MAX_PUBLICATION_EXPORT_BYTES as u64 {
+            return Err(TypstBuildError::CompileFailure {
+                code: status.code(),
+                details: format!(
+                    "Typst PDF output exceeds safety limit ({pdf_len} bytes > {MAX_PUBLICATION_EXPORT_BYTES} bytes)"
+                ),
+                log_excerpt: log,
+                diagnostics,
+            });
+        }
         let pdf = fs::read(&out_pdf)?;
         if !pdf.starts_with(b"%PDF-") {
             return Err(TypstBuildError::CompileFailure {
@@ -562,6 +767,23 @@ error: file not found (searched at x.typ)
             timeout: Duration::from_secs(10),
         };
         assert!(matches!(svc.run(&req), Err(TypstBuildError::Cancelled)));
+    }
+
+    #[test]
+    fn offline_preview_package_check_rejects_uncached_and_ignores_comments() {
+        let dir = tempfile::tempdir().unwrap();
+        let pkg_manifest = dir.path().join("preview/cetz/0.5.3/typst.toml");
+        fs::create_dir_all(pkg_manifest.parent().unwrap()).unwrap();
+        fs::write(&pkg_manifest, "[package]\nname = \"cetz\"\n").unwrap();
+
+        let src_ok = "// #import \"@preview/missing:9.9.9\"\n#import \"@preview/cetz:0.5.3\"\n#let s = \"@preview/nope:1.0.0\"\n";
+        assert!(find_missing_offline_preview_packages(src_ok, &[dir.path().to_path_buf()]).is_empty());
+
+        let src_missing = "#import \"@preview/cetz:0.5.3\"\n#import \"@preview/uninstalled:0.1.0\": *\n";
+        assert_eq!(
+            find_missing_offline_preview_packages(src_missing, &[dir.path().to_path_buf()]),
+            vec!["@preview/uninstalled:0.1.0".to_owned()]
+        );
     }
 
     #[test]

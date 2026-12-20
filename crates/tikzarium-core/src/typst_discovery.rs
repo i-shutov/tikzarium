@@ -42,7 +42,9 @@ fn parse_semver_tuple(name: &str) -> Option<(u64, u64, u64)> {
     Some((major, minor, patch))
 }
 
-fn collect_typst_package_roots() -> Vec<PathBuf> {
+/// Collect candidate Typst package root directories (read-only, zero network).
+#[must_use]
+pub fn collect_typst_package_roots() -> Vec<PathBuf> {
     let mut roots = Vec::new();
     for key in [
         "TIKZARIUM_TYPST_PACKAGE_PATH",
