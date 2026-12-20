@@ -358,6 +358,7 @@ fn main() -> ExitCode {
                     executable,
                     tex_backend,
                     project_root: None,
+                    extra_search_dir: None,
                     timeout: Duration::from_secs(30),
                     rasterize_first_page: false,
                     pdf_renderer: None,

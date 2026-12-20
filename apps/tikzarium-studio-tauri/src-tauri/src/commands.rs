@@ -1342,14 +1342,14 @@ pub async fn tz_render_asymptote(
             .map(Path::to_path_buf);
 
         let compiled_temp_wrapper = saved_source.is_none();
-        let (compile_source, project_root) = match saved_source {
+        let (compile_source, project_root, extra_search_dir) = match saved_source {
             Some(saved_path) => {
                 let root = saved_path
                     .parent()
                     .filter(|p| !p.as_os_str().is_empty())
                     .unwrap_or_else(|| Path::new("."))
                     .to_path_buf();
-                (saved_path, Some(root))
+                (saved_path, Some(root), None)
             }
             None => {
                 let asy_path = work_dir.path().join("figure.asy");
@@ -1366,7 +1366,18 @@ pub async fn tz_render_asymptote(
                         err.to_string(),
                     );
                 }
-                (asy_path, None)
+                let extra_dir = source_path_clone
+                    .as_deref()
+                    .map(Path::new)
+                    .filter(|path| {
+                        path.extension()
+                            .and_then(|ext| ext.to_str())
+                            .is_some_and(|ext| ext.eq_ignore_ascii_case("asy"))
+                    })
+                    .and_then(|path| path.parent())
+                    .filter(|dir| !dir.as_os_str().is_empty() && dir.is_dir())
+                    .map(Path::to_path_buf);
+                (asy_path, None, extra_dir)
             }
         };
 
@@ -1375,6 +1386,7 @@ pub async fn tz_render_asymptote(
             executable: asy_bin,
             tex_backend,
             project_root,
+            extra_search_dir,
             timeout: Duration::from_secs(30),
             rasterize_first_page: false,
             pdf_renderer: pdftoppm.clone(),
@@ -3313,6 +3325,7 @@ mod tests {
             executable: fake_bin.clone(),
             tex_backend: AsymptoteTexBackend::None,
             project_root: None,
+            extra_search_dir: None,
             timeout: Duration::from_secs(5),
             rasterize_first_page: false,
             pdf_renderer: None,

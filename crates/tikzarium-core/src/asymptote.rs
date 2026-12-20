@@ -247,9 +247,32 @@ pub struct AsymptoteBuildRequest {
     pub executable: PathBuf,
     pub tex_backend: AsymptoteTexBackend,
     pub project_root: Option<PathBuf>,
+    /// Optional additional search directory prepended to `ASYMPTOTE_DIR`
+    /// (used when compiling a dirty buffer from a temp wrapper so local
+    /// `import`/`include` modules resolve relative to the original `.asy` file).
+    pub extra_search_dir: Option<PathBuf>,
     pub timeout: Duration,
     pub rasterize_first_page: bool,
     pub pdf_renderer: Option<PathBuf>,
+}
+
+fn resolve_extra_search_dir(extra: Option<&Path>) -> Result<Option<PathBuf>, AsymptoteBuildError> {
+    let Some(dir) = extra else {
+        return Ok(None);
+    };
+    let canon = dir.canonicalize().map_err(|error| {
+        AsymptoteBuildError::InvalidProjectRoot {
+            path: dir.to_path_buf(),
+            details: error.to_string(),
+        }
+    })?;
+    if !canon.is_dir() {
+        return Err(AsymptoteBuildError::InvalidProjectRoot {
+            path: dir.to_path_buf(),
+            details: "extra_search_dir must be an existing directory".into(),
+        });
+    }
+    Ok(Some(canon))
 }
 
 #[derive(Debug)]
@@ -453,6 +476,8 @@ impl AsymptoteBuildService {
         let stdout_file = temp.path().join("asy.stdout.log");
         let stderr_file = temp.path().join("asy.stderr.log");
 
+        let extra_search_dir = resolve_extra_search_dir(request.extra_search_dir.as_deref())?;
+
         // Recheck cancel/deadline after potentially slow version/TeX probes, before spawning `asy`.
         if self.cancelled.load(Ordering::SeqCst) {
             return Err(AsymptoteBuildError::Cancelled);
@@ -470,6 +495,17 @@ impl AsymptoteBuildService {
             }
             if let Ok(joined) = env::join_paths(entries) {
                 command.env("PATH", joined);
+            }
+        }
+        if let Some(extra_dir) = extra_search_dir {
+            let mut asy_dirs = vec![extra_dir];
+            if let Some(existing) = env::var_os("ASYMPTOTE_DIR") {
+                asy_dirs.extend(
+                    env::split_paths(&existing).filter(|p| !p.as_os_str().is_empty()),
+                );
+            }
+            if let Ok(joined) = env::join_paths(asy_dirs) {
+                command.env("ASYMPTOTE_DIR", joined);
             }
         }
         #[cfg(unix)]
@@ -721,6 +757,7 @@ runtime: Write to other directories disabled\n";
             executable: exe,
             tex_backend: AsymptoteTexBackend::None,
             project_root: None,
+            extra_search_dir: None,
             timeout: Duration::from_secs(10),
             rasterize_first_page: false,
             pdf_renderer: None,
@@ -757,6 +794,7 @@ runtime: Write to other directories disabled\n";
                 executable: asy_bin.clone(),
                 tex_backend: AsymptoteTexBackend::None,
                 project_root: None,
+                extra_search_dir: None,
                 timeout: Duration::from_secs(20),
                 rasterize_first_page: false,
                 pdf_renderer: None,
@@ -782,6 +820,7 @@ runtime: Write to other directories disabled\n";
                 executable: asy_bin.clone(),
                 tex_backend: AsymptoteTexBackend::None,
                 project_root: None,
+                extra_search_dir: None,
                 timeout: Duration::from_secs(20),
                 rasterize_first_page: false,
                 pdf_renderer: None,
@@ -808,6 +847,7 @@ runtime: Write to other directories disabled\n";
                 executable: asy_bin.clone(),
                 tex_backend: AsymptoteTexBackend::None,
                 project_root: None,
+                extra_search_dir: None,
                 timeout: Duration::from_secs(20),
                 rasterize_first_page: false,
                 pdf_renderer: None,
@@ -829,6 +869,7 @@ runtime: Write to other directories disabled\n";
                 executable: asy_bin.clone(),
                 tex_backend: AsymptoteTexBackend::None,
                 project_root: None,
+                extra_search_dir: None,
                 timeout: Duration::from_secs(20),
                 rasterize_first_page: false,
                 pdf_renderer: None,
@@ -852,6 +893,7 @@ runtime: Write to other directories disabled\n";
                     executable: asy_bin.clone(),
                     tex_backend: AsymptoteTexBackend::XeLaTeX,
                     project_root: None,
+                    extra_search_dir: None,
                     timeout: Duration::from_secs(30),
                     rasterize_first_page: false,
                     pdf_renderer: None,
@@ -874,6 +916,7 @@ runtime: Write to other directories disabled\n";
                 executable: asy_bin.clone(),
                 tex_backend: AsymptoteTexBackend::None,
                 project_root: None,
+                extra_search_dir: None,
                 timeout: Duration::from_secs(30),
                 rasterize_first_page: false,
                 pdf_renderer: None,
@@ -911,6 +954,7 @@ runtime: Write to other directories disabled\n";
             executable: asy_bin,
             tex_backend: AsymptoteTexBackend::None,
             project_root: None,
+            extra_search_dir: None,
             timeout: Duration::from_secs(40),
             rasterize_first_page: false,
             pdf_renderer: None,
@@ -933,5 +977,77 @@ runtime: Write to other directories disabled\n";
                 );
             }
         }
+    }
+
+    #[test]
+    fn resolve_extra_search_dir_validates_directory() {
+        assert_eq!(resolve_extra_search_dir(None).unwrap(), None);
+
+        let dir = tempfile::tempdir().unwrap();
+        let resolved = resolve_extra_search_dir(Some(dir.path()))
+            .expect("existing dir should resolve")
+            .expect("Some dir expected");
+        assert!(resolved.is_dir());
+
+        let file_path = dir.path().join("not_a_dir.asy");
+        fs::write(&file_path, "size(1cm);").unwrap();
+        assert!(matches!(
+            resolve_extra_search_dir(Some(&file_path)),
+            Err(AsymptoteBuildError::InvalidProjectRoot { .. })
+        ));
+
+        let missing = dir.path().join("does_not_exist");
+        assert!(matches!(
+            resolve_extra_search_dir(Some(&missing)),
+            Err(AsymptoteBuildError::InvalidProjectRoot { .. })
+        ));
+    }
+
+    #[test]
+    fn real_asymptote_dirty_buffer_resolves_local_import_and_include_via_extra_search_dir() {
+        let require_real = env::var_os("TIKZARIUM_REQUIRE_REAL_ASY").is_some();
+        let asy_env = AsymptoteEnvironment::discover();
+        let Some(asy_bin) = asy_env.executable else {
+            if require_real {
+                panic!("TIKZARIUM_REQUIRE_REAL_ASY is set, but `asy` was not found");
+            }
+            return;
+        };
+
+        let proj_dir = tempfile::tempdir().unwrap();
+        let lib_dir = proj_dir.path().join("lib");
+        fs::create_dir_all(&lib_dir).unwrap();
+        fs::write(
+            proj_dir.path().join("helper.asy"),
+            "pen accentPen = deepblue + 1.2pt;\npair tipPt = (2, 1.2);\n",
+        )
+        .unwrap();
+        fs::write(
+            lib_dir.join("extra.asy"),
+            "void drawMarker(pair p) { dot(p, red + 4pt); }\n",
+        )
+        .unwrap();
+
+        let dirty_dir = tempfile::tempdir().unwrap();
+        let dirty_src = dirty_dir.path().join("figure.asy");
+        fs::write(
+            &dirty_src,
+            "import graph;\nimport helper;\ninclude \"lib/extra.asy\";\nsize(5cm, 3cm, IgnoreAspect);\ndraw((0,0)--tipPt, accentPen, Arrow);\ndrawMarker(tipPt);\n",
+        )
+        .unwrap();
+
+        let art = AsymptoteBuildService::new()
+            .run(&AsymptoteBuildRequest {
+                source: dirty_src,
+                executable: asy_bin,
+                tex_backend: AsymptoteTexBackend::None,
+                project_root: None,
+                extra_search_dir: Some(proj_dir.path().to_path_buf()),
+                timeout: Duration::from_secs(20),
+                rasterize_first_page: false,
+                pdf_renderer: None,
+            })
+            .expect("dirty buffer with extra_search_dir should resolve local import/include and stdlib graph");
+        assert!(art.pdf.starts_with(b"%PDF-"));
     }
 }

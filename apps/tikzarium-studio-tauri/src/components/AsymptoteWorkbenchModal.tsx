@@ -7,10 +7,12 @@ import {
   ChevronLeft,
   ChevronRight,
   Download,
+  FileCode2,
   FolderOpen,
   GitCompareArrows,
   Play,
   Redo2,
+  RefreshCw,
   Save,
   Search,
   ShieldAlert,
@@ -40,9 +42,11 @@ import type {
   AsymptoteHistoryStack,
 } from '../domain/asymptoteCatalogAndPatch';
 import {
+  ASYMPTOTE_PRESET_CATEGORIES,
   ASYMPTOTE_PRESETS,
   ASYMPTOTE_TEX_BACKENDS,
   canExportCurrentAsymptotePdf,
+  collectLocalAsymptoteDependencyPaths,
   computeAsymptoteLineDiff,
   diagnosticFileBadge,
   formatPhysicalPdfDimensionsRu,
@@ -50,8 +54,10 @@ import {
   lineColumnToOffset,
   parseAsymptoteColumnFromMessage,
   restoreAsymptoteLineEnding,
+  scanAsymptoteDependencies,
 } from '../domain/asymptoteStudio';
 import type {
+  AsymptotePresetCategoryId,
   AsymptotePresetSpec,
   AsymptoteTexBackendId,
 } from '../domain/asymptoteStudio';
@@ -65,11 +71,15 @@ import {
   tauriExportAuthoritativePdf,
   tauriExportAuthoritativePng,
   tauriExportAuthoritativeSvg,
+  tauriInspectDataDependencies,
   tauriPickAndOpenAsymptoteFile,
   tauriRenderAsymptote,
   tauriSaveAsymptoteDocument,
 } from '../domain/tauriNativeBridge';
-import type { TauriRuntimeInfo } from '../domain/tauriNativeBridge';
+import type {
+  TauriDataDependencyStatusDto,
+  TauriRuntimeInfo,
+} from '../domain/tauriNativeBridge';
 
 export interface AsymptoteWorkbenchModalProps {
   open: boolean;
@@ -82,7 +92,7 @@ export interface AsymptoteWorkbenchModalProps {
 
 type PreviewZoomMode = 'fit' | '75' | '100' | '150' | '200';
 type SearchBarMode = null | 'find' | 'goto';
-type DrawerTab = 'l3' | 'f1' | 'diff';
+type DrawerTab = 'l3' | 'deps' | 'f1' | 'diff';
 type DiffCompareMode = 'saved' | 'disk';
 
 interface ExternalAsyConflict {
@@ -103,6 +113,15 @@ function defaultExtNameFor(asyFilename: string, ext: 'pdf' | 'svg' | 'png'): str
     ? trimmed.slice(0, -4)
     : trimmed;
   return ext === 'png' ? `${stem}_300dpi.png` : `${stem}.${ext}`;
+}
+
+function dirnameOfPath(filePath: string | null): string | null {
+  if (!filePath) return null;
+  const idx = Math.max(filePath.lastIndexOf('/'), filePath.lastIndexOf('\\'));
+  if (idx < 0) return null;
+  if (idx === 0) return '/';
+  const parent = filePath.slice(0, idx);
+  return /^[A-Za-z]:$/.test(parent) ? `${parent}\\` : parent;
 }
 
 function defaultPdfNameFor(asyFilename: string): string {
@@ -161,6 +180,7 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
   );
   const [softWrap, setSoftWrap] = useState<boolean>(false);
   const [presetsOpen, setPresetsOpen] = useState<boolean>(false);
+  const [presetCategory, setPresetCategory] = useState<AsymptotePresetCategoryId>('all');
   const [zoomMode, setZoomMode] = useState<PreviewZoomMode>('fit');
   const [searchMode, setSearchMode] = useState<SearchBarMode>(null);
   const [findQuery, setFindQuery] = useState<string>('');
@@ -171,6 +191,10 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
   const [diffMode, setDiffMode] = useState<DiffCompareMode>('saved');
   const [selectedF1Id, setSelectedF1Id] = useState<string | null>(null);
   const [literalDrafts, setLiteralDrafts] = useState<Record<string, string>>({});
+  const [depRows, setDepRows] = useState<TauriDataDependencyStatusDto[]>([]);
+  const [builtDepDigests, setBuiltDepDigests] = useState<Record<string, string>>({});
+  const [depChecking, setDepChecking] = useState<boolean>(false);
+  const [depErrorRu, setDepErrorRu] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [building, setBuilding] = useState<boolean>(false);
   const [diagnostics, setDiagnostics] = useState<BuildDiagnosticItem[]>([]);
@@ -210,6 +234,8 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
   const buildTicketRef = useRef<number>(0);
   const sessionSeqRef = useRef<number>(1);
   const docIdRef = useRef<string>('asy-workbench-1');
+  const depSeqRef = useRef<number>(0);
+  const docEpochRef = useRef<number>(0);
   const mountedRef = useRef<boolean>(true);
   const findConfirmedRef = useRef<boolean>(false);
   const prevFocusRef = useRef<HTMLElement | null>(null);
@@ -226,6 +252,8 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
     filename,
     baselineSha256,
     history,
+    builtDepDigests,
+    localDepPaths: [] as string[],
   });
   liveRef.current = {
     effectiveSource,
@@ -234,6 +262,8 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
     filename,
     baselineSha256,
     history,
+    builtDepDigests,
+    localDepPaths: liveRef.current.localDepPaths,
   };
 
   useEffect(() => {
@@ -241,6 +271,7 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
     return () => {
       mountedRef.current = false;
       buildTicketRef.current += 1;
+      depSeqRef.current += 1;
       if (isTauriRuntime() && liveRef.current.nativePath) {
         void tauriCloseTexDocument(docIdRef.current).catch(() => {});
       }
@@ -332,6 +363,151 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
     [lineCount]
   );
 
+  const asyDependencies = useMemo(
+    () => scanAsymptoteDependencies(effectiveSource),
+    [effectiveSource]
+  );
+  const localAsyDeps = useMemo(
+    () => asyDependencies.filter((d) => !d.isStdlib),
+    [asyDependencies]
+  );
+  const stdlibAsyDeps = useMemo(
+    () => asyDependencies.filter((d) => d.isStdlib),
+    [asyDependencies]
+  );
+  const localDepPaths = useMemo(
+    () => collectLocalAsymptoteDependencyPaths(localAsyDeps),
+    [localAsyDeps]
+  );
+  const localDepPathsKey = useMemo(() => localDepPaths.join('\0'), [localDepPaths]);
+  liveRef.current.localDepPaths = localDepPaths;
+
+  const depStatusByPath = useMemo(() => {
+    const map = new Map<string, TauriDataDependencyStatusDto>();
+    for (const row of depRows) {
+      map.set(row.path, row);
+    }
+    return map;
+  }, [depRows]);
+
+  const filteredPresets = useMemo(
+    () =>
+      presetCategory === 'all'
+        ? ASYMPTOTE_PRESETS
+        : ASYMPTOTE_PRESETS.filter((p) => p.category === presetCategory),
+    [presetCategory]
+  );
+
+  const depHasWarning = useMemo(() => {
+    if (localAsyDeps.some((d) => !d.isRelativeSafe)) return true;
+    return depRows.some(
+      (r) =>
+        r.status === 'STALE' ||
+        r.status === 'MISSING' ||
+        r.status === 'UNSAFE_PATH' ||
+        r.status === 'TOO_LARGE' ||
+        (lastBuiltSha256 !== null && r.status === 'UNBUILT')
+    );
+  }, [depRows, lastBuiltSha256, localAsyDeps]);
+
+  const staleDependencyReasonRu = useMemo(() => {
+    const unsafe = localAsyDeps.find((d) => !d.isRelativeSafe);
+    if (unsafe) {
+      return `Экспорт заблокирован: небезопасный путь зависимости «${unsafe.resolvedPath}».`;
+    }
+    const problem = depRows.find(
+      (r) =>
+        r.status === 'STALE' ||
+        r.status === 'MISSING' ||
+        r.status === 'UNSAFE_PATH' ||
+        r.status === 'TOO_LARGE' ||
+        (lastBuiltSha256 !== null && r.status === 'UNBUILT')
+    );
+    if (!problem) return null;
+    switch (problem.status) {
+      case 'STALE':
+        return `PDF устарел: зависимость «${problem.path}» изменилась после сборки.`;
+      case 'MISSING':
+        return `Экспорт заблокирован: не найдена зависимость «${problem.path}».`;
+      case 'UNSAFE_PATH':
+        return `Экспорт заблокирован: небезопасный путь зависимости «${problem.path}».`;
+      case 'TOO_LARGE':
+        return `Экспорт заблокирован: зависимость «${problem.path}» превышает лимит 16 МиБ.`;
+      case 'UNBUILT':
+        return `PDF устарел: зависимость «${problem.path}» добавлена после сборки.`;
+      default:
+        return null;
+    }
+  }, [depRows, lastBuiltSha256, localAsyDeps]);
+
+  const refreshDependencies = useCallback(
+    async (overrideBuiltDigests?: Record<string, string>): Promise<Record<string, string>> => {
+      const paths = liveRef.current.localDepPaths;
+      if (!open || paths.length === 0) {
+        depSeqRef.current += 1;
+        setDepRows([]);
+        setDepErrorRu(null);
+        setDepChecking(false);
+        return {};
+      }
+      if (!isTauriRuntime()) {
+        setDepRows([]);
+        setDepErrorRu(null);
+        setDepChecking(false);
+        return {};
+      }
+      const seq = ++depSeqRef.current;
+      const epoch = docEpochRef.current;
+      setDepChecking(true);
+      setDepErrorRu(null);
+      try {
+        const resp = await tauriInspectDataDependencies({
+          baseDir: dirnameOfPath(liveRef.current.nativePath),
+          paths,
+          builtHashes: overrideBuiltDigests ?? liveRef.current.builtDepDigests,
+        });
+        if (!mountedRef.current || seq !== depSeqRef.current || epoch !== docEpochRef.current) {
+          return {};
+        }
+        setDepRows(resp.items);
+        const digests: Record<string, string> = {};
+        for (const row of resp.items) {
+          if (row.sha256 && (row.status === 'FRESH' || row.status === 'UNBUILT')) {
+            digests[row.path] = row.sha256;
+          }
+        }
+        return digests;
+      } catch (err) {
+        if (!mountedRef.current || seq !== depSeqRef.current || epoch !== docEpochRef.current) {
+          return {};
+        }
+        const msg = err instanceof Error ? err.message : String(err);
+        setDepErrorRu(`Ошибка проверки SHA-256 зависимостей: ${msg}`);
+        return {};
+      } finally {
+        if (mountedRef.current && seq === depSeqRef.current && epoch === docEpochRef.current) {
+          setDepChecking(false);
+        }
+      }
+    },
+    [open]
+  );
+
+  useEffect(() => {
+    if (!open || localDepPaths.length === 0) {
+      depSeqRef.current += 1;
+      setDepRows([]);
+      setDepErrorRu(null);
+      setDepChecking(false);
+      return;
+    }
+    if (!isTauriRuntime()) return;
+    const timer = window.setTimeout(() => {
+      void refreshDependencies();
+    }, 250);
+    return () => window.clearTimeout(timer);
+  }, [open, nativePath, localDepPathsKey, localDepPaths.length, builtDepDigests, refreshDependencies]);
+
   const exportCheck = useMemo(
     () =>
       canExportCurrentAsymptotePdf(
@@ -339,9 +515,17 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
         lastBuiltSha256,
         effectiveSource,
         lastBuiltBackend,
-        texBackend
+        texBackend,
+        staleDependencyReasonRu
       ),
-    [lastGoodPdfBase64, lastBuiltSha256, effectiveSource, lastBuiltBackend, texBackend]
+    [
+      lastGoodPdfBase64,
+      lastBuiltSha256,
+      effectiveSource,
+      lastBuiltBackend,
+      texBackend,
+      staleDependencyReasonRu,
+    ]
   );
 
   const l3Scan = useMemo(
@@ -429,6 +613,8 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
     (preset: AsymptotePresetSpec) => {
       invalidateInFlightBuild();
       rotateSessionDocId();
+      docEpochRef.current += 1;
+      depSeqRef.current += 1;
       revisionRef.current += 1;
       setFilename(preset.suggestedFilename);
       setNativePath(null);
@@ -437,6 +623,10 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
       setHistory(createAsymptoteHistory(toLf(preset.source), `Шаблон «${preset.labelRu}»`));
       setSavedSource(preset.source);
       setLiteralDrafts({});
+      setDepRows([]);
+      setBuiltDepDigests({});
+      setDepErrorRu(null);
+      setDepChecking(false);
       setExternalConflict(null);
       setTexBackend(preset.texBackend);
       setDiagnostics([]);
@@ -486,6 +676,8 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
       }
       docIdRef.current = candidateDocId;
       liveRef.current.nativePath = opened.path;
+      docEpochRef.current += 1;
+      depSeqRef.current += 1;
       invalidateInFlightBuild();
       revisionRef.current += 1;
       setFilename(opened.filename);
@@ -495,6 +687,10 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
       setHistory(createAsymptoteHistory(toLf(opened.source), `Открыт ${opened.filename}`));
       setSavedSource(opened.source);
       setLiteralDrafts({});
+      setDepRows([]);
+      setBuiltDepDigests({});
+      setDepErrorRu(null);
+      setDepChecking(false);
       setExternalConflict(null);
       setDiagnostics([]);
       setErrorRu(null);
@@ -567,13 +763,38 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
   const handleBuild = useCallback(async () => {
     const ticket = ++buildTicketRef.current;
     const rev = ++revisionRef.current;
+    const epoch = docEpochRef.current;
     const snapSource = liveRef.current.effectiveSource;
     const snapBackend = liveRef.current.texBackend;
     const snapPath = liveRef.current.nativePath;
+    const snapLocalPaths = [...liveRef.current.localDepPaths];
     setBuilding(true);
     setErrorRu(null);
     setDiagnostics([]);
     setStatusMessage(`Сборка .asy (-tex ${snapBackend})…`);
+
+    // Snapshot local dependency SHA-256 before build so concurrent edits are flagged STALE.
+    let preBuildDigests: Record<string, string> = {};
+    const buildBaseDir = dirnameOfPath(snapPath);
+    if (isTauriRuntime() && buildBaseDir && snapLocalPaths.length > 0) {
+      try {
+        const snapResp = await tauriInspectDataDependencies({
+          baseDir: buildBaseDir,
+          paths: snapLocalPaths,
+          builtHashes: {},
+        });
+        for (const row of snapResp.items) {
+          if (row.sha256 && (row.status === 'FRESH' || row.status === 'UNBUILT')) {
+            preBuildDigests[row.path] = row.sha256;
+          }
+        }
+      } catch {
+        preBuildDigests = {};
+      }
+      if (!mountedRef.current || ticket !== buildTicketRef.current || epoch !== docEpochRef.current) {
+        return;
+      }
+    }
 
     const resp = await tauriRenderAsymptote({
       source: snapSource,
@@ -583,7 +804,9 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
       sourcePath: snapPath,
     });
 
-    if (!mountedRef.current || ticket !== buildTicketRef.current) return;
+    if (!mountedRef.current || ticket !== buildTicketRef.current || epoch !== docEpochRef.current) {
+      return;
+    }
     setBuilding(false);
 
     if (resp.diagnostics && resp.diagnostics.length > 0) {
@@ -602,13 +825,17 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
           : null
       );
       setLastEngineLabelRu(resp.engineLabelRu);
+      setBuiltDepDigests(preBuildDigests);
+      if (isTauriRuntime() && snapLocalPaths.length > 0) {
+        void refreshDependencies(preBuildDigests);
+      }
       setErrorRu(null);
       setStatusMessage(`Готово за ${resp.renderMs} мс (${resp.engineLabelRu}).`);
     } else {
       setErrorRu(resp.errorRu ?? 'Не удалось собрать Asymptote (.asy).');
       setStatusMessage('Сборка завершилась ошибкой. Прежний предпросмотр сохранён.');
     }
-  }, []);
+  }, [refreshDependencies]);
 
   const handleStopBuild = useCallback(async () => {
     invalidateInFlightBuild();
@@ -784,6 +1011,8 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
   const handleAcceptExternalConflict = useCallback(() => {
     if (!externalConflict) return;
     invalidateInFlightBuild();
+    docEpochRef.current += 1;
+    depSeqRef.current += 1;
     revisionRef.current += 1;
     const disk = externalConflict.diskSource;
     const nextLf = toLf(disk);
@@ -794,6 +1023,9 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
       pushAsymptoteHistory(prev, nextLf, 0, 'Принята внешняя версия с диска')
     );
     setLiteralDrafts({});
+    setDepRows([]);
+    setBuiltDepDigests({});
+    setDepErrorRu(null);
     setExternalConflict(null);
     setStatusMessage(`Принята обновлённая версия ${externalConflict.filename} с диска.`);
   }, [externalConflict, invalidateInFlightBuild]);
@@ -1164,25 +1396,59 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
                 onClick={() => setPresetsOpen((v) => !v)}
                 className="h-7 inline-flex items-center gap-1 px-2 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] border border-[var(--tz-outline)]"
               >
-                <span>Шаблоны</span>
+                <span>Шаблоны ({ASYMPTOTE_PRESETS.length})</span>
                 <ChevronDown className="w-3 h-3" />
               </button>
               {presetsOpen && (
-                <div className="absolute right-0 top-full mt-1 w-80 z-50 rounded border border-[var(--tz-outline)] bg-[var(--tz-panel)] shadow-2xl py-1">
-                  {ASYMPTOTE_PRESETS.map((preset) => (
-                    <button
-                      key={preset.id}
-                      type="button"
-                      data-testid={`asymptote-preset-${preset.id}`}
-                      onClick={() => requestPreset(preset)}
-                      className="w-full text-left px-3 py-1.5 hover:bg-[var(--tz-hover)] flex flex-col gap-0.5"
-                    >
-                      <span className="font-semibold text-xs">{preset.labelRu}</span>
-                      <span className="text-[10px] text-[var(--tz-muted)]">
-                        {preset.shortHintRu} · -tex {preset.texBackend}
-                      </span>
-                    </button>
-                  ))}
+                <div
+                  data-testid="asymptote-presets-gallery"
+                  className="absolute right-0 top-full mt-1 w-96 max-h-[28rem] z-50 rounded border border-[var(--tz-outline)] bg-[var(--tz-panel)] shadow-2xl flex flex-col overflow-hidden"
+                >
+                  <div className="px-2.5 py-2 border-b border-[var(--tz-outline)] bg-[var(--tz-bg)] flex flex-wrap gap-1">
+                    {ASYMPTOTE_PRESET_CATEGORIES.map((cat) => {
+                      const active = presetCategory === cat.id;
+                      const count =
+                        cat.id === 'all'
+                          ? ASYMPTOTE_PRESETS.length
+                          : ASYMPTOTE_PRESETS.filter((p) => p.category === cat.id).length;
+                      return (
+                        <button
+                          key={cat.id}
+                          type="button"
+                          data-testid={`asymptote-preset-cat-${cat.id}`}
+                          onClick={() => setPresetCategory(cat.id)}
+                          className={`px-2 py-0.5 rounded-full text-[10px] font-medium border transition-colors ${
+                            active
+                              ? 'border-[var(--tz-accent)] bg-[var(--tz-accent)]/20 text-[var(--tz-link)]'
+                              : 'border-[var(--tz-outline)] bg-[var(--tz-panel)] text-[var(--tz-muted)] hover:text-[var(--tz-text)]'
+                          }`}
+                        >
+                          {cat.labelRu} ({count})
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <div className="flex-1 min-h-0 overflow-y-auto py-1">
+                    {filteredPresets.map((preset) => (
+                      <button
+                        key={preset.id}
+                        type="button"
+                        data-testid={`asymptote-preset-${preset.id}`}
+                        onClick={() => requestPreset(preset)}
+                        className="w-full text-left px-3 py-2 hover:bg-[var(--tz-hover)] flex flex-col gap-0.5 border-b border-[var(--tz-outline)]/40 last:border-b-0"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-semibold text-xs truncate">{preset.labelRu}</span>
+                          <span className="shrink-0 text-[9px] font-mono px-1.5 py-0.5 rounded bg-[var(--tz-bg)] border border-[var(--tz-outline)] text-[var(--tz-muted)]">
+                            -tex {preset.texBackend}
+                          </span>
+                        </div>
+                        <span className="text-[10px] text-[var(--tz-muted)]">
+                          {preset.categoryRu} · {preset.shortHintRu}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
                 </div>
               )}
             </div>
@@ -1687,43 +1953,172 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
                 <button
                   type="button"
                   onClick={() => setDrawerTab('l3')}
-                  className={`flex-1 py-1.5 px-2 inline-flex items-center justify-center gap-1 border-b-2 font-semibold ${
+                  className={`flex-1 py-1.5 px-1 inline-flex items-center justify-center gap-1 border-b-2 font-semibold text-[11px] ${
                     drawerTab === 'l3'
                       ? 'border-[var(--tz-accent)] text-[var(--tz-link)]'
                       : 'border-transparent text-[var(--tz-muted)] hover:text-[var(--tz-text)]'
                   }`}
                 >
-                  <SlidersHorizontal className="w-3.5 h-3.5" />
-                  <span>Параметры L3 ({l3Scan.literals.length})</span>
+                  <SlidersHorizontal className="w-3 h-3" />
+                  <span>L3 ({l3Scan.literals.length})</span>
+                </button>
+                <button
+                  type="button"
+                  data-testid="asymptote-drawer-deps-tab"
+                  onClick={() => setDrawerTab('deps')}
+                  className={`flex-1 py-1.5 px-1 inline-flex items-center justify-center gap-1 border-b-2 font-semibold text-[11px] ${
+                    drawerTab === 'deps'
+                      ? 'border-[var(--tz-accent)] text-[var(--tz-link)]'
+                      : depHasWarning
+                        ? 'border-transparent text-amber-300 hover:text-amber-200'
+                        : 'border-transparent text-[var(--tz-muted)] hover:text-[var(--tz-text)]'
+                  }`}
+                >
+                  <FileCode2 className="w-3 h-3" />
+                  <span>Файлы ({localAsyDeps.length})</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setDrawerTab('f1')}
-                  className={`flex-1 py-1.5 px-1.5 inline-flex items-center justify-center gap-1 border-b-2 font-semibold ${
+                  className={`flex-1 py-1.5 px-1 inline-flex items-center justify-center gap-1 border-b-2 font-semibold text-[11px] ${
                     drawerTab === 'f1'
                       ? 'border-[var(--tz-accent)] text-[var(--tz-link)]'
                       : 'border-transparent text-[var(--tz-muted)] hover:text-[var(--tz-text)]'
                   }`}
                 >
-                  <BookOpen className="w-3.5 h-3.5" />
+                  <BookOpen className="w-3 h-3" />
                   <span>F1</span>
                 </button>
                 <button
                   type="button"
                   data-testid="asymptote-drawer-diff-tab"
                   onClick={() => setDrawerTab('diff')}
-                  className={`flex-1 py-1.5 px-1.5 inline-flex items-center justify-center gap-1 border-b-2 font-semibold ${
+                  className={`flex-1 py-1.5 px-1 inline-flex items-center justify-center gap-1 border-b-2 font-semibold text-[11px] ${
                     drawerTab === 'diff'
                       ? 'border-[var(--tz-accent)] text-[var(--tz-link)]'
                       : 'border-transparent text-[var(--tz-muted)] hover:text-[var(--tz-text)]'
                   }`}
                 >
-                  <GitCompareArrows className="w-3.5 h-3.5" />
+                  <GitCompareArrows className="w-3 h-3" />
                   <span>Diff</span>
                 </button>
               </div>
 
-              {drawerTab === 'l3' ? (
+              {drawerTab === 'deps' ? (
+                <div className="flex-1 min-h-0 overflow-y-auto p-2.5 space-y-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[10px] text-[var(--tz-muted)]">
+                      Локальные: {localAsyDeps.length} · Stdlib: {stdlibAsyDeps.length}
+                    </span>
+                    <button
+                      type="button"
+                      data-testid="asymptote-deps-refresh-btn"
+                      disabled={depChecking || localAsyDeps.length === 0 || !inTauri}
+                      onClick={() => void refreshDependencies()}
+                      className="h-6 px-2 inline-flex items-center gap-1 rounded border border-[var(--tz-outline)] bg-[var(--tz-panel)] hover:bg-[var(--tz-hover)] disabled:opacity-40 text-[10px]"
+                    >
+                      <RefreshCw className={`w-3 h-3 ${depChecking ? 'animate-spin' : ''}`} />
+                      <span>Обновить SHA-256</span>
+                    </button>
+                  </div>
+
+                  {depErrorRu && (
+                    <div className="p-2 rounded border border-rose-500/40 bg-rose-500/10 text-rose-200 text-[10px]">
+                      {depErrorRu}
+                    </div>
+                  )}
+
+                  {localAsyDeps.length > 0 && !nativePath && (
+                    <div className="p-2 rounded border border-amber-500/40 bg-amber-500/10 text-amber-200 text-[10px]">
+                      Сохраните <code>.asy</code> на диск, чтобы проверять SHA-256 и подключать локальные{' '}
+                      <code>import</code>/<code>include</code>.
+                    </div>
+                  )}
+
+                  {localAsyDeps.length === 0 ? (
+                    <div className="text-[11px] text-[var(--tz-muted)] py-1">
+                      Локальных зависимостей (<code>import</code>/<code>include</code>) не найдено.
+                    </div>
+                  ) : (
+                    <div className="space-y-1.5">
+                      {localAsyDeps.map((dep) => {
+                        const statusRow = depStatusByPath.get(dep.resolvedPath);
+                        const statusLabel = !dep.isRelativeSafe
+                          ? 'UNSAFE_PATH'
+                          : statusRow?.status ?? (!nativePath ? 'NO_BASE_DIR' : inTauri ? '—' : 'WEB');
+                        const badgeClass =
+                          statusLabel === 'FRESH'
+                            ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40'
+                            : statusLabel === 'STALE' ||
+                                statusLabel === 'MISSING' ||
+                                statusLabel === 'UNSAFE_PATH' ||
+                                statusLabel === 'TOO_LARGE'
+                              ? 'bg-rose-500/15 text-rose-300 border-rose-500/40'
+                              : statusLabel === 'UNBUILT' || statusLabel === 'NO_BASE_DIR'
+                                ? 'bg-amber-500/15 text-amber-300 border-amber-500/40'
+                                : 'bg-[var(--tz-panel)] text-[var(--tz-muted)] border-[var(--tz-outline)]';
+                        return (
+                          <div
+                            key={`${dep.kind}-${dep.resolvedPath}-${dep.line}`}
+                            className="p-2 rounded border border-[var(--tz-outline)] bg-[var(--tz-panel)] space-y-1"
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="font-mono text-[10px] truncate" title={dep.resolvedPath}>
+                                {dep.resolvedPath}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  jumpToDiagnostic({
+                                    line: dep.line,
+                                    severity: 'warning',
+                                    message: dep.rawTarget,
+                                  })
+                                }
+                                className="shrink-0 font-mono text-[10px] text-[var(--tz-link)] hover:underline"
+                              >
+                                L{dep.line}
+                              </button>
+                            </div>
+                            <div className="flex items-center justify-between gap-2 text-[10px]">
+                              <span className="text-[var(--tz-muted)] font-mono">{dep.kind}</span>
+                              <span className={`px-1.5 py-0.5 rounded border font-mono text-[9px] ${badgeClass}`}>
+                                {statusLabel}
+                              </span>
+                            </div>
+                            {statusRow?.sha256 && (
+                              <div className="text-[9px] font-mono text-[var(--tz-muted)] truncate">
+                                sha256:{statusRow.sha256.slice(0, 12)}
+                                {typeof statusRow.bytes === 'number'
+                                  ? ` · ${statusRow.bytes} Б`
+                                  : ''}
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  {stdlibAsyDeps.length > 0 && (
+                    <div className="space-y-1 pt-1 border-t border-[var(--tz-outline)]">
+                      <div className="text-[10px] text-[var(--tz-muted)]">
+                        Стандартные модули Asymptote (stdlib):
+                      </div>
+                      <div className="flex flex-wrap gap-1">
+                        {stdlibAsyDeps.map((dep) => (
+                          <span
+                            key={`std-${dep.kind}-${dep.resolvedPath}`}
+                            className="px-1.5 py-0.5 rounded border border-[var(--tz-outline)] bg-[var(--tz-panel)] font-mono text-[10px] text-[var(--tz-text)]"
+                          >
+                            {dep.resolvedPath}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              ) : drawerTab === 'l3' ? (
                 <div className="flex-1 min-h-0 overflow-y-auto p-2.5 space-y-2">
                   <div className="text-[10px] text-[var(--tz-muted)]">
                     Безопасные литеральные параметры (ревизионно-проверенный SourcePatch + 1 шаг Undo).

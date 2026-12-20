@@ -2,10 +2,32 @@ import { computeSourceDigest } from './sourceDigest';
 
 export type AsymptoteTexBackendId = 'xelatex' | 'lualatex' | 'none';
 
+export type AsymptotePresetCategoryId =
+  | 'all'
+  | 'graphs-2d'
+  | 'optics-physics'
+  | 'geometry-2d'
+  | 'vector-3d'
+  | 'opengl-3d';
+
+export const ASYMPTOTE_PRESET_CATEGORIES: ReadonlyArray<{
+  id: AsymptotePresetCategoryId;
+  labelRu: string;
+}> = [
+  { id: 'all', labelRu: 'Все' },
+  { id: 'graphs-2d', labelRu: 'Графики 2D' },
+  { id: 'optics-physics', labelRu: 'Оптика и физика' },
+  { id: 'geometry-2d', labelRu: 'Геометрия 2D' },
+  { id: 'vector-3d', labelRu: '3D Вектор' },
+  { id: 'opengl-3d', labelRu: '3D OpenGL' },
+];
+
 export interface AsymptotePresetSpec {
   id: string;
   labelRu: string;
   shortHintRu: string;
+  category: Exclude<AsymptotePresetCategoryId, 'all'>;
+  categoryRu: string;
   suggestedFilename: string;
   texBackend: AsymptoteTexBackendId;
   source: string;
@@ -38,6 +60,8 @@ export const ASYMPTOTE_PRESETS: ReadonlyArray<AsymptotePresetSpec> = [
     id: 'damped-graph-2d',
     labelRu: '2D-график затухающих колебаний',
     shortHintRu: 'import graph; формулы x, t через XeLaTeX',
+    category: 'graphs-2d',
+    categoryRu: 'Графики 2D',
     suggestedFilename: 'damped_oscillation.asy',
     texBackend: 'xelatex',
     source: [
@@ -55,6 +79,8 @@ export const ASYMPTOTE_PRESETS: ReadonlyArray<AsymptotePresetSpec> = [
     id: 'cyrillic-optics-2d',
     labelRu: 'Кириллица и формулы (XeLaTeX)',
     shortHintRu: 'fontspec (DejaVu Sans / Windows: замените на Arial при необходимости)',
+    category: 'optics-physics',
+    categoryRu: 'Оптика и физика',
     suggestedFilename: 'cyrillic_point.asy',
     texBackend: 'xelatex',
     source: [
@@ -76,6 +102,8 @@ export const ASYMPTOTE_PRESETS: ReadonlyArray<AsymptotePresetSpec> = [
     id: 'pure-vector-geometry',
     labelRu: 'Чистый вектор без TeX (-tex none)',
     shortHintRu: 'Быстрая сборка геометрии без запуска XeLaTeX/LuaLaTeX',
+    category: 'geometry-2d',
+    categoryRu: 'Геометрия 2D',
     suggestedFilename: 'vector_geometry.asy',
     texBackend: 'none',
     source: [
@@ -92,6 +120,8 @@ export const ASYMPTOTE_PRESETS: ReadonlyArray<AsymptotePresetSpec> = [
     id: 'vector-3d-unitcube',
     labelRu: 'Векторный 3D-куб (render=0)',
     shortHintRu: 'import three; settings.render=0; работает под -safe -noglobalread',
+    category: 'vector-3d',
+    categoryRu: '3D Вектор',
     suggestedFilename: 'unitcube_3d.asy',
     texBackend: 'none',
     source: [
@@ -111,6 +141,8 @@ export const ASYMPTOTE_PRESETS: ReadonlyArray<AsymptotePresetSpec> = [
     id: 'shaded-3d-sphere-opengl',
     labelRu: '3D-сфера с освещением (OpenGL render=4)',
     shortHintRu: 'import three; settings.prc=false; settings.render=4; (нужен дисплей / Xvfb)',
+    category: 'opengl-3d',
+    categoryRu: '3D OpenGL',
     suggestedFilename: 'shaded_sphere_3d.asy',
     texBackend: 'none',
     source: [
@@ -125,7 +157,401 @@ export const ASYMPTOTE_PRESETS: ReadonlyArray<AsymptotePresetSpec> = [
       '',
     ].join('\n'),
   },
+  {
+    id: 'parametric-phase-portrait',
+    labelRu: 'Фазовый портрет осциллятора',
+    shortHintRu: 'import graph; параметрическая спираль (x, dx/dt) и фокус',
+    category: 'graphs-2d',
+    categoryRu: 'Графики 2D',
+    suggestedFilename: 'phase_portrait_2d.asy',
+    texBackend: 'xelatex',
+    source: [
+      'import graph;',
+      'size(7cm, 5cm, IgnoreAspect);',
+      '',
+      'real gamma = 0.16;',
+      'real fx(real t) { return exp(-gamma * t) * cos(t); }',
+      'real fy(real t) { return -exp(-gamma * t) * (gamma * cos(t) + sin(t)); }',
+      '',
+      'path spiral = graph(fx, fy, 0, 5 * pi, n=260);',
+      'draw(spiral, deepblue + 1.1pt, Arrow(Relative(0.08)));',
+      'draw(spiral, deepblue + 1.1pt, Arrow(Relative(0.35)));',
+      'dot((1, -gamma), darkgreen + 3.5pt);',
+      'dot((0, 0), red + 3.5pt);',
+      '',
+      'xaxis("$x$", BottomTop, LeftTicks, Arrow);',
+      'yaxis("$\\dot{x}$", LeftRight, RightTicks, Arrow);',
+      '',
+    ].join('\n'),
+  },
+  {
+    id: 'fourier-harmonics-2d',
+    labelRu: 'Частичные суммы ряда Фурье',
+    shortHintRu: 'import graph; S1, S3, S7 для меандра на [-pi, pi]',
+    category: 'graphs-2d',
+    categoryRu: 'Графики 2D',
+    suggestedFilename: 'fourier_harmonics_2d.asy',
+    texBackend: 'xelatex',
+    source: [
+      'import graph;',
+      'size(8cm, 4.8cm, IgnoreAspect);',
+      '',
+      'real sN(real x, int nmax) {',
+      '  real sum = 0;',
+      '  for (int k = 1; k <= nmax; k += 2) {',
+      '    sum += sin(k * x) / k;',
+      '  }',
+      '  return (4 / pi) * sum;',
+      '}',
+      '',
+      'draw(graph(new real(real x) { return sN(x, 1); }, -pi, pi, n=180), gray + dashed + 0.8pt, "$S_1$");',
+      'draw(graph(new real(real x) { return sN(x, 3); }, -pi, pi, n=220), heavygreen + 0.9pt, "$S_3$");',
+      'draw(graph(new real(real x) { return sN(x, 9); }, -pi, pi, n=320), deepblue + 1.1pt, "$S_9$");',
+      '',
+      'xaxis("$x$", BottomTop, LeftTicks);',
+      'yaxis("$S_N(x)$", LeftRight, RightTicks);',
+      'add(legend(), point(NE), 10 * SW, UnFill);',
+      '',
+    ].join('\n'),
+  },
+  {
+    id: 'optics-snell-refraction',
+    labelRu: 'Преломление Снеллиуса (n1 → n2)',
+    shortHintRu: 'Нормаль, углы theta1/theta2, отражённый и преломлённый лучи',
+    category: 'optics-physics',
+    categoryRu: 'Оптика и физика',
+    suggestedFilename: 'snell_refraction.asy',
+    texBackend: 'xelatex',
+    source: [
+      'size(7cm, 5cm);',
+      '',
+      'real n1 = 1.0;',
+      'real n2 = 1.5;',
+      'real th1 = radians(45);',
+      'real th2 = asin(n1 * sin(th1) / n2);',
+      '',
+      'fill((-2.4,0)--(2.4,0)--(2.4,-1.8)--(-2.4,-1.8)--cycle, paleblue);',
+      'draw((-2.4,0)--(2.4,0), deepblue + 1pt);',
+      'draw((0,-1.8)--(0,1.8), gray + dashed + 0.7pt);',
+      '',
+      'pair inc = (-1.7 * sin(th1), 1.7 * cos(th1));',
+      'pair refl = (1.5 * sin(th1), 1.5 * cos(th1));',
+      'pair refr = (1.7 * sin(th2), -1.7 * cos(th2));',
+      '',
+      'draw(inc--(0,0), red + 1.2pt, MidArrow);',
+      'draw((0,0)--refl, orange + 0.9pt, MidArrow);',
+      'draw((0,0)--refr, darkred + 1.2pt, MidArrow);',
+      '',
+      'draw(arc((0,0), 0.65, 90, 90 + degrees(th1)), black + 0.7pt);',
+      'draw(arc((0,0), 0.75, 270, 270 + degrees(th2)), black + 0.7pt);',
+      '',
+      'label("$\\theta_1$", (-0.28, 0.85));',
+      'label("$\\theta_2$", (0.24, -0.95));',
+      'label("$n_1 = 1.0$", (-1.85, 0.35));',
+      'label("$n_2 = 1.5$", (-1.85, -0.35));',
+      '',
+    ].join('\n'),
+  },
+  {
+    id: 'vector-3d-helix-field',
+    labelRu: '3D-спираль и касательный вектор',
+    shortHintRu: 'import three; import graph3; settings.render=0 (без Xvfb)',
+    category: 'vector-3d',
+    categoryRu: '3D Вектор',
+    suggestedFilename: 'helix_3d_vector.asy',
+    texBackend: 'none',
+    source: [
+      'settings.outformat = "pdf";',
+      'settings.render = 0;',
+      'import three;',
+      'import graph3;',
+      'size(6cm);',
+      '',
+      'currentprojection = perspective(5, 4, 3);',
+      'triple helix(real t) { return (cos(t), sin(t), 0.22 * t); }',
+      '',
+      'draw(graph(helix, 0, 4 * pi, n=180, operator ..), deepblue + 1pt);',
+      'real t0 = 2.4 * pi;',
+      'triple p0 = helix(t0);',
+      'triple tan0 = (-sin(t0), cos(t0), 0.22);',
+      'dot(p0, red + 3pt);',
+      'draw(p0--(p0 + 0.85 * unit(tan0)), darkred + 1.1pt, Arrow3);',
+      '',
+      'draw(O--1.6*X, red + 0.8pt, Arrow3);',
+      'draw(O--1.6*Y, heavygreen + 0.8pt, Arrow3);',
+      'draw(O--3.1*Z, black + 0.8pt, Arrow3);',
+      '',
+    ].join('\n'),
+  },
+  {
+    id: 'shaded-3d-paraboloid-opengl',
+    labelRu: '3D-параболоид с сеткой (OpenGL render=4)',
+    shortHintRu: 'import graph3; surface(..., Spline); нужен дисплей / Xvfb',
+    category: 'opengl-3d',
+    categoryRu: '3D OpenGL',
+    suggestedFilename: 'paraboloid_3d_opengl.asy',
+    texBackend: 'none',
+    source: [
+      'settings.outformat = "pdf";',
+      'settings.prc = false;',
+      'settings.render = 4;',
+      'import three;',
+      'import graph3;',
+      'size(6cm);',
+      '',
+      'currentprojection = perspective(4.2, 3.6, 2.8);',
+      'real f(pair p) { return 0.5 * (p.x^2 + 0.7 * p.y^2); }',
+      '',
+      'surface s = surface(f, (-1.2, -1.2), (1.2, 1.2), nx=20, ny=20, Spline);',
+      'draw(s, lightblue + opacity(0.85), meshpen=deepblue + 0.35pt);',
+      'draw(O--1.8*X, red + 0.8pt, Arrow3);',
+      'draw(O--1.8*Y, heavygreen + 0.8pt, Arrow3);',
+      'draw(O--1.6*Z, black + 0.8pt, Arrow3);',
+      '',
+    ].join('\n'),
+  },
 ];
+
+export type AsymptoteDependencyKind = 'import' | 'include' | 'from-access';
+
+export interface AsymptoteDependencyRef {
+  rawTarget: string;
+  resolvedPath: string;
+  kind: AsymptoteDependencyKind;
+  isStdlib: boolean;
+  isRelativeSafe: boolean;
+  line: number;
+}
+
+/** Standard Asymptote distribution modules recognized as stdlib (not local project files). */
+export const ASYMPTOTE_STDLIB_MODULES: ReadonlySet<string> = new Set([
+  'plain',
+  'graph',
+  'graph3',
+  'three',
+  'solids',
+  'contour',
+  'contour3',
+  'palette',
+  'markers',
+  'math',
+  'stats',
+  'geometry',
+  'feynman',
+  'flowchart',
+  'patterns',
+  'roundedpath',
+  'slopefield',
+  'ode',
+  'grid3',
+  'tube',
+  'bsp',
+  'smoothcontour3',
+  'animate',
+  'animation',
+  'babel',
+  'bezulate',
+  'binarytree',
+  'cad',
+  'chem',
+  'embed',
+  'external',
+  'fontsize',
+  'graph_settings',
+  'graph_splinetype',
+  'interpolate',
+  'labelpath',
+  'labelpath3',
+  'map',
+  'metapost',
+  'obj',
+  'pstoedit',
+  'rational',
+  'rationalSimplex',
+  'simplex',
+  'slide',
+  'syzygy',
+  'texcolors',
+  'trembling',
+  'unicode',
+  'v3d',
+  'v3dhead',
+  'v3dtypes',
+  'x11colors',
+  'webgl',
+]);
+
+function stripAsymptoteCommentsAndStrings(source: string): string {
+  // Replace `// ...` and `/* ... */` comments with spaces while preserving `\n` so
+  // line numbers stay exact; keep string literals intact only where directives read them
+  // by blanking non-directive strings? Wait: better to preserve quoted strings immediately
+  // following import/include/from, and mask other string contents with spaces.
+  const out: string[] = [];
+  let i = 0;
+  const n = source.length;
+  while (i < n) {
+    const ch = source[i];
+    const next = source[i + 1];
+    // Line comment
+    if (ch === '/' && next === '/') {
+      out.push('  ');
+      i += 2;
+      while (i < n && source[i] !== '\n') {
+        out.push(source[i] === '\r' ? '\r' : ' ');
+        i++;
+      }
+      continue;
+    }
+    // Block comment
+    if (ch === '/' && next === '*') {
+      out.push('  ');
+      i += 2;
+      while (i < n) {
+        if (source[i] === '*' && source[i + 1] === '/') {
+          out.push('  ');
+          i += 2;
+          break;
+        }
+        out.push(source[i] === '\n' || source[i] === '\r' ? source[i] : ' ');
+        i++;
+      }
+      continue;
+    }
+    // String literal: preserve exact token so statement-start parser can distinguish
+    // `import "foo.asy"` from `label("import foo.asy")`.
+    if (ch === '"' || ch === "'") {
+      const quote = ch;
+      const start = i;
+      i++;
+      while (i < n) {
+        if (source[i] === '\\' && i + 1 < n) {
+          i += 2;
+          continue;
+        }
+        if (source[i] === quote) {
+          i++;
+          break;
+        }
+        i++;
+      }
+      const rawLit = source.slice(start, i);
+      const prevJoined = out.join('');
+      const isDirectiveTarget = /(?:^|[\n;])[ \t]*(?:import|include|from)[ \t]+$/.test(
+        prevJoined.slice(Math.max(0, prevJoined.length - 64))
+      );
+      if (isDirectiveTarget) {
+        out.push(rawLit);
+      } else {
+        out.push(rawLit.replace(/[^\r\n]/g, ' '));
+      }
+      continue;
+    }
+    out.push(ch);
+    i++;
+  }
+  return out.join('');
+}
+
+function isRelativeAsyPathSafe(normalized: string): boolean {
+  if (!normalized || normalized.includes('\0')) return false;
+  if (normalized.startsWith('/') || normalized.startsWith('\\')) return false;
+  if (/^[A-Za-z]:/.test(normalized)) return false;
+  const parts = normalized.split('/');
+  if (parts.some((seg) => seg === '..')) return false;
+  return true;
+}
+
+/**
+ * Comment- and string-aware scanner for Asymptote `import`, `include`, and `from ... access`
+ * dependencies with exact 1-based line numbers and stdlib vs. local classification.
+ */
+export function scanAsymptoteDependencies(source: string): AsymptoteDependencyRef[] {
+  const cleaned = stripAsymptoteCommentsAndStrings(source);
+  const results: AsymptoteDependencyRef[] = [];
+  const seen = new Set<string>();
+  const re =
+    /(^|[\n;])[ \t]*(import|include|from)[ \t]+(?:"([^"\r\n]+)"|'([^'\r\n]+)'|([A-Za-z_][A-Za-z0-9_]*))(?=[ \t]*(?:as\b|access\b|;|$|\r?\n))/g;
+
+  let match: RegExpExecArray | null;
+  while ((match = re.exec(cleaned)) !== null) {
+    const prefix = match[1] ?? '';
+    const keyword = match[2];
+    const quotedTarget = match[3] ?? match[4];
+    const identTarget = match[5];
+    const rawTarget = (quotedTarget ?? identTarget ?? '').trim();
+    if (!rawTarget) continue;
+
+    // For `from`, require the `access` keyword on the same logical statement.
+    const matchEnd = match.index + match[0].length;
+    if (keyword === 'from' && !/^[ \t]+access\b/.test(cleaned.slice(matchEnd, matchEnd + 32))) {
+      continue;
+    }
+
+    const kind: AsymptoteDependencyKind =
+      keyword === 'include'
+        ? 'include'
+        : keyword === 'from'
+          ? 'from-access'
+          : 'import';
+
+    const directiveStart = match.index + prefix.length;
+    let line = 1;
+    for (let k = 0; k < directiveStart; k++) {
+      if (cleaned[k] === '\n') line++;
+    }
+
+    const hasSlash = rawTarget.includes('/') || rawTarget.includes('\\');
+    const bareName = rawTarget.replace(/\.asy$/i, '');
+    const isStdlib = !hasSlash && ASYMPTOTE_STDLIB_MODULES.has(bareName);
+
+    let resolvedPath: string;
+    if (isStdlib) {
+      resolvedPath = bareName;
+    } else {
+      let norm = rawTarget
+        .replace(/\\\\/g, '/')
+        .replace(/\\/g, '/')
+        .replace(/^(?:\.\/)+/, '');
+      if (!/\.asy$/i.test(norm)) {
+        norm = `${norm}.asy`;
+      }
+      resolvedPath = norm;
+    }
+
+    const isRelativeSafe = isStdlib ? true : isRelativeAsyPathSafe(resolvedPath);
+    const dedupKey = `${kind}:${resolvedPath.toLowerCase()}`;
+    if (seen.has(dedupKey)) continue;
+    seen.add(dedupKey);
+
+    results.push({
+      rawTarget,
+      resolvedPath,
+      kind,
+      isStdlib,
+      isRelativeSafe,
+      line,
+    });
+  }
+  return results;
+}
+
+/**
+ * Collects unique normalized relative paths for non-stdlib Asymptote dependencies
+ * suitable for `tz_inspect_data_dependencies`.
+ */
+export function collectLocalAsymptoteDependencyPaths(
+  deps: readonly AsymptoteDependencyRef[]
+): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const dep of deps) {
+    if (dep.isStdlib) continue;
+    if (seen.has(dep.resolvedPath)) continue;
+    seen.add(dep.resolvedPath);
+    out.push(dep.resolvedPath);
+  }
+  return out;
+}
 
 export interface AsymptoteExportCheck {
   allowed: boolean;
@@ -143,7 +569,8 @@ export function canExportCurrentAsymptotePdf(
   builtSourceSha256: string | null | undefined,
   currentSource: string,
   builtBackend: AsymptoteTexBackendId | null | undefined,
-  currentBackend: AsymptoteTexBackendId
+  currentBackend: AsymptoteTexBackendId,
+  staleDependencyReasonRu?: string | null
 ): AsymptoteExportCheck {
   const currentSourceSha256 = computeSourceDigest(currentSource);
   if (!pdfBase64 || !pdfBase64.trim()) {
@@ -164,6 +591,13 @@ export function canExportCurrentAsymptotePdf(
     return {
       allowed: false,
       reasonRu: 'PDF устарел: выбран другой бэкенд -tex. Пересоберите документ.',
+      currentSourceSha256,
+    };
+  }
+  if (staleDependencyReasonRu && staleDependencyReasonRu.trim()) {
+    return {
+      allowed: false,
+      reasonRu: staleDependencyReasonRu.trim(),
       currentSourceSha256,
     };
   }

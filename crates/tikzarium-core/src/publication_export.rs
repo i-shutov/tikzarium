@@ -563,6 +563,7 @@ mod tests {
                 executable: asy_bin,
                 tex_backend: AsymptoteTexBackend::None,
                 project_root: None,
+                extra_search_dir: None,
                 timeout: Duration::from_secs(20),
                 rasterize_first_page: false,
                 pdf_renderer: None,
