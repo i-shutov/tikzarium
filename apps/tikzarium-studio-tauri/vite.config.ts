@@ -54,6 +54,11 @@ export default defineConfig({
               priority: 16,
             },
             {
+              name: 'studio-samples',
+              test: /src[\\/]components[\\/]CourseSamplesModal/,
+              priority: 16,
+            },
+            {
               name: 'studio-modals',
               test: /src[\\/]components[\\/](StudioWorkshopsHubModal|PdfManualAnchorModal|PublicationAndHistoryModals|NewDocumentTemplateModal|AdvancedCadAndLayersModal|FormatterRefactorAndCadModal|ScientificAndProjectModals|ScientificNotationsAndOutlinerModal)/,
               priority: 15,

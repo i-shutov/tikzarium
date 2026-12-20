@@ -1063,10 +1063,10 @@ pub async fn tz_render_pdf_underlay(
         let compile_from_saved = saved_source.is_some();
         let line_offset = prepared.line_offset;
         let injected_begin_line = prepared.injected_begin_line;
-        let (compile_source, project_root, wrapper_path) = match saved_source {
+        let (compile_source, project_root, wrapper_path, extra_texinputs_dir) = match saved_source {
             Some(saved_path) => {
                 let root = saved_path.parent().map(Path::to_path_buf);
-                (saved_path, root, None)
+                (saved_path, root, None, None)
             }
             None => {
                 let tex_path = work_dir.path().join("figure.tex");
@@ -1084,9 +1084,16 @@ pub async fn tz_render_pdf_underlay(
                     );
                 }
                 // Keep project_root: None for temp work_dir/figure.tex so BuildService's
-                // containment check (source.starts_with(project_root)) never rejects dirty/wrapped saves.
+                // containment check (source.starts_with(project_root)) never rejects dirty/wrapped saves,
+                // while forwarding the saved file's parent via TEXINPUTS so relative CSV/data files resolve.
                 let canonical_wrapper = tex_path.canonicalize().ok().or_else(|| Some(tex_path.clone()));
-                (tex_path, None, canonical_wrapper)
+                let extra_dir = source_path_clone
+                    .as_deref()
+                    .map(Path::new)
+                    .and_then(Path::parent)
+                    .filter(|dir| dir.is_dir())
+                    .map(Path::to_path_buf);
+                (tex_path, None, canonical_wrapper, extra_dir)
             }
         };
 
@@ -1095,11 +1102,12 @@ pub async fn tz_render_pdf_underlay(
             xelatex: engine_bin,
             pdf_renderer: env.pdf_renderer.clone(),
             options: BuildOptions {
-                timeout: Duration::from_secs(25),
+                timeout: Duration::from_secs(45),
                 rasterize_first_page: false,
                 log_path: None,
                 project_root,
                 engine: engine_kind,
+                extra_texinputs_dir,
             },
         };
 
@@ -2236,6 +2244,169 @@ pub fn tz_scan_scientific_source(
 /// Примечание по именованию параметров Tauri IPC (snake_case -> camelCase):
 /// - Rust `instance_index` -> JS `instanceIndex`
 /// - Rust `expected_old` -> JS `expectedOld`
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CourseSampleDto {
+    pub id: String,
+    pub course: String,
+    pub tier: String,
+    pub source_file: String,
+    pub sample_path: String,
+    pub abs_path: String,
+    pub category: String,
+    pub packages: Vec<String>,
+    pub tikz_libraries: Vec<String>,
+    pub pgfplots_libraries: Vec<String>,
+    pub data_dependencies: Vec<String>,
+    pub line_count: usize,
+    pub bytes: usize,
+    pub compile_status: String,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CourseSamplesCatalogResponse {
+    pub available: bool,
+    pub root_dir: Option<String>,
+    pub total_count: usize,
+    pub samples: Vec<CourseSampleDto>,
+    pub error_ru: Option<String>,
+}
+
+fn find_courses_corpus_dir() -> Option<PathBuf> {
+    if let Some(override_dir) = std::env::var_os("TIKZARIUM_COURSES_CORPUS_DIR") {
+        let candidate = PathBuf::from(override_dir);
+        if candidate.join("registry.json").is_file() {
+            return Some(candidate);
+        }
+    }
+    let mut roots: Vec<PathBuf> = Vec::new();
+    if let Ok(cwd) = std::env::current_dir() {
+        roots.push(cwd);
+    }
+    if let Ok(exe) = std::env::current_exe()
+        && let Some(dir) = exe.parent()
+    {
+        roots.push(dir.to_path_buf());
+    }
+    for root in roots {
+        for ancestor in root.ancestors().take(7) {
+            let candidate = ancestor.join("fixtures").join("courses-tikz");
+            if candidate.join("registry.json").is_file() {
+                return Some(candidate);
+            }
+        }
+    }
+    None
+}
+
+fn load_course_samples_from_dir(root_dir: &Path) -> Result<CourseSamplesCatalogResponse, String> {
+    #[derive(Deserialize)]
+    struct RawSample {
+        id: String,
+        course: String,
+        tier: String,
+        source_file: String,
+        sample_path: String,
+        category: String,
+        #[serde(default)]
+        packages: Vec<String>,
+        #[serde(default)]
+        tikz_libraries: Vec<String>,
+        #[serde(default)]
+        pgfplots_libraries: Vec<String>,
+        #[serde(default)]
+        data_dependencies: Vec<String>,
+        #[serde(default)]
+        line_count: usize,
+        #[serde(default)]
+        bytes: usize,
+        #[serde(default)]
+        compile_status: String,
+    }
+    #[derive(Deserialize)]
+    struct RawRegistry {
+        samples: Vec<RawSample>,
+    }
+
+    let reg_path = root_dir.join("registry.json");
+    let raw_bytes = fs::read(&reg_path)
+        .map_err(|err| format!("Не удалось прочитать registry.json ({}): {err}", reg_path.display()))?;
+    let parsed: RawRegistry = serde_json::from_slice(&raw_bytes)
+        .map_err(|err| format!("Ошибка разбора registry.json: {err}"))?;
+    let canon_root = root_dir
+        .canonicalize()
+        .unwrap_or_else(|_| root_dir.to_path_buf());
+    let mut samples = Vec::with_capacity(parsed.samples.len());
+    for item in parsed.samples {
+        let abs = canon_root.join(&item.sample_path);
+        // Reject path traversal escaping the corpus root.
+        let abs_ok = abs.is_file()
+            && abs
+                .canonicalize()
+                .map(|c| c.starts_with(&canon_root))
+                .unwrap_or(false);
+        if !abs_ok {
+            continue;
+        }
+        samples.push(CourseSampleDto {
+            id: item.id,
+            course: item.course,
+            tier: item.tier,
+            source_file: item.source_file,
+            sample_path: item.sample_path,
+            abs_path: abs.to_string_lossy().into_owned(),
+            category: item.category,
+            packages: item.packages,
+            tikz_libraries: item.tikz_libraries,
+            pgfplots_libraries: item.pgfplots_libraries,
+            data_dependencies: item.data_dependencies,
+            line_count: item.line_count,
+            bytes: item.bytes,
+            compile_status: if item.compile_status.is_empty() {
+                "PENDING".to_owned()
+            } else {
+                item.compile_status
+            },
+        });
+    }
+    let total_count = samples.len();
+    Ok(CourseSamplesCatalogResponse {
+        available: true,
+        root_dir: Some(canon_root.to_string_lossy().into_owned()),
+        total_count,
+        samples,
+        error_ru: None,
+    })
+}
+
+/// Read-only list of extracted course TikZ samples (`fixtures/courses-tikz/registry.json`).
+#[tauri::command]
+pub fn tz_list_course_samples() -> CourseSamplesCatalogResponse {
+    let Some(root_dir) = find_courses_corpus_dir() else {
+        return CourseSamplesCatalogResponse {
+            available: false,
+            root_dir: None,
+            total_count: 0,
+            samples: Vec::new(),
+            error_ru: Some(
+                "Каталог тестовых образцов курсов (fixtures/courses-tikz) не найден рядом с приложением."
+                    .to_owned(),
+            ),
+        };
+    };
+    match load_course_samples_from_dir(&root_dir) {
+        Ok(resp) => resp,
+        Err(err) => CourseSamplesCatalogResponse {
+            available: false,
+            root_dir: Some(root_dir.to_string_lossy().into_owned()),
+            total_count: 0,
+            samples: Vec::new(),
+            error_ru: Some(err),
+        },
+    }
+}
+
 #[tauri::command]
 pub fn tz_plan_scientific_literal_edit(
     source: String,
@@ -2959,5 +3130,143 @@ mod tests {
                 .unwrap()
                 .starts_with(b"\x89PNG\r\n\x1a\n")
         );
+    }
+
+    #[test]
+    fn list_course_samples_discovers_corpus_and_blocks_traversal() {
+        let dir = tempfile::tempdir().unwrap();
+        let good = dir.path().join("fsl-course").join("sample_ok.tex");
+        fs::create_dir_all(good.parent().unwrap()).unwrap();
+        fs::write(&good, "\\documentclass[tikz]{standalone}\\begin{document}\\end{document}\n")
+            .unwrap();
+        let reg = serde_json::json!({
+            "schema_version": 1,
+            "samples": [
+                {
+                    "id": "good",
+                    "course": "fsl-course",
+                    "tier": "A_canonical",
+                    "source_file": "fsl-course/source/a.tex",
+                    "sample_path": "fsl-course/sample_ok.tex",
+                    "category": "TikZ 2D"
+                },
+                {
+                    "id": "escape",
+                    "course": "fsl-course",
+                    "tier": "A_canonical",
+                    "source_file": "evil.tex",
+                    "sample_path": "../escape.tex",
+                    "category": "TikZ 2D"
+                }
+            ]
+        });
+        fs::write(dir.path().join("registry.json"), serde_json::to_vec(&reg).unwrap()).unwrap();
+        let loaded = load_course_samples_from_dir(dir.path()).expect("should load registry");
+        assert!(loaded.available);
+        assert_eq!(loaded.total_count, 1);
+        assert_eq!(loaded.samples[0].id, "good");
+    }
+
+    #[test]
+    fn dirty_buffer_csv_compiles_via_extra_texinputs_when_xelatex_present() {
+        let env = TexEnvironment::discover();
+        let Some(xelatex) = env.engine_executable(TexEngineKind::XeLaTeX) else {
+            return;
+        };
+        let saved_dir = tempfile::tempdir().unwrap();
+        let data_dir = saved_dir.path().join("data");
+        fs::create_dir_all(&data_dir).unwrap();
+        fs::write(data_dir.join("curve.csv"), "x,y\n0,0\n1,1\n2,4\n").unwrap();
+
+        let dirty_dir = tempfile::tempdir().unwrap();
+        let dirty_tex = dirty_dir.path().join("figure.tex");
+        fs::write(
+            &dirty_tex,
+            "\\documentclass[tikz,border=4pt]{standalone}\n\\usepackage{pgfplots}\n\\pgfplotsset{compat=1.18}\n\\begin{document}\n\\begin{tikzpicture}\\begin{axis}\\addplot table[col sep=comma,x=x,y=y]{data/curve.csv};\\end{axis}\\end{tikzpicture}\n\\end{document}\n",
+        )
+        .unwrap();
+
+        let art = BuildService::new()
+            .run(&BuildRequest {
+                source: dirty_tex,
+                xelatex,
+                pdf_renderer: env.pdf_renderer.clone(),
+                options: BuildOptions {
+                    timeout: Duration::from_secs(30),
+                    rasterize_first_page: false,
+                    log_path: None,
+                    project_root: None,
+                    engine: TexEngineKind::XeLaTeX,
+                    extra_texinputs_dir: Some(saved_dir.path().to_path_buf()),
+                },
+            })
+            .expect("dirty buffer PGFPlots CSV should resolve via extra_texinputs_dir");
+        assert!(art.pdf.starts_with(b"%PDF-"));
+    }
+
+    #[test]
+    fn courses_minimal_corpus_opens_and_compiles_with_preview_when_xelatex_present() {
+        let corpus_dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("..")
+            .join("..")
+            .join("..")
+            .join("fixtures")
+            .join("courses-tikz");
+        let loaded = load_course_samples_from_dir(&corpus_dir)
+            .expect("fixtures/courses-tikz/registry.json should load cleanly");
+        assert!(loaded.available);
+        assert_eq!(loaded.total_count, 19);
+
+        let env = TexEnvironment::discover();
+        let Some(xelatex) = env.engine_executable(TexEngineKind::XeLaTeX) else {
+            return;
+        };
+        let Some(pdftoppm) = env.pdf_renderer.as_deref() else {
+            return;
+        };
+
+        // Verify representative samples across TikZ 2D + Cyrillic, PGFPlots + CSV, and TikZ 3D
+        let want_categories = ["TikZ 2D", "PGFPlots + CSV", "TikZ 3D"];
+        let siunitx_available = std::process::Command::new("kpsewhich")
+            .arg("siunitx.sty")
+            .output()
+            .map(|o| o.status.success() && !o.stdout.is_empty())
+            .unwrap_or(false);
+        let work_dir = tempfile::tempdir().unwrap();
+        let mut checked = 0usize;
+        for category in want_categories {
+            let sample = loaded
+                .samples
+                .iter()
+                .find(|s| {
+                    s.category == category
+                        && (siunitx_available || !s.packages.iter().any(|p| p == "siunitx"))
+                })
+                .expect("expected representative sample for category");
+            let source_path = PathBuf::from(&sample.abs_path);
+            let art = BuildService::new()
+                .run(&BuildRequest {
+                    source: source_path,
+                    xelatex: xelatex.clone(),
+                    pdf_renderer: Some(pdftoppm.to_path_buf()),
+                    options: BuildOptions {
+                        timeout: Duration::from_secs(45),
+                        rasterize_first_page: false,
+                        log_path: None,
+                        project_root: None,
+                        engine: TexEngineKind::XeLaTeX,
+                        extra_texinputs_dir: None,
+                    },
+                })
+                .unwrap_or_else(|err| panic!("course sample {} failed build: {err}", sample.id));
+            assert!(art.pdf.starts_with(b"%PDF-"), "{}", sample.id);
+            let pdf_out = work_dir.path().join(format!("{}.pdf", sample.id));
+            fs::write(&pdf_out, &art.pdf).unwrap();
+            let png = rasterize_pdf_page_at_dpi(Some(pdftoppm), &pdf_out, 1, 144)
+                .unwrap_or_else(|err| panic!("course sample {} failed raster: {err}", sample.id));
+            assert!(png.starts_with(b"\x89PNG\r\n\x1a\n"), "{}", sample.id);
+            checked += 1;
+        }
+        assert_eq!(checked, 3);
     }
 }

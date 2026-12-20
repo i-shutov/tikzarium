@@ -6,6 +6,7 @@ import {
   generateOwnedLine,
   parseOwnedPrimitives,
   applyOwnedPrimitivePatch,
+  inspectPreambleConnections,
   proposeLibraryConnect,
   proposeLibraryDisconnect,
   analyzeTexDiagnostics,
@@ -547,6 +548,55 @@ test('analyzeTexDiagnostics ignores commented \\documentclass when respecting ba
     analyzeTexDiagnostics(escapedPercentBeforeDocClass).some((d) => d.code === 'PGF-ARROW-TIP'),
     true
   );
+});
+
+test('multi-line preamble, \\documentclass[tikz], multi-line \\draw/; and calc ($...$) produce zero false errors', () => {
+  const src = [
+    '\\documentclass[tikz,border=4pt]{standalone}',
+    '\\usepackage{fontspec}\\setmainfont{DejaVu Serif}',
+    '\\usetikzlibrary{',
+    '  arrows.meta,',
+    '  calc,',
+    '  positioning',
+    '}',
+    '\\usepgfplotslibrary{groupplots}',
+    '\\begin{document}',
+    '\\begin{tikzpicture}',
+    '  \\draw[->,>=Stealth]',
+    '    (0,0) -- (1,0)',
+    '    node[right] {Используем XeLaTeX};',
+    '  \\coordinate (B) at ($(0,0)',
+    '    + (1,2)$);',
+    '\\end{tikzpicture}',
+    '\\end{document}',
+  ].join('\n');
+
+  const pre = inspectPreambleConnections(src);
+  assert.equal(pre.hasBeginDocument, true);
+  assert.equal(pre.packages.some((p) => p.name === 'tikz'), true);
+  assert.equal(pre.packages.some((p) => p.name === 'fontspec'), true);
+  assert.equal(pre.tikzLibraries.some((l) => l.name === 'arrows.meta'), true);
+  assert.equal(pre.tikzLibraries.some((l) => l.name === 'calc'), true);
+  assert.equal(pre.tikzLibraries.some((l) => l.name === 'groupplots'), true);
+
+  const errors = analyzeTexDiagnostics(src).filter((d) => d.severity === 'error');
+  assert.deepEqual(errors, []);
+});
+
+test('multi-line \\draw without terminating semicolon still emits TIKZ-MISSING-SEMI', () => {
+  const broken = [
+    '\\documentclass{standalone}',
+    '\\usepackage{tikz}',
+    '\\begin{document}',
+    '\\begin{tikzpicture}',
+    '  \\draw (0,0)',
+    '    -- (1,1)',
+    '\\end{tikzpicture}',
+    '\\end{document}',
+  ].join('\n');
+  const errs = analyzeTexDiagnostics(broken).filter((d) => d.code === 'TIKZ-MISSING-SEMI');
+  assert.equal(errs.length, 1);
+  assert.equal(errs[0].lineNumber, 5);
 });
 
 

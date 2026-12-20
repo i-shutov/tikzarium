@@ -1259,33 +1259,102 @@ export function inspectPreambleConnections(source: string): PreambleInspection {
 
   const packages: PreambleInspection['packages'] = [];
   const tikzLibraries: PreambleInspection['tikzLibraries'] = [];
+  const seenPackages = new Set<string>();
+  const seenLibraries = new Set<string>();
 
-  rawLines.forEach((rawLine, idx) => {
-    const lineNumber = idx + 1;
-    const { active, hasComment } = stripUnescapedComment(rawLine);
-    const trimmed = active.trim();
+  // Build comment-stripped preamble while tracking physical 1-based line numbers per offset.
+  const activeLines = rawLines.map((rawLine) => stripUnescapedComment(rawLine));
+  const lineStartOffsets: number[] = [];
+  let cursor = 0;
+  for (const item of activeLines) {
+    lineStartOffsets.push(cursor);
+    cursor += item.active.length + 1;
+  }
+  const activePreamble = activeLines.map((item) => item.active).join('\n');
 
-    const pkgMatch = /^\\usepackage(?:\[[^\]]*\])?\{([^}]+)\}$/.exec(trimmed);
-    if (pkgMatch) {
-      const names = pkgMatch[1].split(',').map((s) => s.trim()).filter(Boolean);
-      for (const name of names) {
-        packages.push({ name, lineNumber, hasInlineComment: hasComment });
+  const offsetToLineInfo = (offset: number): { lineNumber: number; hasInlineComment: boolean } => {
+    let lo = 0;
+    let hi = lineStartOffsets.length - 1;
+    while (lo < hi) {
+      const mid = (lo + hi + 1) >> 1;
+      if (lineStartOffsets[mid] <= offset) lo = mid;
+      else hi = mid - 1;
+    }
+    return {
+      lineNumber: lo + 1,
+      hasInlineComment: activeLines[lo]?.hasComment ?? false,
+    };
+  };
+
+  // Recognize \documentclass[...tikz...]{standalone} as loading package tikz
+  const docClassRe = /\\documentclass\s*(?:\[([^\]]*)\])?\s*\{([^}]+)\}/g;
+  let docMatch: RegExpExecArray | null;
+  while ((docMatch = docClassRe.exec(activePreamble)) !== null) {
+    const opts = docMatch[1] ?? '';
+    const optsTokens = opts.split(',').map((s) => s.trim()).filter(Boolean);
+    if (optsTokens.some((tok) => tok === 'tikz' || tok.startsWith('tikz='))) {
+      const info = offsetToLineInfo(docMatch.index);
+      if (!seenPackages.has('tikz')) {
+        seenPackages.add('tikz');
+        packages.push({ name: 'tikz', lineNumber: info.lineNumber, hasInlineComment: info.hasInlineComment });
       }
     }
+  }
 
-    const libMatch = /^\\usetikzlibrary\{([^}]+)\}$/.exec(trimmed);
-    if (libMatch) {
-      const names = libMatch[1].split(',').map((s) => s.trim()).filter(Boolean);
-      for (const name of names) {
+  // Scan all \usepackage[...]{...} across lines and multiple commands per line
+  const pkgRe = /\\usepackage\s*(?:\[[^\]]*\])?\s*\{([^}]+)\}/g;
+  let pkgMatch: RegExpExecArray | null;
+  while ((pkgMatch = pkgRe.exec(activePreamble)) !== null) {
+    const info = offsetToLineInfo(pkgMatch.index);
+    const names = pkgMatch[1].split(',').map((s) => s.trim()).filter(Boolean);
+    for (const name of names) {
+      const key = `${name}@${info.lineNumber}`;
+      if (!seenPackages.has(key)) {
+        seenPackages.add(key);
+        packages.push({ name, lineNumber: info.lineNumber, hasInlineComment: info.hasInlineComment });
+      }
+    }
+  }
+
+  // Scan all \usetikzlibrary{...} including multi-line declarations
+  const libRe = /\\usetikzlibrary\s*\{([^}]+)\}/g;
+  let libMatch: RegExpExecArray | null;
+  while ((libMatch = libRe.exec(activePreamble)) !== null) {
+    const info = offsetToLineInfo(libMatch.index);
+    const names = libMatch[1].split(/[,\s]+/).map((s) => s.trim()).filter(Boolean);
+    for (const name of names) {
+      const key = `${name}@${info.lineNumber}`;
+      if (!seenLibraries.has(key)) {
+        seenLibraries.add(key);
         tikzLibraries.push({
           name,
-          lineNumber,
-          hasInlineComment: hasComment,
+          lineNumber: info.lineNumber,
+          hasInlineComment: info.hasInlineComment,
           sharedWith: names.filter((n) => n !== name),
         });
       }
     }
-  });
+  }
+
+  // Scan all \usepgfplotslibrary{...} as well so PGFPlots libraries are visible in preamble connections
+  const pgfLibRe = /\\usepgfplotslibrary\s*\{([^}]+)\}/g;
+  let pgfLibMatch: RegExpExecArray | null;
+  while ((pgfLibMatch = pgfLibRe.exec(activePreamble)) !== null) {
+    const info = offsetToLineInfo(pgfLibMatch.index);
+    const names = pgfLibMatch[1].split(/[,\s]+/).map((s) => s.trim()).filter(Boolean);
+    for (const name of names) {
+      const key = `pgfplots:${name}@${info.lineNumber}`;
+      if (!seenLibraries.has(key)) {
+        seenLibraries.add(key);
+        tikzLibraries.push({
+          name,
+          lineNumber: info.lineNumber,
+          hasInlineComment: info.hasInlineComment,
+          sharedWith: names.filter((n) => n !== name),
+        });
+      }
+    }
+  }
 
   return {
     hasBeginDocument,
@@ -1435,25 +1504,101 @@ export function analyzeTexDiagnostics(source: string): TexDiagnostic[] {
   let cyrillicWarned = false;
   let globalBraceDepth = 0;
   let lastUnclosedBraceLine = 1;
+  let openPathCmdLine = -1;
+  let openPathBraceBase = 0;
+  let openDollarCount = 0;
+  let openDollarLine = -1;
+
+  const hasUnescapedSemicolonAtDepth = (text: string, startDepth: number, targetDepth: number): boolean => {
+    let d = startDepth;
+    for (let i = 0; i < text.length; i++) {
+      const ch = text[i];
+      if (ch === '{' && !isEscapedByBackslash(text, i)) d++;
+      else if (ch === '}' && !isEscapedByBackslash(text, i)) d--;
+      else if (ch === ';' && d === targetDepth && !isEscapedByBackslash(text, i)) return true;
+    }
+    return false;
+  };
+
+  const countUnescapedDollars = (text: string): number => {
+    let count = 0;
+    for (let i = 0; i < text.length; i++) {
+      if (text[i] === '$' && !isEscapedByBackslash(text, i)) {
+        if (text[i + 1] === '$') {
+          i++;
+        } else {
+          count++;
+        }
+      }
+    }
+    return count;
+  };
+
+  const flushOpenDollar = (fallbackLine: number) => {
+    if (openDollarCount % 2 === 1) {
+      const ln = openDollarLine > 0 ? openDollarLine : fallbackLine;
+      diagnostics.push({
+        severity: 'error',
+        lineNumber: ln,
+        code: 'TEX-UNCLOSED-MATH',
+        messageRu: 'Missing $ inserted: нечётное число знаков $ в математическом выражении.',
+        hintRu: `Закройте формулу знаком $ в строке ${ln}.`,
+        quickFixId: 'close-math-dollar',
+        quickFixLabelRu: 'Закрыть формулу $ автоматически',
+      });
+    }
+    openDollarCount = 0;
+    openDollarLine = -1;
+  };
+
+  const flushOpenPath = () => {
+    if (openPathCmdLine !== -1) {
+      diagnostics.push({
+        severity: 'error',
+        lineNumber: openPathCmdLine,
+        code: 'TIKZ-MISSING-SEMI',
+        messageRu: 'Package tikz Error: Пропущена точка с запятой «;» в конце команды пути TikZ.',
+        hintRu: 'Каждая команда \\draw / \\node внутри tikzpicture должна завершаться символом «;».',
+        quickFixId: 'append-semicolon',
+        quickFixLabelRu: 'Поставить «;» в конце команды',
+      });
+      openPathCmdLine = -1;
+    }
+  };
 
   lines.forEach((rawLine, idx) => {
     const lineNumber = idx + 1;
     const { active } = stripUnescapedComment(rawLine);
     const trimmed = active.trim();
+    const startsPathCmd = /^\\(?:draw|node|filldraw|fill|path)\b/.test(trimmed);
+    const endsEnvLine = /^\\end\{(?:tikzpicture|axis|semilogyaxis|semilogxaxis|loglogaxis|polaraxis|groupplot|scope|pgfinterruptboundingbox)\}/.test(trimmed);
+    const startsNewBlock = /^\\(?:begin\{|foreach\b|clip\b|coordinate\b|shade\b|shadedraw\b|tikzset\b|pgfplotsset\b|addplot3?\b|addlegendentry\b)/.test(trimmed);
 
     if (active.includes('\\begin{document}')) inDocumentBody = true;
-    if (active.includes('\\end{document}')) inDocumentBody = false;
+    if (active.includes('\\end{document}')) {
+      flushOpenDollar(lineNumber);
+      flushOpenPath();
+      inDocumentBody = false;
+    }
     if (active.includes('\\begin{tikzpicture}')) {
       openTikzLine = lineNumber;
       inTikzpicture = true;
+      openPathCmdLine = -1;
+    }
+    if (endsEnvLine) {
+      flushOpenDollar(lineNumber);
+      flushOpenPath();
     }
     if (active.includes('\\end{tikzpicture}')) {
       closeTikzLine = lineNumber;
       inTikzpicture = false;
     }
 
-    // Check missing arrows.meta when Stealth or Latex arrow tip is used (only when document owns its preamble)
-    if (hasDocumentClass && (active.includes('Stealth') || active.includes('-{Latex}')) && !loadedLibs.has('arrows.meta')) {
+    // Check missing arrows.meta only on actual TikZ arrow-tip syntax (not prose containing "Latex")
+    const usesMetaArrowTip =
+      /(?:>=|->|<-|\{\s*|\[\s*|-)(?:Stealth|Latex)\b/.test(active) &&
+      !/\\(?:LaTeX|XeLaTeX|LuaLaTeX|pdfLaTeX)\b/.test(active);
+    if (hasDocumentClass && usesMetaArrowTip && !loadedLibs.has('arrows.meta')) {
       diagnostics.push({
         severity: 'error',
         lineNumber,
@@ -1480,6 +1625,7 @@ export function analyzeTexDiagnostics(source: string): TexDiagnostic[] {
     }
 
     // Check brace balance across both single-line commands and multi-line \foreach / \tikzset blocks
+    const lineStartBraceDepth = globalBraceDepth;
     let braceBalance = 0;
     for (let i = 0; i < active.length; i++) {
       if (active[i] === '{' && !isEscapedByBackslash(active, i)) {
@@ -1492,7 +1638,7 @@ export function analyzeTexDiagnostics(source: string): TexDiagnostic[] {
         globalBraceDepth--;
       }
     }
-    const isSingleCommandLine = /^\\(?:draw|node|filldraw|fill|path)\b/.test(trimmed) && trimmed.endsWith(';');
+    const isSingleCommandLine = startsPathCmd && trimmed.endsWith(';');
     if (globalBraceDepth < 0 || (isSingleCommandLine && braceBalance !== 0)) {
       diagnostics.push({
         severity: 'error',
@@ -1504,45 +1650,36 @@ export function analyzeTexDiagnostics(source: string): TexDiagnostic[] {
       if (globalBraceDepth < 0) globalBraceDepth = 0;
     }
 
-    // P17: Check unclosed inline math $...$
-    let dollarCount = 0;
-    for (let i = 0; i < active.length; i++) {
-      if (active[i] === '$' && !isEscapedByBackslash(active, i)) {
-        if (active[i + 1] === '$') {
-          i++;
-        } else {
-          dollarCount++;
-        }
-      }
+    // Multi-line aware inline math $...$ balance (supports TikZ calc ($(A)\n+(1,0)$) continuations)
+    const lineDollars = countUnescapedDollars(active);
+    if (lineDollars > 0) {
+      if (openDollarCount === 0) openDollarLine = lineNumber;
+      openDollarCount += lineDollars;
     }
-    if (dollarCount % 2 === 1) {
-      diagnostics.push({
-        severity: 'error',
-        lineNumber,
-        code: 'TEX-UNCLOSED-MATH',
-        messageRu: 'Missing $ inserted: нечётное число знаков $ в математическом выражении.',
-        hintRu: `Закройте формулу знаком $ в строке ${lineNumber}.`,
-        quickFixId: 'close-math-dollar',
-        quickFixLabelRu: 'Закрыть формулу $ автоматически',
-      });
+    const hasTopSemi = hasUnescapedSemicolonAtDepth(active, lineStartBraceDepth, openPathCmdLine !== -1 ? openPathBraceBase : lineStartBraceDepth);
+    if (openDollarCount % 2 === 0 && openDollarCount > 0) {
+      openDollarCount = 0;
+      openDollarLine = -1;
+    } else if (openDollarCount % 2 === 1 && (trimmed === '' || (hasTopSemi && !active.includes('($')))) {
+      flushOpenDollar(lineNumber);
     }
 
-    // P17: Check missing semicolon at end of single-line \draw / \node / \filldraw inside tikzpicture
-    if (
-      inTikzpicture &&
-      braceBalance === 0 &&
-      /^\\(?:draw|node|filldraw|fill|path)\b/.test(trimmed) &&
-      !trimmed.endsWith(';')
-    ) {
-      diagnostics.push({
-        severity: 'error',
-        lineNumber,
-        code: 'TIKZ-MISSING-SEMI',
-        messageRu: 'Package tikz Error: Пропущена точка с запятой «;» в конце команды пути TikZ.',
-        hintRu: `Каждая команда \\draw / \\node внутри tikzpicture должна завершаться символом «;».`,
-        quickFixId: 'append-semicolon',
-        quickFixLabelRu: 'Поставить «;» в конце команды',
-      });
+    // Multi-line aware TikZ path semicolon check: only report if a started path command
+    // is never terminated by ';' before the next command / closing environment.
+    if (inTikzpicture) {
+      if (openPathCmdLine !== -1) {
+        if (hasUnescapedSemicolonAtDepth(active, lineStartBraceDepth, openPathBraceBase)) {
+          openPathCmdLine = -1;
+        } else if (lineStartBraceDepth === openPathBraceBase && (startsPathCmd || startsNewBlock || endsEnvLine)) {
+          flushOpenPath();
+        }
+      }
+      if (startsPathCmd && openPathCmdLine === -1) {
+        if (!hasUnescapedSemicolonAtDepth(active, lineStartBraceDepth, lineStartBraceDepth)) {
+          openPathCmdLine = lineNumber;
+          openPathBraceBase = lineStartBraceDepth;
+        }
+      }
     }
 
     // P17: Check Cyrillic text in document body without fontspec (only when document owns its preamble)
@@ -1663,6 +1800,9 @@ export function analyzeTexDiagnostics(source: string): TexDiagnostic[] {
       }
     }
   });
+
+  flushOpenDollar(lines.length);
+  flushOpenPath();
 
   if (openTikzLine !== -1 && closeTikzLine === -1) {
     diagnostics.push({

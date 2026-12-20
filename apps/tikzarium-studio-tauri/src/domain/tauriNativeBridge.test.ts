@@ -11,6 +11,7 @@ import {
   tauriExportAuthoritativePdf,
   tauriExportAuthoritativePng,
   tauriExportAuthoritativeSvg,
+  tauriListCourseSamples,
   tauriPickAndOpenAsymptoteFile,
   tauriPickAndOpenTexFile,
   tauriPlanScientificLiteralEdit,
@@ -24,7 +25,7 @@ test('Adaptive EngineAdapter selects web-express-gs-xelatex when __TAURI_INTERNA
   assert.equal(isTauriRuntime({}), false);
   const webAdapter = createAdaptiveEngineAdapter('', {});
   assert.equal(webAdapter.adapterId, 'web-express-gs-xelatex');
-  assert.equal(TAURI_V2_IPC_CATALOG.length, 16);
+  assert.equal(TAURI_V2_IPC_CATALOG.length, 17);
 });
 
 test('Adaptive EngineAdapter routes renderPdfUnderlay, doctor, save, and file watcher via Tauri v2 IPC', async () => {
@@ -526,4 +527,48 @@ test('tauriExportAuthoritativeSvg and tauriExportAuthoritativePng fail closed an
 
   cancelNext = true;
   assert.equal(await tauriExportAuthoritativeSvg('JVBERi0=', 'fig.svg', sha, sha, mockGlobal), null);
+});
+
+test('tauriListCourseSamples returns offline error outside Tauri and queries tz_list_course_samples inside Tauri', async () => {
+  const offline = await tauriListCourseSamples({});
+  assert.equal(offline.available, false);
+  assert.equal(offline.samples.length, 0);
+
+  const mockGlobal: Record<string, unknown> = {
+    __TAURI_INTERNALS__: {
+      async invoke(cmd: string) {
+        if (cmd === 'tz_list_course_samples') {
+          return {
+            available: true,
+            rootDir: '/tmp/courses-tikz',
+            totalCount: 1,
+            samples: [
+              {
+                id: 'sample-1',
+                course: 'fsl-course',
+                tier: 'A_canonical',
+                sourceFile: 'fsl-course/source/a.tex',
+                samplePath: 'fsl-course/sample-1.tex',
+                absPath: '/tmp/courses-tikz/fsl-course/sample-1.tex',
+                category: 'TikZ 2D',
+                packages: ['tikz'],
+                tikzLibraries: ['arrows.meta'],
+                pgfplotsLibraries: [],
+                dataDependencies: [],
+                lineCount: 20,
+                bytes: 512,
+                compileStatus: 'PASS',
+              },
+            ],
+            errorRu: null,
+          };
+        }
+        throw new Error(`Unexpected IPC command: ${cmd}`);
+      },
+    },
+  };
+  const loaded = await tauriListCourseSamples(mockGlobal);
+  assert.equal(loaded.available, true);
+  assert.equal(loaded.totalCount, 1);
+  assert.equal(loaded.samples[0]?.id, 'sample-1');
 });

@@ -296,6 +296,13 @@ export const TAURI_V2_IPC_CATALOG: readonly TauriIpcCommandSpec[] = [
     purposeRu: 'Эталонный публикационный экспорт актуального PDF → векторный SVG или PNG 300/600 DPI.',
     securityInvariantRu: 'Проверяет совпадение SHA-256 исходника, запрещает симлинки, ограничивает размер (32 МиБ) и блокирует скрипты/сетевые URL в SVG.',
   },
+  {
+    command: 'tz_list_course_samples',
+    rustHandler: 'commands::tz_list_course_samples',
+    upstreamCrateBinding: 'fixtures/courses-tikz/registry.json (read-only)',
+    purposeRu: 'Read-only реестр минимального множества уникальных TikZ-образцов курсов с фильтрацией по пакетам, библиотекам и выразительным средствам.',
+    securityInvariantRu: 'Канонизация пути и блокировка выхода за пределы каталога fixtures/courses-tikz.',
+  },
 ] as const;
 
 function resolveGlobalTauriInternals(
@@ -784,6 +791,58 @@ export async function tauriRenderAsymptote(
       errorRu: err instanceof Error ? err.message : String(err),
     };
   }
+}
+
+export interface CourseSampleInfo {
+  id: string;
+  course: string;
+  tier: string;
+  sourceFile: string;
+  samplePath: string;
+  absPath: string;
+  category: string;
+  packages: string[];
+  tikzLibraries: string[];
+  pgfplotsLibraries: string[];
+  dataDependencies: string[];
+  lineCount: number;
+  bytes: number;
+  compileStatus: string;
+}
+
+export interface CourseSamplesCatalog {
+  available: boolean;
+  rootDir: string | null;
+  totalCount: number;
+  samples: CourseSampleInfo[];
+  errorRu: string | null;
+}
+
+export async function tauriListCourseSamples(
+  explicitGlobal?: Record<string, unknown>
+): Promise<CourseSamplesCatalog> {
+  if (!isTauriRuntime(explicitGlobal)) {
+    return {
+      available: false,
+      rootDir: null,
+      totalCount: 0,
+      samples: [],
+      errorRu: 'Каталог образцов курсов доступен только в нативном приложении Tauri v2.',
+    };
+  }
+  return invokeTauriCommand<CourseSamplesCatalog>('tz_list_course_samples', {}, explicitGlobal);
+}
+
+export async function tauriOpenCourseSampleFile(
+  absPath: string,
+  docId?: string,
+  explicitGlobal?: Record<string, unknown>
+): Promise<TauriOpenedDocument> {
+  return invokeTauriCommand<TauriOpenedDocument>(
+    'tz_open_document',
+    { path: absPath, ...(docId ? { docId } : {}) },
+    explicitGlobal
+  );
 }
 
 export async function tauriPlanScientificLiteralEdit(

@@ -36,6 +36,10 @@ pub struct BuildOptions {
     pub project_root: Option<PathBuf>,
     /// Explicitly selected TeX engine profile. Never silently cross-falls back.
     pub engine: TexEngineKind,
+    /// Optional additional read-only search directory prepended to TEXINPUTS
+    /// (used when compiling unsaved/dirty buffers whose relative CSV/data files
+    /// live next to the saved source file).
+    pub extra_texinputs_dir: Option<PathBuf>,
 }
 
 impl Default for BuildOptions {
@@ -46,6 +50,7 @@ impl Default for BuildOptions {
             log_path: None,
             project_root: None,
             engine: TexEngineKind::XeLaTeX,
+            extra_texinputs_dir: None,
         }
     }
 }
@@ -232,6 +237,11 @@ impl BuildService {
         if identity.distribution == TexDistribution::MiKTeX {
             command.arg("--disable-installer");
         }
+        if let Some(extra_dir) = request.options.extra_texinputs_dir.as_deref()
+            && let Some(texinputs) = compose_texinputs_value(extra_dir, std::env::var_os("TEXINPUTS"))
+        {
+            command.env("TEXINPUTS", texinputs);
+        }
         // Recheck immediately before spawn: no-shell-escape is NOT a token sandbox.
         require_safe_tex_child()?;
         #[cfg(unix)]
@@ -394,6 +404,35 @@ fn engine_display_name(engine: TexEngineKind) -> &'static str {
 
 /// Preserve native filename bytes while using an unambiguous TeX operand on
 /// Windows and Unix. Do not normalize or rewrite the user's TeX source.
+fn compose_texinputs_value(extra_dir: &Path, existing: Option<OsString>) -> Option<OsString> {
+    if !extra_dir.is_dir() {
+        return None;
+    }
+    let canon = extra_dir
+        .canonicalize()
+        .unwrap_or_else(|_| extra_dir.to_path_buf());
+    #[cfg(windows)]
+    let sep = ";";
+    #[cfg(not(windows))]
+    let sep = ":";
+    let mut dir_str = canon.to_string_lossy().into_owned();
+    // Strip Windows verbatim prefix \\?\ because kpathsea handles normal drive paths reliably.
+    #[cfg(windows)]
+    if let Some(stripped) = dir_str.strip_prefix(r"\\?\") {
+        dir_str = stripped.to_owned();
+    }
+    let mut out = OsString::from(format!("{dir_str}{sep}"));
+    if let Some(prev) = existing
+        && !prev.is_empty()
+    {
+        out.push(prev);
+        if !out.to_string_lossy().ends_with(sep) {
+            out.push(sep);
+        }
+    }
+    Some(out)
+}
+
 fn tex_source_operand(filename: &OsStr) -> OsString {
     let mut operand = OsString::from("./");
     operand.push(filename);
@@ -765,5 +804,26 @@ mod tests {
                 .to_string()
                 .starts_with("XeLaTeX exited with Some(1): ")
         );
+    }
+
+    #[test]
+    fn compose_texinputs_prepends_dir_and_preserves_default_search_path() {
+        let dir = tempfile::tempdir().unwrap();
+        let val = compose_texinputs_value(dir.path(), None).expect("existing dir");
+        let s = val.to_string_lossy();
+        #[cfg(windows)]
+        let sep = ';';
+        #[cfg(not(windows))]
+        let sep = ':';
+        assert!(s.ends_with(sep), "trailing separator required: {s}");
+        assert!(!s.starts_with(r"\\?\"), "verbatim prefix stripped: {s}");
+
+        let with_prev = compose_texinputs_value(dir.path(), Some(OsString::from("/custom/tex")))
+            .expect("existing dir with prev");
+        let sp = with_prev.to_string_lossy();
+        assert!(sp.contains("/custom/tex"), "existing TEXINPUTS preserved: {sp}");
+        assert!(sp.ends_with(sep), "trailing separator kept: {sp}");
+
+        assert!(compose_texinputs_value(&dir.path().join("missing"), None).is_none());
     }
 }

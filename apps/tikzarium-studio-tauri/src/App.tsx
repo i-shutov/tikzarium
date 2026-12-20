@@ -104,6 +104,11 @@ const AsymptoteWorkbenchModal = lazy(() =>
     default: m.AsymptoteWorkbenchModal,
   }))
 );
+const CourseSamplesModal = lazy(() =>
+  import('./components/CourseSamplesModal').then((m) => ({
+    default: m.CourseSamplesModal,
+  }))
+);
 import {
   DOCUMENT_TEMPLATES,
   buildDocumentFromTemplate,
@@ -286,6 +291,7 @@ import {
   tauriExportAuthoritativePng,
   tauriExportAuthoritativeSvg,
   tauriGetRuntimeInfo,
+  tauriOpenCourseSampleFile,
   tauriPickAndOpenTexFile,
   tauriPlanScientificLiteralEdit,
   tauriReloadTexDocument,
@@ -293,7 +299,7 @@ import {
   tauriScanScientificSource,
   tauriSetWindowTitle,
 } from './domain/tauriNativeBridge';
-import type { TauriRuntimeInfo, TauriScientificScanResponse } from './domain/tauriNativeBridge';
+import type { CourseSampleInfo, TauriRuntimeInfo, TauriScientificScanResponse } from './domain/tauriNativeBridge';
 import {
   PACKAGE_CANVAS_TOOLS,
   deletePackageObjectFromSource,
@@ -485,6 +491,12 @@ export default function App() {
   const openAsymptoteWorkbench = useCallback(() => {
     setAsymptoteModalMounted(true);
     setAsymptoteModalOpen(true);
+  }, []);
+  const [courseSamplesOpen, setCourseSamplesOpen] = useState<boolean>(false);
+  const [courseSamplesMounted, setCourseSamplesMounted] = useState<boolean>(false);
+  const openCourseSamplesModal = useCallback(() => {
+    setCourseSamplesMounted(true);
+    setCourseSamplesOpen(true);
   }, []);
   const [workshopsHubTab, setWorkshopsHubTab] = useState<StudioHubTabId>('extensions');
   const [workshopsHubExtensionId, setWorkshopsHubExtensionId] = useState<
@@ -4450,6 +4462,15 @@ export default function App() {
           >
             Asy .asy
           </button>
+          <button
+            type="button"
+            data-testid="open-course-samples-btn"
+            onClick={openCourseSamplesModal}
+            title="Образцы TikZ из курсов (минимальное покрывающее множество)"
+            className="h-7 inline-flex items-center px-2 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[var(--tz-text)] border border-[var(--tz-outline)] text-[11px] font-medium whitespace-nowrap shrink-0"
+          >
+            Образцы курсов
+          </button>
 
           {openBarPopover === 'favorites' && (
             <div className="absolute left-0 top-full mt-1 w-64 z-50 rounded border border-[var(--tz-outline)] bg-[var(--tz-panel)] shadow-2xl py-1.5 text-xs">
@@ -5800,6 +5821,51 @@ export default function App() {
             fontSizePt={fontSizePt}
             onOpenDoctor={() => setActiveTab('connections')}
             onNotify={(msg) => setToastBanner(msg)}
+          />
+        </Suspense>
+      )}
+
+      {courseSamplesMounted && (
+        <Suspense fallback={null}>
+          <CourseSamplesModal
+            open={courseSamplesOpen}
+            onClose={() => setCourseSamplesOpen(false)}
+            onOpenSample={async (sample: CourseSampleInfo) => {
+              if (!isTauriRuntime()) {
+                setToastBanner('Открытие образцов курсов с диска доступно в нативном приложении Tauri v2.');
+                return;
+              }
+              try {
+                const nextDocId = `course-${sample.id}`;
+                const opened = await tauriOpenCourseSampleFile(sample.absPath, nextDocId);
+                const resolvedDocId = opened.docId ?? nextDocId;
+                const sampleDoc: SpecimenDocument = {
+                  id: resolvedDocId,
+                  filename: opened.filename,
+                  titleRu: `${sample.id} (${sample.course})`,
+                  subtitleRu: `Образец курса: ${sample.sourceFile} · ${sample.category}`,
+                  lineEnding: opened.lineEnding,
+                  dataDependencies: sample.dataDependencies,
+                  source: opened.source,
+                };
+                nativeDocSessionsRef.current[resolvedDocId] = {
+                  path: opened.path,
+                  baselineSha256: opened.sourceSha256 ?? computeSourceDigest(opened.source),
+                };
+                delete externalChangesByDocRef.current[resolvedDocId];
+                setCreatedDocs((prev) => [
+                  sampleDoc,
+                  ...prev.filter((d) => d.id !== resolvedDocId),
+                ]);
+                loadDocumentObject(sampleDoc);
+                setCourseSamplesOpen(false);
+                setToastBanner(`Открыт образец курса ${sample.id} (${sample.category}).`);
+              } catch (err) {
+                setToastBanner(
+                  `Ошибка открытия образца ${sample.id}: ${err instanceof Error ? err.message : String(err)}`
+                );
+              }
+            }}
           />
         </Suspense>
       )}

@@ -1,0 +1,201 @@
+% TikZarium Course Sample: fsl_originals_overleaf__tikz_images_f05
+% Source: fsl-course/originals/overleaf/_tikz_images.tex (figure #5)
+\documentclass[tikz,border=4pt]{standalone}
+\usepackage{fontspec}
+\usepackage{amsmath,amssymb,mathtools}
+\IfFontExistsTF{Noto Sans}{\setsansfont{Noto Sans}\setmainfont{Noto Sans}}{\setsansfont{DejaVu Sans}\setmainfont{DejaVu Serif}}
+\setmonofont{DejaVu Sans Mono}
+\usepackage{xcolor}
+\usepackage{pgfplots}
+\usepackage{tikz-dimline}
+\pgfplotsset{compat=1.18}
+\providecommand{\qty}[2]{#1\,#2}
+\providecommand{\unit}[1]{\mathrm{#1}}
+\usetikzlibrary{angles,arrows.meta,calc,intersections,patterns,patterns.meta,positioning,quotes,shapes.arrows,shapes.geometric}
+\usepgfplotslibrary{fillbetween}
+% Course palette & shared styles (derived from course-koma.sty & beamercolorthemeCourseScience.sty)
+\definecolor{ScienceBG}{HTML}{FAF7F0}
+\definecolor{ScienceHeaderBG}{HTML}{FAF7F0}
+\definecolor{ScienceSurface}{HTML}{F5F0E6}
+\definecolor{ScienceTitle}{HTML}{162E52}
+\definecolor{ScienceDeep}{HTML}{102342}
+\definecolor{ScienceFooterBG}{HTML}{162E52}
+\definecolor{ScienceFooterFG}{HTML}{FFFFFF}
+\definecolor{ScienceFG}{HTML}{1E2530}
+\definecolor{ScienceMuted}{HTML}{5A6577}
+\definecolor{SciencePlotA}{HTML}{1E5B88}
+\definecolor{SciencePlotB}{HTML}{B85022}
+\definecolor{SciencePlotC}{HTML}{16735F}
+\definecolor{ScienceAlert}{HTML}{A62B2B}
+\definecolor{ScienceRefBadge}{HTML}{C48B14}
+\definecolor{ScienceRule}{HTML}{DBD2C2}
+\definecolor{ScienceBadgeWarm}{HTML}{FFF1BF}
+\definecolor{ScienceBadgeCool}{HTML}{DDEED3}
+\definecolor{SciencePaleAlert}{HTML}{FDF2F2}
+\definecolor{SciencePaleBlue}{HTML}{EEF4FA}
+\definecolor{SciencePaleTeal}{HTML}{EDF7F4}
+\definecolor{CourseNavy}{HTML}{162E52}
+\definecolor{CourseDeep}{HTML}{102342}
+\definecolor{CourseBlue}{HTML}{1E5B88}
+\definecolor{CourseTerra}{HTML}{B85022}
+\definecolor{CourseTeal}{HTML}{16735F}
+\definecolor{CourseSurf}{HTML}{F5F0E6}
+\definecolor{CourseWarm}{HTML}{FAF7F0}
+\definecolor{CourseRule}{HTML}{DBD2C2}
+\definecolor{CourseMuted}{HTML}{5A6577}
+\definecolor{CourseInk}{HTML}{1E2530}
+\definecolor{CourseAlert}{HTML}{A62B2B}
+\definecolor{MSUSlideGreen}{HTML}{169C4B}
+\definecolor{MSUStickyBg}{HTML}{FFFBEB}
+\definecolor{FslOrange}{HTML}{DC5A08}
+\definecolor{FslOrangeDeep}{HTML}{A84000}
+\definecolor{FslOrangeTrack}{HTML}{FBD7B5}
+\definecolor{PalIdeaBg}{HTML}{E4F7F4}
+\definecolor{PalIdeaAcc}{HTML}{0D7A6F}
+\definecolor{PalSlideBg}{HTML}{FDECEC}
+\definecolor{PalSlideAcc}{HTML}{B52323}
+\definecolor{PalThmBg}{HTML}{E8EEF8}
+\definecolor{PalThmAcc}{HTML}{1B3A6B}
+\definecolor{PalQualBg}{HTML}{E3F4FD}
+\definecolor{PalQualAcc}{HTML}{0284C7}
+\definecolor{PalExpBg}{HTML}{FEF7DB}
+\definecolor{PalExpAcc}{HTML}{A16207}
+\definecolor{PalHistBg}{HTML}{F3ECFA}
+\definecolor{PalHistAcc}{HTML}{6B3FA0}
+\definecolor{PalAppBg}{HTML}{E8F6E9}
+\definecolor{PalAppAcc}{HTML}{2E7D32}
+\definecolor{PalEstBg}{HTML}{F6EFE6}
+\definecolor{PalEstAcc}{HTML}{7C4A1D}
+\definecolor{PalWarnBg}{HTML}{FDECE4}
+\definecolor{PalWarnAcc}{HTML}{C84B11}
+\definecolor{PalWLBg}{HTML}{F1F3F6}
+\definecolor{PalWLAcc}{HTML}{374151}
+\definecolor{PalLecBg}{HTML}{FCEAF3}
+\definecolor{PalLecAcc}{HTML}{A62666}
+\colorlet{MSUNavy}{CourseNavy}
+\colorlet{MSUBlue}{CourseBlue}
+\colorlet{MSUTerra}{CourseTerra}
+\colorlet{MSUTeal}{CourseTeal}
+\colorlet{MSUSurf}{CourseSurf}
+\colorlet{MSUWarm}{CourseWarm}
+\colorlet{MSURule}{CourseRule}
+\colorlet{MSUMuted}{CourseMuted}
+\colorlet{MSUInk}{CourseInk}
+\colorlet{MSUAlert}{CourseAlert}
+\definecolor{OlyaNavy}{HTML}{182B43}
+\definecolor{OlyaTeal}{HTML}{087E87}
+\definecolor{OlyaGold}{HTML}{B77917}
+\definecolor{OlyaCoral}{HTML}{BC454A}
+\definecolor{OlyaViolet}{HTML}{6950A1}
+\definecolor{OlyaInk}{HTML}{253346}
+\definecolor{OlyaMuted}{HTML}{596777}
+\definecolor{OlyaPaper}{HTML}{FAFBFD}
+\definecolor{OlyaSoft}{HTML}{EEF3F7}
+\definecolor{OlyaRule}{HTML}{D9E0E6}
+\definecolor{Ink}{HTML}{242933}
+\definecolor{Navy}{HTML}{1B365D}
+\definecolor{Blue}{HTML}{1E5B88}
+\definecolor{Orange}{HTML}{B85022}
+\definecolor{Green}{HTML}{16735F}
+\definecolor{Muted}{HTML}{5C6470}
+\definecolor{Rule}{HTML}{C9BFA9}
+\definecolor{Surface}{HTML}{F4EEE2}
+\definecolor{CodeBg}{HTML}{F8FAFC}
+\definecolor{CodeHeadBg}{HTML}{EBF1F6}
+\definecolor{CodeFrame}{HTML}{C2D1DE}
+\definecolor{CodeInk}{HTML}{1E293B}
+\definecolor{CodeKw}{HTML}{6B21A8}
+\definecolor{CodeFn}{HTML}{0369A1}
+\definecolor{CodeStr}{HTML}{15803D}
+\definecolor{CodeNum}{HTML}{B45309}
+\definecolor{CodeCmt}{HTML}{5E7185}
+\providecommand{\dif}{\mathrm{d}}
+\providecommand{\dd}{\mathop{}\!\mathrm{d}}
+\providecommand{\ee}{\mathrm{e}}
+\providecommand{\ii}{\mathrm{i}}
+\providecommand{\bfr}{\mathbf{r}}
+\providecommand{\bfk}{\mathbf{k}}
+\providecommand{\bfn}{\mathbf{n}}
+\providecommand{\RePart}{\operatorname{Re}}
+\providecommand{\ImPart}{\operatorname{Im}}
+\providecommand{\arctg}{\operatorname{arctg}}
+\providecommand{\arcch}{\operatorname{arcch}}
+\providecommand{\CourseSans}{\sffamily}
+\providecommand{\ScienceSans}{\sffamily}
+\providecommand{\CourseTableNum}{}
+\providecommand{\ScienceTableNum}{}
+\providecommand{\TNum}[1]{#1}
+\providecommand{\ket}[1]{\lvert #1\rangle}
+\providecommand{\bra}[1]{\langle #1\rvert}
+\providecommand{\braket}[2]{\langle #1\vert #2\rangle}
+\providecommand{\avg}[1]{\langle #1\rangle}
+\providecommand{\symbf}[1]{\boldsymbol{#1}}
+\providecommand{\gauss}[2]{1/(#2*sqrt(2*pi))*exp(-((x-#1)^2)/(2*#2^2))}
+\pgfmathdeclarefunction{gauss}{3}{%
+  \pgfmathparse{1/(#3*sqrt(2*pi))*exp(-((#1-#2)^2)/(2*#3^2))}%
+}
+\tikzset{
+  >=Stealth,
+  lbl/.style={font=\sffamily\fontsize{7.8}{9.4}\selectfont, text=ScienceFG},
+  lblB/.style={font=\sffamily\bfseries\fontsize{8.2}{9.8}\selectfont, text=ScienceTitle},
+  smalllbl/.style={font=\sffamily\fontsize{7.2}{8.6}\selectfont, text=ScienceMuted},
+  boxcard/.style={draw=ScienceRule, fill=ScienceBG, rounded corners=2pt, line width=0.5pt},
+  optic/.style={draw=ScienceTitle, fill=SciencePlotA!18, line width=0.7pt},
+  mirror/.style={draw=ScienceTitle, fill=ScienceTitle!25, line width=0.8pt},
+  arr/.style={-{Latex[length=2.2mm,width=1.5mm]}},
+  ray/.style={arr,line width=1.0pt},
+  axis/.style={arr,draw=Ink},
+  small/.style={font=\sffamily\fontsize{8.5}{10.5}\selectfont},
+  tinylabel/.style={font=\sffamily\fontsize{7.8}{9.4}\selectfont},
+  title/.style={text=Navy,font=\sffamily\bfseries\fontsize{11}{13}\selectfont},
+  box/.style={draw=Rule,rounded corners=1.3mm,fill=Surface,align=center,inner sep=6pt},
+  add reference/.style={insert path={%
+    coordinate [pos=0,xshift=-0.5\pgflinewidth,yshift=-0.5\pgflinewidth] (#1 south west)
+    coordinate [pos=0,xshift=-0.5\pgflinewidth,yshift=0.5\pgflinewidth] (#1 north west)
+    coordinate [pos=0,xshift=0.5\pgflinewidth,yshift=0.5\pgflinewidth] (#1 north east)
+    coordinate [pos=0,xshift=0.5\pgflinewidth,yshift=-0.5\pgflinewidth] (#1 south east)
+  }}
+}
+\begin{document}
+\begin{tikzpicture}
+\begin{axis}[
+   ytick=\empty,
+   xtick=\empty,
+   xmin=-90,
+   xmax=830,
+   ymin=-1.3,
+   axis x line=none,
+   axis y line=none
+]
+
+    \addplot[red,name path=A,thick,domain=-90:7*90,samples=200] {sin(x)};
+    \addplot[blue,name path=B,thick,domain=90:9*90,samples=200] {-sin(x)};
+    \addplot[green,name path=S,thick,domain=90:7*90,samples=200,fill opacity=0,draw opacity=0.0] {min(sin(x), -sin(x))};
+    \path [name path=G] (\pgfkeysvalueof{/pgfplots/xmin},-1) -- (\pgfkeysvalueof{/pgfplots/xmax},-1);
+    \path [name path=AR] (\pgfkeysvalueof{/pgfplots/xmin},0) -- (\pgfkeysvalueof{/pgfplots/xmax},0);
+
+
+
+    \addplot[pattern=north east lines,pattern color=gray] fill between [of = S and G, soft clip={domain=90:7*90}];
+
+
+    \path [name intersections={of=AR and B}];
+
+    \coordinate (OP1) at (intersection-3);
+    \coordinate (OP2) at (intersection-4);
+
+    \draw[<->] (OP1) -- (OP2) node[above right] {$\Delta w_n$};
+
+
+
+\foreach \xval\lab in {90/$w_n-1$,270/{$w_n$},450/$w_n+1$,630/{}} {
+   \edef\temp{\noexpand\draw[dashed] (axis cs:\xval,1) -- (axis cs:\xval,-1) node [above=-20pt] {\lab};}
+    \temp
+};
+
+
+
+
+\end{axis}
+\end{tikzpicture}
+\end{document}
