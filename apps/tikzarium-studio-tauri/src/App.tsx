@@ -5830,40 +5830,35 @@ export default function App() {
           <CourseSamplesModal
             open={courseSamplesOpen}
             onClose={() => setCourseSamplesOpen(false)}
-            onOpenSample={async (sample: CourseSampleInfo) => {
+            onOpenSample={async (sample: CourseSampleInfo): Promise<string | null> => {
               if (!isTauriRuntime()) {
-                setToastBanner('Открытие образцов курсов с диска доступно в нативном приложении Tauri v2.');
-                return;
+                return 'Открытие образцов курсов с диска доступно в нативном приложении Tauri v2.';
               }
               try {
-                const nextDocId = `course-${sample.id}`;
+                const nextDocId = `course-copy-${sample.id}-${Date.now()}`;
                 const opened = await tauriOpenCourseSampleFile(sample.absPath, nextDocId);
-                const resolvedDocId = opened.docId ?? nextDocId;
+                // Open as an untitled/read-only copy (do NOT bind nativeDocSessionsRef)
+                // so Ctrl+S triggers Save As instead of overwriting fixtures/courses-tikz/.
                 const sampleDoc: SpecimenDocument = {
-                  id: resolvedDocId,
+                  id: nextDocId,
                   filename: opened.filename,
-                  titleRu: `${sample.id} (${sample.course})`,
-                  subtitleRu: `Образец курса: ${sample.sourceFile} · ${sample.category}`,
+                  titleRu: `${sample.id} (копия · ${sample.course})`,
+                  subtitleRu: `Рабочая копия образца курса: ${sample.sourceFile} · ${sample.category}`,
                   lineEnding: opened.lineEnding,
                   dataDependencies: sample.dataDependencies,
                   source: opened.source,
                 };
-                nativeDocSessionsRef.current[resolvedDocId] = {
-                  path: opened.path,
-                  baselineSha256: opened.sourceSha256 ?? computeSourceDigest(opened.source),
-                };
-                delete externalChangesByDocRef.current[resolvedDocId];
-                setCreatedDocs((prev) => [
-                  sampleDoc,
-                  ...prev.filter((d) => d.id !== resolvedDocId),
-                ]);
+                delete externalChangesByDocRef.current[nextDocId];
+                void tauriCloseTexDocument(opened.docId ?? nextDocId);
+                setCreatedDocs((prev) => [sampleDoc, ...prev]);
                 loadDocumentObject(sampleDoc);
                 setCourseSamplesOpen(false);
-                setToastBanner(`Открыт образец курса ${sample.id} (${sample.category}).`);
-              } catch (err) {
                 setToastBanner(
-                  `Ошибка открытия образца ${sample.id}: ${err instanceof Error ? err.message : String(err)}`
+                  `Открыта рабочая копия образца ${sample.id} (${sample.category}). Эталон корпуса защищён от перезаписи.`
                 );
+                return null;
+              } catch (err) {
+                return `Ошибка открытия образца ${sample.id}: ${err instanceof Error ? err.message : String(err)}`;
               }
             }}
           />

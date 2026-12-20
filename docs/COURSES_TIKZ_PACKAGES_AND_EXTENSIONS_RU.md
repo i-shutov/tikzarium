@@ -8,22 +8,22 @@
 
 ## 1. Библиотеки TikZ (`\usetikzlibrary`)
 
-| Библиотека | Сырые объявления (`.tex`/`.sty`) | В `573` рисунках | В мин. наборе (`19`) | В каталоге Studio (`TIKZ_LIBRARIES`) | Приоритет / действие |
+| Библиотека | Сырые объявления (`.tex`/`.sty`) | В `573` рисунках | В мин. наборе (`20`) | В каталоге Studio (`TIKZ_LIBRARIES`) | Приоритет / действие |
 | --- | ---: | ---: | ---: | :---: | --- |
-| `arrows.meta` | 136 | 428 | 11 | ✅ Есть | Сохранить; проверить `ME-L3` на 19 образцах |
-| `calc` | 135 | 299 | 9 | ✅ Есть | Сохранить; проверить `ME-L3` на 19 образцах |
-| `patterns` | 120 | 65 | 3 | ✅ Есть | Сохранить; проверить `ME-L3` на 19 образцах |
-| `positioning` | 103 | 78 | 4 | ✅ Есть | Сохранить; проверить `ME-L3` на 19 образцах |
-| `decorations.pathmorphing` | 95 | 35 | 1 | ✅ Есть | Сохранить; проверить `ME-L3` на 19 образцах |
-| `decorations.pathreplacing` | 93 | 24 | 3 | ✅ Есть | Сохранить; проверить `ME-L3` на 19 образцах |
+| `arrows.meta` | 136 | 428 | 11 | ✅ Есть | Сохранить; проверить `ME-L3` на 20 образцах |
+| `calc` | 135 | 299 | 9 | ✅ Есть | Сохранить; проверить `ME-L3` на 20 образцах |
+| `patterns` | 120 | 65 | 3 | ✅ Есть | Сохранить; проверить `ME-L3` на 20 образцах |
+| `positioning` | 103 | 78 | 4 | ✅ Есть | Сохранить; проверить `ME-L3` на 20 образцах |
+| `decorations.pathmorphing` | 95 | 35 | 1 | ✅ Есть | Сохранить; проверить `ME-L3` на 20 образцах |
+| `decorations.pathreplacing` | 93 | 24 | 3 | ✅ Есть | Сохранить; проверить `ME-L3` на 20 образцах |
 | `decorations.markings` | 84 | 24 | 1 | ❌ **Нет** | **Волна B1**: добавить в `TIKZ_LIBRARIES` + `F1` + диагностика |
-| `shapes.geometric` | 66 | 58 | 5 | ✅ Есть | Сохранить; проверить `ME-L3` на 19 образцах |
-| `fit` | 62 | 0 | 0 | ✅ Есть | Сохранить; проверить `ME-L3` на 19 образцах |
-| `backgrounds` | 34 | 25 | 1 | ✅ Есть | Сохранить; проверить `ME-L3` на 19 образцах |
+| `shapes.geometric` | 66 | 58 | 5 | ✅ Есть | Сохранить; проверить `ME-L3` на 20 образцах |
+| `fit` | 62 | 0 | 0 | ✅ Есть | Сохранить; проверить `ME-L3` на 20 образцах |
+| `backgrounds` | 34 | 25 | 1 | ✅ Есть | Сохранить; проверить `ME-L3` на 20 образцах |
 | `3d` | 24 | 0 | 0 | ❌ **Нет** | **Волна B1**: добавить в `TIKZ_LIBRARIES` + `F1` + диагностика |
-| `quotes` | 4 | 55 | 6 | ✅ Есть | Сохранить; проверить `ME-L3` на 19 образцах |
-| `angles` | 4 | 46 | 5 | ✅ Есть | Сохранить; проверить `ME-L3` на 19 образцах |
-| `intersections` | 2 | 47 | 3 | ✅ Есть | Сохранить; проверить `ME-L3` на 19 образцах |
+| `quotes` | 4 | 55 | 6 | ✅ Есть | Сохранить; проверить `ME-L3` на 20 образцах |
+| `angles` | 4 | 46 | 5 | ✅ Есть | Сохранить; проверить `ME-L3` на 20 образцах |
+| `intersections` | 2 | 47 | 3 | ✅ Есть | Сохранить; проверить `ME-L3` на 20 образцах |
 | `patterns.meta` | 2 | 40 | 3 | ❌ **Нет** | **Волна B1**: добавить в `TIKZ_LIBRARIES` + `F1` + диагностика |
 | `shapes.arrows` | 2 | 40 | 3 | ❌ **Нет** | **Волна B1**: добавить в `TIKZ_LIBRARIES` + `F1` + диагностика |
 | `babel` | 2 | 0 | 0 | ❌ **Нет** | Документировать как compat-note (`polyglossia`/`Beamer`) |
@@ -34,26 +34,27 @@
 
 ## 2. Библиотеки PGFPlots (`\usepgfplotslibrary`)
 
-| Библиотека PGFPlots | Сырые объявления | В `573` рисунках | В мин. наборе (`19`) | Статус в Studio | Действие |
+| Библиотека PGFPlots | Сырые объявления | В `573` рисунках | В мин. наборе (`20`) | Статус в Studio | Действие |
 | --- | ---: | ---: | ---: | :---: | --- |
-| `groupplots` | 28 | 5 | 1 | ⚠️ Частично (только парсинг преамбулы) | **Волна B1**: отдельный раздел PGFPlots + `PGFPLOTS-MISSING-LIB` |
-| `fillbetween` | 2 | 47 | 3 | ⚠️ Частично (только парсинг преамбулы) | **Волна B1**: отдельный раздел PGFPlots + `PGFPLOTS-MISSING-LIB` |
-| `statistics` | 1 | 6 | 1 | ⚠️ Частично (только парсинг преамбулы) | **Волна B1**: отдельный раздел PGFPlots + `PGFPLOTS-MISSING-LIB` |
+| `groupplots` | 28 | 5 | 1 | ⚠️ Частично (отдельный массив `pgfplotsLibraries` в парсере) | **Волна B1**: раздел PGFPlots + `PGFPLOTS-MISSING-LIB` |
+| `fillbetween` | 2 | 47 | 3 | ⚠️ Частично (отдельный массив `pgfplotsLibraries` в парсере) | **Волна B1**: раздел PGFPlots + `PGFPLOTS-MISSING-LIB` |
+| `statistics` | 1 | 6 | 1 | ⚠️ Частично (отдельный массив `pgfplotsLibraries` в парсере) | **Волна B1**: раздел PGFPlots + `PGFPLOTS-MISSING-LIB` |
 
 ---
 
-## 3. Графические и научные пакеты LaTeX, задействованные рисунками
+## 3. Графические и научные пакеты LaTeX, фактически используемые в телах `tikzpicture`
 
-| Пакет | Сырые объявления | В `573` рисунках | В мин. наборе (`19`) | В `EXTENSION_PACKAGES` | `shiny239` (TeX Live) | Локальный Win MiKTeX |
+| Пакет | Сырые объявления (преамбулы) | В `573` рисунках | В мин. наборе (`20`) | В `EXTENSION_PACKAGES` | `shiny239` (TeX Live) | Локальный Win MiKTeX |
 | --- | ---: | ---: | ---: | :---: | :---: | :---: |
-| `pgfplots` | 63 | 136 | 8 | ✅ Есть | ✅ OK | ✅ OK |
-| `tikz-dimline` | 2 | 40 | 3 | ❌ **Нет** | ✅ OK | ✅ OK |
-| `array` | 9 | 14 | 2 | (базовый LaTeX) | ✅ OK | ✅ OK |
-| `booktabs` | 31 | 14 | 2 | (типографика) | ✅ OK | ✅ OK |
-| `tcolorbox` | 4 | 10 | 2 | ❌ **Нет** | ✅ OK | — (не проверялось в 19) |
-| `tikz-3dplot` | 2 | 5 | 2 | ✅ Есть | ✅ OK | ✅ OK |
+| `pgfplots` | 63 | 116 | 6 | ✅ Есть | ✅ OK | ✅ OK |
 | `siunitx` | 0 | 4 | 1 | ❌ **Нет** | ✅ OK | ⚠️ **MISSING** (`siunitx.sty`) |
+| `array` | 9 | 1 | 1 | (базовый LaTeX) | ✅ OK | ✅ OK |
+| `booktabs` | 31 | 1 | 1 | (типографика) | ✅ OK | ✅ OK |
 | `physics` | 11 | 1 | 1 | ❌ **Нет** | ✅ OK | ✅ OK |
+| `tikz-3dplot` | 2 | 1 | 1 | ✅ Есть | ✅ OK | ✅ OK |
+| `tikz-dimline` | 2 | 1 | 1 | ❌ **Нет** | ✅ OK | ✅ OK |
+
+> **Примечание по `tcolorbox`:** в исходных `.tex`-файлах `tcolorbox` объявляется только в преамбулах общих конспектов/семинаров для текстовых рамок, но не внутри самих тел `tikzpicture`, поэтому из standalone-образцов `fixtures/courses-tikz/` он честно исключён.
 
 ### Топ-25 всех пакетов LaTeX в исходниках курсов (сырая частота, вне `build`/`_archive`/`evidence`)
 
@@ -112,13 +113,13 @@
 | `Times New Roman` | 2 |
 | `FreeSerif` | 1 |
 
-> **Политика переносимости:** бинарные файлы шрифтов из курсов в `TikZarium` не копируются (`AGENTS.md` п.13). Все 19 тестовых образцов используют безопасный системный fallback через `\IfFontExistsTF{Noto Sans}{...}{DejaVu Sans}` и `DejaVu Sans Mono`, что даёт `0` пропущенных реальных глифов (`nullfont_real = 0`) на `shiny239` и `18/19` на локальном Windows MiKTeX (единственный пропуск — `siunitx.sty`).
+> **Политика переносимости:** бинарные файлы шрифтов из курсов в `TikZarium` не копируются (`AGENTS.md` п.13). Все 20 тестовых образцов используют системный fallback `\IfFontExistsTF{Noto Sans}{...}{DejaVu Sans}` и `DejaVu Sans Mono`, что даёт `0` пропущенных реальных глифов (`nullfont_real = 0`) на `shiny239` (`20/20`) и `19/20` на локальном Windows MiKTeX (единственный пропуск — `siunitx.sty`).
 
 ---
 
 ## 5. Пользовательские палитры, стили и макросы курсов
 
-- **Палитры:** `CourseScience` / `Warm Ivory v4` (`ScienceBG`, `ScienceTitle`, `ScienceFG`, `SciencePlotA/B/C`, `ScienceAlert`, `ScienceRule`), `Course*` (`CourseNavy`, `CourseBlue`, `CourseTerra`, `CourseTeal`), `Olya*` (`OlyaNavy`, `OlyaTeal`, `OlyaGold`, `OlyaCoral`, `OlyaViolet`, `OlyaSoft`, `OlyaPaper`, `OlyaRule` — `qm-seminars` и `fsl-course`), `Ink`/`Navy`/`Blue`/`Orange`/`Green` (`usp-course`).
-- **Стили TikZ / PGFPlots:** `olyaaxis`, `lbl`/`lblB`/`smalllbl`, `boxcard`, `optic`, `mirror`, `arr`, `ray`, `axis`, `small`, `tinylabel`, `title`, `box`, `spring` (требует `decorations.pathmorphing`), `add reference`.
+- **Палитры:** `CourseScience` / `Warm Ivory v4`, `Course*`, `Olya*` (вкл. `OlyaSoft`), `Ink`/`Navy`/`Blue`/`Orange`/`Green`.
+- **Стили TikZ / PGFPlots:** `olyaaxis`, `lbl`/`lblB`/`smalllbl`, `boxcard`, `optic`, `mirror`, `arr`, `ray`, `axis`, `small`, `tinylabel`, `title`, `box`, `spring` (добавляется только вместе с `decorations.pathmorphing`), `add reference`.
 - **Математические макросы:** `\dif`, `\dd`, `\ee`, `\ii`, `\bfr`, `\bfk`, `\bfn`, `\RePart`, `\ImPart`, `\arctg`, `\arcch`, `\ket`, `\bra`, `\braket`, `\avg`, `\symbf`, `\gauss{μ}{σ}` + `\pgfmathdeclarefunction{gauss}{3}`.
-- **Практический вывод для приоритета №1 (LaTeX/TikZ):** именно такой набор библиотек (`decorations.markings`, `3d`, `patterns.meta`, `shapes.arrows`, `shadings`, `groupplots`, `fillbetween`, `statistics`) и пакетов (`tikz-dimline`, `siunitx`, `physics`, `mathtools`) определяет **Волну B** в [обновлённом плане разработки](../plans/2026-12-20_V1_1_0_LATEX_TIKZ_FIRST_DEVELOPMENT_PLAN_RU.md).
+- **Вывод для приоритета №1 (LaTeX/TikZ):** именно эти библиотеки (`decorations.markings`, `3d`, `patterns.meta`, `shapes.arrows`, `shadings`, `groupplots`, `fillbetween`, `statistics`) и пакеты (`tikz-dimline`, `siunitx`, `physics`, `mathtools`) определяют **Волну B** в [обновлённом плане разработки](../plans/2026-12-20_V1_1_0_LATEX_TIKZ_FIRST_DEVELOPMENT_PLAN_RU.md).

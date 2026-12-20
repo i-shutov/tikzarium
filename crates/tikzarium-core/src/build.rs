@@ -238,7 +238,8 @@ impl BuildService {
             command.arg("--disable-installer");
         }
         if let Some(extra_dir) = request.options.extra_texinputs_dir.as_deref()
-            && let Some(texinputs) = compose_texinputs_value(extra_dir, std::env::var_os("TEXINPUTS"))
+            && let Some(texinputs) =
+                compose_texinputs_value(extra_dir, std::env::var_os("TEXINPUTS"))
         {
             command.env("TEXINPUTS", texinputs);
         }
@@ -404,6 +405,19 @@ fn engine_display_name(engine: TexEngineKind) -> &'static str {
 
 /// Preserve native filename bytes while using an unambiguous TeX operand on
 /// Windows and Unix. Do not normalize or rewrite the user's TeX source.
+fn normalize_texinputs_dir(raw: &str) -> String {
+    #[cfg(windows)]
+    {
+        if let Some(unc) = raw.strip_prefix(r"\\?\UNC\") {
+            return format!(r"\\{unc}");
+        }
+        if let Some(stripped) = raw.strip_prefix(r"\\?\") {
+            return stripped.to_owned();
+        }
+    }
+    raw.to_owned()
+}
+
 fn compose_texinputs_value(extra_dir: &Path, existing: Option<OsString>) -> Option<OsString> {
     if !extra_dir.is_dir() {
         return None;
@@ -412,14 +426,17 @@ fn compose_texinputs_value(extra_dir: &Path, existing: Option<OsString>) -> Opti
         .canonicalize()
         .unwrap_or_else(|_| extra_dir.to_path_buf());
     #[cfg(windows)]
-    let sep = ";";
+    let sep = ';';
     #[cfg(not(windows))]
-    let sep = ":";
-    let mut dir_str = canon.to_string_lossy().into_owned();
-    // Strip Windows verbatim prefix \\?\ because kpathsea handles normal drive paths reliably.
-    #[cfg(windows)]
-    if let Some(stripped) = dir_str.strip_prefix(r"\\?\") {
-        dir_str = stripped.to_owned();
+    let sep = ':';
+    let dir_str = normalize_texinputs_dir(&canon.to_string_lossy());
+    // Reject paths containing the TEXINPUTS list separator, kpathsea recursive "//", or NUL.
+    if dir_str.is_empty()
+        || dir_str.contains(sep)
+        || dir_str.contains('\0')
+        || dir_str.contains("//")
+    {
+        return None;
     }
     let mut out = OsString::from(format!("{dir_str}{sep}"));
     if let Some(prev) = existing
@@ -821,9 +838,30 @@ mod tests {
         let with_prev = compose_texinputs_value(dir.path(), Some(OsString::from("/custom/tex")))
             .expect("existing dir with prev");
         let sp = with_prev.to_string_lossy();
-        assert!(sp.contains("/custom/tex"), "existing TEXINPUTS preserved: {sp}");
+        assert!(
+            sp.contains("/custom/tex"),
+            "existing TEXINPUTS preserved: {sp}"
+        );
         assert!(sp.ends_with(sep), "trailing separator kept: {sp}");
 
         assert!(compose_texinputs_value(&dir.path().join("missing"), None).is_none());
+
+        #[cfg(windows)]
+        {
+            assert_eq!(
+                normalize_texinputs_dir(r"\\?\UNC\server\share\dir"),
+                r"\\server\share\dir"
+            );
+            assert_eq!(normalize_texinputs_dir(r"\\?\C:\foo\bar"), r"C:\foo\bar");
+            let bad = dir.path().join("a;b");
+            fs::create_dir_all(&bad).unwrap();
+            assert!(compose_texinputs_value(&bad, None).is_none());
+        }
+        #[cfg(not(windows))]
+        {
+            let bad = dir.path().join("a:b");
+            fs::create_dir_all(&bad).unwrap();
+            assert!(compose_texinputs_value(&bad, None).is_none());
+        }
     }
 }

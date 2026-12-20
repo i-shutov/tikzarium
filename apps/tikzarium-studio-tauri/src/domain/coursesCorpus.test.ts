@@ -111,6 +111,11 @@ test('courses-tikz minimal covering corpus: 100% of samples open, parse, display
         failures.push(`${sample.id}: tikz package not detected in preamble`);
         continue;
       }
+      for (const declaredPkg of sample.packages) {
+        if (!preamble.packages.some((p) => p.name === declaredPkg)) {
+          failures.push(`${sample.id}: package '${declaredPkg}' listed in registry.json but not loaded in preamble`);
+        }
+      }
 
       const owned = parseOwnedPrimitives(source);
       parseDefinedColors(source);

@@ -577,7 +577,8 @@ test('multi-line preamble, \\documentclass[tikz], multi-line \\draw/; and calc (
   assert.equal(pre.packages.some((p) => p.name === 'fontspec'), true);
   assert.equal(pre.tikzLibraries.some((l) => l.name === 'arrows.meta'), true);
   assert.equal(pre.tikzLibraries.some((l) => l.name === 'calc'), true);
-  assert.equal(pre.tikzLibraries.some((l) => l.name === 'groupplots'), true);
+  assert.equal(pre.tikzLibraries.some((l) => l.name === 'groupplots'), false);
+  assert.equal(pre.pgfplotsLibraries.some((l) => l.name === 'groupplots'), true);
 
   const errors = analyzeTexDiagnostics(src).filter((d) => d.severity === 'error');
   assert.deepEqual(errors, []);
@@ -597,6 +598,51 @@ test('multi-line \\draw without terminating semicolon still emits TIKZ-MISSING-S
   const errs = analyzeTexDiagnostics(broken).filter((d) => d.code === 'TIKZ-MISSING-SEMI');
   assert.equal(errs.length, 1);
   assert.equal(errs[0].lineNumber, 5);
+
+  // Even when the NEXT command ends with ';', line 5 must still be flagged
+  const swallowed = [
+    '\\documentclass{standalone}',
+    '\\usepackage{tikz}',
+    '\\begin{document}',
+    '\\begin{tikzpicture}',
+    '  \\draw (0,0) -- (1,0)',
+    '  \\draw (0,1) -- (1,1);',
+    '\\end{tikzpicture}',
+    '\\end{document}',
+  ].join('\n');
+  const swErrs = analyzeTexDiagnostics(swallowed).filter((d) => d.code === 'TIKZ-MISSING-SEMI');
+  assert.equal(swErrs.length, 1);
+  assert.equal(swErrs[0].lineNumber, 5);
+
+  // Missing arrows.meta must still be flagged even when \XeLaTeX logo appears on the same line
+  const logoWithTip = [
+    '\\documentclass{standalone}',
+    '\\usepackage{tikz}',
+    '\\begin{document}',
+    '\\begin{tikzpicture}',
+    '  \\draw[-{Stealth}] (0,0) -- (1,0) node {\\XeLaTeX};',
+    '\\end{tikzpicture}',
+    '\\end{document}',
+  ].join('\n');
+  assert.equal(
+    analyzeTexDiagnostics(logoWithTip).some((d) => d.code === 'PGF-ARROW-TIP'),
+    true
+  );
+
+  // Unclosed calc coordinate ($...; must emit TEX-UNCLOSED-MATH
+  const unclosedCalc = [
+    '\\documentclass{standalone}',
+    '\\usepackage{tikz}',
+    '\\begin{document}',
+    '\\begin{tikzpicture}',
+    '  \\coordinate (A) at ($(0,0) + (1,0);',
+    '\\end{tikzpicture}',
+    '\\end{document}',
+  ].join('\n');
+  assert.equal(
+    analyzeTexDiagnostics(unclosedCalc).some((d) => d.code === 'TEX-UNCLOSED-MATH'),
+    true
+  );
 });
 
 

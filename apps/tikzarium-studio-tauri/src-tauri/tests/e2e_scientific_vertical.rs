@@ -429,6 +429,7 @@ fn full_m1_m2_disk_vertical_with_real_xelatex_and_export_guards() {
                 log_path: None,
                 project_root: Some(dir.path().to_path_buf()),
                 engine: TexEngineKind::XeLaTeX,
+                extra_texinputs_dir: None,
             },
         };
         let artifact = BuildService::new().run(&req).expect("xelatex build");
@@ -521,6 +522,7 @@ fn explicit_lualatex_real_compile_and_no_fallback() {
             log_path: None,
             project_root: Some(dir.path().to_path_buf()),
             engine: TexEngineKind::LuaLaTeX,
+            extra_texinputs_dir: None,
         },
     };
     let no_fallback_err = BuildService::new()
@@ -546,6 +548,7 @@ fn explicit_lualatex_real_compile_and_no_fallback() {
             log_path: None,
             project_root: Some(dir.path().to_path_buf()),
             engine: TexEngineKind::LuaLaTeX,
+            extra_texinputs_dir: None,
         },
     };
     let artifact = BuildService::new().run(&req).expect("lualatex build");

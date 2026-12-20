@@ -576,7 +576,14 @@ def resolve_and_copy_tables(
 
         for rel_dest, src_path in refs_to_resolve:
             rel_dest = rel_dest.lstrip("./")
-            dest_path = course_out_dir / rel_dest
+            rel_path_obj = Path(rel_dest)
+            if rel_path_obj.is_absolute() or ".." in rel_path_obj.parts:
+                unresolved.append(rel_dest)
+                continue
+            dest_path = course_out_dir / rel_path_obj
+            if not dest_path.resolve().is_relative_to(course_out_dir.resolve()):
+                unresolved.append(rel_dest)
+                continue
             if src_path is not None and src_path.is_file():
                 if not dest_path.exists():
                     dest_path.parent.mkdir(parents=True, exist_ok=True)
@@ -642,8 +649,8 @@ def render_standalone_tex(
     lines.append(r"\setmonofont{DejaVu Sans Mono}")
     lines.append(r"\usepackage{xcolor}")
 
-    # Deterministic package order
-    pkg_order = ["pgfplots", "tikz-3dplot", "tikz-dimline", "physics", "siunitx", "booktabs", "array", "adjustbox"]
+    # Deterministic package order (keep packages strictly matching emitted \usepackage lines)
+    pkg_order = ["pgfplots", "tikz-3dplot", "tikz-dimline", "physics", "siunitx", "booktabs", "array", "adjustbox", "tcolorbox"]
     for pkg in pkg_order:
         if pkg in packages:
             lines.append(f"\\usepackage{{{pkg}}}")
@@ -884,12 +891,14 @@ def main() -> int:
         seen_hashes[c["hash"]] = sample_id
 
         body = c["body"]
-        pkgs = {p for p in c["file_pkgs"] if p in dict(PKG_DETECTORS)}
+        pkgs = set()
         for pkg_name, pat in PKG_DETECTORS:
             if pat.search(body):
                 pkgs.add(pkg_name)
         if "\\begin{axis}" in body or "\\begin{groupplot}" in body or "\\addplot" in body:
             pkgs.add("pgfplots")
+        # Include pgfplots / tikz-3dplot / tikz-dimline / siunitx / physics only if actually used by body
+        # (prevents dragging enclosing seminar preamble packages like tcolorbox into standalone figures).
 
         tlibs = {l for l in c["file_tlibs"] if l not in {"babel", "overlay-beamer-styles"}}
         for lib_name, pat in LIB_DETECTORS:
@@ -1081,7 +1090,7 @@ def main() -> int:
     )
 
     with (out_dir / "registry.csv").open("w", encoding="utf-8", newline="") as fh:
-        writer = csv.writer(fh)
+        writer = csv.writer(fh, lineterminator="\n")
         writer.writerow([
             "id", "course", "tier", "source_file", "figure_index", "category",
             "packages", "tikz_libraries", "pgfplots_libraries", "feature_count",

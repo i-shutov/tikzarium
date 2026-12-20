@@ -9,11 +9,11 @@
   "reconciliation": {
     "raw_occurrences_total": 999,
     "unique_course_figures": 573,
-    "minimal_test_samples": 19,
+    "minimal_test_samples": 20,
     "excluded_total": 426,
     "reconciled": true,
-    "total_expressive_features": 74,
-    "covered_expressive_features": 74,
+    "total_expressive_features": 73,
+    "covered_expressive_features": 73,
     "raw_by_course": {
       "fsl-course": 476,
       "usp-course": 351,
@@ -31,21 +31,21 @@
     },
     "minimal_by_course": {
       "fsl-course": 12,
+      "usp-course": 3,
       "qm-seminars": 3,
-      "usp-course": 2,
       "lsm-course": 1,
       "course-template": 1
     },
     "minimal_by_tier": {
-      "A_canonical": 14,
+      "A_canonical": 15,
       "B_originals": 4,
       "B_editions_tikz": 1
     },
     "minimal_by_category": {
-      "TikZ 2D": 10,
-      "PGFPlots": 4,
-      "PGFPlots + CSV": 3,
-      "TikZ 3D": 2
+      "TikZ 2D": 13,
+      "PGFPlots + CSV": 4,
+      "PGFPlots": 2,
+      "TikZ 3D": 1
     },
     "excluded_by_reason": {
       "qa_evidence_snapshot": 122,
@@ -115,19 +115,15 @@
       "fsl_source_lectures_L01_diagrams_f12"
     ],
     "pkg:array": [
-      "qm_source_seminar-14_seminar_14_f04",
-      "qm_source_seminar-12_seminar_12_f05"
+      "usp_source_models_tikz-schematics_arch_L12_frog_five_geometries"
     ],
     "pkg:booktabs": [
-      "qm_source_seminar-14_seminar_14_f04",
-      "qm_source_seminar-12_seminar_12_f05"
+      "usp_source_models_tikz-schematics_arch_L12_frog_five_geometries"
     ],
     "pkg:pgfplots": [
       "fsl_originals_overleaf__tikz_images_f05",
       "qm_source_seminar-14_seminar_14_f04",
-      "fsl_originals_overleaf__tikz_images_f34",
       "fsl_editions_av-slides_source_tikz_lek3_20",
-      "fsl_originals_overleaf__tikz_images_f35",
       "fsl_source_figures_acceptance_L10-model",
       "fsl_source_figures_expansion-medium_L05-voigt",
       "qm_source_seminar-12_seminar_12_f05"
@@ -138,18 +134,11 @@
     "pkg:siunitx": [
       "lsm_source_lectures_L06_diagrams_f02"
     ],
-    "pkg:tcolorbox": [
-      "qm_source_seminar-14_seminar_14_f04",
-      "qm_source_seminar-12_seminar_12_f05"
-    ],
     "pkg:tikz-3dplot": [
-      "qm_source_seminar-14_seminar_14_f04",
       "qm_source_seminar-13_figures_pgfplots_sources_f02"
     ],
     "pkg:tikz-dimline": [
-      "fsl_originals_overleaf__tikz_images_f05",
-      "fsl_originals_overleaf__tikz_images_f34",
-      "fsl_originals_overleaf__tikz_images_f35"
+      "fsl_originals_overleaf__tikz_images_f34"
     ],
     "plib:fillbetween": [
       "fsl_originals_overleaf__tikz_images_f05",
@@ -163,45 +152,47 @@
       "qm_source_seminar-12_seminar_12_f05"
     ],
     "text:cyrillic": [
-      "qm_source_seminar-14_seminar_14_f04",
-      "lsm_source_lectures_L06_diagrams_f02",
       "usp_source_models_tikz-schematics_arch_L08_carrier_thermalization",
+      "lsm_source_lectures_L06_diagrams_f02",
+      "qm_source_seminar-14_seminar_14_f04",
+      "qm_source_seminar-13_figures_pgfplots_sources_f02",
       "tpl_source_lectures_L01_slides_f01",
+      "usp_source_models_tikz-schematics_arch_L12_frog_five_geometries",
       "fsl_source_lectures_L01_diagrams_f08",
       "fsl_source_figures_acceptance_L10-model",
       "fsl_source_lectures_L09_diagrams_f04",
       "fsl_source_lectures_L01_diagrams_f11",
       "fsl_source_lectures_L01_diagrams_f12",
-      "qm_source_seminar-13_figures_pgfplots_sources_f02",
       "usp_source_models_tikz-schematics_arch_L07_vibronic_terms",
       "qm_source_seminar-12_seminar_12_f05"
     ],
     "text:dash_pattern": [
       "fsl_originals_overleaf__tikz_images_f05",
-      "qm_source_seminar-14_seminar_14_f04",
-      "lsm_source_lectures_L06_diagrams_f02",
       "usp_source_models_tikz-schematics_arch_L08_carrier_thermalization",
+      "lsm_source_lectures_L06_diagrams_f02",
+      "qm_source_seminar-14_seminar_14_f04",
+      "qm_source_seminar-13_figures_pgfplots_sources_f02",
       "fsl_originals_overleaf__tikz_images_f35",
       "fsl_originals_overleaf_ch6_andreev_f03",
       "fsl_source_lectures_L01_diagrams_f08",
       "fsl_source_figures_acceptance_L10-model",
       "fsl_source_figures_expansion-medium_L05-voigt",
-      "qm_source_seminar-13_figures_pgfplots_sources_f02",
       "fsl_source_figures_acceptance_L07-model"
     ],
     "text:math_display_or_frac": [
-      "lsm_source_lectures_L06_diagrams_f02",
       "usp_source_models_tikz-schematics_arch_L08_carrier_thermalization",
+      "lsm_source_lectures_L06_diagrams_f02",
+      "qm_source_seminar-13_figures_pgfplots_sources_f02",
+      "usp_source_models_tikz-schematics_arch_L12_frog_five_geometries",
       "fsl_source_lectures_L01_diagrams_f08",
-      "fsl_source_lectures_L01_diagrams_f12",
-      "qm_source_seminar-13_figures_pgfplots_sources_f02"
+      "fsl_source_lectures_L01_diagrams_f12"
     ],
     "text:opacity_transparency": [
       "fsl_originals_overleaf__tikz_images_f05",
+      "qm_source_seminar-13_figures_pgfplots_sources_f02",
       "fsl_source_lectures_L01_diagrams_f08",
       "fsl_source_figures_expansion-medium_L05-voigt",
-      "fsl_source_lectures_L01_diagrams_f12",
-      "qm_source_seminar-13_figures_pgfplots_sources_f02"
+      "fsl_source_lectures_L01_diagrams_f12"
     ],
     "tikz:3d_tdplot": [
       "qm_source_seminar-13_figures_pgfplots_sources_f02"
@@ -219,19 +210,19 @@
       "fsl_source_lectures_L09_diagrams_f04"
     ],
     "tikz:calc_expr": [
-      "qm_source_seminar-14_seminar_14_f04",
       "usp_source_models_tikz-schematics_arch_L08_carrier_thermalization",
+      "qm_source_seminar-14_seminar_14_f04",
+      "qm_source_seminar-13_figures_pgfplots_sources_f02",
       "fsl_originals_overleaf__tikz_images_f35",
       "fsl_source_lectures_L01_diagrams_f08",
       "fsl_source_lectures_L01_diagrams_f12",
-      "qm_source_seminar-13_figures_pgfplots_sources_f02",
       "usp_source_models_tikz-schematics_arch_L07_vibronic_terms"
     ],
     "tikz:circle_ellipse": [
       "lsm_source_lectures_L06_diagrams_f02",
+      "qm_source_seminar-13_figures_pgfplots_sources_f02",
       "fsl_originals_overleaf_ch6_andreev_f03",
-      "fsl_source_lectures_L01_diagrams_f12",
-      "qm_source_seminar-13_figures_pgfplots_sources_f02"
+      "fsl_source_lectures_L01_diagrams_f12"
     ],
     "tikz:clip": [
       "fsl_originals_overleaf__tikz_images_f34"
@@ -240,8 +231,8 @@
       "fsl_originals_overleaf__tikz_images_f05"
     ],
     "tikz:cycle_closed": [
-      "fsl_originals_overleaf__tikz_images_f34",
-      "usp_source_models_tikz-schematics_arch_L08_carrier_thermalization"
+      "usp_source_models_tikz-schematics_arch_L08_carrier_thermalization",
+      "fsl_originals_overleaf__tikz_images_f34"
     ],
     "tikz:decor_brace": [
       "usp_source_models_tikz-schematics_arch_L07_vibronic_terms"
@@ -273,21 +264,21 @@
     ],
     "tikz:line_segment": [
       "fsl_originals_overleaf__tikz_images_f05",
+      "usp_source_models_tikz-schematics_arch_L08_carrier_thermalization",
       "lsm_source_lectures_L06_diagrams_f02",
       "fsl_originals_overleaf__tikz_images_f34",
-      "usp_source_models_tikz-schematics_arch_L08_carrier_thermalization",
+      "qm_source_seminar-13_figures_pgfplots_sources_f02",
       "fsl_originals_overleaf_ch6_andreev_f03",
       "fsl_source_lectures_L01_diagrams_f08",
       "fsl_source_lectures_L09_diagrams_f04",
       "fsl_source_lectures_L01_diagrams_f11",
       "fsl_source_lectures_L01_diagrams_f12",
-      "qm_source_seminar-13_figures_pgfplots_sources_f02",
       "usp_source_models_tikz-schematics_arch_L07_vibronic_terms",
       "fsl_source_figures_acceptance_L07-model"
     ],
     "tikz:node_multiline_align": [
-      "lsm_source_lectures_L06_diagrams_f02",
       "usp_source_models_tikz-schematics_arch_L08_carrier_thermalization",
+      "lsm_source_lectures_L06_diagrams_f02",
       "tpl_source_lectures_L01_slides_f01",
       "fsl_source_lectures_L01_diagrams_f11",
       "fsl_source_lectures_L01_diagrams_f12"
@@ -321,8 +312,8 @@
       "usp_source_models_tikz-schematics_arch_L07_vibronic_terms"
     ],
     "tikz:scope_transform": [
-      "fsl_originals_overleaf__tikz_images_f34",
       "usp_source_models_tikz-schematics_arch_L08_carrier_thermalization",
+      "fsl_originals_overleaf__tikz_images_f34",
       "qm_source_seminar-13_figures_pgfplots_sources_f02"
     ],
     "tikz:shade_gradient": [
@@ -348,29 +339,29 @@
     ],
     "tlib:arrows.meta": [
       "fsl_originals_overleaf__tikz_images_f05",
-      "qm_source_seminar-14_seminar_14_f04",
       "lsm_source_lectures_L06_diagrams_f02",
+      "qm_source_seminar-14_seminar_14_f04",
       "fsl_originals_overleaf__tikz_images_f34",
+      "qm_source_seminar-13_figures_pgfplots_sources_f02",
       "tpl_source_lectures_L01_slides_f01",
       "fsl_originals_overleaf__tikz_images_f35",
       "fsl_source_lectures_L01_diagrams_f08",
       "fsl_source_lectures_L09_diagrams_f04",
       "fsl_source_lectures_L01_diagrams_f11",
-      "fsl_source_lectures_L01_diagrams_f12",
-      "qm_source_seminar-13_figures_pgfplots_sources_f02"
+      "fsl_source_lectures_L01_diagrams_f12"
     ],
     "tlib:backgrounds": [
       "qm_source_seminar-14_seminar_14_f04"
     ],
     "tlib:calc": [
       "fsl_originals_overleaf__tikz_images_f05",
+      "usp_source_models_tikz-schematics_arch_L08_carrier_thermalization",
       "qm_source_seminar-14_seminar_14_f04",
       "fsl_originals_overleaf__tikz_images_f34",
-      "usp_source_models_tikz-schematics_arch_L08_carrier_thermalization",
+      "qm_source_seminar-13_figures_pgfplots_sources_f02",
       "fsl_originals_overleaf__tikz_images_f35",
       "fsl_source_lectures_L01_diagrams_f08",
       "fsl_source_lectures_L01_diagrams_f12",
-      "qm_source_seminar-13_figures_pgfplots_sources_f02",
       "usp_source_models_tikz-schematics_arch_L07_vibronic_terms"
     ],
     "tlib:decorations.markings": [
@@ -407,8 +398,8 @@
     ],
     "tlib:quotes": [
       "fsl_originals_overleaf__tikz_images_f05",
-      "qm_source_seminar-14_seminar_14_f04",
       "lsm_source_lectures_L06_diagrams_f02",
+      "qm_source_seminar-14_seminar_14_f04",
       "fsl_originals_overleaf__tikz_images_f34",
       "fsl_originals_overleaf__tikz_images_f35",
       "fsl_originals_overleaf_ch6_andreev_f03"
@@ -441,8 +432,7 @@
       "body_sha256": "9e625f7b10074873",
       "packages": [
         "pgfplots",
-        "tikz",
-        "tikz-dimline"
+        "tikz"
       ],
       "tikz_libraries": [
         "angles",
@@ -468,7 +458,6 @@
         "pgf:axis_cs",
         "pgf:fillbetween",
         "pkg:pgfplots",
-        "pkg:tikz-dimline",
         "plib:fillbetween",
         "text:dash_pattern",
         "text:opacity_transparency",
@@ -494,252 +483,14 @@
         "tikz:coordinate_named",
         "tikz:intersections"
       ],
-      "line_count": 201,
-      "bytes": 7968,
+      "line_count": 200,
+      "bytes": 7942,
       "compile_status": "PASS",
       "shiny239_pdf_pages": 1,
-      "shiny239_pdf_bytes": 10507,
+      "shiny239_pdf_bytes": 10512,
       "shiny239_font_count": 4,
       "shiny239_fonts_embedded": true,
       "shiny239_png_bytes": 16221,
-      "shiny239_nullfont_real": 0,
-      "win_miktex_status": "PASS"
-    },
-    {
-      "id": "qm_source_seminar-14_seminar_14_f04",
-      "course": "qm-seminars",
-      "tier": "A_canonical",
-      "source_file": "qm-seminars/source/seminar-14/seminar_14.tex",
-      "figure_index": 4,
-      "sample_path": "qm-seminars/qm_source_seminar-14_seminar_14_f04.tex",
-      "category": "TikZ 3D",
-      "body_sha256": "a9031d85c875dbe0",
-      "packages": [
-        "array",
-        "booktabs",
-        "pgfplots",
-        "tcolorbox",
-        "tikz",
-        "tikz-3dplot"
-      ],
-      "tikz_libraries": [
-        "angles",
-        "arrows.meta",
-        "backgrounds",
-        "calc",
-        "decorations.pathreplacing",
-        "positioning",
-        "quotes"
-      ],
-      "pgfplots_libraries": [],
-      "data_dependencies": [
-        "data/rabi_time.dat"
-      ],
-      "data_origins": [
-        "course_source"
-      ],
-      "unresolved_tables": [],
-      "covered_features": [
-        "pgf:addplot_coords",
-        "pgf:addplot_table_csv",
-        "pgf:axis",
-        "pgf:extra_ticks_nodes",
-        "pgf:legend",
-        "pkg:array",
-        "pkg:booktabs",
-        "pkg:pgfplots",
-        "pkg:tcolorbox",
-        "pkg:tikz-3dplot",
-        "text:cyrillic",
-        "text:dash_pattern",
-        "tikz:calc_expr",
-        "tlib:angles",
-        "tlib:arrows.meta",
-        "tlib:backgrounds",
-        "tlib:calc",
-        "tlib:decorations.pathreplacing",
-        "tlib:positioning",
-        "tlib:quotes"
-      ],
-      "unique_features": [
-        "pgf:addplot_coords",
-        "tlib:backgrounds"
-      ],
-      "line_count": 204,
-      "bytes": 9376,
-      "compile_status": "PASS",
-      "shiny239_pdf_pages": 1,
-      "shiny239_pdf_bytes": 44591,
-      "shiny239_font_count": 9,
-      "shiny239_fonts_embedded": true,
-      "shiny239_png_bytes": 39237,
-      "shiny239_nullfont_real": 0,
-      "win_miktex_status": "PASS"
-    },
-    {
-      "id": "lsm_source_lectures_L06_diagrams_f02",
-      "course": "lsm-course",
-      "tier": "A_canonical",
-      "source_file": "lsm-course/source/lectures/L06/diagrams.tex",
-      "figure_index": 2,
-      "sample_path": "lsm-course/lsm_source_lectures_L06_diagrams_f02.tex",
-      "category": "TikZ 2D",
-      "body_sha256": "20d5b2d53e22868c",
-      "packages": [
-        "siunitx",
-        "tikz"
-      ],
-      "tikz_libraries": [
-        "arrows.meta",
-        "quotes"
-      ],
-      "pgfplots_libraries": [],
-      "data_dependencies": [],
-      "data_origins": [],
-      "unresolved_tables": [],
-      "covered_features": [
-        "pkg:siunitx",
-        "text:cyrillic",
-        "text:dash_pattern",
-        "text:math_display_or_frac",
-        "tikz:arc",
-        "tikz:bounding_box_control",
-        "tikz:circle_ellipse",
-        "tikz:foreach_loop",
-        "tikz:line_segment",
-        "tikz:node_multiline_align",
-        "tikz:pgfmath_macro",
-        "tikz:rectangle",
-        "tlib:arrows.meta",
-        "tlib:quotes"
-      ],
-      "unique_features": [
-        "pkg:siunitx"
-      ],
-      "line_count": 183,
-      "bytes": 8131,
-      "compile_status": "PASS",
-      "shiny239_pdf_pages": 1,
-      "shiny239_pdf_bytes": 13232,
-      "shiny239_font_count": 5,
-      "shiny239_fonts_embedded": true,
-      "shiny239_png_bytes": 14373,
-      "shiny239_nullfont_real": 0,
-      "win_miktex_status": "MISSING_PKG",
-      "win_miktex_note": "! LaTeX Error: File `siunitx.sty' not found."
-    },
-    {
-      "id": "fsl_originals_overleaf__tikz_images_f34",
-      "course": "fsl-course",
-      "tier": "B_originals",
-      "source_file": "fsl-course/originals/overleaf/_tikz_images.tex",
-      "figure_index": 34,
-      "sample_path": "fsl-course/fsl_originals_overleaf__tikz_images_f34.tex",
-      "category": "PGFPlots",
-      "body_sha256": "6f9c751ecc516dc5",
-      "packages": [
-        "pgfplots",
-        "tikz",
-        "tikz-dimline"
-      ],
-      "tikz_libraries": [
-        "angles",
-        "arrows.meta",
-        "calc",
-        "intersections",
-        "patterns",
-        "patterns.meta",
-        "positioning",
-        "quotes",
-        "shapes.arrows",
-        "shapes.geometric"
-      ],
-      "pgfplots_libraries": [
-        "fillbetween"
-      ],
-      "data_dependencies": [],
-      "data_origins": [],
-      "unresolved_tables": [],
-      "covered_features": [
-        "pkg:pgfplots",
-        "pkg:tikz-dimline",
-        "plib:fillbetween",
-        "tikz:arc",
-        "tikz:clip",
-        "tikz:cycle_closed",
-        "tikz:dimline",
-        "tikz:line_segment",
-        "tikz:pattern_hatch",
-        "tikz:rectangle",
-        "tikz:scope_transform",
-        "tikz:shapes_arrows",
-        "tlib:angles",
-        "tlib:arrows.meta",
-        "tlib:calc",
-        "tlib:intersections",
-        "tlib:patterns",
-        "tlib:patterns.meta",
-        "tlib:positioning",
-        "tlib:quotes",
-        "tlib:shapes.arrows",
-        "tlib:shapes.geometric"
-      ],
-      "unique_features": [
-        "tikz:clip",
-        "tikz:dimline",
-        "tikz:shapes_arrows"
-      ],
-      "line_count": 193,
-      "bytes": 7663,
-      "compile_status": "PASS",
-      "shiny239_pdf_pages": 1,
-      "shiny239_pdf_bytes": 3170,
-      "shiny239_font_count": 1,
-      "shiny239_fonts_embedded": true,
-      "shiny239_png_bytes": 14604,
-      "shiny239_nullfont_real": 0,
-      "win_miktex_status": "PASS"
-    },
-    {
-      "id": "fsl_editions_av-slides_source_tikz_lek3_20",
-      "course": "fsl-course",
-      "tier": "B_editions_tikz",
-      "source_file": "fsl-course/editions/av-slides/source/tikz/lek3_20.tex",
-      "figure_index": 1,
-      "sample_path": "fsl-course/fsl_editions_av-slides_source_tikz_lek3_20.tex",
-      "category": "PGFPlots",
-      "body_sha256": "c695af44fc8d0e4a",
-      "packages": [
-        "pgfplots",
-        "tikz"
-      ],
-      "tikz_libraries": [],
-      "pgfplots_libraries": [
-        "groupplots"
-      ],
-      "data_dependencies": [],
-      "data_origins": [],
-      "unresolved_tables": [],
-      "covered_features": [
-        "pgf:addplot_expr",
-        "pgf:extra_ticks_nodes",
-        "pgf:groupplot",
-        "pkg:pgfplots",
-        "plib:groupplots",
-        "tikz:grid"
-      ],
-      "unique_features": [
-        "pgf:groupplot",
-        "plib:groupplots"
-      ],
-      "line_count": 173,
-      "bytes": 7582,
-      "compile_status": "PASS",
-      "shiny239_pdf_pages": 1,
-      "shiny239_pdf_bytes": 13816,
-      "shiny239_font_count": 6,
-      "shiny239_fonts_embedded": true,
-      "shiny239_png_bytes": 19548,
       "shiny239_nullfont_real": 0,
       "win_miktex_status": "PASS"
     },
@@ -787,10 +538,294 @@
       "bytes": 9270,
       "compile_status": "PASS",
       "shiny239_pdf_pages": 1,
-      "shiny239_pdf_bytes": 22085,
+      "shiny239_pdf_bytes": 22090,
       "shiny239_font_count": 6,
       "shiny239_fonts_embedded": true,
       "shiny239_png_bytes": 31396,
+      "shiny239_nullfont_real": 0,
+      "win_miktex_status": "PASS"
+    },
+    {
+      "id": "lsm_source_lectures_L06_diagrams_f02",
+      "course": "lsm-course",
+      "tier": "A_canonical",
+      "source_file": "lsm-course/source/lectures/L06/diagrams.tex",
+      "figure_index": 2,
+      "sample_path": "lsm-course/lsm_source_lectures_L06_diagrams_f02.tex",
+      "category": "TikZ 2D",
+      "body_sha256": "20d5b2d53e22868c",
+      "packages": [
+        "siunitx",
+        "tikz"
+      ],
+      "tikz_libraries": [
+        "arrows.meta",
+        "quotes"
+      ],
+      "pgfplots_libraries": [],
+      "data_dependencies": [],
+      "data_origins": [],
+      "unresolved_tables": [],
+      "covered_features": [
+        "pkg:siunitx",
+        "text:cyrillic",
+        "text:dash_pattern",
+        "text:math_display_or_frac",
+        "tikz:arc",
+        "tikz:bounding_box_control",
+        "tikz:circle_ellipse",
+        "tikz:foreach_loop",
+        "tikz:line_segment",
+        "tikz:node_multiline_align",
+        "tikz:pgfmath_macro",
+        "tikz:rectangle",
+        "tlib:arrows.meta",
+        "tlib:quotes"
+      ],
+      "unique_features": [
+        "pkg:siunitx"
+      ],
+      "line_count": 183,
+      "bytes": 8131,
+      "compile_status": "PASS",
+      "shiny239_pdf_pages": 1,
+      "shiny239_pdf_bytes": 13231,
+      "shiny239_font_count": 5,
+      "shiny239_fonts_embedded": true,
+      "shiny239_png_bytes": 14373,
+      "shiny239_nullfont_real": 0,
+      "win_miktex_status": "MISSING_PKG",
+      "win_miktex_note": "! LaTeX Error: File `siunitx.sty' not found."
+    },
+    {
+      "id": "qm_source_seminar-14_seminar_14_f04",
+      "course": "qm-seminars",
+      "tier": "A_canonical",
+      "source_file": "qm-seminars/source/seminar-14/seminar_14.tex",
+      "figure_index": 4,
+      "sample_path": "qm-seminars/qm_source_seminar-14_seminar_14_f04.tex",
+      "category": "PGFPlots + CSV",
+      "body_sha256": "a9031d85c875dbe0",
+      "packages": [
+        "pgfplots",
+        "tikz"
+      ],
+      "tikz_libraries": [
+        "angles",
+        "arrows.meta",
+        "backgrounds",
+        "calc",
+        "decorations.pathreplacing",
+        "positioning",
+        "quotes"
+      ],
+      "pgfplots_libraries": [],
+      "data_dependencies": [
+        "data/rabi_time.dat"
+      ],
+      "data_origins": [
+        "course_source"
+      ],
+      "unresolved_tables": [],
+      "covered_features": [
+        "pgf:addplot_coords",
+        "pgf:addplot_table_csv",
+        "pgf:axis",
+        "pgf:extra_ticks_nodes",
+        "pgf:legend",
+        "pkg:pgfplots",
+        "text:cyrillic",
+        "text:dash_pattern",
+        "tikz:calc_expr",
+        "tlib:angles",
+        "tlib:arrows.meta",
+        "tlib:backgrounds",
+        "tlib:calc",
+        "tlib:decorations.pathreplacing",
+        "tlib:positioning",
+        "tlib:quotes"
+      ],
+      "unique_features": [
+        "pgf:addplot_coords",
+        "tlib:backgrounds"
+      ],
+      "line_count": 200,
+      "bytes": 9280,
+      "compile_status": "PASS",
+      "shiny239_pdf_pages": 1,
+      "shiny239_pdf_bytes": 44594,
+      "shiny239_font_count": 9,
+      "shiny239_fonts_embedded": true,
+      "shiny239_png_bytes": 39237,
+      "shiny239_nullfont_real": 0,
+      "win_miktex_status": "PASS"
+    },
+    {
+      "id": "fsl_originals_overleaf__tikz_images_f34",
+      "course": "fsl-course",
+      "tier": "B_originals",
+      "source_file": "fsl-course/originals/overleaf/_tikz_images.tex",
+      "figure_index": 34,
+      "sample_path": "fsl-course/fsl_originals_overleaf__tikz_images_f34.tex",
+      "category": "TikZ 2D",
+      "body_sha256": "6f9c751ecc516dc5",
+      "packages": [
+        "tikz",
+        "tikz-dimline"
+      ],
+      "tikz_libraries": [
+        "angles",
+        "arrows.meta",
+        "calc",
+        "intersections",
+        "patterns",
+        "patterns.meta",
+        "positioning",
+        "quotes",
+        "shapes.arrows",
+        "shapes.geometric"
+      ],
+      "pgfplots_libraries": [
+        "fillbetween"
+      ],
+      "data_dependencies": [],
+      "data_origins": [],
+      "unresolved_tables": [],
+      "covered_features": [
+        "pkg:tikz-dimline",
+        "plib:fillbetween",
+        "tikz:arc",
+        "tikz:clip",
+        "tikz:cycle_closed",
+        "tikz:dimline",
+        "tikz:line_segment",
+        "tikz:pattern_hatch",
+        "tikz:rectangle",
+        "tikz:scope_transform",
+        "tikz:shapes_arrows",
+        "tlib:angles",
+        "tlib:arrows.meta",
+        "tlib:calc",
+        "tlib:intersections",
+        "tlib:patterns",
+        "tlib:patterns.meta",
+        "tlib:positioning",
+        "tlib:quotes",
+        "tlib:shapes.arrows",
+        "tlib:shapes.geometric"
+      ],
+      "unique_features": [
+        "pkg:tikz-dimline",
+        "tikz:clip",
+        "tikz:dimline",
+        "tikz:shapes_arrows"
+      ],
+      "line_count": 190,
+      "bytes": 7582,
+      "compile_status": "PASS",
+      "shiny239_pdf_pages": 1,
+      "shiny239_pdf_bytes": 3171,
+      "shiny239_font_count": 1,
+      "shiny239_fonts_embedded": true,
+      "shiny239_png_bytes": 14604,
+      "shiny239_nullfont_real": 0,
+      "win_miktex_status": "PASS"
+    },
+    {
+      "id": "qm_source_seminar-13_figures_pgfplots_sources_f02",
+      "course": "qm-seminars",
+      "tier": "A_canonical",
+      "source_file": "qm-seminars/source/seminar-13/figures/pgfplots_sources.tex",
+      "figure_index": 2,
+      "sample_path": "qm-seminars/qm_source_seminar-13_figures_pgfplots_sources_f02.tex",
+      "category": "TikZ 3D",
+      "body_sha256": "8176f9ee808cc4ca",
+      "packages": [
+        "tikz",
+        "tikz-3dplot"
+      ],
+      "tikz_libraries": [
+        "arrows.meta",
+        "calc",
+        "shadings"
+      ],
+      "pgfplots_libraries": [],
+      "data_dependencies": [],
+      "data_origins": [],
+      "unresolved_tables": [],
+      "covered_features": [
+        "pkg:tikz-3dplot",
+        "text:cyrillic",
+        "text:dash_pattern",
+        "text:math_display_or_frac",
+        "text:opacity_transparency",
+        "tikz:3d_tdplot",
+        "tikz:calc_expr",
+        "tikz:circle_ellipse",
+        "tikz:line_segment",
+        "tikz:scope_transform",
+        "tikz:shade_gradient",
+        "tlib:arrows.meta",
+        "tlib:calc",
+        "tlib:shadings"
+      ],
+      "unique_features": [
+        "pkg:tikz-3dplot",
+        "tikz:3d_tdplot",
+        "tikz:shade_gradient",
+        "tlib:shadings"
+      ],
+      "line_count": 188,
+      "bytes": 8952,
+      "compile_status": "PASS",
+      "shiny239_pdf_pages": 1,
+      "shiny239_pdf_bytes": 29016,
+      "shiny239_font_count": 12,
+      "shiny239_fonts_embedded": true,
+      "shiny239_png_bytes": 66171,
+      "shiny239_nullfont_real": 0,
+      "win_miktex_status": "PASS"
+    },
+    {
+      "id": "fsl_editions_av-slides_source_tikz_lek3_20",
+      "course": "fsl-course",
+      "tier": "B_editions_tikz",
+      "source_file": "fsl-course/editions/av-slides/source/tikz/lek3_20.tex",
+      "figure_index": 1,
+      "sample_path": "fsl-course/fsl_editions_av-slides_source_tikz_lek3_20.tex",
+      "category": "PGFPlots",
+      "body_sha256": "c695af44fc8d0e4a",
+      "packages": [
+        "pgfplots",
+        "tikz"
+      ],
+      "tikz_libraries": [],
+      "pgfplots_libraries": [
+        "groupplots"
+      ],
+      "data_dependencies": [],
+      "data_origins": [],
+      "unresolved_tables": [],
+      "covered_features": [
+        "pgf:addplot_expr",
+        "pgf:extra_ticks_nodes",
+        "pgf:groupplot",
+        "pkg:pgfplots",
+        "plib:groupplots",
+        "tikz:grid"
+      ],
+      "unique_features": [
+        "pgf:groupplot",
+        "plib:groupplots"
+      ],
+      "line_count": 173,
+      "bytes": 7582,
+      "compile_status": "PASS",
+      "shiny239_pdf_pages": 1,
+      "shiny239_pdf_bytes": 13822,
+      "shiny239_font_count": 6,
+      "shiny239_fonts_embedded": true,
+      "shiny239_png_bytes": 19548,
       "shiny239_nullfont_real": 0,
       "win_miktex_status": "PASS"
     },
@@ -824,10 +859,50 @@
       "bytes": 8178,
       "compile_status": "PASS",
       "shiny239_pdf_pages": 1,
-      "shiny239_pdf_bytes": 10835,
+      "shiny239_pdf_bytes": 10837,
       "shiny239_font_count": 3,
       "shiny239_fonts_embedded": true,
       "shiny239_png_bytes": 12723,
+      "shiny239_nullfont_real": 0,
+      "win_miktex_status": "PASS"
+    },
+    {
+      "id": "usp_source_models_tikz-schematics_arch_L12_frog_five_geometries",
+      "course": "usp-course",
+      "tier": "A_canonical",
+      "source_file": "usp-course/source/models/tikz-schematics/arch_L12_frog_five_geometries.tex",
+      "figure_index": 1,
+      "sample_path": "usp-course/usp_source_models_tikz-schematics_arch_L12_frog_five_geometries.tex",
+      "category": "TikZ 2D",
+      "body_sha256": "2ea126b2abc15cce",
+      "packages": [
+        "array",
+        "booktabs",
+        "tikz"
+      ],
+      "tikz_libraries": [],
+      "pgfplots_libraries": [],
+      "data_dependencies": [],
+      "data_origins": [],
+      "unresolved_tables": [],
+      "covered_features": [
+        "pkg:array",
+        "pkg:booktabs",
+        "text:cyrillic",
+        "text:math_display_or_frac"
+      ],
+      "unique_features": [
+        "pkg:array",
+        "pkg:booktabs"
+      ],
+      "line_count": 175,
+      "bytes": 8360,
+      "compile_status": "PASS",
+      "shiny239_pdf_pages": 1,
+      "shiny239_pdf_bytes": 24556,
+      "shiny239_font_count": 7,
+      "shiny239_fonts_embedded": true,
+      "shiny239_png_bytes": 75922,
       "shiny239_nullfont_real": 0,
       "win_miktex_status": "PASS"
     },
@@ -838,12 +913,10 @@
       "source_file": "fsl-course/originals/overleaf/_tikz_images.tex",
       "figure_index": 35,
       "sample_path": "fsl-course/fsl_originals_overleaf__tikz_images_f35.tex",
-      "category": "PGFPlots",
+      "category": "TikZ 2D",
       "body_sha256": "a77e298e390ad5e9",
       "packages": [
-        "pgfplots",
-        "tikz",
-        "tikz-dimline"
+        "tikz"
       ],
       "tikz_libraries": [
         "angles",
@@ -865,8 +938,6 @@
       "data_origins": [],
       "unresolved_tables": [],
       "covered_features": [
-        "pkg:pgfplots",
-        "pkg:tikz-dimline",
         "plib:fillbetween",
         "text:dash_pattern",
         "tikz:arc",
@@ -889,11 +960,11 @@
         "tikz:let_path",
         "tikz:shapes_geometric"
       ],
-      "line_count": 173,
-      "bytes": 7428,
+      "line_count": 169,
+      "bytes": 7321,
       "compile_status": "PASS",
       "shiny239_pdf_pages": 1,
-      "shiny239_pdf_bytes": 5278,
+      "shiny239_pdf_bytes": 5280,
       "shiny239_font_count": 1,
       "shiny239_fonts_embedded": true,
       "shiny239_png_bytes": 4073,
@@ -987,7 +1058,7 @@
       "bytes": 8310,
       "compile_status": "PASS",
       "shiny239_pdf_pages": 1,
-      "shiny239_pdf_bytes": 23456,
+      "shiny239_pdf_bytes": 23466,
       "shiny239_font_count": 11,
       "shiny239_fonts_embedded": true,
       "shiny239_png_bytes": 13417,
@@ -1033,7 +1104,7 @@
       "bytes": 7263,
       "compile_status": "PASS",
       "shiny239_pdf_pages": 1,
-      "shiny239_pdf_bytes": 14729,
+      "shiny239_pdf_bytes": 14727,
       "shiny239_font_count": 7,
       "shiny239_fonts_embedded": true,
       "shiny239_png_bytes": 10920,
@@ -1077,7 +1148,7 @@
       "bytes": 7468,
       "compile_status": "PASS",
       "shiny239_pdf_pages": 1,
-      "shiny239_pdf_bytes": 17828,
+      "shiny239_pdf_bytes": 17824,
       "shiny239_font_count": 7,
       "shiny239_fonts_embedded": true,
       "shiny239_png_bytes": 14299,
@@ -1118,7 +1189,7 @@
       "bytes": 7952,
       "compile_status": "PASS",
       "shiny239_pdf_pages": 1,
-      "shiny239_pdf_bytes": 23911,
+      "shiny239_pdf_bytes": 23905,
       "shiny239_font_count": 8,
       "shiny239_fonts_embedded": true,
       "shiny239_png_bytes": 18399,
@@ -1160,7 +1231,7 @@
       "bytes": 8614,
       "compile_status": "PASS",
       "shiny239_pdf_pages": 1,
-      "shiny239_pdf_bytes": 13785,
+      "shiny239_pdf_bytes": 13782,
       "shiny239_font_count": 4,
       "shiny239_fonts_embedded": true,
       "shiny239_png_bytes": 17540,
@@ -1210,64 +1281,10 @@
       "bytes": 8862,
       "compile_status": "PASS",
       "shiny239_pdf_pages": 1,
-      "shiny239_pdf_bytes": 24205,
+      "shiny239_pdf_bytes": 24200,
       "shiny239_font_count": 10,
       "shiny239_fonts_embedded": true,
       "shiny239_png_bytes": 21522,
-      "shiny239_nullfont_real": 0,
-      "win_miktex_status": "PASS"
-    },
-    {
-      "id": "qm_source_seminar-13_figures_pgfplots_sources_f02",
-      "course": "qm-seminars",
-      "tier": "A_canonical",
-      "source_file": "qm-seminars/source/seminar-13/figures/pgfplots_sources.tex",
-      "figure_index": 2,
-      "sample_path": "qm-seminars/qm_source_seminar-13_figures_pgfplots_sources_f02.tex",
-      "category": "TikZ 3D",
-      "body_sha256": "8176f9ee808cc4ca",
-      "packages": [
-        "tikz",
-        "tikz-3dplot"
-      ],
-      "tikz_libraries": [
-        "arrows.meta",
-        "calc",
-        "shadings"
-      ],
-      "pgfplots_libraries": [],
-      "data_dependencies": [],
-      "data_origins": [],
-      "unresolved_tables": [],
-      "covered_features": [
-        "pkg:tikz-3dplot",
-        "text:cyrillic",
-        "text:dash_pattern",
-        "text:math_display_or_frac",
-        "text:opacity_transparency",
-        "tikz:3d_tdplot",
-        "tikz:calc_expr",
-        "tikz:circle_ellipse",
-        "tikz:line_segment",
-        "tikz:scope_transform",
-        "tikz:shade_gradient",
-        "tlib:arrows.meta",
-        "tlib:calc",
-        "tlib:shadings"
-      ],
-      "unique_features": [
-        "tikz:3d_tdplot",
-        "tikz:shade_gradient",
-        "tlib:shadings"
-      ],
-      "line_count": 188,
-      "bytes": 8952,
-      "compile_status": "PASS",
-      "shiny239_pdf_pages": 1,
-      "shiny239_pdf_bytes": 29014,
-      "shiny239_font_count": 12,
-      "shiny239_fonts_embedded": true,
-      "shiny239_png_bytes": 66171,
       "shiny239_nullfont_real": 0,
       "win_miktex_status": "PASS"
     },
@@ -1309,7 +1326,7 @@
       "bytes": 9019,
       "compile_status": "PASS",
       "shiny239_pdf_pages": 1,
-      "shiny239_pdf_bytes": 9933,
+      "shiny239_pdf_bytes": 9938,
       "shiny239_font_count": 3,
       "shiny239_fonts_embedded": true,
       "shiny239_png_bytes": 12574,
@@ -1326,10 +1343,7 @@
       "category": "PGFPlots + CSV",
       "body_sha256": "6adaeb28629d2d61",
       "packages": [
-        "array",
-        "booktabs",
         "pgfplots",
-        "tcolorbox",
         "tikz"
       ],
       "tikz_libraries": [],
@@ -1348,10 +1362,7 @@
         "pgf:axis",
         "pgf:extra_ticks_nodes",
         "pgf:legend",
-        "pkg:array",
-        "pkg:booktabs",
         "pkg:pgfplots",
-        "pkg:tcolorbox",
         "plib:statistics",
         "text:cyrillic",
         "tikz:grid"
@@ -1359,11 +1370,11 @@
       "unique_features": [
         "plib:statistics"
       ],
-      "line_count": 191,
-      "bytes": 8584,
+      "line_count": 189,
+      "bytes": 8543,
       "compile_status": "PASS",
       "shiny239_pdf_pages": 1,
-      "shiny239_pdf_bytes": 22266,
+      "shiny239_pdf_bytes": 22263,
       "shiny239_font_count": 10,
       "shiny239_fonts_embedded": true,
       "shiny239_png_bytes": 21570,
@@ -1400,7 +1411,7 @@
       "bytes": 6959,
       "compile_status": "PASS",
       "shiny239_pdf_pages": 1,
-      "shiny239_pdf_bytes": 5911,
+      "shiny239_pdf_bytes": 5912,
       "shiny239_font_count": 4,
       "shiny239_fonts_embedded": true,
       "shiny239_png_bytes": 5096,
@@ -1523,7 +1534,7 @@
       "pgfplots_libraries": [],
       "feature_count": 6,
       "in_minimal_test_set": false,
-      "covered_by_sample_id": "lsm_source_lectures_L06_diagrams_f02"
+      "covered_by_sample_id": "usp_source_models_tikz-schematics_arch_L08_carrier_thermalization"
     },
     {
       "id": "fsl_source_docs_A1_course_program",
@@ -1634,7 +1645,7 @@
       "pgfplots_libraries": [],
       "feature_count": 5,
       "in_minimal_test_set": false,
-      "covered_by_sample_id": "lsm_source_lectures_L06_diagrams_f02"
+      "covered_by_sample_id": "usp_source_models_tikz-schematics_arch_L08_carrier_thermalization"
     },
     {
       "id": "fsl_source_figures_L06-review",
@@ -1690,7 +1701,7 @@
       "pgfplots_libraries": [],
       "feature_count": 6,
       "in_minimal_test_set": false,
-      "covered_by_sample_id": "lsm_source_lectures_L06_diagrams_f02"
+      "covered_by_sample_id": "usp_source_models_tikz-schematics_arch_L08_carrier_thermalization"
     },
     {
       "id": "fsl_source_figures_L07-review",
@@ -1801,7 +1812,7 @@
       "pgfplots_libraries": [],
       "feature_count": 5,
       "in_minimal_test_set": false,
-      "covered_by_sample_id": "lsm_source_lectures_L06_diagrams_f02"
+      "covered_by_sample_id": "usp_source_models_tikz-schematics_arch_L08_carrier_thermalization"
     },
     {
       "id": "fsl_source_figures_L10-review",
@@ -2112,7 +2123,7 @@
       "pgfplots_libraries": [],
       "feature_count": 2,
       "in_minimal_test_set": false,
-      "covered_by_sample_id": "lsm_source_lectures_L06_diagrams_f02"
+      "covered_by_sample_id": "usp_source_models_tikz-schematics_arch_L08_carrier_thermalization"
     },
     {
       "id": "fsl_source_figures_acceptance_L16-check",
@@ -2167,7 +2178,7 @@
       "pgfplots_libraries": [],
       "feature_count": 2,
       "in_minimal_test_set": false,
-      "covered_by_sample_id": "lsm_source_lectures_L06_diagrams_f02"
+      "covered_by_sample_id": "usp_source_models_tikz-schematics_arch_L08_carrier_thermalization"
     },
     {
       "id": "fsl_source_figures_depth-session_L03",
@@ -2184,7 +2195,7 @@
       "pgfplots_libraries": [],
       "feature_count": 2,
       "in_minimal_test_set": false,
-      "covered_by_sample_id": "lsm_source_lectures_L06_diagrams_f02"
+      "covered_by_sample_id": "usp_source_models_tikz-schematics_arch_L08_carrier_thermalization"
     },
     {
       "id": "fsl_source_figures_depth-session_L04",
@@ -2201,7 +2212,7 @@
       "pgfplots_libraries": [],
       "feature_count": 2,
       "in_minimal_test_set": false,
-      "covered_by_sample_id": "lsm_source_lectures_L06_diagrams_f02"
+      "covered_by_sample_id": "usp_source_models_tikz-schematics_arch_L08_carrier_thermalization"
     },
     {
       "id": "fsl_source_figures_depth-session_L05",
@@ -3183,7 +3194,7 @@
       "pgfplots_libraries": [],
       "feature_count": 9,
       "in_minimal_test_set": false,
-      "covered_by_sample_id": "lsm_source_lectures_L06_diagrams_f02"
+      "covered_by_sample_id": "usp_source_models_tikz-schematics_arch_L08_carrier_thermalization"
     },
     {
       "id": "fsl_source_lectures_L02_diagrams_f03",
@@ -3400,7 +3411,7 @@
       "pgfplots_libraries": [],
       "feature_count": 10,
       "in_minimal_test_set": false,
-      "covered_by_sample_id": "lsm_source_lectures_L06_diagrams_f02"
+      "covered_by_sample_id": "usp_source_models_tikz-schematics_arch_L08_carrier_thermalization"
     },
     {
       "id": "fsl_source_lectures_L03_diagrams_f01",
@@ -3891,7 +3902,7 @@
       "pgfplots_libraries": [],
       "feature_count": 10,
       "in_minimal_test_set": false,
-      "covered_by_sample_id": "lsm_source_lectures_L06_diagrams_f02"
+      "covered_by_sample_id": "usp_source_models_tikz-schematics_arch_L08_carrier_thermalization"
     },
     {
       "id": "fsl_source_lectures_L05_diagrams_f01",
@@ -5051,7 +5062,7 @@
       "pgfplots_libraries": [],
       "feature_count": 10,
       "in_minimal_test_set": false,
-      "covered_by_sample_id": "lsm_source_lectures_L06_diagrams_f02"
+      "covered_by_sample_id": "usp_source_models_tikz-schematics_arch_L08_carrier_thermalization"
     },
     {
       "id": "fsl_source_lectures_L13_diagrams_f01",
@@ -5326,7 +5337,7 @@
       "pgfplots_libraries": [],
       "feature_count": 9,
       "in_minimal_test_set": false,
-      "covered_by_sample_id": "lsm_source_lectures_L06_diagrams_f02"
+      "covered_by_sample_id": "usp_source_models_tikz-schematics_arch_L08_carrier_thermalization"
     },
     {
       "id": "fsl_source_notes_L02_notes_f01",
@@ -5386,7 +5397,7 @@
       "pgfplots_libraries": [],
       "feature_count": 10,
       "in_minimal_test_set": false,
-      "covered_by_sample_id": "lsm_source_lectures_L06_diagrams_f02"
+      "covered_by_sample_id": "usp_source_models_tikz-schematics_arch_L08_carrier_thermalization"
     },
     {
       "id": "fsl_source_notes_L02_notes_f04",
@@ -5486,7 +5497,7 @@
       "pgfplots_libraries": [],
       "feature_count": 10,
       "in_minimal_test_set": false,
-      "covered_by_sample_id": "lsm_source_lectures_L06_diagrams_f02"
+      "covered_by_sample_id": "usp_source_models_tikz-schematics_arch_L08_carrier_thermalization"
     },
     {
       "id": "fsl_source_notes_L04_notes_f02",
@@ -5526,7 +5537,7 @@
       "pgfplots_libraries": [],
       "feature_count": 11,
       "in_minimal_test_set": false,
-      "covered_by_sample_id": "lsm_source_lectures_L06_diagrams_f02"
+      "covered_by_sample_id": "usp_source_models_tikz-schematics_arch_L08_carrier_thermalization"
     },
     {
       "id": "fsl_source_notes_L04_notes_f04",
@@ -5546,7 +5557,7 @@
       "pgfplots_libraries": [],
       "feature_count": 11,
       "in_minimal_test_set": false,
-      "covered_by_sample_id": "lsm_source_lectures_L06_diagrams_f02"
+      "covered_by_sample_id": "usp_source_models_tikz-schematics_arch_L08_carrier_thermalization"
     },
     {
       "id": "fsl_source_notes_L05_notes_f01",
@@ -5665,7 +5676,7 @@
       "pgfplots_libraries": [],
       "feature_count": 11,
       "in_minimal_test_set": false,
-      "covered_by_sample_id": "lsm_source_lectures_L06_diagrams_f02"
+      "covered_by_sample_id": "usp_source_models_tikz-schematics_arch_L08_carrier_thermalization"
     },
     {
       "id": "fsl_source_notes_L06_notes_f01",
@@ -5685,7 +5696,7 @@
       "pgfplots_libraries": [],
       "feature_count": 11,
       "in_minimal_test_set": false,
-      "covered_by_sample_id": "lsm_source_lectures_L06_diagrams_f02"
+      "covered_by_sample_id": "usp_source_models_tikz-schematics_arch_L08_carrier_thermalization"
     },
     {
       "id": "fsl_source_notes_L06_notes_f02",
@@ -5985,7 +5996,7 @@
       "pgfplots_libraries": [],
       "feature_count": 10,
       "in_minimal_test_set": false,
-      "covered_by_sample_id": "lsm_source_lectures_L06_diagrams_f02"
+      "covered_by_sample_id": "usp_source_models_tikz-schematics_arch_L08_carrier_thermalization"
     },
     {
       "id": "fsl_source_notes_L10_notes_f02",
@@ -6025,7 +6036,7 @@
       "pgfplots_libraries": [],
       "feature_count": 11,
       "in_minimal_test_set": false,
-      "covered_by_sample_id": "lsm_source_lectures_L06_diagrams_f02"
+      "covered_by_sample_id": "usp_source_models_tikz-schematics_arch_L08_carrier_thermalization"
     },
     {
       "id": "fsl_source_notes_L11_notes_f01",
@@ -6187,7 +6198,7 @@
       "pgfplots_libraries": [],
       "feature_count": 10,
       "in_minimal_test_set": false,
-      "covered_by_sample_id": "lsm_source_lectures_L06_diagrams_f02"
+      "covered_by_sample_id": "usp_source_models_tikz-schematics_arch_L08_carrier_thermalization"
     },
     {
       "id": "fsl_source_notes_L12_notes_f04",
@@ -6895,7 +6906,7 @@
       "pgfplots_libraries": [],
       "feature_count": 10,
       "in_minimal_test_set": false,
-      "covered_by_sample_id": "fsl_source_lectures_L01_diagrams_f12"
+      "covered_by_sample_id": "qm_source_seminar-13_figures_pgfplots_sources_f02"
     },
     {
       "id": "lsm_source_lectures_L04_diagrams_f04",
@@ -8262,10 +8273,7 @@
       "category": "PGFPlots + CSV",
       "body_sha256": "9090837099b8d5d8",
       "packages": [
-        "array",
-        "booktabs",
         "pgfplots",
-        "tcolorbox",
         "tikz"
       ],
       "tikz_libraries": [
@@ -8274,7 +8282,7 @@
       "pgfplots_libraries": [
         "statistics"
       ],
-      "feature_count": 14,
+      "feature_count": 11,
       "in_minimal_test_set": false,
       "covered_by_sample_id": "qm_source_seminar-14_seminar_14_f04"
     },
@@ -8287,35 +8295,7 @@
       "category": "PGFPlots + CSV",
       "body_sha256": "423caca7c59b1c87",
       "packages": [
-        "array",
-        "booktabs",
         "pgfplots",
-        "tcolorbox",
-        "tikz"
-      ],
-      "tikz_libraries": [
-        "calc"
-      ],
-      "pgfplots_libraries": [
-        "statistics"
-      ],
-      "feature_count": 15,
-      "in_minimal_test_set": false,
-      "covered_by_sample_id": "qm_source_seminar-14_seminar_14_f04"
-    },
-    {
-      "id": "qm_source_seminar-12_seminar_12_f03",
-      "course": "qm-seminars",
-      "tier": "A_canonical",
-      "source_file": "qm-seminars/source/seminar-12/seminar_12.tex",
-      "figure_index": 3,
-      "category": "PGFPlots + CSV",
-      "body_sha256": "d8cc839548d9bd51",
-      "packages": [
-        "array",
-        "booktabs",
-        "pgfplots",
-        "tcolorbox",
         "tikz"
       ],
       "tikz_libraries": [
@@ -8329,18 +8309,15 @@
       "covered_by_sample_id": "qm_source_seminar-14_seminar_14_f04"
     },
     {
-      "id": "qm_source_seminar-12_seminar_12_f04",
+      "id": "qm_source_seminar-12_seminar_12_f03",
       "course": "qm-seminars",
       "tier": "A_canonical",
       "source_file": "qm-seminars/source/seminar-12/seminar_12.tex",
-      "figure_index": 4,
+      "figure_index": 3,
       "category": "PGFPlots + CSV",
-      "body_sha256": "5af584590e696295",
+      "body_sha256": "d8cc839548d9bd51",
       "packages": [
-        "array",
-        "booktabs",
         "pgfplots",
-        "tcolorbox",
         "tikz"
       ],
       "tikz_libraries": [
@@ -8349,7 +8326,29 @@
       "pgfplots_libraries": [
         "statistics"
       ],
-      "feature_count": 13,
+      "feature_count": 9,
+      "in_minimal_test_set": false,
+      "covered_by_sample_id": "qm_source_seminar-14_seminar_14_f04"
+    },
+    {
+      "id": "qm_source_seminar-12_seminar_12_f04",
+      "course": "qm-seminars",
+      "tier": "A_canonical",
+      "source_file": "qm-seminars/source/seminar-12/seminar_12.tex",
+      "figure_index": 4,
+      "category": "PGFPlots + CSV",
+      "body_sha256": "5af584590e696295",
+      "packages": [
+        "pgfplots",
+        "tikz"
+      ],
+      "tikz_libraries": [
+        "calc"
+      ],
+      "pgfplots_libraries": [
+        "statistics"
+      ],
+      "feature_count": 10,
       "in_minimal_test_set": false,
       "covered_by_sample_id": "qm_source_seminar-14_seminar_14_f04"
     },
@@ -8362,17 +8361,14 @@
       "category": "PGFPlots + CSV",
       "body_sha256": "6adaeb28629d2d61",
       "packages": [
-        "array",
-        "booktabs",
         "pgfplots",
-        "tcolorbox",
         "tikz"
       ],
       "tikz_libraries": [],
       "pgfplots_libraries": [
         "statistics"
       ],
-      "feature_count": 11,
+      "feature_count": 8,
       "in_minimal_test_set": true,
       "covered_by_sample_id": "qm_source_seminar-12_seminar_12_f05"
     },
@@ -8385,17 +8381,14 @@
       "category": "PGFPlots + CSV",
       "body_sha256": "a58d5acbbd0404b8",
       "packages": [
-        "array",
-        "booktabs",
         "pgfplots",
-        "tcolorbox",
         "tikz"
       ],
       "tikz_libraries": [],
       "pgfplots_libraries": [
         "statistics"
       ],
-      "feature_count": 10,
+      "feature_count": 7,
       "in_minimal_test_set": false,
       "covered_by_sample_id": "qm_source_seminar-14_seminar_14_f04"
     },
@@ -8489,15 +8482,11 @@
       "tier": "A_canonical",
       "source_file": "qm-seminars/source/seminar-13/seminar_13.tex",
       "figure_index": 2,
-      "category": "TikZ 3D",
+      "category": "PGFPlots + CSV",
       "body_sha256": "08161cba8196d423",
       "packages": [
-        "array",
-        "booktabs",
         "pgfplots",
-        "tcolorbox",
-        "tikz",
-        "tikz-3dplot"
+        "tikz"
       ],
       "tikz_libraries": [
         "angles",
@@ -8509,7 +8498,7 @@
         "quotes"
       ],
       "pgfplots_libraries": [],
-      "feature_count": 21,
+      "feature_count": 17,
       "in_minimal_test_set": false,
       "covered_by_sample_id": "qm_source_seminar-14_seminar_14_f04"
     },
@@ -8519,15 +8508,11 @@
       "tier": "A_canonical",
       "source_file": "qm-seminars/source/seminar-13/seminar_13.tex",
       "figure_index": 4,
-      "category": "TikZ 3D",
+      "category": "PGFPlots + CSV",
       "body_sha256": "3f42c0dd9161dbb8",
       "packages": [
-        "array",
-        "booktabs",
         "pgfplots",
-        "tcolorbox",
-        "tikz",
-        "tikz-3dplot"
+        "tikz"
       ],
       "tikz_libraries": [
         "angles",
@@ -8539,7 +8524,7 @@
         "quotes"
       ],
       "pgfplots_libraries": [],
-      "feature_count": 21,
+      "feature_count": 17,
       "in_minimal_test_set": false,
       "covered_by_sample_id": "qm_source_seminar-14_seminar_14_f04"
     },
@@ -8561,7 +8546,7 @@
       "pgfplots_libraries": [],
       "feature_count": 7,
       "in_minimal_test_set": false,
-      "covered_by_sample_id": "fsl_source_lectures_L01_diagrams_f08"
+      "covered_by_sample_id": "qm_source_seminar-13_figures_pgfplots_sources_f02"
     },
     {
       "id": "qm_source_seminar-14_figures_pgfplots_sources_f02",
@@ -8602,7 +8587,7 @@
       "pgfplots_libraries": [],
       "feature_count": 9,
       "in_minimal_test_set": false,
-      "covered_by_sample_id": "fsl_source_lectures_L01_diagrams_f08"
+      "covered_by_sample_id": "qm_source_seminar-13_figures_pgfplots_sources_f02"
     },
     {
       "id": "qm_source_seminar-14_figures_pgfplots_sources_f04",
@@ -8652,15 +8637,11 @@
       "tier": "A_canonical",
       "source_file": "qm-seminars/source/seminar-14/seminar_14.tex",
       "figure_index": 4,
-      "category": "TikZ 3D",
+      "category": "PGFPlots + CSV",
       "body_sha256": "a9031d85c875dbe0",
       "packages": [
-        "array",
-        "booktabs",
         "pgfplots",
-        "tcolorbox",
-        "tikz",
-        "tikz-3dplot"
+        "tikz"
       ],
       "tikz_libraries": [
         "angles",
@@ -8672,7 +8653,7 @@
         "quotes"
       ],
       "pgfplots_libraries": [],
-      "feature_count": 20,
+      "feature_count": 16,
       "in_minimal_test_set": true,
       "covered_by_sample_id": "qm_source_seminar-14_seminar_14_f04"
     },
@@ -8682,15 +8663,11 @@
       "tier": "A_canonical",
       "source_file": "qm-seminars/source/seminar-14/seminar_14.tex",
       "figure_index": 5,
-      "category": "TikZ 3D",
+      "category": "PGFPlots + CSV",
       "body_sha256": "11ddbf236b6aa20a",
       "packages": [
-        "array",
-        "booktabs",
         "pgfplots",
-        "tcolorbox",
-        "tikz",
-        "tikz-3dplot"
+        "tikz"
       ],
       "tikz_libraries": [
         "angles",
@@ -8702,7 +8679,7 @@
         "quotes"
       ],
       "pgfplots_libraries": [],
-      "feature_count": 21,
+      "feature_count": 17,
       "in_minimal_test_set": false,
       "covered_by_sample_id": "qm_source_seminar-14_seminar_14_f04"
     },
@@ -8893,7 +8870,7 @@
       "pgfplots_libraries": [],
       "feature_count": 8,
       "in_minimal_test_set": false,
-      "covered_by_sample_id": "lsm_source_lectures_L06_diagrams_f02"
+      "covered_by_sample_id": "usp_source_models_tikz-schematics_arch_L08_carrier_thermalization"
     },
     {
       "id": "usp_source_data_usp_redraws_20261130_figures_tikz_slide_variants_L12_spatial",
@@ -8944,7 +8921,7 @@
       "pgfplots_libraries": [],
       "feature_count": 13,
       "in_minimal_test_set": false,
-      "covered_by_sample_id": "fsl_originals_overleaf__tikz_images_f34"
+      "covered_by_sample_id": "usp_source_models_tikz-schematics_arch_L08_carrier_thermalization"
     },
     {
       "id": "usp_source_data_usp_redraws_20261130_figures_tikz_src_L04_echo_rephasing",
@@ -9518,7 +9495,7 @@
       "pgfplots_libraries": [],
       "feature_count": 7,
       "in_minimal_test_set": false,
-      "covered_by_sample_id": "lsm_source_lectures_L06_diagrams_f02"
+      "covered_by_sample_id": "usp_source_models_tikz-schematics_arch_L08_carrier_thermalization"
     },
     {
       "id": "usp_source_lectures_L02_slides_f01",
@@ -9576,7 +9553,7 @@
       "pgfplots_libraries": [],
       "feature_count": 4,
       "in_minimal_test_set": false,
-      "covered_by_sample_id": "lsm_source_lectures_L06_diagrams_f02"
+      "covered_by_sample_id": "usp_source_models_tikz-schematics_arch_L08_carrier_thermalization"
     },
     {
       "id": "usp_source_lectures_L03_slides_f01",
@@ -9731,7 +9708,7 @@
       "pgfplots_libraries": [],
       "feature_count": 8,
       "in_minimal_test_set": false,
-      "covered_by_sample_id": "fsl_source_lectures_L01_diagrams_f08"
+      "covered_by_sample_id": "qm_source_seminar-13_figures_pgfplots_sources_f02"
     },
     {
       "id": "usp_source_lectures_L06_slides_f01",
@@ -9978,7 +9955,7 @@
       "pgfplots_libraries": [],
       "feature_count": 8,
       "in_minimal_test_set": false,
-      "covered_by_sample_id": "fsl_source_lectures_L01_diagrams_f08"
+      "covered_by_sample_id": "qm_source_seminar-13_figures_pgfplots_sources_f02"
     },
     {
       "id": "usp_source_lectures_L16_slides_f02",
@@ -10018,7 +9995,7 @@
       "pgfplots_libraries": [],
       "feature_count": 9,
       "in_minimal_test_set": false,
-      "covered_by_sample_id": "fsl_source_lectures_L01_diagrams_f12"
+      "covered_by_sample_id": "qm_source_seminar-13_figures_pgfplots_sources_f02"
     },
     {
       "id": "usp_source_lectures_L17_slides_f02",
@@ -10126,7 +10103,7 @@
       "pgfplots_libraries": [],
       "feature_count": 5,
       "in_minimal_test_set": false,
-      "covered_by_sample_id": "lsm_source_lectures_L06_diagrams_f02"
+      "covered_by_sample_id": "usp_source_models_tikz-schematics_arch_L08_carrier_thermalization"
     },
     {
       "id": "usp_source_models_tikz-schematics_arch_L02_pulse_train",
@@ -10143,7 +10120,7 @@
       "pgfplots_libraries": [],
       "feature_count": 5,
       "in_minimal_test_set": false,
-      "covered_by_sample_id": "lsm_source_lectures_L06_diagrams_f02"
+      "covered_by_sample_id": "usp_source_models_tikz-schematics_arch_L08_carrier_thermalization"
     },
     {
       "id": "usp_source_models_tikz-schematics_arch_L02_ring_dye_cavity",
@@ -10404,7 +10381,7 @@
       "pgfplots_libraries": [],
       "feature_count": 5,
       "in_minimal_test_set": false,
-      "covered_by_sample_id": "lsm_source_lectures_L06_diagrams_f02"
+      "covered_by_sample_id": "usp_source_models_tikz-schematics_arch_L08_carrier_thermalization"
     },
     {
       "id": "usp_source_models_tikz-schematics_arch_L10_chirped_mirror",
@@ -10438,7 +10415,7 @@
       "pgfplots_libraries": [],
       "feature_count": 4,
       "in_minimal_test_set": false,
-      "covered_by_sample_id": "lsm_source_lectures_L06_diagrams_f02"
+      "covered_by_sample_id": "usp_source_models_tikz-schematics_arch_L08_carrier_thermalization"
     },
     {
       "id": "usp_source_models_tikz-schematics_arch_L11_grating_compressor",
@@ -10491,7 +10468,7 @@
       "pgfplots_libraries": [],
       "feature_count": 4,
       "in_minimal_test_set": false,
-      "covered_by_sample_id": "lsm_source_lectures_L06_diagrams_f02"
+      "covered_by_sample_id": "usp_source_models_tikz-schematics_arch_L08_carrier_thermalization"
     },
     {
       "id": "usp_source_models_tikz-schematics_arch_L12_frog_five_geometries",
@@ -10509,8 +10486,8 @@
       "tikz_libraries": [],
       "pgfplots_libraries": [],
       "feature_count": 4,
-      "in_minimal_test_set": false,
-      "covered_by_sample_id": "qm_source_seminar-14_seminar_14_f04"
+      "in_minimal_test_set": true,
+      "covered_by_sample_id": "usp_source_models_tikz-schematics_arch_L12_frog_five_geometries"
     },
     {
       "id": "usp_source_models_tikz-schematics_arch_L12_shg_frog_setup",
@@ -10674,7 +10651,7 @@
       "pgfplots_libraries": [],
       "feature_count": 7,
       "in_minimal_test_set": false,
-      "covered_by_sample_id": "lsm_source_lectures_L06_diagrams_f02"
+      "covered_by_sample_id": "usp_source_models_tikz-schematics_arch_L08_carrier_thermalization"
     },
     {
       "id": "usp_source_notes_L02_notes",
@@ -10829,7 +10806,7 @@
       "pgfplots_libraries": [],
       "feature_count": 6,
       "in_minimal_test_set": false,
-      "covered_by_sample_id": "lsm_source_lectures_L06_diagrams_f02"
+      "covered_by_sample_id": "usp_source_models_tikz-schematics_arch_L08_carrier_thermalization"
     },
     {
       "id": "usp_source_notes_L08_notes_f02",
@@ -10865,7 +10842,7 @@
       "pgfplots_libraries": [],
       "feature_count": 7,
       "in_minimal_test_set": false,
-      "covered_by_sample_id": "lsm_source_lectures_L06_diagrams_f02"
+      "covered_by_sample_id": "usp_source_models_tikz-schematics_arch_L08_carrier_thermalization"
     },
     {
       "id": "usp_source_notes_L10_notes",
@@ -11023,7 +11000,7 @@
       "pgfplots_libraries": [],
       "feature_count": 8,
       "in_minimal_test_set": false,
-      "covered_by_sample_id": "fsl_source_lectures_L01_diagrams_f08"
+      "covered_by_sample_id": "qm_source_seminar-13_figures_pgfplots_sources_f02"
     },
     {
       "id": "usp_source_notes_L17_notes",
@@ -11098,7 +11075,7 @@
       "pgfplots_libraries": [],
       "feature_count": 4,
       "in_minimal_test_set": false,
-      "covered_by_sample_id": "lsm_source_lectures_L06_diagrams_f02"
+      "covered_by_sample_id": "usp_source_models_tikz-schematics_arch_L08_carrier_thermalization"
     },
     {
       "id": "usp_source_shared_figures_tikz_rebuilt_L10_mode_locking",
@@ -11167,62 +11144,6 @@
       "category": "TikZ 2D",
       "body_sha256": "b06e71894af1ffbe",
       "packages": [
-        "array",
-        "booktabs",
-        "tikz"
-      ],
-      "tikz_libraries": [
-        "arrows.meta",
-        "calc",
-        "decorations.pathmorphing",
-        "decorations.pathreplacing",
-        "patterns",
-        "positioning",
-        "shapes.geometric"
-      ],
-      "pgfplots_libraries": [],
-      "feature_count": 14,
-      "in_minimal_test_set": false,
-      "covered_by_sample_id": "fsl_originals_overleaf__tikz_images_f05"
-    },
-    {
-      "id": "usp_source_shared_figures_tikz_rebuilt_review_pulse_train",
-      "course": "usp-course",
-      "tier": "A_canonical",
-      "source_file": "usp-course/source/shared/figures/tikz_rebuilt_review_pulse_train.tex",
-      "figure_index": 1,
-      "category": "TikZ 2D",
-      "body_sha256": "d31cf946c959fbec",
-      "packages": [
-        "array",
-        "booktabs",
-        "tikz"
-      ],
-      "tikz_libraries": [
-        "arrows.meta",
-        "calc",
-        "decorations.pathmorphing",
-        "decorations.pathreplacing",
-        "patterns",
-        "positioning",
-        "shapes.geometric"
-      ],
-      "pgfplots_libraries": [],
-      "feature_count": 14,
-      "in_minimal_test_set": false,
-      "covered_by_sample_id": "fsl_originals_overleaf__tikz_images_f05"
-    },
-    {
-      "id": "usp_source_shared_figures_tikz_schematics_f33",
-      "course": "usp-course",
-      "tier": "A_canonical",
-      "source_file": "usp-course/source/shared/figures/tikz_schematics.tex",
-      "figure_index": 33,
-      "category": "TikZ 2D",
-      "body_sha256": "41d82c0bebefee87",
-      "packages": [
-        "array",
-        "booktabs",
         "tikz"
       ],
       "tikz_libraries": [
@@ -11237,7 +11158,57 @@
       "pgfplots_libraries": [],
       "feature_count": 12,
       "in_minimal_test_set": false,
-      "covered_by_sample_id": "qm_source_seminar-14_seminar_14_f04"
+      "covered_by_sample_id": "fsl_originals_overleaf__tikz_images_f05"
+    },
+    {
+      "id": "usp_source_shared_figures_tikz_rebuilt_review_pulse_train",
+      "course": "usp-course",
+      "tier": "A_canonical",
+      "source_file": "usp-course/source/shared/figures/tikz_rebuilt_review_pulse_train.tex",
+      "figure_index": 1,
+      "category": "TikZ 2D",
+      "body_sha256": "d31cf946c959fbec",
+      "packages": [
+        "tikz"
+      ],
+      "tikz_libraries": [
+        "arrows.meta",
+        "calc",
+        "decorations.pathmorphing",
+        "decorations.pathreplacing",
+        "patterns",
+        "positioning",
+        "shapes.geometric"
+      ],
+      "pgfplots_libraries": [],
+      "feature_count": 12,
+      "in_minimal_test_set": false,
+      "covered_by_sample_id": "fsl_originals_overleaf__tikz_images_f05"
+    },
+    {
+      "id": "usp_source_shared_figures_tikz_schematics_f33",
+      "course": "usp-course",
+      "tier": "A_canonical",
+      "source_file": "usp-course/source/shared/figures/tikz_schematics.tex",
+      "figure_index": 33,
+      "category": "TikZ 2D",
+      "body_sha256": "41d82c0bebefee87",
+      "packages": [
+        "tikz"
+      ],
+      "tikz_libraries": [
+        "arrows.meta",
+        "calc",
+        "decorations.pathmorphing",
+        "decorations.pathreplacing",
+        "patterns",
+        "positioning",
+        "shapes.geometric"
+      ],
+      "pgfplots_libraries": [],
+      "feature_count": 10,
+      "in_minimal_test_set": false,
+      "covered_by_sample_id": "fsl_originals_overleaf__tikz_images_f05"
     },
     {
       "id": "fsl_editions_av-slides_source_tikz_dus_02",
@@ -11258,7 +11229,7 @@
       "pgfplots_libraries": [],
       "feature_count": 10,
       "in_minimal_test_set": false,
-      "covered_by_sample_id": "fsl_source_lectures_L01_diagrams_f12"
+      "covered_by_sample_id": "qm_source_seminar-13_figures_pgfplots_sources_f02"
     },
     {
       "id": "fsl_editions_av-slides_source_tikz_dus_03",
@@ -11508,7 +11479,7 @@
       "pgfplots_libraries": [],
       "feature_count": 8,
       "in_minimal_test_set": false,
-      "covered_by_sample_id": "fsl_source_lectures_L01_diagrams_f08"
+      "covered_by_sample_id": "qm_source_seminar-13_figures_pgfplots_sources_f02"
     },
     {
       "id": "fsl_editions_av-slides_source_tikz_rezonans_08",
@@ -11613,8 +11584,7 @@
       "body_sha256": "577acd7b621df55d",
       "packages": [
         "pgfplots",
-        "tikz",
-        "tikz-dimline"
+        "tikz"
       ],
       "tikz_libraries": [
         "angles",
@@ -11632,7 +11602,7 @@
       "pgfplots_libraries": [
         "fillbetween"
       ],
-      "feature_count": 19,
+      "feature_count": 18,
       "in_minimal_test_set": false,
       "covered_by_sample_id": "fsl_originals_overleaf__tikz_images_f05"
     },
@@ -11642,12 +11612,40 @@
       "tier": "B_originals",
       "source_file": "fsl-course/originals/overleaf/_tikz_images.tex",
       "figure_index": 2,
-      "category": "PGFPlots",
+      "category": "TikZ 2D",
       "body_sha256": "2e8d258b66c9d174",
       "packages": [
-        "pgfplots",
-        "tikz",
-        "tikz-dimline"
+        "tikz"
+      ],
+      "tikz_libraries": [
+        "angles",
+        "arrows.meta",
+        "calc",
+        "intersections",
+        "patterns",
+        "patterns.meta",
+        "positioning",
+        "quotes",
+        "shapes.arrows",
+        "shapes.geometric"
+      ],
+      "pgfplots_libraries": [
+        "fillbetween"
+      ],
+      "feature_count": 13,
+      "in_minimal_test_set": false,
+      "covered_by_sample_id": "fsl_originals_overleaf__tikz_images_f05"
+    },
+    {
+      "id": "fsl_originals_overleaf__tikz_images_f03",
+      "course": "fsl-course",
+      "tier": "B_originals",
+      "source_file": "fsl-course/originals/overleaf/_tikz_images.tex",
+      "figure_index": 3,
+      "category": "TikZ 2D",
+      "body_sha256": "0ec47b1cae919d5f",
+      "packages": [
+        "tikz"
       ],
       "tikz_libraries": [
         "angles",
@@ -11665,38 +11663,6 @@
         "fillbetween"
       ],
       "feature_count": 15,
-      "in_minimal_test_set": false,
-      "covered_by_sample_id": "fsl_originals_overleaf__tikz_images_f05"
-    },
-    {
-      "id": "fsl_originals_overleaf__tikz_images_f03",
-      "course": "fsl-course",
-      "tier": "B_originals",
-      "source_file": "fsl-course/originals/overleaf/_tikz_images.tex",
-      "figure_index": 3,
-      "category": "PGFPlots",
-      "body_sha256": "0ec47b1cae919d5f",
-      "packages": [
-        "pgfplots",
-        "tikz",
-        "tikz-dimline"
-      ],
-      "tikz_libraries": [
-        "angles",
-        "arrows.meta",
-        "calc",
-        "intersections",
-        "patterns",
-        "patterns.meta",
-        "positioning",
-        "quotes",
-        "shapes.arrows",
-        "shapes.geometric"
-      ],
-      "pgfplots_libraries": [
-        "fillbetween"
-      ],
-      "feature_count": 17,
       "in_minimal_test_set": false,
       "covered_by_sample_id": "fsl_originals_overleaf__tikz_images_f05"
     },
@@ -11710,8 +11676,7 @@
       "body_sha256": "07a11d6b342b6cd1",
       "packages": [
         "pgfplots",
-        "tikz",
-        "tikz-dimline"
+        "tikz"
       ],
       "tikz_libraries": [
         "angles",
@@ -11728,7 +11693,7 @@
       "pgfplots_libraries": [
         "fillbetween"
       ],
-      "feature_count": 23,
+      "feature_count": 22,
       "in_minimal_test_set": false,
       "covered_by_sample_id": "fsl_originals_overleaf__tikz_images_f05"
     },
@@ -11742,8 +11707,7 @@
       "body_sha256": "9e625f7b10074873",
       "packages": [
         "pgfplots",
-        "tikz",
-        "tikz-dimline"
+        "tikz"
       ],
       "tikz_libraries": [
         "angles",
@@ -11760,7 +11724,7 @@
       "pgfplots_libraries": [
         "fillbetween"
       ],
-      "feature_count": 24,
+      "feature_count": 23,
       "in_minimal_test_set": true,
       "covered_by_sample_id": "fsl_originals_overleaf__tikz_images_f05"
     },
@@ -11770,12 +11734,10 @@
       "tier": "B_originals",
       "source_file": "fsl-course/originals/overleaf/_tikz_images.tex",
       "figure_index": 6,
-      "category": "PGFPlots",
+      "category": "TikZ 2D",
       "body_sha256": "7d658a400ceb5983",
       "packages": [
-        "pgfplots",
-        "tikz",
-        "tikz-dimline"
+        "tikz"
       ],
       "tikz_libraries": [
         "angles",
@@ -11792,7 +11754,7 @@
       "pgfplots_libraries": [
         "fillbetween"
       ],
-      "feature_count": 17,
+      "feature_count": 15,
       "in_minimal_test_set": false,
       "covered_by_sample_id": "fsl_originals_overleaf__tikz_images_f34"
     },
@@ -11806,8 +11768,7 @@
       "body_sha256": "19bb35ff391453b6",
       "packages": [
         "pgfplots",
-        "tikz",
-        "tikz-dimline"
+        "tikz"
       ],
       "tikz_libraries": [
         "angles",
@@ -11825,7 +11786,7 @@
       "pgfplots_libraries": [
         "fillbetween"
       ],
-      "feature_count": 21,
+      "feature_count": 20,
       "in_minimal_test_set": false,
       "covered_by_sample_id": "fsl_originals_overleaf__tikz_images_f05"
     },
@@ -11839,8 +11800,7 @@
       "body_sha256": "ea7a8704e9cd3528",
       "packages": [
         "pgfplots",
-        "tikz",
-        "tikz-dimline"
+        "tikz"
       ],
       "tikz_libraries": [
         "angles",
@@ -11857,7 +11817,7 @@
       "pgfplots_libraries": [
         "fillbetween"
       ],
-      "feature_count": 19,
+      "feature_count": 18,
       "in_minimal_test_set": false,
       "covered_by_sample_id": "fsl_originals_overleaf__tikz_images_f05"
     },
@@ -11871,8 +11831,7 @@
       "body_sha256": "ff8c03c6a97c8ff5",
       "packages": [
         "pgfplots",
-        "tikz",
-        "tikz-dimline"
+        "tikz"
       ],
       "tikz_libraries": [
         "angles",
@@ -11890,7 +11849,7 @@
       "pgfplots_libraries": [
         "fillbetween"
       ],
-      "feature_count": 23,
+      "feature_count": 22,
       "in_minimal_test_set": false,
       "covered_by_sample_id": "fsl_originals_overleaf__tikz_images_f05"
     },
@@ -11900,76 +11859,10 @@
       "tier": "B_originals",
       "source_file": "fsl-course/originals/overleaf/_tikz_images.tex",
       "figure_index": 10,
-      "category": "PGFPlots",
+      "category": "TikZ 2D",
       "body_sha256": "f2c7fedf50463091",
       "packages": [
-        "pgfplots",
-        "tikz",
-        "tikz-dimline"
-      ],
-      "tikz_libraries": [
-        "angles",
-        "arrows.meta",
-        "calc",
-        "intersections",
-        "patterns",
-        "patterns.meta",
-        "positioning",
-        "quotes",
-        "shapes.arrows",
-        "shapes.geometric"
-      ],
-      "pgfplots_libraries": [
-        "fillbetween"
-      ],
-      "feature_count": 19,
-      "in_minimal_test_set": false,
-      "covered_by_sample_id": "fsl_originals_overleaf__tikz_images_f05"
-    },
-    {
-      "id": "fsl_originals_overleaf__tikz_images_f11",
-      "course": "fsl-course",
-      "tier": "B_originals",
-      "source_file": "fsl-course/originals/overleaf/_tikz_images.tex",
-      "figure_index": 11,
-      "category": "PGFPlots",
-      "body_sha256": "a1dd42361fd423b8",
-      "packages": [
-        "pgfplots",
-        "tikz",
-        "tikz-dimline"
-      ],
-      "tikz_libraries": [
-        "angles",
-        "arrows.meta",
-        "calc",
-        "intersections",
-        "patterns",
-        "patterns.meta",
-        "positioning",
-        "quotes",
-        "shapes.arrows",
-        "shapes.geometric"
-      ],
-      "pgfplots_libraries": [
-        "fillbetween"
-      ],
-      "feature_count": 16,
-      "in_minimal_test_set": false,
-      "covered_by_sample_id": "fsl_originals_overleaf__tikz_images_f05"
-    },
-    {
-      "id": "fsl_originals_overleaf__tikz_images_f12",
-      "course": "fsl-course",
-      "tier": "B_originals",
-      "source_file": "fsl-course/originals/overleaf/_tikz_images.tex",
-      "figure_index": 12,
-      "category": "PGFPlots",
-      "body_sha256": "d2f7537e5f4ca7e4",
-      "packages": [
-        "pgfplots",
-        "tikz",
-        "tikz-dimline"
+        "tikz"
       ],
       "tikz_libraries": [
         "angles",
@@ -11991,6 +11884,68 @@
       "covered_by_sample_id": "fsl_originals_overleaf__tikz_images_f05"
     },
     {
+      "id": "fsl_originals_overleaf__tikz_images_f11",
+      "course": "fsl-course",
+      "tier": "B_originals",
+      "source_file": "fsl-course/originals/overleaf/_tikz_images.tex",
+      "figure_index": 11,
+      "category": "PGFPlots",
+      "body_sha256": "a1dd42361fd423b8",
+      "packages": [
+        "pgfplots",
+        "tikz"
+      ],
+      "tikz_libraries": [
+        "angles",
+        "arrows.meta",
+        "calc",
+        "intersections",
+        "patterns",
+        "patterns.meta",
+        "positioning",
+        "quotes",
+        "shapes.arrows",
+        "shapes.geometric"
+      ],
+      "pgfplots_libraries": [
+        "fillbetween"
+      ],
+      "feature_count": 15,
+      "in_minimal_test_set": false,
+      "covered_by_sample_id": "fsl_originals_overleaf__tikz_images_f05"
+    },
+    {
+      "id": "fsl_originals_overleaf__tikz_images_f12",
+      "course": "fsl-course",
+      "tier": "B_originals",
+      "source_file": "fsl-course/originals/overleaf/_tikz_images.tex",
+      "figure_index": 12,
+      "category": "PGFPlots",
+      "body_sha256": "d2f7537e5f4ca7e4",
+      "packages": [
+        "pgfplots",
+        "tikz"
+      ],
+      "tikz_libraries": [
+        "angles",
+        "arrows.meta",
+        "calc",
+        "intersections",
+        "patterns",
+        "patterns.meta",
+        "positioning",
+        "quotes",
+        "shapes.arrows",
+        "shapes.geometric"
+      ],
+      "pgfplots_libraries": [
+        "fillbetween"
+      ],
+      "feature_count": 16,
+      "in_minimal_test_set": false,
+      "covered_by_sample_id": "fsl_originals_overleaf__tikz_images_f05"
+    },
+    {
       "id": "fsl_originals_overleaf__tikz_images_f13",
       "course": "fsl-course",
       "tier": "B_originals",
@@ -12000,8 +11955,404 @@
       "body_sha256": "a1b81f6bb2f15a8b",
       "packages": [
         "pgfplots",
-        "tikz",
-        "tikz-dimline"
+        "tikz"
+      ],
+      "tikz_libraries": [
+        "angles",
+        "arrows.meta",
+        "calc",
+        "decorations.pathreplacing",
+        "intersections",
+        "patterns",
+        "patterns.meta",
+        "positioning",
+        "quotes",
+        "shapes.arrows",
+        "shapes.geometric"
+      ],
+      "pgfplots_libraries": [
+        "fillbetween"
+      ],
+      "feature_count": 20,
+      "in_minimal_test_set": false,
+      "covered_by_sample_id": "fsl_originals_overleaf__tikz_images_f05"
+    },
+    {
+      "id": "fsl_originals_overleaf__tikz_images_f14",
+      "course": "fsl-course",
+      "tier": "B_originals",
+      "source_file": "fsl-course/originals/overleaf/_tikz_images.tex",
+      "figure_index": 14,
+      "category": "TikZ 2D",
+      "body_sha256": "cef4230ceebf6dd0",
+      "packages": [
+        "tikz"
+      ],
+      "tikz_libraries": [
+        "angles",
+        "arrows.meta",
+        "calc",
+        "intersections",
+        "patterns",
+        "patterns.meta",
+        "positioning",
+        "quotes",
+        "shapes.arrows",
+        "shapes.geometric"
+      ],
+      "pgfplots_libraries": [
+        "fillbetween"
+      ],
+      "feature_count": 13,
+      "in_minimal_test_set": false,
+      "covered_by_sample_id": "fsl_originals_overleaf__tikz_images_f05"
+    },
+    {
+      "id": "fsl_originals_overleaf__tikz_images_f15",
+      "course": "fsl-course",
+      "tier": "B_originals",
+      "source_file": "fsl-course/originals/overleaf/_tikz_images.tex",
+      "figure_index": 15,
+      "category": "TikZ 2D",
+      "body_sha256": "2a0a937871057bf7",
+      "packages": [
+        "tikz"
+      ],
+      "tikz_libraries": [
+        "angles",
+        "arrows.meta",
+        "calc",
+        "intersections",
+        "patterns",
+        "patterns.meta",
+        "positioning",
+        "quotes",
+        "shapes.arrows",
+        "shapes.geometric"
+      ],
+      "pgfplots_libraries": [
+        "fillbetween"
+      ],
+      "feature_count": 13,
+      "in_minimal_test_set": false,
+      "covered_by_sample_id": "fsl_originals_overleaf__tikz_images_f05"
+    },
+    {
+      "id": "fsl_originals_overleaf__tikz_images_f16",
+      "course": "fsl-course",
+      "tier": "B_originals",
+      "source_file": "fsl-course/originals/overleaf/_tikz_images.tex",
+      "figure_index": 16,
+      "category": "PGFPlots",
+      "body_sha256": "f866e32697f09eae",
+      "packages": [
+        "pgfplots",
+        "tikz"
+      ],
+      "tikz_libraries": [
+        "angles",
+        "arrows.meta",
+        "calc",
+        "intersections",
+        "patterns",
+        "patterns.meta",
+        "positioning",
+        "quotes",
+        "shapes.arrows",
+        "shapes.geometric"
+      ],
+      "pgfplots_libraries": [
+        "fillbetween"
+      ],
+      "feature_count": 15,
+      "in_minimal_test_set": false,
+      "covered_by_sample_id": "fsl_originals_overleaf__tikz_images_f05"
+    },
+    {
+      "id": "fsl_originals_overleaf__tikz_images_f17",
+      "course": "fsl-course",
+      "tier": "B_originals",
+      "source_file": "fsl-course/originals/overleaf/_tikz_images.tex",
+      "figure_index": 17,
+      "category": "TikZ 2D",
+      "body_sha256": "85ff50c6ecc71adf",
+      "packages": [
+        "tikz"
+      ],
+      "tikz_libraries": [
+        "angles",
+        "arrows.meta",
+        "calc",
+        "intersections",
+        "patterns",
+        "patterns.meta",
+        "positioning",
+        "quotes",
+        "shapes.arrows",
+        "shapes.geometric"
+      ],
+      "pgfplots_libraries": [
+        "fillbetween"
+      ],
+      "feature_count": 15,
+      "in_minimal_test_set": false,
+      "covered_by_sample_id": "fsl_originals_overleaf__tikz_images_f34"
+    },
+    {
+      "id": "fsl_originals_overleaf__tikz_images_f18",
+      "course": "fsl-course",
+      "tier": "B_originals",
+      "source_file": "fsl-course/originals/overleaf/_tikz_images.tex",
+      "figure_index": 18,
+      "category": "TikZ 2D",
+      "body_sha256": "0df6042955e758b5",
+      "packages": [
+        "tikz"
+      ],
+      "tikz_libraries": [
+        "angles",
+        "arrows.meta",
+        "calc",
+        "intersections",
+        "patterns",
+        "patterns.meta",
+        "positioning",
+        "quotes",
+        "shapes.arrows",
+        "shapes.geometric"
+      ],
+      "pgfplots_libraries": [
+        "fillbetween"
+      ],
+      "feature_count": 16,
+      "in_minimal_test_set": false,
+      "covered_by_sample_id": "fsl_originals_overleaf__tikz_images_f34"
+    },
+    {
+      "id": "fsl_originals_overleaf__tikz_images_f19",
+      "course": "fsl-course",
+      "tier": "B_originals",
+      "source_file": "fsl-course/originals/overleaf/_tikz_images.tex",
+      "figure_index": 19,
+      "category": "TikZ 2D",
+      "body_sha256": "f11372ca0797945f",
+      "packages": [
+        "tikz"
+      ],
+      "tikz_libraries": [
+        "angles",
+        "arrows.meta",
+        "calc",
+        "intersections",
+        "patterns",
+        "patterns.meta",
+        "positioning",
+        "quotes",
+        "shapes.arrows",
+        "shapes.geometric"
+      ],
+      "pgfplots_libraries": [
+        "fillbetween"
+      ],
+      "feature_count": 14,
+      "in_minimal_test_set": false,
+      "covered_by_sample_id": "fsl_originals_overleaf__tikz_images_f34"
+    },
+    {
+      "id": "fsl_originals_overleaf__tikz_images_f20",
+      "course": "fsl-course",
+      "tier": "B_originals",
+      "source_file": "fsl-course/originals/overleaf/_tikz_images.tex",
+      "figure_index": 20,
+      "category": "TikZ 2D",
+      "body_sha256": "5897c8c4641e3b5b",
+      "packages": [
+        "tikz"
+      ],
+      "tikz_libraries": [
+        "angles",
+        "arrows.meta",
+        "calc",
+        "intersections",
+        "patterns",
+        "patterns.meta",
+        "positioning",
+        "quotes",
+        "shapes.arrows",
+        "shapes.geometric"
+      ],
+      "pgfplots_libraries": [
+        "fillbetween"
+      ],
+      "feature_count": 12,
+      "in_minimal_test_set": false,
+      "covered_by_sample_id": "fsl_originals_overleaf__tikz_images_f05"
+    },
+    {
+      "id": "fsl_originals_overleaf__tikz_images_f21",
+      "course": "fsl-course",
+      "tier": "B_originals",
+      "source_file": "fsl-course/originals/overleaf/_tikz_images.tex",
+      "figure_index": 21,
+      "category": "PGFPlots",
+      "body_sha256": "9b8fa86afd17812a",
+      "packages": [
+        "pgfplots",
+        "tikz"
+      ],
+      "tikz_libraries": [
+        "angles",
+        "arrows.meta",
+        "calc",
+        "decorations.pathreplacing",
+        "intersections",
+        "patterns",
+        "patterns.meta",
+        "positioning",
+        "quotes",
+        "shapes.arrows",
+        "shapes.geometric"
+      ],
+      "pgfplots_libraries": [
+        "fillbetween"
+      ],
+      "feature_count": 17,
+      "in_minimal_test_set": false,
+      "covered_by_sample_id": "fsl_originals_overleaf__tikz_images_f05"
+    },
+    {
+      "id": "fsl_originals_overleaf__tikz_images_f22",
+      "course": "fsl-course",
+      "tier": "B_originals",
+      "source_file": "fsl-course/originals/overleaf/_tikz_images.tex",
+      "figure_index": 22,
+      "category": "PGFPlots",
+      "body_sha256": "f684a4e52045a820",
+      "packages": [
+        "pgfplots",
+        "tikz"
+      ],
+      "tikz_libraries": [
+        "angles",
+        "arrows.meta",
+        "calc",
+        "decorations.pathreplacing",
+        "intersections",
+        "patterns",
+        "patterns.meta",
+        "positioning",
+        "quotes",
+        "shapes.arrows",
+        "shapes.geometric"
+      ],
+      "pgfplots_libraries": [
+        "fillbetween"
+      ],
+      "feature_count": 17,
+      "in_minimal_test_set": false,
+      "covered_by_sample_id": "fsl_originals_overleaf__tikz_images_f05"
+    },
+    {
+      "id": "fsl_originals_overleaf__tikz_images_f23",
+      "course": "fsl-course",
+      "tier": "B_originals",
+      "source_file": "fsl-course/originals/overleaf/_tikz_images.tex",
+      "figure_index": 23,
+      "category": "TikZ 2D",
+      "body_sha256": "346cb752052a578f",
+      "packages": [
+        "tikz"
+      ],
+      "tikz_libraries": [
+        "angles",
+        "arrows.meta",
+        "calc",
+        "intersections",
+        "patterns",
+        "patterns.meta",
+        "positioning",
+        "quotes",
+        "shapes.arrows",
+        "shapes.geometric"
+      ],
+      "pgfplots_libraries": [
+        "fillbetween"
+      ],
+      "feature_count": 13,
+      "in_minimal_test_set": false,
+      "covered_by_sample_id": "fsl_originals_overleaf__tikz_images_f05"
+    },
+    {
+      "id": "fsl_originals_overleaf__tikz_images_f24",
+      "course": "fsl-course",
+      "tier": "B_originals",
+      "source_file": "fsl-course/originals/overleaf/_tikz_images.tex",
+      "figure_index": 24,
+      "category": "TikZ 2D",
+      "body_sha256": "8bb37a82d27a2414",
+      "packages": [
+        "tikz"
+      ],
+      "tikz_libraries": [
+        "angles",
+        "arrows.meta",
+        "calc",
+        "intersections",
+        "patterns",
+        "patterns.meta",
+        "positioning",
+        "quotes",
+        "shapes.arrows",
+        "shapes.geometric"
+      ],
+      "pgfplots_libraries": [
+        "fillbetween"
+      ],
+      "feature_count": 13,
+      "in_minimal_test_set": false,
+      "covered_by_sample_id": "fsl_originals_overleaf__tikz_images_f05"
+    },
+    {
+      "id": "fsl_originals_overleaf__tikz_images_f25",
+      "course": "fsl-course",
+      "tier": "B_originals",
+      "source_file": "fsl-course/originals/overleaf/_tikz_images.tex",
+      "figure_index": 25,
+      "category": "TikZ 2D",
+      "body_sha256": "6996afd1b7264ac5",
+      "packages": [
+        "tikz"
+      ],
+      "tikz_libraries": [
+        "angles",
+        "arrows.meta",
+        "calc",
+        "intersections",
+        "patterns",
+        "patterns.meta",
+        "positioning",
+        "quotes",
+        "shapes.arrows",
+        "shapes.geometric"
+      ],
+      "pgfplots_libraries": [
+        "fillbetween"
+      ],
+      "feature_count": 14,
+      "in_minimal_test_set": false,
+      "covered_by_sample_id": "fsl_originals_overleaf__tikz_images_f05"
+    },
+    {
+      "id": "fsl_originals_overleaf__tikz_images_f26",
+      "course": "fsl-course",
+      "tier": "B_originals",
+      "source_file": "fsl-course/originals/overleaf/_tikz_images.tex",
+      "figure_index": 26,
+      "category": "PGFPlots",
+      "body_sha256": "40b3d19b16de7bfd",
+      "packages": [
+        "pgfplots",
+        "tikz"
       ],
       "tikz_libraries": [
         "angles",
@@ -12024,425 +12375,6 @@
       "covered_by_sample_id": "fsl_originals_overleaf__tikz_images_f05"
     },
     {
-      "id": "fsl_originals_overleaf__tikz_images_f14",
-      "course": "fsl-course",
-      "tier": "B_originals",
-      "source_file": "fsl-course/originals/overleaf/_tikz_images.tex",
-      "figure_index": 14,
-      "category": "PGFPlots",
-      "body_sha256": "cef4230ceebf6dd0",
-      "packages": [
-        "pgfplots",
-        "tikz",
-        "tikz-dimline"
-      ],
-      "tikz_libraries": [
-        "angles",
-        "arrows.meta",
-        "calc",
-        "intersections",
-        "patterns",
-        "patterns.meta",
-        "positioning",
-        "quotes",
-        "shapes.arrows",
-        "shapes.geometric"
-      ],
-      "pgfplots_libraries": [
-        "fillbetween"
-      ],
-      "feature_count": 15,
-      "in_minimal_test_set": false,
-      "covered_by_sample_id": "fsl_originals_overleaf__tikz_images_f05"
-    },
-    {
-      "id": "fsl_originals_overleaf__tikz_images_f15",
-      "course": "fsl-course",
-      "tier": "B_originals",
-      "source_file": "fsl-course/originals/overleaf/_tikz_images.tex",
-      "figure_index": 15,
-      "category": "PGFPlots",
-      "body_sha256": "2a0a937871057bf7",
-      "packages": [
-        "pgfplots",
-        "tikz",
-        "tikz-dimline"
-      ],
-      "tikz_libraries": [
-        "angles",
-        "arrows.meta",
-        "calc",
-        "intersections",
-        "patterns",
-        "patterns.meta",
-        "positioning",
-        "quotes",
-        "shapes.arrows",
-        "shapes.geometric"
-      ],
-      "pgfplots_libraries": [
-        "fillbetween"
-      ],
-      "feature_count": 15,
-      "in_minimal_test_set": false,
-      "covered_by_sample_id": "fsl_originals_overleaf__tikz_images_f05"
-    },
-    {
-      "id": "fsl_originals_overleaf__tikz_images_f16",
-      "course": "fsl-course",
-      "tier": "B_originals",
-      "source_file": "fsl-course/originals/overleaf/_tikz_images.tex",
-      "figure_index": 16,
-      "category": "PGFPlots",
-      "body_sha256": "f866e32697f09eae",
-      "packages": [
-        "pgfplots",
-        "tikz",
-        "tikz-dimline"
-      ],
-      "tikz_libraries": [
-        "angles",
-        "arrows.meta",
-        "calc",
-        "intersections",
-        "patterns",
-        "patterns.meta",
-        "positioning",
-        "quotes",
-        "shapes.arrows",
-        "shapes.geometric"
-      ],
-      "pgfplots_libraries": [
-        "fillbetween"
-      ],
-      "feature_count": 16,
-      "in_minimal_test_set": false,
-      "covered_by_sample_id": "fsl_originals_overleaf__tikz_images_f05"
-    },
-    {
-      "id": "fsl_originals_overleaf__tikz_images_f17",
-      "course": "fsl-course",
-      "tier": "B_originals",
-      "source_file": "fsl-course/originals/overleaf/_tikz_images.tex",
-      "figure_index": 17,
-      "category": "PGFPlots",
-      "body_sha256": "85ff50c6ecc71adf",
-      "packages": [
-        "pgfplots",
-        "tikz",
-        "tikz-dimline"
-      ],
-      "tikz_libraries": [
-        "angles",
-        "arrows.meta",
-        "calc",
-        "intersections",
-        "patterns",
-        "patterns.meta",
-        "positioning",
-        "quotes",
-        "shapes.arrows",
-        "shapes.geometric"
-      ],
-      "pgfplots_libraries": [
-        "fillbetween"
-      ],
-      "feature_count": 17,
-      "in_minimal_test_set": false,
-      "covered_by_sample_id": "fsl_originals_overleaf__tikz_images_f34"
-    },
-    {
-      "id": "fsl_originals_overleaf__tikz_images_f18",
-      "course": "fsl-course",
-      "tier": "B_originals",
-      "source_file": "fsl-course/originals/overleaf/_tikz_images.tex",
-      "figure_index": 18,
-      "category": "PGFPlots",
-      "body_sha256": "0df6042955e758b5",
-      "packages": [
-        "pgfplots",
-        "tikz",
-        "tikz-dimline"
-      ],
-      "tikz_libraries": [
-        "angles",
-        "arrows.meta",
-        "calc",
-        "intersections",
-        "patterns",
-        "patterns.meta",
-        "positioning",
-        "quotes",
-        "shapes.arrows",
-        "shapes.geometric"
-      ],
-      "pgfplots_libraries": [
-        "fillbetween"
-      ],
-      "feature_count": 18,
-      "in_minimal_test_set": false,
-      "covered_by_sample_id": "fsl_originals_overleaf__tikz_images_f34"
-    },
-    {
-      "id": "fsl_originals_overleaf__tikz_images_f19",
-      "course": "fsl-course",
-      "tier": "B_originals",
-      "source_file": "fsl-course/originals/overleaf/_tikz_images.tex",
-      "figure_index": 19,
-      "category": "PGFPlots",
-      "body_sha256": "f11372ca0797945f",
-      "packages": [
-        "pgfplots",
-        "tikz",
-        "tikz-dimline"
-      ],
-      "tikz_libraries": [
-        "angles",
-        "arrows.meta",
-        "calc",
-        "intersections",
-        "patterns",
-        "patterns.meta",
-        "positioning",
-        "quotes",
-        "shapes.arrows",
-        "shapes.geometric"
-      ],
-      "pgfplots_libraries": [
-        "fillbetween"
-      ],
-      "feature_count": 16,
-      "in_minimal_test_set": false,
-      "covered_by_sample_id": "fsl_originals_overleaf__tikz_images_f34"
-    },
-    {
-      "id": "fsl_originals_overleaf__tikz_images_f20",
-      "course": "fsl-course",
-      "tier": "B_originals",
-      "source_file": "fsl-course/originals/overleaf/_tikz_images.tex",
-      "figure_index": 20,
-      "category": "PGFPlots",
-      "body_sha256": "5897c8c4641e3b5b",
-      "packages": [
-        "pgfplots",
-        "tikz",
-        "tikz-dimline"
-      ],
-      "tikz_libraries": [
-        "angles",
-        "arrows.meta",
-        "calc",
-        "intersections",
-        "patterns",
-        "patterns.meta",
-        "positioning",
-        "quotes",
-        "shapes.arrows",
-        "shapes.geometric"
-      ],
-      "pgfplots_libraries": [
-        "fillbetween"
-      ],
-      "feature_count": 14,
-      "in_minimal_test_set": false,
-      "covered_by_sample_id": "fsl_originals_overleaf__tikz_images_f05"
-    },
-    {
-      "id": "fsl_originals_overleaf__tikz_images_f21",
-      "course": "fsl-course",
-      "tier": "B_originals",
-      "source_file": "fsl-course/originals/overleaf/_tikz_images.tex",
-      "figure_index": 21,
-      "category": "PGFPlots",
-      "body_sha256": "9b8fa86afd17812a",
-      "packages": [
-        "pgfplots",
-        "tikz",
-        "tikz-dimline"
-      ],
-      "tikz_libraries": [
-        "angles",
-        "arrows.meta",
-        "calc",
-        "decorations.pathreplacing",
-        "intersections",
-        "patterns",
-        "patterns.meta",
-        "positioning",
-        "quotes",
-        "shapes.arrows",
-        "shapes.geometric"
-      ],
-      "pgfplots_libraries": [
-        "fillbetween"
-      ],
-      "feature_count": 18,
-      "in_minimal_test_set": false,
-      "covered_by_sample_id": "fsl_originals_overleaf__tikz_images_f05"
-    },
-    {
-      "id": "fsl_originals_overleaf__tikz_images_f22",
-      "course": "fsl-course",
-      "tier": "B_originals",
-      "source_file": "fsl-course/originals/overleaf/_tikz_images.tex",
-      "figure_index": 22,
-      "category": "PGFPlots",
-      "body_sha256": "f684a4e52045a820",
-      "packages": [
-        "pgfplots",
-        "tikz",
-        "tikz-dimline"
-      ],
-      "tikz_libraries": [
-        "angles",
-        "arrows.meta",
-        "calc",
-        "decorations.pathreplacing",
-        "intersections",
-        "patterns",
-        "patterns.meta",
-        "positioning",
-        "quotes",
-        "shapes.arrows",
-        "shapes.geometric"
-      ],
-      "pgfplots_libraries": [
-        "fillbetween"
-      ],
-      "feature_count": 18,
-      "in_minimal_test_set": false,
-      "covered_by_sample_id": "fsl_originals_overleaf__tikz_images_f05"
-    },
-    {
-      "id": "fsl_originals_overleaf__tikz_images_f23",
-      "course": "fsl-course",
-      "tier": "B_originals",
-      "source_file": "fsl-course/originals/overleaf/_tikz_images.tex",
-      "figure_index": 23,
-      "category": "PGFPlots",
-      "body_sha256": "346cb752052a578f",
-      "packages": [
-        "pgfplots",
-        "tikz",
-        "tikz-dimline"
-      ],
-      "tikz_libraries": [
-        "angles",
-        "arrows.meta",
-        "calc",
-        "intersections",
-        "patterns",
-        "patterns.meta",
-        "positioning",
-        "quotes",
-        "shapes.arrows",
-        "shapes.geometric"
-      ],
-      "pgfplots_libraries": [
-        "fillbetween"
-      ],
-      "feature_count": 15,
-      "in_minimal_test_set": false,
-      "covered_by_sample_id": "fsl_originals_overleaf__tikz_images_f05"
-    },
-    {
-      "id": "fsl_originals_overleaf__tikz_images_f24",
-      "course": "fsl-course",
-      "tier": "B_originals",
-      "source_file": "fsl-course/originals/overleaf/_tikz_images.tex",
-      "figure_index": 24,
-      "category": "PGFPlots",
-      "body_sha256": "8bb37a82d27a2414",
-      "packages": [
-        "pgfplots",
-        "tikz",
-        "tikz-dimline"
-      ],
-      "tikz_libraries": [
-        "angles",
-        "arrows.meta",
-        "calc",
-        "intersections",
-        "patterns",
-        "patterns.meta",
-        "positioning",
-        "quotes",
-        "shapes.arrows",
-        "shapes.geometric"
-      ],
-      "pgfplots_libraries": [
-        "fillbetween"
-      ],
-      "feature_count": 15,
-      "in_minimal_test_set": false,
-      "covered_by_sample_id": "fsl_originals_overleaf__tikz_images_f05"
-    },
-    {
-      "id": "fsl_originals_overleaf__tikz_images_f25",
-      "course": "fsl-course",
-      "tier": "B_originals",
-      "source_file": "fsl-course/originals/overleaf/_tikz_images.tex",
-      "figure_index": 25,
-      "category": "PGFPlots",
-      "body_sha256": "6996afd1b7264ac5",
-      "packages": [
-        "pgfplots",
-        "tikz",
-        "tikz-dimline"
-      ],
-      "tikz_libraries": [
-        "angles",
-        "arrows.meta",
-        "calc",
-        "intersections",
-        "patterns",
-        "patterns.meta",
-        "positioning",
-        "quotes",
-        "shapes.arrows",
-        "shapes.geometric"
-      ],
-      "pgfplots_libraries": [
-        "fillbetween"
-      ],
-      "feature_count": 16,
-      "in_minimal_test_set": false,
-      "covered_by_sample_id": "fsl_originals_overleaf__tikz_images_f05"
-    },
-    {
-      "id": "fsl_originals_overleaf__tikz_images_f26",
-      "course": "fsl-course",
-      "tier": "B_originals",
-      "source_file": "fsl-course/originals/overleaf/_tikz_images.tex",
-      "figure_index": 26,
-      "category": "PGFPlots",
-      "body_sha256": "40b3d19b16de7bfd",
-      "packages": [
-        "pgfplots",
-        "tikz",
-        "tikz-dimline"
-      ],
-      "tikz_libraries": [
-        "angles",
-        "arrows.meta",
-        "calc",
-        "decorations.pathreplacing",
-        "intersections",
-        "patterns",
-        "patterns.meta",
-        "positioning",
-        "quotes",
-        "shapes.arrows",
-        "shapes.geometric"
-      ],
-      "pgfplots_libraries": [
-        "fillbetween"
-      ],
-      "feature_count": 22,
-      "in_minimal_test_set": false,
-      "covered_by_sample_id": "fsl_originals_overleaf__tikz_images_f05"
-    },
-    {
       "id": "fsl_originals_overleaf__tikz_images_f27",
       "course": "fsl-course",
       "tier": "B_originals",
@@ -12452,8 +12384,7 @@
       "body_sha256": "268eec5e569e9d15",
       "packages": [
         "pgfplots",
-        "tikz",
-        "tikz-dimline"
+        "tikz"
       ],
       "tikz_libraries": [
         "angles",
@@ -12471,7 +12402,7 @@
       "pgfplots_libraries": [
         "fillbetween"
       ],
-      "feature_count": 22,
+      "feature_count": 21,
       "in_minimal_test_set": false,
       "covered_by_sample_id": "fsl_originals_overleaf__tikz_images_f05"
     },
@@ -12485,8 +12416,7 @@
       "body_sha256": "1e1deec0b701369f",
       "packages": [
         "pgfplots",
-        "tikz",
-        "tikz-dimline"
+        "tikz"
       ],
       "tikz_libraries": [
         "angles",
@@ -12504,7 +12434,7 @@
       "pgfplots_libraries": [
         "fillbetween"
       ],
-      "feature_count": 19,
+      "feature_count": 18,
       "in_minimal_test_set": false,
       "covered_by_sample_id": "fsl_originals_overleaf__tikz_images_f05"
     },
@@ -12518,8 +12448,7 @@
       "body_sha256": "6dd429aced09080e",
       "packages": [
         "pgfplots",
-        "tikz",
-        "tikz-dimline"
+        "tikz"
       ],
       "tikz_libraries": [
         "angles",
@@ -12537,7 +12466,7 @@
       "pgfplots_libraries": [
         "fillbetween"
       ],
-      "feature_count": 18,
+      "feature_count": 17,
       "in_minimal_test_set": false,
       "covered_by_sample_id": "fsl_originals_overleaf__tikz_images_f05"
     },
@@ -12547,12 +12476,10 @@
       "tier": "B_originals",
       "source_file": "fsl-course/originals/overleaf/_tikz_images.tex",
       "figure_index": 30,
-      "category": "PGFPlots",
+      "category": "TikZ 2D",
       "body_sha256": "193f3aab742407e8",
       "packages": [
-        "pgfplots",
-        "tikz",
-        "tikz-dimline"
+        "tikz"
       ],
       "tikz_libraries": [
         "angles",
@@ -12569,7 +12496,7 @@
       "pgfplots_libraries": [
         "fillbetween"
       ],
-      "feature_count": 18,
+      "feature_count": 16,
       "in_minimal_test_set": false,
       "covered_by_sample_id": "fsl_originals_overleaf__tikz_images_f05"
     },
@@ -12579,12 +12506,10 @@
       "tier": "B_originals",
       "source_file": "fsl-course/originals/overleaf/_tikz_images.tex",
       "figure_index": 31,
-      "category": "PGFPlots",
+      "category": "TikZ 2D",
       "body_sha256": "aefe97ec530661bc",
       "packages": [
-        "pgfplots",
-        "tikz",
-        "tikz-dimline"
+        "tikz"
       ],
       "tikz_libraries": [
         "angles",
@@ -12601,7 +12526,7 @@
       "pgfplots_libraries": [
         "fillbetween"
       ],
-      "feature_count": 15,
+      "feature_count": 13,
       "in_minimal_test_set": false,
       "covered_by_sample_id": "fsl_originals_overleaf__tikz_images_f05"
     },
@@ -12611,12 +12536,40 @@
       "tier": "B_originals",
       "source_file": "fsl-course/originals/overleaf/_tikz_images.tex",
       "figure_index": 32,
-      "category": "PGFPlots",
+      "category": "TikZ 2D",
       "body_sha256": "ec4af3150d124380",
       "packages": [
-        "pgfplots",
-        "tikz",
-        "tikz-dimline"
+        "tikz"
+      ],
+      "tikz_libraries": [
+        "angles",
+        "arrows.meta",
+        "calc",
+        "intersections",
+        "patterns",
+        "patterns.meta",
+        "positioning",
+        "quotes",
+        "shapes.arrows",
+        "shapes.geometric"
+      ],
+      "pgfplots_libraries": [
+        "fillbetween"
+      ],
+      "feature_count": 12,
+      "in_minimal_test_set": false,
+      "covered_by_sample_id": "fsl_originals_overleaf__tikz_images_f05"
+    },
+    {
+      "id": "fsl_originals_overleaf__tikz_images_f33",
+      "course": "fsl-course",
+      "tier": "B_originals",
+      "source_file": "fsl-course/originals/overleaf/_tikz_images.tex",
+      "figure_index": 33,
+      "category": "TikZ 2D",
+      "body_sha256": "92e03a5279ab3ede",
+      "packages": [
+        "tikz"
       ],
       "tikz_libraries": [
         "angles",
@@ -12638,47 +12591,14 @@
       "covered_by_sample_id": "fsl_originals_overleaf__tikz_images_f05"
     },
     {
-      "id": "fsl_originals_overleaf__tikz_images_f33",
-      "course": "fsl-course",
-      "tier": "B_originals",
-      "source_file": "fsl-course/originals/overleaf/_tikz_images.tex",
-      "figure_index": 33,
-      "category": "PGFPlots",
-      "body_sha256": "92e03a5279ab3ede",
-      "packages": [
-        "pgfplots",
-        "tikz",
-        "tikz-dimline"
-      ],
-      "tikz_libraries": [
-        "angles",
-        "arrows.meta",
-        "calc",
-        "intersections",
-        "patterns",
-        "patterns.meta",
-        "positioning",
-        "quotes",
-        "shapes.arrows",
-        "shapes.geometric"
-      ],
-      "pgfplots_libraries": [
-        "fillbetween"
-      ],
-      "feature_count": 16,
-      "in_minimal_test_set": false,
-      "covered_by_sample_id": "fsl_originals_overleaf__tikz_images_f05"
-    },
-    {
       "id": "fsl_originals_overleaf__tikz_images_f34",
       "course": "fsl-course",
       "tier": "B_originals",
       "source_file": "fsl-course/originals/overleaf/_tikz_images.tex",
       "figure_index": 34,
-      "category": "PGFPlots",
+      "category": "TikZ 2D",
       "body_sha256": "6f9c751ecc516dc5",
       "packages": [
-        "pgfplots",
         "tikz",
         "tikz-dimline"
       ],
@@ -12697,7 +12617,7 @@
       "pgfplots_libraries": [
         "fillbetween"
       ],
-      "feature_count": 22,
+      "feature_count": 21,
       "in_minimal_test_set": true,
       "covered_by_sample_id": "fsl_originals_overleaf__tikz_images_f34"
     },
@@ -12707,12 +12627,10 @@
       "tier": "B_originals",
       "source_file": "fsl-course/originals/overleaf/_tikz_images.tex",
       "figure_index": 35,
-      "category": "PGFPlots",
+      "category": "TikZ 2D",
       "body_sha256": "a77e298e390ad5e9",
       "packages": [
-        "pgfplots",
-        "tikz",
-        "tikz-dimline"
+        "tikz"
       ],
       "tikz_libraries": [
         "angles",
@@ -12730,7 +12648,7 @@
       "pgfplots_libraries": [
         "fillbetween"
       ],
-      "feature_count": 19,
+      "feature_count": 17,
       "in_minimal_test_set": true,
       "covered_by_sample_id": "fsl_originals_overleaf__tikz_images_f35"
     },
@@ -12744,72 +12662,7 @@
       "body_sha256": "1135b2f080c9858f",
       "packages": [
         "pgfplots",
-        "tikz",
-        "tikz-dimline"
-      ],
-      "tikz_libraries": [
-        "angles",
-        "arrows.meta",
-        "calc",
-        "intersections",
-        "patterns",
-        "patterns.meta",
-        "positioning",
-        "quotes",
-        "shapes.arrows",
-        "shapes.geometric"
-      ],
-      "pgfplots_libraries": [
-        "fillbetween"
-      ],
-      "feature_count": 17,
-      "in_minimal_test_set": false,
-      "covered_by_sample_id": "fsl_originals_overleaf__tikz_images_f05"
-    },
-    {
-      "id": "fsl_originals_overleaf__tikz_images_f38",
-      "course": "fsl-course",
-      "tier": "B_originals",
-      "source_file": "fsl-course/originals/overleaf/_tikz_images.tex",
-      "figure_index": 38,
-      "category": "PGFPlots",
-      "body_sha256": "35a6b6be089e2ae0",
-      "packages": [
-        "pgfplots",
-        "tikz",
-        "tikz-dimline"
-      ],
-      "tikz_libraries": [
-        "angles",
-        "arrows.meta",
-        "calc",
-        "intersections",
-        "patterns",
-        "patterns.meta",
-        "positioning",
-        "quotes",
-        "shapes.arrows",
-        "shapes.geometric"
-      ],
-      "pgfplots_libraries": [
-        "fillbetween"
-      ],
-      "feature_count": 19,
-      "in_minimal_test_set": false,
-      "covered_by_sample_id": "fsl_originals_overleaf__tikz_images_f05"
-    },
-    {
-      "id": "fsl_originals_overleaf__tikz_images_f39",
-      "course": "fsl-course",
-      "tier": "B_originals",
-      "source_file": "fsl-course/originals/overleaf/_tikz_images.tex",
-      "figure_index": 39,
-      "category": "PGFPlots",
-      "body_sha256": "127e6c7586696971",
-      "packages": [
-        "pgfplots",
-        "tikz",
-        "tikz-dimline"
+        "tikz"
       ],
       "tikz_libraries": [
         "angles",
@@ -12831,17 +12684,16 @@
       "covered_by_sample_id": "fsl_originals_overleaf__tikz_images_f05"
     },
     {
-      "id": "fsl_originals_overleaf__tikz_images_f40",
+      "id": "fsl_originals_overleaf__tikz_images_f38",
       "course": "fsl-course",
       "tier": "B_originals",
       "source_file": "fsl-course/originals/overleaf/_tikz_images.tex",
-      "figure_index": 40,
+      "figure_index": 38,
       "category": "PGFPlots",
-      "body_sha256": "dd6c6cf327e17cfe",
+      "body_sha256": "35a6b6be089e2ae0",
       "packages": [
         "pgfplots",
-        "tikz",
-        "tikz-dimline"
+        "tikz"
       ],
       "tikz_libraries": [
         "angles",
@@ -12858,7 +12710,68 @@
       "pgfplots_libraries": [
         "fillbetween"
       ],
-      "feature_count": 22,
+      "feature_count": 18,
+      "in_minimal_test_set": false,
+      "covered_by_sample_id": "fsl_originals_overleaf__tikz_images_f05"
+    },
+    {
+      "id": "fsl_originals_overleaf__tikz_images_f39",
+      "course": "fsl-course",
+      "tier": "B_originals",
+      "source_file": "fsl-course/originals/overleaf/_tikz_images.tex",
+      "figure_index": 39,
+      "category": "TikZ 2D",
+      "body_sha256": "127e6c7586696971",
+      "packages": [
+        "tikz"
+      ],
+      "tikz_libraries": [
+        "angles",
+        "arrows.meta",
+        "calc",
+        "intersections",
+        "patterns",
+        "patterns.meta",
+        "positioning",
+        "quotes",
+        "shapes.arrows",
+        "shapes.geometric"
+      ],
+      "pgfplots_libraries": [
+        "fillbetween"
+      ],
+      "feature_count": 14,
+      "in_minimal_test_set": false,
+      "covered_by_sample_id": "fsl_originals_overleaf__tikz_images_f05"
+    },
+    {
+      "id": "fsl_originals_overleaf__tikz_images_f40",
+      "course": "fsl-course",
+      "tier": "B_originals",
+      "source_file": "fsl-course/originals/overleaf/_tikz_images.tex",
+      "figure_index": 40,
+      "category": "PGFPlots",
+      "body_sha256": "dd6c6cf327e17cfe",
+      "packages": [
+        "pgfplots",
+        "tikz"
+      ],
+      "tikz_libraries": [
+        "angles",
+        "arrows.meta",
+        "calc",
+        "intersections",
+        "patterns",
+        "patterns.meta",
+        "positioning",
+        "quotes",
+        "shapes.arrows",
+        "shapes.geometric"
+      ],
+      "pgfplots_libraries": [
+        "fillbetween"
+      ],
+      "feature_count": 21,
       "in_minimal_test_set": false,
       "covered_by_sample_id": "fsl_originals_overleaf__tikz_images_f34"
     },
@@ -12872,8 +12785,7 @@
       "body_sha256": "2d8fe0ce63743cb6",
       "packages": [
         "pgfplots",
-        "tikz",
-        "tikz-dimline"
+        "tikz"
       ],
       "tikz_libraries": [
         "angles",
@@ -12890,7 +12802,7 @@
       "pgfplots_libraries": [
         "fillbetween"
       ],
-      "feature_count": 15,
+      "feature_count": 14,
       "in_minimal_test_set": false,
       "covered_by_sample_id": "fsl_originals_overleaf__tikz_images_f05"
     },
@@ -13170,7 +13082,7 @@
       "pgfplots_libraries": [],
       "feature_count": 7,
       "in_minimal_test_set": false,
-      "covered_by_sample_id": "fsl_source_lectures_L01_diagrams_f08"
+      "covered_by_sample_id": "qm_source_seminar-13_figures_pgfplots_sources_f02"
     },
     {
       "id": "tpl_guide_MSU_Course_Guide_f03",
@@ -13210,7 +13122,7 @@
       "pgfplots_libraries": [],
       "feature_count": 8,
       "in_minimal_test_set": false,
-      "covered_by_sample_id": "fsl_source_lectures_L01_diagrams_f08"
+      "covered_by_sample_id": "qm_source_seminar-13_figures_pgfplots_sources_f02"
     },
     {
       "id": "tpl_guide_MSU_Course_Guide_f07",
@@ -15793,20 +15705,20 @@
   ],
   "verification": {
     "shiny239_texlive_2023": {
-      "passed": 19,
-      "total": 19,
-      "elapsed_seconds": 7.39,
-      "tool": "tikzarium-cli build (XeLaTeX -no-shell-escape) + pdfinfo + pdffonts + pdftoppm + nullfont"
+      "passed": 20,
+      "total": 20,
+      "elapsed_seconds": 7.94,
+      "tool": "tikzarium-cli build <src> <pdf> --log <log> + pdfinfo + pdffonts (fail-closed) + pdftoppm + nullfont"
     },
     "windows_miktex_local": {
-      "passed": 18,
-      "total": 19,
+      "passed": 19,
+      "total": 20,
       "tool": "xelatex --disable-installer -no-shell-escape",
       "missing_package_note": "siunitx.sty is not installed in local Windows MiKTeX (affects lsm_source_lectures_L06_diagrams_f02 only)"
     },
     "frontend_static_corpus_test": {
-      "passed": 19,
-      "total": 19,
+      "passed": 20,
+      "total": 20,
       "errors": 0,
       "tool": "apps/tikzarium-studio-tauri/src/domain/coursesCorpus.test.ts"
     }

@@ -10,7 +10,7 @@ import {
 interface CourseSamplesModalProps {
   open: boolean;
   onClose: () => void;
-  onOpenSample: (sample: CourseSampleInfo) => void;
+  onOpenSample: (sample: CourseSampleInfo) => Promise<string | null>;
 }
 
 const COURSE_LABELS_RU: Record<string, string> = {
@@ -35,6 +35,9 @@ export const CourseSamplesModal: React.FC<CourseSamplesModalProps> = ({
   const [courseFilter, setCourseFilter] = useState<string>('all');
   const [categoryFilter, setCategoryFilter] = useState<string>('all');
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [opening, setOpening] = useState(false);
+  const [openError, setOpenError] = useState<string | null>(null);
+  const openSeqRef = React.useRef(0);
 
   useEffect(() => {
     if (!open) return;
@@ -66,14 +69,16 @@ export const CourseSamplesModal: React.FC<CourseSamplesModalProps> = ({
 
   useEffect(() => {
     if (!open) return;
+    setOpenError(null);
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
+        e.stopImmediatePropagation();
         e.stopPropagation();
         onClose();
       }
     };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    window.addEventListener('keydown', onKeyDown, true);
+    return () => window.removeEventListener('keydown', onKeyDown, true);
   }, [open, onClose]);
 
   const filtered = useMemo(() => {
@@ -346,16 +351,42 @@ export const CourseSamplesModal: React.FC<CourseSamplesModalProps> = ({
                   </div>
                 )}
 
+                {openError && (
+                  <div
+                    role="alert"
+                    className="p-2.5 rounded border border-red-500/40 bg-red-500/10 text-[11px] text-red-300"
+                  >
+                    {openError}
+                  </div>
+                )}
+
                 <div className="pt-2">
                   <button
                     type="button"
                     data-testid="open-selected-course-sample-btn"
-                    onClick={() => onOpenSample(selected)}
-                    className="w-full h-9 inline-flex items-center justify-center gap-2 rounded bg-[var(--tz-accent)] hover:opacity-90 text-white font-semibold text-xs px-3"
+                    disabled={opening}
+                    onClick={async () => {
+                      if (opening) return;
+                      const seq = ++openSeqRef.current;
+                      setOpening(true);
+                      setOpenError(null);
+                      try {
+                        const err = await onOpenSample(selected);
+                        if (seq === openSeqRef.current && err) {
+                          setOpenError(err);
+                        }
+                      } finally {
+                        if (seq === openSeqRef.current) setOpening(false);
+                      }
+                    }}
+                    className="w-full h-9 inline-flex items-center justify-center gap-2 rounded bg-[var(--tz-accent)] hover:opacity-90 disabled:opacity-60 text-white font-semibold text-xs px-3"
                   >
                     <FolderOpen className="w-4 h-4" />
-                    <span>Открыть в редакторе</span>
+                    <span>{opening ? 'Открытие…' : 'Открыть копию в редакторе'}</span>
                   </button>
+                  <p className="text-[10px] text-[var(--tz-muted)] mt-1.5">
+                    Открывается как отдельная рабочая копия: «Сохранить» предложит выбрать новый путь и не перезапишет эталонный файл корпуса.
+                  </p>
                 </div>
               </>
             ) : (

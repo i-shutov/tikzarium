@@ -1085,14 +1085,20 @@ pub async fn tz_render_pdf_underlay(
                 }
                 // Keep project_root: None for temp work_dir/figure.tex so BuildService's
                 // containment check (source.starts_with(project_root)) never rejects dirty/wrapped saves,
-                // while forwarding the saved file's parent via TEXINPUTS so relative CSV/data files resolve.
+                // while forwarding the saved .tex regular file's parent via TEXINPUTS so relative CSV/data files resolve.
                 let canonical_wrapper = tex_path.canonicalize().ok().or_else(|| Some(tex_path.clone()));
                 let extra_dir = source_path_clone
                     .as_deref()
                     .map(Path::new)
-                    .and_then(Path::parent)
-                    .filter(|dir| dir.is_dir())
-                    .map(Path::to_path_buf);
+                    .filter(|path| {
+                        path.extension()
+                            .and_then(|ext| ext.to_str())
+                            .is_some_and(|ext| ext.eq_ignore_ascii_case("tex"))
+                            && path.is_file()
+                    })
+                    .and_then(|path| path.canonicalize().ok())
+                    .and_then(|canon| canon.parent().map(Path::to_path_buf))
+                    .filter(|dir| dir.is_dir());
                 (tex_path, None, canonical_wrapper, extra_dir)
             }
         };
@@ -2329,24 +2335,49 @@ fn load_course_samples_from_dir(root_dir: &Path) -> Result<CourseSamplesCatalogR
         samples: Vec<RawSample>,
     }
 
+    const MAX_REGISTRY_BYTES: u64 = 16 * 1024 * 1024;
     let reg_path = root_dir.join("registry.json");
-    let raw_bytes = fs::read(&reg_path)
-        .map_err(|err| format!("Не удалось прочитать registry.json ({}): {err}", reg_path.display()))?;
+    let reg_meta = fs::metadata(&reg_path).map_err(|err| {
+        format!(
+            "Не удалось прочитать метаданные registry.json ({}): {err}",
+            reg_path.display()
+        )
+    })?;
+    if !reg_meta.is_file() || reg_meta.len() > MAX_REGISTRY_BYTES {
+        return Err(format!(
+            "registry.json недоступен или превышает предел {MAX_REGISTRY_BYTES} байт"
+        ));
+    }
+    let raw_bytes = fs::read(&reg_path).map_err(|err| {
+        format!(
+            "Не удалось прочитать registry.json ({}): {err}",
+            reg_path.display()
+        )
+    })?;
     let parsed: RawRegistry = serde_json::from_slice(&raw_bytes)
         .map_err(|err| format!("Ошибка разбора registry.json: {err}"))?;
-    let canon_root = root_dir
-        .canonicalize()
-        .unwrap_or_else(|_| root_dir.to_path_buf());
+    let canon_root = root_dir.canonicalize().map_err(|err| {
+        format!(
+            "Не удалось канонизировать каталог корпуса ({}): {err}",
+            root_dir.display()
+        )
+    })?;
     let mut samples = Vec::with_capacity(parsed.samples.len());
     for item in parsed.samples {
-        let abs = canon_root.join(&item.sample_path);
-        // Reject path traversal escaping the corpus root.
-        let abs_ok = abs.is_file()
-            && abs
-                .canonicalize()
-                .map(|c| c.starts_with(&canon_root))
-                .unwrap_or(false);
-        if !abs_ok {
+        let rel = Path::new(&item.sample_path);
+        let safe_rel = !rel.is_absolute()
+            && rel
+                .components()
+                .all(|comp| matches!(comp, std::path::Component::Normal(_)));
+        if !safe_rel {
+            continue;
+        }
+        let abs = canon_root.join(rel);
+        // Reject symlinks/path traversal escaping the canonical corpus root.
+        let Ok(canon_abs) = abs.canonicalize() else {
+            continue;
+        };
+        if !canon_abs.is_file() || !canon_abs.starts_with(&canon_root) {
             continue;
         }
         samples.push(CourseSampleDto {
@@ -2355,7 +2386,7 @@ fn load_course_samples_from_dir(root_dir: &Path) -> Result<CourseSamplesCatalogR
             tier: item.tier,
             source_file: item.source_file,
             sample_path: item.sample_path,
-            abs_path: abs.to_string_lossy().into_owned(),
+            abs_path: canon_abs.to_string_lossy().into_owned(),
             category: item.category,
             packages: item.packages,
             tikz_libraries: item.tikz_libraries,
@@ -2797,6 +2828,7 @@ mod tests {
                     log_path: None,
                     project_root: None,
                     engine: TexEngineKind::XeLaTeX,
+                    extra_texinputs_dir: None,
                 },
             })
             .expect(
@@ -2829,6 +2861,7 @@ mod tests {
                     log_path: None,
                     project_root: None,
                     engine: TexEngineKind::XeLaTeX,
+                    extra_texinputs_dir: None,
                 },
             })
             .expect_err("undefined color OlyaNavy should produce a TeX error");
@@ -2862,6 +2895,7 @@ mod tests {
                     log_path: None,
                     project_root: None,
                     engine: TexEngineKind::XeLaTeX,
+                    extra_texinputs_dir: None,
                 },
             })
             .expect("bare snippet with \\usepackage[dvipsnames]{xcolor} must compile cleanly");
@@ -2896,6 +2930,7 @@ mod tests {
                     log_path: None,
                     project_root: None,
                     engine: TexEngineKind::XeLaTeX,
+                    extra_texinputs_dir: None,
                 },
             })
             .expect(
@@ -3137,8 +3172,11 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let good = dir.path().join("fsl-course").join("sample_ok.tex");
         fs::create_dir_all(good.parent().unwrap()).unwrap();
-        fs::write(&good, "\\documentclass[tikz]{standalone}\\begin{document}\\end{document}\n")
-            .unwrap();
+        fs::write(
+            &good,
+            "\\documentclass[tikz]{standalone}\\begin{document}\\end{document}\n",
+        )
+        .unwrap();
         let reg = serde_json::json!({
             "schema_version": 1,
             "samples": [
@@ -3160,7 +3198,11 @@ mod tests {
                 }
             ]
         });
-        fs::write(dir.path().join("registry.json"), serde_json::to_vec(&reg).unwrap()).unwrap();
+        fs::write(
+            dir.path().join("registry.json"),
+            serde_json::to_vec(&reg).unwrap(),
+        )
+        .unwrap();
         let loaded = load_course_samples_from_dir(dir.path()).expect("should load registry");
         assert!(loaded.available);
         assert_eq!(loaded.total_count, 1);
@@ -3215,7 +3257,7 @@ mod tests {
         let loaded = load_course_samples_from_dir(&corpus_dir)
             .expect("fixtures/courses-tikz/registry.json should load cleanly");
         assert!(loaded.available);
-        assert_eq!(loaded.total_count, 19);
+        assert_eq!(loaded.total_count, 20);
 
         let env = TexEnvironment::discover();
         let Some(xelatex) = env.engine_executable(TexEngineKind::XeLaTeX) else {

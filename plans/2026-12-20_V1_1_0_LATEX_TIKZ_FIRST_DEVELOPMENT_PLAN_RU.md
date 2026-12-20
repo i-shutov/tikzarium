@@ -23,7 +23,7 @@
 | Гигиена CI и базовый Asymptote | `96332c1`, `50459c4`, `6642106` | Удалены 8 мёртвых workflow, убран 30-мин cron, Rust `1.100.1`, `crates/tikzarium-core/src/asymptote.rs`, `AsymptoteWorkbenchModal`, `shiny239` `17/17 = 0` (`DONE` в `develop`). |
 | Asymptote `ME-L3`, CLI & OpenGL 3D | `9d9e20d` | OpenGL 3D `settings.prc=false; settings.render=4;`, `inspect_pdf_page_geometry`, `tikzarium-cli` `.asy`, `asymptoteCatalogAndPatch.ts` (`14` `F1`), `shiny239` `17/17 = 0` (`DONE` в `develop`). |
 | Публикационный SVG/PNG + контракт Typst | `2207c75` | `publication_export.rs` (`pdftocairo -svg`, `pdftoppm -png -r 300\|600`, hardened fail-closed аудит SVG, `32 MiB`), 16-я IPC `tz_export_publication_graphic`, read-only `typst_discovery.rs` (`NOT_INSTALLED` на `shiny239`), `shiny239` `17/17 = 0` (`DONE` в `develop`). |
-| **Волна A — Корпус курсов LaTeX/TikZ** | `feat/v1.1.0-courses-tikz-corpus-and-plan` | Извлечены `999 → 573 → 19` минимальных образцов (`74/74` выразительных средств, `0` неразрешённых CSV/DAT, `0.82 МБ`), `tikzEngine.ts` (многострочные преамбулы/`\draw`/`calc`/`\documentclass[tikz]`/`\usepgfplotslibrary`), `extra_texinputs_dir` в `build.rs`, 17-я IPC `tz_list_course_samples`, `CourseSamplesModal`, `coursesCorpus.test.ts` (`0` ошибок по всем `19/19`), **`shiny239` `19/19 PASS`**. |
+| **Волна A — Корпус курсов LaTeX/TikZ** | `feat/v1.1.0-courses-tikz-corpus-and-plan` | Извлечены `999 → 573 → 20` минимальных образцов (`73/73` выразительных средств, `0` неразрешённых CSV/DAT, `0.86 MiB`), `tikzEngine.ts` (многострочные преамбулы/`\draw`/`calc`/`\documentclass[tikz]`/`\usepgfplotslibrary`), `extra_texinputs_dir` в `build.rs`, 17-я IPC `tz_list_course_samples`, `CourseSamplesModal`, `coursesCorpus.test.ts` (`0` ошибок по всем `20/20`), **`shiny239` `20/20 PASS`**, **Win MiKTeX `19/20 PASS`**. |
 
 ---
 
@@ -43,13 +43,13 @@
      - `babel` (`2` объявления — защита `quotes` при `polyglossia`)
    - Вывести библиотеки `PGFPlots` (`groupplots` `28×`, `fillbetween` `2×`, `statistics` `1×`) как отдельный типизированный раздел в менеджере подключений и статической диагностике (`PGFPLOTS-MISSING-LIB`).
 2. **B2 — Поддержка пакетов-компаньонов научных рисунков (`tikzExtensionsSuite.ts`, `tikzEngine.ts`):**
-   - Добавить паспорта/пресеты и проверки для `tikz-dimline` (`40` рисунков), `siunitx` (`4` рисунка + честное предупреждение в `Doctor` о его отсутствии на локальном Windows MiKTeX!), `physics` (`\ket`/`\bra`/`\braket` vs `amsmath`), `mathtools` (`84` объявления в курсах) и `tcolorbox` (`10` рисунков).
+   - Добавить паспорта/пресеты и проверки для `tikz-dimline` (`40` рисунков), `siunitx` (`4` рисунка + честное предупреждение в `Doctor` о его отсутствии на локальном Windows MiKTeX!), `physics` (`\ket`/`\bra`/`\braket` vs `amsmath`), `mathtools` (`82` объявления в курсах) *(пакет `tcolorbox` используется только в текстовых рамках конспектов вне `tikzpicture`)*.
    - Подсказка в `Doctor` / диагностике для отсутствующего пакета (напр. `siunitx.sty`) **без автоустановки**.
 3. **B3 — Углубление многострочного `ME-L3` парсинга и работы с CSV-зависимостями:**
-   - Расширить `crates/tikzarium-extensions` (`scientific_scan`) и `packageCanvasSemantics.ts` для безопасного чтения/редактирования многострочных `axis`/`groupplot`/`addplot table` из реальных курсовых файлов (проверка на всём 19-образцовом наборе).
+   - Расширить `crates/tikzarium-extensions` (`scientific_scan`) и `packageCanvasSemantics.ts` для безопасного чтения/редактирования многострочных `axis`/`groupplot`/`addplot table` из реальных курсовых файлов (проверка на всём 20-образцовом наборе).
    - Добавить панель просмотра/перезагрузки `.csv`/`.dat` зависимостей открытого рисунка с отображением SHA-256 и статуса свежести (`stale`).
    - Расширить шаблоны преамбулы (`documentTemplates.ts`): готовый научный пресет под стиль МГУ/ГОСТ (кириллица `Noto Sans`/`DejaVu Serif`, `siunitx`, `arrows.meta`, `calc`, `pgfplots compat=1.18`, палитра Okabe–Ito / CourseScience).
-4. **DoD волны B:** все новые библиотеки/пакеты покрыты unit-тестами + `coursesCorpus.test.ts` (`19/19`, `0` ошибок) + `shiny239` `17/17 = 0` + `19/19` корпус + `cargo check --locked -p tikzarium-app` + независимый `review-agent`.
+4. **DoD волны B:** все новые библиотеки/пакеты покрыты unit-тестами + `coursesCorpus.test.ts` (`20/20`, `0` ошибок) + `shiny239` `17/17 = 0` + `20/20` корпус + `cargo check --locked -p tikzarium-app` + независимый `review-agent`.
 
 ### Волна C — Вторичные научные профили `ST-SCI` (после Волны B)
 
@@ -60,7 +60,7 @@
 ### Волна D — Нативная квалификация Windows и выпуск `v1.1.0`
 
 1. **`win11-cloud` (`build 22631`):**
-   - `W0/W1`: exact-SHA релизная сборка portable ZIP, аудит `asy.exe`, `pdftocairo.exe`, проверка наличия `siunitx.sty` и прогон **19-образцового корпуса** на MiKTeX (`--disable-installer`).
+   - `W0/W1`: exact-SHA релизная сборка portable ZIP, аудит `asy.exe`, `pdftocairo.exe`, проверка наличия `siunitx.sty` и прогон **20-образцового корпуса** на MiKTeX (`--disable-installer`).
    - `W3`: ручной интерактивный прогон `v1.0.1` / `v1.1.0` (реальный IME, `CourseSamplesModal`, редактирование CSV-графика с `extra_texinputs_dir`, экспорт SVG/PNG).
    - `W4`: чистое развёртывание / удаление / откат.
 2. **Пост-`1.0` платформенный бэклог (остаётся открытым до реальной приёмки):**
@@ -81,4 +81,4 @@
 ## 5. Следующая исполнимая задача (Next Executable Task)
 
 1. Начать **Волну B1** на ветке от актуального `develop` (после ревью и мержа `feat/v1.1.0-courses-tikz-corpus-and-plan`): добавить `decorations.markings`, `3d`, `patterns.meta`, `shapes.arrows`, `shadings`, `babel` в `TIKZ_LIBRARIES` с русскими `F1`-карточками и выделить `PGFPlots` библиотеки (`groupplots`, `fillbetween`, `statistics`) в `inspectPreambleConnections` / `analyzeTexDiagnostics` / `LibrariesManagerView`.
-2. При необходимости на локальной Windows-машине: явно доустановить `siunitx` в MiKTeX для достижения `19/19` на обоих стендах (сейчас `19/19` на `shiny239`, `18/19` на локальном MiKTeX без `siunitx.sty`).
+2. При необходимости на локальной Windows-машине: явно доустановить `siunitx` в MiKTeX для достижения `20/20` на обоих стендах (сейчас `20/20` на `shiny239`, `19/20` на локальном MiKTeX без `siunitx.sty`).

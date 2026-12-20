@@ -2,7 +2,7 @@
 """Compile and audit every sample in fixtures/courses-tikz/registry.json via real tikzarium-cli.
 
 Checks per sample:
-  1. tikzarium-cli build --engine xelatex --output <pdf> --log <log> exits 0
+  1. tikzarium-cli build <source.tex> <output.pdf> --log <log> exits 0
   2. Valid %PDF- header, non-empty PDF, pdfinfo Pages >= 1
   3. pdffonts reports all fonts embedded (emb == yes)
   4. pdftoppm -png -r 144 -singlefile produces a valid non-empty PNG
@@ -171,26 +171,29 @@ def audit_one(
         if m:
             pages = int(m.group(1))
 
-    # pdffonts embedded check
-    fonts_rc, fonts_out, _ = run_cmd(["pdffonts", str(pdf_path)], timeout=20)
+    # pdffonts embedded check (fail closed if pdffonts fails or rows cannot be parsed)
+    fonts_rc, fonts_out, fonts_err = run_cmd(["pdffonts", str(pdf_path)], timeout=20)
     fonts_embedded: bool | None = None
     font_count = 0
-    if fonts_rc == 0:
+    font_check_error = ""
+    if fonts_rc != 0:
+        font_check_error = f"pdffonts rc={fonts_rc}: {fonts_err[:120]}"
+    else:
         rows = [l for l in fonts_out.splitlines()[2:] if l.strip()]
         font_count = len(rows)
-        if rows:
-            # Column 'emb' is yes/no in pdffonts output; match tokens safely
+        if not rows:
+            fonts_embedded = True
+        else:
             emb_flags = []
             for row in rows:
                 parts = row.split()
-                if len(parts) >= 5:
-                    # Find last 3 yes/no tokens (emb sub uni)
-                    yn = [tok for tok in parts if tok in ("yes", "no")]
-                    if len(yn) >= 3:
-                        emb_flags.append(yn[-3] == "yes")
-            fonts_embedded = all(emb_flags) if emb_flags else True
-        else:
-            fonts_embedded = True
+                yn = [tok for tok in parts if tok in ("yes", "no")]
+                if len(yn) >= 3:
+                    emb_flags.append(yn[-3] == "yes")
+            if len(emb_flags) != len(rows):
+                font_check_error = f"pdffonts unparseable rows: parsed {len(emb_flags)}/{len(rows)}"
+            else:
+                fonts_embedded = all(emb_flags)
 
     # pdftoppm PNG rasterization check
     ppm_rc, _, ppm_err = run_cmd(
@@ -211,6 +214,9 @@ def audit_one(
     elif not png_ok:
         status = "FAIL_RASTER"
         err = f"pdftoppm rc={ppm_rc} bytes={png_bytes} {ppm_err[:120]}"
+    elif font_check_error:
+        status = "FAIL_FONT_CHECK"
+        err = font_check_error
     elif fonts_embedded is False:
         status = "FAIL_FONT_UNEMBEDDED"
         err = "One or more fonts not embedded in PDF"

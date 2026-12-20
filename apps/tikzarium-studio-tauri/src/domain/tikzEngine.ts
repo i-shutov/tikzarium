@@ -53,6 +53,7 @@ export interface PreambleInspection {
   lineEnding: '\r\n' | '\n';
   packages: { name: string; lineNumber: number; hasInlineComment: boolean }[];
   tikzLibraries: { name: string; lineNumber: number; hasInlineComment: boolean; sharedWith: string[] }[];
+  pgfplotsLibraries: { name: string; lineNumber: number; hasInlineComment: boolean; sharedWith: string[] }[];
 }
 
 export interface SourcePatchPreview {
@@ -1336,17 +1337,19 @@ export function inspectPreambleConnections(source: string): PreambleInspection {
     }
   }
 
-  // Scan all \usepgfplotslibrary{...} as well so PGFPlots libraries are visible in preamble connections
+  // Scan all \usepgfplotslibrary{...} into a dedicated array so TikZ connect/disconnect stays exact
+  const pgfplotsLibraries: PreambleInspection['pgfplotsLibraries'] = [];
+  const seenPgfplotsLibs = new Set<string>();
   const pgfLibRe = /\\usepgfplotslibrary\s*\{([^}]+)\}/g;
   let pgfLibMatch: RegExpExecArray | null;
   while ((pgfLibMatch = pgfLibRe.exec(activePreamble)) !== null) {
     const info = offsetToLineInfo(pgfLibMatch.index);
     const names = pgfLibMatch[1].split(/[,\s]+/).map((s) => s.trim()).filter(Boolean);
     for (const name of names) {
-      const key = `pgfplots:${name}@${info.lineNumber}`;
-      if (!seenLibraries.has(key)) {
-        seenLibraries.add(key);
-        tikzLibraries.push({
+      const key = `${name}@${info.lineNumber}`;
+      if (!seenPgfplotsLibs.has(key)) {
+        seenPgfplotsLibs.add(key);
+        pgfplotsLibraries.push({
           name,
           lineNumber: info.lineNumber,
           hasInlineComment: info.hasInlineComment,
@@ -1362,6 +1365,7 @@ export function inspectPreambleConnections(source: string): PreambleInspection {
     lineEnding,
     packages,
     tikzLibraries,
+    pgfplotsLibraries,
   };
 }
 
@@ -1508,6 +1512,7 @@ export function analyzeTexDiagnostics(source: string): TexDiagnostic[] {
   let openPathBraceBase = 0;
   let openDollarCount = 0;
   let openDollarLine = -1;
+  let openCalcDepth = 0;
 
   const hasUnescapedSemicolonAtDepth = (text: string, startDepth: number, targetDepth: number): boolean => {
     let d = startDepth;
@@ -1534,6 +1539,20 @@ export function analyzeTexDiagnostics(source: string): TexDiagnostic[] {
     return count;
   };
 
+  const updateCalcCoordDepth = (text: string, startDepth: number): number => {
+    let depth = startDepth;
+    for (let i = 0; i < text.length; i++) {
+      if (text[i] === '(' && text[i + 1] === '$' && !isEscapedByBackslash(text, i)) {
+        depth++;
+        i++;
+      } else if (depth > 0 && text[i] === '$' && text[i + 1] === ')' && !isEscapedByBackslash(text, i)) {
+        depth--;
+        i++;
+      }
+    }
+    return depth;
+  };
+
   const flushOpenDollar = (fallbackLine: number) => {
     if (openDollarCount % 2 === 1) {
       const ln = openDollarLine > 0 ? openDollarLine : fallbackLine;
@@ -1549,6 +1568,7 @@ export function analyzeTexDiagnostics(source: string): TexDiagnostic[] {
     }
     openDollarCount = 0;
     openDollarLine = -1;
+    openCalcDepth = 0;
   };
 
   const flushOpenPath = () => {
@@ -1594,10 +1614,12 @@ export function analyzeTexDiagnostics(source: string): TexDiagnostic[] {
       inTikzpicture = false;
     }
 
-    // Check missing arrows.meta only on actual TikZ arrow-tip syntax (not prose containing "Latex")
+    // Check missing arrows.meta only on actual TikZ arrow-tip syntax (strip TeX logos first)
+    const activeNoLogos = active.replace(/\\(?:LaTeX|XeLaTeX|LuaLaTeX|pdfLaTeX)\b/g, '');
     const usesMetaArrowTip =
-      /(?:>=|->|<-|\{\s*|\[\s*|-)(?:Stealth|Latex)\b/.test(active) &&
-      !/\\(?:LaTeX|XeLaTeX|LuaLaTeX|pdfLaTeX)\b/.test(active);
+      /(?:>=\s*(?:Stealth|Latex)\b|-\s*\{\s*(?:Stealth|Latex)\b|\{\s*(?:Stealth|Latex)\s*(?:\[|\})?\s*-|(?:->|<-|\[|,)\s*(?:Stealth|Latex)\s*(?:\[|,|\]))/.test(
+        activeNoLogos
+      );
     if (hasDocumentClass && usesMetaArrowTip && !loadedLibs.has('arrows.meta')) {
       diagnostics.push({
         severity: 'error',
@@ -1651,6 +1673,7 @@ export function analyzeTexDiagnostics(source: string): TexDiagnostic[] {
     }
 
     // Multi-line aware inline math $...$ balance (supports TikZ calc ($(A)\n+(1,0)$) continuations)
+    openCalcDepth = updateCalcCoordDepth(active, openCalcDepth);
     const lineDollars = countUnescapedDollars(active);
     if (lineDollars > 0) {
       if (openDollarCount === 0) openDollarLine = lineNumber;
@@ -1660,18 +1683,18 @@ export function analyzeTexDiagnostics(source: string): TexDiagnostic[] {
     if (openDollarCount % 2 === 0 && openDollarCount > 0) {
       openDollarCount = 0;
       openDollarLine = -1;
-    } else if (openDollarCount % 2 === 1 && (trimmed === '' || (hasTopSemi && !active.includes('($')))) {
+    } else if (openDollarCount % 2 === 1 && (trimmed === '' || (hasTopSemi && openCalcDepth === 0) || (hasTopSemi && openCalcDepth > 0))) {
       flushOpenDollar(lineNumber);
     }
 
-    // Multi-line aware TikZ path semicolon check: only report if a started path command
-    // is never terminated by ';' before the next command / closing environment.
+    // Multi-line aware TikZ path semicolon check:
+    // Flush an unterminated path command BEFORE treating a new command's ';' as closing it.
     if (inTikzpicture) {
       if (openPathCmdLine !== -1) {
-        if (hasUnescapedSemicolonAtDepth(active, lineStartBraceDepth, openPathBraceBase)) {
-          openPathCmdLine = -1;
-        } else if (lineStartBraceDepth === openPathBraceBase && (startsPathCmd || startsNewBlock || endsEnvLine)) {
+        if (lineStartBraceDepth === openPathBraceBase && (startsPathCmd || startsNewBlock || endsEnvLine)) {
           flushOpenPath();
+        } else if (hasUnescapedSemicolonAtDepth(active, lineStartBraceDepth, openPathBraceBase)) {
+          openPathCmdLine = -1;
         }
       }
       if (startsPathCmd && openPathCmdLine === -1) {

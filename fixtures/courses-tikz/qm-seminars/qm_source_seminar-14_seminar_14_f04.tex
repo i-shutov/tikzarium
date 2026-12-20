@@ -7,9 +7,6 @@
 \setmonofont{DejaVu Sans Mono}
 \usepackage{xcolor}
 \usepackage{pgfplots}
-\usepackage{tikz-3dplot}
-\usepackage{booktabs}
-\usepackage{array}
 \pgfplotsset{compat=1.18}
 \providecommand{\qty}[2]{#1\,#2}
 \providecommand{\unit}[1]{\mathrm{#1}}
@@ -188,7 +185,6 @@
 \providecommand{\corr}[2]{\footnote{\textcolor{OlyaCoral}{\sffamily\bfseries #1.}\enspace #2}}
 \providecommand{\corrsep}{\textsuperscript{,}}
 \providecommand{\newmaterial}{\noindent{\sffamily\bfseries\footnotesize\color{OlyaViolet}[Редакторское расширение]}\enspace}
-\tdplotsetmaincoords{70}{110}
 \begin{document}
 \begin{tikzpicture}[>=Latex]
 \begin{axis}[olyaaxis,xmin=0,xmax=4,ymin=0,ymax=1.08,xlabel={Безразмерное время $\tau/\pi=\Omega_1t/\pi$},ylabel={$P_{+z\to-z}(t)$},xtick={0,1,2,3,4},xticklabels={$0$,$1\ (t_\pi)$,$2\ (t_{2\pi})$,$3$,$4$},legend columns=3,legend style={at={(.5,1.03)},anchor=south}]

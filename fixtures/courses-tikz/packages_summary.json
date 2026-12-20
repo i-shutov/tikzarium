@@ -470,27 +470,7 @@
   "all_573_packages": [
     [
       "pgfplots",
-      136
-    ],
-    [
-      "tikz-dimline",
-      40
-    ],
-    [
-      "array",
-      14
-    ],
-    [
-      "booktabs",
-      14
-    ],
-    [
-      "tcolorbox",
-      10
-    ],
-    [
-      "tikz-3dplot",
-      5
+      116
     ],
     [
       "siunitx",
@@ -498,6 +478,22 @@
     ],
     [
       "physics",
+      1
+    ],
+    [
+      "tikz-3dplot",
+      1
+    ],
+    [
+      "booktabs",
+      1
+    ],
+    [
+      "array",
+      1
+    ],
+    [
+      "tikz-dimline",
       1
     ]
   ],
@@ -535,11 +531,11 @@
       46
     ],
     [
-      "patterns.meta",
+      "shapes.arrows",
       40
     ],
     [
-      "shapes.arrows",
+      "patterns.meta",
       40
     ],
     [
@@ -580,30 +576,26 @@
   "minimal_packages": [
     [
       "pgfplots",
-      8
-    ],
-    [
-      "tikz-dimline",
-      3
-    ],
-    [
-      "tikz-3dplot",
-      2
-    ],
-    [
-      "tcolorbox",
-      2
-    ],
-    [
-      "array",
-      2
-    ],
-    [
-      "booktabs",
-      2
+      6
     ],
     [
       "siunitx",
+      1
+    ],
+    [
+      "tikz-dimline",
+      1
+    ],
+    [
+      "tikz-3dplot",
+      1
+    ],
+    [
+      "booktabs",
+      1
+    ],
+    [
+      "array",
       1
     ],
     [
@@ -625,11 +617,11 @@
       6
     ],
     [
-      "shapes.geometric",
+      "angles",
       5
     ],
     [
-      "angles",
+      "shapes.geometric",
       5
     ],
     [
@@ -641,11 +633,11 @@
       3
     ],
     [
-      "patterns.meta",
+      "shapes.arrows",
       3
     ],
     [
-      "shapes.arrows",
+      "patterns.meta",
       3
     ],
     [
@@ -657,19 +649,19 @@
       3
     ],
     [
-      "backgrounds",
-      1
-    ],
-    [
       "decorations.pathmorphing",
       1
     ],
     [
-      "decorations.markings",
+      "backgrounds",
       1
     ],
     [
       "shadings",
+      1
+    ],
+    [
+      "decorations.markings",
       1
     ]
   ],
