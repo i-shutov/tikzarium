@@ -1,105 +1,201 @@
-# TikZarium Studio — продуктовая спецификация
+# TikZarium Studio — продуктовая спецификация (ТЗ v3.0, отфазированная редакция)
 
-## Current release & v1.1.0 specification update — 2026-12-21
+## Паспорт редакции (`2026-12-21`)
 
-- **Released baseline (`main`):** Stable **`v1.0.0`** (`f3a5829a`, `2026-12-10`) and patch **`v1.0.1`** (`66b80eaf`, `2026-12-11`) — complete **TikZ/PGFPlots Scientific Studio** on **Tauri v2 + Rust** (`apps/tikzarium-studio-tauri/`). Qualified desktop platform: **Windows 11 Pro x64 (`build 22631`, `96 DPI / 100%`)**.
-- **Post-`1.0` platform backlog (never claimed as `PASS`):** Windows **`120 DPI (125%)`** and **`192 DPI (200%)`**, physical **Windows 10 Pro x64 `W3`**, **Authenticode** signing, and native Linux/macOS desktop releases (`shiny239` Linux/Xvfb is regression QA only). Server 2025 `W2b` was removed from release gates on `2026-12-08`.
-- **Active `v1.1.0` scope (`ST-SCI`, `develop` branch, before `ST-UML`):**
-  - **Priority #1 — LaTeX/TikZ + PGFPlots:** real authoring practices from 5 MSU courses (`fixtures/courses-tikz/`, 20 inclusion-minimal samples covering `73/73` expressive features), `32` TikZ libraries, `4` PGFPlots libraries, `16` companion packages, `msu-scientific` template, multiline `ME-L3` `axis`/`groupplot`/`addplot table` inspection/editing, and read-only SHA-256 data-dependency status (`tz_inspect_data_dependencies`).
-  - **Secondary `ST-SCI` profiles (implemented on `develop`, awaiting Wave D Win11 native qualification):** **Asymptote** (`ME-L2/L3`, 2D/3D/OpenGL 3D, 10 presets, 14 F1 cards, multi-file dependency scanner) and **Typst / CeTZ** (`ME-L2`, strictly offline `@preview/cetz:0.5.3`, 6 presets, 12 F1 cards, dependency scanner), shipped in `v1.1.0` as dedicated lazy-loaded modal workbenches (`AsymptoteWorkbenchModal`, `TypstWorkbenchModal`) plus publication **SVG / PNG 300 / PNG 600 DPI** export (`tz_export_publication_graphic`). Unified multi-engine main-window document tabs are deferred beyond `v1.1.0`.
-  - **Penrose:** `BLOCKED` pending an owner-approved list of mathematical operations.
-- **`SCIENCE_FIRST_DATA_LAST` boundary:** auxiliary TeX package snippet generators (`CircuiTikZ`, `ChemFig`, basic regression/boxplot macros) inside `.tex` workshops do **not** declare `ST-ENG`, `ST-CHEMBIO`, or `ST-DATA` stage acceptance. No-op Open/Save never reformats native source bytes.
-- **Canonical index:** [INDEX_RU.md](INDEX_RU.md) · Active `v1.1.0` plan: [2026-12-20_V1_1_0_LATEX_TIKZ_FIRST_DEVELOPMENT_PLAN_RU.md](../plans/2026-12-20_V1_1_0_LATEX_TIKZ_FIRST_DEVELOPMENT_PLAN_RU.md).
+- **Статус документа:** действующая нормативная спецификация продукта (`ТЗ v3.0`). Заменяет черновую текстовую постановку `2026-11-11`, сохраняя все её функциональные, научные, безопасностные и платформенные обязательства.
+- **Базовый релиз (`main`):** стабильные **`v1.0.0`** (`f3a5829abf9368dd99647dab1372369c02edef54`, `2026-12-10`) и **`v1.0.1`** (`66b80eaf34a0c5a79b8153583e37a301d2bccf14`, `2026-12-11`) — **TikZ/PGFPlots Scientific Studio** на **Tauri v2 + Rust**. Квалифицированная десктоп-платформа: **Windows 11 Pro x64 (`build 22631`, `96 DPI / 100%`)**.
+- **Активная линия разработки (`develop`):** цикл **`v1.1.0` (`ST-SCI`)**, базовый проверенный чекпойнт `af7a169` (`shiny239` `17/17 = 0`, `20/20` корпус курсов МГУ, `14/14` аудит `UX-F01…F14`). Версии манифестов остаются **`1.0.1`** до закрытия фазы **`Ф1B`**.
+- **Навигатор и связанные источники истины:** [INDEX_RU.md](INDEX_RU.md) · [ARCHITECTURE.md](ARCHITECTURE.md) · [ROADMAP.md](ROADMAP.md) · [INSIGHTS_AND_PLANS_RU.md](INSIGHTS_AND_PLANS_RU.md) · [REQUIREMENTS_AND_FE_LEDGER_RU.md](REQUIREMENTS_AND_FE_LEDGER_RU.md) · [AGENTS.md](../AGENTS.md).
 
 ---
 
-## Historical baseline — 2026-11-17 / 2026-11-11 (preserved for traceability)
+## 1. Назначение продукта, стек и порядок `SCIENCE_FIRST_DATA_LAST`
 
-### Current UI override — 17.11.2026
+**TikZarium Multi-Engine Scientific Studio** — локальная оффлайн-среда научной и технической графики. Первичная десктоп-оболочка (решение владельца от `2026-11-17`): **`Tauri v2 + Rust`** (`apps/tikzarium-studio-tauri/`, React 19 / TypeScript / Vite + `19` типизированных IPC-команд `#[tauri::command]`) поверх чистых GUI-независимых Rust-крейтов `crates/tikzarium-core`, `crates/tikzarium-extensions` и `crates/tikzarium-cli`. Предыдущий интерфейс `egui` заморожен в теге `archive/egui-cp09-20261117` и крейте `crates/tikzarium-app` как научный донор без новой разработки GUI.
 
-**Tauri + Rust is the owner-selected primary interface.** The code is in `apps/tikzarium-studio-tauri/`, merged into main at `2a59631e`. egui is retained only as the tagged legacy/CP09 donor. Earlier egui-only or no-web-shell wording below is historical for the shell choice, not an instruction to reverse this transition. Source integrity, scientific scope, offline/trust requirements and independent platform evidence are unchanged.
+**Обязательный порядок предметных поставок (решение владельца `2026-11-11`):**
 
-Current execution: [Tauri migration plan](../plans/2026-11-17_TAURI_PRIMARY_MIGRATION_RU.md). Current findings: [source/build contracts](../insights/2026-11-17_TAURI_SOURCE_BUILD_CONTRACTS_RU.md). Build success must be tied to actual external XeLaTeX output, not a timer or TypeScript syntax scan. Opening a document is not permission to compile it. Never transfer the old CP09 GUI acceptance to a new Tauri executable.
+```text
+ST-SCI → ST-UML → ST-BPMN → ST-ENG → ST-CHEMBIO → ST-ANIM → ST-OTHER → ST-DATA (строго последним)
+```
 
+Внутри активного научного этапа **`ST-SCI`** приоритет №1 (решение владельца `2026-12-20`) — **реальная авторская практика `LaTeX/TikZ + PGFPlots`** (корпуса `SCI142`, научные кейсы `AI88` и `20` инклюзивно-минимальных образцов из 5 курсов МГУ, покрывающих `73/73` выразительных средств), далее **Asymptote**, затем **Typst / CeTZ**, затем исследовательский кандидат **Penrose** (`BLOCKED` до утверждения списка математических операций владельцем).
 
-## Approved v1.0.0 target — complete Scientific Studio (11 November 2026)
+---
 
-The owner approved the **full ST-SCI scientific product as version 1.0**, not a narrower TikZ GUI. [Normative scope](RELEASE_SCOPE_SCIENTIFIC_STUDIO_1_0_RU.md). Included: beautiful multi-document scientific Studio; all UX/G3 and Windows gates; TikZ/PGFPlots SC3/AT4 with verified edits; Scientific-142 142 figures/103 requirements; scientific AI88; Asymptote and Typst/CeTZ with independently agreed real scientific GUI actions/source/Undo/engine build/export. Penrose remains candidate until approved L3/L4 scope. Full nondo-main 88/35/23/13 obligations follow the domain priority, no silent scope reduction. New Data Figure/analysis remains LAST while existing scientific .dat/.csv dependencies remain required NOW. Old "number of first release will be chosen later" statements below are historical. Stable NO-GO; target scope ≠ shipped capability.
+## 2. Неизменяемые продуктовые, архитектурные и безопасностные инварианты
 
+1. **Авторитетность нативных форматов.** Обычные файлы `.tex`/`.tikz`, `.asy`, `.typ` (и в следующих фазах UML-исходники, `.bpmn`/XML, доменные форматы) остаются единственным источником истины. Запрещён закрытый монолитный формат документа, вымышленный общий графический AST и обещание произвольной инверсии PDF/SVG → TikZ или потерь-свободной конвертации языков.
+2. **Минимальные безопасные патчи и `Undo`.** Каждая поддерживаемая визуальная операция формирует ревизионно-проверяемый `SourcePatch` и одну атомарную запись `Undo`/`Redo`. Операции no-op `Open`/`Save` обязаны сохранять UTF-8, окончания строк (`LF`/`CRLF`), комментарии, пробелы и неизвестные макросы автора. Неподдержанные конструкции честно остаются в режиме `OPAQUE` (source-first).
+3. **Многодокументная целостность.** Проект объединяет несколько фигур и ресурсов, при этом каждое представление редактора привязано к явному `docId`, ревизии, `baseline_sha256` и состоянию `dirty`. В `Document::save_to` действует проверка байтов на диске и `notify`-наблюдатель внешних изменений; переключение документа или закрытие защищается диалогом сохранения.
+4. **Единый версионированный каталог и `F1`.** Палитра инструментов, Инспектор, автодополнение и русская справка `F1` / `Shift+F1` питаются от единого каталога с нативным синтаксисом, типами/единицами, доказанными значениями по умолчанию (`UNKNOWN` допустимо), ограничениями, примерами и привязкой к локальному PDF-мануалу через `kpsewhich`. Запрещено хранить чужие массивные PDF-мануалы и бинарные шрифты в Git.
+5. **Раздельные статусы движков и библиотек.** Независимо фиксируются: обнаружение/версия движка, установка пакета, подключение в проекте, совместимость с движком (`XeLaTeX` vs `LuaLaTeX`), доступность рендера, доступность `F1` и уровень операций (`ME-L3`/`ME-L4`). Успешная компиляция или пункт меню не доказывают поддержку визуального редактирования.
+6. **Авторитетность вывода и независимость тем.** Рендер внешнего движка авторитетен; приближённые интерактивные ручки и слой эскиза явно маркированы. 4 темы GUI (`Light`, `Paper`, `Dark`, `Midnight`) никогда не меняют типографику или цвета итогового научного рисунка.
+7. **Строгий `offline-first`.** Внешние движки (`XeLaTeX`, `LuaLaTeX`, `Asymptote`, `Typst`, Poppler) устанавливаются пользователем независимо и вызываются локально без скрытого fallback (`-no-shell-escape`, `--disable-installer`, fail-closed проверка локального оффлайн-кэша `@preview/*`). Запрещены автоустановка пакетов, обязательный аккаунт, облако, телеметрия и локальные `/api/*` заглушки. Опциональный удалённый шлюз (уровень `Kroki` в `Ф7`) допустим только как opt-in с явным показом endpoint и отправляемых данных.
+8. **Доверие, привилегии и границы процессов.** Работа под учётной записью `Administrator` / HIGH поддерживается с честным предупреждением для доверенных документов; контексты `SYSTEM`/unknown не поддерживаются. Запрещены любые изменения UAC, реестра, системных шрифтов, RDP, драйверов, MiKTeX и FlowBridge. Исполняемые исходники (`Python`, `Manim`, `SchemDraw`) не запускаются при открытии проекта. Используются прямой `argv`, ограниченные логи, лимит публикационных артефактов (`32 MiB`), завершение дерева процессов (`killpg` / `taskkill /T /F`) и fail-closed аудит SVG. Таймауты, `-no-shell-escape` и `-safe` **не** объявляются ОС-песочницей.
+9. **Свежесть сборки и provenance.** Сборка захватывает ревизию буфера, SHA-256 зависимостей, движок/опции/версию и окружение. Устаревший результат никогда не перезаписывает более новый. Последний удачный PDF сохраняется с явной меткой `Устарел`; экспорт текущего результата блокируется при устаревшем исходнике или изменённой зависимости. Навигация диагностики указывает точный файл.
+10. **Типографика, кириллица и физический масштаб.** Обязательны проверки кириллицы, формул, физических размеров (`1 см = 28.3465 pt`), встраивания шрифтов и `ToUnicode`.
+11. **UX, производительность и бюджет бандла.** Обязательны все `UX-F01…F14`, бюджет `G3` (`10 000` строк / `1 MiB`: `p95 <= 50 мс`, первый редактируемый кадр `<= 2 с`; стресс `100 000` строк / `10 MiB` без потери ввода; CPU-замер не заменяет нативный p95), чанки Vite `< 500 kB` при `0` предупреждений, вьюпорты `1180×680`, `1366×768`, `1920×1080` и стресс `1024×640`.
+12. **Граница `Data-last`.** Существующие `.dat`/`.csv` ресурсы научных рисунков, их байты, SHA-256 и инвалидация обязательны уже в `ST-SCI`. Новый мастер импорта таблиц, mapping столбцов, очистка, трансформации, статистика, `Data Figure` и продуктовые интеграции `Vega-Lite`/`Matplotlib`/`Gnuplot`/`Plotly` допускаются **только в фазе `Ф8` (`ST-DATA`)**.
 
-**11 ноября 2026, редакция SCIENCE_FIRST_DATA_LAST.** Это целевой продукт, не описание уже реализованных функций. Последняя команда владельца задаёт порядок: **научная графика → UML → BPMN → инженерия → химия/биология → анимация → остальное → данные последними**. Подробный порядок и приёмка — в [едином roadmap](ROADMAP.md), ближайшие задачи — [в исполнительском плане](../plans/2026-11-11_STUDIO_REBASE.md).
+---
 
-## 1. Продукт и приоритет
+## 3. Шкалы зрелости и правило ранних `.tex`-сниппетов
 
-TikZarium Multi-Engine Scientific Studio — локальная профессиональная среда научной и технической графики. Единый красивый интерфейс объединяет проекты, native sources, предметные инструменты, сборку, предпросмотр, диагностику, публикационный экспорт и поэтапно все утверждённые направления. TikZ — первый полноценный профиль, не предел архитектуры.
+- **`ME-L1…ME-L4` (многодвижковая матрица):** `ME-L1` — открытие и просмотр native source; `ME-L2` — редактируемый код, сборка, диагностика, отмена, сохранение и экспорт; `ME-L3` — ограниченный перечень предметных операций с минимальным обратимым `SourcePatch`; `ME-L4` — проверенное двустороннее редактирование заявленного подмножества с round-trip тестами. `OPAQUE` не засчитывается как визуальная поддержка.
+- **`SCI-L0…L4` (`Scientific-142`):** `L0` реестр → `L1` компиляция PDF → `L2` распознавание → `L3` GUI-правка + `Undo` → `L4` визуальный/физико-математический инвариант (`142 = 100 AK + 42 Sarov`, `103` требования `SC-*`).
+- **`AI-S0…S4` (`AI88`):** `S0` каталог → `S1` сборка → `S2` диагностика/зависимости → `S3` GUI `SourcePatch` → `S4` верификация (`88` сценариев: `85 XeLaTeX` + `3 LuaLaTeX` [`65`, `68`, `86`], `35` пакетов, `23` библиотеки, `13` skill-контрактов).
+- **Правило разграничения задела:** вспомогательные `.tex`-генераторы сниппетов и мастерских внутри `.tex`-редактора (`CircuiTikZ`, `tikz-timing`, `stanli`, `ChemFig`/`mhchem`, `P32` subfigure, `F16` OLS/BoxPlot, `P19`/`P35` TSV-вставка) являются совместимостью внутри **`LaTeX/TikZ`** и **не** означают закрытия фаз **`Ф4` (`ST-ENG`)**, **`Ф5` (`ST-CHEMBIO`)**, **`Ф7` (`ST-OTHER`)** или **`Ф8` (`ST-DATA`)**.
 
-Первый продуктовый результат — **научная Studio**: рисунок/формула/геометрия/поддержанная поверхность → source + visual editing → сборка → проверка → качественный экспорт → повторное открытие без потерь. UML и BPMN следуют после научной графики, а не заменяют её ранней общей диаграммной платформой. Data Figure и анализ данных — последняя поставка, а не обязательный стартовый экран.
+---
 
-Studio foundations развиваются вместе с первым научным сценарием. Общая архитектура готова к нескольким языкам, но не требует сначала интегрировать Graphviz/D2/Mermaid, полный compositor и data stack. Конкретный кандидат выпуска имеет ограниченный scope, freeze и реальную приёмку; стратегия не публикует stable версию сама по себе.
+## 4. Сводная таблица фазирования ТЗ (`Ф0` … `Ф9`)
 
-## 2. Все прежние обязательства сохраняются
+| Фаза | Домен / выпуск | Содержание в одной строке | Статус на `2026-12-21` |
+| --- | --- | --- | --- |
+| **`Ф0`** | `ST-SCI` / `v1.0.0` → `v1.0.1` (`main`) | Полная `TikZ/PGFPlots Scientific Studio` на `Tauri v2 + Rust`, `SCI142`, `AT4`, `UX-F01…F14`, Win11 `96 DPI` | **`INDEPENDENTLY_ACCEPTED`** (Win11 `96 DPI`) |
+| **`Ф1A`** | `ST-SCI` / `v1.1.0` (`develop`) | 5 курсов МГУ (`20/20`, `73/73`), `32+4` библиотек, `16` пакетов, `SVG/PNG`, `Asymptote` (`ME-L2/L3`), `Typst/CeTZ` (`ME-L2`), рефакторинг | **`HOSTED_GUI`** (`shiny239` `17/17 = 0`, `20/20 PASS`) |
+| **`Ф1B`** | `ST-SCI` / `v1.1.0` (Волна D) | Нативная приёмка `v1.1.0` на **Windows 11 Pro x64** (`W0/W1/W3/W4`, `96 DPI`, `asy`/`pdftocairo`/`typst`/`siunitx`, `20/20`) и релиз `v1.1.0` | **`PLANNED`** *(следующий шаг)* |
+| **`Ф1C`** | `ST-SCI` консолидация и пост-`1.0` | Углубление `SC4–SC6`, декомпозиция UI (`MOD-01..03, 10, 12, 14..16, 19`), пилот `T0–T8`, `Penrose` (`BLOCKED`), `120/192 DPI`, Win10 `W3`, Authenticode, Linux/macOS native | **`PLANNED`** (`Penrose`: **`BLOCKED`**) |
+| **`Ф2`** | `ST-UML` | UML: структурные и поведенческие диаграммы (отдельные от generic flowchart семантические правила) | **`QUEUED_BY_PRIORITY`** |
+| **`Ф3`** | `ST-BPMN` | BPMN 2.0: нативный `.bpmn`/XML, события/задачи/шлюзы/lanes (строго до инженерии) | **`QUEUED_BY_PRIORITY`** |
+| **`Ф4`** | `ST-ENG` | Инженерные схемы (`CircuiTikZ`, `WaveDrom`, `SchemDraw`, `WireViz`, соединения и единицы) | **`QUEUED_BY_PRIORITY`** |
+| **`Ф5`** | `ST-CHEMBIO` | Химия и биология (`chemfig`, `mhchem`, `modiagram`, `RDKit`, биологические схемы) | **`QUEUED_BY_PRIORITY`** |
+| **`Ф6`** | `ST-ANIM` | Научная анимация (`Manim`, временная шкала, кадры/MP4/GIF, строго до `ST-OTHER`) | **`QUEUED_BY_PRIORITY`** |
+| **`Ф7`** | `ST-OTHER` | Общие диаграммы (`Graphviz`/`D2`/`Mermaid`/`LikeC4`), обмен SVG/PDF/Ipe/Excalidraw, междвижковая `Publication Studio`, opt-in `Kroki` | **`QUEUED_BY_PRIORITY`** |
+| **`Ф8`** | `ST-DATA` | **Строго последним:** `Data Figure`, импорт/очистка/маппинг таблиц, статистика, `Vega-Lite`/`Matplotlib`/`Gnuplot`/`Plotly` | **`QUEUED_BY_PRIORITY`** |
+| **`Ф9`** | Финальная консолидация | Междоменная регрессия, пакеты обновления/отката и эксплуатационная документация по всем принятым платформам | **`QUEUED_BY_PRIORITY`** |
 
-Шесть настоящих TikZ-инструментов, editable TeX рядом с рисунком, русская F1, библиотеки, компактный Inspector/один Apply/Undo, обычные .tex/.tikz, внешний XeLaTeX/MiKTeX, качественный PDF, Light/Dark/Midnight/Paper и source safety остаются. Все UX-F01…F14 обязательны. SCI142=100AK+42Sarov/103 requirements и AI88=88 cases/35 packages/23 libraries/13 skills имеют отдельную полную приёмку. PGFPlots SC3/AT4 — одна ранняя реализация для двух независимых ведомостей.
+---
 
-Перенос данных в конец не разрешает сломать existing .dat/.csv inputs научных примеров или отложить обязательный static PGFPlots case. Сохранение native resources, hashes и invalidation — научная совместимость. Новый import UI, column mapping, transformations/statistics, dashboards и Vega-Lite/Matplotlib/Gnuplot/Plotly integrations — ST-DATA.
+## 5. Детальная спецификация научного этапа `ST-SCI` (`Ф0` – `Ф1C`)
 
-## 3. Проект, документы и публикация
+### Фаза `Ф0` — Базовый релиз `TikZ/PGFPlots Scientific Studio` (`v1.0.0` → `v1.0.1`, `main`)
+- **Статус:** **`INDEPENDENTLY_ACCEPTED`** на Windows 11 Pro x64 (`build 22631`, `96 DPI / 100%`). Релизы `v1.0.0` (`f3a5829a`) и `v1.0.1` (`66b80eaf`).
+- **Поставлено:** оболочка `Tauri v2 + Rust`, 4 темы, `UX-F01…F14`, редактор со сквозной нумерацией строк/подсветкой/Find-Replace/Go-to-line/Undo, 6 прямых инструментов TikZ поверх живой PDF-кальки 1:1 (`144 DPI`), Инспектор с единственным `Применить` и `CP09` Rust Inspector, русская `F1` и `Shift+F1` PDF-мануалы, явные профили `XeLaTeX` и `LuaLaTeX` (`85 + 3` `AI88` `65/68/86` без fallback), атомарное сохранение `DocumentSessionStore` + `notify`-наблюдатель, `PGFPlots AT4` (`17/17`), `SCI142` (`142/142`), `W4` deploy/rollback.
+- **Оставшиеся ограничения `Ф0`:** `120/192 DPI`, физический Win10 `W3` и `Authenticode` перенесены в пост-`1.0` бэклог (см. §8 и `Ф1C`). Ручной `W3`-smoke патча `v1.0.1` совмещается с `Ф1B`.
 
-Проект хранит обычные native sources, рисунки, assets и явные зависимости. Метаданные описывают profile/engine/working root/output relationships, не заменяют языки закрытым монолитным форматом. Данные могут существовать как файлы ресурсов до появления data-продукта.
+### Фаза `Ф1A` — Расширение `v1.1.0` на `develop` (`LaTeX/TikZ` #1 + вторичные научные мастерские + рефакторинг)
+- **Статус:** **`HOSTED_GUI`** — чекпойнт `af7a169` (`shiny239` `17/17 = 0`, `305 + 43` Rust тестов, `167/167` фронтенд-тестов, `cargo check --locked -p tikzarium-app = 0`, `20/20` корпус курсов МГУ, `14/14` `UX-F01…F14`, макс. чанк Vite `373.35 kB`).
+- **Поставлено:**
+  1. **Волна A (`596661b`):** минимальный корпус `fixtures/courses-tikz/` (`999 → 573 → 20` образцов, `0.86 MiB`, `73/73` выразительных средств, 5/5 курсов МГУ), `extra_texinputs_dir`, 17-я IPC `tz_list_course_samples`, `CourseSamplesModal`.
+  2. **Волны B1–B3 (`00d835a`, `efaad8e`, `4ef256b`):** `32` библиотеки TikZ, `4` библиотеки PGFPlots (`groupplots`, `fillbetween`, `statistics`, `polar`), `16` пакетов-компаньонов (`tikz-dimline`, `siunitx`, `physics`, `mathtools`), шаблон `msu-scientific`, Doctor `optionalPackages`, многострочный `ME-L3` `axis`/`groupplot`/`table` (`semilog`/`loglog`/`polaraxis`), 18-я IPC `tz_inspect_data_dependencies` (read-only SHA-256 + symlink containment).
+  3. **Публикационный экспорт (`2207c75`):** `publication_export.rs` (`SVG`, `PNG 300/600 DPI`, fail-closed аудит SVG, лимит `32 MiB`), 16-я IPC `tz_export_publication_graphic`.
+  4. **Волна C1 — Asymptote (`3ba99e0`, `ME-L2/L3`):** `asymptote.rs` (`-safe -noglobalread -noglobalwrite`, OpenGL 3D, `ASYMPTOTE_DIR`), `10` категоризированных пресетов, `14` `F1`-карточек, сканер `import`/`include`/`from ... access`, `10/10` smoke на `asy 2.87`.
+  5. **Волна C2 — Typst / CeTZ (`fc9747b`, `ME-L2`):** `typst.rs` (fail-closed оффлайн-проверка `@preview/*`), 19-я IPC `tz_render_typst`, `6` пресетов, `12` `F1`-карточек, сканер зависимостей, `6/6` оффлайн smoke на `typst 0.15.1` + `@preview/cetz:0.5.3`.
+  6. **Синхронизация и рефакторинг (`1aa20a3..af7a169`):** чистка мёртвых экранов прототипа и `/api/*` вызовов, архивирование 6 устаревших `egui`-workflow и 17 X11-скриптов, общий `process_util.rs`, разбиение `commands.rs` на 9 подмодулей, общие модули `src/components/workbench/` и `StudioCommandPaletteActions.ts`, фикс `typst-workbench-` во внешнем watcher и тест конфликта записи `session_store.rs`.
 
-Каждый документ имеет ID, ревизию, saved/dirty state, view/caret/selection и историю. Tabs/Open/close/external-change не теряют source или pending draft; конфликты требуют явного сохранения/отмены/сравнения. No-op операции не меняют Unicode/CRLF/comments/unknown fields. Несколько документов не равны одному универсальному многофигурному холсту.
+### Фаза `Ф1B` — Волна D: нативная квалификация Windows 11 и релиз `v1.1.0` *(следующий исполнимый шаг)*
+- **Входной гейт:** чистый `develop` (`>= af7a169`) с зелёным `shiny239` `17/17 = 0` и `20/20` корпусом курсов.
+- **Объём:**
+  1. `W0/W1` на **`win11-cloud` (`build 22631`, `96 DPI / 100%`)**: exact-SHA сборка portable ZIP (`MANIFEST.sha256`), проверка доступности/версий `asy.exe`, `pdftocairo.exe`, `pdftoppm.exe`, `typst.exe` (и локального кэша `@preview/cetz:0.5.3`), `siunitx.sty`, прогон `20/20` корпуса курсов на MiKTeX (`--disable-installer`).
+  2. `W3` интерактивный smoke: реальный IME + `Undo`, 6 инструментов + `F1`/`Shift+F1`, `CourseSamplesModal` (рабочая копия защищает эталон), CSV-график с `extra_texinputs_dir`, экспорт `PDF`/`SVG`/`PNG 300|600 DPI`, мастерские `Asymptote` и `Typst/CeTZ`, `Doctor` `optionalPackages` и `lualatex.fmt`.
+  3. `W4`: чистое развёртывание, удаление и откат portable-пакета.
+  4. Релизное закрытие `v1.1.0`: обновление `RELEASE_NOTES`/`KNOWN_ISSUES`, бамп версий 4 манифестов до `1.1.0`, exact-SHA CI, слияние `develop → main`, тег `v1.1.0`.
+- **Выходной DoD:** все гейты `W0/W1/W3/W4` подтверждены оригинальными артефактами exact-SHA на Windows 11 `96 DPI`; открытые пост-`1.0` ограничения (`120/192 DPI`, Win10 `W3`, `Authenticode`) честно указаны в `KNOWN_ISSUES`.
 
-Для научных рисунков сразу нужны корректные физические размеры, labels/fonts/formulas и принятые экспортные маршруты. **Полная междвижковая Publication Studio относится к ST-OTHER:** отдельный linked composition document, панели/сетка/выравнивание/подписи (a)/(b)/общие стили и profiles, invalidation от компонентов. Исходник компонента остаётся редактируемым; PDF/SVG не объявляются восстановленным TikZ.
+### Фаза `Ф1C` — Консолидация `ST-SCI`, техдолг UI/ядра и мультиплатформенный бэклог
+- **Входной гейт:** релиз `v1.1.0` (`Ф1B`) либо отдельное решение владельца на параллельную ветку техдолга off `develop`.
+- **Основные треки:**
+  1. **Научная глубина `SC4–SC6`:** двусторонние адаптеры `name path`/`name intersections`/`fill between`/`soft clip`/`pic {angle=...}`, относительные координаты `++` при правке, вложенные матрицы `\begin{scope}`, параметризация `arrows.meta` `length`/`width`, недостающие научные кейсы `AI88` (вкл. `LuaLaTeX` `#65`, `#68`, `#86`).
+  2. **Архитектура UI и производительность (`MOD-*`):** декомпозиция `App.tsx` на детерминированный `SourceTransactionStore` (`MOD-01`), консолидация модальных комбайнов (`MOD-02`), разбиение `CanvasStage`/`TexSourceEditor`/`InspectorAndHelpPane` (`MOD-03`), Web Worker для токенизатора и нативный `100k/10 MiB` замер `G3` (`MOD-10`), `WorkspacePreferencesV2` (`MOD-12`), полнотекстовый браузер `SCI142 + AI88` (`MOD-14`), `<StudioModalShell>` с Focus Trap и IME (`MOD-15`), рамки приёмки вьюпортов (`MOD-16`), property-based тесты целостности `.tex` (`MOD-19`).
+  3. **Вторичные научные улучшения:** опциональные единые вкладки документов `.asy`/`.typ` в главном окне (вместо модальных мастерских); **`C3 Penrose`** — **`BLOCKED`**, активируется только после утверждения владельцем конечного списка математических операций.
+  4. **Пользовательский пилот `T0–T8`:** замер на **5 реальных пользователях** (не заменяется агентами).
+  5. **Платформенный бэклог:** Windows `120 DPI (125%)` и `192 DPI (200%)`, физический **Windows 10 Pro x64 `W3`**, **Authenticode**-подпись `.exe`, нативные релизные приёмки **Linux (`R4–R5`)** и **macOS ARM (`M1/M4`)**.
+- **Выходной DoD:** закрыты согласованные `ST-SCI` MUST-критерии, пройдены регрессии и платформенные гейты целевого релиза; только после этого открывается `Ф2 (ST-UML)`.
 
-## 4. Карта интерфейса и последовательность активации
+---
 
-| Область | Контракт | Когда активируется |
+## 6. Детальная спецификация последующих предметных фаз (`Ф2` – `Ф9`)
+
+Каждая фаза начинается с **primary-source аудита** версий/лицензий/выходов/безопасности движков и фиксации конечной матрицы операций. Все фазы ниже имеют статус **`QUEUED_BY_PRIORITY`**.
+
+### Фаза `Ф2` — `ST-UML` (структурные и поведенческие UML-диаграммы)
+- **Входной гейт:** принятый объём `ST-SCI` (`Ф1B` + согласованный срез `Ф1C`).
+- **Нативные форматы и кандидаты** *(подлежат primary-source проверке)*: профильные `TikZ/UML`-пакеты и `PlantUML` (локальный JAR/runtime). `Graphviz`/`D2` допустимы лишь как вспомогательный layout, не как доказательство UML.
+- **Целевой объём (`ME-L2/L3`):** выбранные diagram kinds (классы/объекты, компоненты/развёртывание, use cases, sequence, state, activity), идентичность элементов/связей, Inspector, безопасные патчи/`Undo`, диагностика, экспорт.
+- **Non-Goals:** произвольные прямоугольники/flowchart вместо UML; обещание поддержки 100% спецификации OMG UML.
+- **DoD:** отдельные позитивные и негативные fixtures по каждому заявленному виду UML; переименование/связь меняют верный native source; ручная правка инвалидирует устаревшие handles; round-trip сохраняет неподдержанные фрагменты.
+
+### Фаза `Ф3` — `ST-BPMN` (моделирование бизнес-процессов, строго до инженерии)
+- **Входной гейт:** принятие `Ф2 (ST-UML)`.
+- **Нативные форматы и кандидаты:** нативный `.bpmn` / XML; кандидат интеграции — `bpmn-js` (требуется проверка лицензии, полностью оффлайн-бандла, WebView-фокуса и возврата в Studio).
+- **Целевой объём (`ME-L2/L3/L4` subset):** события, задачи/подпроцессы, шлюзы, потоки, `pools`/`lanes`, валидация связности, ID элементов отдельно от DI-геометрии, save/reopen/Undo/export.
+- **Non-Goals:** облачный редактор, BPMN execution engine, замена BPMN произвольной блок-схемой.
+- **DoD:** `import → edit → save → reopen` сохраняет ID и неизвестные XML extensions; no-op не переписывает файл; реальные операции на холсте и в Инспекторе подтверждены тестами.
+
+### Фаза `Ф4` — `ST-ENG` (инженерные схемы)
+- **Входной гейт:** принятие `Ф3 (ST-BPMN)`.
+- **Нативные форматы и кандидаты:** профильные `CircuiTikZ`/`tikz-timing`/`stanli` (с развитием существующего `.tex`-задела), `WaveDrom`, `SchemDraw`, `WireViz`.
+- **Целевой объём:** электрические, временные, соединительные и механические схемы; семантика соединений, единицы измерения, переиспользуемые компоненты, Inspector/`F1`, `Undo`, экспорт.
+- **Non-Goals:** автозапуск Python-скриптов (`SchemDraw`) при открытии проекта; перенос назад геометрических/оптических требований `SCI142`.
+- **DoD:** независимые инженерные fixtures проверяют именно соединения и единицы (не только внешний вид), плюс явная политика доверия для исполняемых профилей.
+
+### Фаза `Ф5` — `ST-CHEMBIO` (химия и биология)
+- **Входной гейт:** принятие `Ф4 (ST-ENG)`.
+- **Нативные форматы и кандидаты:** `chemfig`, `mhchem`, `modiagram` (развитие `.tex`-задела), `RDKit`, биологические схемы и шаблоны.
+- **Целевой объём:** структурные формулы, реакции, поддерживаемая семантика атомов/связей/валентностей/обозначений, `Undo`, экспорт.
+- **Non-Goals:** выдача статического шаблона за верифицированную химическую/биологическую модель; автозапуск Python при открытии.
+- **DoD:** проверка предметных инвариантов (атомы/связи/обозначения) отдельно от визуального layout.
+
+### Фаза `Ф6` — `ST-ANIM` (научная анимация, строго до `ST-OTHER`)
+- **Входной гейт:** принятие `Ф5 (ST-CHEMBIO)`.
+- **Нативные форматы и кандидаты:** `Manim` и поддерживаемые сценарные профили.
+- **Целевой объём:** сцены, параметры, timeline, keyframes/кадры заявленного подмножества, очередь и отмена рендера, проверенный экспорт кадров/`MP4`/`GIF`.
+- **Non-Goals:** декомпиляция произвольного Python в timeline; автозапуск скриптов без явного доверия. Статическая 3D-графика остаётся в `ST-SCI`.
+- **DoD:** воспроизводимая сцена, правка параметров/времени с `Undo`, реальная отмена дерева процессов, аудит лицензий/медиа-экспорта.
+
+### Фаза `Ф7` — `ST-OTHER` (общие диаграммы, обмен и междвижковая `Publication Studio`)
+- **Входной гейт:** принятие `Ф6 (ST-ANIM)`. Перед стартом владелец фиксирует конечный список операций, чтобы этап не блокировал `Ф8` бесконечно.
+- **Нативные форматы и кандидаты:** самостоятельные `Graphviz`, `D2`, `Mermaid`, `LikeC4`/`Structurizr`; обмен с `SVG`/`PDF`/`Excalidraw`/`diagrams.net`/`Ipe`; полная междвижковая **linked `Publication Studio`** (панели `(a)/(b)`, физическая вёрстка, общие стили, инвалидация от дочерних артефактов); опциональный opt-in `Kroki`; `tldraw`/`Blender` bridge — только после отдельной оценки feasibility/licence/security.
+- **Non-Goals:** разрушительная конвертация исходников компонентов, обязательное облако/iframe, вымышленный cross-language round-trip.
+- **DoD:** ADR по композитному формату `Publication Studio`, проверенные независимые профили и честные границы обмена.
+
+### Фаза `Ф8` — `ST-DATA` (данные, анализ и `Data Figure` — **строго последняя предметная фаза**)
+- **Входной гейт:** принятие `Ф7 (ST-OTHER)`.
+- **Нативные форматы и кандидаты:** `Data Figure` и профили `Vega-Lite`, `Matplotlib`, `Gnuplot`, `Plotly`.
+- **Целевой объём:** мастер загрузки/предпросмотра таблиц, column mapping, типы/единицы, очистка, трансформации, статистика, погрешности, интерактивные представления, воспроизводимые спецификации.
+- **Non-Goals:** изменение исходных сырых датасетов на месте; автозапуск Python/скриптов без политики доверия.
+- **DoD:** исходный набор данных неизменен, записаны provenance/параметры/хэши, преобразования дают отдельный артефакт, численная корректность проверена отдельно от изображения.
+
+### Фаза `Ф9` — Финальная междоменная и мультиплатформенная консолидация
+- **Входной гейт:** принятие `Ф8 (ST-DATA)`.
+- **Объём:** сквозные регрессионные сценарии по всем принятым доменам и платформам (`Windows 11/10`, `Linux`, `macOS ARM`), обновления/откат, документация пользователя, аудит зависимостей и лицензий.
+
+---
+
+## 7. Карта рабочего интерфейса и активация по фазам
+
+1. **Блок 1 — `App Header`:** переключение документа, профиль фигуры, раскладка (`Холст` / `3 панели` / `Код`), хаб «Мастерские», образцы курсов МГУ, мастерские `Asy` / `Typst`, PDF-мануал, `Doctor`, сборка и экспорт.
+2. **Блок 2 — `Canvas View & Tracing Bar`:** `Чертёж` | `PDF` | `2 окна` | `Калька`, плавный ползунок `0–100%`, сетка (`Декарт` / `r·θ` / `30°`), магнит привязки, поповер `Вид ▾`.
+3. **Блок 3 — `Schematic Package Palette`:** векторные УГО-значки (`PackageSchematicIcon`) для вставок `.tex`-сниппетов.
+4. **Блок 4 — `38px CAD Rail`:** курсор (`V`), рамка (`B`), 6 базовых примитивов TikZ (`L`, `A`, `R`, `C`, `N`, `K`) и контекстные инструменты.
+5. **Блок 5 — `1:1 Stage & Telemetry Footer`:** лист в см (`1 см = 28.3465 pt`), 4 композитных слоя, телеметрия координат.
+6. **Блок 6 — `3-Tab Source Editor`:** `Чертёж` (100% высоты, сквозные номера строк) | `Шапка (N)` | `Весь .tex`, подсветка для 4 тем, Find/Replace, Go to line, `Shift+F1`.
+7. **Блок 7 — Правый 3-вкладочный док:** `Свойства` (единый `Применить`, CP09 Rust Inspector, SHA-256 зависимостей) | `Слои (N)` (непрозрачность 0–100% и единое дерево сцены) | `F1 · Аудит` (контекстная карточка, диагностика с точным файлом, Quick Fix).
+8. **Блок 8 — Модальные мастерские вторичных профилей (`Ф1A`):** `AsymptoteWorkbenchModal` и `TypstWorkbenchModal` на базе общих `src/components/workbench/`.
+
+**Активация будущих областей:** пустые заглушки вкладок `UML`/`BPMN`/`Animation`/`Data` **не** добавляются в интерфейс до активации соответствующей фазы (`Ф2`…`Ф8`).
+
+---
+
+## 8. Платформенная квалификация и честные статусы гейтов (`2026-12-21`)
+
+| Платформа / гейт | Статус | Примечание и ограничения |
 | --- | --- | --- |
-| Project Hub / Explorer / tabs | Проект, документы, ресурсы/зависимости, поиск/возврат, сохранение контекста | Минимально в ST-SCI, расширяется по доменам |
-| Source + Preview workspace | Native language, подсветка/gutter/Find/Replace/Go to line, Undo; точный result, pages/zoom, current/stale/error | ST-SCI и регрессии во всех профилях |
-| Toolbox / Inspector / Outline | Шесть direct TikZ tools; параметры/единицы/один Apply/F1; outline/layers только доказанных конструкций | ST-SCI, затем предметные profiles |
-| Build Centre / Engine Manager | Явный engine/path/version, capabilities/dependencies, очередь/cancel/diagnostics/last-good | На существующем XeLaTeX и научном дополнительном engine |
-| UML workspace | Поддержанные diagram kinds, элементы/отношения, native source/свойства | ST-UML |
-| BPMN workspace | Native model/diagram representation, palette/Inspector/validation, save/reopen | ST-BPMN до инженерии |
-| Engineering / Chemistry / Biology | Профильные инструменты/семантика/экспорт, общая оболочка | ST-ENG и ST-CHEMBIO |
-| Animation workspace | Native сцены, параметры, timeline, кадры/media | ST-ANIM до остальных extras |
-| Publication / extended vector exchange | Linked multi-panel composition, physical layout, обратные ссылки на sources | Полная версия ST-OTHER |
-| Data Figure | Таблицы, столбцы, units/types, transformations, статистика, воспроизводимый plotting | **ST-DATA — последним** |
-| History / Compare / F1 | Source transactions, сравнение, одна контекстная карточка/manual/version, сохранение focus | Общая работа по нуждам активного домена |
+| **Windows 11 Pro x64 (`build 22631`, `96 DPI / 100%`)** | **`PASS` для `v1.0.0`/`v1.0.1`** (`Ф0`); **`PLANNED` для `v1.1.0`** (`Ф1B`) | Актуальный основной десктоп-гейт (решение `2026-12-09/10`). Последний полный интерактивный `W3` (IME `か`) — на `a878b3ac`. |
+| **`shiny239` (Ubuntu 24.04 x86_64, WebKitGTK/Xvfb)** | **`HOSTED_GUI` PASS (`af7a169` / `3a45f395`)** | Ежедневный регрессионный контур (`17/17 = 0`, `20/20` корпус МГУ). **Не** заменяет нативную квалификацию Windows (`WebView2`, дробное DPI) или `Linux R4–R5`. |
+| **Windows `120 DPI (125%)` и `192 DPI (200%)`** | **`NOT_RUN` (пост-`1.0` бэклог)** | Никогда не заявляются как `PASS`. |
+| **Физический Windows 10 Pro x64 `W3`** | **`NOT_RUN` (пост-`1.0` бэклог)** | Исторические Win10 `AuditPortable`/`W4`/MiKTeX сохранены без переписывания. |
+| **Подпись кода Authenticode** | **`NOT_RUN` (пост-`1.0` бэклог)** | Portable ZIP распространяются без подписи. |
+| **Windows Server 2025 `W2b`** | **Снят с релизных ворот (`2026-12-08`)** | Архивные свидетельства сохранены неизменными. |
+| **Linux desktop `R4–R5` / macOS ARM `M1/M4`** | **`NOT_RUN`** | Архитектурная и CI-совместимость поддерживаются; нативные релизы требуют отдельной приёмки. |
 
-Согласованная карта UI-00…UI-13 сохраняется и расширяется; не выдавать будущие вкладки за работающие функции. Общий UI не состоит из чужих окон/iframe. WebView или внешний editor требуют доказанного сценария, offline/security/licence и возврата в Studio.
+---
 
-## 5. Предметные профили в порядке владельца
+## 9. Историческая трассируемость и нормативные указатели
 
-1. **Научная графика:** TikZ/PGFPlots/SCI142, Asymptote, Typst/CeTZ, scoped mathematical Penrose; статическая научная 2D/3D-графика. Общие механизмы вводятся для этого сценария.
-2. **UML:** подтверждённое подмножество структурных/поведенческих diagram kinds; кандидаты native TikZ/UML и PlantUML, дополнительные renderers только по доказанной семантике. Generic graph не приравнивается к UML.
-3. **BPMN:** native .bpmn/XML и supported model/diagram edits; bpmn-js — кандидат integration, не уже выбранный runtime. Редактор не объявляется execution engine.
-4. **Инженерия:** прежние engineering-пакеты, Circuitikz, WaveDrom, SchemDraw, WireViz; connections/units/domain invariants.
-5. **Химия и биология:** прежние chemistry-пакеты, RDKit, биологические схемы и предметные шаблоны; layout не подменяет научное содержание.
-6. **Анимация:** Manim/поддержанные scientific scenes/timeline, кадры и verified media exports; не reverse engineering произвольного Python.
-7. **Остальное:** standalone generic Graphviz/D2/Mermaid, LikeC4/Structurizr, SVG/PDF/editor exchange, Excalidraw/diagrams.net/Ipe, full Publication, optional local/user Kroki; tldraw/Blender bridge по отдельной feasibility.
-8. **Данные:** Data Figure, Vega-Lite/Matplotlib/Gnuplot/Plotly, import/mapping/transformation/statistics и interactive analysis — строго в конце.
-
-Все новые технологические строки являются кандидатами. Версии, лицензии, actual export formats, runtime dependencies, платформы, безопасность и способы интеграции подлежат primary-source проверке до реализации/поставки. Это план, а не новые подтверждённые сведения о внешних продуктах.
-
-## 6. Уровни интеграции
-
-ME-L1 — native source и просмотр; ME-L2 — editable code/build/diagnostics/cancel/save/export; ME-L3 — перечисленные предметные операции с минимальным reversible source patch; ME-L4 — source mapping и двустороннее редактирование заявленного subset с round-trip tests. Они отделены от SCI-L0…L4 и AI-S0…S4.
-
-ME-L2 не равно визуальному редактору, OPAQUE не равно выполненному MUST, а одна красивая картинка не доказывает UML/BPMN/химическую или физическую корректность. Произвольные TeX/Python/macros/SVG и все возможности языка не обещаются как universal scene graph.
-
-## 7. Красота и эргономика
-
-Премиальная научная студия: единая типографика, отступы, ясные primary/secondary действия, качественные векторные иконки, аккуратные панели и различимые hover/active/focus/disabled/error. Все четыре темы согласованы, figure typography/colours не меняются от темы GUI. Декоративные эффекты не уменьшают рабочую площадь и не задерживают ввод.
-
-Принять реальные screens научного проекта/ошибки/F1/stale/export прежде чем переходить к другим доменам; затем соответствующие UML/BPMN/инженерные/химические/animation состояния. Data screens проверяются на последнем этапе, не блокируют ST-SCI. Viewports1180×680/1366×768/1920×1080 и stress1024×640, physical100/125/200%=96/120/192DPI, keyboard/focus/IME/assistive. Пилот на пяти людях сохраняется, не заменяется агентами. G3 performance budget и source integrity остаются.
-
-## 8. Безопасность, качество, платформы
-
-Local/offline с внешними независимо установленными engines; никаких скрытых install/download/fallback/обязательного аккаунта/телеметрии. Исполняемые источники запускаются только по явной trust policy. Timeout/no-shell-escape/Administrator не являются sandbox. Remote gateway требует opt-in, endpoint и видимость отправляемого содержимого. No UAC/accounts/system-font/RDP/MiKTeX/FlowBridge changes.
-
-Результат связан с точной revision/dependencies/options/engine version; stale/last-good не выдаётся за current, ошибки указывают правильный файл. Формулы/Unicode/physical sizes/geometry/font embedding/права на ресурсы проверяются для реально поддержанного формата. Пользовательские font binaries не распространяются. Локальные preferences имеют безопасные defaults и rollback без переписывания native source.
-
-Windows 10 Pro — основной пользовательский стенд, Server 2025 — отдельная integration/GUI проверка; macOS ARM M1/M4 и Linux сохраняются. W0–W4, native IME/DPI и независимые оригиналы остаются условиями заявленной поставки; hosted Server не заменяет Win10. Исторические PASS сохраняют свои SHA, версия/тег этим документом не меняются.
-
-История: [первоначальный Studio scope](https://github.com/i-shutov/tikzarium/blob/a2a6c79ee14c58282da8a4a1106392faf9643029/docs/PRODUCT_SPEC.md), [прежний TikZ scope](https://github.com/i-shutov/tikzarium/blob/19187fc17968659267540fe279702bf77eeb77e6/docs/PRODUCT_SPEC.md). Функциональные обязательства сохранены, приоритеты заменены последней командой.
+- Решения владельца: `2026-11-11` (`SCIENCE_FIRST_DATA_LAST`), `2026-11-17` (`Tauri v2 + Rust` как основная оболочка), `2026-12-08` (сужение `v1.0.0`, `shiny239`, снятие `W2b`), `2026-12-09/10` (Windows 11 `96 DPI` как основной гейт `v1.0.0`), `2026-12-20` (`LaTeX/TikZ` #1 + корпус курсов МГУ), `2026-12-21` (рефакторинг и отфазирование `ТЗ v3.0`).
+- Актуальные планы и отчёты: [2026-12-20_V1_1_0_LATEX_TIKZ_FIRST_DEVELOPMENT_PLAN_RU.md](../plans/2026-12-20_V1_1_0_LATEX_TIKZ_FIRST_DEVELOPMENT_PLAN_RU.md), [2026-12-21_V1_1_0_REFACTORING_CLEANUP_AND_SYNC_RU.md](../insights/2026-12-21_V1_1_0_REFACTORING_CLEANUP_AND_SYNC_RU.md), [COURSES_TIKZ_REGISTRY_RU.md](COURSES_TIKZ_REGISTRY_RU.md), [V1_1_0_ASYMPTOTE_PRIMARY_AUDIT_RU.md](V1_1_0_ASYMPTOTE_PRIMARY_AUDIT_RU.md).
+- Неизменяемый исторический архив и нормативные корпуса: [RELEASE_SCOPE_SCIENTIFIC_STUDIO_1_0_RU.md](RELEASE_SCOPE_SCIENTIFIC_STUDIO_1_0_RU.md), [WINDOWS_1_0_RELEASE_CONTROL_RU.md](WINDOWS_1_0_RELEASE_CONTROL_RU.md), [TECHNICAL_INCIDENTS_AND_REMEDIATIONS_RU.md](TECHNICAL_INCIDENTS_AND_REMEDIATIONS_RU.md), [KNOWN_ISSUES_WINDOWS_1_0_RU.md](KNOWN_ISSUES_WINDOWS_1_0_RU.md), [SCI142 R4](../roadmap/Tikzarium_Scientific_142_R4/README.md), [AI88](../roadmap/AI_TIKZ_SKILLS_2026-11-10_SUPPORT_ROADMAP.md).
+- Исторические снимки GitHub: [первоначальный Studio scope](https://github.com/i-shutov/tikzarium/blob/a2a6c79ee14c58282da8a4a1106392faf9643029/docs/PRODUCT_SPEC.md), [прежний TikZ scope](https://github.com/i-shutov/tikzarium/blob/19187fc17968659267540fe279702bf77eeb77e6/docs/PRODUCT_SPEC.md).

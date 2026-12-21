@@ -4,8 +4,8 @@
  * Captures the strategic product insights, feedback-loop architecture (Package-Semantic Direct
  * Canvas Authoring over Live Native TeX PDF Underlay), settled desktop stack decision
  * (`Tauri v2 + Rust`, with frozen `egui` donor `archive/egui-cp09-20261117`), block-by-block
- * functional/ergonomic specification (`ТЗ v2.5`), and wave-by-wave execution status for
- * TikZarium Studio (`v1.0.1` released on `main`, `v1.1.0` `ST-SCI` active on `develop`).
+ * functional/ergonomic specification (`ТЗ v3.0`, phases `Ф0`–`Ф9`), and phased execution status
+ * for TikZarium Studio (`v1.0.1` released on `main`, `v1.1.0` `ST-SCI` active on `develop`).
  */
 
 export interface ArchitecturalInsightCard {
@@ -22,8 +22,10 @@ export interface ExecutionWaveItem {
   horizonRu: string;
   statusRu:
     | 'ВЫПУЩЕНО (MAIN)'
-    | 'ГОТОВО НА DEVELOP (ЖДЁТ ВОЛНЫ D)'
-    | 'СЛЕДУЮЩИЙ ЭТАП (WIN11 / НАТИВНАЯ ПРИЁМКА)';
+    | 'ГОТОВО НА DEVELOP (ЖДЁТ Ф1B)'
+    | 'СЛЕДУЮЩИЙ ЭТАП (WIN11)'
+    | 'В ПЛАНЕ (Ф1C / ПОСТ-1.0)'
+    | 'В ОЧЕРЕДИ ПРИОРИТЕТА';
   deliverablesRu: string[];
 }
 
@@ -102,48 +104,79 @@ export const ARCHITECTURAL_INSIGHTS: ArchitecturalInsightCard[] = [
 
 export const EXECUTION_WAVES: ExecutionWaveItem[] = [
   {
-    waveId: 'WAVE-1',
-    titleRu: 'Волна 1 (`v1.0.0` → `v1.0.1`). TikZ/PGFPlots Scientific Studio на Tauri v2 + Rust',
-    horizonRu: 'Выпущено `2026-12-10` (`v1.0.0`) / `2026-12-11` (`v1.0.1`)',
+    waveId: 'PHASE-F0',
+    titleRu: 'Фаза Ф0 (`v1.0.0` → `v1.0.1`). TikZ/PGFPlots Scientific Studio на Tauri v2 + Rust',
+    horizonRu: 'Выпущено `2026-12-10` (`v1.0.0`) / `2026-12-11` (`v1.0.1`) на `main`',
     statusRu: 'ВЫПУЩЕНО (MAIN)',
     deliverablesRu: [
-      'Основная оболочка Tauri v2 + Rust (`apps/tikzarium-studio-tauri/`), 4 темы, UX-F01…F14, G3, редактор кода со сквозной нумерацией строк и 6 прямых инструментов TikZ поверх живой PDF-кальки 0–100%.',
+      'Оболочка Tauri v2 + Rust (`apps/tikzarium-studio-tauri/`), 4 темы, UX-F01…F14, G3, редактор со сквозной нумерацией строк и 6 прямых инструментов TikZ поверх живой PDF-кальки 0–100%.',
       'Ядро `tikzarium-core` + `tikzarium-extensions`: безопасные патчи исходника, `DocumentSessionStore`, явные профили `XeLaTeX` и `LuaLaTeX` без silent fallback, `SCI142` (`142/142`) и `PGFPlots AT4` (`17/17`).',
-      'Релиз `v1.0.1` (`66b80eaf`) выпущен на Windows 11 Pro x64 (`build 22631`, `96 DPI`); `120/192 DPI`, физический Win10 `W3` и Authenticode остаются в пост-`1.0` бэклоге.',
+      'Релиз `v1.0.1` (`66b80eaf`) принят на Windows 11 Pro x64 (`build 22631`, `96 DPI`); `120/192 DPI`, Win10 `W3` и Authenticode остаются в пост-`1.0` бэклоге (`Ф1C`).',
     ],
   },
   {
-    waveId: 'WAVE-2',
-    titleRu: 'Волна 2 (`v1.1.0` / `ST-SCI`). Волны A, B1–B3, C1 (Asymptote), C2 (Typst/CeTZ) и рефакторинг',
-    horizonRu: 'Завершено на ветке `develop` (`2026-12-19`…`2026-12-21`)',
-    statusRu: 'ГОТОВО НА DEVELOP (ЖДЁТ ВОЛНЫ D)',
+    waveId: 'PHASE-F1A',
+    titleRu: 'Фаза Ф1A (`v1.1.0` / `ST-SCI`). Курсы МГУ, мастерские Asy/Typst и рефакторинг',
+    horizonRu: 'Завершено на `develop` (`af7a169`, `2026-12-19`…`2026-12-21`)',
+    statusRu: 'ГОТОВО НА DEVELOP (ЖДЁТ Ф1B)',
     deliverablesRu: [
       'Волна A: минимальный корпус из 5 курсов МГУ (`fixtures/courses-tikz/`, `20` образцов, `73/73` выразительных средств, `20/20 PASS` на `shiny239` и Win MiKTeX).',
       'Волны B1–B3: `32` библиотеки TikZ, `4` библиотеки PGFPlots, `16` пакетов-компаньонов, шаблон `msu-scientific`, Doctor `optionalPackages`, многострочный `ME-L3` (`axis`/`groupplot`/`table`), 18-я IPC `tz_inspect_data_dependencies` (SHA-256).',
-      'Публикационный экспорт SVG / PNG 300 / PNG 600 DPI (`tz_export_publication_graphic`, fail-closed аудит SVG) и фикс `P0` `InvalidProjectRoot` из ревью `v1.0.1`.',
-      'Волна C1 (Asymptote `ME-L2/L3`): OpenGL 3D, `10` пресетов, `14` карточек F1, `ASYMPTOTE_DIR`, сканер зависимостей (`10/10` smoke на `asy 2.87`).',
-      'Волна C2 (Typst / CeTZ `ME-L2`): `typst 0.15.1` + оффлайн-кэш `@preview/cetz:0.5.3`, 19-я IPC `tz_render_typst`, `6` пресетов, `12` карточек F1, сканер зависимостей (`6/6` оффлайн smoke, `17/17 = 0` QA на `shiny239`).',
-      'Цикл синхронизации и рефакторинга (`2026-12-21`): единое ТЗ/архитектура/реестр, удаление мёртвых экранов прототипа и `/api/...` вызовов, архивирование легаси `egui` CI/скриптов, общий `process_util.rs`, разбиение `commands.rs` и общие компоненты мастерских `workbench/`.',
+      'Публикационный экспорт SVG / PNG 300 / PNG 600 DPI (`tz_export_publication_graphic`, fail-closed аудит SVG, `32 MiB`) и фикс `P0` `InvalidProjectRoot`.',
+      'Волна C1 (`Asymptote` `ME-L2/L3`, `10/10` на `asy 2.87`) и Волна C2 (`Typst / CeTZ` `ME-L2`, 19-я IPC `tz_render_typst`, `6/6` оффлайн smoke на `typst 0.15.1` + `@preview/cetz:0.5.3`).',
+      'Цикл рефакторинга (`1aa20a3..af7a169`): чистка мёртвых прототипов и `/api/*`, общий `process_util.rs`, разбиение `commands.rs` (9 модулей), `src/components/workbench/`, `StudioCommandPaletteActions.ts`, `shiny239` `17/17 = 0`.',
     ],
   },
   {
-    waveId: 'WAVE-3',
-    titleRu: 'Волна 3 (`v1.1.0` Волна D). Нативная квалификация Windows 11 и пост-`1.0` бэклог',
+    waveId: 'PHASE-F1B',
+    titleRu: 'Фаза Ф1B (Волна D). Нативная приёмка Windows 11 и релиз `v1.1.0`',
     horizonRu: 'Следующий исполнимый этап (`win11-cloud`, `build 22631`)',
-    statusRu: 'СЛЕДУЮЩИЙ ЭТАП (WIN11 / НАТИВНАЯ ПРИЁМКА)',
+    statusRu: 'СЛЕДУЮЩИЙ ЭТАП (WIN11)',
     deliverablesRu: [
-      'Exact-SHA сборка portable ZIP на Windows 11 Pro x64 (`W0/W1`): проверка `asy.exe`, `pdftocairo.exe`, `typst.exe`, `siunitx.sty`, прогон `20/20` корпуса курсов на MiKTeX (`--disable-installer`).',
+      'Exact-SHA сборка portable ZIP на Windows 11 Pro x64 (`W0/W1`): аудит `asy.exe`, `pdftocairo.exe`, `typst.exe`, локального `@preview/cetz:0.5.3`, `siunitx.sty` и прогон `20/20` корпуса курсов на MiKTeX (`--disable-installer`).',
       'Интерактивный `W3` smoke (IME, `CourseSamplesModal`, CSV-график с `extra_texinputs_dir`, экспорт SVG/PNG, мастерские `.asy`/`.typ`) и чистое развёртывание/откат `W4`.',
-      'Пост-`1.0` бэклог: Windows `120/192 DPI`, физический Win10 `W3`, подпись Authenticode, а также `C3 Penrose` (только после утверждения списка операций владельцем) и следующие домены `ST-UML → … → ST-DATA`.',
+      'Релизное закрытие `v1.1.0`: `RELEASE_NOTES`/`KNOWN_ISSUES`, бамп 4 манифестов до `1.1.0`, exact-SHA CI, слияние `develop → main`, тег `v1.1.0`.',
+    ],
+  },
+  {
+    waveId: 'PHASE-F1C',
+    titleRu: 'Фаза Ф1C. Консолидация `ST-SCI`, техдолг UI/ядра и пост-`1.0` платформы',
+    horizonRu: 'После `v1.1.0` (или отдельной веткой off `develop`)',
+    statusRu: 'В ПЛАНЕ (Ф1C / ПОСТ-1.0)',
+    deliverablesRu: [
+      'Научная глубина `SC4–SC6`: двусторонние адаптеры `name path`/`intersections`/`fill between`/`pic {angle}`, матрицы `scope`, `arrows.meta` `length`/`width`, оставшиеся научные кейсы `AI88` (вкл. `LuaLaTeX` `65/68/86`).',
+      'Модуляризация UI и тестирование: `MOD-01..03`, `MOD-10` (Worker + нативный `100k`), `MOD-12`, `MOD-14..16`, `MOD-19`, а также пилот `T0–T8` на 5 реальных пользователях.',
+      'Кандидат `C3 Penrose` (`BLOCKED` — ждёт списка операций владельца) и платформенный бэклог: Windows `120/192 DPI`, физический Win10 `W3`, `Authenticode`, нативные `Linux R4–R5` и `macOS ARM M1/M4`.',
+    ],
+  },
+  {
+    waveId: 'PHASE-F2-F3',
+    titleRu: 'Фазы Ф2–Ф3. `ST-UML` → `ST-BPMN` (после принятия `ST-SCI`)',
+    horizonRu: 'Очередь доменов (требуется primary-source аудит до кода)',
+    statusRu: 'В ОЧЕРЕДИ ПРИОРИТЕТА',
+    deliverablesRu: [
+      'Ф2 (`ST-UML`): структурные и поведенческие диаграммы (кандидаты `TikZ/UML`, `PlantUML`), позитивные и негативные семантические fixtures; generic flowchart не засчитывается.',
+      'Ф3 (`ST-BPMN`, строго до инженерии): нативный `.bpmn`/XML, события/задачи/шлюзы/lanes, сохранение ID и неизвестных расширений (кандидат `bpmn-js`, строго оффлайн).',
+    ],
+  },
+  {
+    waveId: 'PHASE-F4-F9',
+    titleRu: 'Фазы Ф4–Ф9. `ST-ENG` → `ST-CHEMBIO` → `ST-ANIM` → `ST-OTHER` → `ST-DATA` → консолидация',
+    horizonRu: 'Последовательная очередь (`ST-DATA` строго последним)',
+    statusRu: 'В ОЧЕРЕДИ ПРИОРИТЕТА',
+    deliverablesRu: [
+      'Ф4 (`ST-ENG`): `CircuiTikZ`, `WaveDrom`, `SchemDraw`, `WireViz` (контроль соединений/единиц, доверие для Python). Ф5 (`ST-CHEMBIO`): `chemfig`/`mhchem`/`modiagram`/`RDKit` и биологические схемы.',
+      'Ф6 (`ST-ANIM`, до `ST-OTHER`): `Manim`, сцены, timeline, отмена и медиа-экспорт. Ф7 (`ST-OTHER`): `Graphviz`/`D2`/`Mermaid`/`LikeC4`, обмен SVG/Ipe/Excalidraw, междвижковая `Publication Studio`, opt-in `Kroki`.',
+      'Ф8 (`ST-DATA`, строго последним): `Data Figure`, импорт/очистка/маппинг таблиц, статистика, `Vega-Lite`/`Matplotlib`/`Gnuplot`/`Plotly`. Ф9: финальная междоменная и мультиплатформенная консолидация.',
     ],
   },
 ];
 
 export function buildInsightsAndPlansMarkdownRu(): string {
   const lines: string[] = [
-    '# Техническое задание (ТЗ v2.5), архитектурные инсайты и план развития TikZarium Studio (`INSIGHTS & PLANS`)',
+    '# Техническое задание (ТЗ v3.0, отфазированное `Ф0`–`Ф9`), архитектурные инсайты и план развития TikZarium Studio (`INSIGHTS & PLANS`)',
     '',
-    '> Автогенерируемый документ (источник: `apps/tikzarium-studio-tauri/src/domain/insightsAndPlans.ts`). Актуализировано **`2026-12-21`**: базовый релиз **`v1.0.1`** (`main`, Windows 11 Pro x64 `96 DPI`), активный цикл **`v1.1.0` (`ST-SCI`)** на `develop` (`19` IPC-команд `Tauri v2 + Rust`, без веб-сервера и без телеметрии). Полный навигатор документации: [INDEX_RU.md](INDEX_RU.md).',
+    '> Автогенерируемый документ (источник: `apps/tikzarium-studio-tauri/src/domain/insightsAndPlans.ts`). Актуализировано **`2026-12-21`**: базовый релиз **`v1.0.1`** (`main`, Windows 11 Pro x64 `96 DPI`), активный цикл **`v1.1.0` (`ST-SCI`)** на `develop` (`af7a169`, `19` IPC-команд `Tauri v2 + Rust`, без веб-сервера и без телеметрии). Полное нормативное ТЗ по фазам `Ф0`–`Ф9`: [PRODUCT_SPEC.md](PRODUCT_SPEC.md) · Навигатор: [INDEX_RU.md](INDEX_RU.md).',
     '',
     '---',
     '',
@@ -176,7 +209,7 @@ export function buildInsightsAndPlansMarkdownRu(): string {
   lines.push('');
   lines.push('---');
   lines.push('');
-  lines.push('## 3. Функционально-эргономическое ТЗ v2.5 по блокам рабочего окна');
+  lines.push('## 3. Функционально-эргономическое ТЗ v3.0 по блокам рабочего окна');
   lines.push('');
   lines.push('### Блок 1. Верхняя командная полоса приложения (`App Header`)');
   lines.push('- **Назначение**: переключение документа, профиль научной фигуры, раскладка экрана (`Холст`, `3 панели`, `Код`), вызов «Мастерских», образцов из курсов МГУ, мастерских `Asy .asy` и `Typst .typ`, PDF-мануала, Doctor, сборки и экспорта.');
@@ -207,7 +240,7 @@ export function buildInsightsAndPlansMarkdownRu(): string {
   lines.push('');
   lines.push('---');
   lines.push('');
-  lines.push('## 4. Статус волн реализации (Execution Waves)');
+  lines.push('## 4. Отфазированный план реализации (`Ф0`–`Ф9`, синхронно с `PRODUCT_SPEC.md`)');
   lines.push('');
 
   for (const w of EXECUTION_WAVES) {

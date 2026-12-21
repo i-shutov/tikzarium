@@ -65,12 +65,12 @@ export const MODERNIZATION_TASKS_20: ModernizationTaskSpec[] = [
     trackRu: 'I. Декомпозиция монолитов и архитектура состояния',
     priority: 'P0',
     studioStatus: 'proposal',
-    titleRu: 'Декомпозиция God-компонента App.tsx (4 412 строк, 48+ useState) на DocumentSessionStore',
+    titleRu: 'Декомпозиция God-компонента App.tsx (5 503 строк после выноса палитры) на SourceTransactionStore',
     problemRu:
       'Корневой App.tsx концентрирует историю ревизий, выборку фигур, триаду статусов сборки/PDF, роутинг модальных окон и синхронизацию настроек в одном компоненте.',
     scopeAndActionRu:
-      'Выделить детерминированный редьюсер транзакций документа (SourceTransactionStore) и изолированные хуки сессии/сборки/раскладки, синхронные со StudioControlEngine.',
-    statusNoteRu: 'Запланировано на Волну 2 (выделение стора транзакций из App.tsx).',
+      'Выделить детерминированный редьюсер транзакций документа (SourceTransactionStore) и изолированные хуки сессии/сборки/раскладки поверх существующего Rust `DocumentSessionStore`.',
+    statusNoteRu: 'Фаза Ф1C: частично разгружен выносом StudioCommandPaletteActions.ts (~527 строк); полное выделение стора в Ф1C.',
     relatedIds: ['CORE-03', 'U-G1', 'API-V2'],
   },
   {
@@ -83,7 +83,7 @@ export const MODERNIZATION_TASKS_20: ModernizationTaskSpec[] = [
       'Рядом со StudioWorkshopsHubModal живут 5 вторичных модальных окон с пересечением маршрутов PGFPlots и статической загрузкой в начальный бандл.',
     scopeAndActionRu:
       'Вынести 5 вторичных модальных комбайнов в асинхронные чанки React.lazy + условный рендер и перенаправить пересекающийся маршрут PGFPlots напрямую в StudioWorkshopsHubModal.',
-    statusNoteRu: 'Частично реализовано в Волне 1: внедрён React.lazy + Suspense для 5 вторичных модалок и консолидирован роутинг PGFPlots; полное слияние вкладок — Волна 2.',
+    statusNoteRu: 'Фаза Ф1C: частично реализовано (React.lazy + Suspense и роутинг PGFPlots); полное слияние вкладок — Ф1C.',
     relatedIds: ['E02', 'E07', 'EXT-01', 'EXT-02'],
   },
   {
@@ -96,7 +96,7 @@ export const MODERNIZATION_TASKS_20: ModernizationTaskSpec[] = [
       'Три ключевые панели рабочей студии превышают 2 000–4 000 строк каждая, смешивая геометрию, ввод указателя, парсинг и отображение карточек.',
     scopeAndActionRu:
       'Разделить каждую панель на компактные подмодули (<450 строк): рендерер фигур, слой CAD-ручек/привязок и линеек для холста; сплиттер преамбулы и подсветка для редактора; свойства и F1 для инспектора.',
-    statusNoteRu: 'Запланировано на Волну 2 после стабилизации палитры пакетов и PDF-подложки.',
+    statusNoteRu: 'Фаза Ф1C: запланировано после стабилизации v1.1.0.',
     relatedIds: ['E01', 'E03', 'UX-F07', 'UX-F08'],
   },
   {
@@ -161,7 +161,7 @@ export const MODERNIZATION_TASKS_20: ModernizationTaskSpec[] = [
       'В TIKZ_LIBRARIES ранее было описано 10 из 23 нормативных библиотек AI88.',
     scopeAndActionRu:
       'Добавить все 23 библиотеки AI88 в TIKZ_LIBRARIES (angles, backgrounds, circuits.ee.IEC, decorations.*, graphs, intersections, matrix, mindmap, optics, quantikz2, quotes, shapes.callouts, shapes.gates.logic.US) с матрицей 5 статусов и преамбулой, сохранив поимённый учёт всех 35 пакетов AI88.',
-    statusNoteRu: 'Реализовано в src/domain/catalog.ts (23 библиотеки) и requirementsLedger.ts (35 пакетов + 23 библиотеки).',
+    statusNoteRu: 'Реализовано в src/domain/catalog.ts (32 библиотеки TikZ + 4 PGFPlots, вкл. все 23 AI88, и 16 пакетов-компаньонов в Ф1A).',
     relatedIds: ['SC-PKG-001', 'UX-F14', 'AI88-LIB-01', 'AI88-PKG-01'],
   },
   {
@@ -187,20 +187,20 @@ export const MODERNIZATION_TASKS_20: ModernizationTaskSpec[] = [
       'Полный рендер тысяч строк подсветки в DOM снижал отзывчивость на крупных файлах .tex.',
     scopeAndActionRu:
       'Внедрить оконную виртуализацию видимого диапазона строк (VIRTUAL_WINDOW_SIZE = 180 для буферов > 240 строк) в TexSourceEditor и подготовить вынос лексера в фоновый Worker.',
-    statusNoteRu: 'Частично реализовано: оконная виртуализация строк без inline-стилей внедрена в TexSourceEditor.tsx; вынос токенизатора в Worker — Волна 2.',
+    statusNoteRu: 'Фаза Ф1C: оконная виртуализация строк внедрена в TexSourceEditor.tsx; вынос токенизатора в Web Worker и нативный 100k замер — Ф1C.',
     relatedIds: ['U-G3', 'SC-PERF-001', 'SC-PLOT-012', 'UX-F01'],
   },
   {
     id: 'MOD-11',
     trackRu: 'III. Реальный сборочный контур, зависимости и производительность (U-G3)',
     priority: 'P1',
-    studioStatus: 'partial',
+    studioStatus: 'implemented',
     titleRu: 'Аудитор внешних файловых зависимостей (.dat, .csv, \\input) с защитой контейнмента SC-DATA',
     problemRu:
       'Ссылки на внешние таблицы \\addplot table{...}, plot file{...} и \\input{...} в коде рисунка не сверялись автоматически с паспортом ресурсов и правилом запрета ../ (SC-DATA-004/007).',
     scopeAndActionRu:
-      'Реализовать парсер inspectDataFileDependencies с проверкой обхода путей ../ и абсолютных путей, сверкой с паспортом образца и выводом в Инспекторе.',
-    statusNoteRu: 'Частично реализовано: статический аудитор путей и карточка SC-DATA внедрены в packageCanvasSemantics.ts и InspectorAndHelpPane.tsx; чтение .fls на диске — в Rust core.',
+      'Реализовать парсер inspectDataFileDependencies с проверкой обхода путей ../ и абсолютных путей, `.fls`-трекингом в Rust и read-only SHA-256 проверкой (`tz_inspect_data_dependencies`).',
+    statusNoteRu: 'Реализовано в Ф1A: статический аудитор + `.fls` в tikzarium-core + 18-я IPC `tz_inspect_data_dependencies` (SHA-256 и symlink-containment).',
     relatedIds: ['SC-DATA-001', 'SC-DATA-003', 'SC-DATA-007', 'SC-UI-007'],
   },
   {
@@ -213,7 +213,7 @@ export const MODERNIZATION_TASKS_20: ModernizationTaskSpec[] = [
       'Настройки разбросаны между несколькими ключами localStorage, а часть параметров сбрасывается при перезагрузке.',
     scopeAndActionRu:
       'Объединить локальные предпочтения в версионированную схему с обратной совместимостью, проверкой границ значений и кнопкой полного сброса оболочки без изменения файлов .tex.',
-    statusNoteRu: 'Описание-предложение для Волны 2.',
+    statusNoteRu: 'Описание-предложение (Фаза Ф1C).',
     relatedIds: ['P20', 'P49', 'E08', 'UX-F12'],
   },
   {
@@ -221,12 +221,12 @@ export const MODERNIZATION_TASKS_20: ModernizationTaskSpec[] = [
     trackRu: 'IV. Эргономика рабочего цикла, навигации и доступности (UX4 / U-G5)',
     priority: 'P1',
     studioStatus: 'implemented',
-    titleRu: 'Компактная двухвкладочная структура Инспектора («Объект · Диагностика и F1») со сворачиваемыми секциями',
+    titleRu: 'Компактный 3-вкладочный правый док («Свойства · Слои (N) · F1 · Аудит») со сворачиваемыми секциями',
     problemRu:
       'На экране 1366×768 правая колонка ранее выстраивала в одну длинную ленту геометрию, стили, диагностику и справку F1.',
     scopeAndActionRu:
-      'Разделить Инспектор на две быстрые вкладки («Объект» и «Диагностика · F1») со сворачиваемыми панелями, карточкой семантики пакета, единственной кнопкой «Применить» и сохранением черновика draft при чтении F1.',
-    statusNoteRu: 'Реализовано в src/components/InspectorAndHelpPane.tsx.',
+      'Разделить правый док на три вкладки («Свойства», «Слои (N)» с непрозрачностью 0–100% и деревом сцены, «F1 · Аудит») с единственной кнопкой «Применить» и сохранением draft при чтении F1.',
+    statusNoteRu: 'Реализовано в src/components/InspectorAndHelpPane.tsx (Ф0/Ф1A).',
     relatedIds: ['UX-F07', 'UX-F08', 'T4', 'SC-UI-001'],
   },
   {
@@ -239,7 +239,7 @@ export const MODERNIZATION_TASKS_20: ModernizationTaskSpec[] = [
       'Сложные чертежи со слоями scope / pgfonlayer, окружениями axis и объектами пакетов требовали ручного поиска строк в редакторе.',
     scopeAndActionRu:
       'Встроить в Инспектор иерархическое «Дерево фигуры» (buildFigureStructureTree: scope, pgfonlayer, axis, объекты пакетов, примитивы n1) с переходом в 1 клик и подготовить поисковый браузер 88/142 кейсов.',
-    statusNoteRu: 'Частично реализовано: иерархическое Дерево фигуры работает в InspectorAndHelpPane.tsx; полнотекстовый браузер всех 142+88 внешних фикстур — Волна 2.',
+    statusNoteRu: 'Фаза Ф1C: иерархическое Дерево фигуры работает в InspectorAndHelpPane.tsx; полнотекстовый браузер всех 142+88 внешних фикстур — Ф1C.',
     relatedIds: ['T8', 'SC-QA-001', 'AI88-CASE-01'],
   },
   {
@@ -252,7 +252,7 @@ export const MODERNIZATION_TASKS_20: ModernizationTaskSpec[] = [
       'Модальные окна свёрстаны индивидуально без удержания цикла Tab внутри открытого диалога и без общей обёртки IME.',
     scopeAndActionRu:
       'Выделить общий компонент модального окна с Focus Trap, возвратом фокуса на триггер при закрытии по Esc и обработкой compositionstart/compositionend (гейт U-G5).',
-    statusNoteRu: 'Описание-предложение для Волны 2.',
+    statusNoteRu: 'Описание-предложение (Фаза Ф1C).',
     relatedIds: ['U-G5', 'UX-F13', 'ERG-03'],
   },
   {
@@ -265,7 +265,7 @@ export const MODERNIZATION_TASKS_20: ModernizationTaskSpec[] = [
       'При ручной проверке адаптивности требуется быстрый самоконтроль габаритов под нормативные разрешения U-G5.',
     scopeAndActionRu:
       'Ввести адаптивный overflow-контейнер для узких окон (<1200px) и добавить в стенд переключатель эталонных рамок вьюпорта.',
-    statusNoteRu: 'Описание-предложение для Волны 2.',
+    statusNoteRu: 'Описание-предложение (Фаза Ф1C).',
     relatedIds: ['U-G5', 'UX-F12', 'SC-UI-001'],
   },
   {
@@ -273,7 +273,7 @@ export const MODERNIZATION_TASKS_20: ModernizationTaskSpec[] = [
     trackRu: 'V. Мультидвижковый контракт, мост к нативному Rust и трассируемость',
     priority: 'P1',
     studioStatus: 'implemented',
-    titleRu: 'Унифицированный интерфейс профилей компиляции EngineAdapter (XeLaTeX / Ghostscript → Asymptote → Typst/CeTZ)',
+    titleRu: 'Унифицированный интерфейс профилей компиляции EngineAdapter (XeLaTeX / LuaLaTeX → Asymptote → Typst/CeTZ)',
     problemRu:
       'Вызовы проверки компилятора и рендера PDF ранее не были выделены в типизированный мультидвижковый адаптер.',
     scopeAndActionRu:
@@ -304,7 +304,7 @@ export const MODERNIZATION_TASKS_20: ModernizationTaskSpec[] = [
       'Модульные тесты проверяют детерминированные фикстуры, но ещё не генерируют тысячи случайных комбинаций \\verb|%|, verbatim и смешанных CRLF/LF.',
     scopeAndActionRu:
       'Добавить генеративный фаззинг инварианта побайтовой сохранности исходника (U-G1, SC-SRC-003/009) и сквозные сценарные тесты маршрутов T0–T8.',
-    statusNoteRu: 'Описание-предложение для Волны 2/3.',
+    statusNoteRu: 'Описание-предложение (Фаза Ф1C).',
     relatedIds: ['U-G1', 'SC-SRC-003', 'SC-SRC-009', 'T0'],
   },
   {
@@ -337,7 +337,7 @@ const CORE_AND_GATES_ROWS: RawTuple[] = [
   ['CORE-02', 'core-acceptance', 'REQ', 'Точный PDF строится только внешним XeLaTeX/LuaLaTeX без скрытой подмены компилятора и без -shell-escape', 'implemented', 'rust-main', 'Tauri IPC `tz_render_pdf_underlay` вызывает внешний `XeLaTeX`/`LuaLaTeX` (`-no-shell-escape`, `--disable-installer`) без fallback и без Ghostscript'],
   ['CORE-03', 'core-acceptance', 'REQ', 'Минимальный ревизионно-проверяемый патч исходника (SourcePatch) и обратимый Undo/Redo', 'implemented', 'rust-main', 'Контракт sourcePatchEngine.ts, защита устаревшей ревизии в Control API и стек Undo/Redo'],
   ['CORE-04', 'core-acceptance', 'REQ', 'Шесть базовых нативных генераторов каталога C (line, arrow, rectangle, circle, node, cubic)', 'implemented', 'rust-main', 'Полная реализация на холсте, в инспекторе и JSONL API'],
-  ['CORE-05', 'core-acceptance', 'REQ', 'Пять независимых статусов библиотеки/пакета (установлен, подключён, движок, GUI-адаптер, справка F1)', 'implemented', 'rust-main', 'Таблица 23 библиотек в «Пакеты и библиотеки» и getLibraryFiveStatuses'],
+  ['CORE-05', 'core-acceptance', 'REQ', 'Пять независимых статусов библиотеки/пакета (установлен, подключён, движок, GUI-адаптер, справка F1)', 'implemented', 'rust-main', 'Таблица 32 библиотек TikZ + 4 PGFPlots + 16 пакетов-компаньонов и getLibraryFiveStatuses'],
   ['CORE-06', 'core-acceptance', 'REQ', 'Сохранение неизвестных макросов автора, комментариев, пробелов и переводов строк LF/CRLF', 'implemented', 'rust-main', 'Проверено модульными тестами целостности UTF-8 и CRLF'],
   ['CORE-07', 'core-acceptance', 'REQ', 'Отсутствие обязательного аккаунта, облака, телеметрии и скрытой доустановки пакетов TeX', 'implemented', 'rust-main', 'Строго локальная оффлайн работа без телеметрии и без сетевых вызовов `/api/*`'],
   ['CORE-08', 'core-acceptance', 'REQ', 'Запрет хранения и перераспределения чужих массивных PDF-руководств и бинарных шрифтов в Git', 'implemented', 'rust-main', 'Хранится только компактный JSON-индекс прямых точек + локальный поиск kpsewhich'],
@@ -368,20 +368,20 @@ const CORE_AND_GATES_ROWS: RawTuple[] = [
 ];
 
 const ROADMAP_ROWS: RawTuple[] = [
-  ['ST-SCI', 'roadmap-stages', 'ROADMAP', 'Приоритет №1: Научная графика, математика, статическая 2D/3D-графика (TikZ, PGFPlots, Asymptote, Typst/CeTZ)', 'partial', 'rust-main', 'TikZ/PGFPlots выпущен в v1.0.1 (Win11 96 DPI); на develop завершены Волны A/B/C1/C2 (курс МГУ 20/20, Asymptote 10/10, Typst/CeTZ 6/6); ждёт Волны D Win11'],
-  ['SCI-01', 'roadmap-stages', 'ROADMAP', 'Маршрут ST-SCI / шаг 1: актуализация управляющего API и базовых контрактов F1 / Undo / Source / Build на свежем main', 'implemented', 'rust-main', 'Реализовано и выпущено в main (v1.0.0 / v1.0.1)'],
-  ['SCI-02', 'roadmap-stages', 'ROADMAP', 'Маршрут ST-SCI / шаг 2: дизайн-система (4 темы), компактный Инспектор с единственным Apply и научная рабочая область', 'implemented', 'rust-main', 'Реализовано в Tauri v2 + Rust (4 темы Light/Paper/Dark/Midnight, триада статусов, сплиттеры)'],
-  ['SCI-03', 'roadmap-stages', 'ROADMAP', 'Маршрут ST-SCI / шаг 3: производительность редактора G3 (10k/100k строк) и общий контракт сборки вокруг XeLaTeX', 'partial', 'rust-main', 'Контракт сборки в tikzarium-core + оконная виртуализация + 10k G3; нативный Win10/100k замер остаётся открытым'],
-  ['SCI-04', 'roadmap-stages', 'ROADMAP', 'Маршрут ST-SCI / шаг 4: общие контракты SC1–SC2 и единый адаптер PGFPlots SC3/AT4 + геометрия SC4–SC6', 'partial', 'rust-main', 'PGFPlots AT4 17/17 + многострочный ME-L3 (Волна B3); полное покрытие SC4–SC6 продолжается'],
-  ['SCI-05', 'roadmap-stages', 'ROADMAP', 'Маршрут ST-SCI / шаг 5: вертикаль Asymptote, затем профиль Typst/CeTZ и ограниченный кандидат Penrose', 'partial', 'rust-main', 'Asymptote (Волна C1, 10/10 на asy 2.87) и Typst/CeTZ (Волна C2, 6/6 на typst 0.15.1 + cetz 0.5.3) готовы на develop; ждут Волны D Win11; Penrose BLOCKED'],
-  ['SCI-QA', 'roadmap-stages', 'ROADMAP', 'Маршрут ST-SCI / QA: независимая приёмка корпусов SCI142 и научных AI88 на Windows 11/10 (96/120/192 DPI)', 'partial', 'rust-main', 'Win11 96 DPI принят для v1.0.0/v1.0.1; 120/192 DPI, физический Win10 W3 и Волна D v1.1.0 остаются открытыми'],
-  ['ST-UML', 'roadmap-stages', 'ROADMAP', 'Приоритет №2: UML — структурные и поведенческие диаграммы (кандидаты TikZ-UML, PlantUML)', 'proposal', 'rust-proposal', 'Описание-предложение (QUEUED_BY_PRIORITY после ST-SCI)'],
-  ['ST-BPMN', 'roadmap-stages', 'ROADMAP', 'Приоритет №3: BPMN — моделирование процессов с нативным .bpmn/XML (кандидат bpmn-js, до инженерии)', 'proposal', 'rust-proposal', 'Описание-предложение (QUEUED_BY_PRIORITY после ST-UML)'],
-  ['ST-ENG', 'roadmap-stages', 'ROADMAP', 'Приоритет №4: Инженерные схемы (Circuitikz, WaveDrom, SchemDraw, WireViz, контроль соединений и единиц)', 'partial', 'rust-proposal', 'В стенде реализованы студии circuitikz/tikz-timing/stanli и F12–F15; WaveDrom/SchemDraw/WireViz — предложение'],
-  ['ST-CHEMBIO', 'roadmap-stages', 'ROADMAP', 'Приоритет №5: Химия и биология (chemfig, mhchem, modiagram, RDKit, биологические схемы)', 'partial', 'rust-proposal', 'В стенде есть студия chemfig+mhchem (EXT-04, P52); RDKit/modiagram/биология — предложение'],
-  ['ST-ANIM', 'roadmap-stages', 'ROADMAP', 'Приоритет №6: Научная анимация (Manim, временная шкала, ключевые кадры, экспорт MP4/GIF)', 'proposal', 'rust-proposal', 'Описание-предложение (QUEUED_BY_PRIORITY; статические оверлеи Beamer P47 уже есть, Manim — нет)'],
-  ['ST-OTHER', 'roadmap-stages', 'ROADMAP', 'Приоритет №7: Прочие направления (Graphviz/D2/Mermaid, LikeC4, обмен SVG/Ipe/Excalidraw, полная Publication Studio)', 'partial', 'rust-proposal', 'В стенде есть базовый импорт SVG P78 и компоновщик субфигур P32; междвижковая Publication Studio и Graphviz/D2 — предложение'],
-  ['ST-DATA', 'roadmap-stages', 'ROADMAP', 'Приоритет №8 (строго последним): Data Figure, маппинг столбцов, статистика и Vega-Lite/Matplotlib/Gnuplot/Plotly', 'partial', 'rust-proposal', 'В стенде есть ранние прототипы CSV/TSV (P19/P35) и МНК/BoxPlot (F16); Vega-Lite/Matplotlib/Plotly — предложение в конце очереди'],
+  ['ST-SCI', 'roadmap-stages', 'ROADMAP', 'Фазы Ф0–Ф1C · Приоритет №1: Научная графика, математика, статическая 2D/3D-графика (TikZ, PGFPlots, Asymptote, Typst/CeTZ)', 'partial', 'rust-main', 'Ф0 выпущен (v1.0.1, Win11 96 DPI); Ф1A готов на develop @ af7a169 (курс МГУ 20/20, Asy 10/10, Typst/CeTZ 6/6); далее Ф1B (Волна D Win11) и Ф1C'],
+  ['SCI-01', 'roadmap-stages', 'ROADMAP', 'Фаза Ф0 · Маршрут ST-SCI / шаг 1: актуализация управляющего API и базовых контрактов F1 / Undo / Source / Build', 'implemented', 'rust-main', 'Реализовано и выпущено в main (v1.0.0 / v1.0.1)'],
+  ['SCI-02', 'roadmap-stages', 'ROADMAP', 'Фаза Ф0 · Маршрут ST-SCI / шаг 2: дизайн-система (4 темы), компактный 3-вкладочный док и научная рабочая область', 'implemented', 'rust-main', 'Реализовано в Tauri v2 + Rust (4 темы Light/Paper/Dark/Midnight, триада статусов, сплиттеры)'],
+  ['SCI-03', 'roadmap-stages', 'ROADMAP', 'Фаза Ф0/Ф1C · Маршрут ST-SCI / шаг 3: производительность редактора G3 (10k/100k строк) и общий контракт сборки вокруг XeLaTeX', 'partial', 'rust-main', 'Контракт сборки в tikzarium-core + оконная виртуализация + 10k G3; нативный Win10/100k замер — Ф1C'],
+  ['SCI-04', 'roadmap-stages', 'ROADMAP', 'Фаза Ф0–Ф1C · Маршрут ST-SCI / шаг 4: контракты SC1–SC2, адаптер PGFPlots SC3/AT4 + геометрия SC4–SC6', 'partial', 'rust-main', 'PGFPlots AT4 17/17 + многострочный ME-L3 (Ф1A / Волна B3); полное покрытие SC4–SC6 — Ф1C'],
+  ['SCI-05', 'roadmap-stages', 'ROADMAP', 'Фаза Ф1A–Ф1C · Маршрут ST-SCI / шаг 5: вертикаль Asymptote, профиль Typst/CeTZ и кандидат Penrose', 'partial', 'rust-main', 'Asymptote (10/10 на asy 2.87) и Typst/CeTZ (6/6 на typst 0.15.1 + cetz 0.5.3) готовы в Ф1A; ждут Ф1B (Win11); Penrose BLOCKED (Ф1C)'],
+  ['SCI-QA', 'roadmap-stages', 'ROADMAP', 'Фаза Ф0/Ф1B/Ф1C · Маршрут ST-SCI / QA: независимая приёмка корпусов SCI142 и научных AI88 на Windows 11/10 (96/120/192 DPI)', 'partial', 'rust-main', 'Win11 96 DPI принят для v1.0.0/v1.0.1 (Ф0); Ф1B (v1.1.0 Win11), 120/192 DPI и физический Win10 W3 (Ф1C) открыты'],
+  ['ST-UML', 'roadmap-stages', 'ROADMAP', 'Фаза Ф2 · Приоритет №2: UML — структурные и поведенческие диаграммы (кандидаты TikZ-UML, PlantUML)', 'proposal', 'rust-proposal', 'QUEUED_BY_PRIORITY после ST-SCI (PRODUCT_SPEC §6)'],
+  ['ST-BPMN', 'roadmap-stages', 'ROADMAP', 'Фаза Ф3 · Приоритет №3: BPMN — моделирование процессов с нативным .bpmn/XML (кандидат bpmn-js, до инженерии)', 'proposal', 'rust-proposal', 'QUEUED_BY_PRIORITY после Ф2 ST-UML (PRODUCT_SPEC §6)'],
+  ['ST-ENG', 'roadmap-stages', 'ROADMAP', 'Фаза Ф4 · Приоритет №4: Инженерные схемы (Circuitikz, WaveDrom, SchemDraw, WireViz, контроль соединений и единиц)', 'partial', 'rust-proposal', 'В .tex-заделе есть сниппеты circuitikz/tikz-timing/stanli и F12–F15; самостоятельная фаза Ф4 не закрыта'],
+  ['ST-CHEMBIO', 'roadmap-stages', 'ROADMAP', 'Фаза Ф5 · Приоритет №5: Химия и биология (chemfig, mhchem, modiagram, RDKit, биологические схемы)', 'partial', 'rust-proposal', 'В .tex-заделе есть студия chemfig+mhchem (EXT-04, P52); самостоятельная фаза Ф5 не закрыта'],
+  ['ST-ANIM', 'roadmap-stages', 'ROADMAP', 'Фаза Ф6 · Приоритет №6: Научная анимация (Manim, временная шкала, ключевые кадры, экспорт MP4/GIF)', 'proposal', 'rust-proposal', 'QUEUED_BY_PRIORITY после Ф5 ST-CHEMBIO (статические оверлеи Beamer P47 не заменяют Manim)'],
+  ['ST-OTHER', 'roadmap-stages', 'ROADMAP', 'Фаза Ф7 · Приоритет №7: Прочие направления (Graphviz/D2/Mermaid, LikeC4, обмен SVG/Ipe/Excalidraw, полная Publication Studio)', 'partial', 'rust-proposal', 'В .tex-заделе есть импорт SVG P78 и субфигуры P32; междвижковая Publication Studio и Graphviz/D2 — Ф7'],
+  ['ST-DATA', 'roadmap-stages', 'ROADMAP', 'Фаза Ф8 · Приоритет №8 (строго последним): Data Figure, маппинг столбцов, статистика и Vega-Lite/Matplotlib/Gnuplot/Plotly', 'partial', 'rust-proposal', 'В .tex-заделе есть ранние вставки CSV/TSV (P19/P35) и МНК/BoxPlot (F16); новый data-продукт — строго в Ф8 (далее Ф9 консолидация)'],
 ];
 
 const UX_AUDIT_ROWS: RawTuple[] = [
@@ -417,13 +417,13 @@ const SCI142_ROWS: RawTuple[] = [
   ['SC-SRC-007', 'sci142-reqs', 'REQ', 'P0 · Аннулирование устаревших маркеров и повторное распознавание после ручной правки кода', 'implemented', 'rust-main', 'Реактивный пересчёт parseOwnedPrimitives и parseScenePackageObjects при любом изменении буфера'],
   ['SC-SRC-008', 'sci142-reqs', 'REQ', 'P0 · Одна операция Инспектора порождает ровно одну атомарную запись Undo с возвратом исходного SHA', 'implemented', 'rust-main', 'Стек транзакций истории документа + inversePatch'],
   ['SC-SRC-009', 'sci142-reqs', 'REQ', 'P0 · Побайтовая сохранность неизвестных команд, комментариев, пробелов и CRLF', 'implemented', 'rust-main', 'Подтверждено модульными тестами LF/CRLF'],
-  ['SC-SRC-010', 'sci142-reqs', 'REQ', 'P0 · Атомарное сохранение файла исходника на диск с сохранением прежнего файла при сбое записи', 'proposal', 'rust-main', 'Реализовано в tikzarium-core на Rust; в браузерном стенде запись идёт в память/скачивание'],
+  ['SC-SRC-010', 'sci142-reqs', 'REQ', 'P0 · Атомарное сохранение файла исходника на диск с сохранением прежнего файла при сбое записи', 'implemented', 'rust-main', 'Реализовано в `Document::save_to` и `tz_save_document` (атомарная запись, проверка `baseline_sha256` и байтов на диске; выпущено в Ф0)'],
   ['SC-SRC-011', 'sci142-reqs', 'REQ', 'P0 · Отклонение правки при перекрывающихся диапазонах владения без частичной мутации', 'implemented', 'rust-main', 'Проверяется в applyCheckedSourcePatch и applyCheckedLineRangePatch (MOD-04)'],
   ['SC-SRC-012', 'sci142-reqs', 'REQ', 'P1 · Явное объяснение причины OPAQUE в Инспекторе без подмены формулы числовой геометрией', 'implemented', 'rust-proposal', 'Честные пояснения в Инспекторе для немаркированного кода и пакетов расширений'],
   ['SC-UI-001', 'sci142-reqs', 'REQ', 'P0 · Рабочая область одновременно показывает холст, исходник, свойства и PDF при 1366×768 (100/125/200%)', 'implemented', 'rust-proposal', 'Трёхпанельная студия с живой PDF-подложкой прямо на холсте и компактным Инспектором'],
   ['SC-UI-002', 'sci142-reqs', 'REQ', 'P0 · Выбор элемента на холсте подсвечивает его команду в исходном коде', 'implemented', 'rust-proposal', 'Двусторонняя привязка к строке для примитивов n1 и объектов пакетов'],
   ['SC-UI-003', 'sci142-reqs', 'REQ', 'P0 · Инспектор и справка F1 питаются от единого каталога команд и параметров без противоречий', 'implemented', 'rust-main', 'Единый PRIMITIVE_TOOLS / PACKAGE_CANVAS_TOOLS / TIKZ_LIBRARIES / PDF_MANUAL_ANCHORS'],
-  ['SC-UI-004', 'sci142-reqs', 'REQ', 'P0 · Визуальное отличие предварительного эскиза холста от точного PDF внешнего XeLaTeX', 'implemented', 'rust-proposal', 'Явные переключатели режимов + честная маркировка контура PDF-подложки (XeLaTeX vs GS·PDF)'],
+  ['SC-UI-004', 'sci142-reqs', 'REQ', 'P0 · Визуальное отличие предварительного эскиза холста от точного PDF внешнего XeLaTeX', 'implemented', 'rust-proposal', 'Явные переключатели режимов + честная маркировка контура PDF-подложки (XeLaTeX / LuaLaTeX)'],
   ['SC-UI-005', 'sci142-reqs', 'REQ', 'P0 · Отображение статуса PDF (актуален / устарел / ошибка) и защита от выдачи старого PDF за новый', 'implemented', 'rust-proposal', 'Триада статусов с блокировкой экспорта устаревшего результата'],
   ['SC-UI-006', 'sci142-reqs', 'REQ', 'P0 · Контекстная карточка F1 с синтаксисом, эффектом, ограничениями и ссылкой на руководство для каждого ключа', 'implemented', 'rust-pr-190', 'Карточка F1 + прямые точки PDF-мануалов'],
   ['SC-UI-007', 'sci142-reqs', 'REQ', 'P1 · Отображение внешних зависимостей рисунка (.dat, \\input) и ошибок поиска ресурсов', 'implemented', 'rust-main', 'Автоинспектор inspectDataFileDependencies в Инспекторе и диагностике окружения (MOD-11)'],
@@ -698,7 +698,7 @@ const STUDIO_FE_ROWS: RawTuple[] = [
   ['P12', 'studio-fe', 'FE', 'Двустороннее принятие чистого кода TikZ под управление холста (Adopt → n1) и отвязка (Detach)', 'implemented', 'rust-proposal', 'detectAdoptableTikzLines / adoptRawTikzLineIntoN1'],
   ['P13', 'studio-fe', 'FE', 'Построчный структурный предпросмотр изменений (Diff) и шкала истории ревизий', 'implemented', 'rust-proposal', 'RevisionHistoryDiffModal'],
   ['P14', 'studio-fe', 'FE', 'Режим полупрозрачной кальки (Onion-Skin) поверх эскиза для сверки геометрии', 'implemented', 'rust-proposal', 'Оверлей кальки в CanvasStage.tsx'],
-  ['P15', 'studio-fe', 'FE', 'Опциональная автоматическая пересборка на паузе ввода (Live Auto-Build 900 мс)', 'partial', 'rust-proposal', 'Таймер дебаунса работает в App.tsx (сборка в стенде смоделирована)'],
+  ['P15', 'studio-fe', 'FE', 'Опциональная автоматическая пересборка на паузе ввода (Live Auto-Build 900 мс)', 'implemented', 'rust-main', 'Дебаунс 900 мс в App.tsx вызывает нативный IPC `tz_render_pdf_underlay` (Tauri v2)'],
   ['P16', 'studio-fe', 'FE', 'Мастер чистого публикационного экспорта (чистый .tex для Overleaf без % tikzarium:n1:, SVG, PNG DPI)', 'implemented', 'rust-proposal', 'PublicationExportModal + stripOwnershipMarkersForExport'],
   ['P17', 'studio-fe', 'FE', 'Исправление типовых ошибок XeLaTeX в 1 клик (Quick Fix: arrows.meta, fontspec, пропущенная ; и незакрытый $)', 'implemented', 'rust-proposal', 'applyDiagnosticQuickFix + studioControlApi editor.quickfix'],
   ['P18', 'studio-fe', 'FE', 'Мониторинг внешних изменений файла на диске с выбором «Принять с диска / Оставить буфер»', 'implemented', 'rust-main', 'Нативный `notify::RecommendedWatcher` в `src-tauri/src/commands/` + событие IPC `external-file-change` + баннер конфликта'],
@@ -811,15 +811,13 @@ const STUDIO_FE_ROWS: RawTuple[] = [
   ['AP-03', 'studio-fe', 'FE', 'Шесть профилей специализации преамбулы атомарного рисунка (standalone, кириллица, оптика, графики, субфигура, Beamer)', 'implemented', 'rust-pr-190', 'ATOMIC_FIGURE_PROFILES'],
   ['AP-04', 'studio-fe', 'FE', 'Автораспознавание активных пакетов расширений в чистом TeX с прямым переходом из Инспектора в Мастерскую и PDF', 'implemented', 'rust-proposal', 'detectActiveExtensionsInSource + карточка активных расширений в Инспекторе'],
   ['PDF-01', 'studio-fe', 'FE', 'Реестр 12 оригинальных PDF-мануалов TeX Live и 44 прямых точек [page, section, namedDest, bboxNorm]', 'implemented', 'rust-pr-190', 'pdfManualAnchors.ts + manual_anchors.index.json'],
-  ['PDF-02', 'studio-fe', 'FE', 'Окно просмотра прямой точки оригинального PDF-мануала с подсветкой области определения и 1-клик вставкой примера', 'partial', 'rust-pr-190', 'В веб-стенде — точная карточка-симулятор листа Computer Modern; в Rust — рендер локального PDF через pdftoppm'],
+  ['PDF-02', 'studio-fe', 'FE', 'Окно просмотра прямой точки оригинального PDF-мануала с подсветкой области определения и 1-клик вставкой примера', 'implemented', 'rust-main', 'Нативный `tz_render_manual_page` (kpsewhich + pdftoppm) с резервной карточкой без PDF'],
   ['PDF-03', 'studio-fe', 'FE', 'Мгновенный вызов прямой точки PDF-руководства из позиции курсора в коде .tex по Shift+F1', 'implemented', 'rust-pr-190', 'TexSourceEditor.tsx + нижняя строка сигнатуры под курсором'],
   ['PDF-04', 'studio-fe', 'FE', 'Прямые ссылки из диагностики ошибок XeLaTeX и карточки F1 на страницу оригинального PDF-руководства', 'implemented', 'rust-pr-190', 'resolveManualAnchorForDiagnosticCode + InspectorAndHelpPane.tsx'],
   ['PDF-05', 'studio-fe', 'FE', 'Офлайн-скрипты сборки индекса kpsewhich + PyMuPDF (01_discover_texlive_manuals.sh, 02_extract_pdf_anchors.py)', 'implemented', 'rust-pr-190', 'Генерация и скачивание готовых артефактов индексации без коммита самих PDF'],
   ['API-V1', 'studio-fe', 'FE', 'Полная обратная совместимость со всеми 26 операциями и прямоугольниками виджетов tikzarium-qa-control v1', 'implemented', 'rust-main', 'Проверено контрактами studioControlApi.test.ts'],
   ['API-V2', 'studio-fe', 'FE', 'Расширенный JSONL-движок tikzarium-qa-control v2 (57 операций: 100% паритет GUI ↔ API, включая package_canvas.* и insights.inspect)', 'implemented', 'rust-pr-190', 'studioControlApi.ts + живая JSONL-консоль во вкладке 3 окна PDF-мануала'],
-  ['GH-01', 'studio-fe', 'FE', 'Авторизация GitHub OAuth (Authorization Code + Device Flow) с устойчивой серверной сессией для iframe', 'implemented', 'rust-proposal', 'server.ts + Partitioned cookie + заголовок X-Tikzarium-Gh-Sid'],
-  ['GH-02', 'studio-fe', 'FE', 'Прямая публикация миграционных коммитов и открытие Pull Request в i-shutov/tikzarium через GitHub REST API', 'implemented', 'rust-pr-190', 'Проверено созданием и сопровождением реального PR #190 (23/23 CI green)'],
-  ['GH-03', 'studio-fe', 'FE', 'Генератор автономного shell-скрипта создания ветки и локального прогона cargo test --workspace', 'implemented', 'rust-proposal', 'buildSelfContainedGitSyncShellScript'],
+  ['GH-03', 'studio-fe', 'FE', 'Генератор автономного shell-скрипта создания ветки и локального прогона cargo test --workspace', 'implemented', 'rust-proposal', 'buildSelfContainedGitSyncShellScript (серверные маршруты GitHub OAuth/PR удалены в пользу offline-first)'],
   ['ERG-01', 'studio-fe', 'FE', 'Трёхзонная верхняя шапка и разгруженная однорядная рабочая панель под ноутбуки 1280–1440px', 'implemented', 'rust-proposal', 'App.tsx (экономия ~130px горизонтальной ширины)'],
   ['ERG-02', 'studio-fe', 'FE', 'Полное устранение жёстко зашитого тёмного хрома в модальном окне PDF-мануала и ПКМ-меню холста на светлых темах', 'implemented', 'rust-proposal', 'Семантические CSS-переменные var(--tz-*) во всех 4 темах'],
   ['ERG-03', 'studio-fe', 'FE', 'Закрытие окна PDF-мануала по клавише Esc и клику по подложке + хоткей Alt+P сворачивания преамбулы', 'implemented', 'rust-proposal', 'PdfManualAnchorModal.tsx + TexSourceEditor.tsx'],
@@ -842,6 +840,13 @@ const STUDIO_FE_ROWS: RawTuple[] = [
   ['ERG-10', 'studio-fe', 'FE', 'Полная ликвидация дублирования подложек, слоёв, списка объектов и кнопки «Таблица» между верхом/низом холста и правой панелью', 'implemented', 'rust-proposal', 'Единая вкладка «Слои (N)» в правом доке (4 композитных слоя + подслои CAD + единое дерево объектов + переход к Таблице)'],
   ['ARCH-STACK', 'studio-fe', 'REQ', 'Архитектурное обоснование выбора стека UI (egui 0.33.3 + Rust vs Tauri v2 + Rust) при общем чистом ядре tikzarium-core', 'implemented', 'rust-proposal', 'Сравнение и гибридная архитектура зафиксированы в INS-06 (docs/INSIGHTS_AND_PLANS_RU.md)'],
   ['TAURI-V2-01', 'studio-fe', 'FE', 'Нативная десктопная оболочка Tauri v2 + Rust (`apps/tikzarium-studio-tauri`) с 19 командами `#[tauri::command]` поверх `tikzarium-core` и `tikzarium-extensions`', 'implemented', 'rust-main', 'src-tauri/src/{lib,commands/,patch_engine,session_store,scientific_bridge}.rs + мост tauriNativeBridge.ts'],
+  // v1.1.0 Phase Ф1A capabilities (merged on develop, awaiting Phase Ф1B Win11 native gate)
+  ['ASY-01', 'studio-fe', 'FE', 'Фаза Ф1A · Верстак Asymptote (.asy, ME-L2/L3): OpenGL 3D, 10 пресетов, 14 карточек F1, ASYMPTOTE_DIR и сканер зависимостей', 'implemented', 'rust-main', 'asymptote.rs + AsymptoteWorkbenchModal.tsx + asymptoteCatalogAndPatch.ts (10/10 smoke на asy 2.87)'],
+  ['TYP-01', 'studio-fe', 'FE', 'Фаза Ф1A · Оффлайн-верстак Typst / CeTZ (.typ, ME-L2): fail-closed кэш @preview/cetz:0.5.3, 6 пресетов, 12 карточек F1', 'implemented', 'rust-main', 'typst.rs + tz_render_typst + TypstWorkbenchModal.tsx + typstStudio.ts (6/6 оффлайн smoke на typst 0.15.1)'],
+  ['EXP-PUB-01', 'studio-fe', 'FE', 'Фаза Ф1A · Публикационный экспорт SVG / PNG 300 / PNG 600 DPI с fail-closed аудитом SVG и лимитом 32 МиБ', 'implemented', 'rust-main', 'publication_export.rs + 16-я IPC tz_export_publication_graphic (pdftocairo / pdftoppm)'],
+  ['CORPUS-MSU-01', 'studio-fe', 'FE', 'Фаза Ф1A · Минимальный корпус из 5 курсов МГУ (20 образцов, 73/73 средств, 0.86 MiB) + CourseSamplesModal', 'implemented', 'rust-main', 'fixtures/courses-tikz/ + 17-я IPC tz_list_course_samples + extra_texinputs_dir (20/20 PASS)'],
+  ['DEP-SHA-01', 'studio-fe', 'FE', 'Фаза Ф1A · Read-only инспектор локальных зависимостей SHA-256 с symlink-containment и защитой экспорта', 'implemented', 'rust-main', '18-я IPC tz_inspect_data_dependencies (FRESH/STALE/UNBUILT/MISSING/UNSAFE_PATH/TOO_LARGE)'],
+  ['LIB-V110-01', 'studio-fe', 'FE', 'Фаза Ф1A · Расширение до 32 библиотек TikZ, 4 PGFPlots, 16 пакетов-компаньонов, шаблон msu-scientific и Doctor optionalPackages', 'implemented', 'rust-main', 'catalog.ts + tikzExtensionsSuite.ts + documentTemplates.ts + ConnectionsAuditView (Волны B1–B2)'],
 ];
 
 const MODERNIZATION_ROWS: RawTuple[] = MODERNIZATION_TASKS_20.map((t) => [
@@ -950,7 +955,7 @@ export function buildMarkdownLedgerDocumentRu(): string {
   lines.push('# Единый реестр ВСЕХ требований, этапов Roadmap и функциональных элементов (FE) TikZarium Studio');
   lines.push('');
   lines.push(
-    '> Автогенерируемый документ (источник: `apps/tikzarium-studio-tauri/src/domain/requirementsLedger.ts`). Актуализировано **`2026-12-21`** (`v1.0.1` выпущен на `main`, `v1.1.0` / `ST-SCI` на `develop`). Синхронизировано с `SCIENCE_FIRST_DATA_LAST` (`AGENTS.md`, `PRODUCT_SPEC.md`, `ROADMAP.md`), `UX-F01…F14`, `Scientific-142 R4` (`103` требования `SC-*`), `AI88` (`35` пакетов, `23` библиотеки, `88` сценариев), функциональными элементами (`FE`) и планом модернизации (`MOD-01…MOD-20`).'
+    '> Автогенерируемый документ (источник: `apps/tikzarium-studio-tauri/src/domain/requirementsLedger.ts`). Актуализировано **`2026-12-21`** (`v1.0.1` выпущен на `main`, `v1.1.0` / `ST-SCI` фаза **`Ф1A`** на `develop` @ `af7a169`). Синхронизировано с отфазированным **ТЗ v3.0** (`PRODUCT_SPEC.md`, фазы `Ф0`–`Ф9`), `AGENTS.md`, `ROADMAP.md`, `UX-F01…F14`, `Scientific-142 R4` (`103` требования `SC-*`), `AI88` (`35` пакетов, `23` библиотеки, `88` сценариев), функциональными элементами (`FE`) и планом модернизации (`MOD-01…MOD-20`).'
   );
   lines.push('');
   lines.push('## Сводная статистика покрытия');
@@ -960,7 +965,7 @@ export function buildMarkdownLedgerDocumentRu(): string {
     `- **В текущем репозитории Studio**: Реализовано — **${stats.byStudioStatus.implemented}** · Частично (стенд / подмножество) — **${stats.byStudioStatus.partial}** · Описание-предложение (не реализовано) — **${stats.byStudioStatus.proposal}**`
   );
   lines.push(
-    `- **В целевом Rust-репозитории \`i-shutov/tikzarium\`**: В \`main\` — **${stats.byRustStatus['rust-main']}** · В открытом \`PR #190\` — **${stats.byRustStatus['rust-pr-190']}** · Описание-предложение — **${stats.byRustStatus['rust-proposal']}**`
+    `- **В целевом Rust-репозитории \`i-shutov/tikzarium\`**: В \`main\` — **${stats.byRustStatus['rust-main']}** · Интегрировано в \`main\`/\`develop\` — **${stats.byRustStatus['rust-pr-190']}** · Описание-предложение — **${stats.byRustStatus['rust-proposal']}**`
   );
   lines.push('');
   lines.push('| Раздел реестра | Всего | Реализовано | Частично (стенд) | Описание-предложение |');
@@ -978,7 +983,7 @@ export function buildMarkdownLedgerDocumentRu(): string {
     '- **`РЕАЛИЗОВАНО`** — функция или требование имеет рабочий исполняемый код, UI и/или операцию JSONL API в данном репозитории, проверенные автотестами.'
   );
   lines.push(
-    '- **`ЧАСТИЧНО (СТЕНД / ПОДМНОЖЕСТВО)`** — алгоритм или интерфейс реализован в веб-стенде (например, для примитивов `% tikzarium:n1:` или со смоделированным вызовом внешнего бинарника ОС `xelatex`/`synctex`), но для полного закрытия нормативного критерия требуется расширение на произвольный немаркированный `.tex` либо реальный системный процесс.'
+    '- **`ЧАСТИЧНО (СТЕНД / ПОДМНОЖЕСТВО)`** — алгоритм или интерфейс реализован для поддерживаемого подмножества (либо подтверждён только на `shiny239` / Windows 11 `96 DPI` без закрытия пост-`1.0` платформ и фаз `Ф1C`/`Ф4`–`Ф8`), но не закрывает полный нормативный критерий.'
   );
   lines.push(
     '- **`ОПИСАНИЕ-ПРЕДЛОЖЕНИЕ`** — элемент пока не реализован в исполняемом коде: это плановый этап продуктового Roadmap, не проведённый пилот на 5 пользователях (`T0–T8`), физический релизный гейт (`120/192 DPI`, Win10 `W3`), ещё не адаптированный пакет `AI88` или задача модернизации `MOD-01…MOD-20`.'

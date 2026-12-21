@@ -2,7 +2,8 @@
 
 ## Current release & QA update — 2026-12-21 (`LaTeX/TikZ` #1 + Waves A/B/C1/C2 merged on `develop`; `v1.0.1` released)
 
-- **Active plan (`v1.1.0+`, `ST-SCI`, Priority #1 = LaTeX/TikZ + PGFPlots):** [2026-12-20_V1_1_0_LATEX_TIKZ_FIRST_DEVELOPMENT_PLAN_RU.md](../plans/2026-12-20_V1_1_0_LATEX_TIKZ_FIRST_DEVELOPMENT_PLAN_RU.md) · [Реестр рисунков из 5 курсов](COURSES_TIKZ_REGISTRY_RU.md) · [Свод пакетов и расширений](COURSES_TIKZ_PACKAGES_AND_EXTENSIONS_RU.md) · [Индекс документации](INDEX_RU.md).
+- **Active spec & plan (`ТЗ v3.0`, phases `Ф0–Ф9`, Priority #1 = LaTeX/TikZ + PGFPlots):** [PRODUCT_SPEC.md](PRODUCT_SPEC.md) · [2026-12-20_V1_1_0_LATEX_TIKZ_FIRST_DEVELOPMENT_PLAN_RU.md](../plans/2026-12-20_V1_1_0_LATEX_TIKZ_FIRST_DEVELOPMENT_PLAN_RU.md) · [Реестр рисунков из 5 курсов](COURSES_TIKZ_REGISTRY_RU.md) · [Свод пакетов и расширений](COURSES_TIKZ_PACKAGES_AND_EXTENSIONS_RU.md) · [Индекс документации](INDEX_RU.md).
+- **Latest checkpoint (`Ф1A`, `develop` @ `af7a169`):** [2026-12-21_V1_1_0_REFACTORING_CLEANUP_AND_SYNC_RU.md](../insights/2026-12-21_V1_1_0_REFACTORING_CLEANUP_AND_SYNC_RU.md) — Фазы 1–4 рефакторинга/чистки/синхронизации, **`shiny239` `17/17 = 0`**, `305 + 43` Rust-тестов, `167/167` фронтенд-тестов, `20/20` корпус курсов МГУ, `14/14` `UX-F01…F14`.
 - **Minimal courses test corpus (`fixtures/courses-tikz/`):** `999` raw occurrences → `573` unique figures (`426` excluded) → **`20` inclusion-minimal test samples** (`0.86 MiB`, `73/73 = 100%` выразительных средств, `5/5` курсов, `0` ошибок анализатора, `20/20` PASS на `shiny239`, `20/20` PASS на локальном Win MiKTeX после установки `siunitx`).
 - **Waves B1–B3 (`00d835a`, `efaad8e`, `4ef256b`):** `32` TikZ libraries, `4` PGFPlots libraries, `16` companion packages, `msu-scientific` template, Doctor `optionalPackages`, multiline `ME-L3` `axis`/`groupplot`/`table`, 18th IPC `tz_inspect_data_dependencies` (SHA-256).
 - **Secondary `v1.1.0` profiles (`ST-SCI`, Waves C1–C2 merged on `develop`):** **Asymptote** (Wave C1 @ `3ba99e0`: 10 presets, `ASYMPTOTE_DIR`, dependency scanner, `10/10` smoke on `asy 2.87`) → **Typst / CeTZ** (Wave C2 @ `fc9747b`: `typst 0.15.1` + offline `@preview/cetz:0.5.3` on `shiny239`, 19th IPC `tz_render_typst`, 6 presets, 12 F1 cards, `6/6` offline smoke, `17/17 = 0` QA) + **Penrose** (`BLOCKED` — awaiting owner-approved operation list).
@@ -44,16 +45,16 @@ Release state **NO-GO** until science corpus, engine/operation matrix, all sourc
 
 ## 1. Обязательная очередь
 
-| Приоритет | Постоянный ID | Предметная поставка | Состояние планирования |
-| --- | --- | --- | --- |
-| 1 | ST-SCI | Научная графика, математика, статическая 2D/3D-графика | **TikZ/PGFPlots выпущен в `v1.0.0`/`v1.0.1` (Win11 `96 DPI`); `v1.1.0` (Asymptote → Typst/CeTZ) В РАБОТЕ** |
-| 2 | ST-UML | UML: структурные и поведенческие диаграммы | QUEUED_BY_PRIORITY |
-| 3 | ST-BPMN | BPMN: моделирование бизнес-процессов | QUEUED_BY_PRIORITY |
-| 4 | ST-ENG | Инженерные схемы | QUEUED_BY_PRIORITY |
-| 5 | ST-CHEMBIO | Химия и биология | QUEUED_BY_PRIORITY |
-| 6 | ST-ANIM | Научная анимация | QUEUED_BY_PRIORITY |
-| 7 | ST-OTHER | Остальные направления и общие расширенные средства | QUEUED_BY_PRIORITY |
-| 8 | ST-DATA | Данные, анализ и Data Figure | **ПОСЛЕДНИЙ ПРЕДМЕТНЫЙ ЭТАП** |
+| Приоритет | Постоянный ID | Фаза ТЗ (`PRODUCT_SPEC`) | Предметная поставка | Состояние планирования |
+| --- | --- | --- | --- | --- |
+| 1 | ST-SCI | **`Ф0` / `Ф1A` / `Ф1B` / `Ф1C`** | Научная графика, математика, статическая 2D/3D-графика | **`Ф0` выпущен (`v1.0.1`, Win11 `96 DPI`); `Ф1A` готов на `develop` (`af7a169`); далее `Ф1B` (Волна D Win11)** |
+| 2 | ST-UML | **`Ф2`** | UML: структурные и поведенческие диаграммы | QUEUED_BY_PRIORITY |
+| 3 | ST-BPMN | **`Ф3`** | BPMN: моделирование бизнес-процессов | QUEUED_BY_PRIORITY |
+| 4 | ST-ENG | **`Ф4`** | Инженерные схемы | QUEUED_BY_PRIORITY |
+| 5 | ST-CHEMBIO | **`Ф5`** | Химия и биология | QUEUED_BY_PRIORITY |
+| 6 | ST-ANIM | **`Ф6`** | Научная анимация | QUEUED_BY_PRIORITY |
+| 7 | ST-OTHER | **`Ф7`** | Остальные направления и общие расширенные средства | QUEUED_BY_PRIORITY |
+| 8 | ST-DATA | **`Ф8`** | Данные, анализ и Data Figure | **ПОСЛЕДНИЙ ПРЕДМЕТНЫЙ ЭТАП** (затем **`Ф9`** консолидация) |
 
 UML и BPMN выделены в самостоятельные последовательные этапы внутри запрошенной второй предметной волны. BPMN больше не спрятан в поздней инженерии. Анимация идёт до «всего остального». Работа с данными не находится ни в первой научной поставке, ни между инженерией и анимацией.
 

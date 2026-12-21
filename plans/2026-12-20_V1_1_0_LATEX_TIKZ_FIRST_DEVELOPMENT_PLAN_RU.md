@@ -2,7 +2,7 @@
 
 Дата: **`2026-12-20`** (актуализировано **`2026-12-21`**)
 Базовый релиз: **`v1.0.0`** (`f3a5829abf9368dd99647dab1372369c02edef54`, `2026-12-10`) → **`v1.0.1`** (`66b80eaf34a0c5a79b8153583e37a301d2bccf14`, `2026-12-11`, `main`, Windows 11 Pro x64 `96 DPI`).
-Текущая линия разработки: `develop` (`fc9747b`, после Волн `A`, `B1–B3`, `C1`, `C2`) → ветка `feat/v1.1.0-refactor-cleanup-sync`.
+Текущая линия разработки: `develop` (`af7a169`, после Волн `A`, `B1–B3`, `C1`, `C2` и рефакторинга `2026-12-21` — фаза **`Ф1A`** в отфазированном [ТЗ v3.0](../docs/PRODUCT_SPEC.md)).
 Основание актуализации: [реестр TikZ-рисунков из 5 курсов](../docs/COURSES_TIKZ_REGISTRY_RU.md) и [свод используемых пакетов/расширений](../docs/COURSES_TIKZ_PACKAGES_AND_EXTENSIONS_RU.md).
 
 ---
@@ -29,6 +29,7 @@
 | **Волна B3 — Многострочный `ME-L3` и SHA-256 зависимостей** | `4ef256b` | `scientific_scan.rs` (`semilogxaxis`/`semilogyaxis`/`loglogaxis`/`polaraxis` + `axis_stack` проверка парности), `packageCanvasSemantics.ts` (многострочный сбор `\addplot`/`table`, `groupplot`/`semilogyaxis`/`polaraxis`), 18-я IPC `tz_inspect_data_dependencies` (read-only SHA-256, `FRESH`/`STALE`/`UNBUILT`/`MISSING`/`UNSAFE_PATH`, symlink-containment), обновлённая панель в инспекторе, XeLaTeX smoke всех `8/8` пресетов B2, `shiny239` `17/17 = 0` (`DONE` в `develop`). |
 | **Волна C1 — Галерея и зависимости Asymptote** | `3ba99e0` | `10` категоризированных пресетов, `ASYMPTOTE_DIR` для dirty-буфера, сканер `import`/`include`/`from ... access`, вкладка «Файлы» с SHA-256 (`tz_inspect_data_dependencies`), `shiny239` `17/17 = 0` и `10/10` реальный smoke на `asy 2.87` (`DONE` в `develop`). |
 | **Волна C2 — Вертикаль Typst / CeTZ** | `fc9747b` | `typst 0.15.1 (9dfd3a08)` + оффлайн-кэш `@preview/cetz:0.5.3` на `shiny239`, `typst.rs` (fail-closed оффлайн-проверка `@preview/*`), 19-я IPC `tz_render_typst`, `typstStudio.ts` (`6` пресетов + `12` F1 + сканер зависимостей), `TypstWorkbenchModal.tsx` (`studio-typst` `55.30 kB`), `10/10` правок ревью, `shiny239` `17/17 = 0`, `20/20` корпус и `6/6` оффлайн smoke (`DONE` в `develop`). |
+| **Рефакторинг, чистка и синхронизация (`Ф1A`)** | `1aa20a3..af7a169` | Синхронизация ТЗ/архитектуры/реестра, удаление мёртвых экранов прототипа и `/api/*` вызовов, архивирование `6` `egui`-workflow и `17` X11-скриптов, общий `process_util.rs`, разбиение `commands.rs` на `9` подмодулей, `src/components/workbench/` + `StudioCommandPaletteActions.ts`, фикс `typst-workbench-` в file-watcher, `shiny239` `17/17 = 0`, `305 + 43` Rust тестов, `167/167` JS, `20/20` корпус, `14/14` UX (`DONE` в `develop`). |
 
 ---
 
@@ -85,6 +86,6 @@
 
 ## 5. Следующая исполнимая задача (Next Executable Task)
 
-1. **Волна B (`B1` @ `00d835a`, `B2` @ `efaad8e`, `B3` @ `4ef256b`)** и **Волна C1 (`3ba99e0`) + C2 (`Typst / CeTZ`, `7dce8e5`)** завершены и влиты в `develop`.
-2. **Следующий шаг:** **Волна D** (`win11-cloud`, `build 22631`: `W0/W1/W3/W4` с проверкой `asy.exe`/`pdftocairo.exe`/`typst.exe` и `20/20` корпуса курсов) либо **Волна C3 (`Penrose`)** после утверждения списка операций владельцем.
+1. **Фаза `Ф1A` (`develop` @ `af7a169`) полностью закрыта:** Волны `A` (`596661b`), `B1–B3` (`00d835a`, `efaad8e`, `4ef256b`), `C1` (`3ba99e0`), `C2` (`fc9747b`) и цикл рефакторинга/чистки/синхронизации (`1aa20a3..af7a169`, `shiny239` `17/17 = 0`).
+2. **Следующий шаг — Фаза `Ф1B` (Волна D):** `win11-cloud` (`build 22631`, `96 DPI`): `W0/W1/W3/W4` с проверкой `asy.exe`/`pdftocairo.exe`/`typst.exe`/`siunitx.sty` и `20/20` корпуса курсов, затем выпуск `v1.1.0`. Далее — **`Ф1C`** (`SC4–SC6`, `MOD-*`, пилот `T0–T8`, `Penrose` [`BLOCKED`], пост-`1.0` платформа) → **`Ф2`–`Ф9`** по [PRODUCT_SPEC.md](../docs/PRODUCT_SPEC.md).
 3. **Локальный Windows MiKTeX:** `siunitx.sty` установлен локально (`2026-12-20`), корпус курсов **`20/20 PASS`**, все `8/8` пресетов Волны B2 — **`PASS`**.

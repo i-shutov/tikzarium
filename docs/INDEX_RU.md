@@ -6,7 +6,7 @@
 
 ## 1. Действующие нормативные документы (`v1.0.1` / `v1.1.0`)
 
-- [PRODUCT_SPEC.md](PRODUCT_SPEC.md) — продуктовая спецификация, приоритет `SCIENCE_FIRST_DATA_LAST` и границы `v1.1.0`.
+- [PRODUCT_SPEC.md](PRODUCT_SPEC.md) — **ТЗ v3.0 (отфазированная редакция `Ф0`–`Ф9`)**: приоритет `SCIENCE_FIRST_DATA_LAST`, 12 инвариантов, шкалы `ME-L*`/`SCI-L*`/`AI-S*` и критерии входа/выхода по каждой фазе.
 - [ARCHITECTURE.md](ARCHITECTURE.md) — фактическая архитектура `Tauri v2 + Rust` (`tikzarium-core`, `tikzarium-extensions`, `tikzarium-cli`, `src-tauri` 19 IPC, Vite code-splitting).
 - [ROADMAP.md](ROADMAP.md) — единый roadmap (`ST-SCI → ST-UML → ST-BPMN → ST-ENG → ST-CHEMBIO → ST-ANIM → ST-OTHER → ST-DATA`).
 - [INSIGHTS_AND_PLANS_RU.md](INSIGHTS_AND_PLANS_RU.md) — автогенерируемая сводка архитектурных инсайтов, эргономического ТЗ и волн реализации (источник: `apps/tikzarium-studio-tauri/src/domain/insightsAndPlans.ts`).
@@ -23,6 +23,7 @@
 - [COURSES_TIKZ_PACKAGES_AND_EXTENSIONS_RU.md](COURSES_TIKZ_PACKAGES_AND_EXTENSIONS_RU.md) — свод библиотек и пакетов расширений в реальных курсах.
 - [V1_1_0_ASYMPTOTE_PRIMARY_AUDIT_RU.md](V1_1_0_ASYMPTOTE_PRIMARY_AUDIT_RU.md) — primary-source аудит Asymptote.
 - Свежие чекпойнты `insights/`:
+  - [2026-12-21_V1_1_0_REFACTORING_CLEANUP_AND_SYNC_RU.md](../insights/2026-12-21_V1_1_0_REFACTORING_CLEANUP_AND_SYNC_RU.md)
   - [2026-12-20_V1_1_0_WAVE_C2_TYPST_CETZ_VERTICAL_RU.md](../insights/2026-12-20_V1_1_0_WAVE_C2_TYPST_CETZ_VERTICAL_RU.md)
   - [2026-12-20_V1_1_0_WAVE_C1_ASYMPTOTE_GALLERY_AND_DEPS_RU.md](../insights/2026-12-20_V1_1_0_WAVE_C1_ASYMPTOTE_GALLERY_AND_DEPS_RU.md)
   - [2026-12-20_V1_1_0_WAVE_B3_ME_L3_AND_DATA_DEPS_RU.md](../insights/2026-12-20_V1_1_0_WAVE_B3_ME_L3_AND_DATA_DEPS_RU.md)
