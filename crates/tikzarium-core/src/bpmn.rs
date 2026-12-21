@@ -224,11 +224,15 @@ pub fn parse_and_validate_bpmn_xml(source: &str) -> BpmnParsedModel {
 
     let bytes = source.as_bytes();
     let mut i = 0usize;
+    let mut current_line = 1usize;
+    let mut line_cursor = 0usize;
     while i < bytes.len() {
         let Some(rel_lt) = source[i..].find('<') else {
             break;
         };
         let lt = i + rel_lt;
+        current_line += bytes[line_cursor..lt].iter().filter(|&&b| b == b'\n').count();
+        line_cursor = lt;
         if source[lt..].starts_with("<!--") {
             if let Some(rel_end) = source[lt + 4..].find("-->") {
                 i = lt + 4 + rel_end + 3;
@@ -243,12 +247,19 @@ pub fn parse_and_validate_bpmn_xml(source: &str) -> BpmnParsedModel {
             }
             break;
         }
+        if source[lt..].starts_with("<![CDATA[") {
+            if let Some(rel_end) = source[lt + 9..].find("]]>") {
+                i = lt + 9 + rel_end + 3;
+                continue;
+            }
+            break;
+        }
         let Some(rel_gt) = source[lt + 1..].find('>') else {
             break;
         };
         let gt = lt + 1 + rel_gt;
         let inner = source[lt + 1..gt].trim();
-        let line = line_number_at(source, lt);
+        let line = current_line;
         i = gt + 1;
 
         if inner.is_empty() {
@@ -379,10 +390,18 @@ pub fn parse_and_validate_bpmn_xml(source: &str) -> BpmnParsedModel {
         } else if tag == "Bounds"
             && let Some(elem_id) = &current_shape_elem
         {
-            let x = extract_attr(attrs, "x").and_then(|v| v.parse::<f64>().ok());
-            let y = extract_attr(attrs, "y").and_then(|v| v.parse::<f64>().ok());
-            let width = extract_attr(attrs, "width").and_then(|v| v.parse::<f64>().ok());
-            let height = extract_attr(attrs, "height").and_then(|v| v.parse::<f64>().ok());
+            let x = extract_attr(attrs, "x")
+                .and_then(|v| v.parse::<f64>().ok())
+                .filter(|v| v.is_finite());
+            let y = extract_attr(attrs, "y")
+                .and_then(|v| v.parse::<f64>().ok())
+                .filter(|v| v.is_finite());
+            let width = extract_attr(attrs, "width")
+                .and_then(|v| v.parse::<f64>().ok())
+                .filter(|v| v.is_finite());
+            let height = extract_attr(attrs, "height")
+                .and_then(|v| v.parse::<f64>().ok())
+                .filter(|v| v.is_finite());
             if let (Some(x), Some(y), Some(width), Some(height)) = (x, y, width, height) {
                 model.shapes.insert(
                     elem_id.clone(),
@@ -737,12 +756,21 @@ pub fn export_bpmn_to_standalone_tikz(model: &BpmnParsedModel) -> String {
     let mut bounds_map: HashMap<String, BpmnBounds> = HashMap::new();
     for p in &model.participants {
         if let Some(b) = model.shapes.get(&p.id) {
+            let safe_pid: String = p
+                .id
+                .chars()
+                .map(|c| if c.is_ascii_alphanumeric() { c } else { '_' })
+                .collect();
             let x1 = b.x * px_to_cm;
             let y1 = -(b.y + b.height) * px_to_cm;
             let x2 = (b.x + b.width) * px_to_cm;
             let y2 = -b.y * px_to_cm;
+            let pcx = (x1 + x2) / 2.0;
+            let pcy = (y1 + y2) / 2.0;
+            let pw = (x2 - x1).max(0.5);
+            let ph = (y2 - y1).max(0.5);
             lines.push(format!(
-                "  \\draw[draw=black!50, fill=black!3] ({x1:.2},{y1:.2}) rectangle ({x2:.2},{y2:.2});"
+                "  \\node[draw=black!50, fill=black!3, inner sep=0pt, minimum width={pw:.2}cm, minimum height={ph:.2}cm] ({safe_pid}) at ({pcx:.2},{pcy:.2}) {{}};"
             ));
             lines.push(format!(
                 "  \\node[anchor=north west, font=\\bfseries\\scriptsize] at ({:.2},{:.2}) {{{}}};",
@@ -917,5 +945,40 @@ mod tests {
         assert!(!report.ok);
         assert!(report.diagnostics.iter().any(|d| d.code == "BPMN-SEQ-CROSS-POOL"));
         assert!(report.diagnostics.iter().any(|d| d.code == "BPMN-MSG-SAME-POOL"));
+    }
+
+    #[test]
+    fn skips_cdata_ignores_non_finite_bounds_and_emits_named_participant_node() {
+        let xml = r#"<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC">
+  <bpmn:collaboration id="C1">
+    <bpmn:participant id="Pool_A" name="Pool A" processRef="P1"/>
+    <bpmn:participant id="Pool_B" name="Pool B" processRef="P2"/>
+    <bpmn:messageFlow id="MF_1" name="Notify" sourceRef="Pool_A" targetRef="T_B"/>
+  </bpmn:collaboration>
+  <bpmn:process id="P1">
+    <bpmn:startEvent id="S1"/>
+    <bpmn:sequenceFlow id="SF1" sourceRef="S1" targetRef="E1">
+      <bpmn:conditionExpression><![CDATA[a < b && c > d]]></bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:endEvent id="E1"/>
+  </bpmn:process>
+  <bpmn:process id="P2">
+    <bpmn:task id="T_B" name="Handle"/>
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="D1">
+    <bpmndi:BPMNPlane id="Pl1" bpmnElement="C1">
+      <bpmndi:BPMNShape id="S_PA" bpmnElement="Pool_A"><dc:Bounds x="20" y="20" width="240" height="120"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_TB" bpmnElement="T_B"><dc:Bounds x="320" y="60" width="120" height="60"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_BAD" bpmnElement="S1"><dc:Bounds x="NaN" y="inf" width="36" height="36"/></bpmndi:BPMNShape>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>"#;
+        let model = parse_and_validate_bpmn_xml(xml);
+        assert!(!model.shapes.contains_key("S1"), "non-finite Bounds must be rejected");
+        assert!(model.shapes.contains_key("Pool_A"));
+        assert!(model.flows.iter().any(|f| f.id == "SF1"));
+        let tex = export_bpmn_to_standalone_tikz(&model);
+        assert!(tex.contains("(Pool_A)"), "Pool_A must be emitted as a named TikZ node");
+        assert!(tex.contains("\\draw[->, dashed, draw=black!65] (Pool_A) -- node[above, font=\\tiny] {Notify} (T_B);"));
     }
 }

@@ -28,6 +28,7 @@ pub const PLANTUML_LICENSE_SUMMARY: &str =
     "Внешний PlantUML (GPL-3.0 и др.); не линкуется и не поставляется в TikZarium.";
 pub const PLANTUML_TRUST_NOTICE: &str =
     "Запуск выполняется в профиле SANDBOX без !include/%load_json, но не является песочницей ОС.";
+pub const MAX_PLANTUML_SOURCE_BYTES: usize = 4 * 1024 * 1024;
 pub const MAX_PLANTUML_SVG_BYTES: u64 = 16 * 1024 * 1024;
 const MAX_PLANTUML_LOG_BYTES: usize = 256 * 1024;
 
@@ -163,28 +164,63 @@ pub fn reject_unsafe_plantuml_directives(source: &str) -> Result<(), String> {
     let forbidden = [
         "!includeurl",
         "!includesub",
+        "!include_many",
+        "!include_once",
         "!include",
         "!import",
+        "!pragma",
+        "!startsub",
+        "!theme",
         "%load_json",
+        "%getenv",
+        "%file_exists",
     ];
-    for (idx, line) in source.lines().enumerate() {
-        let trimmed = line.trim_start();
+    let mut in_block_comment = false;
+    for (idx, raw_line) in source.lines().enumerate() {
+        let mut stripped = String::with_capacity(raw_line.len());
+        let mut chars = raw_line.chars().peekable();
+        while let Some(ch) = chars.next() {
+            if in_block_comment {
+                if ch == '\'' && chars.peek() == Some(&'/') {
+                    let _ = chars.next();
+                    in_block_comment = false;
+                }
+                continue;
+            }
+            if ch == '/' && chars.peek() == Some(&'\'') {
+                let _ = chars.next();
+                in_block_comment = true;
+                continue;
+            }
+            stripped.push(ch);
+        }
+        let trimmed = stripped.trim_start();
         if trimmed.starts_with('\'') {
             continue;
         }
-        let lower = trimmed.to_ascii_lowercase();
+        let lower = stripped.to_ascii_lowercase();
         for dir in forbidden {
-            if let Some(rest) = lower.strip_prefix(dir) {
-                let boundary = rest
-                    .chars()
-                    .next()
-                    .is_none_or(|c| c.is_whitespace() || c == '(' || c == '"' || c == '<');
-                if boundary {
+            let mut search_from = 0usize;
+            while let Some(rel) = lower[search_from..].find(dir) {
+                let pos = search_from + rel;
+                let prev_ok = pos == 0
+                    || !lower[..pos]
+                        .chars()
+                        .next_back()
+                        .is_some_and(|c| c.is_ascii_alphanumeric() || c == '_');
+                let after = pos + dir.len();
+                let next_ok = after >= lower.len()
+                    || !lower[after..]
+                        .chars()
+                        .next()
+                        .is_some_and(|c| c.is_ascii_alphanumeric() || c == '_');
+                if prev_ok && next_ok {
                     return Err(format!(
                         "Строка {}: директива '{dir}' заблокирована политикой безопасности offline/SANDBOX.",
                         idx + 1
                     ));
                 }
+                search_from = pos + dir.len();
             }
         }
     }
@@ -244,6 +280,8 @@ pub struct PlantUmlBuildArtifact {
 
 #[derive(Debug, Error)]
 pub enum PlantUmlBuildError {
+    #[error("размер исходника PlantUML превышает лимит {0} байт")]
+    SourceTooLarge(usize),
     #[error("небезопасная директива PlantUML: {0}")]
     UnsafeDirective(String),
     #[error("отсутствует блок @startuml ... @enduml")]
@@ -319,6 +357,9 @@ impl PlantUmlBuildService {
         req: &PlantUmlBuildRequest,
     ) -> Result<PlantUmlBuildArtifact, PlantUmlBuildError> {
         let started = Instant::now();
+        if req.source.len() > MAX_PLANTUML_SOURCE_BYTES {
+            return Err(PlantUmlBuildError::SourceTooLarge(MAX_PLANTUML_SOURCE_BYTES));
+        }
         reject_unsafe_plantuml_directives(&req.source)
             .map_err(PlantUmlBuildError::UnsafeDirective)?;
         if !req.source.contains("@startuml") || !req.source.contains("@enduml") {
@@ -343,6 +384,11 @@ impl PlantUmlBuildService {
         let mut child = command.spawn()?;
         let child_pid = child.id();
         if let Ok(mut guard) = self.active_child.lock() {
+            if self.cancelled.load(Ordering::SeqCst) {
+                drop(guard);
+                kill_child_process_tree(&mut child);
+                return Err(PlantUmlBuildError::Cancelled);
+            }
             *guard = Some(child_pid);
         }
 
@@ -350,7 +396,10 @@ impl PlantUmlBuildService {
             std::thread::spawn(move || {
                 use std::io::Read;
                 let mut buf = Vec::new();
-                let _ = r.by_ref().take(MAX_PLANTUML_LOG_BYTES as u64).read_to_end(&mut buf);
+                let _ = r
+                    .by_ref()
+                    .take(MAX_PLANTUML_LOG_BYTES as u64)
+                    .read_to_end(&mut buf);
                 String::from_utf8_lossy(&buf).into_owned()
             })
         });
@@ -358,35 +407,46 @@ impl PlantUmlBuildService {
             std::thread::spawn(move || {
                 use std::io::Read;
                 let mut buf = Vec::new();
-                let _ = r.by_ref().take(MAX_PLANTUML_LOG_BYTES as u64).read_to_end(&mut buf);
+                let _ = r
+                    .by_ref()
+                    .take(MAX_PLANTUML_LOG_BYTES as u64)
+                    .read_to_end(&mut buf);
                 String::from_utf8_lossy(&buf).into_owned()
             })
         });
 
         let status = loop {
             if self.cancelled.load(Ordering::SeqCst) {
-                kill_child_process_tree(&mut child);
                 if let Ok(mut guard) = self.active_child.lock() {
                     *guard = None;
                 }
+                kill_child_process_tree(&mut child);
                 return Err(PlantUmlBuildError::Cancelled);
             }
             if started.elapsed() >= req.timeout {
-                kill_child_process_tree(&mut child);
                 if let Ok(mut guard) = self.active_child.lock() {
                     *guard = None;
                 }
+                kill_child_process_tree(&mut child);
                 return Err(PlantUmlBuildError::TimedOut(req.timeout));
             }
-            if let Some(st) = child.try_wait()? {
+            // Hold `active_child` lock across `try_wait` so `cancel()` cannot signal a reaped PID.
+            let exited = {
+                let mut guard = self
+                    .active_child
+                    .lock()
+                    .unwrap_or_else(|e| e.into_inner());
+                let res = child.try_wait()?;
+                if res.is_some() {
+                    *guard = None;
+                }
+                res
+            };
+            if let Some(st) = exited {
                 break st;
             }
             std::thread::sleep(Duration::from_millis(25));
         };
-
-        if let Ok(mut guard) = self.active_child.lock() {
-            *guard = None;
-        }
 
         let stdout = stdout_handle
             .and_then(|h| h.join().ok())
@@ -445,16 +505,10 @@ fn build_plantuml_command(
             c
         }
     };
-    cmd.args([
-        "-DPLANTUML_SECURITY_PROFILE=SANDBOX",
-        "-charset",
-        "UTF-8",
-        "-noerror",
-        "-tsvg",
-        "-o",
-    ])
-    .arg(out_dir)
-    .arg(input_path);
+    cmd.env("PLANTUML_SECURITY_PROFILE", "SANDBOX")
+        .args(["-charset", "UTF-8", "-failfast2", "-tsvg", "-o"])
+        .arg(out_dir)
+        .arg(input_path);
     cmd
 }
 
@@ -464,10 +518,41 @@ mod tests {
 
     #[test]
     fn rejects_unsafe_directives_and_allows_comments() {
-        assert!(reject_unsafe_plantuml_directives("@startuml\n' !include secret\nclass A\n@enduml").is_ok());
-        assert!(reject_unsafe_plantuml_directives("@startuml\n!include /etc/passwd\n@enduml").is_err());
-        assert!(reject_unsafe_plantuml_directives("@startuml\n!includeurl https://x\n@enduml").is_err());
-        assert!(reject_unsafe_plantuml_directives("@startuml\n%load_json(\"a.json\")\n@enduml").is_err());
+        assert!(
+            reject_unsafe_plantuml_directives("@startuml\n' !include secret\nclass A\n@enduml")
+                .is_ok()
+        );
+        assert!(
+            reject_unsafe_plantuml_directives("@startuml\n/' !include secret '/\nclass A\n@enduml")
+                .is_ok()
+        );
+        assert!(
+            reject_unsafe_plantuml_directives("@startuml\n!include /etc/passwd\n@enduml").is_err()
+        );
+        assert!(
+            reject_unsafe_plantuml_directives("@startuml\n!include_once /etc/passwd\n@enduml")
+                .is_err()
+        );
+        assert!(
+            reject_unsafe_plantuml_directives("@startuml\n!includeurl https://x\n@enduml").is_err()
+        );
+        assert!(
+            reject_unsafe_plantuml_directives("@startuml\n!pragma layout smetana\n@enduml")
+                .is_err()
+        );
+        assert!(reject_unsafe_plantuml_directives("@startuml\n!theme hacker\n@enduml").is_err());
+        assert!(
+            reject_unsafe_plantuml_directives("@startuml\n!$x = %load_json(\"a.json\")\n@enduml")
+                .is_err()
+        );
+        assert!(
+            reject_unsafe_plantuml_directives("@startuml\nnote left: %getenv(\"HOME\")\n@enduml")
+                .is_err()
+        );
+        assert!(
+            reject_unsafe_plantuml_directives("@startuml\n%file_exists(\"/etc/passwd\")\n@enduml")
+                .is_err()
+        );
     }
 
     #[test]

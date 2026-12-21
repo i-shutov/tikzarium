@@ -30,12 +30,6 @@ pub use bpmn::{
     BpmnParticipant, BpmnValidationReport, MAX_BPMN_XML_BYTES, export_bpmn_to_standalone_tikz,
     parse_and_validate_bpmn_xml, render_bpmn_to_svg, validate_bpmn_xml,
 };
-pub use plantuml::{
-    MAX_PLANTUML_SVG_BYTES, PLANTUML_LICENSE_SUMMARY, PLANTUML_TRUST_NOTICE, PlantUmlBuildArtifact,
-    PlantUmlBuildError, PlantUmlBuildRequest, PlantUmlBuildService, PlantUmlDiagnostic,
-    PlantUmlEnvironment, PlantUmlInvocation, extract_plantuml_diagnostics,
-    inspect_plantuml_version, reject_unsafe_plantuml_directives,
-};
 pub use build::{
     BuildArtifact, BuildError, BuildOptions, BuildRequest, BuildService, parse_fls,
     parse_fls_with_cwd,
@@ -57,6 +51,12 @@ pub use fonts::{
 };
 pub use one_figure_session::{
     FigureBuildEpoch, FigurePreviewState, FigureSessionError, OneFigureSession,
+};
+pub use plantuml::{
+    MAX_PLANTUML_SOURCE_BYTES, MAX_PLANTUML_SVG_BYTES, PLANTUML_LICENSE_SUMMARY,
+    PLANTUML_TRUST_NOTICE, PlantUmlBuildArtifact, PlantUmlBuildError, PlantUmlBuildRequest,
+    PlantUmlBuildService, PlantUmlDiagnostic, PlantUmlEnvironment, PlantUmlInvocation,
+    extract_plantuml_diagnostics, inspect_plantuml_version, reject_unsafe_plantuml_directives,
 };
 pub use preview::{Preview, PreviewError, render_first_page};
 pub use publication_export::{

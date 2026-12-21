@@ -216,6 +216,8 @@ export const BpmnWorkbenchModal: React.FC<BpmnWorkbenchModalProps> = ({
   const gutterRef = useRef<HTMLDivElement | null>(null);
   const svgRef = useRef<SVGSVGElement | null>(null);
   const revisionRef = useRef<number>(1);
+  const dragRef = useRef<DragState | null>(null);
+  const nativeReqSeqRef = useRef<number>(0);
 
   useModalFocusAndEscape({ open: open && !isInline, onClose, containerRef });
 
@@ -236,6 +238,7 @@ export const BpmnWorkbenchModal: React.FC<BpmnWorkbenchModalProps> = ({
   const [caretPos, setCaretPos] = useState<{ line: number; col: number }>({ line: 1, col: 1 });
   const [exportingNative, setExportingNative] = useState<boolean>(false);
   const [nativeResult, setNativeResult] = useState<TauriBpmnValidateExportResponse | null>(null);
+  const [nativeResultXml, setNativeResultXml] = useState<string | null>(null);
   const [draftName, setDraftName] = useState<string>('');
   const [draftCondition, setDraftCondition] = useState<string>('');
   const [draftBounds, setDraftBounds] = useState({ x: '', y: '', w: '', h: '' });
@@ -325,6 +328,7 @@ export const BpmnWorkbenchModal: React.FC<BpmnWorkbenchModalProps> = ({
     setConnectMode(null);
     setConnectSourceId(null);
     setNativeResult(null);
+    setNativeResultXml(null);
     setDockTab(preset.expectedInvalid ? 'validation' : 'inspector');
     setStatusMessage(`Загружен шаблон «${preset.labelRu}».`);
   }, []);
@@ -451,11 +455,15 @@ export const BpmnWorkbenchModal: React.FC<BpmnWorkbenchModalProps> = ({
 
   const handleNativeExportPdf = useCallback(async () => {
     if (!isTauriRuntime()) return setStatusMessage('Экспорт PDF через XeLaTeX доступен только в окне Tauri v2.');
+    const reqSeq = ++nativeReqSeqRef.current;
+    const reqXml = xml;
     setExportingNative(true);
     setStatusMessage('Валидация Rust и сборка XeLaTeX PDF/PNG…');
     try {
-      const resp = await tauriValidateAndExportBpmn({ xml, revision: revisionRef.current, compilePdf: true });
+      const resp = await tauriValidateAndExportBpmn({ xml: reqXml, revision: revisionRef.current, compilePdf: true });
+      if (reqSeq !== nativeReqSeqRef.current) return;
       setNativeResult(resp);
+      setNativeResultXml(reqXml);
       if (resp.ok) {
         const msg = `Rust BPMN OK за ${resp.renderMs} мс (${resp.nodeCount} узл., ${resp.flowCount} пот., ext=${resp.extensionElementsCount}).`;
         setStatusMessage(msg);
@@ -465,9 +473,10 @@ export const BpmnWorkbenchModal: React.FC<BpmnWorkbenchModalProps> = ({
         setDockTab('validation');
       }
     } catch (err) {
+      if (reqSeq !== nativeReqSeqRef.current) return;
       setStatusMessage(`Ошибка IPC BPMN: ${err instanceof Error ? err.message : String(err)}`);
     } finally {
-      setExportingNative(false);
+      if (reqSeq === nativeReqSeqRef.current) setExportingNative(false);
     }
   }, [onNotify, xml]);
 
@@ -511,30 +520,38 @@ export const BpmnWorkbenchModal: React.FC<BpmnWorkbenchModalProps> = ({
     const rect = svg.getBoundingClientRect();
     const scale = Math.max(0.05, Math.min(rect.width / layout.w, rect.height / layout.h));
     (ev.currentTarget as SVGGElement).setPointerCapture?.(ev.pointerId);
-    setDrag({ elementId, startClientX: ev.clientX, startClientY: ev.clientY, originX: b.x, originY: b.y, originW: b.width, originH: b.height, dx: 0, dy: 0, moved: false, scale });
+    const nextDrag: DragState = { elementId, startClientX: ev.clientX, startClientY: ev.clientY, originX: b.x, originY: b.y, originW: b.width, originH: b.height, dx: 0, dy: 0, moved: false, scale };
+    dragRef.current = nextDrag;
+    setDrag(nextDrag);
   }, [handleConnectClick, layout.boundsMap, layout.h, layout.w]);
 
   const moveShapeDrag = useCallback((ev: React.PointerEvent<SVGGElement>) => {
-    setDrag((prev) => {
-      if (!prev) return null;
-      const dx = Math.round((ev.clientX - prev.startClientX) / prev.scale);
-      const dy = Math.round((ev.clientY - prev.startClientY) / prev.scale);
-      return { ...prev, dx, dy, moved: prev.moved || Math.abs(dx) >= 2 || Math.abs(dy) >= 2 };
-    });
+    const prev = dragRef.current;
+    if (!prev) return;
+    const dx = Math.round((ev.clientX - prev.startClientX) / prev.scale);
+    const dy = Math.round((ev.clientY - prev.startClientY) / prev.scale);
+    const nextDrag: DragState = { ...prev, dx, dy, moved: prev.moved || Math.abs(dx) >= 2 || Math.abs(dy) >= 2 };
+    dragRef.current = nextDrag;
+    setDrag(nextDrag);
   }, []);
 
   const endShapeDrag = useCallback((ev: React.PointerEvent<SVGGElement>) => {
     (ev.currentTarget as SVGGElement).releasePointerCapture?.(ev.pointerId);
-    setDrag((prev) => {
-      if (!prev) return null;
-      if (prev.moved) {
-        const res = moveBpmnShapeBoundsInXml(xml, prev.elementId, prev.originX + prev.dx, prev.originY + prev.dy, prev.originW, prev.originH);
-        if (res.ok && res.nextXml !== xml) pushXml(res.nextXml, res.summaryRu);
-        else if (!res.ok) setStatusMessage(res.errorRu ?? 'Не удалось сохранить dc:Bounds.');
-      }
-      return null;
-    });
+    const prev = dragRef.current;
+    dragRef.current = null;
+    setDrag(null);
+    if (prev && prev.moved) {
+      const res = moveBpmnShapeBoundsInXml(xml, prev.elementId, prev.originX + prev.dx, prev.originY + prev.dy, prev.originW, prev.originH);
+      if (res.ok && res.nextXml !== xml) pushXml(res.nextXml, res.summaryRu);
+      else if (!res.ok) setStatusMessage(res.errorRu ?? 'Не удалось сохранить dc:Bounds.');
+    }
   }, [pushXml, xml]);
+
+  const cancelShapeDrag = useCallback((ev: React.PointerEvent<SVGGElement>) => {
+    (ev.currentTarget as SVGGElement).releasePointerCapture?.(ev.pointerId);
+    dragRef.current = null;
+    setDrag(null);
+  }, []);
 
   if (!open) return null;
 
@@ -654,7 +671,7 @@ export const BpmnWorkbenchModal: React.FC<BpmnWorkbenchModalProps> = ({
                   if (!b) return null;
                   const isSel = selectedId === p.id;
                   return (
-                    <g key={p.id} style={{ cursor: connectMode ? 'crosshair' : 'move' }} onPointerDown={(ev) => startShapeDrag(ev, p.id)} onPointerMove={moveShapeDrag} onPointerUp={endShapeDrag} onClick={(ev) => ev.stopPropagation()}>
+                    <g key={p.id} style={{ cursor: connectMode ? 'crosshair' : 'move' }} onPointerDown={(ev) => startShapeDrag(ev, p.id)} onPointerMove={moveShapeDrag} onPointerUp={endShapeDrag} onPointerCancel={cancelShapeDrag} onClick={(ev) => ev.stopPropagation()}>
                       <rect x={b.x} y={b.y} width={b.width} height={b.height} fill="#f8fafc" stroke={isSel ? '#2563eb' : '#64748b'} strokeWidth={isSel ? 2.4 : 1.5} />
                       <line x1={b.x + 28} y1={b.y} x2={b.x + 28} y2={b.y + b.height} stroke="#64748b" strokeWidth="1.2" />
                       <text x={b.x + 36} y={b.y + 18} fontSize="12" fontWeight="bold" fill="#0f172a">{p.name || p.id}</text>
@@ -695,7 +712,7 @@ export const BpmnWorkbenchModal: React.FC<BpmnWorkbenchModalProps> = ({
                   const isSel = selectedId === n.id || connectSourceId === n.id;
                   const isErr = model.diagnostics.some((d) => d.elementId === n.id && d.severity === 'error');
                   return (
-                    <g key={n.id} style={{ cursor: connectMode ? 'crosshair' : 'grab' }} onPointerDown={(ev) => startShapeDrag(ev, n.id)} onPointerMove={moveShapeDrag} onPointerUp={endShapeDrag} onClick={(ev) => ev.stopPropagation()}>
+                    <g key={n.id} style={{ cursor: connectMode ? 'crosshair' : 'grab' }} onPointerDown={(ev) => startShapeDrag(ev, n.id)} onPointerMove={moveShapeDrag} onPointerUp={endShapeDrag} onPointerCancel={cancelShapeDrag} onClick={(ev) => ev.stopPropagation()}>
                       {renderNodeGlyph(n, b, isSel, isErr)}
                     </g>
                   );
@@ -805,22 +822,36 @@ export const BpmnWorkbenchModal: React.FC<BpmnWorkbenchModalProps> = ({
                   </div>
                 )}
 
-                {nativeResult && (
-                  <div className="p-2.5 rounded border border-[var(--tz-outline)] bg-[var(--tz-window)] space-y-1.5">
-                    <div className="font-semibold flex items-center gap-1">
-                      {nativeResult.ok ? <CheckCircle2 className="w-3.5 h-3.5 text-[var(--tz-syn-opt)]" /> : <AlertTriangle className="w-3.5 h-3.5 text-[var(--tz-syn-math)]" />}
-                      Ответ Rust BPMN ({nativeResult.renderMs} мс)
+                {nativeResult && (() => {
+                  const isNativeStale = nativeResultXml !== null && nativeResultXml !== xml;
+                  return (
+                    <div className="p-2.5 rounded border border-[var(--tz-outline)] bg-[var(--tz-window)] space-y-1.5">
+                      <div className="font-semibold flex items-center gap-1.5 flex-wrap">
+                        {nativeResult.ok ? <CheckCircle2 className="w-3.5 h-3.5 text-[var(--tz-syn-opt)]" /> : <AlertTriangle className="w-3.5 h-3.5 text-[var(--tz-syn-math)]" />}
+                        <span>Ответ Rust BPMN ({nativeResult.renderMs} мс)</span>
+                        {isNativeStale && (
+                          <span data-testid="bpmn-native-stale-badge" className="px-1.5 py-0.5 rounded bg-[var(--tz-hover)] border border-[var(--tz-syn-num)] text-[9px] text-[var(--tz-syn-num)]">
+                            Устарело
+                          </span>
+                        )}
+                      </div>
+                      <div className="text-[10px] text-[var(--tz-muted)] tabular-nums">
+                        Узлы: {nativeResult.nodeCount} · Потоки: {nativeResult.flowCount} · Пулы: {nativeResult.participantCount} · ext: {nativeResult.extensionElementsCount}
+                      </div>
+                      {nativeResult.pdfBase64 && (
+                        <button
+                          type="button"
+                          disabled={isNativeStale || !nativeResult.ok}
+                          title={isNativeStale ? 'XML изменён после последней сборки — пересоберите для актуального PDF.' : undefined}
+                          onClick={() => downloadBase64(nativeResult.pdfBase64!, `${filename.replace(/\.bpmn$/i, '')}.pdf`, 'application/pdf')}
+                          className="h-6 px-2 rounded border border-[var(--tz-accent)] text-[var(--tz-accent)] text-[10px] hover:bg-[var(--tz-hover)] disabled:opacity-40 disabled:cursor-not-allowed"
+                        >
+                          Скачать XeLaTeX PDF
+                        </button>
+                      )}
                     </div>
-                    <div className="text-[10px] text-[var(--tz-muted)] tabular-nums">
-                      Узлы: {nativeResult.nodeCount} · Потоки: {nativeResult.flowCount} · Пулы: {nativeResult.participantCount} · ext: {nativeResult.extensionElementsCount}
-                    </div>
-                    {nativeResult.pdfBase64 && (
-                      <button type="button" onClick={() => downloadBase64(nativeResult.pdfBase64!, `${filename.replace(/\.bpmn$/i, '')}.pdf`, 'application/pdf')} className="h-6 px-2 rounded border border-[var(--tz-accent)] text-[var(--tz-accent)] text-[10px] hover:bg-[var(--tz-hover)]">
-                        Скачать XeLaTeX PDF
-                      </button>
-                    )}
-                  </div>
-                )}
+                  );
+                })()}
               </>
             )}
 

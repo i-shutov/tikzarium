@@ -272,8 +272,6 @@ pub async fn tz_render_asymptote(
     Ok(blocking_out)
 }
 
-#[derive(Clone, Debug, serde::Deserialize)]
-
 pub(super) fn map_typst_diagnostics(items: &[TypstDiagnostic]) -> Vec<BuildDiagnosticDto> {
     items
         .iter()
@@ -501,6 +499,22 @@ pub async fn tz_render_plantuml(
     let started = Instant::now();
     let source_digest = sha256_hex(&req.source);
     let revision = req.revision;
+    if req.source.len() > tikzarium_core::MAX_PLANTUML_SOURCE_BYTES {
+        return Ok(PlantUmlRenderResponse {
+            ok: false,
+            revision,
+            source_digest,
+            svg_data_url: None,
+            svg_markup: None,
+            engine_label_ru: "PlantUML (SANDBOX)".to_owned(),
+            render_ms: started.elapsed().as_millis() as u64,
+            diagnostics: Vec::new(),
+            error_ru: Some(format!(
+                "Размер исходника PlantUML превышает лимит {} байт.",
+                tikzarium_core::MAX_PLANTUML_SOURCE_BYTES
+            )),
+        });
+    }
     let svc = {
         let mut guard = state
             .inner
@@ -760,42 +774,54 @@ pub async fn tz_validate_and_export_bpmn(
                     error_ru: pdf_err,
                 };
             };
-            if let Ok(work) = tempfile::tempdir() {
-                let src_path = work.path().join("bpmn_export.tex");
-                if fs::write(&src_path, tikz_source.as_bytes()).is_ok() {
-                    let req = BuildRequest {
-                        source: src_path,
-                        xelatex: xelatex_bin,
-                        pdf_renderer: tex_env.pdf_renderer.clone(),
-                        options: BuildOptions {
-                            timeout: Duration::from_secs(30),
-                            rasterize_first_page: false,
-                            log_path: None,
-                            project_root: Some(work.path().to_path_buf()),
-                            engine: TexEngineKind::XeLaTeX,
-                            extra_texinputs_dir: None,
-                        },
-                    };
-                    match service.run(&req) {
-                        Ok(art) => {
-                            let pdf_path = work.path().join("bpmn_export.pdf");
-                            if fs::write(&pdf_path, &art.pdf).is_ok() {
-                                pdf_base64 = Some(BASE64.encode(&art.pdf));
-                                if let Ok(png_bytes) = rasterize_pdf_page_at_dpi(
-                                    tex_env.pdf_renderer.as_deref(),
-                                    &pdf_path,
-                                    1,
-                                    dpi,
-                                ) {
-                                    png_data_url = Some(format!(
-                                        "data:image/png;base64,{}",
-                                        BASE64.encode(&png_bytes)
-                                    ));
+            match tempfile::tempdir() {
+                Err(e) => {
+                    pdf_err = Some(format!(
+                        "Не удалось создать временный каталог для экспорта BPMN: {e}"
+                    ));
+                }
+                Ok(work) => {
+                    let src_path = work.path().join("bpmn_export.tex");
+                    if let Err(e) = fs::write(&src_path, tikz_source.as_bytes()) {
+                        pdf_err = Some(format!("Не удалось записать bpmn_export.tex: {e}"));
+                    } else {
+                        let req = BuildRequest {
+                            source: src_path,
+                            xelatex: xelatex_bin,
+                            pdf_renderer: tex_env.pdf_renderer.clone(),
+                            options: BuildOptions {
+                                timeout: Duration::from_secs(30),
+                                rasterize_first_page: false,
+                                log_path: None,
+                                project_root: Some(work.path().to_path_buf()),
+                                engine: TexEngineKind::XeLaTeX,
+                                extra_texinputs_dir: None,
+                            },
+                        };
+                        match service.run(&req) {
+                            Ok(art) => {
+                                let pdf_path = work.path().join("bpmn_export.pdf");
+                                if let Err(e) = fs::write(&pdf_path, &art.pdf) {
+                                    pdf_err =
+                                        Some(format!("Не удалось записать bpmn_export.pdf: {e}"));
+                                } else {
+                                    pdf_base64 = Some(BASE64.encode(&art.pdf));
+                                    if let Ok(png_bytes) = rasterize_pdf_page_at_dpi(
+                                        tex_env.pdf_renderer.as_deref(),
+                                        &pdf_path,
+                                        1,
+                                        dpi,
+                                    ) {
+                                        png_data_url = Some(format!(
+                                            "data:image/png;base64,{}",
+                                            BASE64.encode(&png_bytes)
+                                        ));
+                                    }
                                 }
                             }
-                        }
-                        Err(e) => {
-                            pdf_err = Some(format!("Ошибка XeLaTeX при экспорте BPMN: {e}"));
+                            Err(e) => {
+                                pdf_err = Some(format!("Ошибка XeLaTeX при экспорте BPMN: {e}"));
+                            }
                         }
                     }
                 }

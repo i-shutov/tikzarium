@@ -186,6 +186,8 @@ export const UmlWorkbenchModal: React.FC<UmlWorkbenchModalProps> = ({
   const modalPanelRef = useRef<HTMLDivElement | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const gutterRef = useRef<HTMLDivElement | null>(null);
+  const compileReqSeqRef = useRef<number>(0);
+  const lastSelectedIdForRelRef = useRef<string | null>(null);
 
   useModalFocusAndEscape({ open: open && embedMode === 'modal', onClose, containerRef: modalPanelRef });
 
@@ -236,9 +238,12 @@ export const UmlWorkbenchModal: React.FC<UmlWorkbenchModalProps> = ({
   useEffect(() => {
     if (selectedElement) {
       setRenameTarget(selectedElement.name);
-      if (!relFrom) setRelFrom(selectedElement.name);
+      if (lastSelectedIdForRelRef.current !== selectedElement.id) {
+        lastSelectedIdForRelRef.current = selectedElement.id;
+        setRelFrom(selectedElement.name);
+      }
     }
-  }, [selectedElement, relFrom]);
+  }, [selectedElement]);
 
   const filteredF1 = useMemo(() => {
     const q = f1Query.trim().toLowerCase();
@@ -265,6 +270,8 @@ export const UmlWorkbenchModal: React.FC<UmlWorkbenchModalProps> = ({
   }, [fontSizePt, source]);
 
   const loadPreset = useCallback((preset: UmlPresetSpec) => {
+    compileReqSeqRef.current += 1;
+    setCompiling(false);
     setFormat(preset.format);
     setKind(preset.kind);
     setActivePresetId(preset.id);
@@ -313,12 +320,14 @@ export const UmlWorkbenchModal: React.FC<UmlWorkbenchModalProps> = ({
       setRightTab('validation');
       return;
     }
+    const reqSeq = ++compileReqSeqRef.current;
     setCompiling(true);
     try {
       if (format === 'tikz-uml') {
         const res = await createAdaptiveEngineAdapter().renderPdfUnderlay({
           source, revision, minXCm: -8, maxXCm: 16, minYCm: -8, maxYCm: 8, dpi: 150, engine: 'xelatex',
         });
+        if (reqSeq !== compileReqSeqRef.current) return;
         if (!res.ok) {
           setCompileErrorRu(res.errorRu || 'Ошибка компиляции XeLaTeX.');
           setEngineLabelRu(res.engineLabelRu);
@@ -334,6 +343,7 @@ export const UmlWorkbenchModal: React.FC<UmlWorkbenchModalProps> = ({
         onNotify?.(`Собрано через ${res.engineLabelRu} (${res.renderMs} мс)`);
       } else {
         const res = await tauriRenderPlantUml({ source, revision });
+        if (reqSeq !== compileReqSeqRef.current) return;
         if (!res.ok) {
           setCompileErrorRu(res.errorRu || 'Ошибка рендера PlantUML SANDBOX.');
           setEngineLabelRu(res.engineLabelRu);
@@ -349,13 +359,15 @@ export const UmlWorkbenchModal: React.FC<UmlWorkbenchModalProps> = ({
         onNotify?.(`Собрано через ${res.engineLabelRu} (${res.renderMs} мс)`);
       }
     } catch (err) {
+      if (reqSeq !== compileReqSeqRef.current) return;
       setCompileErrorRu(err instanceof Error ? err.message : String(err));
     } finally {
-      setCompiling(false);
+      if (reqSeq === compileReqSeqRef.current) setCompiling(false);
     }
   }, [diagnostics, format, onNotify, revision, source]);
 
   const handleCancelBuild = useCallback(async () => {
+    compileReqSeqRef.current += 1;
     await tauriCancelActiveBuild(undefined, format === 'plantuml' ? 'plantuml' : 'tex');
     setCompiling(false);
     onNotify?.('Активная сборка UML отменена.');
@@ -403,9 +415,19 @@ export const UmlWorkbenchModal: React.FC<UmlWorkbenchModalProps> = ({
   const handleKeyDown = useCallback((ev: React.KeyboardEvent) => {
     if (isImeComposingEvent(ev)) return;
     if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'z') {
+      const target = ev.target as HTMLElement | null;
+      const tag = target?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target?.isContentEditable) {
+        return;
+      }
       ev.preventDefault();
-      setHistory((prev) => (ev.shiftKey ? redoUmlHistory(prev) : undoUmlHistory(prev)));
-      setRevision((r) => r + 1);
+      setHistory((prev) => {
+        const next = ev.shiftKey ? redoUmlHistory(prev) : undoUmlHistory(prev);
+        if (next !== prev) {
+          setRevision((r) => r + 1);
+        }
+        return next;
+      });
     } else if ((ev.ctrlKey || ev.metaKey) && ev.key === 'Enter') {
       ev.preventDefault();
       void handleCompile();

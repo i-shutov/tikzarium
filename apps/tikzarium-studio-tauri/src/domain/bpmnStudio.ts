@@ -638,9 +638,15 @@ export function parseBpmnDocument(xml: string): BpmnDocumentModel {
   let detectedDiPrefix: string | null = null;
 
   let i = 0;
+  let currentLine = 1;
+  let lineCursor = 0;
   while (i < xml.length) {
     const lt = xml.indexOf('<', i);
     if (lt === -1) break;
+    for (let k = lineCursor; k < lt; k++) {
+      if (xml.charCodeAt(k) === 10) currentLine++;
+    }
+    lineCursor = lt;
 
     if (xml.startsWith('<!--', lt)) {
       const endComment = xml.indexOf('-->', lt + 4);
@@ -664,7 +670,7 @@ export function parseBpmnDocument(xml: string): BpmnDocumentModel {
     const gt = findTagClose(xml, lt + 1);
     if (gt === -1) break;
     const tagTokenEnd = gt + 1;
-    const line = lineNumberAt(xml, lt);
+    const line = currentLine;
 
     // Trim inside angle brackets while keeping exact offsets
     let innerStart = lt + 1;

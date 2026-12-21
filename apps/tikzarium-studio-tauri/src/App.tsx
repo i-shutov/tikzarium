@@ -563,7 +563,7 @@ export default function App() {
   const [asymptoteModalMounted, setAsymptoteModalMounted] = useState<boolean>(false);
   const openAsymptoteWorkbench = useCallback(() => {
     setAsymptoteModalMounted(true);
-    setAsymptoteModalOpen(true);
+    setAsymptoteModalOpen(false);
     setActiveTab('studio');
     setWorkspaceDomainMode('asy');
   }, []);
@@ -571,7 +571,7 @@ export default function App() {
   const [typstModalMounted, setTypstModalMounted] = useState<boolean>(false);
   const openTypstWorkbench = useCallback(() => {
     setTypstModalMounted(true);
-    setTypstModalOpen(true);
+    setTypstModalOpen(false);
     setActiveTab('studio');
     setWorkspaceDomainMode('typ');
   }, []);
@@ -592,10 +592,10 @@ export default function App() {
       setActiveTab('studio');
       if (mode === 'asy') {
         setAsymptoteModalMounted(true);
-        setAsymptoteModalOpen(true);
+        setAsymptoteModalOpen(false);
       } else if (mode === 'typ') {
         setTypstModalMounted(true);
-        setTypstModalOpen(true);
+        setTypstModalOpen(false);
       } else if (mode === 'uml') {
         setUmlMounted(true);
       } else if (mode === 'bpmn') {
@@ -638,6 +638,7 @@ export default function App() {
   const appBarPopoverRef = useRef<HTMLDivElement | null>(null);
   const [pendingSpecimenId, setPendingSpecimenId] = useState<string | null>(null);
   const pendingEngineSwitchRef = useRef<TexEngineId | null>(null);
+  const pendingChildOpenRef = useRef<{ path: string; lineNumber: number } | null>(null);
   const [toastBanner, setToastBanner] = useState<string | null>(null);
   const [isWindowDragOver, setIsWindowDragOver] = useState<boolean>(false);
 
@@ -1738,15 +1739,19 @@ export default function App() {
           baselineSha256: opened.sourceSha256 ?? computeSourceDigest(opened.source),
         };
         setCreatedDocs((prev) => [childDoc, ...prev.filter((d) => d.id !== childId)]);
-        setWorkspaceDomainMode('tex');
-        setActiveTab('studio');
         if (isDirtyDocument) {
+          pendingChildOpenRef.current = {
+            path: opened.path,
+            lineNumber: Math.max(1, lineNumber),
+          };
           setPendingSpecimenId(childId);
           setToastBanner(
             `Дочерний файл ${opened.filename} загружен; подтвердите сохранение/переключение.`
           );
           return;
         }
+        setWorkspaceDomainMode('tex');
+        setActiveTab('studio');
         loadDocumentObject(childDoc);
         setNativeFilePath(opened.path);
         setSavedDirectory(opened.path.replace(/[\\/][^\\/]+$/, ''));
@@ -3572,7 +3577,7 @@ export default function App() {
   // Global desktop-grade keyboard shortcuts
   useEffect(() => {
     const onKeyDown = (ev: KeyboardEvent) => {
-      if (asymptoteModalOpen) return;
+      if (asymptoteModalOpen || typstModalOpen || workspaceDomainMode !== 'tex') return;
       const mod = ev.ctrlKey || ev.metaKey;
       const lower = ev.key.toLowerCase();
 
@@ -3741,6 +3746,8 @@ export default function App() {
   }, [
     activeTab,
     asymptoteModalOpen,
+    typstModalOpen,
+    workspaceDomainMode,
     canvasMode,
     caretManualAnchorId,
     handleCopyRenderedCanvasToClipboard,
@@ -4720,51 +4727,59 @@ export default function App() {
             : undefined
         }
       >
-        {activeTab === 'studio' && workspaceDomainMode !== 'tex' && (
+        {activeTab === 'studio' && (
           <Suspense fallback={null}>
-            {workspaceDomainMode === 'asy' && asymptoteModalMounted && (
-              <AsymptoteWorkbenchModal
-                open
-                embedMode="inline"
-                onClose={() => setWorkspaceDomainMode('tex')}
-                runtimeInfo={tauriRuntimeInfo}
-                fontSizePt={fontSizePt}
-                onOpenDoctor={() => setActiveTab('connections')}
-                onNotify={(msg) => setToastBanner(msg)}
-              />
+            {asymptoteModalMounted && (
+              <div className={workspaceDomainMode === 'asy' ? 'flex flex-1 min-h-0 flex-col' : 'hidden'}>
+                <AsymptoteWorkbenchModal
+                  open={workspaceDomainMode === 'asy'}
+                  embedMode="inline"
+                  onClose={() => setWorkspaceDomainMode('tex')}
+                  runtimeInfo={tauriRuntimeInfo}
+                  fontSizePt={fontSizePt}
+                  onOpenDoctor={() => setActiveTab('connections')}
+                  onNotify={(msg) => setToastBanner(msg)}
+                />
+              </div>
             )}
-            {workspaceDomainMode === 'typ' && typstModalMounted && (
-              <TypstWorkbenchModal
-                open
-                embedMode="inline"
-                onClose={() => setWorkspaceDomainMode('tex')}
-                runtimeInfo={tauriRuntimeInfo}
-                fontSizePt={fontSizePt}
-                onOpenDoctor={() => setActiveTab('connections')}
-                onNotify={(msg) => setToastBanner(msg)}
-              />
+            {typstModalMounted && (
+              <div className={workspaceDomainMode === 'typ' ? 'flex flex-1 min-h-0 flex-col' : 'hidden'}>
+                <TypstWorkbenchModal
+                  open={workspaceDomainMode === 'typ'}
+                  embedMode="inline"
+                  onClose={() => setWorkspaceDomainMode('tex')}
+                  runtimeInfo={tauriRuntimeInfo}
+                  fontSizePt={fontSizePt}
+                  onOpenDoctor={() => setActiveTab('connections')}
+                  onNotify={(msg) => setToastBanner(msg)}
+                />
+              </div>
             )}
-            {workspaceDomainMode === 'uml' && umlMounted && (
-              <UmlWorkbenchModal
-                open
-                embedMode="inline"
-                onClose={() => setWorkspaceDomainMode('tex')}
-                runtimeInfo={tauriRuntimeInfo}
-                fontSizePt={fontSizePt}
-                onOpenDoctor={() => setActiveTab('connections')}
-                onNotify={(msg) => setToastBanner(msg)}
-              />
+            {umlMounted && (
+              <div className={workspaceDomainMode === 'uml' ? 'flex flex-1 min-h-0 flex-col' : 'hidden'}>
+                <UmlWorkbenchModal
+                  open={workspaceDomainMode === 'uml'}
+                  embedMode="inline"
+                  onClose={() => setWorkspaceDomainMode('tex')}
+                  runtimeInfo={tauriRuntimeInfo}
+                  fontSizePt={fontSizePt}
+                  onOpenDoctor={() => setActiveTab('connections')}
+                  onNotify={(msg) => setToastBanner(msg)}
+                />
+              </div>
             )}
-            {workspaceDomainMode === 'bpmn' && bpmnMounted && (
-              <BpmnWorkbenchModal
-                open
-                embedMode="inline"
-                onClose={() => setWorkspaceDomainMode('tex')}
-                runtimeInfo={tauriRuntimeInfo}
-                fontSizePt={fontSizePt}
-                onOpenDoctor={() => setActiveTab('connections')}
-                onNotify={(msg) => setToastBanner(msg)}
-              />
+            {bpmnMounted && (
+              <div className={workspaceDomainMode === 'bpmn' ? 'flex flex-1 min-h-0 flex-col' : 'hidden'}>
+                <BpmnWorkbenchModal
+                  open={workspaceDomainMode === 'bpmn'}
+                  embedMode="inline"
+                  onClose={() => setWorkspaceDomainMode('tex')}
+                  runtimeInfo={tauriRuntimeInfo}
+                  fontSizePt={fontSizePt}
+                  onOpenDoctor={() => setActiveTab('connections')}
+                  onNotify={(msg) => setToastBanner(msg)}
+                />
+              </div>
             )}
           </Suspense>
         )}
@@ -5856,15 +5871,27 @@ export default function App() {
         targetTitleRu={pendingSpecimenMeta?.titleRu ?? ''}
         onCancel={() => {
           pendingEngineSwitchRef.current = null;
+          pendingChildOpenRef.current = null;
           setPendingSpecimenId(null);
         }}
         onDiscardAndSwitch={() => {
           const next = pendingSpecimenId;
           const nextEngine = pendingEngineSwitchRef.current;
+          const nextChild = pendingChildOpenRef.current;
           pendingEngineSwitchRef.current = null;
+          pendingChildOpenRef.current = null;
           setPendingSpecimenId(null);
           if (next) {
+            if (nextChild) {
+              setWorkspaceDomainMode('tex');
+              setActiveTab('studio');
+            }
             loadSpecimenNow(next);
+            if (nextChild) {
+              setNativeFilePath(nextChild.path);
+              setSavedDirectory(nextChild.path.replace(/[\\/][^\\/]+$/, ''));
+              setActiveLine(nextChild.lineNumber);
+            }
             if (nextEngine) {
               setTexEngine(nextEngine);
               setToastBanner(
@@ -5938,10 +5965,21 @@ export default function App() {
               },
               async () => {
                 const nextEngine = pendingEngineSwitchRef.current;
+                const nextChild = pendingChildOpenRef.current;
                 pendingEngineSwitchRef.current = null;
+                pendingChildOpenRef.current = null;
                 setPendingSpecimenId(null);
                 if (next) {
+                  if (nextChild) {
+                    setWorkspaceDomainMode('tex');
+                    setActiveTab('studio');
+                  }
                   loadSpecimenNow(next);
+                  if (nextChild) {
+                    setNativeFilePath(nextChild.path);
+                    setSavedDirectory(nextChild.path.replace(/[\\/][^\\/]+$/, ''));
+                    setActiveLine(nextChild.lineNumber);
+                  }
                   if (nextEngine) setTexEngine(nextEngine);
                 }
                 setToastBanner(`Файл ${filename} записан перед переключением документа.`);

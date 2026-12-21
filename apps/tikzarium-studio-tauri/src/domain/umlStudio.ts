@@ -1334,6 +1334,14 @@ export function insertUmlMemberInClass(
       errorRu: 'Укажите имя класса и сигнатуру члена.',
     };
   }
+  if (/[\r\n]/.test(cls) || /[\r\n]/.test(sig)) {
+    return {
+      ok: false,
+      nextSource: source,
+      summaryRu: 'Вставка отменена',
+      errorRu: 'Имя класса и сигнатура члена не должны содержать переводы строк.',
+    };
+  }
 
   const eol = detectDocumentLineEnding(source);
   const lines = splitLinesWithOffsets(source);
@@ -1471,6 +1479,14 @@ export function insertUmlRelationInSource(
       nextSource: source,
       summaryRu: 'Добавление связи отменено',
       errorRu: 'Укажите источник и цель отношения UML.',
+    };
+  }
+  if (/[\r\n]/.test(from) || /[\r\n]/.test(to) || /[\r\n]/.test(lbl)) {
+    return {
+      ok: false,
+      nextSource: source,
+      summaryRu: 'Добавление связи отменено',
+      errorRu: 'Параметры отношения UML не должны содержать переводы строк.',
     };
   }
 
