@@ -127,7 +127,10 @@ fn doctor_reports_present_and_missing_without_installer_invocation() {
         "modiagram.sty (optional):",
         "siunitx.sty (optional):",
     ] {
-        assert!(stdout.contains(optional), "missing doctor probe: {optional}");
+        assert!(
+            stdout.contains(optional),
+            "missing doctor probe: {optional}"
+        );
     }
     let calls = fs::read_to_string(&marker).unwrap();
     assert_eq!(calls.lines().count(), 14);
