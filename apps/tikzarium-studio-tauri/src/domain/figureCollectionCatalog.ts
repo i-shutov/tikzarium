@@ -242,7 +242,7 @@ export function buildCollectionEntryTexSource(entry: FigureCollectionEntry): str
         '  \\begin{axis}[width=8cm, height=5cm, grid=major, xlabel={$x$}, ylabel={$y$}]',
         '    \\addplot[blue, thick, domain=-3:3, samples=80, name path=A] {exp(-x^2)};',
         '    \\addplot[draw=none, domain=-3:3, name path=B] {0};',
-        '    \\addplot[blue!15, split] fill between[of=A and B];',
+        '    \\addplot[blue!15] fill between[of=A and B, split];',
         '  \\end{axis}',
         '\\end{tikzpicture}',
         '\\end{document}',
