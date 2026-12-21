@@ -4,12 +4,10 @@ import {
   BookOpen,
   CheckCircle2,
   ChevronDown,
-  Download,
   FileCode2,
   FolderOpen,
   Play,
   Redo2,
-  RefreshCw,
   Save,
   ShieldAlert,
   Square,
@@ -37,6 +35,17 @@ import type {
   TauriDataDependencyStatusDto,
   TauriRuntimeInfo,
 } from '../domain/tauriNativeBridge';
+import { WorkbenchCodeEditor } from './workbench/WorkbenchCodeEditor';
+import { WorkbenchDependenciesTab } from './workbench/WorkbenchDependenciesTab';
+import { WorkbenchExportButtons } from './workbench/WorkbenchExportButtons';
+import {
+  WORKBENCH_MAX_DEP_PATHS,
+  defaultExportFilename,
+  dirnameOfPath,
+  getLineColAtOffset,
+  toLf,
+} from './workbench/workbenchTypes';
+import type { WorkbenchZoomMode } from './workbench/workbenchTypes';
 import {
   TYPST_F1_CATALOG,
   TYPST_PRESET_CATEGORIES,
@@ -74,7 +83,7 @@ export interface TypstWorkbenchModalProps {
   onNotify?: (message: string) => void;
 }
 
-type PreviewZoomMode = 'fit' | '75' | '100' | '150' | '200';
+type PreviewZoomMode = WorkbenchZoomMode;
 type DrawerTab = 'deps' | 'f1';
 
 interface ExternalTypConflict {
@@ -84,40 +93,10 @@ interface ExternalTypConflict {
 }
 
 const DEFAULT_PRESET = TYPST_PRESETS[0];
-const MAX_TYPST_DEP_PATHS = 64;
-
-function toLf(text: string): string {
-  return text.replace(/\r\n/g, '\n');
-}
-
-function dirnameOfPath(filePath: string | null): string | null {
-  if (!filePath) return null;
-  const idx = Math.max(filePath.lastIndexOf('/'), filePath.lastIndexOf('\\'));
-  if (idx < 0) return null;
-  if (idx === 0) return '/';
-  const parent = filePath.slice(0, idx);
-  return /^[A-Za-z]:$/.test(parent) ? `${parent}\\` : parent;
-}
+const MAX_TYPST_DEP_PATHS = WORKBENCH_MAX_DEP_PATHS;
 
 function defaultExtNameFor(typFilename: string, ext: 'pdf' | 'svg' | 'png'): string {
-  const trimmed = typFilename.trim() || 'figure.typ';
-  const stem = trimmed.toLowerCase().endsWith('.typ') ? trimmed.slice(0, -4) : trimmed;
-  return ext === 'png' ? `${stem}_300dpi.png` : `${stem}.${ext}`;
-}
-
-function getLineColAtOffset(source: string, offset: number): { line: number; col: number } {
-  const clamped = Math.max(0, Math.min(source.length, offset));
-  let line = 1;
-  let lineStart = 0;
-  let pos = 0;
-  while (true) {
-    const nl = source.indexOf('\n', pos);
-    if (nl === -1 || nl >= clamped) break;
-    line++;
-    lineStart = nl + 1;
-    pos = nl + 1;
-  }
-  return { line, col: clamped - lineStart + 1 };
+  return defaultExportFilename(typFilename, '.typ', ext, 300);
 }
 
 export const TypstWorkbenchModal: React.FC<TypstWorkbenchModalProps> = ({
@@ -1170,47 +1149,26 @@ export const TypstWorkbenchModal: React.FC<TypstWorkbenchModalProps> = ({
         <div className="flex-1 min-h-0 flex">
           {/* Source Editor */}
           <div className="w-[46%] min-w-[280px] border-r border-[var(--tz-outline)] flex flex-col min-h-0">
-            <div className="flex-1 min-h-0 flex bg-[var(--tz-bg)] overflow-hidden">
-              <div
-                ref={gutterRef}
-                className="w-10 shrink-0 select-none overflow-hidden py-2 pr-1.5 text-right font-mono text-[11px] leading-[1.45] text-[var(--tz-muted)] border-r border-[var(--tz-outline)]/60 bg-[var(--tz-panel)]/60"
-                style={{ fontSize: `${Math.max(10, fontSizePt - 1)}pt` }}
-              >
-                {lineNumbers.map((ln) => (
-                  <div key={ln}>{ln}</div>
-                ))}
-              </div>
-              <textarea
-                ref={textareaRef}
-                spellCheck={false}
-                wrap={softWrap ? 'soft' : 'off'}
-                value={editorText}
-                onScroll={(ev) => {
-                  if (gutterRef.current) gutterRef.current.scrollTop = ev.currentTarget.scrollTop;
-                }}
-                onChange={(ev) => {
-                  const nextLf = ev.target.value;
-                  const pos = ev.target.selectionStart ?? 0;
-                  setHistory((prev) =>
-                    pushTypstHistory(prev, nextLf, pos, 'Правка кода Typst', Date.now(), true)
-                  );
-                  setCaretOffset(pos);
-                  setCaretPos(getLineColAtOffset(nextLf, pos));
-                }}
-                onClick={(ev) => {
-                  const pos = ev.currentTarget.selectionStart ?? 0;
-                  setCaretOffset(pos);
-                  setCaretPos(getLineColAtOffset(ev.currentTarget.value, pos));
-                }}
-                onKeyUp={(ev) => {
-                  const pos = ev.currentTarget.selectionStart ?? 0;
-                  setCaretOffset(pos);
-                  setCaretPos(getLineColAtOffset(ev.currentTarget.value, pos));
-                }}
-                className="flex-1 min-w-0 p-2 bg-transparent text-[var(--tz-text)] font-mono outline-none resize-none leading-[1.45]"
-                style={{ fontSize: `${fontSizePt}pt` }}
-              />
-            </div>
+            <WorkbenchCodeEditor
+              textareaRef={textareaRef}
+              gutterRef={gutterRef}
+              lineNumbers={lineNumbers}
+              value={editorText}
+              fontSizePt={fontSizePt}
+              softWrap={softWrap}
+              ariaLabel="Редактор исходного кода Typst / CeTZ"
+              onChange={(nextLf, pos) => {
+                setHistory((prev) =>
+                  pushTypstHistory(prev, nextLf, pos, 'Правка кода Typst', Date.now(), true)
+                );
+                setCaretOffset(pos);
+                setCaretPos(getLineColAtOffset(nextLf, pos));
+              }}
+              onCaretMove={(pos, val) => {
+                setCaretOffset(pos);
+                setCaretPos(getLineColAtOffset(val, pos));
+              }}
+            />
 
             {/* Diagnostics strip */}
             {(errorRu || diagnostics.length > 0) && (
@@ -1285,27 +1243,11 @@ export const TypstWorkbenchModal: React.FC<TypstWorkbenchModalProps> = ({
                   <option value="150">150%</option>
                   <option value="200">200%</option>
                 </select>
-                {(['pdf', 'svg', 'png300', 'png600'] as const).map((fmt) => (
-                  <button
-                    key={fmt}
-                    type="button"
-                    disabled={!exportCheck.allowed}
-                    title={exportCheck.reasonRu}
-                    onClick={() => void handleExport(fmt)}
-                    className="h-6 px-1.5 inline-flex items-center gap-0.5 rounded border border-[var(--tz-outline)] bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] disabled:opacity-40 text-[10px] font-mono"
-                  >
-                    <Download className="w-2.5 h-2.5" />
-                    <span>
-                      {fmt === 'pdf'
-                        ? 'PDF'
-                        : fmt === 'svg'
-                          ? 'SVG'
-                          : fmt === 'png300'
-                            ? 'PNG300'
-                            : 'PNG600'}
-                    </span>
-                  </button>
-                ))}
+                <WorkbenchExportButtons
+                  disabled={!exportCheck.allowed}
+                  reasonRu={exportCheck.reasonRu}
+                  onExport={(fmt) => void handleExport(fmt)}
+                />
               </div>
             </div>
 
@@ -1368,126 +1310,56 @@ export const TypstWorkbenchModal: React.FC<TypstWorkbenchModalProps> = ({
               </div>
 
               {drawerTab === 'deps' ? (
-                <div className="flex-1 min-h-0 overflow-y-auto p-2.5 space-y-2.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-[10px] text-[var(--tz-muted)]">
-                      Локальные: {localDeps.length} · Пакеты: {packageDeps.length}
-                    </span>
-                    <button
-                      type="button"
-                      disabled={depChecking || localDeps.length === 0 || !inTauri}
-                      onClick={() => void refreshDependencies()}
-                      className="h-6 px-2 inline-flex items-center gap-1 rounded border border-[var(--tz-outline)] bg-[var(--tz-panel)] hover:bg-[var(--tz-hover)] disabled:opacity-40 text-[10px]"
-                    >
-                      <RefreshCw className={`w-3 h-3 ${depChecking ? 'animate-spin' : ''}`} />
-                      <span>SHA-256</span>
-                    </button>
-                  </div>
-
-                  {depErrorRu && (
-                    <div className="p-2 rounded border border-rose-500/40 bg-rose-500/10 text-rose-200 text-[10px]">
-                      {depErrorRu}
-                    </div>
-                  )}
-
-                  {localDepPaths.length > MAX_TYPST_DEP_PATHS && (
-                    <div className="p-2 rounded border border-rose-500/40 bg-rose-500/10 text-rose-200 text-[10px]">
-                      Найдено {localDepPaths.length} локальных зависимостей (лимит: {MAX_TYPST_DEP_PATHS}). Экспорт заблокирован.
-                    </div>
-                  )}
-
-                  {localDeps.length > 0 && !nativePath && (
-                    <div className="p-2 rounded border border-amber-500/40 bg-amber-500/10 text-amber-200 text-[10px]">
-                      Сохраните <code>.typ</code> на диск для проверки SHA-256 локальных файлов.
-                    </div>
-                  )}
-
-                  {localDeps.length === 0 ? (
-                    <div className="text-[11px] text-[var(--tz-muted)] py-1">
+                <WorkbenchDependenciesTab
+                  summaryLabel={`Локальные: ${localDeps.length} · Пакеты: ${packageDeps.length}`}
+                  emptyNotice={
+                    <>
                       Локальных зависимостей (<code>#import</code>/<code>#include</code>/<code>#image</code>/<code>#read</code>) не найдено.
-                    </div>
-                  ) : (
-                    <div className="space-y-1.5">
-                      {localDeps.map((dep) => {
-                        const row = depStatusByPath.get(dep.resolvedPath);
-                        const uniqueIdx = localDepPaths.indexOf(dep.resolvedPath);
-                        const statusLabel = !dep.isRelativeSafe
-                          ? 'UNSAFE_PATH'
-                          : row?.status ??
-                            (uniqueIdx >= MAX_TYPST_DEP_PATHS
-                              ? 'OVER_LIMIT'
-                              : !nativePath
-                                ? 'NO_BASE_DIR'
-                                : inTauri
-                                  ? '—'
-                                  : 'WEB');
-                        const badgeClass =
-                          statusLabel === 'FRESH'
-                            ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40'
-                            : statusLabel === 'STALE' ||
-                                statusLabel === 'MISSING' ||
-                                statusLabel === 'UNSAFE_PATH' ||
-                                statusLabel === 'TOO_LARGE' ||
-                                statusLabel === 'OVER_LIMIT'
-                              ? 'bg-rose-500/15 text-rose-300 border-rose-500/40'
-                              : statusLabel === 'UNBUILT' || statusLabel === 'NO_BASE_DIR'
-                                ? 'bg-amber-500/15 text-amber-300 border-amber-500/40'
-                                : 'bg-[var(--tz-panel)] text-[var(--tz-muted)] border-[var(--tz-outline)]';
-                        return (
-                          <div
-                            key={`${dep.kind}-${dep.resolvedPath}-${dep.line}`}
-                            className="p-2 rounded border border-[var(--tz-outline)] bg-[var(--tz-panel)] space-y-1"
-                          >
-                            <div className="flex items-center justify-between gap-2">
-                              <span className="font-mono text-[10px] truncate">{dep.resolvedPath}</span>
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  jumpToDiagnostic({
-                                    line: dep.line,
-                                    severity: 'warning',
-                                    message: dep.rawTarget,
-                                  })
-                                }
-                                className="font-mono text-[10px] text-[var(--tz-link)] hover:underline"
-                              >
-                                L{dep.line}
-                              </button>
-                            </div>
-                            <div className="flex items-center justify-between text-[10px]">
-                              <span className="font-mono text-[var(--tz-muted)]">{dep.kind}</span>
-                              <span className={`px-1.5 py-0.5 rounded border font-mono text-[9px] ${badgeClass}`}>
-                                {statusLabel}
-                              </span>
-                            </div>
-                            {row?.sha256 && (
-                              <div className="text-[9px] font-mono text-[var(--tz-muted)] truncate">
-                                sha256:{row.sha256.slice(0, 12)}
-                                {typeof row.bytes === 'number' ? ` · ${row.bytes} Б` : ''}
-                              </div>
-                            )}
-                          </div>
-                        );
-                      })}
-                    </div>
-                  )}
-
-                  {packageDeps.length > 0 && (
-                    <div className="space-y-1 pt-1 border-t border-[var(--tz-outline)]">
-                      <div className="text-[10px] text-[var(--tz-muted)]">Пакеты Typst Universe:</div>
-                      <div className="flex flex-wrap gap-1">
-                        {packageDeps.map((dep) => (
-                          <span
-                            key={`pkg-${dep.resolvedPath}`}
-                            className="px-1.5 py-0.5 rounded border border-[var(--tz-outline)] bg-[var(--tz-panel)] font-mono text-[10px]"
-                          >
-                            {dep.resolvedPath}
-                          </span>
-                        ))}
+                    </>
+                  }
+                  saveToCheckNotice={
+                    <>
+                      Сохраните <code>.typ</code> на диск для проверки SHA-256 локальных файлов.
+                    </>
+                  }
+                  localDeps={localDeps.map((dep) => ({
+                    key: `${dep.kind}-${dep.resolvedPath}-${dep.line}`,
+                    displayPath: dep.resolvedPath,
+                    resolvedPath: dep.resolvedPath,
+                    kindLabel: dep.kind,
+                    line: dep.line,
+                    rawTarget: dep.rawTarget,
+                    isRelativeSafe: dep.isRelativeSafe,
+                  }))}
+                  localDepPaths={localDepPaths}
+                  depStatusByPath={depStatusByPath}
+                  depChecking={depChecking}
+                  depErrorRu={depErrorRu}
+                  nativePath={nativePath}
+                  inTauri={inTauri}
+                  maxPaths={MAX_TYPST_DEP_PATHS}
+                  onRefresh={() => void refreshDependencies()}
+                  onJumpToLine={(line, message) =>
+                    jumpToDiagnostic({ line, severity: 'warning', message })
+                  }
+                  extraFooter={
+                    packageDeps.length > 0 ? (
+                      <div className="space-y-1 pt-1 border-t border-[var(--tz-outline)]">
+                        <div className="text-[10px] text-[var(--tz-muted)]">Пакеты Typst Universe:</div>
+                        <div className="flex flex-wrap gap-1">
+                          {packageDeps.map((dep) => (
+                            <span
+                              key={`pkg-${dep.resolvedPath}`}
+                              className="px-1.5 py-0.5 rounded border border-[var(--tz-outline)] bg-[var(--tz-panel)] font-mono text-[10px]"
+                            >
+                              {dep.resolvedPath}
+                            </span>
+                          ))}
+                        </div>
                       </div>
-                    </div>
-                  )}
-                </div>
+                    ) : undefined
+                  }
+                />
               ) : (
                 <div className="flex-1 min-h-0 overflow-y-auto p-2.5 space-y-2.5">
                   <div className="flex flex-wrap gap-1">

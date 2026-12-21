@@ -12,7 +12,6 @@ import {
   GitCompareArrows,
   Play,
   Redo2,
-  RefreshCw,
   Save,
   Search,
   ShieldAlert,
@@ -80,6 +79,15 @@ import type {
   TauriDataDependencyStatusDto,
   TauriRuntimeInfo,
 } from '../domain/tauriNativeBridge';
+import { WorkbenchDependenciesTab } from './workbench/WorkbenchDependenciesTab';
+import {
+  WORKBENCH_MAX_DEP_PATHS,
+  defaultExportFilename,
+  dirnameOfPath,
+  getLineColAtOffset,
+  toLf,
+} from './workbench/workbenchTypes';
+import type { WorkbenchZoomMode } from './workbench/workbenchTypes';
 
 export interface AsymptoteWorkbenchModalProps {
   open: boolean;
@@ -90,7 +98,7 @@ export interface AsymptoteWorkbenchModalProps {
   onNotify?: (message: string) => void;
 }
 
-type PreviewZoomMode = 'fit' | '75' | '100' | '150' | '200';
+type PreviewZoomMode = WorkbenchZoomMode;
 type SearchBarMode = null | 'find' | 'goto';
 type DrawerTab = 'l3' | 'deps' | 'f1' | 'diff';
 type DiffCompareMode = 'saved' | 'disk';
@@ -102,46 +110,14 @@ interface ExternalAsyConflict {
 }
 
 const DEFAULT_PRESET = ASYMPTOTE_PRESETS[0];
-const MAX_ASY_DEP_PATHS = 64;
-
-function toLf(text: string): string {
-  return text.replace(/\r\n/g, '\n');
-}
+const MAX_ASY_DEP_PATHS = WORKBENCH_MAX_DEP_PATHS;
 
 function defaultExtNameFor(asyFilename: string, ext: 'pdf' | 'svg' | 'png'): string {
-  const trimmed = asyFilename.trim() || 'figure.asy';
-  const stem = trimmed.toLowerCase().endsWith('.asy')
-    ? trimmed.slice(0, -4)
-    : trimmed;
-  return ext === 'png' ? `${stem}_300dpi.png` : `${stem}.${ext}`;
-}
-
-function dirnameOfPath(filePath: string | null): string | null {
-  if (!filePath) return null;
-  const idx = Math.max(filePath.lastIndexOf('/'), filePath.lastIndexOf('\\'));
-  if (idx < 0) return null;
-  if (idx === 0) return '/';
-  const parent = filePath.slice(0, idx);
-  return /^[A-Za-z]:$/.test(parent) ? `${parent}\\` : parent;
+  return defaultExportFilename(asyFilename, '.asy', ext, 300);
 }
 
 function defaultPdfNameFor(asyFilename: string): string {
   return defaultExtNameFor(asyFilename, 'pdf');
-}
-
-function getLineColAtOffset(source: string, offset: number): { line: number; col: number } {
-  const clamped = Math.max(0, Math.min(source.length, offset));
-  let line = 1;
-  let lineStart = 0;
-  let pos = 0;
-  while (true) {
-    const nl = source.indexOf('\n', pos);
-    if (nl === -1 || nl >= clamped) break;
-    line++;
-    lineStart = nl + 1;
-    pos = nl + 1;
-  }
-  return { line, col: clamped - lineStart + 1 };
 }
 
 function findMatchOffsets(text: string, query: string): number[] {
@@ -2042,135 +2018,60 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
               </div>
 
               {drawerTab === 'deps' ? (
-                <div className="flex-1 min-h-0 overflow-y-auto p-2.5 space-y-2.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-[10px] text-[var(--tz-muted)]">
-                      Локальные: {localAsyDeps.length} · Stdlib: {stdlibAsyDeps.length}
-                    </span>
-                    <button
-                      type="button"
-                      data-testid="asymptote-deps-refresh-btn"
-                      disabled={depChecking || localAsyDeps.length === 0 || !inTauri}
-                      onClick={() => void refreshDependencies()}
-                      className="h-6 px-2 inline-flex items-center gap-1 rounded border border-[var(--tz-outline)] bg-[var(--tz-panel)] hover:bg-[var(--tz-hover)] disabled:opacity-40 text-[10px]"
-                    >
-                      <RefreshCw className={`w-3 h-3 ${depChecking ? 'animate-spin' : ''}`} />
-                      <span>Обновить SHA-256</span>
-                    </button>
-                  </div>
-
-                  {depErrorRu && (
-                    <div className="p-2 rounded border border-rose-500/40 bg-rose-500/10 text-rose-200 text-[10px]">
-                      {depErrorRu}
-                    </div>
-                  )}
-
-                  {localAsyDeps.length > 0 && !nativePath && (
-                    <div className="p-2 rounded border border-amber-500/40 bg-amber-500/10 text-amber-200 text-[10px]">
+                <WorkbenchDependenciesTab
+                  summaryLabel={`Локальные: ${localAsyDeps.length} · Stdlib: ${stdlibAsyDeps.length}`}
+                  emptyNotice={
+                    <>
+                      Локальных зависимостей (<code>import</code>/<code>include</code>) не найдено.
+                    </>
+                  }
+                  saveToCheckNotice={
+                    <>
                       Сохраните <code>.asy</code> на диск, чтобы проверять SHA-256 и подключать локальные{' '}
                       <code>import</code>/<code>include</code>.
-                    </div>
-                  )}
-
-                  {localDepPaths.length > MAX_ASY_DEP_PATHS && (
-                    <div className="p-2 rounded border border-rose-500/40 bg-rose-500/10 text-rose-200 text-[10px]">
-                      Найдено {localDepPaths.length} локальных зависимостей (лимит проверки SHA-256:{' '}
-                      {MAX_ASY_DEP_PATHS}). Экспорт заблокирован.
-                    </div>
-                  )}
-
-                  {localAsyDeps.length === 0 ? (
-                    <div className="text-[11px] text-[var(--tz-muted)] py-1">
-                      Локальных зависимостей (<code>import</code>/<code>include</code>) не найдено.
-                    </div>
-                  ) : (
-                    <div className="space-y-1.5">
-                      {localAsyDeps.map((dep) => {
-                        const statusRow = depStatusByPath.get(dep.resolvedPath);
-                        const uniqueIdx = localDepPaths.indexOf(dep.resolvedPath);
-                        const statusLabel = !dep.isRelativeSafe
-                          ? 'UNSAFE_PATH'
-                          : statusRow?.status ??
-                            (uniqueIdx >= MAX_ASY_DEP_PATHS
-                              ? 'OVER_LIMIT'
-                              : !nativePath
-                                ? 'NO_BASE_DIR'
-                                : inTauri
-                                  ? '—'
-                                  : 'WEB');
-                        const badgeClass =
-                          statusLabel === 'FRESH'
-                            ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40'
-                            : statusLabel === 'STALE' ||
-                                statusLabel === 'MISSING' ||
-                                statusLabel === 'UNSAFE_PATH' ||
-                                statusLabel === 'TOO_LARGE' ||
-                                statusLabel === 'OVER_LIMIT'
-                              ? 'bg-rose-500/15 text-rose-300 border-rose-500/40'
-                              : statusLabel === 'UNBUILT' || statusLabel === 'NO_BASE_DIR'
-                                ? 'bg-amber-500/15 text-amber-300 border-amber-500/40'
-                                : 'bg-[var(--tz-panel)] text-[var(--tz-muted)] border-[var(--tz-outline)]';
-                        return (
-                          <div
-                            key={`${dep.kind}-${dep.resolvedPath}-${dep.line}`}
-                            className="p-2 rounded border border-[var(--tz-outline)] bg-[var(--tz-panel)] space-y-1"
-                          >
-                            <div className="flex items-center justify-between gap-2">
-                              <span className="font-mono text-[10px] truncate" title={dep.resolvedPath}>
-                                {dep.resolvedPath}
-                              </span>
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  jumpToDiagnostic({
-                                    line: dep.line,
-                                    severity: 'warning',
-                                    message: dep.rawTarget,
-                                  })
-                                }
-                                className="shrink-0 font-mono text-[10px] text-[var(--tz-link)] hover:underline"
-                              >
-                                L{dep.line}
-                              </button>
-                            </div>
-                            <div className="flex items-center justify-between gap-2 text-[10px]">
-                              <span className="text-[var(--tz-muted)] font-mono">{dep.kind}</span>
-                              <span className={`px-1.5 py-0.5 rounded border font-mono text-[9px] ${badgeClass}`}>
-                                {statusLabel}
-                              </span>
-                            </div>
-                            {statusRow?.sha256 && (
-                              <div className="text-[9px] font-mono text-[var(--tz-muted)] truncate">
-                                sha256:{statusRow.sha256.slice(0, 12)}
-                                {typeof statusRow.bytes === 'number'
-                                  ? ` · ${statusRow.bytes} Б`
-                                  : ''}
-                              </div>
-                            )}
-                          </div>
-                        );
-                      })}
-                    </div>
-                  )}
-
-                  {stdlibAsyDeps.length > 0 && (
-                    <div className="space-y-1 pt-1 border-t border-[var(--tz-outline)]">
-                      <div className="text-[10px] text-[var(--tz-muted)]">
-                        Стандартные модули Asymptote (stdlib):
+                    </>
+                  }
+                  localDeps={localAsyDeps.map((dep) => ({
+                    key: `${dep.kind}-${dep.resolvedPath}-${dep.line}`,
+                    displayPath: dep.resolvedPath,
+                    resolvedPath: dep.resolvedPath,
+                    kindLabel: dep.kind,
+                    line: dep.line,
+                    rawTarget: dep.rawTarget,
+                    isRelativeSafe: dep.isRelativeSafe,
+                  }))}
+                  localDepPaths={localDepPaths}
+                  depStatusByPath={depStatusByPath}
+                  depChecking={depChecking}
+                  depErrorRu={depErrorRu}
+                  nativePath={nativePath}
+                  inTauri={inTauri}
+                  maxPaths={MAX_ASY_DEP_PATHS}
+                  refreshButtonTestId="asymptote-deps-refresh-btn"
+                  onRefresh={() => void refreshDependencies()}
+                  onJumpToLine={(line, message) =>
+                    jumpToDiagnostic({ line, severity: 'warning', message })
+                  }
+                  extraFooter={
+                    stdlibAsyDeps.length > 0 ? (
+                      <div className="space-y-1 pt-1 border-t border-[var(--tz-outline)]">
+                        <div className="text-[10px] text-[var(--tz-muted)]">
+                          Стандартные модули Asymptote (stdlib):
+                        </div>
+                        <div className="flex flex-wrap gap-1">
+                          {stdlibAsyDeps.map((dep) => (
+                            <span
+                              key={`std-${dep.kind}-${dep.resolvedPath}`}
+                              className="px-1.5 py-0.5 rounded border border-[var(--tz-outline)] bg-[var(--tz-panel)] font-mono text-[10px] text-[var(--tz-text)]"
+                            >
+                              {dep.resolvedPath}
+                            </span>
+                          ))}
+                        </div>
                       </div>
-                      <div className="flex flex-wrap gap-1">
-                        {stdlibAsyDeps.map((dep) => (
-                          <span
-                            key={`std-${dep.kind}-${dep.resolvedPath}`}
-                            className="px-1.5 py-0.5 rounded border border-[var(--tz-outline)] bg-[var(--tz-panel)] font-mono text-[10px] text-[var(--tz-text)]"
-                          >
-                            {dep.resolvedPath}
-                          </span>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                </div>
+                    ) : undefined
+                  }
+                />
               ) : drawerTab === 'l3' ? (
                 <div className="flex-1 min-h-0 overflow-y-auto p-2.5 space-y-2">
                   <div className="text-[10px] text-[var(--tz-muted)]">

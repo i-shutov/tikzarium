@@ -54,6 +54,11 @@ export default defineConfig({
               priority: 15,
             },
             {
+              name: 'studio-workbench-shared',
+              test: /src[\\/]components[\\/]workbench[\\/]/,
+              priority: 17,
+            },
+            {
               name: 'studio-asymptote',
               test: /src[\\/](components[\\/]AsymptoteWorkbenchModal|domain[\\/](asymptoteStudio|asymptoteCatalogAndPatch))/,
               priority: 16,
