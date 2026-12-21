@@ -54,26 +54,23 @@ test('Master Requirements & FE Ledger covers ALL normative and Studio items with
   const extItems = REQUIREMENTS_AND_FE_LEDGER.filter((r) => /^EXT-\d{2}$/.test(r.id));
   assert.equal(extItems.length, 12, 'Must include all 12 EXT-01..EXT-12 package studios');
 
-  const blueprints = REQUIREMENTS_AND_FE_LEDGER.filter((r) => r.group === 'egui-blueprints');
-  assert.equal(blueprints.length, 25, 'Must include all 25 Rust/egui blueprints');
-
   assert.equal(MODERNIZATION_TASKS_20.length, 20, 'Must propose exactly 20 modernization tasks');
   const modItems = REQUIREMENTS_AND_FE_LEDGER.filter((r) => r.group === 'modernization-20');
   assert.equal(modItems.length, 20);
   assert.equal(
     modItems.filter((m) => m.studioStatus === 'implemented').length,
-    8,
-    'Wave 1 must mark 8 modernization tasks as implemented'
+    10,
+    'Must mark 10 modernization tasks as implemented'
   );
   assert.equal(
     modItems.filter((m) => m.studioStatus === 'partial').length,
-    5,
-    'Wave 1 must mark 5 modernization tasks as partial'
+    4,
+    'Must mark 4 modernization tasks as partial'
   );
   assert.equal(
     modItems.filter((m) => m.studioStatus === 'proposal').length,
-    7,
-    'Wave 2/3 must keep 7 remaining modernization tasks honestly marked as proposal'
+    6,
+    'Must keep 6 remaining modernization tasks honestly marked as proposal'
   );
   assert.ok(
     ai88Libs.every((l) => l.studioStatus === 'implemented'),

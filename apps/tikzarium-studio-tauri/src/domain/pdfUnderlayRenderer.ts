@@ -2,12 +2,9 @@
  * Physical-Unit PostScript / PDF Scene Compiler & Hitbox Mapper for Live PDF Underlay
  * (`MOD-11` & `MOD-13`).
  *
- * Used by `server.ts` (`POST /api/render/pdf-underlay`) when `xelatex` is absent in the container:
- * compiles both `N1` primitives and clean idiomatic package objects (`pgfplots`, `circuitikz`,
- * `automata`, `decorations.pathmorphing`, `optics`, `patterns`, `chemfig`, clean `tikz`) into
- * a deterministic PostScript program in exact PostScript points (`1 cm = 28.3464567 pt`),
- * which `/usr/bin/gs` (`Ghostscript 9.55`) turns into a REAL `.pdf` binary + 144 DPI `.png` underlay.
- * When `xelatex` IS installed on the host OS, `server.ts` runs `xelatex -no-shell-escape` first!
+ * Legacy offline PostScript/SVG geometry helper retained solely for pure unit tests
+ * and hitbox mapping. Native PDF rendering in `TikZarium Studio (Tauri v2)` executes
+ * external `XeLaTeX` / `LuaLaTeX` via `tz_render_pdf_underlay` (zero HTTP server / Ghostscript fallback).
  */
 
 import { parseDimensionToCm, parseOwnedPrimitives, parsePolyPointsList } from './tikzEngine';

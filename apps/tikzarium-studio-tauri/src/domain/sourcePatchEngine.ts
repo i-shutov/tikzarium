@@ -264,36 +264,29 @@ export interface EngineAdapter {
   renderPdfUnderlay(req: PdfUnderlayRenderRequest): Promise<PdfUnderlayRenderResponse>;
 }
 
-export function createBrowserEngineAdapter(apiBaseUrl = ''): EngineAdapter {
+export function createBrowserEngineAdapter(_apiBaseUrl = ''): EngineAdapter {
   return {
     adapterId: 'web-express-gs-xelatex',
     applyPatch(source, patch, expectedDigest) {
       return applyCheckedSourcePatch(source, patch, expectedDigest);
     },
     async renderPdfUnderlay(req) {
-      const response = await fetch(`${apiBaseUrl}/api/render/pdf-underlay`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(req),
-      });
-      if (!response.ok) {
-        return {
-          ok: false,
-          revision: req.revision,
-          sourceDigest: computeHexDigest(req.source),
-          engine: 'svg-vector-fallback',
-          engineLabelRu: 'Ошибка запроса рендера PDF-подложки',
-          pngDataUrl: null,
-          pdfBase64: null,
-          pageWidthPt: 0,
-          pageHeightPt: 0,
-          renderMs: 0,
-          objectsRendered: 0,
-          hitboxes: [],
-          errorRu: `HTTP ${response.status}`,
-        };
-      }
-      return (await response.json()) as PdfUnderlayRenderResponse;
+      return {
+        ok: false,
+        revision: req.revision,
+        sourceDigest: computeHexDigest(req.source),
+        engine: 'svg-vector-fallback',
+        engineLabelRu: 'Требуется десктопная оболочка Tauri v2 + Rust',
+        pngDataUrl: null,
+        pdfBase64: null,
+        pageWidthPt: 0,
+        pageHeightPt: 0,
+        renderMs: 0,
+        objectsRendered: 0,
+        hitboxes: [],
+        errorRu:
+          'Рендер PDF через внешний XeLaTeX/LuaLaTeX доступен только в нативном окне TikZarium Studio (Tauri v2). Сетевой HTTP-fallback отключён.',
+      };
     },
   };
 }

@@ -448,7 +448,7 @@ export class StudioControlEngine {
         return {
           version: 2,
           backward_compatible_with: 1,
-          protocol: 'JSONL stdin/stdout & HTTP POST /api/qa-control',
+          protocol: 'JSONL stdin/stdout (offline StudioControlEngine)',
           network_listener_in_rust_binary: false,
           operations: [...ALL_CONTROL_OPERATIONS_V2],
           gui_api_parity: '100% (каждая функция GUI доступна через детерминированную операцию op)',

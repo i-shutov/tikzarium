@@ -53,7 +53,6 @@ interface PdfManualAnchorModalProps {
   onSelectAnchor: (anchorId: string) => void;
   onInsertManualExample: (exampleTex: string, labelRu: string) => void;
   onApplyAgentSnapshotToGui: (snapshot: StudioControlSnapshot, summaryRu: string) => void;
-  onOpenTauriBranchView?: () => void;
   onClose: () => void;
 }
 
@@ -136,7 +135,6 @@ export const PdfManualAnchorModal: React.FC<PdfManualAnchorModalProps> = ({
   onSelectAnchor,
   onInsertManualExample,
   onApplyAgentSnapshotToGui,
-  onOpenTauriBranchView,
   onClose,
 }) => {
   const [tab, setTab] = useState<ManualModalTabId>(devtoolsEnabled ? initialTab : 'reader');
@@ -149,72 +147,15 @@ export const PdfManualAnchorModal: React.FC<PdfManualAnchorModalProps> = ({
   const [attachedPdfUrls, setAttachedPdfUrls] = useState<Partial<Record<PdfManualDocId, string>>>({});
   const [nativeManualRaster, setNativeManualRaster] = useState<TauriManualPageRaster | null>(null);
 
-  // Agent Control Console state
+  // Agent Control Console state (offline in-memory execution only — zero HTTP /api calls)
   const [selectedPresetId, setSelectedPresetId] = useState<string>(AGENT_JSONL_PRESETS[0].id);
   const [jsonlInput, setJsonlInput] = useState<string>(AGENT_JSONL_PRESETS[0].jsonl);
   const [agentResponses, setAgentResponses] = useState<ControlJsonResponse[] | null>(null);
   const [agentRunModeLabel, setAgentRunModeLabel] = useState<string>('');
-  const [isRunningHttpApi, setIsRunningHttpApi] = useState(false);
+  const [isRunningIsolated, setIsRunningIsolated] = useState(false);
 
-  // GitHub OAuth / Device Flow / Migration state
+  // Migration artifact inspector state
   const [selectedArtifactIdx, setSelectedArtifactIdx] = useState(0);
-  const [isLoadingGhStatus, setIsLoadingGhStatus] = useState(true);
-  const [ghStatus, setGhStatus] = useState<{
-    oauthConfigured: boolean;
-    deviceFlowAvailable: boolean;
-    envTokenConfigured: boolean;
-    callbackUrl: string;
-    authenticated: boolean;
-    sessionId?: string | null;
-    authMethod: 'oauth-session' | 'env-token' | null;
-    openPr?: { number: number; htmlUrl: string; branchName: string; headSha: string } | null;
-    openTauriPr?: { number: number; htmlUrl: string; branchName: string; headSha: string } | null;
-    user: { login: string; avatarUrl: string } | null;
-    authUrl?: string;
-  } | null>(null);
-  const [deviceFlowState, setDeviceFlowState] = useState<{
-    flowId: string;
-    userCode: string;
-    verificationUri: string;
-    intervalSec: number;
-    statusText: string;
-  } | null>(null);
-  const [deviceFlowError, setDeviceFlowError] = useState<string | null>(null);
-  const [isStartingDeviceFlow, setIsStartingDeviceFlow] = useState(false);
-  const [branchNameInput, setBranchNameInput] = useState('feat/studio-v2-manual-api');
-  const [prResult, setPrResult] = useState<{
-    ok: boolean;
-    prUrl?: string;
-    prNumber?: number;
-    branchName?: string;
-    error?: string;
-  } | null>(null);
-  const [isPublishingPr, setIsPublishingPr] = useState(false);
-
-  const readStoredGhSid = (): string => {
-    try {
-      return window.localStorage.getItem('tikzarium_gh_sid') ?? '';
-    } catch {
-      return '';
-    }
-  };
-
-  const writeStoredGhSid = (sid: string | null) => {
-    try {
-      if (sid) {
-        window.localStorage.setItem('tikzarium_gh_sid', sid);
-      } else {
-        window.localStorage.removeItem('tikzarium_gh_sid');
-      }
-    } catch {
-      // Ignore storage restriction
-    }
-  };
-
-  const clientCallbackUrl =
-    typeof window !== 'undefined'
-      ? `${window.location.origin}/auth/github/callback`
-      : ghStatus?.callbackUrl ?? '/auth/github/callback';
 
   useEffect(() => {
     setTab(devtoolsEnabled ? initialTab : 'reader');
@@ -231,130 +172,6 @@ export const PdfManualAnchorModal: React.FC<PdfManualAnchorModalProps> = ({
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [isOpen, onClose]);
-
-  const refreshGithubStatus = async () => {
-    try {
-      const storedSid = readStoredGhSid();
-      const res = await fetch('/api/github/status', {
-        headers: storedSid ? { 'X-Tikzarium-Gh-Sid': storedSid } : undefined,
-      });
-      if (!res.ok) return;
-      const statusJson = await res.json();
-      if (statusJson.sessionId) {
-        writeStoredGhSid(statusJson.sessionId);
-      }
-      let authUrl: string | undefined;
-      if (statusJson.oauthConfigured && !statusJson.authenticated) {
-        const originParam =
-          typeof window !== 'undefined' ? `?origin=${encodeURIComponent(window.location.origin)}` : '';
-        const uRes = await fetch(`/api/github/auth-url${originParam}`);
-        if (uRes.ok) {
-          const uJson = await uRes.json();
-          authUrl = uJson.url;
-        }
-      }
-      setGhStatus({ ...statusJson, authUrl });
-      if (statusJson.authenticated) {
-        setDeviceFlowState(null);
-        setDeviceFlowError(null);
-      }
-    } catch {
-      // Offline or preview fallback
-    } finally {
-      setIsLoadingGhStatus(false);
-    }
-  };
-
-  useEffect(() => {
-    if (!isOpen || effectiveTab !== 'agent-api-github') return;
-    let cancelled = false;
-
-    const safeRefresh = async () => {
-      if (!cancelled) {
-        await refreshGithubStatus();
-      }
-    };
-
-    safeRefresh();
-
-    const onMsg = (ev: MessageEvent) => {
-      const origin = ev.origin || '';
-      if (
-        origin &&
-        !origin.endsWith('.run.app') &&
-        !origin.includes('localhost') &&
-        origin !== window.location.origin
-      ) {
-        return;
-      }
-      if (ev.data && ev.data.type === 'OAUTH_AUTH_SUCCESS') {
-        if (typeof ev.data.sessionId === 'string') {
-          writeStoredGhSid(ev.data.sessionId);
-        }
-        safeRefresh();
-      }
-    };
-
-    const onFocus = () => {
-      safeRefresh();
-    };
-
-    window.addEventListener('message', onMsg);
-    window.addEventListener('focus', onFocus);
-    return () => {
-      cancelled = true;
-      window.removeEventListener('message', onMsg);
-      window.removeEventListener('focus', onFocus);
-    };
-  }, [effectiveTab, isOpen]);
-
-  // Automatic background polling while waiting for GitHub Device Flow confirmation on github.com/login/device
-  useEffect(() => {
-    if (!isOpen || effectiveTab !== 'agent-api-github' || !deviceFlowState) return;
-    let cancelled = false;
-    const pollMs = Math.max(5, deviceFlowState.intervalSec || 5) * 1000;
-
-    const timer = window.setInterval(async () => {
-      if (cancelled) return;
-      try {
-        const res = await fetch('/api/github/device/poll', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ flowId: deviceFlowState.flowId }),
-        });
-        const data = await res.json();
-        if (cancelled) return;
-        if (data.status === 'authorized') {
-          if (typeof data.sessionId === 'string') {
-            writeStoredGhSid(data.sessionId);
-          }
-          setDeviceFlowState(null);
-          setDeviceFlowError(null);
-          await refreshGithubStatus();
-        } else if (data.status === 'pending') {
-          setDeviceFlowState((prev) =>
-            prev
-              ? {
-                  ...prev,
-                  intervalSec: typeof data.intervalSec === 'number' ? data.intervalSec : prev.intervalSec,
-                  statusText: data.message || prev.statusText,
-                }
-              : null
-          );
-        } else if (!res.ok) {
-          setDeviceFlowState(null);
-          setDeviceFlowError(data.error || 'Сессия подтверждения кода завершена');
-        }
-      } catch {
-        // Keep waiting on transient network hiccup
-      }
-    }, pollMs);
-
-    return () => {
-      cancelled = true;
-      window.clearInterval(timer);
-    };
-  }, [deviceFlowState, effectiveTab, isOpen]);
 
   const activeAnchor: PdfManualAnchor = useMemo(
     () => resolveManualAnchorById(activeAnchorId),
@@ -445,103 +262,19 @@ export const PdfManualAnchorModal: React.FC<PdfManualAnchorModalProps> = ({
     );
   };
 
-  const handleRunAgentViaHttpBackend = async () => {
-    setIsRunningHttpApi(true);
+  const handleRunAgentIsolated = () => {
+    setIsRunningIsolated(true);
     try {
-      const res = await fetch('/api/qa-control', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          isolated: true,
-          initialSource: currentSource,
-          jsonl: jsonlInput,
-        }),
-      });
-      const data = await res.json();
-      if (Array.isArray(data.responses)) {
-        setAgentResponses(data.responses);
-        const okCount = data.responses.filter((r: ControlJsonResponse) => r.ok).length;
-        setAgentRunModeLabel(
-          `HTTP POST /api/qa-control: ${okCount}/${data.responses.length} команд · owned_count=${data.finalSnapshot?.owned_count ?? 0}`
-        );
-      }
-    } catch (err) {
-      setAgentResponses([
-        { ok: false, error: err instanceof Error ? err.message : 'Ошибка сети /api/qa-control' },
-      ]);
+      const engine = new StudioControlEngine(currentSource);
+      const results = engine.runJsonl(jsonlInput);
+      const snap = engine.snapshot();
+      setAgentResponses(results);
+      const okCount = results.filter((r) => r.ok).length;
+      setAgentRunModeLabel(
+        `Изолированный локальный прогон: ${okCount}/${results.length} команд · owned_count=${snap.owned_count}`
+      );
     } finally {
-      setIsRunningHttpApi(false);
-    }
-  };
-
-  const handleStartDeviceFlow = async () => {
-    setIsStartingDeviceFlow(true);
-    setDeviceFlowError(null);
-    try {
-      const res = await fetch('/api/github/device/start', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-      });
-      const data = await res.json();
-      if (!res.ok || !data.ok) {
-        setDeviceFlowError(data.error || 'Не удалось запросить код устройства GitHub');
-        return;
-      }
-      setDeviceFlowState({
-        flowId: data.flowId,
-        userCode: data.userCode,
-        verificationUri: data.verificationUri || 'https://github.com/login/device',
-        intervalSec: data.intervalSec || 5,
-        statusText: 'Введите код на github.com/login/device и нажмите Authorize — проверка идёт автоматически...',
-      });
-    } catch (err) {
-      setDeviceFlowError(err instanceof Error ? err.message : 'Сетевая ошибка запуска Device Flow');
-    } finally {
-      setIsStartingDeviceFlow(false);
-    }
-  };
-
-  const handleLogoutGithub = async () => {
-    try {
-      const storedSid = readStoredGhSid();
-      await fetch('/api/github/logout', {
-        method: 'POST',
-        headers: storedSid ? { 'X-Tikzarium-Gh-Sid': storedSid } : undefined,
-      });
-      writeStoredGhSid(null);
-      setPrResult(null);
-      await refreshGithubStatus();
-    } catch {
-      // Ignore
-    }
-  };
-
-  const handlePublishPullRequest = async () => {
-    setIsPublishingPr(true);
-    setPrResult(null);
-    try {
-      const cleanBranch = branchNameInput.trim();
-      const storedSid = readStoredGhSid();
-      const res = await fetch('/api/github/publish-pr', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(storedSid ? { 'X-Tikzarium-Gh-Sid': storedSid } : {}),
-        },
-        body: JSON.stringify(cleanBranch ? { branchName: cleanBranch } : {}),
-      });
-      const json = await res.json();
-      setPrResult(json);
-      if (json.ok) {
-        await refreshGithubStatus();
-      }
-    } catch (err) {
-      setPrResult({
-        ok: false,
-        error: err instanceof Error ? err.message : 'Сетевая ошибка обращения к GitHub API',
-      });
-    } finally {
-      setIsPublishingPr(false);
+      setIsRunningIsolated(false);
     }
   };
 
@@ -1065,7 +798,7 @@ export const PdfManualAnchorModal: React.FC<PdfManualAnchorModalProps> = ({
               <div className="space-y-1">
                 <div className="flex items-center justify-between text-[11px] text-[var(--tz-muted)]">
                   <span>Пакет команд JSONL (по одной JSON-операции на строку):</span>
-                  <span className="font-mono">POST /api/qa-control</span>
+                  <span className="font-mono">Offline StudioControlEngine</span>
                 </div>
                 <textarea
                   value={jsonlInput}
@@ -1087,12 +820,12 @@ export const PdfManualAnchorModal: React.FC<PdfManualAnchorModalProps> = ({
                 </button>
                 <button
                   type="button"
-                  onClick={handleRunAgentViaHttpBackend}
-                  disabled={isRunningHttpApi}
+                  onClick={handleRunAgentIsolated}
+                  disabled={isRunningIsolated}
                   className="flex items-center gap-1.5 rounded border border-[var(--tz-outline)] bg-[var(--tz-button)] px-3 py-1.5 text-xs font-medium text-[var(--tz-text)] hover:bg-[var(--tz-hover)] disabled:opacity-50"
                 >
                   <ShieldCheck className="h-3.5 w-3.5 text-[var(--tz-link)]" />
-                  <span>{isRunningHttpApi ? 'Выполнение...' : 'Проверить через POST /api/qa-control'}</span>
+                  <span>{isRunningIsolated ? 'Выполнение...' : 'Проверить изолированно (без изменения GUI)'}</span>
                 </button>
               </div>
 
@@ -1138,206 +871,15 @@ export const PdfManualAnchorModal: React.FC<PdfManualAnchorModalProps> = ({
                   </a>
                 </div>
 
-                {/* GitHub OAuth / Device Flow Session & Active PR Card */}
-                <div className="rounded border border-[var(--tz-outline)] bg-[var(--tz-inset)] p-3 text-xs space-y-2.5">
-                  {ghStatus?.openPr && (
-                    <div className="flex flex-wrap items-center justify-between gap-2 rounded border border-emerald-500/40 bg-emerald-500/10 px-2.5 py-1.5 text-[11px] text-[var(--tz-text)]">
-                      <span>
-                        Активный Pull Request:{' '}
-                        <strong className="font-mono tabular-nums">
-                          #{ghStatus.openPr.number} ({ghStatus.openPr.branchName} · {ghStatus.openPr.headSha})
-                        </strong>
-                      </span>
-                      <a
-                        href={ghStatus.openPr.htmlUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 font-semibold text-[var(--tz-link)] underline"
-                      >
-                        <span>Открыть PR #{ghStatus.openPr.number} на GitHub</span>
-                        <ExternalLink className="h-3 w-3" />
-                      </a>
-                    </div>
-                  )}
-
-                  {onOpenTauriBranchView && (
-                    <div className="flex flex-wrap items-center justify-between gap-2 rounded border border-[var(--tz-accent)]/50 bg-[var(--tz-accent)]/10 px-2.5 py-2 text-[11px] text-[var(--tz-text)]">
-                      <div>
-                        <div className="font-semibold">
-                          Отдельная десктопная ветка <code className="font-mono text-[var(--tz-link)]">feat/tauri-v2-studio</code> (Tauri v2 + Rust)
-                        </div>
-                        <div className="text-[10.5px] text-[var(--tz-muted)]">
-                          Изолирована в <code className="font-mono">apps/tikzarium-studio-tauri/</code> — не затрагивает PR #190 и корневой <code className="font-mono">Cargo.lock</code>.
-                          {ghStatus?.openTauriPr ? ` Открыт PR #${ghStatus.openTauriPr.number}.` : ''}
-                        </div>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={onOpenTauriBranchView}
-                        className="rounded bg-[var(--tz-accent)] px-2.5 py-1 text-xs font-semibold text-white hover:opacity-95 whitespace-nowrap"
-                      >
-                        Открыть стенд ветки Tauri v2 →
-                      </button>
-                    </div>
-                  )}
-
-                  {isLoadingGhStatus && !ghStatus ? (
-                    <div className="text-[11px] text-[var(--tz-muted)]">
-                      Проверка подключённой сессии GitHub…
-                    </div>
-                  ) : ghStatus?.authenticated ? (
-                    <div className="space-y-2.5">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div className="flex items-center gap-2 text-[var(--tz-text)]">
-                          <span>
-                            GitHub подключён: <strong className="text-emerald-500">@{ghStatus.user?.login}</strong>
-                          </span>
-                          <span aria-hidden="true" className="text-[var(--tz-muted)]">·</span>
-                          <span className="font-mono text-[10.5px] text-[var(--tz-muted)]">OAuth App</span>
-                        </div>
-                        {ghStatus.authMethod === 'oauth-session' && (
-                          <button
-                            type="button"
-                            onClick={handleLogoutGithub}
-                            className="rounded border border-[var(--tz-outline)] bg-[var(--tz-button)] px-2 py-0.5 text-[11px] text-[var(--tz-muted)] hover:bg-[var(--tz-hover)] hover:text-[var(--tz-text)]"
-                          >
-                            Отключить сессию
-                          </button>
-                        )}
-                      </div>
-
-                      <div className="flex flex-wrap items-center gap-2">
-                        <input
-                          type="text"
-                          value={branchNameInput}
-                          onChange={(e) => setBranchNameInput(e.target.value)}
-                          aria-label="Имя новой ветки для Pull Request"
-                          placeholder="feat/studio-v2-manual-api"
-                          className="min-w-[210px] flex-1 rounded border border-[var(--tz-outline)] bg-[var(--tz-window)] px-2.5 py-1 font-mono text-[11px] text-[var(--tz-text)]"
-                        />
-                        <button
-                          type="button"
-                          onClick={handlePublishPullRequest}
-                          disabled={isPublishingPr}
-                          className="rounded bg-[var(--tz-accent)] px-3 py-1.5 text-xs font-semibold text-white hover:opacity-95 disabled:opacity-50 whitespace-nowrap"
-                        >
-                          {isPublishingPr
-                            ? 'Коммит и пуш в GitHub...'
-                            : ghStatus?.openPr && branchNameInput.trim() === ghStatus.openPr.branchName
-                              ? `Коммит и пуш в PR #${ghStatus.openPr.number} (${ghStatus.openPr.branchName})`
-                              : 'Создать ветку и Pull Request в i-shutov/tikzarium'}
-                        </button>
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="space-y-2.5">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="font-semibold text-[var(--tz-text)]">
-                          Сессия GitHub OAuth отключена:
-                        </span>
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          {ghStatus?.deviceFlowAvailable && (
-                            <button
-                              type="button"
-                              onClick={handleStartDeviceFlow}
-                              disabled={isStartingDeviceFlow}
-                              className="inline-flex items-center gap-1 rounded bg-[var(--tz-accent)] px-2.5 py-1 text-xs font-semibold text-white hover:opacity-95 disabled:opacity-50"
-                            >
-                              <span>
-                                {isStartingDeviceFlow
-                                  ? 'Запрос кода...'
-                                  : 'Войти через GitHub (Device Flow)'}
-                              </span>
-                            </button>
-                          )}
-                          {ghStatus?.oauthConfigured && ghStatus.authUrl && (
-                            <a
-                              href={ghStatus.authUrl}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1 rounded border border-[var(--tz-outline)] bg-[var(--tz-button)] px-2.5 py-1 text-xs font-medium text-[var(--tz-link)] hover:bg-[var(--tz-hover)]"
-                            >
-                              <span>Войти через OAuth Callback</span>
-                              <ExternalLink className="h-3 w-3" />
-                            </a>
-                          )}
-                        </div>
-                      </div>
-
-                      {deviceFlowState && (
-                        <div className="rounded border border-[var(--tz-accent)]/50 bg-[var(--tz-window)] p-2.5 space-y-2">
-                          <div className="flex flex-wrap items-center justify-between gap-2">
-                            <div className="flex items-center gap-2">
-                              <span className="text-[11px] text-[var(--tz-muted)]">Ваш одноразовый код:</span>
-                              <code className="rounded border border-[var(--tz-outline)] bg-[var(--tz-inset)] px-2 py-0.5 font-mono text-sm font-bold tracking-widest text-[var(--tz-link)]">
-                                {deviceFlowState.userCode}
-                              </code>
-                              <button
-                                type="button"
-                                onClick={() => handleCopy('gh-device-code', deviceFlowState.userCode)}
-                                className="inline-flex items-center gap-1 rounded border border-[var(--tz-outline)] bg-[var(--tz-button)] px-2 py-0.5 text-[10px] text-[var(--tz-text)] hover:bg-[var(--tz-hover)]"
-                              >
-                                {copiedId === 'gh-device-code' ? (
-                                  <Check className="h-3 w-3 text-emerald-500" />
-                                ) : (
-                                  <Copy className="h-3 w-3" />
-                                )}
-                                <span>Копировать код</span>
-                              </button>
-                            </div>
-                            <a
-                              href={deviceFlowState.verificationUri}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1 rounded bg-[var(--tz-accent)] px-2.5 py-1 text-xs font-semibold text-white hover:opacity-95"
-                            >
-                              <span>Открыть github.com/login/device</span>
-                              <ExternalLink className="h-3 w-3" />
-                            </a>
-                          </div>
-                          <div className="text-[11px] text-[var(--tz-muted)]">
-                            {deviceFlowState.statusText}
-                          </div>
-                        </div>
-                      )}
-
-                      {deviceFlowError && (
-                        <div className="rounded border border-rose-500/40 bg-rose-500/10 p-2 text-[11px] text-rose-500">
-                          {deviceFlowError}
-                        </div>
-                      )}
-
-                      {ghStatus && !ghStatus.deviceFlowAvailable && !ghStatus.oauthConfigured && (
-                        <div className="text-[11px] text-[var(--tz-muted)]">
-                          Для OAuth-подключения укажите Client ID вашего приложения GitHub (<code className="font-mono text-[var(--tz-text)]">GITHUB_CLIENT_ID</code>, Callback URL: <code className="font-mono text-[var(--tz-text)]">{clientCallbackUrl}</code>).
-                        </div>
-                      )}
-                    </div>
-                  )}
-
-                  {prResult && (
-                    <div
-                      className={`rounded border p-2 text-[11px] ${
-                        prResult.ok
-                          ? 'border-emerald-500/40 bg-emerald-500/10 text-[var(--tz-text)]'
-                          : 'border-rose-500/40 bg-rose-500/10 text-rose-500'
-                      }`}
-                    >
-                      {prResult.ok && prResult.prUrl ? (
-                        <a
-                          href={prResult.prUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 text-[var(--tz-link)] underline"
-                        >
-                          <span>Открыт Pull Request #{prResult.prNumber} ({prResult.branchName})</span>
-                          <ExternalLink className="h-3 w-3" />
-                        </a>
-                      ) : (
-                        <span>{prResult.error}</span>
-                      )}
-                    </div>
-                  )}
+                {/* Offline Desktop Notice (no embedded OAuth / HTTP server in Tauri v2) */}
+                <div className="rounded border border-[var(--tz-outline)] bg-[var(--tz-inset)] p-3 text-xs space-y-2 text-[var(--tz-muted)]">
+                  <div>
+                    Нативная сборка <strong className="text-[var(--tz-text)]">TikZarium Studio (Tauri v2 + Rust)</strong> работает строго оффлайн:
+                    сетевые маршруты OAuth/PR (<code className="font-mono">/api/github/*</code>) и HTTP-сервер прототипа отключены.
+                  </div>
+                  <div>
+                    Для синхронизации веток и создания PR используйте локальный <code className="font-mono">git</code> / <code className="font-mono">gh</code> либо скачайте автономный скрипт выше.
+                  </div>
                 </div>
               </div>
 

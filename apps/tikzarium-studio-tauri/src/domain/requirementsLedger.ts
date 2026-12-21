@@ -10,7 +10,6 @@ export type LedgerGroupId =
   | 'ai88-packages-libs'
   | 'ai88-cases'
   | 'studio-fe'
-  | 'egui-blueprints'
   | 'modernization-20';
 
 export type LedgerEntryKind = 'REQ' | 'ROADMAP' | 'FE' | 'BLUEPRINT' | 'REFACTOR';
@@ -45,8 +44,7 @@ export const LEDGER_GROUP_LABELS: Record<LedgerGroupId, string> = {
   'ai88-packages-libs': '5. Каталог AI88: 35 специализированных пакетов и 23 библиотеки TikZ',
   'ai88-cases': '6. Ведомость AI88: все 88 предметных сценариев (#01 … #88)',
   'studio-fe': '7. Функциональные элементы (FE) TikZarium Studio (N1, P01–P80, E01–E08, F01–F16, EXT, PDF, API)',
-  'egui-blueprints': '8. Эталонные чертежи переноса в нативный Rust / egui 0.33.3 (25 модулей)',
-  'modernization-20': '9. Предложенный план модернизации и рефакторинга (MOD-01 … MOD-20)',
+  'modernization-20': '8. План модернизации и рефакторинга (MOD-01 … MOD-20)',
 };
 
 export const IMPLEMENTATION_STATUS_LABELS: Record<ImplementationStatus, string> = {
@@ -56,9 +54,9 @@ export const IMPLEMENTATION_STATUS_LABELS: Record<ImplementationStatus, string> 
 };
 
 export const RUST_STATUS_LABELS: Record<RustUpstreamStatus, string> = {
-  'rust-main': 'Реализовано в Rust main',
-  'rust-pr-190': 'Открыт PR #190 (CI 23/23)',
-  'rust-proposal': 'Описание-предложение (не в Rust)',
+  'rust-main': 'Реализовано в Rust main (v1.0.1)',
+  'rust-pr-190': 'Интегрировано в main/develop',
+  'rust-proposal': 'В очереди / не в Rust-ядре',
 };
 
 export const MODERNIZATION_TASKS_20: ModernizationTaskSpec[] = [
@@ -170,13 +168,13 @@ export const MODERNIZATION_TASKS_20: ModernizationTaskSpec[] = [
     id: 'MOD-09',
     trackRu: 'III. Реальный сборочный контур, зависимости и производительность (U-G3)',
     priority: 'P0',
-    studioStatus: 'partial',
-    titleRu: 'Серверный конвейер рендеринга реального PDF и живой PDF-подложки 144 DPI (XeLaTeX / Ghostscript 9.55)',
+    studioStatus: 'implemented',
+    titleRu: 'Нативный конвейер рендеринга реального PDF и живой PDF-подложки 144 DPI (`tz_render_pdf_underlay`)',
     problemRu:
-      'Веб-стенд ранее опирался только на клиентскую SVG-проекцию листа без генерации настоящего бинарного документа PDF и растровой подложки.',
+      'Ранее прототип опирался на клиентскую SVG-проекцию без нативного вызова внешних компиляторов.',
     scopeAndActionRu:
-      'Добавить серверный маршрут POST /api/render/pdf-underlay с вызовом xelatex -no-shell-escape при наличии в ОС и честной компиляцией реального PDF + PNG 144 DPI через системный Ghostscript 9.55 при отсутствии TeX Live.',
-    statusNoteRu: 'Частично реализовано: сервер генерирует реальный PDF и калиброванную PNG-подложку 1:1 через Ghostscript 9.55 (и автоматически переключается на внешний xelatex при наличии в PATH).',
+      'Реализовать IPC-команду `tz_render_pdf_underlay` поверх `tikzarium-core::BuildService` (`XeLaTeX`/`LuaLaTeX`, `-no-shell-escape`, `--disable-installer`, без silent fallback) с растрированием 144 DPI.',
+    statusNoteRu: 'Реализовано в `src-tauri/src/commands/` и `tikzarium-core::build` (выпущено в v1.0.1; без Ghostscript fallback).',
     relatedIds: ['CORE-02', 'SC-BUILD-001', 'SC-BUILD-002', 'SC-BUILD-007'],
   },
   {
@@ -287,14 +285,14 @@ export const MODERNIZATION_TASKS_20: ModernizationTaskSpec[] = [
     id: 'MOD-18',
     trackRu: 'V. Мультидвижковый контракт, мост к нативному Rust и трассируемость',
     priority: 'P2',
-    studioStatus: 'proposal',
-    titleRu: 'Преобразование текстовых карточек EguiNativeBlueprintView в проверяемые артефакты синхронизации с Rust',
+    studioStatus: 'implemented',
+    titleRu: 'Выравнивание и чистка легаси-модулей egui после фиксации Tauri v2 + Rust',
     problemRu:
-      '25 карточек Rust-кода в EguiNativeBlueprintView хранятся как строковые литералы внутри TSX-компонента.',
+      'Строковые сниппеты EguiNativeBlueprintView и эндпоинты веб-прототипа утратили актуальность после выбора Tauri v2 + Rust (17.11.2026) и выпуска v1.0.1.',
     scopeAndActionRu:
-      'Вынести Rust-чертежи в структурированный каталог миграционных модулей с явной привязкой к целевым файлам крейтов и проверкой rustfmt.',
-    statusNoteRu: 'Описание-предложение для Волны 3.',
-    relatedIds: ['EGUI-BP-01', 'API-V2', 'GH-02'],
+      'Удалить мёртвые экраны прототипа (`EguiNativeBlueprintView`, `TauriV2BranchWorkbenchView`), сохранить `crates/tikzarium-app` как замороженный донор (`archive/egui-cp09-20261117`).',
+    statusNoteRu: 'Выполнено в цикле рефакторинга 2026-12-21.',
+    relatedIds: ['API-V2', 'ARCH-STACK'],
   },
   {
     id: 'MOD-19',
@@ -336,19 +334,19 @@ type RawTuple = [
 
 const CORE_AND_GATES_ROWS: RawTuple[] = [
   ['CORE-01', 'core-acceptance', 'REQ', 'Авторитетный обычный UTF-8 .tex/.tikz без проприетарного формата документа', 'implemented', 'rust-main', 'Обычный текстовый буфер .tex в редакторе и экспорте'],
-  ['CORE-02', 'core-acceptance', 'REQ', 'Точный PDF строится только внешним XeLaTeX без скрытой подмены компилятора и без -shell-escape', 'partial', 'rust-main', 'Сервер /api/render/pdf-underlay вызывает внешний xelatex -no-shell-escape при наличии в ОС, иначе строит калиброванный PDF через системный Ghostscript 9.55'],
+  ['CORE-02', 'core-acceptance', 'REQ', 'Точный PDF строится только внешним XeLaTeX/LuaLaTeX без скрытой подмены компилятора и без -shell-escape', 'implemented', 'rust-main', 'Tauri IPC `tz_render_pdf_underlay` вызывает внешний `XeLaTeX`/`LuaLaTeX` (`-no-shell-escape`, `--disable-installer`) без fallback и без Ghostscript'],
   ['CORE-03', 'core-acceptance', 'REQ', 'Минимальный ревизионно-проверяемый патч исходника (SourcePatch) и обратимый Undo/Redo', 'implemented', 'rust-main', 'Контракт sourcePatchEngine.ts, защита устаревшей ревизии в Control API и стек Undo/Redo'],
   ['CORE-04', 'core-acceptance', 'REQ', 'Шесть базовых нативных генераторов каталога C (line, arrow, rectangle, circle, node, cubic)', 'implemented', 'rust-main', 'Полная реализация на холсте, в инспекторе и JSONL API'],
   ['CORE-05', 'core-acceptance', 'REQ', 'Пять независимых статусов библиотеки/пакета (установлен, подключён, движок, GUI-адаптер, справка F1)', 'implemented', 'rust-main', 'Таблица 23 библиотек в «Пакеты и библиотеки» и getLibraryFiveStatuses'],
   ['CORE-06', 'core-acceptance', 'REQ', 'Сохранение неизвестных макросов автора, комментариев, пробелов и переводов строк LF/CRLF', 'implemented', 'rust-main', 'Проверено модульными тестами целостности UTF-8 и CRLF'],
-  ['CORE-07', 'core-acceptance', 'REQ', 'Отсутствие обязательного аккаунта, облака, телеметрии и скрытой доустановки пакетов TeX', 'implemented', 'rust-main', 'Локальная работа без телеметрии; GitHub OAuth строго опционален для PR'],
-  ['CORE-08', 'core-acceptance', 'REQ', 'Запрет хранения и перераспределения чужих массивных PDF-руководств и бинарных шрифтов в Git', 'implemented', 'rust-pr-190', 'Хранится только компактный JSON-индекс прямых точек + локальный поиск kpsewhich'],
+  ['CORE-07', 'core-acceptance', 'REQ', 'Отсутствие обязательного аккаунта, облака, телеметрии и скрытой доустановки пакетов TeX', 'implemented', 'rust-main', 'Строго локальная оффлайн работа без телеметрии и без сетевых вызовов `/api/*`'],
+  ['CORE-08', 'core-acceptance', 'REQ', 'Запрет хранения и перераспределения чужих массивных PDF-руководств и бинарных шрифтов в Git', 'implemented', 'rust-main', 'Хранится только компактный JSON-индекс прямых точек + локальный поиск kpsewhich'],
   ['U-G1', 'core-acceptance', 'REQ', 'Гейт U-G1 (Source Contract): побайтовая сохранность UTF-8/CRLF/макросов при смене темы, кегля и переноса', 'implemented', 'rust-main', 'Токенизатор и визуальные режимы не мутируют исходник'],
-  ['U-G2', 'core-acceptance', 'REQ', 'Гейт U-G2 (Native Editor): подсветка в редактируемом буфере, номера строк, Поиск/Замена, Go to line, хоткеи', 'implemented', 'rust-proposal', 'Реализовано в TexSourceEditor стенда; перенос в нативный egui::TextEdit в очереди UX1'],
-  ['U-G3', 'core-acceptance', 'REQ', 'Гейт U-G3 (Performance): 10 000 строк / 1 МБ p95 ≤ 50 мс, первый кадр ≤ 2 с; стресс 100k строк / 10 МБ', 'partial', 'rust-proposal', 'Оконная виртуализация строк внедрена в TexSourceEditor (MOD-10); вынос в Worker и физический стенд 100k строк впереди'],
-  ['U-G4', 'core-acceptance', 'REQ', 'Гейт U-G4 (Workflow): полный маршрут Новый → 6 фигур → Инспектор/Undo → Сборка → Ошибка → Исправление → Экспорт', 'partial', 'rust-proposal', 'Маршрут работает в стенде (с симуляцией PDF) и требует физической приёмки с реальным XeLaTeX'],
-  ['U-G5', 'core-acceptance', 'REQ', 'Гейт U-G5 (Accessibility & Scale): Tab/Shift+Tab, focus-visible, 96/120/192 DPI, 1180×680..1920×1080, IME', 'partial', 'rust-proposal', 'Контуры focus-visible и роли кнопок внедрены; физический мультимониторный DPI и IME не замерялись'],
-  ['U-G6', 'core-acceptance', 'REQ', 'Гейт U-G6 (Distribution): финальный portable ZIP точного SHA, MANIFEST.sha256, проверка шрифтов MiKTeX и откат', 'proposal', 'rust-main', 'Сборка архива есть в CI Rust, но финальный физический релиз Win10 имеет статус NO-GO'],
+  ['U-G2', 'core-acceptance', 'REQ', 'Гейт U-G2 (Native Editor): подсветка в редактируемом буфере, номера строк, Поиск/Замена, Go to line, хоткеи', 'implemented', 'rust-main', 'Реализовано в TexSourceEditor (Tauri v2 + Rust, выпущено в v1.0.1)'],
+  ['U-G3', 'core-acceptance', 'REQ', 'Гейт U-G3 (Performance): 10 000 строк / 1 МБ p95 ≤ 50 мс, первый кадр ≤ 2 с; стресс 100k строк / 10 МБ', 'partial', 'rust-main', 'Оконная виртуализация и замер 10k p95 пройдены на shiny239; нативный Win10/100k замер остаётся открытым'],
+  ['U-G4', 'core-acceptance', 'REQ', 'Гейт U-G4 (Workflow): полный маршрут Новый → 6 фигур → Инспектор/Undo → Сборка → Ошибка → Исправление → Экспорт', 'implemented', 'rust-main', 'Интерактивно подтверждён на Win11 Pro x64 96 DPI (a878b3ac) и E2E на shiny239'],
+  ['U-G5', 'core-acceptance', 'REQ', 'Гейт U-G5 (Accessibility & Scale): Tab/Shift+Tab, focus-visible, 96/120/192 DPI, 1180×680..1920×1080, IME', 'partial', 'rust-main', 'focus-visible, IME и 96 DPI подтверждены на Win11; Windows 120/192 DPI в пост-1.0 бэклоге'],
+  ['U-G6', 'core-acceptance', 'REQ', 'Гейт U-G6 (Distribution): финальный portable ZIP точного SHA, MANIFEST.sha256, проверка шрифтов MiKTeX и откат', 'implemented', 'rust-main', 'Выпущен portable ZIP v1.0.1 на Win11 Pro x64 (без Authenticode-подписи)'],
   ['T0', 'core-acceptance', 'REQ', 'Пилотная задача T0 (5 человек): открыть пример, выбрать папку и получить первый PDF ≤ 120 с без ручного пути', 'proposal', 'rust-proposal', 'Целевая пользовательская метрика (NOT_MEASURED на 5 реальных участниках)'],
   ['T1', 'core-acceptance', 'REQ', 'Пилотная задача T1 (5 человек): найти и изменить цвет/число среди 6 команд с метаданными ≤ 60 с', 'proposal', 'rust-proposal', 'Целевая пользовательская метрика (NOT_MEASURED)'],
   ['T2', 'core-acceptance', 'REQ', 'Пилотная задача T2 (5 человек): найти текст, перейти к строке, заменить одно совпадение и выполнить Undo', 'proposal', 'rust-proposal', 'Инструменты реализованы в UI, но пилот на 5 людях не проводился (NOT_MEASURED)'],
@@ -358,10 +356,10 @@ const CORE_AND_GATES_ROWS: RawTuple[] = [
   ['T6', 'core-acceptance', 'REQ', 'Пилотная задача T6 (5 человек): безошибочно отличить актуальный PDF от устаревшего после правки/ошибки', 'proposal', 'rust-proposal', 'Триада статусов с ревизиями реализована; пилот на людях NOT_MEASURED'],
   ['T7', 'core-acceptance', 'REQ', 'Пилотная задача T7 (5 человек): отменить диалог сохранения и длительную сборку без зависания и потери кода', 'proposal', 'rust-proposal', 'Кнопка Стоп в стенде работает; реальный обрыв процесса XeLaTeX на людях NOT_MEASURED'],
   ['T8', 'core-acceptance', 'REQ', 'Пилотная задача T8 (5 человек): найти заданный пример в 88-case Figure Explorer без знания имени файла', 'proposal', 'rust-proposal', 'Описание-предложение: полноценный 88-case Explorer запланирован в MOD-14'],
-  ['W0-W1', 'core-acceptance', 'REQ', 'Гейты Windows W0 / W1: нативная сборка PE Subsystem 2/3, манифесты SHA256 и базовый аудит на текущем main', 'proposal', 'rust-main', 'Выполнено в CI основного Rust-репозитория (W0/W1 PASS)'],
-  ['W2a', 'core-acceptance', 'REQ', 'Гейт Windows W2a: реальный HWND на Windows Server при 125% DPI (1475×850 px) и проверка F1', 'proposal', 'rust-main', 'Подтверждено в upstream CI (W2a PASS)'],
-  ['W2b', 'core-acceptance', 'REQ', 'Гейт Windows W2b: физические 6 жестов мыши, Save/Open, IME и связка GUI → MiKTeX XeLaTeX на стенде', 'proposal', 'rust-proposal', 'Статус в upstream: NOT_RUN (описание приёмочного испытания)'],
-  ['W3-W4', 'core-acceptance', 'REQ', 'Гейты Windows W3 / W4: независимая приёмка на физической Windows 10 Pro и разрешение стабильного выпуска', 'proposal', 'rust-proposal', 'Статус в upstream: NOT_RUN / NO-GO'],
+  ['W0-W1', 'core-acceptance', 'REQ', 'Гейты Windows W0 / W1: нативная сборка PE, манифесты SHA256 и реальный MiKTeX PDF/шрифты', 'implemented', 'rust-main', 'Выполнено для v1.0.0 / v1.0.1 на win11-cloud (build 22631); перепроверка v1.1.0 в Волне D'],
+  ['W2a', 'core-acceptance', 'REQ', 'Гейт Windows W2a: исторический HWND на Windows Server при 125% DPI (1475×850 px) и проверка F1', 'proposal', 'rust-main', 'Архивное свидетельство (эпоха egui); Server 2025 W2b снят с релизных ворот 2026-12-08'],
+  ['W2b', 'core-acceptance', 'REQ', 'Гейт Windows W2b: исторический Server 2025 GUI (снят с обязательных ворот v1.0.0)', 'proposal', 'rust-proposal', 'Исключён из ворот v1.0.0 по решению владельца 2026-12-08; архивные данные сохранены'],
+  ['W3-W4', 'core-acceptance', 'REQ', 'Гейты Windows W3 / W4: Win11 Pro x64 (96 DPI принят в v1.0.0/v1.0.1); физический Win10 W3 в пост-1.0 бэклоге', 'partial', 'rust-main', 'Win11 96 DPI принят (a878b3ac) и W4 пройден; 120/192 DPI и Win10 W3 остаются открытыми'],
   ['R1-R3', 'core-acceptance', 'REQ', 'Гейты Linux R1–R3: безопасное закрытие, границы при 200% DPI и системные диалоги GTK/XDG Open/Save/Export', 'proposal', 'rust-main', 'Принято в upstream для кандидата 1.0.0-rc.1 на X11'],
   ['R4-R5', 'core-acceptance', 'REQ', 'Гейты Linux R4–R5: физическая приёмка на десктопе Ubuntu 24.04 x86_64 X11 и финальный релиз', 'proposal', 'rust-proposal', 'Статус в upstream: NOT_RUN'],
   ['ME-L1-L4', 'core-acceptance', 'REQ', 'Матрица уровней многодвижковой интеграции ME-L1 (просмотр) … ME-L4 (двусторонний проверенный subset)', 'partial', 'rust-proposal', 'Нормативная шкала зрелости из PRODUCT_SPEC §6'],
@@ -370,13 +368,13 @@ const CORE_AND_GATES_ROWS: RawTuple[] = [
 ];
 
 const ROADMAP_ROWS: RawTuple[] = [
-  ['ST-SCI', 'roadmap-stages', 'ROADMAP', 'Приоритет №1: Научная графика, математика, статическая 2D/3D-графика (TikZ, PGFPlots, Asymptote, Typst/CeTZ)', 'partial', 'rust-proposal', 'Текущий главный продуктовый фокус; ядро TikZ/расширений в стенде есть, полная приёмка SCI142/Asymptote/Typst впереди'],
-  ['SCI-01', 'roadmap-stages', 'ROADMAP', 'Маршрут ST-SCI / шаг 1: актуализация управляющего API и базовых контрактов F1 / Undo / Source / Build на свежем main', 'implemented', 'rust-pr-190', 'Реализовано в StudioControlEngine и открыто в PR #190 (23/23 CI green)'],
-  ['SCI-02', 'roadmap-stages', 'ROADMAP', 'Маршрут ST-SCI / шаг 2: дизайн-система (4 темы), компактный Инспектор с единственным Apply и научная рабочая область', 'implemented', 'rust-proposal', 'Реализовано в веб-стенде (4 темы Light/Paper/Dark/Midnight, триада статусов, сплиттеры)'],
-  ['SCI-03', 'roadmap-stages', 'ROADMAP', 'Маршрут ST-SCI / шаг 3: производительность редактора G3 (10k/100k строк) и общий контракт сборки вокруг XeLaTeX', 'partial', 'rust-main', 'Контракт сборки есть в tikzarium-core; гейт G3 на 100k строк остаётся задачей MOD-10'],
-  ['SCI-04', 'roadmap-stages', 'ROADMAP', 'Маршрут ST-SCI / шаг 4: общие контракты SC1–SC2 и единый адаптер PGFPlots SC3/AT4 + геометрия SC4–SC6', 'partial', 'rust-proposal', 'Генераторы есть, но двустороннее распознавание произвольного PGFPlots без маркеров n1 — задача MOD-06/MOD-07'],
-  ['SCI-05', 'roadmap-stages', 'ROADMAP', 'Маршрут ST-SCI / шаг 5: вертикаль Asymptote, затем профиль Typst/CeTZ и ограниченный кандидат Penrose', 'proposal', 'rust-proposal', 'Описание-предложение в Roadmap: реализация новых движков ещё не начиналась'],
-  ['SCI-QA', 'roadmap-stages', 'ROADMAP', 'Маршрут ST-SCI / QA: независимая приёмка корпусов SCI142 и научных AI88 на физической Windows 10 (100/125/200% DPI)', 'proposal', 'rust-proposal', 'Описание-предложение приёмочного этапа; физический прогон впереди'],
+  ['ST-SCI', 'roadmap-stages', 'ROADMAP', 'Приоритет №1: Научная графика, математика, статическая 2D/3D-графика (TikZ, PGFPlots, Asymptote, Typst/CeTZ)', 'partial', 'rust-main', 'TikZ/PGFPlots выпущен в v1.0.1 (Win11 96 DPI); на develop завершены Волны A/B/C1/C2 (курс МГУ 20/20, Asymptote 10/10, Typst/CeTZ 6/6); ждёт Волны D Win11'],
+  ['SCI-01', 'roadmap-stages', 'ROADMAP', 'Маршрут ST-SCI / шаг 1: актуализация управляющего API и базовых контрактов F1 / Undo / Source / Build на свежем main', 'implemented', 'rust-main', 'Реализовано и выпущено в main (v1.0.0 / v1.0.1)'],
+  ['SCI-02', 'roadmap-stages', 'ROADMAP', 'Маршрут ST-SCI / шаг 2: дизайн-система (4 темы), компактный Инспектор с единственным Apply и научная рабочая область', 'implemented', 'rust-main', 'Реализовано в Tauri v2 + Rust (4 темы Light/Paper/Dark/Midnight, триада статусов, сплиттеры)'],
+  ['SCI-03', 'roadmap-stages', 'ROADMAP', 'Маршрут ST-SCI / шаг 3: производительность редактора G3 (10k/100k строк) и общий контракт сборки вокруг XeLaTeX', 'partial', 'rust-main', 'Контракт сборки в tikzarium-core + оконная виртуализация + 10k G3; нативный Win10/100k замер остаётся открытым'],
+  ['SCI-04', 'roadmap-stages', 'ROADMAP', 'Маршрут ST-SCI / шаг 4: общие контракты SC1–SC2 и единый адаптер PGFPlots SC3/AT4 + геометрия SC4–SC6', 'partial', 'rust-main', 'PGFPlots AT4 17/17 + многострочный ME-L3 (Волна B3); полное покрытие SC4–SC6 продолжается'],
+  ['SCI-05', 'roadmap-stages', 'ROADMAP', 'Маршрут ST-SCI / шаг 5: вертикаль Asymptote, затем профиль Typst/CeTZ и ограниченный кандидат Penrose', 'partial', 'rust-main', 'Asymptote (Волна C1, 10/10 на asy 2.87) и Typst/CeTZ (Волна C2, 6/6 на typst 0.15.1 + cetz 0.5.3) готовы на develop; ждут Волны D Win11; Penrose BLOCKED'],
+  ['SCI-QA', 'roadmap-stages', 'ROADMAP', 'Маршрут ST-SCI / QA: независимая приёмка корпусов SCI142 и научных AI88 на Windows 11/10 (96/120/192 DPI)', 'partial', 'rust-main', 'Win11 96 DPI принят для v1.0.0/v1.0.1; 120/192 DPI, физический Win10 W3 и Волна D v1.1.0 остаются открытыми'],
   ['ST-UML', 'roadmap-stages', 'ROADMAP', 'Приоритет №2: UML — структурные и поведенческие диаграммы (кандидаты TikZ-UML, PlantUML)', 'proposal', 'rust-proposal', 'Описание-предложение (QUEUED_BY_PRIORITY после ST-SCI)'],
   ['ST-BPMN', 'roadmap-stages', 'ROADMAP', 'Приоритет №3: BPMN — моделирование процессов с нативным .bpmn/XML (кандидат bpmn-js, до инженерии)', 'proposal', 'rust-proposal', 'Описание-предложение (QUEUED_BY_PRIORITY после ST-UML)'],
   ['ST-ENG', 'roadmap-stages', 'ROADMAP', 'Приоритет №4: Инженерные схемы (Circuitikz, WaveDrom, SchemDraw, WireViz, контроль соединений и единиц)', 'partial', 'rust-proposal', 'В стенде реализованы студии circuitikz/tikz-timing/stanli и F12–F15; WaveDrom/SchemDraw/WireViz — предложение'],
@@ -486,7 +484,7 @@ const SCI142_ROWS: RawTuple[] = [
   ['SC-BUILD-002', 'sci142-reqs', 'REQ', 'P0 · Отключение -shell-escape по умолчанию для всех сборок', 'implemented', 'rust-main', 'Строго соблюдается в Rust core и спецификациях стенда'],
   ['SC-BUILD-003', 'sci142-reqs', 'REQ', 'P0 · Запрет автоматической доустановки пакетов в MiKTeX и изменения глобальных настроек ОС', 'implemented', 'rust-main', 'Реализовано в windows_tex_security.rs в Rust'],
   ['SC-BUILD-004', 'sci142-reqs', 'REQ', 'P0 · Ограничение времени компиляции по таймауту и неблокирующая отмена сборки пользователем', 'implemented', 'rust-main', 'Кнопка «Стоп» в стенде и таймаут процесса в Rust core'],
-  ['SC-BUILD-005', 'sci142-reqs', 'REQ', 'P0 · Независимая проверка выходного PDF, числа страниц, шрифтов и растра помимо кода возврата 0', 'partial', 'rust-main', 'Сервер /api/render/pdf-underlay верифицирует реальный выходной PDF и PNG 144 DPI (Ghostscript 9.55 / XeLaTeX); полный pdffonts — в Rust'],
+  ['SC-BUILD-005', 'sci142-reqs', 'REQ', 'P0 · Независимая проверка выходного PDF, числа страниц, шрифтов и растра помимо кода возврата 0', 'implemented', 'rust-main', 'Tauri/Rust проверяют `%PDF-`, размеры страницы, шрифты (`font_audit.rs` / `pdffonts`) и растрируют 144 DPI через Poppler'],
   ['SC-BUILD-006', 'sci142-reqs', 'REQ', 'P0 · Сохранение последнего успешного PDF при сбое сборки строго с пометкой «Устарел»', 'implemented', 'rust-main', 'Хранится lastGoodPrimitives со статусом stale в триаде'],
   ['SC-BUILD-007', 'sci142-reqs', 'REQ', 'P1 · Проверка встраивания шрифтов и отсутствия пропущенных глифов (предупреждения nullfont)', 'proposal', 'rust-main', 'Реализовано в crates/tikzarium-core/src/font_audit.rs; интеграция в веб-стенд — MOD-09'],
   ['SC-BUILD-008', 'sci142-reqs', 'REQ', 'P0 · Честное предупреждение о доверенных документах при запуске с правами Administrator (без изменения UAC)', 'proposal', 'rust-main', 'Реализовано в нативном Windows-контуре Rust'],
@@ -703,7 +701,7 @@ const STUDIO_FE_ROWS: RawTuple[] = [
   ['P15', 'studio-fe', 'FE', 'Опциональная автоматическая пересборка на паузе ввода (Live Auto-Build 900 мс)', 'partial', 'rust-proposal', 'Таймер дебаунса работает в App.tsx (сборка в стенде смоделирована)'],
   ['P16', 'studio-fe', 'FE', 'Мастер чистого публикационного экспорта (чистый .tex для Overleaf без % tikzarium:n1:, SVG, PNG DPI)', 'implemented', 'rust-proposal', 'PublicationExportModal + stripOwnershipMarkersForExport'],
   ['P17', 'studio-fe', 'FE', 'Исправление типовых ошибок XeLaTeX в 1 клик (Quick Fix: arrows.meta, fontspec, пропущенная ; и незакрытый $)', 'implemented', 'rust-proposal', 'applyDiagnosticQuickFix + studioControlApi editor.quickfix'],
-  ['P18', 'studio-fe', 'FE', 'Мониторинг внешних изменений файла на диске с выбором «Принять с диска / Оставить буфер»', 'partial', 'rust-proposal', 'Маршрут /api/fs/watch-status и баннер конфликта в стенде (демонстрационный триггер)'],
+  ['P18', 'studio-fe', 'FE', 'Мониторинг внешних изменений файла на диске с выбором «Принять с диска / Оставить буфер»', 'implemented', 'rust-main', 'Нативный `notify::RecommendedWatcher` в `src-tauri/src/commands/` + событие IPC `external-file-change` + баннер конфликта'],
   ['P19', 'studio-fe', 'FE', 'Импорт таблиц CSV/TSV и Drag-and-Drop файлов (.tex, .csv → PGFPlots, .png → подложка кальки)', 'implemented', 'rust-proposal', 'convertCsvToPgfplotsDocument + обработчик Drag-and-Drop окна'],
   ['P20', 'studio-fe', 'FE', 'Персистентное хранилище настроек рабочей среды, недавних файлов и личной полки заготовок (Snippets)', 'implemented', 'rust-proposal', 'loadEframeStorage / saveEframeStorage + WorkspaceSnippetsAndOsModal'],
   ['P21', 'studio-fe', 'FE', 'Машиностроительные размерные выноски ГОСТ |<->| и обозначения плоских углов ∠α', 'implemented', 'rust-proposal', 'scientificCadBundle.ts + рендеринг выносок на холсте'],
@@ -735,7 +733,7 @@ const STUDIO_FE_ROWS: RawTuple[] = [
   ['P47', 'studio-fe', 'FE', 'Пошаговый инспектор кадров презентаций Beamer (\\onslide<n->) прямо на холсте', 'implemented', 'rust-proposal', 'activeBeamerSlide + пошаговая фильтрация на холсте'],
   ['P48', 'studio-fe', 'FE', 'Генератор обёртки \\begin{figure}[htbp] с \\caption и \\label для рукописей IEEE / REVTeX / ГОСТ', 'implemented', 'rust-proposal', 'PublicationExportModal'],
   ['P49', 'studio-fe', 'FE', 'Перетаскиваемые мышью вертикальные сплиттеры 3 панелей студии (24-колоночная сетка) с автосохранением', 'implemented', 'rust-proposal', 'clampSplitterColumns + splitterDragRef в App.tsx'],
-  ['P50', 'studio-fe', 'BLUEPRINT', 'Сводная архитектурная витрина совместимости решений со стеком eframe/egui = 0.33.3', 'implemented', 'rust-proposal', 'Вкладка EguiNativeBlueprintView (справочная спецификация для Rust)'],
+  ['P50', 'studio-fe', 'BLUEPRINT', 'Архивный донор eframe/egui = 0.33.3 (заморожен 17.11.2026 в archive/egui-cp09-20261117)', 'proposal', 'rust-proposal', 'UI-карточка EguiNativeBlueprintView удалена в цикле чистки 2026-12-21; код донора сохранён в crates/tikzarium-app'],
   ['P51', 'studio-fe', 'FE', 'Пресеты квантовых цепей и пропагаторов Фейнмана (КЭД / КХД)', 'implemented', 'rust-proposal', 'scientificNotationsAndAuditBundle.ts'],
   ['P52', 'studio-fe', 'FE', 'Энергетические диаграммы уровней Яблонского и органические циклы', 'implemented', 'rust-proposal', 'scientificNotationsAndAuditBundle.ts'],
   ['P53', 'studio-fe', 'FE', 'Контуры теории автоматического управления (ТАУ) и звенья ЦОС z⁻¹', 'implemented', 'rust-proposal', 'scientificNotationsAndAuditBundle.ts'],
@@ -834,7 +832,7 @@ const STUDIO_FE_ROWS: RawTuple[] = [
   ['PKG-05', 'studio-fe', 'FE', 'Интерактивные состояния \\node[state,initial,accepting] и дуги переходов конечных автоматов automata на холсте', 'implemented', 'rust-proposal', 'pkg:automata-state + pkg:automata-edge + правка флагов в Инспекторе'],
   ['PKG-06', 'studio-fe', 'FE', 'Прямые инструменты оптики, теоретической физики (coil, snake), опор ГОСТ и колец chemfig на холсте', 'implemented', 'rust-proposal', 'pkg:optics-lens, pkg:physics-*, pkg:mechanics-support, pkg:chemfig-ring'],
   ['PKG-07', 'studio-fe', 'FE', 'Иерархическое «Дерево фигуры» (Figure Explorer) и статический аудитор таблиц .dat/.csv (SC-DATA) в Инспекторе', 'implemented', 'rust-proposal', 'buildFigureStructureTree + inspectDataFileDependencies в InspectorAndHelpPane.tsx'],
-  ['PDF-U01', 'studio-fe', 'FE', 'Серверный конвейер POST /api/render/pdf-underlay: реальный PDF + калиброванный PNG 144 DPI (XeLaTeX / Ghostscript 9.55)', 'implemented', 'rust-proposal', 'server.ts + pdfUnderlayRenderer.ts + LRU-кэш рендера'],
+  ['PDF-U01', 'studio-fe', 'FE', 'Нативный конвейер `tz_render_pdf_underlay`: реальный PDF + калиброванный PNG 144 DPI (XeLaTeX / LuaLaTeX)', 'implemented', 'rust-main', 'src-tauri/src/commands/ + tikzarium-core::build (без HTTP-сервера и Ghostscript fallback)'],
   ['PDF-U02', 'studio-fe', 'FE', 'Живая PDF-калька 1:1 под сеткой холста с плавным ползунком прозрачности 0–100% (как в Photoshop) и скачиванием .pdf', 'implemented', 'rust-proposal', 'canvas-tracing-opacity-slider + canvas-real-pdf-underlay в CanvasStage.tsx'],
   ['DOC-INS', 'studio-fe', 'FE', 'Инженерный документ архитектурных инсайтов, выбора стека egui vs Tauri и волн реализации (docs/INSIGHTS_AND_PLANS_RU.md)', 'implemented', 'rust-pr-190', 'insightsAndPlans.ts + вкладка «Инсайты и План» в Реестре требований'],
   ['ERG-06', 'studio-fe', 'FE', 'Плавный ползунок непрозрачности 0–100% в стиле Photoshop для 4 композитных слоёв (Чертёж, Калька PDF 1:1, Калька-скан PNG, Сетка)', 'implemented', 'rust-proposal', 'photoshop-layer-opacity-bar в InspectorAndHelpPane.tsx + верхний ползунок Калька в CanvasStage.tsx'],
@@ -843,36 +841,7 @@ const STUDIO_FE_ROWS: RawTuple[] = [
   ['ERG-09', 'studio-fe', 'FE', 'Схемотехническая иконографика ГОСТ / IEC 60617 / ChemFig вместо текстовых кнопок для электрических цепей, химии, оптики и механики', 'implemented', 'rust-proposal', 'PackageSchematicIcon.tsx (20 векторных УГО: резистор R, конденсатор C, катушка L, ЭДС U, земля GND, кольца C₆/C₅, опора ГОСТ и др.)'],
   ['ERG-10', 'studio-fe', 'FE', 'Полная ликвидация дублирования подложек, слоёв, списка объектов и кнопки «Таблица» между верхом/низом холста и правой панелью', 'implemented', 'rust-proposal', 'Единая вкладка «Слои (N)» в правом доке (4 композитных слоя + подслои CAD + единое дерево объектов + переход к Таблице)'],
   ['ARCH-STACK', 'studio-fe', 'REQ', 'Архитектурное обоснование выбора стека UI (egui 0.33.3 + Rust vs Tauri v2 + Rust) при общем чистом ядре tikzarium-core', 'implemented', 'rust-proposal', 'Сравнение и гибридная архитектура зафиксированы в INS-06 (docs/INSIGHTS_AND_PLANS_RU.md)'],
-  ['TAURI-V2-01', 'studio-fe', 'FE', 'Нативная десктопная оболочка Tauri v2 + Rust (src-tauri / apps/tikzarium-studio-tauri) с 9 командами #[tauri::command] поверх tikzarium-core и tikzarium-extensions', 'implemented', 'rust-proposal', 'src-tauri/src/{lib,commands,patch_engine}.rs + двухрежимный мост tauriNativeBridge.ts'],
-  ['TAURI-V2-02', 'studio-fe', 'FE', 'Публикация полной ветки feat/tauri-v2-studio в i-shutov/tikzarium в 1 клик (GitHub Git Data Blobs API + автономный .tar.gz архив без мутации Cargo.lock и PR #190)', 'implemented', 'rust-proposal', 'POST /api/github/publish-tauri-branch + TauriV2BranchWorkbenchView.tsx'],
-];
-
-const EGUI_BLUEPRINTS_ROWS: RawTuple[] = [
-  ['EGUI-BP-01', 'egui-blueprints', 'BLUEPRINT', 'Чертёж Rust #1: Всплывающая подсказка аргументов LaTeX поверх egui::Galley с переводом char → UTF-8 byte', 'proposal', 'rust-proposal', 'Описание-предложение (готовый Rust-сниппет в EguiNativeBlueprintView)'],
-  ['EGUI-BP-02', 'egui-blueprints', 'BLUEPRINT', 'Чертёж Rust #2: Тактильный шаг размерностей (− / + / ↑↓) и режим «Автошаг» в Инспекторе egui', 'proposal', 'rust-proposal', 'Описание-предложение (готовый Rust-сниппет)'],
-  ['EGUI-BP-03', 'egui-blueprints', 'BLUEPRINT', 'Чертёж Rust #3: Палитра Ctrl+K и защита модификаторов от перехвата системного копирования Ctrl+C', 'proposal', 'rust-proposal', 'Описание-предложение (готовый Rust-сниппет)'],
-  ['EGUI-BP-04', 'egui-blueprints', 'BLUEPRINT', 'Чертёж Rust #4: Диалог создания документа по шаблону в нативном egui::Modal', 'proposal', 'rust-proposal', 'Описание-предложение (готовый Rust-сниппет)'],
-  ['EGUI-BP-05', 'egui-blueprints', 'BLUEPRINT', 'Чертёж Rust #5: Полупрозрачный ghost-предпросмотр рисуемой фигуры через egui::Painter', 'proposal', 'rust-proposal', 'Описание-предложение (готовый Rust-сниппет)'],
-  ['EGUI-BP-06', 'egui-blueprints', 'BLUEPRINT', 'Чертёж Rust #6: Узловые ручки Sense::drag(), направляющие Smart Snap и режим кальки в egui', 'proposal', 'rust-proposal', 'Описание-предложение (готовый Rust-сниппет)'],
-  ['EGUI-BP-07', 'egui-blueprints', 'BLUEPRINT', 'Чертёж Rust #7: Наблюдатель notify::RecommendedWatcher, dropped_files и eframe::Storage', 'proposal', 'rust-proposal', 'Описание-предложение (готовый Rust-сниппет)'],
-  ['EGUI-BP-08', 'egui-blueprints', 'BLUEPRINT', 'Чертёж Rust #8: Нативное контекстное меню Response::context_menu, трассы |- / -| и выноски ГОСТ', 'proposal', 'rust-proposal', 'Описание-предложение (готовый Rust-сниппет)'],
-  ['EGUI-BP-09', 'egui-blueprints', 'BLUEPRINT', 'Чертёж Rust #9: Калибр колонки журнала, Ч/Б проба ITU-R BT.709 и вызов synctex edit', 'proposal', 'rust-proposal', 'Описание-предложение (готовый Rust-сниппет)'],
-  ['EGUI-BP-10', 'egui-blueprints', 'BLUEPRINT', 'Чертёж Rust #10: Системный буфер обмена ОС через крейт arboard (RGBA PNG + таблицы TSV)', 'proposal', 'rust-proposal', 'Описание-предложение (готовый Rust-сниппет)'],
-  ['EGUI-BP-11', 'egui-blueprints', 'BLUEPRINT', 'Чертёж Rust #11: Перетаскиваемые SidePanel::resizable и живой DragValue-скруббер чисел в .tex', 'proposal', 'rust-proposal', 'Описание-предложение (готовый Rust-сниппет)'],
-  ['EGUI-BP-12', 'egui-blueprints', 'BLUEPRINT', 'Чертёж Rust #12: Замкнутые полигоны, штриховка ГОСТ 2.306 через with_clip_rect и пересечения лучей', 'proposal', 'rust-proposal', 'Описание-предложение (готовый Rust-сниппет)'],
-  ['EGUI-BP-13', 'egui-blueprints', 'BLUEPRINT', 'Чертёж Rust #13: Слои Scope (Lock / Hide) и пошаговый фильтр слайдов Beamer на холсте egui', 'proposal', 'rust-proposal', 'Описание-предложение (готовый Rust-сниппет)'],
-  ['EGUI-BP-14', 'egui-blueprints', 'BLUEPRINT', 'Чертёж Rust #14: Радиальное Pie-меню на egui::Area + Painter и 3D-проектор базиса ГОСТ 2.317', 'proposal', 'rust-proposal', 'Описание-предложение (готовый Rust-сниппет)'],
-  ['EGUI-BP-15', 'egui-blueprints', 'BLUEPRINT', 'Чертёж Rust #15: Табличный реестр примитивов на egui_extras::TableBuilder, Пипетка стиля и Fillet', 'proposal', 'rust-proposal', 'Описание-предложение (готовый Rust-сниппет)'],
-  ['EGUI-BP-16', 'egui-blueprints', 'BLUEPRINT', 'Чертёж Rust #16: Рендеринг индексов формул через LayoutJob (valign Bottom/Top) и сессия .tikzproj', 'proposal', 'rust-proposal', 'Описание-предложение (готовый Rust-сниппет)'],
-  ['EGUI-BP-17', 'egui-blueprints', 'BLUEPRINT', 'Чертёж Rust #17: AST-безопасный автоформатер TikZ/LaTeX на Rust с защитой % tikzarium:n1: и CRLF', 'proposal', 'rust-proposal', 'Описание-предложение для crates/tikzarium-core/src/formatter.rs'],
-  ['EGUI-BP-18', 'egui-blueprints', 'BLUEPRINT', 'Чертёж Rust #18: Подсветка парных скобок {} [] () и \\begin…\\end поверх Galley с учётом кириллицы', 'proposal', 'rust-proposal', 'Описание-предложение (готовый Rust-сниппет)'],
-  ['EGUI-BP-19', 'egui-blueprints', 'BLUEPRINT', 'Чертёж Rust #19: Сплайн Catmull–Rom C¹ и векторный импортёр SVG в сантиметры TikZ на Rust', 'proposal', 'rust-proposal', 'Описание-предложение (готовый Rust-сниппет)'],
-  ['EGUI-BP-20', 'egui-blueprints', 'BLUEPRINT', 'Чертёж Rust #20: Двухоконный .tex-сплиттер TopBottomPanel::top("tex_preamble_pane") + CentralPanel', 'proposal', 'rust-pr-190', 'Часть контракта сплиттера и геометрии вошла в PR #190'],
-  ['EGUI-BP-21', 'egui-blueprints', 'BLUEPRINT', 'Чертёж Rust #21: Вертикальный рельс инструментов 38 px, хаб «Мастерские» и слоты ★ Избранное', 'proposal', 'rust-proposal', 'Описание-предложение (готовый Rust-сниппет)'],
-  ['EGUI-BP-22', 'egui-blueprints', 'BLUEPRINT', 'Чертёж Rust #22: Полярная/изометрическая привязка 30° и вычисление площади/центроида Гаусса на Rust', 'proposal', 'rust-proposal', 'Описание-предложение (готовый Rust-сниппет)'],
-  ['EGUI-BP-23', 'egui-blueprints', 'BLUEPRINT', 'Чертёж Rust #23: Триангуляция невыпуклых булевых полигонов (earcutr) в egui::Mesh и паспорт преамбулы', 'proposal', 'rust-proposal', 'Описание-предложение (готовый Rust-сниппет)'],
-  ['EGUI-BP-24', 'egui-blueprints', 'BLUEPRINT', 'Чертёж Rust #24: Двухпанельная мастерская 12 пакетов расширений TikZ с гибридной вставкой в egui', 'proposal', 'rust-pr-190', 'Модуль extensions_workshop и API вошли в PR #190'],
-  ['EGUI-BP-25', 'egui-blueprints', 'BLUEPRINT', 'Чертёж Rust #25: Встроенный PDF-ридер прямых точек [page, NamedDest, bbox_norm] и JSONL API v2', 'proposal', 'rust-pr-190', 'Индекс прямых точек и операции manual.open_anchor открыты в PR #190'],
+  ['TAURI-V2-01', 'studio-fe', 'FE', 'Нативная десктопная оболочка Tauri v2 + Rust (`apps/tikzarium-studio-tauri`) с 19 командами `#[tauri::command]` поверх `tikzarium-core` и `tikzarium-extensions`', 'implemented', 'rust-main', 'src-tauri/src/{lib,commands/,patch_engine,session_store,scientific_bridge}.rs + мост tauriNativeBridge.ts'],
 ];
 
 const MODERNIZATION_ROWS: RawTuple[] = MODERNIZATION_TASKS_20.map((t) => [
@@ -893,7 +862,6 @@ const ALL_RAW_TUPLES: RawTuple[] = [
   ...AI88_PACKAGES_AND_LIBS_ROWS,
   ...AI88_CASES_ROWS,
   ...STUDIO_FE_ROWS,
-  ...EGUI_BLUEPRINTS_ROWS,
   ...MODERNIZATION_ROWS,
 ];
 
@@ -948,7 +916,6 @@ export function getRequirementsLedgerSummary(): LedgerSummaryStats {
     'ai88-packages-libs',
     'ai88-cases',
     'studio-fe',
-    'egui-blueprints',
     'modernization-20',
   ];
 
@@ -983,7 +950,7 @@ export function buildMarkdownLedgerDocumentRu(): string {
   lines.push('# Единый реестр ВСЕХ требований, этапов Roadmap и функциональных элементов (FE) TikZarium Studio');
   lines.push('');
   lines.push(
-    '> Авторитетная сводная ведомость репозитория, синхронизированная с продуктовой спецификацией `SCIENCE_FIRST_DATA_LAST` (`AGENTS.md`, `PRODUCT_SPEC.md`, `ROADMAP.md`), критическим UX-аудитом (`UX-F01…F14`), корпусом `Scientific-142 R4` (`103` требования `SC-*`), каталогом `AI88` (`35` пакетов, `23` библиотеки, `88` сценариев), всеми функциональными элементами (`FE`) текущего стенда (`N1`, `P01…P80`, `E01…E08`, `F01…F16`, `EXT-01…12`, `PDF`, `API-V2`) и планом модернизации/рефакторинга (`MOD-01…MOD-20`).'
+    '> Автогенерируемый документ (источник: `apps/tikzarium-studio-tauri/src/domain/requirementsLedger.ts`). Актуализировано **`2026-12-21`** (`v1.0.1` выпущен на `main`, `v1.1.0` / `ST-SCI` на `develop`). Синхронизировано с `SCIENCE_FIRST_DATA_LAST` (`AGENTS.md`, `PRODUCT_SPEC.md`, `ROADMAP.md`), `UX-F01…F14`, `Scientific-142 R4` (`103` требования `SC-*`), `AI88` (`35` пакетов, `23` библиотеки, `88` сценариев), функциональными элементами (`FE`) и планом модернизации (`MOD-01…MOD-20`).'
   );
   lines.push('');
   lines.push('## Сводная статистика покрытия');
@@ -1014,7 +981,7 @@ export function buildMarkdownLedgerDocumentRu(): string {
     '- **`ЧАСТИЧНО (СТЕНД / ПОДМНОЖЕСТВО)`** — алгоритм или интерфейс реализован в веб-стенде (например, для примитивов `% tikzarium:n1:` или со смоделированным вызовом внешнего бинарника ОС `xelatex`/`synctex`), но для полного закрытия нормативного критерия требуется расширение на произвольный немаркированный `.tex` либо реальный системный процесс.'
   );
   lines.push(
-    '- **`ОПИСАНИЕ-ПРЕДЛОЖЕНИЕ`** — элемент пока не реализован в исполняемом коде: это плановый этап продуктового Roadmap, не проведённый пилот на 5 пользователях (`T0–T8`), физический релизный гейт (`W2b/W3/W4`), ещё не адаптированный пакет `AI88`, справочный Rust-сниппет `EguiNativeBlueprintView` или задача модернизации `MOD-01…MOD-20`.'
+    '- **`ОПИСАНИЕ-ПРЕДЛОЖЕНИЕ`** — элемент пока не реализован в исполняемом коде: это плановый этап продуктового Roadmap, не проведённый пилот на 5 пользователях (`T0–T8`), физический релизный гейт (`120/192 DPI`, Win10 `W3`), ещё не адаптированный пакет `AI88` или задача модернизации `MOD-01…MOD-20`.'
   );
   lines.push('');
 

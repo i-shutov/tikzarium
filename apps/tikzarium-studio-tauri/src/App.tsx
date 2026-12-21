@@ -94,11 +94,6 @@ const UxAuditMatrixView = lazy(() =>
     default: m.UxAuditMatrixView,
   }))
 );
-const EguiNativeBlueprintView = lazy(() =>
-  import('./components/EguiNativeBlueprintView').then((m) => ({
-    default: m.EguiNativeBlueprintView,
-  }))
-);
 const AsymptoteWorkbenchModal = lazy(() =>
   import('./components/AsymptoteWorkbenchModal').then((m) => ({
     default: m.AsymptoteWorkbenchModal,
@@ -325,13 +320,7 @@ import type {
   PackageToolId,
 } from './domain/packageCanvasSemantics';
 
-const TauriV2BranchWorkbenchView = lazy(() =>
-  import('./components/TauriV2BranchWorkbenchView').then((m) => ({
-    default: m.TauriV2BranchWorkbenchView,
-  }))
-);
-
-type ActiveTab = 'studio' | 'connections' | 'libraries' | 'ux-audit' | 'egui-native' | 'tauri-v2';
+type ActiveTab = 'studio' | 'connections' | 'libraries' | 'ux-audit';
 type LayoutFocus = 'tri-pane' | 'focus-canvas' | 'focus-code';
 type BuildStatus = 'idle' | 'running' | 'succeeded' | 'failed' | 'cancelled';
 
@@ -874,12 +863,10 @@ export default function App() {
         setConnReport(nativeReport);
         return;
       }
-      const res = await fetch(`/api/connections/check?profile=${targetProfile}`);
-      if (!res.ok) {
-        throw new Error(`HTTP ${res.status}`);
-      }
-      const data = (await res.json()) as BackendConnectionReport;
-      setConnReport(data);
+      setConnReport(null);
+      setConnError(
+        'Диагностика окружения TeX доступна только в нативном окне TikZarium Studio (Tauri v2). Сетевой HTTP-fallback отключён.'
+      );
     } catch (err) {
       setConnError(err instanceof Error ? err.message : 'Сбой сетевого запроса');
     } finally {
@@ -932,31 +919,8 @@ export default function App() {
       };
     }
 
-    const checkWatcher = async () => {
-      try {
-        const res = await fetch(`/api/fs/watch-status?filename=${encodeURIComponent(filename)}`);
-        if (!res.ok || cancelled) return;
-        const data = (await res.json()) as {
-          externalChange?: {
-            filename: string;
-            diskSource: string;
-            updatedAt: string;
-            externalEditor: string;
-          } | null;
-        };
-        if (!cancelled && data.externalChange) {
-          setExternalDiskChange((prev) =>
-            prev?.updatedAt === data.externalChange?.updatedAt ? prev : data.externalChange ?? null
-          );
-        }
-      } catch {
-        // Ignore transient network hiccups during background polling
-      }
-    };
-    const interval = window.setInterval(checkWatcher, 2500);
     return () => {
       cancelled = true;
-      window.clearInterval(interval);
     };
   }, [filename]);
 
@@ -2740,41 +2704,19 @@ export default function App() {
     }
   };
 
-  const clearServerExternalDiskChange = useCallback(async (targetFile: string) => {
-    try {
-      await fetch('/api/fs/simulate-external-edit', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ filename: targetFile, mode: 'clear' }),
-      });
-    } catch {
-      // Best-effort clear
-    }
+  const clearServerExternalDiskChange = useCallback((_targetFile: string) => {
+    // Offline Tauri build: external disk changes are cleared strictly in-memory.
   }, []);
 
-  // P18: Simulate external OS editor save via real Express endpoint
+  // P18: Local in-memory simulation trigger for non-destructive conflict banner QA
   const handleSimulateExternalDiskWrite = async () => {
-    try {
-      const res = await fetch('/api/fs/simulate-external-edit', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ filename, currentSource: source }),
-      });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const payload = (await res.json()) as {
-        externalChange?: {
-          filename: string;
-          diskSource: string;
-          updatedAt: string;
-          externalEditor: string;
-        };
-      };
-      if (payload.externalChange) {
-        setExternalDiskChange(payload.externalChange);
-      }
-    } catch {
-      setToastBanner('Не удалось опросить файловый монитор ОС.');
-    }
+    const marker = '% [внешняя правка для проверки баннера конфликта]\n';
+    setExternalDiskChange({
+      filename,
+      diskSource: source.endsWith('\n') ? `${source}${marker}` : `${source}\n${marker}`,
+      updatedAt: new Date().toLocaleTimeString('ru-RU'),
+      externalEditor: 'Локальная симуляция',
+    });
   };
 
   // P19: CSV Import & Window Drag-and-Drop (.tex / .csv / .png)
@@ -4022,24 +3964,6 @@ export default function App() {
           runConnectionsCheck(connProfile);
         },
       },
-      ...(devtoolsEnabled
-        ? [
-            {
-              id: 'act-egui-native',
-              categoryRu: 'Нативный ОС стек',
-              labelRu: 'Нативный egui 0.33.3: 7 Rust-модулей (ручки фигур, Galley, notify, Storage)',
-              keywords: 'egui eframe rust native os windows linux wayland galley tooltip нативный',
-              run: () => setActiveTab('egui-native' as ActiveTab),
-            },
-            {
-              id: 'act-tauri-v2',
-              categoryRu: 'Нативный ОС стек',
-              labelRu: 'Tauri v2 + Rust: стенд IPC-команд #[tauri::command]',
-              keywords: 'tauri v2 rust webview2 webkitgtk ipc ветка branch github',
-              run: () => setActiveTab('tauri-v2' as ActiveTab),
-            },
-          ]
-        : []),
       {
         id: 'tool-select',
         categoryRu: 'Инструмент',
@@ -4424,29 +4348,6 @@ export default function App() {
                       className="w-full px-3 py-1.5 text-left hover:bg-[var(--tz-hover)] text-[var(--tz-text)]"
                     >
                       Реестр всех требований, FE и UX
-                    </button>
-                    <button
-                      type="button"
-                      role="menuitem"
-                      onClick={() => {
-                        setActiveTab('egui-native');
-                        setHelpEnvMenuOpen(false);
-                      }}
-                      className="w-full px-3 py-1.5 text-left hover:bg-[var(--tz-hover)] text-[var(--tz-muted)]"
-                    >
-                      Спецификация egui 0.33.3
-                    </button>
-                    <button
-                      type="button"
-                      role="menuitem"
-                      onClick={() => {
-                        setActiveTab('tauri-v2');
-                        setHelpEnvMenuOpen(false);
-                      }}
-                      className="w-full px-3 py-1.5 text-left flex items-center justify-between hover:bg-[var(--tz-hover)] text-[var(--tz-text)]"
-                    >
-                      <span>Ветка Tauri v2 + Rust</span>
-                      <span className="font-mono text-[10px] text-[var(--tz-link)]">dev</span>
                     </button>
                     <button
                       type="button"
@@ -5439,28 +5340,6 @@ export default function App() {
             <UxAuditMatrixView onJumpToSolution={handleJumpToUxSolution} />
           </Suspense>
         )}
-
-        {activeTab === 'egui-native' && devtoolsEnabled && (
-          <Suspense fallback={null}>
-            <EguiNativeBlueprintView
-              onJumpToEditorDemo={() => {
-                setActiveTab('studio');
-                if (layoutFocus === 'focus-canvas') setLayoutFocus('tri-pane');
-                setHighlightedZone('editor');
-                setToastBanner(
-                  'Наведите курсор на LaTeX-команду в редакторе или нажмите Ctrl+Space для автодополнения.'
-                );
-                window.setTimeout(() => setHighlightedZone(null), 2600);
-              }}
-            />
-          </Suspense>
-        )}
-
-        {activeTab === 'tauri-v2' && devtoolsEnabled && (
-          <Suspense fallback={null}>
-            <TauriV2BranchWorkbenchView onBackToStudio={() => setActiveTab('studio')} />
-          </Suspense>
-        )}
       </main>
 
       {/* Unified 28px Bottom App Status Bar */}
@@ -5929,10 +5808,6 @@ export default function App() {
         onSelectAnchor={setActiveManualAnchorId}
         onInsertManualExample={handleInsertManualExample}
         onApplyAgentSnapshotToGui={handleApplyAgentSnapshotToGui}
-        onOpenTauriBranchView={() => {
-          setManualModalOpen(false);
-          setActiveTab('tauri-v2');
-        }}
         devtoolsEnabled={devtoolsEnabled}
         onClose={() => setManualModalOpen(false)}
       />
