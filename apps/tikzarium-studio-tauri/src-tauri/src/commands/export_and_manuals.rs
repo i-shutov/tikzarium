@@ -229,7 +229,10 @@ pub fn tz_export_pdf(
     )
 }
 
-pub(super) fn check_safe_export_target(destination: &Path, expected_ext: &str) -> Result<(), String> {
+pub(super) fn check_safe_export_target(
+    destination: &Path,
+    expected_ext: &str,
+) -> Result<(), String> {
     if destination.as_os_str().is_empty() || destination.file_name().is_none() {
         return Err("Экспорт отклонён: не указан корректный путь назначения.".to_owned());
     }

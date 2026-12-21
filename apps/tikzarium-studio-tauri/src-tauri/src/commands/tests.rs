@@ -5,12 +5,13 @@ use base64::{Engine as _, engine::general_purpose::STANDARD as BASE64};
 use std::{
     fs,
     path::{Path, PathBuf},
-    process::Command,
     time::Duration,
 };
 use tikzarium_core::{
-    AsymptoteBuildService, AsymptoteDiagnostic, BuildDiagnostic, BuildService, Severity,
-    TexEngineKind, TexEnvironment, TypstBuildService,
+    AsymptoteBuildError, AsymptoteBuildRequest, AsymptoteBuildService, AsymptoteDiagnostic,
+    AsymptoteTexBackend, BuildDiagnostic, BuildError, BuildOptions, BuildRequest, BuildService,
+    Severity, TexDistribution, TexEngineKind, TexEnvironment, TypstBuildError, TypstBuildRequest,
+    TypstBuildService, discover_pdftocairo,
 };
 
 #[test]
@@ -305,7 +306,8 @@ fn prepare_compile_source_handles_comments_docclass_without_begin_and_packages()
     assert_eq!(mapped[0].line, Some(8));
 
     // Optioned \usepackage in bare snippet must sit BEFORE \begin{document} and not be duplicated.
-    let bare_opt = "\\usepackage[dvipsnames]{xcolor}\n\\begin{groupplot}\n\\addplot{x};\n\\end{groupplot}\n";
+    let bare_opt =
+        "\\usepackage[dvipsnames]{xcolor}\n\\begin{groupplot}\n\\addplot{x};\n\\end{groupplot}\n";
     let prep_opt = prepare_compile_source(bare_opt);
     assert_eq!(prep_opt.source.matches("{xcolor}").count(), 1);
     let xcolor_pos = prep_opt
@@ -383,9 +385,7 @@ fn real_xelatex_compiles_bare_tikz_and_maps_undefined_color_line_offset() {
                 extra_texinputs_dir: None,
             },
         })
-        .expect(
-            "bare TikZ snippet with Cyrillic, math and \\par\\medskip should compile cleanly",
-        );
+        .expect("bare TikZ snippet with Cyrillic, math and \\par\\medskip should compile cleanly");
     assert!(artifact.pdf.starts_with(b"%PDF-"));
 
     let bare_missing_color = [
@@ -485,9 +485,7 @@ fn dirty_saved_tex_temp_build_keeps_project_root_none_for_containment() {
                 extra_texinputs_dir: None,
             },
         })
-        .expect(
-            "dirty/wrapped build with temp figure.tex must not abort with InvalidProjectRoot",
-        );
+        .expect("dirty/wrapped build with temp figure.tex must not abort with InvalidProjectRoot");
     assert!(artifact.pdf.starts_with(b"%PDF-"));
     assert_eq!(
         fs::read_to_string(&saved_path).unwrap(),
@@ -697,15 +695,8 @@ fn export_publication_graphic_rejects_stale_extension_mismatch_and_non_pdf() {
         let link = dir.path().join("link.svg");
         std::os::unix::fs::symlink(&real_target, &link).unwrap();
         assert!(
-            export_publication_graphic_bytes(
-                &valid_pdf_b64,
-                &link,
-                "svg",
-                None,
-                &sha_a,
-                &sha_a,
-            )
-            .is_err()
+            export_publication_graphic_bytes(&valid_pdf_b64, &link, "svg", None, &sha_a, &sha_a,)
+                .is_err()
         );
     }
 }

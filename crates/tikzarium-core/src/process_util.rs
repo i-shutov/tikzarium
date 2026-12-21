@@ -1,12 +1,14 @@
 //! Shared subprocess tree management, Windows verbatim-path normalization,
 //! and bounded file reading helpers for `tikzarium-core` runners.
 
+#[cfg(any(windows, test))]
+use std::path::PathBuf;
 #[cfg(any(unix, windows))]
 use std::process::Stdio;
 use std::{
     fs::{self, File},
     io::{self, Read},
-    path::{Path, PathBuf},
+    path::Path,
     process::{Child, Command},
 };
 

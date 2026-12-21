@@ -78,7 +78,9 @@ pub(super) fn find_courses_corpus_dir() -> Option<PathBuf> {
     None
 }
 
-pub(super) fn load_course_samples_from_dir(root_dir: &Path) -> Result<CourseSamplesCatalogResponse, String> {
+pub(super) fn load_course_samples_from_dir(
+    root_dir: &Path,
+) -> Result<CourseSamplesCatalogResponse, String> {
     #[derive(Deserialize)]
     struct RawSample {
         id: String,

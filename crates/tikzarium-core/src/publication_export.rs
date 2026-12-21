@@ -6,9 +6,7 @@
 
 use crate::{
     discovery::find_executable,
-    process_util::{
-        configure_headless_process_group, kill_child_process_tree, read_file_bounded,
-    },
+    process_util::{configure_headless_process_group, kill_child_process_tree, read_file_bounded},
     windows_tex_security::require_safe_tex_child,
 };
 use std::{

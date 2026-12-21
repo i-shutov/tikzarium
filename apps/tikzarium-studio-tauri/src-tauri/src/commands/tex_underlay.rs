@@ -367,7 +367,10 @@ pub(crate) fn prepare_compile_source(source: &str) -> PreparedCompileSource {
     }
 }
 
-pub(super) fn diag_targets_wrapper(source_path: Option<&Path>, wrapper_path: Option<&Path>) -> bool {
+pub(super) fn diag_targets_wrapper(
+    source_path: Option<&Path>,
+    wrapper_path: Option<&Path>,
+) -> bool {
     let (Some(diag_path), Some(wrapper)) = (source_path, wrapper_path) else {
         return false;
     };
