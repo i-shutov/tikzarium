@@ -1,6 +1,34 @@
 # Architecture — TikZarium Multi-Engine Scientific Studio
 
-## Current UI override — 17.11.2026
+## Implemented Tauri v2 + Rust architecture — 2026-12-21 (`v1.0.1` main / `v1.1.0` develop)
+
+This section describes the **actual implemented codebase** on `develop` (superseding the November 2026 target-architecture notes below for current structure while preserving all safety, provenance, and domain-boundary invariants).
+
+### Workspace crates & applications
+- **`crates/tikzarium-core`** (GUI-independent shared core):
+  - `build.rs` — external `XeLaTeX` / `LuaLaTeX` runner (`-no-shell-escape`, `--disable-installer`, `.fls` dependency tracking, cancellation, bounded logs).
+  - `asymptote.rs` — external `asy` safe-mode runner (`-safe -noglobalread -noglobalwrite`, `-tex` explicit backend, OpenGL 3D, PDF geometry probe).
+  - `typst.rs` & `typst_discovery.rs` — external `typst` runner with fail-closed offline `@preview/*` cache verification and read-only local `cetz` semver discovery.
+  - `publication_export.rs` — `pdftocairo -svg` (with hardened SVG audit) and `pdftoppm -png -r 300|600` capped at `MAX_PUBLICATION_EXPORT_BYTES` (`32 MiB`).
+  - `process_util.rs` *(Phase 3)* — shared Windows verbatim-prefix stripping, headless process-group configuration, child-process-tree termination (`killpg` / `taskkill /T /F`), and bounded artifact reads.
+  - `document.rs`, `dependencies.rs`, `diagnostics.rs`, `discovery.rs`, `font_audit.rs`, `fonts.rs`, `one_figure_session.rs`, `preview.rs`, `probe_process.rs`, `windows_tex_security.rs`.
+- **`crates/tikzarium-extensions`** — `scientific_scan` (including `axis`/`semilog`/`loglog`/`polaraxis` and `groupplot`), `scientific_resources`, `project_imports`, `primitives`, `primitive_edit`, `manual_anchors`, `help_search`, `source_assist`.
+- **`crates/tikzarium-cli`** — `doctor` (TeX, Poppler, Asymptote, Typst + offline CeTZ) and `build` (`.tex` and `.asy`).
+- **`crates/tikzarium-app`** — frozen legacy `egui` donor (`archive/egui-cp09-20261117`); no new GUI development.
+- **`apps/tikzarium-studio-tauri/src-tauri`** — native Tauri v2 host:
+  - `session_store.rs` (`DocumentSessionStore` with `baseline_sha256` + on-disk conflict verification in `Document::save_to`), `patch_engine.rs`, `scientific_bridge.rs`.
+  - `commands/` *(modularized in Phase 3)* — **19 `#[tauri::command]` IPC endpoints**:
+    `tz_runtime_info`, `tz_set_window_title`, `tz_render_pdf_underlay`, `tz_render_asymptote`, `tz_render_typst`, `tz_cancel_active_build`, `tz_doctor_environment`, `tz_open_document`, `tz_save_document`, `tz_close_document`, `tz_apply_checked_patch`, `tz_render_manual_page`, `tz_resolve_manual_token`, `tz_export_pdf`, `tz_export_publication_graphic`, `tz_list_course_samples`, `tz_scan_scientific_source`, `tz_plan_scientific_literal_edit`, `tz_inspect_data_dependencies`.
+- **`apps/tikzarium-studio-tauri/src`** — React 19 + TypeScript + Vite frontend:
+  - Offline-only runtime (no network `fetch('/api/...')`, no telemetry, no auto-install).
+  - Code-split chunks (`< 500 kB`, `0` Vite warnings): `vendor-react`, `vendor-ui`, `domain-extensions`, `domain-ledgers`, `studio-canvas`, `studio-inspector`, `studio-editor`, `studio-asymptote`, `studio-typst`, `studio-samples`, `studio-modals`.
+  - Secondary scientific engines `.asy` and `.typ` run in dedicated lazy-loaded modal workbenches sharing `src/components/workbench/` *(Phase 4)*.
+
+---
+
+## Historical target-architecture baseline — 2026-11-17 / 2026-11-11
+
+### Current UI override — 17.11.2026
 
 **Tauri + Rust is the owner-selected primary interface.** The code is in `apps/tikzarium-studio-tauri/`, merged into main at `2a59631e`. egui is retained only as the tagged legacy/CP09 donor. Earlier egui-only or no-web-shell wording below is historical for the shell choice, not an instruction to reverse this transition. Source integrity, scientific scope, offline/trust requirements and independent platform evidence are unchanged.
 

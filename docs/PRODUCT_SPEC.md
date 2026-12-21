@@ -1,6 +1,21 @@
 # TikZarium Studio — продуктовая спецификация
 
-## Current UI override — 17.11.2026
+## Current release & v1.1.0 specification update — 2026-12-21
+
+- **Released baseline (`main`):** Stable **`v1.0.0`** (`f3a5829a`, `2026-12-10`) and patch **`v1.0.1`** (`66b80eaf`, `2026-12-11`) — complete **TikZ/PGFPlots Scientific Studio** on **Tauri v2 + Rust** (`apps/tikzarium-studio-tauri/`). Qualified desktop platform: **Windows 11 Pro x64 (`build 22631`, `96 DPI / 100%`)**.
+- **Post-`1.0` platform backlog (never claimed as `PASS`):** Windows **`120 DPI (125%)`** and **`192 DPI (200%)`**, physical **Windows 10 Pro x64 `W3`**, **Authenticode** signing, and native Linux/macOS desktop releases (`shiny239` Linux/Xvfb is regression QA only). Server 2025 `W2b` was removed from release gates on `2026-12-08`.
+- **Active `v1.1.0` scope (`ST-SCI`, `develop` branch, before `ST-UML`):**
+  - **Priority #1 — LaTeX/TikZ + PGFPlots:** real authoring practices from 5 MSU courses (`fixtures/courses-tikz/`, 20 inclusion-minimal samples covering `73/73` expressive features), `32` TikZ libraries, `4` PGFPlots libraries, `16` companion packages, `msu-scientific` template, multiline `ME-L3` `axis`/`groupplot`/`addplot table` inspection/editing, and read-only SHA-256 data-dependency status (`tz_inspect_data_dependencies`).
+  - **Secondary `ST-SCI` profiles (implemented on `develop`, awaiting Wave D Win11 native qualification):** **Asymptote** (`ME-L2/L3`, 2D/3D/OpenGL 3D, 10 presets, 14 F1 cards, multi-file dependency scanner) and **Typst / CeTZ** (`ME-L2`, strictly offline `@preview/cetz:0.5.3`, 6 presets, 12 F1 cards, dependency scanner), shipped in `v1.1.0` as dedicated lazy-loaded modal workbenches (`AsymptoteWorkbenchModal`, `TypstWorkbenchModal`) plus publication **SVG / PNG 300 / PNG 600 DPI** export (`tz_export_publication_graphic`). Unified multi-engine main-window document tabs are deferred beyond `v1.1.0`.
+  - **Penrose:** `BLOCKED` pending an owner-approved list of mathematical operations.
+- **`SCIENCE_FIRST_DATA_LAST` boundary:** auxiliary TeX package snippet generators (`CircuiTikZ`, `ChemFig`, basic regression/boxplot macros) inside `.tex` workshops do **not** declare `ST-ENG`, `ST-CHEMBIO`, or `ST-DATA` stage acceptance. No-op Open/Save never reformats native source bytes.
+- **Canonical index:** [INDEX_RU.md](INDEX_RU.md) · Active `v1.1.0` plan: [2026-12-20_V1_1_0_LATEX_TIKZ_FIRST_DEVELOPMENT_PLAN_RU.md](../plans/2026-12-20_V1_1_0_LATEX_TIKZ_FIRST_DEVELOPMENT_PLAN_RU.md).
+
+---
+
+## Historical baseline — 2026-11-17 / 2026-11-11 (preserved for traceability)
+
+### Current UI override — 17.11.2026
 
 **Tauri + Rust is the owner-selected primary interface.** The code is in `apps/tikzarium-studio-tauri/`, merged into main at `2a59631e`. egui is retained only as the tagged legacy/CP09 donor. Earlier egui-only or no-web-shell wording below is historical for the shell choice, not an instruction to reverse this transition. Source integrity, scientific scope, offline/trust requirements and independent platform evidence are unchanged.
 

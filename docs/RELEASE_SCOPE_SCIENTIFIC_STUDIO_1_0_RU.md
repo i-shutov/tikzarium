@@ -1,5 +1,7 @@
 # TikZarium 1.0 — Scientific Studio: нормативный состав релиза
 
+> **Статус на `2026-12-21` (исторический документ состава `v1.0.0`):** релизы **`v1.0.0`** (`f3a5829a`, `2026-12-10`) и **`v1.0.1`** (`66b80eaf`, `2026-12-11`) **выпущены** на `main` (Windows 11 Pro x64 `build 22631`, `96 DPI / 100%`). Записи `NO-GO` / `1.0.0-rc.1` ниже сохранены как неизменяемый снимок подготовки релиза от `2026-12-08` / `2026-11-11`. Актуальный состав `v1.1.0` (`ST-SCI`) зафиксирован в [PRODUCT_SPEC.md](PRODUCT_SPEC.md), [ROADMAP.md](ROADMAP.md) и [INDEX_RU.md](INDEX_RU.md).
+
 > **Owner scope & QA revision — 2026-12-08:**
 > 1. **Оболочка:** `Tauri v2 + Rust` (`apps/tikzarium-studio-tauri/`), исторические упоминания `egui` ниже относятся к замороженному донору `archive/egui-cp09-20261117`.
 > 2. **Уточнённый состав `v1.0.0`:** полноценная **TikZ/PGFPlots Scientific Studio** (`UX-F01…F14`, `G3`, 4 темы, исправления `UI-01/02/03`, multi-document authority, CP09 parity, `PGFPlots SC3/AT4`, `SCI142 142/103`, научный `AI88` `85 XeLaTeX + 3 LuaLaTeX` `65/68/86`). **Asymptote и Typst/CeTZ перенесены в `v1.1.0`** (внутри `ST-SCI`, до `ST-UML`).

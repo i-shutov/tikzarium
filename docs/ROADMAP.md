@@ -1,12 +1,14 @@
 # TikZarium Studio — единый roadmap: научная графика первой, данные последними
 
-## Current release & QA update — 2026-12-20 (`LaTeX/TikZ` #1 + minimal courses corpus; `v1.0.0`/`v1.0.1` released)
+## Current release & QA update — 2026-12-21 (`LaTeX/TikZ` #1 + Waves A/B/C1/C2 merged on `develop`; `v1.0.1` released)
 
-- **Active plan (`v1.1.0+`, `ST-SCI`, Priority #1 = LaTeX/TikZ + PGFPlots):** [2026-12-20_V1_1_0_LATEX_TIKZ_FIRST_DEVELOPMENT_PLAN_RU.md](../plans/2026-12-20_V1_1_0_LATEX_TIKZ_FIRST_DEVELOPMENT_PLAN_RU.md) · [Реестр рисунков из 5 курсов](COURSES_TIKZ_REGISTRY_RU.md) · [Свод пакетов и расширений](COURSES_TIKZ_PACKAGES_AND_EXTENSIONS_RU.md).
+- **Active plan (`v1.1.0+`, `ST-SCI`, Priority #1 = LaTeX/TikZ + PGFPlots):** [2026-12-20_V1_1_0_LATEX_TIKZ_FIRST_DEVELOPMENT_PLAN_RU.md](../plans/2026-12-20_V1_1_0_LATEX_TIKZ_FIRST_DEVELOPMENT_PLAN_RU.md) · [Реестр рисунков из 5 курсов](COURSES_TIKZ_REGISTRY_RU.md) · [Свод пакетов и расширений](COURSES_TIKZ_PACKAGES_AND_EXTENSIONS_RU.md) · [Индекс документации](INDEX_RU.md).
 - **Minimal courses test corpus (`fixtures/courses-tikz/`):** `999` raw occurrences → `573` unique figures (`426` excluded) → **`20` inclusion-minimal test samples** (`0.86 MiB`, `73/73 = 100%` выразительных средств, `5/5` курсов, `0` ошибок анализатора, `20/20` PASS на `shiny239`, `20/20` PASS на локальном Win MiKTeX после установки `siunitx`).
+- **Waves B1–B3 (`00d835a`, `efaad8e`, `4ef256b`):** `32` TikZ libraries, `4` PGFPlots libraries, `16` companion packages, `msu-scientific` template, Doctor `optionalPackages`, multiline `ME-L3` `axis`/`groupplot`/`table`, 18th IPC `tz_inspect_data_dependencies` (SHA-256).
+- **Secondary `v1.1.0` profiles (`ST-SCI`, Waves C1–C2 merged on `develop`):** **Asymptote** (Wave C1 @ `3ba99e0`: 10 presets, `ASYMPTOTE_DIR`, dependency scanner, `10/10` smoke on `asy 2.87`) → **Typst / CeTZ** (Wave C2 @ `fc9747b`: `typst 0.15.1` + offline `@preview/cetz:0.5.3` on `shiny239`, 19th IPC `tz_render_typst`, 6 presets, 12 F1 cards, `6/6` offline smoke, `17/17 = 0` QA) + **Penrose** (`BLOCKED` — awaiting owner-approved operation list).
 - **Released (`v1.0.0` → `v1.0.1`):** Stable **TikZ/PGFPlots Scientific Studio** on **Tauri v2 + Rust** shipped at `v1.0.0` (`f3a5829a`, `2026-12-10`) and patch `v1.0.1` (`66b80eaf`, `2026-12-11`) — [RELEASE_NOTES_1_0_1_RU.md](RELEASE_NOTES_1_0_1_RU.md), [RELEASE_NOTES_1_0_0_RU.md](RELEASE_NOTES_1_0_0_RU.md), [KNOWN_ISSUES_WINDOWS_1_0_RU.md](KNOWN_ISSUES_WINDOWS_1_0_RU.md).
 - **Qualified desktop platform:** **Windows 11 Pro x64 (`build 22631`, `96 DPI / 100%`)**; post-`1.0` backlog (`120/192 DPI`, physical Win10 `W3`, Authenticode) remains open.
-- **Secondary `v1.1.0` profiles (`ST-SCI`, after Wave B LaTeX/TikZ core):** **Asymptote** (2D/3D/OpenGL 3D/ME-L3/SVG/PNG shipped on `develop` @ `2207c75`) → **Typst/CeTZ** (`typst_discovery.rs` ready, `NOT_INSTALLED` on `shiny239`) + **Penrose** feasibility research.
+- **Next step:** **Wave D** — native Windows 11 Pro x64 qualification (`win11-cloud`, `build 22631`: portable ZIP, `asy.exe`/`pdftocairo.exe`/`typst.exe`, `siunitx.sty`, `20/20` corpus, interactive `W3`, `W4`).
 
 ## Historical release & QA update — 2026-12-19 (`v1.0.0` & `v1.0.1` released; `v1.1.0` open)
 

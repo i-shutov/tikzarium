@@ -705,7 +705,7 @@ export const UxAuditMatrixView: React.FC<UxAuditMatrixViewProps> = ({ onJumpToSo
 
             <section className="flex flex-col gap-3">
               <h2 className="text-sm font-semibold text-[var(--tz-text)]">
-                Поэтапный план исполнения (Execution Waves: Studio → Rust eframe/egui 0.33.3)
+                Поэтапный план исполнения (Execution Waves: v1.0.1 main → v1.1.0 ST-SCI)
               </h2>
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
                 {EXECUTION_WAVES.map((w) => (
@@ -717,9 +717,9 @@ export const UxAuditMatrixView: React.FC<UxAuditMatrixViewProps> = ({ onJumpToSo
                       <span className="font-semibold text-[var(--tz-text)]">{w.waveId}</span>
                       <span
                         className={
-                          w.statusRu === 'ВЫПОЛНЕНО В СТЕНДЕ'
+                          w.statusRu === 'ВЫПУЩЕНО (MAIN)'
                             ? 'text-emerald-500 font-semibold'
-                            : w.statusRu === 'В АКТИВНОЙ РАЗРАБОТКЕ'
+                            : w.statusRu === 'ГОТОВО НА DEVELOP (ЖДЁТ ВОЛНЫ D)'
                               ? 'text-amber-500 font-medium'
                               : 'text-[var(--tz-muted)]'
                         }

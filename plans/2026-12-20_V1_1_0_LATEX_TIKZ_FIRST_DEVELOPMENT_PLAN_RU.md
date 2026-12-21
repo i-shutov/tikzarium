@@ -1,8 +1,8 @@
 # Актуализированный план разработки TikZarium Studio (`v1.1.0+`, приоритет №1: LaTeX/TikZ + PGFPlots)
 
-Дата: **`2026-12-20`**
+Дата: **`2026-12-20`** (актуализировано **`2026-12-21`**)
 Базовый релиз: **`v1.0.0`** (`f3a5829abf9368dd99647dab1372369c02edef54`, `2026-12-10`) → **`v1.0.1`** (`66b80eaf34a0c5a79b8153583e37a301d2bccf14`, `2026-12-11`, `main`, Windows 11 Pro x64 `96 DPI`).
-Текущая линия разработки: `develop` (`2207c7539b5233a74d5f962c8b6ac518ae46e646`) → ветка `feat/v1.1.0-courses-tikz-corpus-and-plan`.
+Текущая линия разработки: `develop` (`fc9747b`, после Волн `A`, `B1–B3`, `C1`, `C2`) → ветка `feat/v1.1.0-refactor-cleanup-sync`.
 Основание актуализации: [реестр TikZ-рисунков из 5 курсов](../docs/COURSES_TIKZ_REGISTRY_RU.md) и [свод используемых пакетов/расширений](../docs/COURSES_TIKZ_PACKAGES_AND_EXTENSIONS_RU.md).
 
 ---
@@ -26,13 +26,15 @@
 | **Волна A — Корпус курсов LaTeX/TikZ** | `596661b` | Извлечены `999 → 573 → 20` минимальных образцов (`73/73` выразительных средств, `0` неразрешённых CSV/DAT, `0.86 MiB`), `tikzEngine.ts`, `extra_texinputs_dir`, 17-я IPC `tz_list_course_samples`, `CourseSamplesModal`, `coursesCorpus.test.ts` (`0` ошибок по всем `20/20`), **`shiny239` `20/20 PASS`**, **Win MiKTeX `20/20 PASS`** после локальной установки `siunitx` (`DONE` в `develop`). |
 | **Волна B1 — Библиотеки TikZ/PGFPlots и шаблон `msu-scientific`** | `00d835a` | `TIKZ_LIBRARIES` `26 → 32` (`decorations.markings`, `3d`, `patterns.meta`, `shapes.arrows`, `shadings`, `babel`), `PGFPLOTS_LIBRARIES` (`groupplots`, `fillbetween`, `statistics`, `polar`), UI секция PGFPlots, диагностики + QuickFix, русские F1/hover, `msu-scientific`, опциональный срез `optionalPackages` в `tz_doctor_environment`, `shiny239` `17/17 = 0` + `20/20` (`DONE` в `develop`). |
 | **Волна B2 — Пакеты-компаньоны и Doctor UI** | `efaad8e` | `TIKZ_EXTENSION_PACKAGES` `12 → 16` (`tikz-dimline`, `siunitx`, `physics`, `mathtools`), `optionalPackages` (`4` пакета) + UI секция с отдельными MiKTeX/TeX Live подсказками в `ConnectionsAuditView`, preamble-macro suppression в диагностике, F1/hover для `physics`/`mathtools`, `\IfFontExistsTF` guard для `DejaVu Sans Mono` в `msu-scientific`, выделение чанка `domain-extensions` в Vite, `shiny239` `17/17 = 0` + `20/20` (`DONE` в `develop`). |
-| **Волна B3 — Многострочный `ME-L3` и SHA-256 зависимостей** | `feat/v1.1.0-wave-b3-me-l3-and-data-deps` | `scientific_scan.rs` (`semilogxaxis`/`semilogyaxis`/`loglogaxis`/`polaraxis` + `axis_stack` проверка парности), `packageCanvasSemantics.ts` (многострочный сбор `\addplot`/`table`, `groupplot`/`semilogyaxis`/`polaraxis`), 18-я IPC `tz_inspect_data_dependencies` (read-only SHA-256, `FRESH`/`STALE`/`UNBUILT`/`MISSING`/`UNSAFE_PATH`, symlink-containment), обновлённая панель в инспекторе, XeLaTeX smoke всех `8/8` пресетов B2 (`IN_PROGRESS`). |
+| **Волна B3 — Многострочный `ME-L3` и SHA-256 зависимостей** | `4ef256b` | `scientific_scan.rs` (`semilogxaxis`/`semilogyaxis`/`loglogaxis`/`polaraxis` + `axis_stack` проверка парности), `packageCanvasSemantics.ts` (многострочный сбор `\addplot`/`table`, `groupplot`/`semilogyaxis`/`polaraxis`), 18-я IPC `tz_inspect_data_dependencies` (read-only SHA-256, `FRESH`/`STALE`/`UNBUILT`/`MISSING`/`UNSAFE_PATH`, symlink-containment), обновлённая панель в инспекторе, XeLaTeX smoke всех `8/8` пресетов B2, `shiny239` `17/17 = 0` (`DONE` в `develop`). |
+| **Волна C1 — Галерея и зависимости Asymptote** | `3ba99e0` | `10` категоризированных пресетов, `ASYMPTOTE_DIR` для dirty-буфера, сканер `import`/`include`/`from ... access`, вкладка «Файлы» с SHA-256 (`tz_inspect_data_dependencies`), `shiny239` `17/17 = 0` и `10/10` реальный smoke на `asy 2.87` (`DONE` в `develop`). |
+| **Волна C2 — Вертикаль Typst / CeTZ** | `fc9747b` | `typst 0.15.1 (9dfd3a08)` + оффлайн-кэш `@preview/cetz:0.5.3` на `shiny239`, `typst.rs` (fail-closed оффлайн-проверка `@preview/*`), 19-я IPC `tz_render_typst`, `typstStudio.ts` (`6` пресетов + `12` F1 + сканер зависимостей), `TypstWorkbenchModal.tsx` (`studio-typst` `55.30 kB`), `10/10` правок ревью, `shiny239` `17/17 = 0`, `20/20` корпус и `6/6` оффлайн smoke (`DONE` в `develop`). |
 
 ---
 
 ## 3. Актуальный план ближайших волн (`v1.1.0`, `ST-SCI`)
 
-### Волна B — Приоритет №1: покрытие реальных библиотек и пакетов LaTeX/TikZ + PGFPlots из курсов (`NEXT`)
+### Волна B — Приоритет №1: покрытие реальных библиотек и пакетов LaTeX/TikZ + PGFPlots из курсов (`DONE @ 4ef256b`)
 
 Прямой результат сравнения [свода пакетов](../docs/COURSES_TIKZ_PACKAGES_AND_EXTENSIONS_RU.md) с текущими `TIKZ_LIBRARIES` (`26`) и `EXTENSION_PACKAGES` (`12`):
 

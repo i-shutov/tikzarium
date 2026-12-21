@@ -1,6 +1,16 @@
 # QA / Release acceptance contract
 
-## SCIENTIFIC STUDIO v1.0.0 ACCEPTANCE OVERRIDE — 11.11.2026
+## Current release status — 2026-12-21 (`v1.0.0` / `v1.0.1` released; `v1.1.0` `ST-SCI` on `develop`)
+
+- **`v1.0.0` (`f3a5829a`)** and **`v1.0.1` (`66b80eaf`)** are released on `main` (Tauri v2 + Rust, qualified on **Windows 11 Pro x64 `build 22631`, `96 DPI / 100%`**; see [RELEASE_NOTES_1_0_1_RU.md](RELEASE_NOTES_1_0_1_RU.md), [KNOWN_ISSUES_WINDOWS_1_0_RU.md](KNOWN_ISSUES_WINDOWS_1_0_RU.md), [WINDOWS_1_0_RELEASE_CONTROL_RU.md](WINDOWS_1_0_RELEASE_CONTROL_RU.md)).
+- **`v1.1.0` (`ST-SCI`)** on `develop` has passed `shiny239` Linux/Xvfb QA (`17/17 = 0`, `20/20` MSU courses corpus, `10/10` Asymptote `2.87` smoke, `6/6` Typst `0.15.1` offline CeTZ smoke, `14/14` static UX audit), **NOT yet natively qualified on Windows 11 (`Wave D`)**.
+- **Post-`1.0` backlog (NOT qualified):** Windows `120/192 DPI`, physical Windows 10 `W3`, Authenticode signing, native Linux/macOS desktop releases.
+
+---
+
+## Historical archive — 2026-11-11 / 2026-11-07 (preserved for traceability)
+
+### SCIENTIFIC STUDIO v1.0.0 ACCEPTANCE OVERRIDE — 11.11.2026
 
 [Approved entire ST-SCI release scope](RELEASE_SCOPE_SCIENTIFIC_STUDIO_1_0_RU.md) supersedes any outdated UX-only, 96DPI-only or Scientific-after-1.0 claim below. Complete multi-document polished Studio, all UX-F01…14/G3, corpus SCI142 142/103, science AI88, PGFPlots and Asymptote/Typst/CeTZ real scoped native scientific source-edit/Undo/build/export, independent scientific/visual QA, exact-final-source W0–W4 on Windows10/Server, IME and 96/120/192. Old source SHA passes do not qualify current scientific release. Stable 1.0 NO-GO; no relaxed tests.
 
