@@ -960,6 +960,115 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                   </label>
                 )}
 
+                {selectedPackageObject.kind === 'pgfplots-fillbetween' && (
+                  <div className="grid grid-cols-1 xl:grid-cols-2 gap-2 text-[11px]">
+                    <label className="flex flex-col gap-0.5">
+                      <span className="text-[var(--tz-muted)]">Кривая A (of=A)</span>
+                      <input
+                        type="text"
+                        defaultValue={selectedPackageObject.props?.ofA ?? ''}
+                        key={`${selectedPackageObject.objectId}-ofa`}
+                        onKeyDown={commitInputOnEnter}
+                        onBlur={(e) =>
+                          onPatchPackageObject(selectedPackageObject.objectId, {
+                            ofA: e.target.value,
+                          })
+                        }
+                        className="px-2 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] font-mono text-xs"
+                      />
+                    </label>
+                    <label className="flex flex-col gap-0.5">
+                      <span className="text-[var(--tz-muted)]">Кривая B (and B)</span>
+                      <input
+                        type="text"
+                        defaultValue={selectedPackageObject.props?.ofB ?? ''}
+                        key={`${selectedPackageObject.objectId}-ofb`}
+                        onKeyDown={commitInputOnEnter}
+                        onBlur={(e) =>
+                          onPatchPackageObject(selectedPackageObject.objectId, {
+                            ofB: e.target.value,
+                          })
+                        }
+                        className="px-2 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] font-mono text-xs"
+                      />
+                    </label>
+                    <label className="flex flex-col gap-0.5 xl:col-span-2">
+                      <span className="text-[var(--tz-muted)]">Область soft clip</span>
+                      <input
+                        type="text"
+                        defaultValue={selectedPackageObject.props?.softClip ?? ''}
+                        key={`${selectedPackageObject.objectId}-softclip`}
+                        onKeyDown={commitInputOnEnter}
+                        onBlur={(e) =>
+                          onPatchPackageObject(selectedPackageObject.objectId, {
+                            softClip: e.target.value,
+                          })
+                        }
+                        placeholder="domain=0:2"
+                        className="px-2 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] font-mono text-xs"
+                      />
+                    </label>
+                  </div>
+                )}
+
+                {selectedPackageObject.kind === 'tikz-pic-angle' && (
+                  <div className="grid grid-cols-1 xl:grid-cols-2 gap-2 text-[11px]">
+                    <div className="xl:col-span-2 px-2 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] font-mono text-[10.5px] text-[var(--tz-muted)]">
+                      {selectedPackageObject.props?.picKind ?? 'angle'}:{' '}
+                      {selectedPackageObject.props?.vA}--{selectedPackageObject.props?.vB}--
+                      {selectedPackageObject.props?.vC} (символьная тройка защищена)
+                    </div>
+                    <label className="flex flex-col gap-0.5">
+                      <span className="text-[var(--tz-muted)]">angle radius</span>
+                      <input
+                        type="text"
+                        defaultValue={selectedPackageObject.props?.angleRadius ?? ''}
+                        key={`${selectedPackageObject.objectId}-angr`}
+                        onKeyDown={commitInputOnEnter}
+                        onBlur={(e) =>
+                          onPatchPackageObject(selectedPackageObject.objectId, {
+                            angleRadius: e.target.value,
+                          })
+                        }
+                        placeholder="0.8cm"
+                        className="px-2 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] font-mono text-xs"
+                      />
+                    </label>
+                    <label className="flex flex-col gap-0.5">
+                      <span className="text-[var(--tz-muted)]">angle eccentricity</span>
+                      <input
+                        type="text"
+                        defaultValue={selectedPackageObject.props?.angleEccentricity ?? ''}
+                        key={`${selectedPackageObject.objectId}-ange`}
+                        onKeyDown={commitInputOnEnter}
+                        onBlur={(e) =>
+                          onPatchPackageObject(selectedPackageObject.objectId, {
+                            angleEccentricity: e.target.value,
+                          })
+                        }
+                        placeholder="1.3"
+                        className="px-2 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] font-mono text-xs"
+                      />
+                    </label>
+                    <label className="flex flex-col gap-0.5 xl:col-span-2">
+                      <span className="text-[var(--tz-muted)]">Подпись дуги (&quot;...&quot;)</span>
+                      <input
+                        type="text"
+                        defaultValue={selectedPackageObject.props?.label ?? ''}
+                        key={`${selectedPackageObject.objectId}-anglbl`}
+                        onKeyDown={commitInputOnEnter}
+                        onBlur={(e) =>
+                          onPatchPackageObject(selectedPackageObject.objectId, {
+                            angleQuoteLabel: e.target.value,
+                          })
+                        }
+                        placeholder="$\alpha$"
+                        className="px-2 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] font-mono text-xs"
+                      />
+                    </label>
+                  </div>
+                )}
+
                 {(selectedPackageObject.kind === 'clean-node' ||
                   selectedPackageObject.kind === 'automata-edge' ||
                   selectedPackageObject.kind === 'optics-lens') && (

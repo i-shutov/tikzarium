@@ -1,0 +1,9 @@
+schema_version = 1
+id = "org.tikzarium.tikz-timing"
+display_name = "TikZ-Timing Digital Waveforms"
+version = "0.1.0"
+category = "Electrical and HDL"
+engine = "xelatex"
+requires_files = ["tikz-timing.sty"]
+visual_features = []
+notes = "Metadata-only until a verified adapter exists."

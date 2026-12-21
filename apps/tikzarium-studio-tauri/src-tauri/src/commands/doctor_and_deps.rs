@@ -236,60 +236,88 @@ pub async fn tz_doctor_environment() -> Result<serde_json::Value, String> {
             },
         ];
 
-        let required_pkgs = [
-            "standalone.cls",
-            "tikz.sty",
-            "tikzlibrarycalc.code.tex",
-            "tikzlibrarypositioning.code.tex",
-            "pgflibraryarrows.meta.code.tex",
-            "fontspec.sty",
-            "unicode-math.sty",
+        let required_pkgs: [(&'static str, &'static str, &'static str); 7] = [
+            ("standalone.cls", "core", "standalone"),
+            ("tikz.sty", "core", "pgf"),
+            ("tikzlibrarycalc.code.tex", "core", "pgf"),
+            ("tikzlibrarypositioning.code.tex", "core", "pgf"),
+            ("pgflibraryarrows.meta.code.tex", "core", "pgf"),
+            ("fontspec.sty", "core", "fontspec"),
+            ("unicode-math.sty", "core", "unicode-math"),
         ];
 
-        let lualatex_pkgs = [
-            "lua-uni-data.lua",
-            "luatexbase.sty",
-            "ctablestack.sty",
-            "lualatex.fmt",
+        let lualatex_pkgs: [(&'static str, &'static str, &'static str); 4] = [
+            ("lua-uni-data.lua", "lualatex", "lua-uni-algos"),
+            ("luatexbase.sty", "lualatex", "luatexbase"),
+            ("ctablestack.sty", "lualatex", "ctablestack"),
+            ("lualatex.fmt", "lualatex", "lualatex"),
         ];
 
-        let optional_course_pkgs = [
-            "siunitx.sty",
-            "tikz-dimline.sty",
-            "physics.sty",
-            "mathtools.sty",
+        let optional_course_pkgs: [(&'static str, &'static str, &'static str); 19] = [
+            // plots-physics (7)
+            ("pgfplots.sty", "plots-physics", "pgfplots"),
+            ("siunitx.sty", "plots-physics", "siunitx"),
+            ("mathtools.sty", "plots-physics", "mathtools"),
+            ("physics.sty", "plots-physics", "physics"),
+            ("tikz-dimline.sty", "plots-physics", "tikz-dimline"),
+            ("tikz-3dplot.sty", "plots-physics", "tikz-3dplot"),
+            ("booktabs.sty", "plots-physics", "booktabs"),
+            // electrical (3)
+            ("circuitikz.sty", "electrical", "circuitikz"),
+            ("tikz-timing.sty", "electrical", "tikz-timing"),
+            ("tikzlibrarycircuits.ee.IEC.code.tex", "electrical", "pgf"),
+            // chemistry (3)
+            ("chemfig.sty", "chemistry", "chemfig"),
+            ("mhchem.sty", "chemistry", "mhchem"),
+            ("modiagram.sty", "chemistry", "modiagram"),
+            // math-optics-mech (6)
+            ("tikz-cd.sty", "math-optics-mech", "tikz-cd"),
+            ("forest.sty", "math-optics-mech", "forest"),
+            ("tkz-euclide.sty", "math-optics-mech", "tkz-euclide"),
+            ("tikzlibraryoptics.code.tex", "math-optics-mech", "tikz-optics"),
+            ("stanli.sty", "math-optics-mech", "stanli"),
+            ("quantikz.sty", "math-optics-mech", "quantikz"),
         ];
 
         let lualatex_bin_ref = lualatex_bin.as_deref();
         let lualatex_ver_ref = lualatex_version.as_deref();
-        let probe_pkg_list = |pkgs: &[&str]| -> Vec<TexPackageAuditDto> {
-            pkgs.iter()
-                .map(|pkg| {
-                    let probe = if *pkg == "lualatex.fmt" {
-                        probe_lualatex_format(&env, lualatex_bin_ref, lualatex_ver_ref)
-                    } else {
-                        env.probe_package(pkg)
-                    };
-                    match probe {
-                        PackageProbe::Present(found_path) => TexPackageAuditDto {
-                            file: (*pkg).to_owned(),
-                            status: "PRESENT",
-                            detail: found_path.display().to_string(),
-                        },
-                        PackageProbe::Missing => TexPackageAuditDto {
-                            file: (*pkg).to_owned(),
-                            status: "MISSING",
-                            detail: "Файл пакета отсутствует в локальном дистрибутиве TeX".to_owned(),
-                        },
-                        PackageProbe::Unavailable => TexPackageAuditDto {
-                            file: (*pkg).to_owned(),
-                            status: "NOT_CHECKED",
-                            detail: "Read-only поиск недоступен без kpsewhich / findtexmf".to_owned(),
-                        },
-                    }
-                })
-                .collect()
-        };
+        let probe_pkg_list =
+            |pkgs: &[(&'static str, &'static str, &'static str)]| -> Vec<TexPackageAuditDto> {
+                pkgs.iter()
+                    .map(|(file, domain, package)| {
+                        let probe = if *file == "lualatex.fmt" {
+                            probe_lualatex_format(&env, lualatex_bin_ref, lualatex_ver_ref)
+                        } else {
+                            env.probe_package(file)
+                        };
+                        match probe {
+                            PackageProbe::Present(found_path) => TexPackageAuditDto {
+                                file: (*file).to_owned(),
+                                domain: *domain,
+                                package: *package,
+                                status: "PRESENT",
+                                detail: found_path.display().to_string(),
+                            },
+                            PackageProbe::Missing => TexPackageAuditDto {
+                                file: (*file).to_owned(),
+                                domain: *domain,
+                                package: *package,
+                                status: "MISSING",
+                                detail: "Файл пакета отсутствует в локальном дистрибутиве TeX"
+                                    .to_owned(),
+                            },
+                            PackageProbe::Unavailable => TexPackageAuditDto {
+                                file: (*file).to_owned(),
+                                domain: *domain,
+                                package: *package,
+                                status: "NOT_CHECKED",
+                                detail: "Read-only поиск недоступен без kpsewhich / findtexmf"
+                                    .to_owned(),
+                            },
+                        }
+                    })
+                    .collect()
+            };
 
         let tex_packages = probe_pkg_list(&required_pkgs);
         let lualatex_packages = probe_pkg_list(&lualatex_pkgs);

@@ -88,6 +88,7 @@ import {
   toLf,
 } from './workbench/workbenchTypes';
 import type { WorkbenchZoomMode } from './workbench/workbenchTypes';
+import { isImeComposingEvent } from './StudioModalShell';
 
 export interface AsymptoteWorkbenchModalProps {
   open: boolean;
@@ -1117,7 +1118,7 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
   useEffect(() => {
     if (!open) return;
     const onKeyDown = (ev: KeyboardEvent) => {
-      if (ev.isComposing) return;
+      if (isImeComposingEvent(ev)) return;
       const target = ev.target;
       const inEditor = target === textareaRef.current;
       if (ev.key === 'Escape') {
@@ -1236,7 +1237,7 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
   ]);
 
   const handleEditorKeyDown = (ev: React.KeyboardEvent<HTMLTextAreaElement>) => {
-    if (ev.nativeEvent.isComposing) return;
+    if (isImeComposingEvent(ev)) return;
     if (
       (ev.ctrlKey || ev.metaKey) &&
       !ev.shiftKey &&

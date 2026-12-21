@@ -258,6 +258,26 @@ fn main() -> ExitCode {
                     println!("asymptote.sty (optional): not checked");
                 }
             }
+            for package in [
+                "circuitikz.sty",
+                "tikz-timing.sty",
+                "chemfig.sty",
+                "mhchem.sty",
+                "modiagram.sty",
+                "siunitx.sty",
+            ] {
+                match environment.probe_package(package) {
+                    PackageProbe::Present(path) => {
+                        println!("{package} (optional): present ({})", path.display());
+                    }
+                    PackageProbe::Missing => {
+                        println!("{package} (optional): missing");
+                    }
+                    PackageProbe::Unavailable => {
+                        println!("{package} (optional): not checked");
+                    }
+                }
+            }
             match discover_pdftocairo(environment.pdf_renderer.as_deref()) {
                 Some(path) => {
                     println!(

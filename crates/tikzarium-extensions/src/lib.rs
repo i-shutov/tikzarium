@@ -136,6 +136,22 @@ impl Registry {
                 "graphdrawing-lua.toml",
                 include_str!("../../../extensions/graphdrawing-lua.toml"),
             ),
+            (
+                "chemfig.toml",
+                include_str!("../../../extensions/chemfig.toml"),
+            ),
+            (
+                "modiagram.toml",
+                include_str!("../../../extensions/modiagram.toml"),
+            ),
+            (
+                "tikz-timing.toml",
+                include_str!("../../../extensions/tikz-timing.toml"),
+            ),
+            (
+                "siunitx.toml",
+                include_str!("../../../extensions/siunitx.toml"),
+            ),
         ] {
             registry.add(path, source)?;
         }
@@ -383,7 +399,7 @@ visual_features = []
     #[test]
     fn bundled_registry_has_unique_valid_entries() {
         let registry = Registry::new().unwrap();
-        assert_eq!(registry.manifests.len(), 5);
+        assert_eq!(registry.manifests.len(), 9);
         assert!(registry.unique_ids());
         assert!(
             registry
@@ -634,5 +650,64 @@ visual_features = []
                 .add("option.toml", &VALID.replace("tikz.sty", "-help.sty"))
                 .is_err()
         );
+    }
+
+    #[test]
+    fn scientific_extension_manifests_report_partial_and_present_states() {
+        let registry = Registry::new().unwrap();
+        let all_present = registry.status_with_lookup(|_| Some(true));
+        for id in [
+            "org.tikzarium.chemfig",
+            "org.tikzarium.modiagram",
+            "org.tikzarium.tikz-timing",
+            "org.tikzarium.siunitx",
+        ] {
+            let status = all_present
+                .iter()
+                .find(|item| item.manifest.id == id)
+                .unwrap();
+            assert_eq!(status.installation, InstallationState::Present);
+            assert!(status.installed);
+            assert!(!status.compilation_verified);
+            assert!(!status.visual_editable);
+            assert!(status.missing_files.is_empty());
+        }
+
+        let partial = registry.status_with_lookup(|name| {
+            Some(!matches!(
+                name,
+                "mhchem.sty" | "modiagram.sty" | "tikz-timing.sty" | "siunitx.sty"
+            ))
+        });
+        let chemfig = partial
+            .iter()
+            .find(|item| item.manifest.id == "org.tikzarium.chemfig")
+            .unwrap();
+        assert_eq!(chemfig.installation, InstallationState::NotLocated);
+        assert!(!chemfig.installed);
+        assert_eq!(chemfig.missing_files, vec!["mhchem.sty".to_owned()]);
+        assert!(!chemfig.compilation_verified);
+        assert!(!chemfig.visual_editable);
+
+        let modiagram = partial
+            .iter()
+            .find(|item| item.manifest.id == "org.tikzarium.modiagram")
+            .unwrap();
+        assert_eq!(modiagram.installation, InstallationState::NotLocated);
+        assert_eq!(modiagram.missing_files, vec!["modiagram.sty".to_owned()]);
+
+        let timing = partial
+            .iter()
+            .find(|item| item.manifest.id == "org.tikzarium.tikz-timing")
+            .unwrap();
+        assert_eq!(timing.installation, InstallationState::NotLocated);
+        assert_eq!(timing.missing_files, vec!["tikz-timing.sty".to_owned()]);
+
+        let siunitx = partial
+            .iter()
+            .find(|item| item.manifest.id == "org.tikzarium.siunitx")
+            .unwrap();
+        assert_eq!(siunitx.installation, InstallationState::NotLocated);
+        assert_eq!(siunitx.missing_files, vec!["siunitx.sty".to_owned()]);
     }
 }

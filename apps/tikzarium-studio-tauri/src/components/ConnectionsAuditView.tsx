@@ -76,10 +76,71 @@ export interface BackendConnectionReport {
     }[];
     optionalPackages?: {
       file: string;
+      domain?: string;
+      package?: string;
       status: 'PRESENT' | 'MISSING' | 'UNVERIFIED' | 'NOT_CHECKED';
       detail: string;
     }[];
   };
+}
+
+type OptionalPkgDomain = 'plots-physics' | 'electrical' | 'chemistry' | 'math-optics-mech';
+
+const OPTIONAL_PKG_DOMAINS: readonly { id: OptionalPkgDomain; label: string }[] = [
+  { id: 'plots-physics', label: 'Графики и физика' },
+  { id: 'electrical', label: 'Электрика и ПЛИС' },
+  { id: 'chemistry', label: 'Химия' },
+  { id: 'math-optics-mech', label: 'Математика, оптика и механика' },
+] as const;
+
+const OPTIONAL_PKG_DOMAIN_MAP: Record<string, OptionalPkgDomain> = {
+  'pgfplots.sty': 'plots-physics',
+  'siunitx.sty': 'plots-physics',
+  'mathtools.sty': 'plots-physics',
+  'physics.sty': 'plots-physics',
+  'tikz-dimline.sty': 'plots-physics',
+  'tikz-3dplot.sty': 'plots-physics',
+  'booktabs.sty': 'plots-physics',
+  'circuitikz.sty': 'electrical',
+  'tikz-timing.sty': 'electrical',
+  'tikzlibrarycircuits.ee.IEC.code.tex': 'electrical',
+  'chemfig.sty': 'chemistry',
+  'mhchem.sty': 'chemistry',
+  'modiagram.sty': 'chemistry',
+  'tikz-cd.sty': 'math-optics-mech',
+  'forest.sty': 'math-optics-mech',
+  'tkz-euclide.sty': 'math-optics-mech',
+  'tikzlibraryoptics.code.tex': 'math-optics-mech',
+  'stanli.sty': 'math-optics-mech',
+  'quantikz.sty': 'math-optics-mech',
+};
+
+const OPTIONAL_PKG_INSTALL_NAMES: Record<string, readonly string[]> = {
+  'tikzlibraryoptics.code.tex': ['tikz-optics'],
+  'tikzlibrarycircuits.ee.IEC.code.tex': ['pgf'],
+  'mhchem.sty': ['mhchem', 'chemgreek'],
+};
+
+function resolveOptionalPkgDomain(pkg: { file: string; domain?: string }): OptionalPkgDomain {
+  if (
+    pkg.domain === 'plots-physics' ||
+    pkg.domain === 'electrical' ||
+    pkg.domain === 'chemistry' ||
+    pkg.domain === 'math-optics-mech'
+  ) {
+    return pkg.domain;
+  }
+  return OPTIONAL_PKG_DOMAIN_MAP[pkg.file] ?? 'plots-physics';
+}
+
+function resolveOptionalInstallPackages(pkg: { file: string; package?: string }): string[] {
+  const mapped = OPTIONAL_PKG_INSTALL_NAMES[pkg.file];
+  if (mapped) return [...mapped];
+  if (pkg.package && /^[a-z0-9-]+$/i.test(pkg.package)) {
+    return [pkg.package];
+  }
+  const stripped = pkg.file.replace(/\.sty$/i, '');
+  return /^[a-z0-9-]+$/i.test(stripped) ? [stripped] : [];
 }
 
 const LUALATEX_MIKTEX_SETUP_CMD =
@@ -144,6 +205,7 @@ export const ConnectionsAuditView: React.FC<ConnectionsAuditViewProps> = ({
 }) => {
   const [copiedLuaCmd, setCopiedLuaCmd] = useState(false);
   const [copiedOptTarget, setCopiedOptTarget] = useState<'miktex' | 'texlive' | null>(null);
+  const [optDomainFilter, setOptDomainFilter] = useState<'all' | OptionalPkgDomain>('all');
   const preamble = inspectPreambleConnections(activeSource);
   const owned = parseOwnedPrimitives(activeSource);
 
@@ -166,10 +228,10 @@ export const ConnectionsAuditView: React.FC<ConnectionsAuditViewProps> = ({
   };
 
   const optionalPackages = report?.doctor.optionalPackages ?? [];
-  const missingOptionalNames = optionalPackages
-    .filter((pkg) => pkg.status === 'MISSING')
-    .map((pkg) => pkg.file.replace(/\.sty$/i, ''))
-    .filter((name) => /^[a-z0-9-]+$/i.test(name));
+  const missingOptionalPackages = optionalPackages.filter((pkg) => pkg.status === 'MISSING');
+  const missingOptionalNames = Array.from(
+    new Set(missingOptionalPackages.flatMap((pkg) => resolveOptionalInstallPackages(pkg)))
+  );
   const miktexInstallCmd =
     missingOptionalNames.length > 0
       ? `miktex packages install ${missingOptionalNames.join(' ')}`
@@ -178,6 +240,15 @@ export const ConnectionsAuditView: React.FC<ConnectionsAuditViewProps> = ({
     missingOptionalNames.length > 0
       ? `tlmgr install ${missingOptionalNames.join(' ')}`
       : '';
+  const optionalPkgGroups = OPTIONAL_PKG_DOMAINS.map((domain) => {
+    const items = optionalPackages.filter((pkg) => resolveOptionalPkgDomain(pkg) === domain.id);
+    const presentCount = items.filter((pkg) => pkg.status === 'PRESENT').length;
+    return { ...domain, items, presentCount };
+  }).filter((group) => group.items.length > 0);
+  const visibleOptionalPkgGroups =
+    optDomainFilter === 'all'
+      ? optionalPkgGroups
+      : optionalPkgGroups.filter((group) => group.id === optDomainFilter);
 
   const handleCopyOptCmd = async (target: 'miktex' | 'texlive', cmd: string) => {
     if (!cmd) return;
@@ -585,7 +656,7 @@ export const ConnectionsAuditView: React.FC<ConnectionsAuditViewProps> = ({
           </section>
         )}
 
-        {/* Section: Optional Scientific Companion Packages (Wave B2) */}
+        {/* Section: Optional Scientific Companion Packages (Wave B2 / v1.1.0) */}
         {report && optionalPackages.length > 0 && (
           <section
             data-testid="optional-packages-section"
@@ -597,20 +668,20 @@ export const ConnectionsAuditView: React.FC<ConnectionsAuditViewProps> = ({
                   Опциональные научные пакеты-компаньоны (read-only опрос)
                 </h2>
                 <p className="text-xs text-[var(--tz-muted)] mt-0.5">
-                  Пакеты из реальных курсов (<code className="font-mono">siunitx</code>, <code className="font-mono">tikz-dimline</code>, <code className="font-mono">physics</code>, <code className="font-mono">mathtools</code>). Приложение не устанавливает пакеты автоматически.
+                  Проверено файлов: {optionalPackages.length} в {optionalPkgGroups.length} предметных группах (графика, физика, электрика, химия, математика). Приложение не устанавливает пакеты автоматически.
                 </p>
               </div>
               <span
                 className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded text-xs font-medium border ${
-                  missingOptionalNames.length > 0
+                  missingOptionalPackages.length > 0
                     ? 'bg-amber-500/10 text-amber-500 border-amber-500/40'
                     : 'bg-emerald-500/10 text-emerald-500 border-emerald-500/40'
                 }`}
               >
-                {missingOptionalNames.length > 0 ? (
+                {missingOptionalPackages.length > 0 ? (
                   <>
                     <AlertTriangle className="w-3.5 h-3.5" />
-                    <span>Отсутствует: {missingOptionalNames.length}</span>
+                    <span>Отсутствует: {missingOptionalPackages.length}</span>
                   </>
                 ) : (
                   <>
@@ -621,36 +692,90 @@ export const ConnectionsAuditView: React.FC<ConnectionsAuditViewProps> = ({
               </span>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 text-xs">
-              {optionalPackages.map((pkg) => (
-                <div
-                  key={pkg.file}
-                  title={pkg.detail}
-                  className="px-3 py-2 rounded border border-[var(--tz-outline)] bg-[var(--tz-panel)] flex items-center justify-between gap-2"
+            {/* Domain Filter Pills */}
+            <div
+              className="flex flex-wrap items-center gap-1.5"
+              role="group"
+              aria-label="Фильтр опциональных пакетов по областям"
+            >
+              <button
+                type="button"
+                aria-pressed={optDomainFilter === 'all'}
+                onClick={() => setOptDomainFilter('all')}
+                className={`px-2.5 py-1 text-xs font-medium rounded border transition-colors whitespace-nowrap shrink-0 ${
+                  optDomainFilter === 'all'
+                    ? 'bg-[var(--tz-active)] text-[var(--tz-text)] border-[var(--tz-accent)]'
+                    : 'bg-[var(--tz-panel)] text-[var(--tz-muted)] border-[var(--tz-outline)] hover:text-[var(--tz-text)]'
+                }`}
+              >
+                Все ({optionalPackages.length})
+              </button>
+              {optionalPkgGroups.map((group) => (
+                <button
+                  key={group.id}
+                  type="button"
+                  aria-pressed={optDomainFilter === group.id}
+                  onClick={() => setOptDomainFilter(group.id)}
+                  className={`px-2.5 py-1 text-xs font-medium rounded border transition-colors whitespace-nowrap shrink-0 ${
+                    optDomainFilter === group.id
+                      ? 'bg-[var(--tz-active)] text-[var(--tz-text)] border-[var(--tz-accent)]'
+                      : 'bg-[var(--tz-panel)] text-[var(--tz-muted)] border-[var(--tz-outline)] hover:text-[var(--tz-text)]'
+                  }`}
                 >
-                  <code className="font-mono text-[11px] text-[var(--tz-text)] truncate">
-                    {pkg.file}
-                  </code>
-                  {pkg.status === 'PRESENT' ? (
-                    <span className="inline-flex items-center gap-1 text-emerald-500 font-medium text-[11px] shrink-0">
-                      <CheckCircle2 className="w-3 h-3" />
-                      <span>OK</span>
+                  {group.label} ({group.items.length})
+                </button>
+              ))}
+            </div>
+
+            <div className="flex flex-col gap-3">
+              {visibleOptionalPkgGroups.map((group) => (
+                <div key={group.id} className="flex flex-col gap-1.5">
+                  <div className="flex items-center justify-between text-[11px] font-medium text-[var(--tz-muted)] px-0.5">
+                    <span className="text-[var(--tz-text)]">{group.label}</span>
+                    <span className="font-mono tabular-nums">
+                      {group.presentCount} / {group.items.length}
                     </span>
-                  ) : pkg.status === 'MISSING' ? (
-                    <span className="inline-flex items-center gap-1 text-amber-500 font-medium text-[11px] shrink-0">
-                      <XCircle className="w-3 h-3" />
-                      <span>MISSING</span>
-                    </span>
-                  ) : pkg.status === 'UNVERIFIED' ? (
-                    <span className="inline-flex items-center gap-1 text-rose-400 font-medium text-[11px] shrink-0">
-                      <AlertTriangle className="w-3 h-3" />
-                      <span>UNVERIFIED</span>
-                    </span>
-                  ) : (
-                    <span className="text-[10.5px] font-mono text-[var(--tz-muted)] shrink-0">
-                      {pkg.status}
-                    </span>
-                  )}
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 text-xs">
+                    {group.items.map((pkg) => {
+                      const installNames = resolveOptionalInstallPackages(pkg);
+                      const tooltip =
+                        installNames.length > 0
+                          ? `${pkg.detail} (пакет: ${installNames.join(', ')})`
+                          : pkg.detail;
+                      return (
+                        <div
+                          key={pkg.file}
+                          title={tooltip}
+                          className="px-3 py-2 rounded border border-[var(--tz-outline)] bg-[var(--tz-panel)] flex items-center justify-between gap-2"
+                        >
+                          <code className="font-mono text-[11px] text-[var(--tz-text)] truncate">
+                            {pkg.file}
+                          </code>
+                          {pkg.status === 'PRESENT' ? (
+                            <span className="inline-flex items-center gap-1 text-emerald-500 font-medium text-[11px] shrink-0">
+                              <CheckCircle2 className="w-3 h-3" />
+                              <span>OK</span>
+                            </span>
+                          ) : pkg.status === 'MISSING' ? (
+                            <span className="inline-flex items-center gap-1 text-amber-500 font-medium text-[11px] shrink-0">
+                              <XCircle className="w-3 h-3" />
+                              <span>MISSING</span>
+                            </span>
+                          ) : pkg.status === 'UNVERIFIED' ? (
+                            <span className="inline-flex items-center gap-1 text-rose-400 font-medium text-[11px] shrink-0">
+                              <AlertTriangle className="w-3 h-3" />
+                              <span>UNVERIFIED</span>
+                            </span>
+                          ) : (
+                            <span className="text-[10.5px] font-mono text-[var(--tz-muted)] shrink-0">
+                              {pkg.status}
+                            </span>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
                 </div>
               ))}
             </div>

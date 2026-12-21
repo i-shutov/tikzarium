@@ -16,9 +16,13 @@ import {
   deletePackageObjectFromSource,
   insertPackageCanvasObjectFromGesture,
   inspectDataFileDependencies,
+  parseArrowTipGeometry,
   parseDefinedColors,
   parseScenePackageObjects,
+  patchArrowTipGeometryInSource,
   patchPackageObjectInSource,
+  renameNamedPathAndFillBetweenRefs,
+  scanNamedPathsInSource,
   translatePackageObjectInSource,
 } from './packageCanvasSemantics';
 import { compileTikzSceneToPostScript } from './pdfUnderlayRenderer';
@@ -539,4 +543,195 @@ test('Wave B3: multiline \\addplot table parsing and semilogyaxis/polaraxis/grou
   // Escaped newline \\addplot must NOT be parsed as an \addplot series
   const escapedAdd = '\\begin{tikzpicture}\\begin{axis}\n  \\\\addplot table {data/fake.csv};\n\\end{axis}\\end{tikzpicture}';
   assert.equal(inspectDataFileDependencies(escapedAdd, []).length, 0);
+});
+
+test('SC-GEO-001 & SC-GEO-004: scanNamedPathsInSource, pgfplots-fillbetween, atomic rename, collision rejection, CRLF & inversePatch', () => {
+  const docCrlf = [
+    '\\documentclass[tikz]{standalone}',
+    '\\usepackage{pgfplots}',
+    '\\usepgfplotslibrary{fillbetween}',
+    '\\begin{document}',
+    '\\begin{tikzpicture}',
+    '  \\begin{axis}[width=6cm, height=4cm]',
+    '    \\addplot[name path=upperCurve, blue, domain=0:2] {x + 1}; % name path=ignoredInComment',
+    '    \\addplot[name path global=lowerCurve, red, domain=0:2] {0.5*x};',
+    '    \\addplot[blue!20, fill opacity=0.4, tzCustomKey=keepMe] fill between[of=upperCurve and lowerCurve, soft clip={domain=0:1.5}, every segment no 0/.style={fill=teal!20}];',
+    '    % \\addplot[blue!10] fill between[of=upperCurve and ghost];',
+    '  \\end{axis}',
+    '  \\draw[name path=auxRay] (0,0) -- (2,1);',
+    '  \\path[name path={bracedPath}] (0,1) -- (2,2);',
+    '\\end{tikzpicture}',
+    '\\end{document}',
+    '',
+  ].join('\r\n');
+
+  const named = scanNamedPathsInSource(docCrlf);
+  assert.deepEqual(
+    named.map((n) => ({ name: n.name, kind: n.kind, isGlobal: n.isGlobal, lineNumber: n.lineNumber })),
+    [
+      { name: 'upperCurve', kind: 'addplot', isGlobal: false, lineNumber: 7 },
+      { name: 'lowerCurve', kind: 'addplot', isGlobal: true, lineNumber: 8 },
+      { name: 'auxRay', kind: 'draw', isGlobal: false, lineNumber: 12 },
+      { name: 'bracedPath', kind: 'path', isGlobal: false, lineNumber: 13 },
+    ]
+  );
+
+  // Parse fill between inside axis block
+  const objs = parseScenePackageObjects(docCrlf);
+  const fbObj = objs.find((o) => o.kind === 'pgfplots-fillbetween');
+  assert.ok(fbObj, 'Must emit pgfplots-fillbetween object');
+  assert.equal(fbObj.props?.ofA, 'upperCurve');
+  assert.equal(fbObj.props?.ofB, 'lowerCurve');
+  assert.equal(fbObj.props?.softClip, 'domain=0:1.5');
+  assert.ok(fbObj.props?.style?.includes('tzCustomKey=keepMe'));
+
+  // Atomic rename updates definition AND fill between ref, leaves comments and CRLF untouched
+  const renamed = renameNamedPathAndFillBetweenRefs(docCrlf, 'upperCurve', 'topWave');
+  assert.equal(renamed.ok, true);
+  assert.equal(renamed.renamedPathDefs, 1);
+  assert.equal(renamed.renamedFillRefs, 1);
+  assert.ok(renamed.nextSource.includes('name path=topWave'));
+  assert.ok(renamed.nextSource.includes('of=topWave and lowerCurve'));
+  assert.ok(renamed.nextSource.includes('% \\addplot[blue!10] fill between[of=upperCurve and ghost];'));
+  assert.ok(!renamed.nextSource.replace(/\r\n/g, '').includes('\n'), 'CRLF must be preserved');
+
+  // Exact Undo via inversePatch
+  assert.ok(renamed.inversePatch);
+  const undoneRename = applyCheckedSourcePatch(renamed.nextSource, renamed.inversePatch!);
+  assert.equal(undoneRename.ok, true);
+  assert.equal(undoneRename.nextSource, docCrlf);
+
+  // Reject unsafe names, keyword `and`, and collisions
+  assert.equal(renameNamedPathAndFillBetweenRefs(docCrlf, 'upperCurve', 'bad name').ok, false);
+  assert.equal(renameNamedPathAndFillBetweenRefs(docCrlf, 'upperCurve', 'a,b').ok, false);
+  assert.equal(renameNamedPathAndFillBetweenRefs(docCrlf, 'upperCurve', 'and').ok, false);
+  assert.equal(renameNamedPathAndFillBetweenRefs(docCrlf, 'upperCurve', 'lowerCurve').ok, false);
+  assert.equal(renameNamedPathAndFillBetweenRefs(docCrlf, 'missingPath', 'freshName').ok, false);
+  assert.equal(renameNamedPathAndFillBetweenRefs(docCrlf, 'upperCurve', 'topWave', 'deadbeef').ok, false);
+
+  // Patch ofA / ofB / softClip via patchPackageObjectInSource while keeping unknown pgfkeys
+  const patchedFb = patchPackageObjectInSource(docCrlf, fbObj.objectId, {
+    ofA: 'auxRay',
+    ofB: 'bracedPath',
+    softClip: 'domain=0.2:1.8',
+  });
+  assert.equal(patchedFb.ok, true);
+  assert.ok(patchedFb.nextSource.includes('of=auxRay and bracedPath'));
+  assert.ok(patchedFb.nextSource.includes('soft clip={domain=0.2:1.8}'));
+  assert.ok(patchedFb.nextSource.includes('every segment no 0/.style={fill=teal!20}'));
+  assert.ok(patchedFb.nextSource.includes('tzCustomKey=keepMe'));
+  assert.ok(!patchedFb.nextSource.replace(/\r\n/g, '').includes('\n'), 'CRLF must be preserved');
+
+  const undoneFb = applyCheckedSourcePatch(patchedFb.nextSource, patchedFb.inversePatch!);
+  assert.equal(undoneFb.ok, true);
+  assert.equal(undoneFb.nextSource, docCrlf);
+});
+
+test('SC-GEO-008: tikz-pic-angle parses angle & right angle and strictly preserves symbolic triple on patch', () => {
+  const docLf = [
+    '\\documentclass[tikz]{standalone}',
+    '\\usetikzlibrary{angles,quotes}',
+    '\\begin{document}',
+    '\\begin{tikzpicture}',
+    '  \\coordinate (A) at (2,0);',
+    '  \\coordinate (B) at (0,0);',
+    '  \\coordinate (C) at (1,1.7);',
+    '  \\pic["$\\alpha$", draw=blue, angle radius=0.9cm, angle eccentricity=1.35, customKey=stay] {angle=A--B--C};',
+    '  \\pic[draw, fill=gray!15] {right angle=A--B--C};',
+    '  \\pic[draw] {malformed-not-an-angle};',
+    '\\end{tikzpicture}',
+    '\\end{document}',
+    '',
+  ].join('\n');
+
+  const objs = parseScenePackageObjects(docLf);
+  const angles = objs.filter((o) => o.kind === 'tikz-pic-angle');
+  assert.equal(angles.length, 2, 'Malformed \\pic must be skipped');
+
+  assert.equal(angles[0].props?.picKind, 'angle');
+  assert.equal(angles[0].props?.vA, 'A');
+  assert.equal(angles[0].props?.vB, 'B');
+  assert.equal(angles[0].props?.vC, 'C');
+  assert.equal(angles[0].props?.angleRadius, '0.9cm');
+  assert.equal(angles[0].props?.angleEccentricity, '1.35');
+  assert.equal(angles[0].props?.label, '$\\alpha$');
+
+  assert.equal(angles[1].props?.picKind, 'right angle');
+
+  const patched = patchPackageObjectInSource(docLf, angles[0].objectId, {
+    angleRadius: '1.2cm',
+    angleEccentricity: '1.5',
+    strokeColor: 'red!80!black',
+    fillColor: 'amber!20',
+    angleQuoteLabel: '$\\theta_0$',
+  });
+  assert.equal(patched.ok, true);
+  assert.ok(patched.nextSource.includes('{angle=A--B--C};'), 'Symbolic triple must never change');
+  assert.ok(patched.nextSource.includes('angle radius=1.2cm'));
+  assert.ok(patched.nextSource.includes('angle eccentricity=1.5'));
+  assert.ok(patched.nextSource.includes('draw=red!80!black'));
+  assert.ok(patched.nextSource.includes('fill=amber!20'));
+  assert.ok(patched.nextSource.includes('"$\\theta_0$"'));
+  assert.ok(patched.nextSource.includes('customKey=stay'), 'Unknown pgfkeys must stay untouched');
+
+  // Exact Undo restoration
+  const undone = applyCheckedSourcePatch(patched.nextSource, patched.inversePatch!);
+  assert.equal(undone.ok, true);
+  assert.equal(undone.nextSource, docLf);
+
+  // Reject invalid dimension / quote injection
+  assert.equal(patchPackageObjectInSource(docLf, angles[0].objectId, { angleRadius: '12px' }).ok, false);
+  assert.equal(patchPackageObjectInSource(docLf, angles[0].objectId, { angleQuoteLabel: 'bad"quote' }).ok, false);
+});
+
+test('SC-PATH-009: parseArrowTipGeometry and patchArrowTipGeometryInSource validate dims and preserve coords', () => {
+  const docCrlf = [
+    '\\begin{tikzpicture}',
+    '  \\draw[-{Stealth[length=4pt,width=2.5pt,open]}, thick] (1.0cm,2.0cm) -- (3.5cm,4.0cm); % keep',
+    '  \\draw[->, blue] (0,0) -- (2,1);',
+    '  \\draw[{Latex}-{Latex}, semithick] (0,1) -- (3,1);',
+    '  % \\draw[-{Stealth[length=5pt,width=3pt]}] (0,0) -- (1,1);',
+    '\\end{tikzpicture}',
+  ].join('\r\n');
+
+  const lines = docCrlf.split('\r\n');
+  const p2 = parseArrowTipGeometry(lines[1]);
+  assert.ok(p2);
+  assert.equal(p2.tip, 'Stealth');
+  assert.equal(p2.direction, 'end');
+  assert.equal(p2.length, '4pt');
+  assert.equal(p2.width, '2.5pt');
+  assert.equal(p2.isParameterized, true);
+
+  const p3 = parseArrowTipGeometry(lines[2]);
+  assert.ok(p3);
+  assert.equal(p3.tip, '->');
+  assert.equal(p3.isParameterized, false);
+
+  assert.equal(parseArrowTipGeometry(lines[4]), null, 'Commented arrows must be ignored');
+
+  // Patch parameterized tip keeping `open`, coordinates, comment, and CRLF intact
+  const patched = patchArrowTipGeometryInSource(docCrlf, 2, 'Latex', '6.5pt', '3.2pt');
+  assert.equal(patched.ok, true);
+  assert.ok(
+    patched.nextSource.includes('\\draw[-{Latex[length=6.5pt,width=3.2pt,open]}, thick] (1.0cm,2.0cm) -- (3.5cm,4.0cm); % keep')
+  );
+  assert.ok(!patched.nextSource.replace(/\r\n/g, '').includes('\n'));
+  const undone = applyCheckedSourcePatch(patched.nextSource, patched.inversePatch!);
+  assert.equal(undone.ok, true);
+  assert.equal(undone.nextSource, docCrlf);
+
+  // Bare tip refused unless upgradeBareTip is explicitly true
+  assert.equal(patchArrowTipGeometryInSource(docCrlf, 3, 'Stealth', '3mm', '2mm').ok, false);
+  const upgraded = patchArrowTipGeometryInSource(docCrlf, 3, 'Stealth', '3mm', '2mm', undefined, {
+    upgradeBareTip: true,
+  });
+  assert.equal(upgraded.ok, true);
+  assert.ok(upgraded.nextSource.includes('\\draw[-{Stealth[length=3mm,width=2mm]}, blue] (0,0) -- (2,1);'));
+
+  // Reject invalid dimension units / zero / stale digest
+  assert.equal(patchArrowTipGeometryInSource(docCrlf, 2, 'Stealth', '4px', '2pt').ok, false);
+  assert.equal(patchArrowTipGeometryInSource(docCrlf, 2, 'Stealth', '0pt', '2pt').ok, false);
+  assert.equal(patchArrowTipGeometryInSource(docCrlf, 2, 'Stealth', '4pt', '-1pt').ok, false);
+  assert.equal(patchArrowTipGeometryInSource(docCrlf, 2, 'Stealth', '4pt', '2pt', 'deadbeef').ok, false);
 });

@@ -7,6 +7,8 @@ export type PdfManualDocId =
   | 'circuitikz'
   | 'tikz-cd'
   | 'chemfig'
+  | 'mhchem'
+  | 'modiagram'
   | 'tikz-3dplot'
   | 'forest'
   | 'pgfgantt'
@@ -128,11 +130,31 @@ export const PDF_MANUAL_DOCUMENTS: PdfManualDocumentMeta[] = [
     id: 'chemfig',
     filename: 'chemfig-en.pdf',
     titleEn: 'ChemFig — Draw molecules and reaction schemes',
-    titleRu: 'Руководство chemfig + mhchem (структурные формулы, циклы и реакции)',
+    titleRu: 'Руководство chemfig (структурные формулы, циклы и реакции)',
     version: '1.66',
     totalPages: 82,
     texdocKey: 'chemfig',
     sha256Short: '6a30c9d1…44b2',
+  },
+  {
+    id: 'mhchem',
+    filename: 'mhchem.pdf',
+    titleEn: 'mhchem — Typesetting chemical formulae and equations',
+    titleRu: 'Руководство mhchem (химические формулы, ионы и уравнения \\ce{...})',
+    version: '4.10',
+    totalPages: 24,
+    texdocKey: 'mhchem',
+    sha256Short: 'UNKNOWN',
+  },
+  {
+    id: 'modiagram',
+    filename: 'modiagram_en.pdf',
+    titleEn: 'modiagram — Drawing Molecular Orbital Diagrams with TikZ',
+    titleRu: 'Руководство modiagram (диаграммы молекулярных орбиталей МО ЛКАО)',
+    version: '0.3a',
+    totalPages: 18,
+    texdocKey: 'modiagram',
+    sha256Short: 'UNKNOWN',
   },
   {
     id: 'tikz-3dplot',
@@ -617,7 +639,7 @@ export const PDF_MANUAL_ANCHORS: PdfManualAnchor[] = [
 \\end{circuitikz}`,
     russianCommentaryRu:
       'Опция пакета [european, straightvoltages] включает прямоугольные резисторы по ГОСТ 2.728 / IEC 60617 и прямые стрелки напряжений вместо изогнутых европейских дуг. Контактные узлы ставятся ключами полюсов: «*-*», «o-*».',
-    matchedTokens: ['circuitikz'],
+    matchedTokens: ['circuitikz', '\\ctikzset'],
     previewKind: 'circuitikz',
   },
   {
@@ -663,8 +685,51 @@ export const PDF_MANUAL_ANCHORS: PdfManualAnchor[] = [
 \\schemestop`,
     russianCommentaryRu:
       'Угол [:<угол>] задаёт абсолютное направление связи в градусах (кратно 30° для гексагональной сетки ИЮПАК), а с двойным двоеточием [::<угол>] — относительный поворот от предыдущей связи.',
-    matchedTokens: ['chemfig', 'mhchem', '\\chemfig', '\\schemestart', '\\schemestop', '\\ce'],
+    matchedTokens: ['chemfig', '\\chemfig', '\\schemestart', '\\schemestop', '\\setchemfig'],
     previewKind: 'chemfig',
+  },
+  {
+    id: 'ext.mhchem.ce',
+    docId: 'mhchem',
+    section: '§2 & §3',
+    chapterTitleEn: '2 Chemical Formulae (\\ce{...}) & 3 Reaction Arrows and Units (\\pu{...})',
+    titleRu: 'mhchem: брутто-формулы, ионы, фазы и уравнения реакций \\ce{...}',
+    page: 5,
+    namedDest: 'section.2',
+    bboxNorm: { x0: 0.1, y0: 0.18, x1: 0.9, y1: 0.48 },
+    originalDeclarationEn: '\\usepackage[version=4]{mhchem}   \\ce{2H2 + O2 -> 2H2O}   \\ce{SO4^2-}   \\pu{25 kJ/mol}',
+    originalExcerptEn:
+      'Provides a concise semantic markup \\ce{...} for chemical formulae, isotopes, oxidation states, charges, stoichiometric coefficients, and reaction arrows with conditions above and below.',
+    originalExampleTex: `\\usepackage[version=4]{mhchem}
+\\node {$\\ce{2H2 + O2 ->[\\Delta] 2H2O}$};`,
+    russianCommentaryRu:
+      'Явно указывайте опцию [version=4] в преамбуле, чтобы избежать устаревшего поведения v3. Внутри схем chemfig и диаграмм modiagram команда \\ce{...} корректно форматирует прямые символы элементов и заряды.',
+    matchedTokens: ['mhchem', '\\ce', '\\pu'],
+    previewKind: 'chemfig',
+  },
+  {
+    id: 'ext.modiagram.mo',
+    docId: 'modiagram',
+    section: '§2 & §3',
+    chapterTitleEn: '2 The modiagram Environment, \\atom, \\molecule & 3 Low-Level \\AO / \\MO',
+    titleRu: 'modiagram: диаграммы молекулярных орбиталей МО ЛКАО (H₂, O₂, CO)',
+    page: 4,
+    namedDest: 'section.2',
+    bboxNorm: { x0: 0.09, y0: 0.18, x1: 0.91, y1: 0.49 },
+    originalDeclarationEn: '\\begin{modiagram}[names,labels] \\atom[H]{left}{1s={0;up}} \\atom[H]{right}{1s={0;down}} \\molecule[H_2]{1sMO={0.75/0.75;pair}} \\end{modiagram}',
+    originalExcerptEn:
+      'Typesets qualitative molecular orbital diagrams on top of TikZ using the lowercase modiagram environment (replacing deprecated MOdiagram), with \\atom, \\molecule, \\AO, \\MO, and \\EnergyAxis.',
+    originalExampleTex: `\\usepackage{modiagram}
+\\usepackage[version=4]{mhchem}
+\\begin{modiagram}[names,labels]
+  \\atom[\\ce{H}]{left}{1s={0;up}}
+  \\atom[\\ce{H}]{right}{1s={0;down}}
+  \\molecule[\\ce{H2}]{1sMO={0.75/0.75;pair}}
+\\end{modiagram}`,
+    russianCommentaryRu:
+      'Используйте строчное окружение \\begin{modiagram}[names] вместо устаревшего MOdiagram. Спины задаются ключевыми словами up, down и pair; для гетероядерных молекул (например CO) энергии АО смещаются первым числом до точки с запятой.',
+    matchedTokens: ['modiagram', 'MOdiagram', '\\atom', '\\molecule', '\\AO', '\\MO', '\\EnergyAxis'],
+    previewKind: 'node-anchors',
   },
   {
     id: 'ext.tdplot.coords',
@@ -845,7 +910,7 @@ export const PDF_MANUAL_ANCHORS: PdfManualAnchor[] = [
 \\end{tikztimingtable}`,
     russianCommentaryRu:
       'Число перед символом задаёт длительность состояния в тактах: 4D{ADDR} растягивает шину данных ровно на 4 полупериода тактового сигнала 8{C}, обеспечивая идеальное вертикальное совпадение фронтов.',
-    matchedTokens: ['tikz-timing', 'tikztimingtable', '\\tikztiming', '\\extracode'],
+    matchedTokens: ['tikz-timing', 'tikztimingtable', '\\tikztiming', '\\texttiming', '\\timing', '\\extracode'],
     previewKind: 'timing',
   },
   {
@@ -967,6 +1032,7 @@ const EXTENSION_TO_ANCHOR_ID: Record<TikzExtensionId, string> = {
   circuitikz: 'ext.circuitikz.bipoles',
   'tikz-cd': 'ext.tikzcd.arrows',
   chemfig: 'ext.chemfig.molecules',
+  modiagram: 'ext.modiagram.mo',
   'tikz-3dplot': 'ext.tdplot.coords',
   forest: 'ext.forest.trees',
   pgfgantt: 'ext.pgfgantt.chart',

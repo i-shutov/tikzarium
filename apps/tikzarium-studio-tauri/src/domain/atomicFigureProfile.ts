@@ -13,6 +13,7 @@ export type AtomicFigureProfileId =
   | 'optics-mechanics'
   | 'plots-stats'
   | 'circuits-control'
+  | 'chemistry-molecules'
   | 'flowchart-graphs'
   | 'beamer-slides';
 
@@ -100,6 +101,20 @@ export const ATOMIC_FIGURE_PROFILES: AtomicFigureProfileSpec[] = [
     enablesBeamerOverlays: false,
   },
   {
+    id: 'chemistry-molecules',
+    shortLabelRu: 'Химия и молекулы',
+    titleRu: 'Химические структуры, реакции и диаграммы МО (chemfig + mhchem + modiagram)',
+    summaryRu:
+      'Скелетные формулы chemfig, брутто-формулы и уравнения реакций \\ce{...} (mhchem v4) и диаграммы молекулярных орбиталей \\begin{modiagram}.',
+    recommendedPackages: ['tikz', 'chemfig', 'mhchem', 'modiagram'],
+    recommendedLibraries: ['arrows.meta', 'calc'],
+    contextualRailTools: ['callout', 'eyedropper'],
+    primaryWorkshopCategory: 'all',
+    quickWorkshopTargetId: 'hub-extensions',
+    quickWorkshopLabelRu: 'Химия / МО',
+    enablesBeamerOverlays: false,
+  },
+  {
     id: 'flowchart-graphs',
     shortLabelRu: 'Схемы и графы',
     titleRu: 'Блок-схемы ГОСТ 19.701, графы и диаграммы',
@@ -171,6 +186,26 @@ export const AVAILABLE_PREAMBLE_PACKAGES: AvailablePreamblePackageSpec[] = [
     packageOptions: 'version=4',
   },
   {
+    name: 'modiagram',
+    titleRu: 'modiagram — диаграммы молекулярных орбиталей МО ЛКАО',
+    xelatexCompatible: true,
+  },
+  {
+    name: 'tikz-dimline',
+    titleRu: 'tikz-dimline — инженерные размерные линии (\\dimline)',
+    xelatexCompatible: true,
+  },
+  {
+    name: 'physics',
+    titleRu: 'physics — производные и нотация Дирака (\\ket, \\bra, \\dv, \\pdv)',
+    xelatexCompatible: true,
+  },
+  {
+    name: 'mathtools',
+    titleRu: 'mathtools — расширенная математика AMS (\\coloneqq, dcases)',
+    xelatexCompatible: true,
+  },
+  {
     name: 'tikz-3dplot',
     titleRu: 'tikz-3dplot — сферические 3D-координаты, векторы и углы Эйлера',
     xelatexCompatible: true,
@@ -204,11 +239,6 @@ export const AVAILABLE_PREAMBLE_PACKAGES: AvailablePreamblePackageSpec[] = [
   {
     name: 'tikz-timing',
     titleRu: 'tikz-timing — временные диаграммы ПЛИС, SPI, I²C и ШИМ',
-    xelatexCompatible: true,
-  },
-  {
-    name: 'tikz-optics',
-    titleRu: 'tikz-optics — лазерные столы, зеркала и интерферометры',
     xelatexCompatible: true,
   },
   {
@@ -420,6 +450,20 @@ function isPackageUsedInBody(pkgName: string, body: string): boolean {
   if (pkgName === 'mhchem') {
     return /\\ce\{/.test(body);
   }
+  if (pkgName === 'modiagram') {
+    return /\\begin\{(?:modiagram|MOdiagram)\}|\\atom(?:\[[^\]]*\])?\{|\\molecule(?:\[[^\]]*\])?\{/.test(
+      body
+    );
+  }
+  if (pkgName === 'tikz-dimline') {
+    return /\\dimline\b/.test(body);
+  }
+  if (pkgName === 'physics') {
+    return /\\(?:ket|bra|braket|dv|pdv)\b/.test(body);
+  }
+  if (pkgName === 'mathtools') {
+    return /\\(?:coloneqq|DeclarePairedDelimiter)\b|\\begin\{dcases\}/.test(body);
+  }
   if (pkgName === 'tikz-3dplot') {
     return /\\tdplotsetmaincoords\b|tdplot_main_coords/.test(body);
   }
@@ -442,10 +486,7 @@ function isPackageUsedInBody(pkgName: string, body: string): boolean {
     return /\\Vertex\b|\\Edge\b/.test(body);
   }
   if (pkgName === 'tikz-timing') {
-    return /\\begin\{tikztimingtable\}|\\timing\b/.test(body);
-  }
-  if (pkgName === 'tikz-optics') {
-    return /\bnode\[(?:laser|mirror|lens)\b/.test(body);
+    return /\\begin\{tikztimingtable\}|\\texttiming\b|\\timing\b/.test(body);
   }
   if (pkgName === 'stanli') {
     return /\\(?:support|beam|lineload|point)\{/.test(body);
@@ -476,6 +517,14 @@ export function inferAtomicFigureProfile(source: string): AtomicFigureProfileId 
 
   if (pkgs.has('circuitikz') || /\\begin\{circuitikz\}|\bopamp\b|\\qty\{[^}]+\}\{\\kilo\\ohm\}/.test(source)) {
     return 'circuits-control';
+  }
+  if (
+    pkgs.has('chemfig') ||
+    pkgs.has('mhchem') ||
+    pkgs.has('modiagram') ||
+    /\\chemfig\b|\\schemestart\b|\\ce\{|\\begin\{(?:modiagram|MOdiagram)\}/.test(source)
+  ) {
+    return 'chemistry-molecules';
   }
   if (pkgs.has('pgfplots') || /\\begin\{axis\}|\\addplot/.test(source)) {
     return 'plots-stats';

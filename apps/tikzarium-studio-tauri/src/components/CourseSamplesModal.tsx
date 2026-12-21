@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { X, FolderOpen, Search, CheckCircle2, AlertTriangle, FileCode2, Database } from 'lucide-react';
 import {
   isTauriRuntime,
@@ -6,6 +6,7 @@ import {
   type CourseSampleInfo,
   type CourseSamplesCatalog,
 } from '../domain/tauriNativeBridge';
+import { useModalFocusAndEscape } from './StudioModalShell';
 
 interface CourseSamplesModalProps {
   open: boolean;
@@ -38,6 +39,15 @@ export const CourseSamplesModal: React.FC<CourseSamplesModalProps> = ({
   const [opening, setOpening] = useState(false);
   const [openError, setOpenError] = useState<string | null>(null);
   const openSeqRef = React.useRef(0);
+  const panelRef = useRef<HTMLDivElement | null>(null);
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
+
+  useModalFocusAndEscape({
+    open,
+    onClose,
+    containerRef: panelRef,
+    initialFocusRef: searchInputRef,
+  });
 
   useEffect(() => {
     if (!open) return;
@@ -70,16 +80,7 @@ export const CourseSamplesModal: React.FC<CourseSamplesModalProps> = ({
   useEffect(() => {
     if (!open) return;
     setOpenError(null);
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.stopImmediatePropagation();
-        e.stopPropagation();
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', onKeyDown, true);
-    return () => window.removeEventListener('keydown', onKeyDown, true);
-  }, [open, onClose]);
+  }, [open]);
 
   const filtered = useMemo(() => {
     const samples = catalog?.samples ?? [];
@@ -119,7 +120,11 @@ export const CourseSamplesModal: React.FC<CourseSamplesModalProps> = ({
       aria-label="Образцы TikZ из курсов"
       data-testid="course-samples-modal"
     >
-      <div className="w-full max-w-5xl max-h-[88vh] flex flex-col rounded-lg border border-[var(--tz-outline)] bg-[var(--tz-panel)] text-[var(--tz-text)] shadow-2xl overflow-hidden">
+      <div
+        ref={panelRef}
+        tabIndex={-1}
+        className="w-full max-w-5xl max-h-[88vh] flex flex-col rounded-lg border border-[var(--tz-outline)] bg-[var(--tz-panel)] text-[var(--tz-text)] shadow-2xl overflow-hidden"
+      >
         <div className="flex items-center justify-between gap-3 px-4 py-3 border-b border-[var(--tz-outline)] bg-[var(--tz-panel-header)]">
           <div className="min-w-0">
             <h2 className="text-sm font-semibold flex items-center gap-2">
@@ -145,6 +150,7 @@ export const CourseSamplesModal: React.FC<CourseSamplesModalProps> = ({
           <label className="relative flex-1 min-w-[200px]">
             <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--tz-muted)]" />
             <input
+              ref={searchInputRef}
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}

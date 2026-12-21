@@ -1095,7 +1095,11 @@ export function applyDiagnosticQuickFix(
     const pkgLine =
       pkgName === 'forest'
         ? `\\usepackage[edges]{forest}`
-        : `\\usepackage{${pkgName}}`;
+        : pkgName === 'mhchem'
+          ? `\\usepackage[version=4]{mhchem}`
+          : pkgName === 'circuitikz'
+            ? `\\usepackage[european,straightvoltages]{circuitikz}`
+            : `\\usepackage{${pkgName}}`;
     const inject = `${pkgLine}${extra}${eol}`;
     return {
       ok: true,

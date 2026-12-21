@@ -1,4 +1,4 @@
-# Пререквизиты Windows 11 Pro x64 для TikZarium Studio (`v1.0.0` Tauri)
+# Пререквизиты Windows 11 Pro x64 для TikZarium Studio (`v1.0.1` / `v1.1.0` Tauri)
 
 **Назначение:** единый перечень обязательных системных компонентов, пакетов TeX (MiKTeX для `XeLaTeX` и `LuaLaTeX`), шрифтов, утилит Poppler и языковых раскладок для работы и приёмки `W0/W1/W3/W4` на **Windows 11 Pro x64** (`build 22631`).  
 **Связанные документы:** [DEV_SETUP.md](DEV_SETUP.md) · [WINDOWS_1_0_RELEASE_CONTROL_RU.md](WINDOWS_1_0_RELEASE_CONTROL_RU.md) · [WIN11_W3_TESTER_BRIEF_RU.md](WIN11_W3_TESTER_BRIEF_RU.md)
@@ -50,6 +50,39 @@ miktex formats build lualatex --engine luahbtex
 lualatex --disable-installer -interaction=nonstopmode -halt-on-error -file-line-error -no-shell-escape ./windows-cyrillic.tex
 ```
 
+### 2.3. Поддерживаемые научные, электрические и химические пакеты LaTeX
+
+Все перечисленные ниже пакеты являются опциональными и **никогда** не доустанавливаются TikZarium автоматически. Экран **Doctor** выполняет только read-only опрос 19 файлов в 4 предметных областях (`plots-physics`, `electrical`, `chemistry`, `math-optics-mech`).
+
+| Группа | Пакет MiKTeX / TeX Live | Проверяемый файл (Doctor) | Примечания |
+| --- | --- | --- | --- |
+| **Графики / СИ** | `pgfplots` | `pgfplots.sty` | 2D/3D научные графики |
+| **Графики / СИ** | `siunitx` | `siunitx.sty` | Единицы СИ и числовые таблицы |
+| **Графики / СИ** | `mathtools` | `mathtools.sty` | Расширение `amsmath` для научных формул |
+| **Графики / СИ** | `physics` | `physics.sty` | Физические обозначения и дифференциалы |
+| **Графики / СИ** | `tikz-dimline` | `tikz-dimline.sty` | Размерные линии на чертежах |
+| **Графики / СИ** | `tikz-3dplot` | `tikz-3dplot.sty` | Трёхмерные системы координат |
+| **Графики / СИ** | `booktabs` | `booktabs.sty` | Публикационные таблицы |
+| **Электрика и ПЛИС** | `circuitikz` | `circuitikz.sty` | Принципиальные электрические схемы |
+| **Электрика и ПЛИС** | `tikz-timing` | `tikz-timing.sty` | Временные диаграммы цифровых сигналов / ПЛИС |
+| **Электрика и ПЛИС** | `pgf` | `tikzlibrarycircuits.ee.IEC.code.tex` | Библиотека `\usetikzlibrary{circuits.ee.IEC}` |
+| **Химия** | `chemfig` | `chemfig.sty` | Структурные химические формулы |
+| **Химия** | `mhchem` (+ `chemgreek`) | `mhchem.sty` | Химические уравнения `\ce{...}` (требует `chemgreek`) |
+| **Химия** | `modiagram` | `modiagram.sty` | Диаграммы молекулярных орбиталей (окружение `\begin{modiagram}` в нижнем регистре) |
+| **Математика / Оптика / Механика** | `tikz-cd` | `tikz-cd.sty` | Коммутативные диаграммы |
+| **Математика / Оптика / Механика** | `forest` | `forest.sty` | Деревья и таксономии |
+| **Математика / Оптика / Механика** | `tkz-euclide` | `tkz-euclide.sty` | Евклидова геометрия |
+| **Математика / Оптика / Механика** | `tikz-optics` | `tikzlibraryoptics.code.tex` | Подключается через `\usetikzlibrary{optics}` (а не `\usepackage{tikz-optics}`) |
+| **Математика / Оптика / Механика** | `stanli` | `stanli.sty` | Строительная и теоретическая механика |
+| **Математика / Оптика / Механика** | `quantikz` | `quantikz.sty` | Квантовые схемы |
+| **Математика / Оптика / Механика** | `tikz-feynman` | *(доп. рекомендация)* | Диаграммы Фейнмана (не опрашивается текущим списком из 19 файлов) |
+| **Математика / Оптика / Механика** | `pgfgantt` | *(доп. рекомендация)* | Диаграммы Ганта (не опрашивается текущим списком из 19 файлов) |
+
+Копируемая команда ручной установки всех пакетов в PowerShell (MiKTeX):
+```powershell
+miktex packages install pgfplots siunitx mathtools physics tikz-dimline circuitikz tikz-timing chemfig mhchem chemgreek modiagram tikz-cd tikz-3dplot forest quantikz tikz-feynman tkz-euclide tikz-optics stanli pgfgantt booktabs
+```
+
 ---
 
 ## 3. Системные шрифты
@@ -66,6 +99,15 @@ lualatex --disable-installer -interaction=nonstopmode -halt-on-error -file-line-
 - `pdfinfo.exe` — проверка структуры PDF и числа страниц;
 - `pdftotext.exe` — извлечение текста в UTF-8 (подтверждение читаемости кириллицы `Точка` / `кириллица`);
 - `pdffonts.exe` — проверка встраивания шрифтов (`emb=yes`) и наличия таблиц `ToUnicode` (`uni=yes`).
+
+### 4.1. Опциональные бинарники `v1.1.0` (Волна D / Ф1B)
+
+Эти утилиты не требуются для базового `XeLaTeX`/TikZ сценария `v1.0.1`, не входят в поставку TikZarium и подключаются только явно пользователем (без автоустановки и silent fallback):
+
+- **`pdftocairo.exe`** (Poppler) — публикационный векторный экспорт эталонного PDF → SVG (поддерживается переменная `TIKZARIUM_PDFTOCAIRO`).
+- **`asy.exe`** (Asymptote, лицензия **GPL-3+**) — внешний научный профиль `.asy → PDF` с явным выбором TeX-бэкенда (`xelatex` / `lualatex` / `none`, переменная `TIKZARIUM_ASY`).
+- **`typst.exe`** (Typst) — внешний научный профиль `.typ → PDF` (`ST-SCI`, переменная `TIKZARIUM_TYPST`). Для офлайн-сборки диаграмм CeTZ пакет `@preview/cetz:0.5.3` должен быть заранее размещён в локальном кэше без сетевого обращения:
+  - стандартный путь кэша Windows: **`%LOCALAPPDATA%\typst\packages\preview\cetz\0.5.3\typst.toml`** (также проверяются `%APPDATA%\typst\packages`, `TYPST_PACKAGE_CACHE_PATH`, `TYPST_PACKAGE_PATH` и `TIKZARIUM_TYPST_PACKAGE_PATH`).
 
 ---
 

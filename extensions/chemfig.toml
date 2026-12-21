@@ -1,0 +1,9 @@
+schema_version = 1
+id = "org.tikzarium.chemfig"
+display_name = "ChemFig and mhchem"
+version = "0.1.0"
+category = "Chemistry"
+engine = "xelatex"
+requires_files = ["chemfig.sty", "mhchem.sty"]
+visual_features = []
+notes = "Metadata-only until a verified adapter exists."

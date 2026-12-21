@@ -2034,15 +2034,22 @@ export function analyzeTexDiagnostics(source: string): TexDiagnostic[] {
     if (hasDocumentClass && inDocumentBody && inspection.hasBeginDocument) {
       const extChecks: { pkg: string; pattern: RegExp; label: string; suppressIfMacroDefined?: boolean }[] = [
         { pkg: 'pgfplots', pattern: /\\begin\{(?:axis|polaraxis|groupplot)\}|\\addplot3?\b/, label: 'pgfplots' },
-        { pkg: 'circuitikz', pattern: /\\begin\{circuitikz\}|\bnode\[(?:op amp|nmos|pmos)\]/, label: 'circuitikz' },
+        {
+          pkg: 'circuitikz',
+          pattern:
+            /\\begin\{circuitikz\}|\bnode\[(?:op amp|nmos|pmos)\]|\bto\[(?:R|C|L|D|Do|V|I|short|open|rmeter|ammeter|voltmeter)\b|\\ctikzset\b/,
+          label: 'circuitikz',
+        },
         { pkg: 'tikz-cd', pattern: /\\begin\{tikzcd\}/, label: 'tikz-cd' },
         { pkg: 'chemfig', pattern: /\\chemfig\{|\\schemestart\b/, label: 'chemfig' },
+        { pkg: 'mhchem', pattern: /(\\ce)\s*\{/g, label: 'mhchem', suppressIfMacroDefined: true },
+        { pkg: 'modiagram', pattern: /\\begin\{(?:modiagram|MOdiagram)\}/, label: 'modiagram' },
         { pkg: 'tikz-3dplot', pattern: /\\tdplotsetmaincoords\b/, label: 'tikz-3dplot' },
         { pkg: 'forest', pattern: /\\begin\{forest\}/, label: 'forest' },
         { pkg: 'pgfgantt', pattern: /\\begin\{ganttchart\}/, label: 'pgfgantt' },
         { pkg: 'quantikz', pattern: /\\begin\{quantikz\}/, label: 'quantikz' },
         { pkg: 'tkz-euclide', pattern: /\\tkzDefPoint\b/, label: 'tkz-euclide' },
-        { pkg: 'tikz-timing', pattern: /\\begin\{tikztimingtable\}/, label: 'tikz-timing' },
+        { pkg: 'tikz-timing', pattern: /\\begin\{tikztimingtable\}|\\texttiming\b/, label: 'tikz-timing' },
         { pkg: 'tikz-dimline', pattern: /(\\dimline)\b/g, label: 'tikz-dimline', suppressIfMacroDefined: true },
         {
           pkg: 'siunitx',

@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Search, X, Command, AlertTriangle, CornerDownLeft } from 'lucide-react';
+import { isImeComposingEvent, useModalFocusAndEscape } from './StudioModalShell';
 
 export interface CommandPaletteAction {
   id: string;
@@ -23,13 +24,20 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
 }) => {
   const [query, setQuery] = useState('');
   const [selectedIndex, setSelectedIndex] = useState(0);
+  const panelRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
+
+  useModalFocusAndEscape({
+    open,
+    onClose,
+    containerRef: panelRef,
+    initialFocusRef: inputRef,
+  });
 
   useEffect(() => {
     if (open) {
       setQuery('');
       setSelectedIndex(0);
-      requestAnimationFrame(() => inputRef.current?.focus());
     }
   }, [open]);
 
@@ -49,6 +57,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
   const activeIndex = Math.min(selectedIndex, Math.max(0, filtered.length - 1));
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (isImeComposingEvent(e)) return;
     if (e.key === 'Escape') {
       e.preventDefault();
       onClose();
@@ -82,6 +91,8 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
       className="fixed inset-0 z-50 flex items-start justify-center bg-black/60 pt-16 p-4"
     >
       <div
+        ref={panelRef}
+        tabIndex={-1}
         onClick={(e) => e.stopPropagation()}
         onKeyDown={handleKeyDown}
         className="w-full max-w-xl rounded border border-[var(--tz-outline)] bg-[var(--tz-window)] text-[var(--tz-text)] shadow-2xl overflow-hidden"
@@ -181,6 +192,14 @@ export const DirtyDocumentGuardModal: React.FC<DirtyDocumentGuardModalProps> = (
   onDiscardAndSwitch,
   onSaveAndSwitch,
 }) => {
+  const panelRef = useRef<HTMLDivElement | null>(null);
+
+  useModalFocusAndEscape({
+    open,
+    onClose: onCancel,
+    containerRef: panelRef,
+  });
+
   if (!open) return null;
 
   return (
@@ -190,7 +209,11 @@ export const DirtyDocumentGuardModal: React.FC<DirtyDocumentGuardModalProps> = (
       aria-labelledby="dirty-guard-title"
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
     >
-      <div className="w-full max-w-md rounded border border-[var(--tz-outline)] bg-[var(--tz-window)] text-[var(--tz-text)] shadow-xl overflow-hidden">
+      <div
+        ref={panelRef}
+        tabIndex={-1}
+        className="w-full max-w-md rounded border border-[var(--tz-outline)] bg-[var(--tz-window)] text-[var(--tz-text)] shadow-xl overflow-hidden"
+      >
         <div className="px-5 py-3.5 bg-[var(--tz-panel)] border-b border-[var(--tz-outline)] flex items-center gap-2">
           <AlertTriangle className="w-4 h-4 text-amber-500 shrink-0" />
           <h2 id="dirty-guard-title" className="text-sm font-semibold">

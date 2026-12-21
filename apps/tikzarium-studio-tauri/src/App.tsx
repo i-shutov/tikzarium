@@ -249,6 +249,12 @@ import {
   togglePolyClosedInSource,
   ungroupPrimitivesInSource,
 } from './domain/workspaceAndEngineeringStageBundle';
+import {
+  DEFAULT_WORKSPACE_PREFERENCES_V2,
+  WORKSPACE_PREFS_SCHEMA_VERSION,
+  resetWorkspacePreferencesToDefaults,
+  saveWorkspacePreferencesV2,
+} from './domain/workspacePreferences';
 import type { WorkshopTargetId } from './domain/workspaceAndEngineeringStageBundle';
 import { StudioWorkshopsHubModal } from './components/StudioWorkshopsHubModal';
 import type { StudioHubTabId } from './components/StudioWorkshopsHubModal';
@@ -767,7 +773,7 @@ export default function App() {
     }
   }, [activeSpecimenMeta.dataDependencies, builtDataDepHashes, nativeFilePath, source]);
 
-  // P20 + P49: Persist workspace settings, panelCols, snippets & recent files to eframe::Storage mirror
+  // P20 + P49 + MOD-12: Persist workspace settings (legacy v1 + WorkspacePreferencesV2)
   useEffect(() => {
     saveEframeStorage({
       theme,
@@ -779,16 +785,44 @@ export default function App() {
       customSnippets,
       panelCols,
     });
+    saveWorkspacePreferencesV2({
+      schemaVersion: WORKSPACE_PREFS_SCHEMA_VERSION,
+      theme,
+      fontSizePt,
+      softWrap,
+      inspectorCollapsed,
+      splitterCols: panelCols,
+      devtoolsEnabled,
+      recentFiles: recentFiles.map((r) => r.filename),
+      pinnedWorkshopIds,
+    });
   }, [
     customSnippets,
+    devtoolsEnabled,
     fontSizePt,
     inspectorCollapsed,
     liveAutoBuild,
     panelCols,
+    pinnedWorkshopIds,
     recentFiles,
     softWrap,
     theme,
   ]);
+
+  const handleResetWorkspacePreferences = useCallback(() => {
+    const defaults = resetWorkspacePreferencesToDefaults();
+    setTheme(defaults.theme);
+    setFontSizePt(defaults.fontSizePt);
+    setSoftWrap(defaults.softWrap);
+    setInspectorCollapsed(defaults.inspectorCollapsed);
+    setPanelCols(defaults.splitterCols);
+    setPinnedWorkshopIds(
+      DEFAULT_WORKSPACE_PREFERENCES_V2.pinnedWorkshopIds as WorkshopTargetId[]
+    );
+    setToastBanner(
+      'Настройки оболочки сброшены к значениям по умолчанию (WorkspacePreferencesV2). Исходники .tex не изменены.'
+    );
+  }, []);
 
   // P49: Native pointer drag for vertical panel splitters
   useEffect(() => {
@@ -3605,6 +3639,7 @@ export default function App() {
         runConnectionsCheck,
         pushSourceChange,
         handleSelectFigureProfile,
+        handleResetWorkspacePreferences,
       }),
     [
       activeManualAnchorId,
@@ -3619,6 +3654,7 @@ export default function App() {
       handleSaveAndBuildClick,
       handleSaveDocumentOnly,
       handleSelectFigureProfile,
+      handleResetWorkspacePreferences,
       inspectorCollapsed,
       layoutFocus,
       liveAutoBuild,

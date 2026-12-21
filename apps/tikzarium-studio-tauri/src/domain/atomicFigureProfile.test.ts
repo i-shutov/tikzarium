@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  AVAILABLE_PREAMBLE_PACKAGES,
+  AVAILABLE_TIKZ_LIBRARIES,
   applyAtomicFigureProfileToPreamble,
   ensureRequiredLibsForInspectorPatch,
   inferAtomicFigureProfile,
@@ -134,4 +136,63 @@ test('ensureRequiredLibsForInspectorPatch auto-connects patterns and decorations
   });
   assert.deepEqual(res2.autoConnectedLibs, ['decorations.pathreplacing']);
   assert.ok(res2.nextSource.includes('decorations.pathreplacing'));
+});
+
+test('chemistry-molecules profile detects chemfig/mhchem/modiagram and injects mhchem[version=4] + modiagram', () => {
+  const chemTex = `\\documentclass[border=6pt]{standalone}
+\\usepackage{tikz}
+\\usepackage{chemfig}
+\\begin{document}
+\\begin{tikzpicture}
+  \\node{\\chemfig{*6(-=-=-=)}};
+\\end{tikzpicture}
+\\end{document}
+`;
+  const mhchemTex = `\\documentclass[border=6pt]{standalone}
+\\usepackage[version=4]{mhchem}
+\\begin{document}
+\\ce{2H2 + O2 -> 2H2O}
+\\end{document}
+`;
+  const moTex = `\\documentclass[border=6pt]{standalone}
+\\usepackage{modiagram}
+\\begin{document}
+\\begin{modiagram}[names]
+  \\atom[H]{left}{1s={0;up}}
+  \\atom[H]{right}{1s={0;down}}
+  \\molecule[H_2]{1sMO={0.75/0.75;pair}}
+\\end{modiagram}
+\\end{document}
+`;
+  assert.equal(inferAtomicFigureProfile(chemTex), 'chemistry-molecules');
+  assert.equal(inferAtomicFigureProfile(mhchemTex), 'chemistry-molecules');
+  assert.equal(inferAtomicFigureProfile(moTex), 'chemistry-molecules');
+
+  const minimal = `\\documentclass[border=6pt]{standalone}
+\\usepackage{tikz}
+\\begin{document}
+\\begin{tikzpicture}
+  \\draw (0,0) -- (1,0);
+\\end{tikzpicture}
+\\end{document}
+`;
+  const appliedChem = applyAtomicFigureProfileToPreamble(minimal, 'chemistry-molecules');
+  assert.equal(appliedChem.ok, true);
+  assert.ok(appliedChem.nextSource.includes('\\usepackage{chemfig}'));
+  assert.ok(appliedChem.nextSource.includes('\\usepackage[version=4]{mhchem}'));
+  assert.ok(appliedChem.nextSource.includes('\\usepackage{modiagram}'));
+
+  const circuitToggle = togglePackageInPreamble(minimal, 'circuitikz', true);
+  assert.equal(circuitToggle.ok, true);
+  assert.ok(circuitToggle.nextSource.includes('\\usepackage{circuitikz}'));
+  assert.equal(inferAtomicFigureProfile(circuitToggle.nextSource), 'circuits-control');
+
+  assert.ok(
+    !AVAILABLE_PREAMBLE_PACKAGES.some((p) => p.name === 'tikz-optics'),
+    'Broken \\usepackage{tikz-optics} must not be listed in AVAILABLE_PREAMBLE_PACKAGES'
+  );
+  assert.ok(
+    AVAILABLE_TIKZ_LIBRARIES.some((l) => l.name === 'optics'),
+    'optics must be present in AVAILABLE_TIKZ_LIBRARIES'
+  );
 });

@@ -41,8 +41,8 @@ class CatalogGateTests(unittest.TestCase):
     def test_checked_in_catalogue_is_consistent(self):
         result = audit(self.root)
         self.assertTrue(result["accepted"], result)
-        self.assertEqual(result["manifest_count"], 5)
-        self.assertEqual(result["bound_rows"], 5)
+        self.assertEqual(result["manifest_count"], 9)
+        self.assertEqual(result["bound_rows"], 9)
         self.assertEqual(result["fixture_bindings"], 5)
 
     def test_missing_manifest_is_rejected(self):
@@ -65,7 +65,11 @@ class CatalogGateTests(unittest.TestCase):
         self.fail("unsupported engine")
 
     def test_lua_only_claims_xelatex_is_rejected(self):
-        self.edit_matrix(lambda rows: rows[-2].update(xelatex_build="NOT_TESTED"))
+        def mutate(rows):
+            lua_row = next(r for r in rows if r["manifest_id"] == "org.tikzarium.graphdrawing-lua")
+            lua_row["xelatex_build"] = "NOT_TESTED"
+
+        self.edit_matrix(mutate)
         self.fail("status inconsistent with engine")
 
     def test_visual_claim_is_rejected(self):

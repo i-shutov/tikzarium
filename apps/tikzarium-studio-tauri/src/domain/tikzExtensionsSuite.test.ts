@@ -24,8 +24,8 @@ const BASE_STANDALONE_TEX = `\\documentclass[tikz,border=6pt]{standalone}
 \\end{document}
 `;
 
-test('TIKZ_EXTENSION_PACKAGES covers all 16 extension studios and generates error-free LaTeX + n1 primitives for every preset', () => {
-  assert.equal(TIKZ_EXTENSION_PACKAGES.length, 16);
+test('TIKZ_EXTENSION_PACKAGES covers all 17 extension studios and generates error-free LaTeX + n1 primitives for every preset', () => {
+  assert.equal(TIKZ_EXTENSION_PACKAGES.length, 17);
 
   for (const pkg of TIKZ_EXTENSION_PACKAGES) {
     assert.ok(pkg.presets.length >= 2, `Expected >=2 presets for ${pkg.id}`);
@@ -166,6 +166,25 @@ test('Wave B2 companion packages (tikz-dimline, siunitx, physics, mathtools) sup
     assert.deepEqual(errs, [], `Unexpected errors for ${c.extId}: ${JSON.stringify(errs)}`);
     const detected = detectActiveExtensionsInSource(res.nextSource).map((s) => s.id);
     assert.ok(detected.includes(c.extId), `Expected ${c.extId} to be detected`);
+  }
+});
+
+test('modiagram studio generates lowercase \\begin{modiagram} presets (mo-h2, mo-o2, mo-co) with zero diagnostic errors', () => {
+  for (const presetId of ['mo-h2', 'mo-o2', 'mo-co'] as const) {
+    const res = insertTikzExtensionIntoSource(BASE_STANDALONE_TEX, {
+      extensionId: 'modiagram',
+      presetId,
+      outputMode: 'native-tex',
+    });
+    assert.equal(res.ok, true, `Expected ok for modiagram/${presetId}`);
+    assert.ok(res.nextSource.includes('\\usepackage{modiagram}'), `Expected \\usepackage{modiagram} for ${presetId}`);
+    assert.ok(res.nextSource.includes('\\usepackage[version=4]{mhchem}'), `Expected mhchem v4 for ${presetId}`);
+    assert.ok(res.nextSource.includes('\\begin{modiagram}'), `Expected lowercase \\begin{modiagram} for ${presetId}`);
+    assert.ok(!res.nextSource.includes('MOdiagram'), `Must not emit deprecated MOdiagram for ${presetId}`);
+    const errs = analyzeTexDiagnostics(res.nextSource).filter((d) => d.severity === 'error');
+    assert.deepEqual(errs, [], `Unexpected errors for modiagram/${presetId}: ${JSON.stringify(errs)}`);
+    const detected = detectActiveExtensionsInSource(res.nextSource).map((s) => s.id);
+    assert.ok(detected.includes('modiagram'), `Expected modiagram to be detected for ${presetId}`);
   }
 });
 

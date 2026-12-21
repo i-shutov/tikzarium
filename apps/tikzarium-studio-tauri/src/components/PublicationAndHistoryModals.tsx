@@ -28,6 +28,7 @@ import {
   buildSvgDecorationPath,
 } from '../domain/advancedCadBundle';
 import type { FigureWrapperFormatId } from '../domain/advancedCadBundle';
+import { useModalFocusAndEscape } from './StudioModalShell';
 
 // ============================================================================
 // 1. P13 + P18: Revision Timeline & Structured Diff Modal
@@ -64,6 +65,13 @@ export const RevisionHistoryDiffModal: React.FC<RevisionHistoryDiffModalProps> =
   onAcceptExternalDiskChange,
 }) => {
   const [compareMode, setCompareMode] = useState<'prev' | 'initial' | 'disk'>('prev');
+  const panelRef = useRef<HTMLDivElement | null>(null);
+
+  useModalFocusAndEscape({
+    open,
+    onClose,
+    containerRef: panelRef,
+  });
 
   const currentEntry = history[historyIndex] ?? history[0];
   const baselineSource = useMemo(() => {
@@ -94,7 +102,11 @@ export const RevisionHistoryDiffModal: React.FC<RevisionHistoryDiffModalProps> =
       aria-label="История ревизий и построчный Diff"
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
     >
-      <div className="w-full max-w-5xl max-h-[86vh] flex flex-col rounded border border-[var(--tz-outline)] bg-[var(--tz-window)] text-[var(--tz-text)] shadow-xl overflow-hidden">
+      <div
+        ref={panelRef}
+        tabIndex={-1}
+        className="w-full max-w-5xl max-h-[86vh] flex flex-col rounded border border-[var(--tz-outline)] bg-[var(--tz-window)] text-[var(--tz-text)] shadow-xl overflow-hidden"
+      >
         <div className="flex items-center justify-between gap-4 px-4 py-3 bg-[var(--tz-panel)] border-b border-[var(--tz-outline)]">
           <div>
             <h2 className="text-sm font-semibold flex items-center gap-2">
@@ -469,6 +481,13 @@ export const PublicationExportModal: React.FC<PublicationExportModalProps> = ({
 
   const wasOpenRef = useRef<boolean>(false);
   const prevFilenameRef = useRef<string>(filename);
+  const panelRef = useRef<HTMLDivElement | null>(null);
+
+  useModalFocusAndEscape({
+    open,
+    onClose,
+    containerRef: panelRef,
+  });
 
   useEffect(() => {
     const filenameChanged = prevFilenameRef.current !== filename;
@@ -581,15 +600,11 @@ export const PublicationExportModal: React.FC<PublicationExportModalProps> = ({
       aria-modal="true"
       aria-label="Мастер экспорта для научных статей и презентаций"
       onClick={onClose}
-      onKeyDown={(e) => {
-        if (e.key === 'Escape') {
-          e.preventDefault();
-          onClose();
-        }
-      }}
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
     >
       <div
+        ref={panelRef}
+        tabIndex={-1}
         onClick={(e) => e.stopPropagation()}
         className="w-full max-w-3xl max-h-[88vh] flex flex-col rounded border border-[var(--tz-outline)] bg-[var(--tz-window)] text-[var(--tz-text)] shadow-xl overflow-hidden"
       >
@@ -1020,6 +1035,13 @@ export const WorkspaceSnippetsAndOsModal: React.FC<WorkspaceSnippetsAndOsModalPr
   const [newSnippetTitle, setNewSnippetTitle] = useState('');
   const [csvName, setCsvName] = useState('filter_spectrum.csv');
   const [csvBody, setCsvBody] = useState(SAMPLE_CSV_SPECTRUM);
+  const panelRef = useRef<HTMLDivElement | null>(null);
+
+  useModalFocusAndEscape({
+    open,
+    onClose,
+    containerRef: panelRef,
+  });
 
   if (!open) return null;
 
@@ -1032,7 +1054,11 @@ export const WorkspaceSnippetsAndOsModal: React.FC<WorkspaceSnippetsAndOsModalPr
       aria-label="Полка сниппетов автора, импорт данных CSV и интеграция ОС"
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
     >
-      <div className="w-full max-w-4xl max-h-[86vh] flex flex-col rounded border border-[var(--tz-outline)] bg-[var(--tz-window)] text-[var(--tz-text)] shadow-xl overflow-hidden">
+      <div
+        ref={panelRef}
+        tabIndex={-1}
+        className="w-full max-w-4xl max-h-[86vh] flex flex-col rounded border border-[var(--tz-outline)] bg-[var(--tz-window)] text-[var(--tz-text)] shadow-xl overflow-hidden"
+      >
         <div className="flex items-center justify-between gap-4 px-4 py-3 bg-[var(--tz-panel)] border-b border-[var(--tz-outline)]">
           <div>
             <h2 className="text-sm font-semibold flex items-center gap-2">

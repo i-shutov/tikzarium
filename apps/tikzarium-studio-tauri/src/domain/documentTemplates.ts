@@ -1,7 +1,15 @@
 import type { SpecimenDocument } from './catalog';
 import { generateOwnedLine } from './tikzEngine';
 
-export type DocumentTemplateId = 'diagram' | 'plot' | 'optics' | 'geometry' | 'minimal' | 'msu-scientific';
+export type DocumentTemplateId =
+  | 'diagram'
+  | 'plot'
+  | 'optics'
+  | 'geometry'
+  | 'minimal'
+  | 'msu-scientific'
+  | 'circuit'
+  | 'chemistry';
 
 export interface TemplateCreationOptions {
   filename: string;
@@ -95,6 +103,30 @@ export const DOCUMENT_TEMPLATES: DocumentTemplateSpec[] = [
     primitiveCount: 4,
     dataDependencies: [],
   },
+  {
+    id: 'circuit',
+    titleRu: 'Электрическая схема (CircuiTikZ)',
+    categoryRu: 'Электрика и ПЛИС',
+    defaultFilename: 'circuit_rc_divider.tex',
+    summaryRu:
+      'Автономная RC-цепь / делитель напряжения по ГОСТ/IEC ([european,straightvoltages]) с номиналами siunitx (4.7 кОм, 100 нФ).',
+    packages: ['circuitikz', 'siunitx'],
+    libraries: ['arrows.meta', 'calc'],
+    primitiveCount: 0,
+    dataDependencies: [],
+  },
+  {
+    id: 'chemistry',
+    titleRu: 'Химическая схема (chemfig + mhchem)',
+    categoryRu: 'Химия',
+    defaultFilename: 'chemistry_phenol.tex',
+    summaryRu:
+      'Структурная формула фенола chemfig и уравнение образования воды mhchem v4 (\\ce{2H2 + O2 -> 2H2O}).',
+    packages: ['tikz', 'chemfig', 'mhchem'],
+    libraries: ['arrows.meta', 'calc'],
+    primitiveCount: 0,
+    dataDependencies: [],
+  },
 ];
 
 export function validateTemplateFilename(rawName: string): {
@@ -140,7 +172,13 @@ function buildPreambleLines(
     }
   }
   for (const pkg of spec.packages) {
-    lines.push(`\\usepackage{${pkg}}`);
+    if (pkg === 'circuitikz') {
+      lines.push('\\usepackage[european,straightvoltages]{circuitikz}');
+    } else if (pkg === 'mhchem') {
+      lines.push('\\usepackage[version=4]{mhchem}');
+    } else {
+      lines.push(`\\usepackage{${pkg}}`);
+    }
   }
   if (spec.libraries.length > 0) {
     lines.push(`\\usetikzlibrary{${spec.libraries.join(',')}}`);
@@ -414,6 +452,27 @@ function buildBodyOwnedLines(
           content: includeCyrillic ? 'I(\\lambda),\\;\\lambda_0 = 532\\,\\text{нм}' : 'I(\\lambda),\\;\\lambda_0 = 532\\,\\mathrm{nm}',
         }),
       ];
+
+    case 'circuit':
+      return [
+        includeCyrillic
+          ? '  \\draw (0,0) to[V, l=$U_{\\text{вх}}$] (0,2.6)'
+          : '  \\draw (0,0) to[V, l=$U_{\\mathrm{in}}$] (0,2.6)',
+        '        to[R, l=$R_1$, a=\\qty{4.7}{\\kilo\\ohm}, -*] (3.2,2.6)',
+        '        to[C, l=$C_1$, a=\\qty{100}{\\nano\\farad}] (3.2,0) -- (0,0);',
+        '  \\draw (3.2,2.6) to[short, -o] (4.4,2.6)',
+        includeCyrillic
+          ? '        node[right] {$U_{\\text{вых}}$};'
+          : '        node[right] {$U_{\\mathrm{out}}$};',
+        '  \\draw (3.2,0) to[short, -o] (4.4,0);',
+        '  \\draw (0,0) node[ground] {};',
+      ];
+
+    case 'chemistry':
+      return [
+        '  \\node[inner sep=2pt] (mol) at (0,0) {\\chemfig{*6(-=-(-OH)=-=)}};',
+        '  \\node at (0,-1.8) {$\\ce{2H2 + O2 -> 2H2O}$};',
+      ];
   }
 }
 
@@ -430,12 +489,16 @@ export function buildDocumentFromTemplate(
   const bodyLines = buildBodyOwnedLines(spec.id, options.includeCyrillicFontspec);
   const eol = options.lineEnding === 'CRLF' ? '\r\n' : '\n';
 
+  const bodyEnv = spec.id === 'circuit' ? 'circuitikz' : 'tikzpicture';
+  const bodyOpen = bodyEnv === 'circuitikz' ? '\\begin{circuitikz}[scale=1.0]' : '\\begin{tikzpicture}';
+  const bodyClose = `\\end{${bodyEnv}}`;
+
   const allLines = [
     ...preamble,
     '\\begin{document}',
-    '\\begin{tikzpicture}',
+    bodyOpen,
     ...bodyLines,
-    '\\end{tikzpicture}',
+    bodyClose,
     '\\end{document}',
     '',
   ];

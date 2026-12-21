@@ -10,6 +10,7 @@ export type TikzExtensionId =
   | 'circuitikz'
   | 'tikz-cd'
   | 'chemfig'
+  | 'modiagram'
   | 'tikz-3dplot'
   | 'forest'
   | 'pgfgantt'
@@ -98,9 +99,9 @@ export const EXTENSION_DOMAIN_GROUP_LABELS: {
   id: ExtensionDomainGroup;
   labelRu: string;
 }[] = [
-  { id: 'all', labelRu: 'Все пакеты (16)' },
+  { id: 'all', labelRu: 'Все пакеты (17)' },
   { id: 'plots-3d', labelRu: 'Графики и 3D' },
-  { id: 'engineering', labelRu: 'Электросхемы, ПЛИС и Гант' },
+  { id: 'engineering', labelRu: 'Электросхемы, ПЛИС и инженерия' },
   { id: 'phys-chem', labelRu: 'Физика, Химия и Кванты' },
   { id: 'math-cs', labelRu: 'Математика, Деревья и Графы' },
 ];
@@ -342,6 +343,52 @@ export const TIKZ_EXTENSION_PACKAGES: TikzExtensionPackageSpec[] = [
         labelRu: 'Подпись под стрелкой',
         kind: 'text',
         defaultValue: '\\ce{-H2O}',
+      },
+    ],
+  },
+  {
+    id: 'modiagram',
+    packageName: 'modiagram',
+    companionPackages: ['mhchem', 'chemfig'],
+    displayTitleRu: 'modiagram — Молекулярные орбитали (МО ЛКАО)',
+    shortBadgeRu: 'modiagram',
+    domainGroup: 'phys-chem',
+    ctanUrl: 'https://ctan.org/pkg/modiagram',
+    xelatexStatus: 'native',
+    xelatexNoteRu: 'Полная поддержка XeLaTeX; используется строчное окружение \\begin{modiagram}[names] (не устаревшее MOdiagram).',
+    summaryRu:
+      'Качественные энергетические диаграммы молекулярных орбиталей двухатомных молекул (H₂, O₂, CO): уровни АО \\atom, МО \\molecule, спины up/down/pair и ось энергий \\EnergyAxis.',
+    defaultLibraries: ['arrows.meta'],
+    presets: [
+      {
+        id: 'mo-h2',
+        titleRu: 'МО водорода H₂ (1s → 1sMO)',
+        summaryRu: 'Гомоядерная диаграмма связывания двух атомов водорода в σ₁s².',
+      },
+      {
+        id: 'mo-o2',
+        titleRu: 'МО кислорода O₂ (2s, 2p σ/π/π*, парамагнетизм)',
+        summaryRu: 'Расщепление 2s и 2p орбиталей с двумя неспаренными электронами на π*.',
+      },
+      {
+        id: 'mo-co',
+        titleRu: 'Гетероядерная молекула CO (смещённые АО)',
+        summaryRu: 'Энергетически сдвинутые атомные орбитали углерода (C) и кислорода (O).',
+      },
+    ],
+    paramFields: [
+      { key: 'atomLeft', labelRu: 'Левый атом', kind: 'text', defaultValue: '\\ce{H}' },
+      { key: 'atomRight', labelRu: 'Правый атом', kind: 'text', defaultValue: '\\ce{H}' },
+      { key: 'moleculeLabel', labelRu: 'Молекула', kind: 'text', defaultValue: '\\ce{H2}' },
+      {
+        key: 'showEnergyAxis',
+        labelRu: 'Ось энергий',
+        kind: 'select',
+        defaultValue: 'yes',
+        options: [
+          { value: 'yes', labelRu: 'Показать \\EnergyAxis' },
+          { value: 'no', labelRu: 'Без оси' },
+        ],
       },
     ],
   },
@@ -1984,6 +2031,138 @@ export function buildTikzExtensionBundle(opts: ExtensionBuildOptions): Extension
       break;
     }
 
+    case 'modiagram': {
+      preambleRequirements.push(
+        { pkg: 'modiagram' },
+        { pkg: 'mhchem', options: 'version=4' }
+      );
+      const showAxis = p.showEnergyAxis !== 'no';
+      const cx = (ox + 2.4).toFixed(2);
+      const cy = (oy + 1.5).toFixed(2);
+
+      if (preset.id === 'mo-o2') {
+        nativeTexLines.push(
+          `  % Пакет modiagram: диаграмма МО кислорода O2 (парамагнетизм)`,
+          `  \\node[inner sep=0pt] at (${cx}cm,${cy}cm) {`,
+          `    \\begin{modiagram}[names,labels]`,
+          `      \\atom[\\ce{O}]{left}{`,
+          `        2s = {-2; pair},`,
+          `        2p = {0; pair, up, up}`,
+          `      }`,
+          `      \\atom[\\ce{O}]{right}{`,
+          `        2s = {-2; pair},`,
+          `        2p = {0; pair, up, up}`,
+          `      }`,
+          `      \\molecule[\\ce{O2}]{`,
+          `        2sMO = {0.5/0.5; pair, pair},`,
+          `        2pMO = {1.5/1.5, 0.5/0.5; pair, pair, pair, up, up}`,
+          `      }`,
+          ...(showAxis ? [`      \\EnergyAxis[title=$E$]`] : []),
+          `    \\end{modiagram}`,
+          `  };`
+        );
+      } else if (preset.id === 'mo-co') {
+        nativeTexLines.push(
+          `  % Пакет modiagram: гетероядерная молекула CO (смещённые АО)`,
+          `  \\node[inner sep=0pt] at (${cx}cm,${cy}cm) {`,
+          `    \\begin{modiagram}[names,labels]`,
+          `      \\atom[\\ce{C}]{left}{`,
+          `        2s = {-1.2; pair},`,
+          `        2p = {0.8; up, up}`,
+          `      }`,
+          `      \\atom[\\ce{O}]{right}{`,
+          `        2s = {-2.2; pair},`,
+          `        2p = {0; pair, up, up}`,
+          `      }`,
+          `      \\molecule[\\ce{CO}]{`,
+          `        2sMO = {0.5/0.6; pair, pair},`,
+          `        2pMO = {1.4/1.5, 0.6/0.7; pair, pair, pair}`,
+          `      }`,
+          ...(showAxis ? [`      \\EnergyAxis[title=$E$]`] : []),
+          `    \\end{modiagram}`,
+          `  };`
+        );
+      } else {
+        const leftLbl = p.atomLeft || '\\ce{H}';
+        const rightLbl = p.atomRight || '\\ce{H}';
+        const molLbl = p.moleculeLabel || '\\ce{H2}';
+        nativeTexLines.push(
+          `  % Пакет modiagram: диаграмма МО водорода H2 (1s -> 1sMO)`,
+          `  \\node[inner sep=0pt] at (${cx}cm,${cy}cm) {`,
+          `    \\begin{modiagram}[names,labels]`,
+          `      \\atom[${leftLbl}]{left}{`,
+          `        1s = {0; up}`,
+          `      }`,
+          `      \\atom[${rightLbl}]{right}{`,
+          `        1s = {0; down}`,
+          `      }`,
+          `      \\molecule[${molLbl}]{`,
+          `        1sMO = {0.75/0.75; pair}`,
+          `      }`,
+          ...(showAxis ? [`      \\EnergyAxis[title=$E$]`] : []),
+          `    \\end{modiagram}`,
+          `  };`
+        );
+      }
+
+      const molTag =
+        preset.id === 'mo-o2' ? '\\mathrm{O_2}' : preset.id === 'mo-co' ? '\\mathrm{CO}' : '\\mathrm{H_2}';
+      canvasPrimitives.push(
+        {
+          tool: 'line',
+          values: {
+            start_x: fmtCm(ox),
+            start_y: fmtCm(oy + 1.35),
+            end_x: fmtCm(ox + 0.9),
+            end_y: fmtCm(oy + 1.35),
+            stroke_width: 'thick',
+          },
+        },
+        {
+          tool: 'line',
+          values: {
+            start_x: fmtCm(ox + 3.1),
+            start_y: fmtCm(oy + 1.35),
+            end_x: fmtCm(ox + 4.0),
+            end_y: fmtCm(oy + 1.35),
+            stroke_width: 'thick',
+          },
+        },
+        {
+          tool: 'line',
+          values: {
+            start_x: fmtCm(ox + 1.55),
+            start_y: fmtCm(oy + 0.55),
+            end_x: fmtCm(ox + 2.45),
+            end_y: fmtCm(oy + 0.55),
+            stroke_color: 'blue!75!black',
+            stroke_width: 'very thick',
+          },
+        },
+        {
+          tool: 'line',
+          values: {
+            start_x: fmtCm(ox + 1.55),
+            start_y: fmtCm(oy + 2.15),
+            end_x: fmtCm(ox + 2.45),
+            end_y: fmtCm(oy + 2.15),
+            stroke_color: 'red!75!black',
+            stroke_width: 'thick',
+          },
+        },
+        {
+          tool: 'node',
+          values: {
+            x: fmtCm(ox + 2.0),
+            y: fmtCm(oy + 0.15),
+            mode: 'math',
+            content: molTag,
+          },
+        }
+      );
+      break;
+    }
+
     case 'tikz-dimline': {
       preambleRequirements.push({ pkg: 'tikz-dimline' });
       const extCm = Math.max(0.2, Math.min(2.0, numOr(p.extensionCm, 0.6)));
@@ -2388,6 +2567,7 @@ const EXTENSION_BODY_SIGNATURES: Record<TikzExtensionId, RegExp> = {
   circuitikz: /\\begin\{circuitikz\}|\bto\[[RCLD]|op amp\b/,
   'tikz-cd': /\\begin\{tikzcd\}|\\ar\[/,
   chemfig: /\\chemfig\s*\{|\\schemestart\b|\\ce\{/,
+  modiagram: /\\begin\{(?:modiagram|MOdiagram)\}|\\atom(?:\[[^\]]*\])?\{(?:left|right)\}|\\molecule(?:\[[^\]]*\])?\{/,
   'tikz-3dplot': /\\tdplotsetmaincoords\b|tdplot_main_coords\b/,
   forest: /\\begin\{forest\}/,
   pgfgantt: /\\begin\{ganttchart\}|\\ganttbar\b/,
@@ -2403,7 +2583,7 @@ const EXTENSION_BODY_SIGNATURES: Record<TikzExtensionId, RegExp> = {
 };
 
 /**
- * Detects which of the 16 TikZ extension packages are currently loaded in the preamble
+ * Detects which of the 17 TikZ extension packages are currently loaded in the preamble
  * or actively used inside the figure body (including pure native-tex figures with 0 n1 primitives).
  */
 export function detectActiveExtensionsInSource(source: string): TikzExtensionPackageSpec[] {

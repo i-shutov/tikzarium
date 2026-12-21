@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   FilePlus2,
   X,
@@ -9,8 +9,11 @@ import {
   Compass,
   FileCode2,
   BookOpen,
+  Zap,
+  FlaskConical,
   Check,
 } from 'lucide-react';
+import { useModalFocusAndEscape } from './StudioModalShell';
 import {
   DOCUMENT_TEMPLATES,
   buildDocumentFromTemplate,
@@ -44,6 +47,8 @@ const TEMPLATE_ICONS: Record<DocumentTemplateId, React.ComponentType<{ className
   geometry: Compass,
   minimal: FileCode2,
   'msu-scientific': BookOpen,
+  circuit: Zap,
+  chemistry: FlaskConical,
 };
 
 function cmX(val: string | undefined): number {
@@ -69,6 +74,13 @@ export const NewDocumentTemplateModal: React.FC<NewDocumentTemplateModalProps> =
   const [includeCyrillicFontspec, setIncludeCyrillicFontspec] = useState<boolean>(true);
   const [borderPt, setBorderPt] = useState<4 | 6 | 10>(6);
   const [lineEnding, setLineEnding] = useState<'LF' | 'CRLF'>('LF');
+  const dialogPanelRef = useRef<HTMLDivElement>(null);
+
+  useModalFocusAndEscape({
+    open,
+    onClose,
+    containerRef: dialogPanelRef,
+  });
 
   useEffect(() => {
     if (open) {
@@ -146,15 +158,10 @@ export const NewDocumentTemplateModal: React.FC<NewDocumentTemplateModalProps> =
       aria-modal="true"
       aria-labelledby="new-template-modal-title"
       onClick={onClose}
-      onKeyDown={(e) => {
-        if (e.key === 'Escape') {
-          e.preventDefault();
-          onClose();
-        }
-      }}
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4"
     >
       <div
+        ref={dialogPanelRef}
         onClick={(e) => e.stopPropagation()}
         className="w-full max-w-4xl max-h-[90vh] flex flex-col rounded border border-[var(--tz-outline)] bg-[var(--tz-window)] text-[var(--tz-text)] shadow-2xl overflow-hidden"
       >

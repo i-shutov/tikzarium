@@ -151,6 +151,7 @@ function resolveSectionForExtension(extId: TikzExtensionId): SidebarSectionId {
     case 'tikz-dimline':
       return 'ext-engineering';
     case 'chemfig':
+    case 'modiagram':
     case 'quantikz':
     case 'tikz-optics':
     case 'siunitx':

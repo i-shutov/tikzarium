@@ -777,6 +777,58 @@ export function resolveTexCommandHover(
     };
   }
 
+  if (cmd === '\\ce') {
+    return withAnchorMeta(
+      {
+        lineNumber,
+        tokenStart: cmdSpan.start,
+        tokenEnd: cmdSpan.end,
+        hoveredToken: cmd,
+        categoryRu: 'Пакет расширения TikZ',
+        titleRu: 'Химическая формула / реакция (mhchem)',
+        signature: '\\ce{<формула_или_уравнение>}',
+        summaryRu:
+          'Набирает брутто-формулы, ионы, индексы, фазы и стрелки химических реакций прямым шрифтом.',
+        dependencyNoteRu: 'Требует \\usepackage[version=4]{mhchem} в преамбуле рисунка',
+        arguments: [
+          {
+            name: '{<выражение>}',
+            typeRu: 'нотация mhchem',
+            constraintRu: 'Например \\ce{2H2 + O2 -> 2H2O} или \\ce{SO4^2-}',
+            currentValue: extractFirstBraceArg(activeCode, cmdSpan.end),
+          },
+        ],
+      },
+      'ext.mhchem.ce'
+    );
+  }
+
+  if (cmd === '\\ctikzset') {
+    return withAnchorMeta(
+      {
+        lineNumber,
+        tokenStart: cmdSpan.start,
+        tokenEnd: cmdSpan.end,
+        hoveredToken: cmd,
+        categoryRu: 'Пакет расширения TikZ',
+        titleRu: 'Глобальные и локальные настройки CircuiTikZ (\\ctikzset)',
+        signature: '\\ctikzset{<ключи_circuitikz>}',
+        summaryRu:
+          'Настраивает стиль УГО (european/american), размеры двухполюсников, стрелок напряжений и токов.',
+        dependencyNoteRu: 'Требует \\usepackage[european,straightvoltages]{circuitikz}',
+        arguments: [
+          {
+            name: '{<ключи>}',
+            typeRu: 'ключи PGFKeys',
+            constraintRu: 'Например resistors/scale=0.8, voltage=straight',
+            currentValue: extractFirstBraceArg(activeCode, cmdSpan.end),
+          },
+        ],
+      },
+      'ext.circuitikz.bipoles'
+    );
+  }
+
   if (cmd === '\\dimline') {
     return {
       lineNumber,

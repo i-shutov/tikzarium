@@ -70,6 +70,7 @@ export interface StudioCommandPaletteDeps {
   runConnectionsCheck: (profile: 'host-actual' | 'win10-miktex') => void;
   pushSourceChange: (nextSource: string, summary: string) => void;
   handleSelectFigureProfile: (profileId: AtomicFigureProfileId) => void;
+  handleResetWorkspacePreferences: () => void;
 }
 
 export function buildStudioCommandPaletteActions(
@@ -128,6 +129,7 @@ export function buildStudioCommandPaletteActions(
     runConnectionsCheck,
     pushSourceChange,
     handleSelectFigureProfile,
+    handleResetWorkspacePreferences,
   } = deps;
 
   const items: CommandPaletteAction[] = [
@@ -668,6 +670,14 @@ export function buildStudioCommandPaletteActions(
       run: () => setTheme(t.id),
     });
   }
+
+  items.push({
+    id: 'workspace-prefs-reset',
+    categoryRu: 'Настройки интерфейса',
+    labelRu: 'Сбросить настройки интерфейса по умолчанию (WorkspacePreferencesV2, без изменения .tex)',
+    keywords: 'reset prefs preferences settings настройки сброс тема шрифт сплиттер',
+    run: handleResetWorkspacePreferences,
+  });
 
   return items;
 }

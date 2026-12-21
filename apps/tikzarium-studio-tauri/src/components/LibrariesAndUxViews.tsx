@@ -52,6 +52,7 @@ export const LibrariesManagerView: React.FC<LibrariesManagerViewProps> = ({
   onApplySourcePatch,
 }) => {
   const [previewLib, setPreviewLib] = useState<string | null>(null);
+  const [extCategoryFilter, setExtCategoryFilter] = useState<string>('all');
   const [feedback, setFeedback] = useState<{ tone: 'ok' | 'err'; text: string } | null>(null);
 
   const activePreview = previewLib
@@ -322,13 +323,50 @@ export const LibrariesManagerView: React.FC<LibrariesManagerViewProps> = ({
 
         {/* Extension Manifests */}
         <section className="rounded border border-[var(--tz-outline)] bg-[var(--tz-window)] overflow-hidden">
-          <div className="px-4 py-3 bg-[var(--tz-panel)] border-b border-[var(--tz-outline)]">
+          <div className="px-4 py-3 bg-[var(--tz-panel)] border-b border-[var(--tz-outline)] flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-sm font-semibold text-[var(--tz-text)]">
-              Манифесты пакетов расширений TikZ (<code className="font-mono">extensions/*.toml</code>)
+              Манифесты пакетов расширений LaTeX / TikZ (<code className="font-mono">extensions/*.toml</code>)
             </h2>
+            <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+              {[
+                { id: 'all', label: `Все (${EXTENSION_MANIFESTS.length})` },
+                { id: 'Научная графика и СИ', label: 'Наука и СИ' },
+                { id: 'Электрика и ПЛИС', label: 'Электрика и ПЛИС' },
+                { id: 'Химия', label: 'Химия' },
+                { id: 'Математика', label: 'Математика и механика' },
+              ].map((pill) => {
+                const active = extCategoryFilter === pill.id;
+                return (
+                  <button
+                    key={pill.id}
+                    type="button"
+                    onClick={() => setExtCategoryFilter(pill.id)}
+                    className={`px-2 py-0.5 rounded border transition-colors ${
+                      active
+                        ? 'bg-[var(--tz-accent)] border-[var(--tz-accent)] text-white font-medium'
+                        : 'bg-[var(--tz-button)] border-[var(--tz-outline)] text-[var(--tz-muted)] hover:text-[var(--tz-text)]'
+                    }`}
+                  >
+                    {pill.label}
+                  </button>
+                );
+              })}
+            </div>
           </div>
           <div className="divide-y divide-[var(--tz-outline)]">
-            {EXTENSION_MANIFESTS.map((ext) => {
+            {EXTENSION_MANIFESTS.filter((ext) => {
+              if (extCategoryFilter === 'all') return true;
+              if (extCategoryFilter === 'Математика') {
+                return (
+                  ext.categoryRu.includes('Математика') ||
+                  ext.categoryRu.includes('Физика и механика') ||
+                  ext.categoryRu.includes('Графика 3D') ||
+                  ext.categoryRu.includes('Физика и химия') ||
+                  ext.categoryRu.includes('Графы')
+                );
+              }
+              return ext.categoryRu === extCategoryFilter;
+            }).map((ext) => {
               const insp = inspectPreambleConnections(source);
               const pkgLoaded =
                 ext.name === 'tikz' || insp.packages.some((p) => p.name === ext.name);

@@ -46,6 +46,7 @@ import {
   toLf,
 } from './workbench/workbenchTypes';
 import type { WorkbenchZoomMode } from './workbench/workbenchTypes';
+import { isImeComposingEvent } from './StudioModalShell';
 import {
   TYPST_F1_CATALOG,
   TYPST_PRESET_CATEGORIES,
@@ -819,7 +820,7 @@ export const TypstWorkbenchModal: React.FC<TypstWorkbenchModalProps> = ({
   useEffect(() => {
     if (!open) return;
     const onKeyDown = (ev: KeyboardEvent) => {
-      if (ev.isComposing) return;
+      if (isImeComposingEvent(ev)) return;
       if (ev.key === 'Escape') {
         ev.preventDefault();
         if (presetsOpen) {

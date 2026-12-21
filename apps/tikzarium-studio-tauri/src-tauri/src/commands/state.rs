@@ -193,6 +193,8 @@ pub struct BinaryProbeDto {
 #[serde(rename_all = "camelCase")]
 pub struct TexPackageAuditDto {
     pub file: String,
+    pub domain: &'static str,
+    pub package: &'static str,
     pub status: &'static str,
     pub detail: String,
 }

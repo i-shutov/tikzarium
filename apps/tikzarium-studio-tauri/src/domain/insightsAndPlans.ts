@@ -144,8 +144,8 @@ export const EXECUTION_WAVES: ExecutionWaveItem[] = [
     horizonRu: 'После `v1.1.0` (или отдельной веткой off `develop`)',
     statusRu: 'В ПЛАНЕ (Ф1C / ПОСТ-1.0)',
     deliverablesRu: [
-      'Научная глубина `SC4–SC6`: двусторонние адаптеры `name path`/`intersections`/`fill between`/`pic {angle}`, матрицы `scope`, `arrows.meta` `length`/`width`, оставшиеся научные кейсы `AI88` (вкл. `LuaLaTeX` `65/68/86`).',
-      'Модуляризация UI и тестирование: `MOD-01..03`, `MOD-10` (Worker + нативный `100k`), `MOD-12`, `MOD-14..16`, `MOD-19`, а также пилот `T0–T8` на 5 реальных пользователях.',
+      'Волна 1 (`Ф1C`, в работе на `develop`): матрица пакетов LaTeX (химия `chemfig`/`mhchem`/`modiagram`, электрика `circuitikz`/`tikz-timing`/`circuits.ee.IEC`, `9` TOML, `19` пакетов в `Doctor`, `17` мастерских, шаблоны `circuit`/`chemistry`, профиль `Химия и молекулы`), адаптеры `SC-GEO-001/004/008`, `SC-PATH-009`, `<StudioModalShell>` (`MOD-15`), `WorkspacePreferencesV2` (`MOD-12`), 500 property-тестов (`MOD-19`).',
+      'Оставшаяся модуляризация и глубина `SC4–SC6`: `MOD-01..03`, `MOD-10` (Worker + нативный `100k`), `MOD-14`, `MOD-16`, `name intersections`/`scope`/`LuaLaTeX 65/68/86` и пилот `T0–T8` на 5 реальных пользователях.',
       'Кандидат `C3 Penrose` (`BLOCKED` — ждёт списка операций владельца) и платформенный бэклог: Windows `120/192 DPI`, физический Win10 `W3`, `Authenticode`, нативные `Linux R4–R5` и `macOS ARM M1/M4`.',
     ],
   },
