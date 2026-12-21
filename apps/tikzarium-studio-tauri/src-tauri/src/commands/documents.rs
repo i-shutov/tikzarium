@@ -5,7 +5,7 @@ use super::{
     StudioTauriState,
 };
 use crate::patch_engine::{CheckedSourcePatchResult, SourcePatchSpan, apply_checked_source_patch};
-use notify::{RecommendedWatcher, RecursiveMode, Watcher};
+use notify::{RecursiveMode, Watcher};
 use std::{
     fs,
     path::{Path, PathBuf},

@@ -4,13 +4,12 @@
 //! bounded logs, process-tree cancellation, `--root` containment, and offline-first
 //! local package lookup without bundling Typst or auto-installing packages.
 
+#[cfg(windows)]
+use crate::process_util::strip_windows_verbatim_prefix;
 use crate::{
     asymptote::inspect_pdf_page_geometry,
     diagnostics::Severity,
-    process_util::{
-        configure_headless_process_group, kill_child_process_tree, read_file_bounded,
-        strip_windows_verbatim_prefix,
-    },
+    process_util::{configure_headless_process_group, kill_child_process_tree, read_file_bounded},
     publication_export::MAX_PUBLICATION_EXPORT_BYTES,
     typst_discovery::{
         collect_typst_package_roots, discover_local_cetz_package, inspect_typst_version,

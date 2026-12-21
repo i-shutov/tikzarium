@@ -1,18 +1,19 @@
 //! Shared subprocess tree management, Windows verbatim-path normalization,
 //! and bounded file reading helpers for `tikzarium-core` runners.
 
+#[cfg(any(unix, windows))]
+use std::process::Stdio;
 use std::{
     fs::{self, File},
     io::{self, Read},
     path::{Path, PathBuf},
     process::{Child, Command},
 };
-#[cfg(any(unix, windows))]
-use std::process::Stdio;
 
 /// Strip Windows extended-length verbatim prefixes (`\\?\C:\...`, `\\?\UNC\server\share`)
 /// returned by `Path::canonicalize()`, because external CLI tools (`asy`, `typst`, `kpsewhich`)
 /// often reject verbatim paths. Safe and testable on all platforms.
+#[cfg(any(windows, test))]
 #[must_use]
 pub(crate) fn strip_windows_verbatim_prefix(path: PathBuf) -> PathBuf {
     let raw = path.to_string_lossy();

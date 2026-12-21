@@ -5,16 +5,15 @@
 //! invocations but are **not** an OS sandbox; compile only trusted documents.
 //! Explicit `-tex none|xelatex|lualatex` profiles never silently fall back to another engine.
 
+#[cfg(windows)]
+use crate::process_util::strip_windows_verbatim_prefix;
 use crate::{
     build::read_capped,
     diagnostics::Severity,
     discovery::{TexEngineKind, discover_tex_engine, find_executable},
     preview::{Preview, render_first_page},
     probe_process::run_probe,
-    process_util::{
-        configure_headless_process_group, kill_child_process_tree, read_file_bounded,
-        strip_windows_verbatim_prefix,
-    },
+    process_util::{configure_headless_process_group, kill_child_process_tree, read_file_bounded},
     publication_export::MAX_PUBLICATION_EXPORT_BYTES,
     windows_tex_security::require_safe_external_document_child,
 };

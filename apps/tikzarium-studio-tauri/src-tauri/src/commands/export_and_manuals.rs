@@ -1,7 +1,7 @@
 //! Экспорт PDF/SVG/PNG (`tz_export_pdf`, `tz_export_publication_graphic`) и чтение локальных PDF-мануалов.
 
 use super::{
-    ExportPdfResultDto, ExportPublicationGraphicResultDto, ManualPageRasterDto,
+    ExportPdfResultDto, ExportPublicationGraphicResultDto, ManualPageRasterDto, apply_no_window,
     rasterize_pdf_page_at_dpi,
 };
 use base64::{Engine as _, engine::general_purpose::STANDARD as BASE64};
@@ -10,6 +10,7 @@ use std::{
     fs,
     io::Write,
     path::{Path, PathBuf},
+    process::Command,
 };
 use tikzarium_core::{
     MAX_PUBLICATION_EXPORT_BYTES, TexEnvironment, discover_pdftocairo,

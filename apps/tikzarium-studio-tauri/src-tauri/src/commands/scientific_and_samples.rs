@@ -228,8 +228,3 @@ pub fn tz_plan_scientific_literal_edit(
         &replacement,
     )
 }
-
-const MAX_DATA_DEP_PATHS: usize = 64;
-const MAX_DATA_DEP_BYTES: u64 = 16 * 1024 * 1024;
-
-#[derive(Debug, Clone, Serialize, Deserialize)]

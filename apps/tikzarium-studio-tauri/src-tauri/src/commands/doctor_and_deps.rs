@@ -345,6 +345,10 @@ pub async fn tz_doctor_environment() -> Result<serde_json::Value, String> {
     .map_err(|e| format!("doctor task failed: {e}"))
 }
 
+const MAX_DATA_DEP_PATHS: usize = 64;
+const MAX_DATA_DEP_BYTES: u64 = 16 * 1024 * 1024;
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct InspectDataDependenciesRequest {
     pub base_dir: Option<String>,
