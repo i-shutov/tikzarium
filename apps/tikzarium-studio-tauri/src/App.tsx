@@ -78,6 +78,22 @@ import {
   DirtyDocumentGuardModal,
 } from './components/CommandPaletteAndGuards';
 import type { CommandPaletteAction } from './components/CommandPaletteAndGuards';
+import {
+  VIEWPORT_ACCEPTANCE_FRAMES,
+  ViewportFrameBanner,
+  getViewportFrameSpec,
+} from './components/ViewportFrameBar';
+import type { ViewportAcceptanceFrameId } from './components/ViewportFrameBar';
+import {
+  commitSourceChange,
+  createSourceTransactionState,
+  getActiveSourceEntry,
+  isSourceTransactionDirty,
+  markSourceTransactionSaved,
+  redoSourceTransaction,
+  undoSourceTransaction,
+} from './domain/sourceTransactionStore';
+import type { SourceTransactionState } from './domain/sourceTransactionStore';
 
 const SaveAndBuildModal = lazy(() =>
   import('./components/LibrariesAndUxViews').then((m) => ({
@@ -351,12 +367,6 @@ const LG_FLEX_WIDTH_24: Record<number, string> = {
   24: 'lg:w-full',
 };
 
-interface HistoryEntry {
-  source: string;
-  revision: number;
-  labelRu: string;
-}
-
 export default function App() {
   const specimens = useMemo(() => buildSpecimenDocuments(), []);
   const initialStored = useMemo(() => loadEframeStorage(), []);
@@ -409,11 +419,15 @@ export default function App() {
   const [filename, setFilename] = useState<string>(specimens[0].filename);
   const [savedDirectory, setSavedDirectory] = useState<string | null>(null);
   const [nativeFilePath, setNativeFilePath] = useState<string | null>(null);
-  const [history, setHistory] = useState<HistoryEntry[]>([
-    { source: specimens[0].source, revision: 1, labelRu: 'Исходный документ' },
-  ]);
-  const [historyIndex, setHistoryIndex] = useState<number>(0);
-  const [savedRevision, setSavedRevision] = useState<number>(1);
+  const [txState, setTxState] = useState<SourceTransactionState>(() =>
+    createSourceTransactionState(specimens[0].source, 'Исходный документ', 1, 1)
+  );
+  const txStateRef = useRef<SourceTransactionState>(txState);
+  txStateRef.current = txState;
+  const history = txState.entries;
+  const historyIndex = txState.index;
+  const savedRevision = txState.savedRevision;
+  const [viewportFrameId, setViewportFrameId] = useState<ViewportAcceptanceFrameId>('fluid');
 
   // Authoring, Multi-Selection & Bidirectional Hover state (P03, P10, P19)
   const [activeTool, setActiveTool] = useState<ActiveCanvasTool>('select');
@@ -629,10 +643,10 @@ export default function App() {
   const [connLoading, setConnLoading] = useState<boolean>(false);
   const [connError, setConnError] = useState<string | null>(null);
 
-  const currentEntry = history[historyIndex];
+  const currentEntry = getActiveSourceEntry(txState);
   const source = currentEntry.source;
   const sourceRevision = currentEntry.revision;
-  const isDirtyDocument = sourceRevision !== savedRevision;
+  const isDirtyDocument = isSourceTransactionDirty(txState);
   const liveSourceRef = useRef({ source, revision: sourceRevision });
   liveSourceRef.current = { source, revision: sourceRevision };
 
@@ -1027,18 +1041,17 @@ export default function App() {
 
   const pushSourceChange = useCallback(
     (nextSource: string, labelRu: string) => {
-      if (nextSource === source) return;
+      const committed = commitSourceChange(txStateRef.current, nextSource, labelRu);
+      if (!committed.ok || !committed.changed) return;
       buildGateRef.current.invalidate();
       setBuildStatus((prev) => prev === 'running' ? 'cancelled' : prev);
       setPdfUnderlayLoading(false);
-      const nextRev = history[history.length - 1].revision + 1;
-      const truncated = history.slice(0, historyIndex + 1);
-      const nextStack = [...truncated, { source: nextSource, revision: nextRev, labelRu }];
-      liveSourceRef.current = { source: nextSource, revision: nextRev };
-      setHistory(nextStack);
-      setHistoryIndex(nextStack.length - 1);
+      const nextEntry = getActiveSourceEntry(committed.state);
+      txStateRef.current = committed.state;
+      liveSourceRef.current = { source: nextEntry.source, revision: nextEntry.revision };
+      setTxState(committed.state);
     },
-    [history, historyIndex, source]
+    []
   );
 
   const handleApplyScientificLiteralEdit = useCallback(
@@ -1290,9 +1303,10 @@ export default function App() {
       setActiveBeamerSlide(null);
       recordRecentFile(doc.filename, doc.titleRu);
       const initialOwned = parseOwnedPrimitives(doc.source);
-      setHistory([{ source: doc.source, revision: 1, labelRu: `Открыт ${doc.filename}` }]);
-      setHistoryIndex(0);
-      setSavedRevision(1);
+      const freshTx = createSourceTransactionState(doc.source, `Открыт ${doc.filename}`, 1, 1);
+      txStateRef.current = freshTx;
+      liveSourceRef.current = { source: doc.source, revision: 1 };
+      setTxState(freshTx);
       const firstId = initialOwned[0]?.id ?? null;
       setSelectedPrimitiveId(firstId);
       setSelectedPrimitiveIds(firstId !== null ? [firstId] : []);
@@ -1355,24 +1369,32 @@ export default function App() {
   };
 
   const handleUndo = useCallback(() => {
-    if (historyIndex > 0) {
+    const nextState = undoSourceTransaction(txStateRef.current);
+    if (nextState !== txStateRef.current) {
       buildGateRef.current.invalidate();
       setPdfUnderlayLoading(false);
       setBuildStatus((prev) => prev === 'running' ? 'cancelled' : prev);
-      setHistoryIndex(historyIndex - 1);
-      setToastBanner(`Отменено действие: возврат к ревизии #${history[historyIndex - 1].revision}`);
+      const entry = getActiveSourceEntry(nextState);
+      txStateRef.current = nextState;
+      liveSourceRef.current = { source: entry.source, revision: entry.revision };
+      setTxState(nextState);
+      setToastBanner(`Отменено действие: возврат к ревизии #${entry.revision}`);
     }
-  }, [history, historyIndex]);
+  }, []);
 
   const handleRedo = useCallback(() => {
-    if (historyIndex < history.length - 1) {
+    const nextState = redoSourceTransaction(txStateRef.current);
+    if (nextState !== txStateRef.current) {
       buildGateRef.current.invalidate();
       setPdfUnderlayLoading(false);
       setBuildStatus((prev) => prev === 'running' ? 'cancelled' : prev);
-      setHistoryIndex(historyIndex + 1);
-      setToastBanner(`Возвращено действие: ревизия #${history[historyIndex + 1].revision}`);
+      const entry = getActiveSourceEntry(nextState);
+      txStateRef.current = nextState;
+      liveSourceRef.current = { source: entry.source, revision: entry.revision };
+      setTxState(nextState);
+      setToastBanner(`Возвращено действие: ревизия #${entry.revision}`);
     }
-  }, [history, historyIndex]);
+  }, []);
 
   const handleSelectPrimitiveOnCanvas = useCallback(
     (id: number | null, toggleMulti = false) => {
@@ -2718,9 +2740,15 @@ export default function App() {
       setPanelCols(s.panelCols);
       setSpecimenId(s.activeSpecimenId);
       setFilename(s.activeFilename);
-      setHistory([{ source: s.activeSource, revision: 1, labelRu: 'Восстановлено из .tikzproj' }]);
-      setHistoryIndex(0);
-      setSavedRevision(0); // Imported project is not an acknowledged native .tex Save.
+      const restoredTx = createSourceTransactionState(
+        s.activeSource,
+        'Восстановлено из .tikzproj',
+        0, // Imported project is not an acknowledged native .tex Save.
+        1
+      );
+      txStateRef.current = restoredTx;
+      liveSourceRef.current = { source: s.activeSource, revision: 1 };
+      setTxState(restoredTx);
       const owned = parseOwnedPrimitives(s.activeSource);
       setLastGoodPrimitives([]);
       setSelectedPrimitiveId(owned[0]?.id ?? null);
@@ -3221,7 +3249,11 @@ export default function App() {
           a.click();
           document.body.removeChild(a);
           URL.revokeObjectURL(url);
-          setSavedRevision(sourceRevision);
+          setTxState((prev) => {
+            const next = markSourceTransactionSaved(prev, sourceRevision);
+            txStateRef.current = next;
+            return next;
+          });
           setToastBanner(`Сохранён рабочий файл ${filename}.`);
           return;
         }
@@ -3241,8 +3273,8 @@ export default function App() {
         const fmt = formatTikzDocumentSource(source, { indentSpaces });
         if (fmt.nextSource !== source) {
           buildSrc = fmt.nextSource;
-          buildRev = history[history.length - 1].revision + 1;
           pushSourceChange(fmt.nextSource, 'Автоформатирование при сохранении');
+          buildRev = liveSourceRef.current.revision;
         }
       }
       try {
@@ -3296,7 +3328,11 @@ export default function App() {
             setNativeFilePath(saved.path);
             setFilename(savedFilename);
             setSavedDirectory(saved.path.replace(/[\\/][^\\/]+$/, ''));
-            setSavedRevision(buildRev);
+            setTxState((prev) => {
+              const next = markSourceTransactionSaved(prev, buildRev);
+              txStateRef.current = next;
+              return next;
+            });
             if (!triggerBuildAfter) {
               setToastBanner(`Сохранён файл ${savedFilename}.`);
             }
@@ -3330,7 +3366,6 @@ export default function App() {
       executeBuildCycle,
       filename,
       formatOnSave,
-      history,
       indentSpaces,
       nativeFilePath,
       pushSourceChange,
@@ -3387,19 +3422,23 @@ export default function App() {
       }
     }
     if (epoch !== documentEpochRef.current) return;
-    const nextRev =
-      nextSource === currentSource ? currentRev : history[history.length - 1].revision + 1;
+    let nextRev = currentRev;
     if (nextSource !== currentSource) {
       pushSourceChange(nextSource, `Перезагружено с диска (${externalDiskChange.externalEditor})`);
+      nextRev = liveSourceRef.current.revision;
     }
     if (isTauriRuntime() && nativeFilePath) {
-      setSavedRevision(nextRev);
+      setTxState((prev) => {
+        const next = markSourceTransactionSaved(prev, nextRev);
+        txStateRef.current = next;
+        return next;
+      });
     }
     clearServerExternalDiskChange(externalDiskChange.filename);
     delete externalChangesByDocRef.current[targetDocId];
     setExternalDiskChange(null);
     setToastBanner(`Принята внешняя версия файла ${filename} с диска.`);
-  }, [externalDiskChange, filename, history, nativeFilePath, pushSourceChange, specimenId]);
+  }, [externalDiskChange, filename, nativeFilePath, pushSourceChange, specimenId]);
 
   // Global desktop-grade keyboard shortcuts
   useEffect(() => {
@@ -3695,6 +3734,8 @@ export default function App() {
         pushSourceChange,
         handleSelectFigureProfile,
         handleResetWorkspacePreferences,
+        viewportFrameId,
+        setViewportFrameId,
       }),
     [
       activeManualAnchorId,
@@ -3720,6 +3761,7 @@ export default function App() {
       pushSourceChange,
       runConnectionsCheck,
       source,
+      viewportFrameId,
     ]
   );
 
@@ -4442,6 +4484,26 @@ export default function App() {
                       <span>{inspectorCollapsed ? 'Показать Инспектор' : 'Скрыть Инспектор'}</span>
                     </span>
                   </button>
+                  <div className="my-1 border-t border-[var(--tz-outline)]" />
+                  <div className="px-3 py-1 text-[10px] font-semibold uppercase tracking-wide text-[var(--tz-muted)]">
+                    Рамка приёмки U-G5
+                  </div>
+                  {VIEWPORT_ACCEPTANCE_FRAMES.map((frame) => (
+                    <button
+                      key={frame.id}
+                      type="button"
+                      onClick={() => {
+                        setViewportFrameId(frame.id);
+                        setOpenBarPopover(null);
+                      }}
+                      className={`w-full px-3 py-1 text-left flex items-center justify-between hover:bg-[var(--tz-hover)] font-mono text-[11px] ${
+                        viewportFrameId === frame.id ? 'text-[var(--tz-link)] font-semibold' : ''
+                      }`}
+                    >
+                      <span>{frame.labelRu}</span>
+                      {viewportFrameId === frame.id && <span>✓</span>}
+                    </button>
+                  ))}
                 </div>
               )}
             </div>
@@ -4494,8 +4556,28 @@ export default function App() {
         />
       )}
 
+      {/* MOD-16 / U-G5 Viewport Acceptance Frame Banner */}
+      <ViewportFrameBanner frameId={viewportFrameId} onChangeFrame={setViewportFrameId} />
+
       {/* MAIN VIEWPORT */}
-      <main className="flex-1 min-h-0 flex flex-col overflow-hidden">
+      <main
+        className={`flex-1 min-h-0 flex flex-col overflow-hidden ${
+          viewportFrameId !== 'fluid'
+            ? 'mx-auto w-full border-x border-b border-[var(--tz-accent)]/60 shadow-2xl'
+            : ''
+        }`}
+        style={
+          viewportFrameId !== 'fluid'
+            ? (() => {
+                const spec = getViewportFrameSpec(viewportFrameId);
+                return {
+                  maxWidth: spec.width ? `${spec.width}px` : undefined,
+                  maxHeight: spec.height ? `${spec.height}px` : undefined,
+                };
+              })()
+            : undefined
+        }
+      >
         {activeTab === 'studio' && (() => {
           const clamped = clampSplitterColumns(panelCols.canvas, panelCols.code, inspectorCollapsed);
           const canvasWidthClass =
@@ -5008,8 +5090,16 @@ export default function App() {
         history={history}
         historyIndex={historyIndex}
         onRestoreIndex={(idx) => {
-          setHistoryIndex(idx);
-          setToastBanner(`Переключено на ревизию #${history[idx]?.revision ?? 1}`);
+          const clampedIdx = Math.max(0, Math.min(txStateRef.current.entries.length - 1, idx));
+          const nextTx = { ...txStateRef.current, index: clampedIdx };
+          const entry = getActiveSourceEntry(nextTx);
+          buildGateRef.current.invalidate();
+          setPdfUnderlayLoading(false);
+          setBuildStatus((prev) => (prev === 'running' ? 'cancelled' : prev));
+          txStateRef.current = nextTx;
+          liveSourceRef.current = { source: entry.source, revision: entry.revision };
+          setTxState(nextTx);
+          setToastBanner(`Переключено на ревизию #${entry.revision}`);
         }}
         externalDiskChange={externalDiskChange}
         onAcceptExternalDiskChange={() => {
@@ -5576,7 +5666,11 @@ export default function App() {
                 });
                 setNativeFilePath(saved.path);
                 setFilename(savedFilename);
-                setSavedRevision(sourceRevision);
+                setTxState((prev) => {
+                  const next = markSourceTransactionSaved(prev, sourceRevision);
+                  txStateRef.current = next;
+                  return next;
+                });
               },
               async () => {
                 setPendingSpecimenId(null);

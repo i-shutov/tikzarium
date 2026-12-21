@@ -12,6 +12,10 @@ import type { CommandPaletteAction } from './CommandPaletteAndGuards';
 import type { ManualModalTabId } from './PdfManualAnchorModal';
 import type { ProjectModalTab, ScientificModalTab } from './ScientificAndProjectModals';
 import type { StudioHubTabId } from './StudioWorkshopsHubModal';
+import {
+  VIEWPORT_ACCEPTANCE_FRAMES,
+} from './ViewportFrameBar';
+import type { ViewportAcceptanceFrameId } from './ViewportFrameBar';
 
 export interface StudioCommandPaletteDeps {
   source: string;
@@ -71,6 +75,8 @@ export interface StudioCommandPaletteDeps {
   pushSourceChange: (nextSource: string, summary: string) => void;
   handleSelectFigureProfile: (profileId: AtomicFigureProfileId) => void;
   handleResetWorkspacePreferences: () => void;
+  viewportFrameId: ViewportAcceptanceFrameId;
+  setViewportFrameId: (id: ViewportAcceptanceFrameId) => void;
 }
 
 export function buildStudioCommandPaletteActions(
@@ -130,6 +136,8 @@ export function buildStudioCommandPaletteActions(
     pushSourceChange,
     handleSelectFigureProfile,
     handleResetWorkspacePreferences,
+    viewportFrameId,
+    setViewportFrameId,
   } = deps;
 
   const items: CommandPaletteAction[] = [
@@ -668,6 +676,24 @@ export function buildStudioCommandPaletteActions(
       labelRu: `Переключить тему интерфейса: ${t.labelRu} (${t.codeLabel})`,
       keywords: `theme ${t.id} ${t.labelRu}`,
       run: () => setTheme(t.id),
+    });
+  }
+
+  for (const frame of VIEWPORT_ACCEPTANCE_FRAMES) {
+    items.push({
+      id: `viewport-frame-${frame.id}`,
+      categoryRu: 'Рамка U-G5',
+      labelRu: `Рамка приёмки окна: ${frame.labelRu}${viewportFrameId === frame.id ? ' (активно)' : ''}`,
+      keywords: `viewport frame ug5 u-g5 рамка размер ${frame.id} ${frame.shortLabelRu} ${frame.labelRu}`,
+      run: () => {
+        setActiveTab('studio');
+        setViewportFrameId(frame.id);
+        setToastBanner(
+          frame.id === 'fluid'
+            ? 'Рамка приёмки U-G5 сброшена (100% окна).'
+            : `Включена рамка приёмки U-G5: ${frame.labelRu}.`
+        );
+      },
     });
   }
 
