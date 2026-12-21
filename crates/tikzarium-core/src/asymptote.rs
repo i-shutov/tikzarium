@@ -6,11 +6,16 @@
 //! Explicit `-tex none|xelatex|lualatex` profiles never silently fall back to another engine.
 
 use crate::{
-    build::{read_capped, terminate_child},
+    build::read_capped,
     diagnostics::Severity,
     discovery::{TexEngineKind, discover_tex_engine, find_executable},
     preview::{Preview, render_first_page},
     probe_process::run_probe,
+    process_util::{
+        configure_headless_process_group, kill_child_process_tree, read_file_bounded,
+        strip_windows_verbatim_prefix,
+    },
+    publication_export::MAX_PUBLICATION_EXPORT_BYTES,
     windows_tex_security::require_safe_external_document_child,
 };
 use std::{
@@ -254,18 +259,6 @@ pub struct AsymptoteBuildRequest {
     pub timeout: Duration,
     pub rasterize_first_page: bool,
     pub pdf_renderer: Option<PathBuf>,
-}
-
-#[cfg(windows)]
-fn strip_windows_verbatim_prefix(path: PathBuf) -> PathBuf {
-    let raw = path.to_string_lossy();
-    if let Some(rest) = raw.strip_prefix(r"\\?\UNC\") {
-        return PathBuf::from(format!(r"\\{rest}"));
-    }
-    if let Some(rest) = raw.strip_prefix(r"\\?\") {
-        return PathBuf::from(rest);
-    }
-    path
 }
 
 fn resolve_extra_search_dir(extra: Option<&Path>) -> Result<Option<PathBuf>, AsymptoteBuildError> {
@@ -524,17 +517,7 @@ impl AsymptoteBuildService {
             })?;
             command.env("ASYMPTOTE_DIR", joined);
         }
-        #[cfg(unix)]
-        {
-            use std::os::unix::process::CommandExt;
-            command.process_group(0);
-        }
-        #[cfg(windows)]
-        {
-            use std::os::windows::process::CommandExt;
-            // CREATE_NO_WINDOW prevents flashing Windows Terminal/conhost over Tauri GUI.
-            command.creation_flags(0x0800_0000);
-        }
+        configure_headless_process_group(&mut command);
 
         let operand = asy_source_operand(filename);
         let mut child = command
@@ -559,18 +542,18 @@ impl AsymptoteBuildService {
 
         let status = loop {
             if self.cancelled.load(Ordering::SeqCst) {
-                terminate_asy_child(&mut child);
+                kill_child_process_tree(&mut child);
                 return Err(AsymptoteBuildError::Cancelled);
             }
             if started.elapsed() > request.timeout {
-                terminate_asy_child(&mut child);
+                kill_child_process_tree(&mut child);
                 return Err(AsymptoteBuildError::Timeout(request.timeout));
             }
             match child.try_wait() {
                 Ok(Some(status)) => break status,
                 Ok(None) => thread::sleep(Duration::from_millis(60)),
                 Err(error) => {
-                    terminate_asy_child(&mut child);
+                    kill_child_process_tree(&mut child);
                     return Err(error.into());
                 }
             }
@@ -620,7 +603,18 @@ impl AsymptoteBuildService {
             }
             return Err(AsymptoteBuildError::MissingPdf(pdf_path));
         }
-        let pdf = fs::read(&pdf_path)?;
+        let pdf = read_file_bounded(&pdf_path, MAX_PUBLICATION_EXPORT_BYTES).map_err(|error| {
+            if error.kind() == io::ErrorKind::InvalidData {
+                AsymptoteBuildError::CompileFailure {
+                    code: status.code(),
+                    details: format!("Asymptote PDF output exceeds safety limit: {error}"),
+                    log_excerpt: log.clone(),
+                    diagnostics: diagnostics.clone(),
+                }
+            } else {
+                error.into()
+            }
+        })?;
         if !pdf.starts_with(b"%PDF-") {
             return Err(AsymptoteBuildError::CompileFailure {
                 code: status.code(),
@@ -650,24 +644,6 @@ impl AsymptoteBuildService {
             page_size_pt,
         })
     }
-}
-
-fn terminate_asy_child(child: &mut std::process::Child) {
-    #[cfg(windows)]
-    {
-        use std::os::windows::process::CommandExt;
-        let pid = child.id();
-        if pid > 0 {
-            let _ = Command::new("taskkill")
-                .args(["/PID", &pid.to_string(), "/T", "/F"])
-                .creation_flags(0x0800_0000)
-                .stdin(Stdio::null())
-                .stdout(Stdio::null())
-                .stderr(Stdio::null())
-                .status();
-        }
-    }
-    terminate_child(child);
 }
 
 fn asy_source_operand(filename: &OsStr) -> OsString {

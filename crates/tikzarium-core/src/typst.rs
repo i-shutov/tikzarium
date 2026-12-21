@@ -7,6 +7,10 @@
 use crate::{
     asymptote::inspect_pdf_page_geometry,
     diagnostics::Severity,
+    process_util::{
+        configure_headless_process_group, kill_child_process_tree, read_file_bounded,
+        strip_windows_verbatim_prefix,
+    },
     publication_export::MAX_PUBLICATION_EXPORT_BYTES,
     typst_discovery::{
         collect_typst_package_roots, discover_local_cetz_package, inspect_typst_version,
@@ -29,18 +33,6 @@ use std::{
 use thiserror::Error;
 
 const MAX_TYPST_LOG_BYTES: usize = 256_000;
-
-#[cfg(windows)]
-fn strip_windows_verbatim_prefix(path: PathBuf) -> PathBuf {
-    let raw = path.to_string_lossy();
-    if let Some(rest) = raw.strip_prefix(r"\\?\UNC\") {
-        return PathBuf::from(format!(r"\\{rest}"));
-    }
-    if let Some(rest) = raw.strip_prefix(r"\\?\") {
-        return PathBuf::from(rest);
-    }
-    path
-}
 
 fn strip_typst_comments(src: &str) -> String {
     let bytes = src.as_bytes();
@@ -385,43 +377,12 @@ fn read_capped(path: &Path, limit: usize) -> io::Result<String> {
     Ok(text)
 }
 
-fn terminate_typst_child(child: &mut Child) {
-    #[cfg(windows)]
-    {
-        use std::os::windows::process::CommandExt;
-        let pid = child.id();
-        if pid > 0 {
-            let _ = Command::new("taskkill")
-                .args(["/PID", &pid.to_string(), "/T", "/F"])
-                .creation_flags(0x0800_0000)
-                .stdin(Stdio::null())
-                .stdout(Stdio::null())
-                .stderr(Stdio::null())
-                .status();
-        }
-    }
-    #[cfg(unix)]
-    {
-        let pid = child.id();
-        if pid > 0 {
-            let _ = Command::new("kill")
-                .args(["-KILL", &format!("-{pid}")])
-                .stdin(Stdio::null())
-                .stdout(Stdio::null())
-                .stderr(Stdio::null())
-                .status();
-        }
-    }
-    let _ = child.kill();
-    let _ = child.wait();
-}
-
 struct OwnedTypstChild<'a>(&'a mut Child, bool);
 
 impl Drop for OwnedTypstChild<'_> {
     fn drop(&mut self) {
         if !self.1 {
-            terminate_typst_child(self.0);
+            kill_child_process_tree(self.0);
         }
     }
 }
@@ -563,16 +524,7 @@ impl TypstBuildService {
 
         require_safe_external_document_child()?;
         let mut command = Command::new(&request.executable);
-        #[cfg(unix)]
-        {
-            use std::os::unix::process::CommandExt;
-            command.process_group(0);
-        }
-        #[cfg(windows)]
-        {
-            use std::os::windows::process::CommandExt;
-            command.creation_flags(0x0800_0000);
-        }
+        configure_headless_process_group(&mut command);
 
         command
             .current_dir(&project_root)
@@ -679,18 +631,18 @@ impl TypstBuildService {
         if !out_pdf.is_file() {
             return Err(TypstBuildError::MissingPdf(out_pdf));
         }
-        let pdf_len = fs::metadata(&out_pdf)?.len();
-        if pdf_len > MAX_PUBLICATION_EXPORT_BYTES {
-            return Err(TypstBuildError::CompileFailure {
-                code: status.code(),
-                details: format!(
-                    "Typst PDF output exceeds safety limit ({pdf_len} bytes > {MAX_PUBLICATION_EXPORT_BYTES} bytes)"
-                ),
-                log_excerpt: log,
-                diagnostics,
-            });
-        }
-        let pdf = fs::read(&out_pdf)?;
+        let pdf = read_file_bounded(&out_pdf, MAX_PUBLICATION_EXPORT_BYTES).map_err(|error| {
+            if error.kind() == io::ErrorKind::InvalidData {
+                TypstBuildError::CompileFailure {
+                    code: status.code(),
+                    details: format!("Typst PDF output exceeds safety limit: {error}"),
+                    log_excerpt: log.clone(),
+                    diagnostics: diagnostics.clone(),
+                }
+            } else {
+                error.into()
+            }
+        })?;
         if !pdf.starts_with(b"%PDF-") {
             return Err(TypstBuildError::CompileFailure {
                 code: status.code(),

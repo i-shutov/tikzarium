@@ -11,6 +11,7 @@ pub mod fonts;
 pub mod one_figure_session;
 pub mod preview;
 mod probe_process;
+mod process_util;
 pub mod publication_export;
 pub mod typst;
 pub mod typst_discovery;

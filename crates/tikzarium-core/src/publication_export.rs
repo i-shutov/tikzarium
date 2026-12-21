@@ -4,7 +4,13 @@
 //! No silent fallback, no bundled Poppler binaries, strict output byte bounds,
 //! and static SVG safety auditing (`AGENTS.md #8, #10, #13`).
 
-use crate::{discovery::find_executable, windows_tex_security::require_safe_tex_child};
+use crate::{
+    discovery::find_executable,
+    process_util::{
+        configure_headless_process_group, kill_child_process_tree, read_file_bounded,
+    },
+    windows_tex_security::require_safe_tex_child,
+};
 use std::{
     env,
     fs::{self, File},
@@ -96,10 +102,7 @@ struct OwnedExportChild(std::process::Child);
 
 impl Drop for OwnedExportChild {
     fn drop(&mut self) {
-        if !matches!(self.0.try_wait(), Ok(Some(_))) {
-            let _ = self.0.kill();
-            let _ = self.0.wait();
-        }
+        kill_child_process_tree(&mut self.0);
     }
 }
 
@@ -307,24 +310,14 @@ fn ensure_pdf_header(pdf: &Path) -> Result<(), PublicationExportError> {
 }
 
 fn read_bounded(path: &Path, limit: u64) -> Result<Vec<u8>, PublicationExportError> {
-    let before = fs::metadata(path)?.len();
-    if before > limit {
-        return Err(PublicationExportError::OversizedOutput {
-            bytes: before,
-            limit,
-        });
-    }
-    let mut buf = Vec::new();
-    File::open(path)?
-        .take(limit.saturating_add(1))
-        .read_to_end(&mut buf)?;
-    if buf.len() as u64 > limit {
-        return Err(PublicationExportError::OversizedOutput {
-            bytes: buf.len() as u64,
-            limit,
-        });
-    }
-    Ok(buf)
+    read_file_bounded(path, limit).map_err(|error| {
+        if error.kind() == io::ErrorKind::InvalidData {
+            let bytes = fs::metadata(path).map(|m| m.len()).unwrap_or(limit + 1);
+            PublicationExportError::OversizedOutput { bytes, limit }
+        } else {
+            PublicationExportError::Io(error)
+        }
+    })
 }
 
 fn read_stderr_excerpt(path: &Path) -> String {
@@ -351,12 +344,7 @@ fn run_poppler_export(
     }
     require_safe_tex_child()?;
     let mut command = Command::new(executable);
-    #[cfg(windows)]
-    {
-        use std::os::windows::process::CommandExt;
-        // CREATE_NO_WINDOW prevents flashing console windows over Tauri GUI.
-        command.creation_flags(0x0800_0000);
-    }
+    configure_headless_process_group(&mut command);
     let mut child = OwnedExportChild(
         command
             .args(args)

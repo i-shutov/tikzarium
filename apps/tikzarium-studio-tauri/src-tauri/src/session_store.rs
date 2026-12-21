@@ -559,4 +559,35 @@ mod tests {
             "% must stay untouched\n"
         );
     }
+
+    #[test]
+    fn external_disk_edit_is_rejected_even_when_session_baseline_matches() {
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join("external_race.tex");
+        fs::write(&file, "% v1 original\n").unwrap();
+
+        let mut store = DocumentSessionStore::default();
+        let opened = store
+            .open_document(Some("doc-ext".to_owned()), &file)
+            .unwrap();
+
+        // Simulate an external editor modifying the file on disk while our in-memory
+        // session baseline still matches `opened.source_sha256`.
+        fs::write(&file, "% external writer v2\n").unwrap();
+
+        let err = store
+            .save_document(
+                Some("doc-ext".to_owned()),
+                &file,
+                "% local unsaved v3\n".to_owned(),
+                Some(&opened.source_sha256),
+            )
+            .unwrap_err();
+        assert!(err.contains("Сохранение отклонено защитой целостности"));
+        assert_eq!(fs::read_to_string(&file).unwrap(), "% external writer v2\n");
+        assert_eq!(
+            store.baseline_sha256("doc-ext"),
+            Some(opened.source_sha256.as_str())
+        );
+    }
 }

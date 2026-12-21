@@ -1,0 +1,468 @@
+//! Рендеринг вторичных научных профилей `ST-SCI`: Asymptote (`tz_render_asymptote`) и Typst / CeTZ (`tz_render_typst`).
+
+use super::{
+    AsymptoteRenderRequest, BuildDiagnosticDto, PdfUnderlayRenderResponse, StudioTauriState,
+    TypstRenderRequest, rasterize_pdf_page_at_dpi, render_failure_response,
+};
+use crate::patch_engine::sha256_hex;
+use base64::{Engine as _, engine::general_purpose::STANDARD as BASE64};
+use std::{
+    fs,
+    path::Path,
+    sync::Arc,
+    time::{Duration, Instant},
+};
+use tauri::State;
+use tikzarium_core::{
+    ASYMPTOTE_LICENSE_SUMMARY, AsymptoteBuildError, AsymptoteBuildRequest, AsymptoteBuildService,
+    AsymptoteDiagnostic, AsymptoteEnvironment, AsymptoteTexBackend, Severity,
+    TYPST_LICENSE_SUMMARY, TypstBuildError, TypstBuildRequest, TypstBuildService, TypstDiagnostic,
+    TypstEnvironment, find_executable,
+};
+
+pub(super) fn map_asymptote_diagnostics(
+    items: &[AsymptoteDiagnostic],
+    compiled_temp_wrapper: bool,
+) -> Vec<BuildDiagnosticDto> {
+    items
+        .iter()
+        .map(|d| {
+            let file = d.file.as_ref().and_then(|p| {
+                let is_temp_entry = compiled_temp_wrapper
+                    && p.file_name()
+                        .and_then(|n| n.to_str())
+                        .is_some_and(|n| n.eq_ignore_ascii_case("figure.asy"));
+                if is_temp_entry {
+                    None
+                } else {
+                    Some(p.display().to_string())
+                }
+            });
+            BuildDiagnosticDto {
+                file,
+                line: d.line,
+                severity: match d.severity {
+                    Severity::Error => "error",
+                    Severity::Warning => "warning",
+                },
+                message: match d.column {
+                    Some(col) => format!("колонка {col}: {}", d.message),
+                    None => d.message.clone(),
+                },
+            }
+        })
+        .collect()
+}
+
+#[tauri::command]
+pub async fn tz_render_asymptote(
+    req: AsymptoteRenderRequest,
+    state: State<'_, StudioTauriState>,
+) -> Result<PdfUnderlayRenderResponse, String> {
+    let started = Instant::now();
+    let dpi = req.dpi.unwrap_or(144).clamp(96, 240);
+    let source_digest = sha256_hex(&req.source);
+    let revision = req.revision;
+
+    let tex_backend = match AsymptoteTexBackend::parse_explicit(
+        req.tex_backend.as_deref().unwrap_or("xelatex"),
+    ) {
+        Ok(backend) => backend,
+        Err(other) => {
+            return Ok(render_failure_response(
+                revision,
+                source_digest,
+                "asymptote".to_owned(),
+                format!("Неподдерживаемый TeX-бэкенд Asymptote: {other}"),
+                0.0,
+                0.0,
+                started.elapsed().as_millis() as u64,
+                Vec::new(),
+                format!(
+                    "Недопустимый TeX-бэкенд '{other}'. Допустимы только 'none', 'xelatex' и 'lualatex' (без скрытого отката)."
+                ),
+            ));
+        }
+    };
+
+    let asy_service = {
+        let mut guard = state
+            .inner
+            .lock()
+            .map_err(|_| "Блокировка состояния сессии повреждена".to_owned())?;
+        guard.active_asy_build.cancel();
+        let fresh = Arc::new(AsymptoteBuildService::new());
+        guard.active_asy_build = Arc::clone(&fresh);
+        fresh
+    };
+
+    let source_clone = req.source.clone();
+    let source_path_clone = req.source_path.clone();
+    let digest_clone = source_digest.clone();
+
+    let blocking_out = tauri::async_runtime::spawn_blocking(move || {
+        let asy_env = AsymptoteEnvironment::discover();
+        let Some(asy_bin) = asy_env.executable else {
+            return render_failure_response(
+                revision,
+                digest_clone,
+                "asymptote".to_owned(),
+                "Внешний Asymptote (asy) не найден".to_owned(),
+                0.0,
+                0.0,
+                started.elapsed().as_millis() as u64,
+                Vec::new(),
+                format!(
+                    "Asymptote (asy) не установлен локально ({ASYMPTOTE_LICENSE_SUMMARY}). Тихая установка запрещена."
+                ),
+            );
+        };
+
+        let pdftoppm = find_executable("pdftoppm");
+        let Ok(work_dir) = tempfile::tempdir() else {
+            return render_failure_response(
+                revision,
+                digest_clone,
+                "asymptote".to_owned(),
+                "Ошибка создания временного каталога Asymptote".to_owned(),
+                0.0,
+                0.0,
+                started.elapsed().as_millis() as u64,
+                Vec::new(),
+                "Не удалось выделить временную директорию ОС.".to_owned(),
+            );
+        };
+
+        let saved_source = source_path_clone
+            .as_deref()
+            .map(Path::new)
+            .filter(|path| {
+                path.extension()
+                    .and_then(|ext| ext.to_str())
+                    .is_some_and(|ext| ext.eq_ignore_ascii_case("asy"))
+                    && path.is_file()
+                    && fs::read(path)
+                        .map(|disk| disk == source_clone.as_bytes())
+                        .unwrap_or(false)
+            })
+            .map(Path::to_path_buf);
+
+        let compiled_temp_wrapper = saved_source.is_none();
+        let (compile_source, project_root, extra_search_dir) = match saved_source {
+            Some(saved_path) => {
+                let root = saved_path
+                    .parent()
+                    .filter(|p| !p.as_os_str().is_empty())
+                    .unwrap_or_else(|| Path::new("."))
+                    .to_path_buf();
+                (saved_path, Some(root), None)
+            }
+            None => {
+                let asy_path = work_dir.path().join("figure.asy");
+                if let Err(err) = fs::write(&asy_path, source_clone.as_bytes()) {
+                    return render_failure_response(
+                        revision,
+                        digest_clone,
+                        "asymptote".to_owned(),
+                        "Ошибка записи figure.asy".to_owned(),
+                        0.0,
+                        0.0,
+                        started.elapsed().as_millis() as u64,
+                        Vec::new(),
+                        err.to_string(),
+                    );
+                }
+                let extra_dir = source_path_clone
+                    .as_deref()
+                    .map(Path::new)
+                    .filter(|path| {
+                        path.extension()
+                            .and_then(|ext| ext.to_str())
+                            .is_some_and(|ext| ext.eq_ignore_ascii_case("asy"))
+                    })
+                    .and_then(|path| path.parent())
+                    .filter(|dir| !dir.as_os_str().is_empty() && dir.is_dir())
+                    .map(Path::to_path_buf);
+                (asy_path, None, extra_dir)
+            }
+        };
+
+        let build_req = AsymptoteBuildRequest {
+            source: compile_source,
+            executable: asy_bin,
+            tex_backend,
+            project_root,
+            extra_search_dir,
+            timeout: Duration::from_secs(30),
+            rasterize_first_page: false,
+            pdf_renderer: pdftoppm.clone(),
+        };
+
+        match asy_service.run(&build_req) {
+            Ok(artifact) => {
+                let pdf_path = work_dir.path().join("figure.pdf");
+                let (png_data_url, raster_err) = match fs::write(&pdf_path, &artifact.pdf) {
+                    Ok(()) => match rasterize_pdf_page_at_dpi(pdftoppm.as_deref(), &pdf_path, 1, dpi) {
+                        Ok(bytes) => (Some(format!("data:image/png;base64,{}", BASE64.encode(bytes))), None),
+                        Err(err) => (None, Some(err)),
+                    },
+                    Err(err) => (None, Some(format!("Ошибка записи временного figure.pdf: {err}"))),
+                };
+                let diagnostics =
+                    map_asymptote_diagnostics(&artifact.diagnostics, compiled_temp_wrapper);
+                let ver = asy_env.version.unwrap_or_else(|| "Asymptote".to_owned());
+
+                let (page_width_pt, page_height_pt) = artifact.page_size_pt.unwrap_or((0.0, 0.0));
+                PdfUnderlayRenderResponse {
+                    ok: png_data_url.is_some(),
+                    revision,
+                    source_digest: digest_clone,
+                    engine: "asymptote".to_owned(),
+                    engine_label_ru: format!(
+                        "Внешний {ver} (-tex {})",
+                        tex_backend.as_str()
+                    ),
+                    png_data_url,
+                    pdf_base64: Some(BASE64.encode(&artifact.pdf)),
+                    page_width_pt,
+                    page_height_pt,
+                    render_ms: artifact.elapsed.as_millis() as u64,
+                    objects_rendered: 1,
+                    hitboxes: Vec::new(),
+                    diagnostics,
+                    dependencies_count: 0,
+                    dependency_hashes_verified: false,
+                    error_ru: raster_err,
+                }
+            }
+            Err(err) => {
+                let diagnostics =
+                    map_asymptote_diagnostics(err.diagnostics(), compiled_temp_wrapper);
+                let detail = match &err {
+                    AsymptoteBuildError::Cancelled => "Сборка Asymptote отменена пользователем.".to_owned(),
+                    _ => diagnostics
+                        .iter()
+                        .find(|d| d.severity == "error")
+                        .map(|d| match d.line {
+                            Some(ln) => format!("Строка {ln}: {}", d.message),
+                            None => d.message.clone(),
+                        })
+                        .unwrap_or_else(|| err.to_string()),
+                };
+                render_failure_response(
+                    revision,
+                    digest_clone,
+                    "asymptote".to_owned(),
+                    format!("Ошибка компиляции Asymptote (-tex {})", tex_backend.as_str()),
+                    0.0,
+                    0.0,
+                    started.elapsed().as_millis() as u64,
+                    diagnostics,
+                    detail,
+                )
+            }
+        }
+    })
+    .await
+    .map_err(|e| format!("spawn_blocking error: {e}"))?;
+
+    Ok(blocking_out)
+}
+
+pub(super) fn map_typst_diagnostics(items: &[TypstDiagnostic]) -> Vec<BuildDiagnosticDto> {
+    items
+        .iter()
+        .map(|d| BuildDiagnosticDto {
+            file: d.file.as_ref().map(|p| p.display().to_string()),
+            line: d.line,
+            severity: match d.severity {
+                Severity::Error => "error",
+                Severity::Warning => "warning",
+            },
+            message: match d.column {
+                Some(col) => format!("колонка {col}: {}", d.message),
+                None => d.message.clone(),
+            },
+        })
+        .collect()
+}
+
+#[tauri::command]
+pub async fn tz_render_typst(
+    req: TypstRenderRequest,
+    state: State<'_, StudioTauriState>,
+) -> Result<PdfUnderlayRenderResponse, String> {
+    let started = Instant::now();
+    let dpi = req.dpi.unwrap_or(144).clamp(96, 240);
+    let source_digest = sha256_hex(&req.source);
+    let revision = req.revision;
+
+    let typst_service = {
+        let mut guard = state
+            .inner
+            .lock()
+            .map_err(|_| "Блокировка состояния сессии повреждена".to_owned())?;
+        guard.active_typst_build.cancel();
+        let fresh = Arc::new(TypstBuildService::new());
+        guard.active_typst_build = Arc::clone(&fresh);
+        fresh
+    };
+
+    let source_clone = req.source.clone();
+    let source_path_clone = req.source_path.clone();
+    let digest_clone = source_digest.clone();
+
+    let blocking_out = tauri::async_runtime::spawn_blocking(move || {
+        let typst_env = TypstEnvironment::discover();
+        let Some(typst_bin) = typst_env.executable else {
+            return render_failure_response(
+                revision,
+                digest_clone,
+                "typst".to_owned(),
+                "Внешний Typst (typst) не найден".to_owned(),
+                0.0,
+                0.0,
+                started.elapsed().as_millis() as u64,
+                Vec::new(),
+                format!(
+                    "Typst CLI не установлен локально ({TYPST_LICENSE_SUMMARY}). Тихая автоустановка запрещена."
+                ),
+            );
+        };
+
+        let pdftoppm = find_executable("pdftoppm");
+        let Ok(work_dir) = tempfile::tempdir() else {
+            return render_failure_response(
+                revision,
+                digest_clone,
+                "typst".to_owned(),
+                "Ошибка создания временного каталога Typst".to_owned(),
+                0.0,
+                0.0,
+                started.elapsed().as_millis() as u64,
+                Vec::new(),
+                "Не удалось выделить временную директорию ОС.".to_owned(),
+            );
+        };
+
+        let saved_source = source_path_clone
+            .as_deref()
+            .map(Path::new)
+            .filter(|path| {
+                path.extension()
+                    .and_then(|ext| ext.to_str())
+                    .is_some_and(|ext| ext.eq_ignore_ascii_case("typ"))
+                    && path.is_file()
+                    && fs::metadata(path)
+                        .map(|meta| meta.len() == source_clone.len() as u64)
+                        .unwrap_or(false)
+                    && fs::read(path)
+                        .map(|disk| disk == source_clone.as_bytes())
+                        .unwrap_or(false)
+            })
+            .map(Path::to_path_buf);
+
+        let build_req = match saved_source {
+            Some(saved_path) => {
+                let root = saved_path
+                    .parent()
+                    .filter(|p| !p.as_os_str().is_empty())
+                    .unwrap_or_else(|| Path::new("."))
+                    .to_path_buf();
+                TypstBuildRequest {
+                    source: saved_path,
+                    stdin_source: None,
+                    executable: typst_bin,
+                    project_root: Some(root),
+                    package_path: None,
+                    timeout: Duration::from_secs(30),
+                }
+            }
+            None => {
+                let root = source_path_clone
+                    .as_deref()
+                    .map(Path::new)
+                    .filter(|path| {
+                        path.extension()
+                            .and_then(|ext| ext.to_str())
+                            .is_some_and(|ext| ext.eq_ignore_ascii_case("typ"))
+                    })
+                    .and_then(|path| path.parent())
+                    .filter(|dir| !dir.as_os_str().is_empty() && dir.is_dir())
+                    .map(Path::to_path_buf)
+                    .unwrap_or_else(|| work_dir.path().to_path_buf());
+                TypstBuildRequest {
+                    source: root.join("figure.typ"),
+                    stdin_source: Some(source_clone.into_bytes()),
+                    executable: typst_bin,
+                    project_root: Some(root),
+                    package_path: None,
+                    timeout: Duration::from_secs(30),
+                }
+            }
+        };
+
+        match typst_service.run(&build_req) {
+            Ok(artifact) => {
+                let pdf_path = work_dir.path().join("figure.pdf");
+                let (png_data_url, raster_err) = match fs::write(&pdf_path, &artifact.pdf) {
+                    Ok(()) => match rasterize_pdf_page_at_dpi(pdftoppm.as_deref(), &pdf_path, 1, dpi) {
+                        Ok(bytes) => (Some(format!("data:image/png;base64,{}", BASE64.encode(bytes))), None),
+                        Err(err) => (None, Some(err)),
+                    },
+                    Err(err) => (None, Some(format!("Ошибка записи временного figure.pdf: {err}"))),
+                };
+                let diagnostics = map_typst_diagnostics(&artifact.diagnostics);
+                let ver = typst_env.version.unwrap_or_else(|| "Typst".to_owned());
+                let (page_width_pt, page_height_pt) = artifact.page_size_pt.unwrap_or((0.0, 0.0));
+                PdfUnderlayRenderResponse {
+                    ok: png_data_url.is_some(),
+                    revision,
+                    source_digest: digest_clone,
+                    engine: "typst".to_owned(),
+                    engine_label_ru: format!("Внешний {ver}"),
+                    png_data_url,
+                    pdf_base64: Some(BASE64.encode(&artifact.pdf)),
+                    page_width_pt,
+                    page_height_pt,
+                    render_ms: artifact.elapsed.as_millis() as u64,
+                    objects_rendered: 1,
+                    hitboxes: Vec::new(),
+                    diagnostics,
+                    dependencies_count: 0,
+                    dependency_hashes_verified: false,
+                    error_ru: raster_err,
+                }
+            }
+            Err(err) => {
+                let diagnostics = map_typst_diagnostics(err.diagnostics());
+                let detail = match &err {
+                    TypstBuildError::Cancelled => "Сборка Typst отменена пользователем.".to_owned(),
+                    _ => diagnostics
+                        .iter()
+                        .find(|d| d.severity == "error")
+                        .map(|d| match d.line {
+                            Some(ln) => format!("Строка {ln}: {}", d.message),
+                            None => d.message.clone(),
+                        })
+                        .unwrap_or_else(|| err.to_string()),
+                };
+                render_failure_response(
+                    revision,
+                    digest_clone,
+                    "typst".to_owned(),
+                    "Ошибка компиляции Typst / CeTZ".to_owned(),
+                    0.0,
+                    0.0,
+                    started.elapsed().as_millis() as u64,
+                    diagnostics,
+                    detail,
+                )
+            }
+        }
+    })
+    .await
+    .map_err(|e| format!("spawn_blocking error: {e}"))?;
+
+    Ok(blocking_out)
+}
