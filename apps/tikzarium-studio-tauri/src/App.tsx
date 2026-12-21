@@ -4726,6 +4726,7 @@ export default function App() {
               onSelectPackageObject={handleSelectPackageObject}
               onPatchPackageObject={handlePatchPackageObject}
               onDeletePackageObject={handleDeletePackageObject}
+              onApplyDirectSourcePatch={pushSourceChange}
               declaredDataFiles={activeSpecimenMeta.dataDependencies}
               dataDependencyStatuses={dataDepItems}
               dataDependencyLoading={dataDepLoading}

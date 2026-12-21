@@ -78,8 +78,11 @@ import {
   ROADMAP_STAGE_META,
   buildFigureStructureTree,
   inspectDataFileDependencies,
-  scanNamedPathsInSource,
 } from '../domain/packageCanvasSemantics';
+import {
+  InspectorMathAndForeachCard,
+  InspectorScientificAdaptersCard,
+} from './inspector/InspectorScientificAdaptersCard';
 import type {
   PackageObjectSemanticPatch,
   PgfplotsAxisEnv,
@@ -156,6 +159,7 @@ interface InspectorAndHelpPaneProps {
   onSelectPackageObject?: (objectId: string | null) => void;
   onPatchPackageObject?: (objectId: string, patch: PackageObjectSemanticPatch) => void;
   onDeletePackageObject?: (objectId: string) => void;
+  onApplyDirectSourcePatch?: (nextSource: string, summaryRu: string) => void;
   declaredDataFiles?: string[];
   dataDependencyStatuses?: TauriDataDependencyStatusDto[];
   dataDependencyLoading?: boolean;
@@ -333,6 +337,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
   onSelectPackageObject,
   onPatchPackageObject,
   onDeletePackageObject,
+  onApplyDirectSourcePatch,
   declaredDataFiles = [],
   dataDependencyStatuses = [],
   dataDependencyLoading = false,
@@ -961,143 +966,12 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                   </label>
                 )}
 
-                {selectedPackageObject.kind === 'pgfplots-fillbetween' && (() => {
-                  const availableNamedPaths = source ? scanNamedPathsInSource(source) : [];
-                  const datalistId = `${selectedPackageObject.objectId}-named-paths`;
-                  return (
-                    <div className="grid grid-cols-1 xl:grid-cols-2 gap-2 text-[11px]">
-                      <label className="flex flex-col gap-0.5">
-                        <span className="text-[var(--tz-muted)]">Кривая A (of=A)</span>
-                        <input
-                          type="text"
-                          list={datalistId}
-                          defaultValue={selectedPackageObject.props?.ofA ?? ''}
-                          key={`${selectedPackageObject.objectId}-ofa`}
-                          onKeyDown={commitInputOnEnter}
-                          onBlur={(e) =>
-                            onPatchPackageObject(selectedPackageObject.objectId, {
-                              ofA: e.target.value,
-                            })
-                          }
-                          className="px-2 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] font-mono text-xs"
-                        />
-                      </label>
-                      <label className="flex flex-col gap-0.5">
-                        <span className="text-[var(--tz-muted)]">Кривая B (and B)</span>
-                        <input
-                          type="text"
-                          list={datalistId}
-                          defaultValue={selectedPackageObject.props?.ofB ?? ''}
-                          key={`${selectedPackageObject.objectId}-ofb`}
-                          onKeyDown={commitInputOnEnter}
-                          onBlur={(e) =>
-                            onPatchPackageObject(selectedPackageObject.objectId, {
-                              ofB: e.target.value,
-                            })
-                          }
-                          className="px-2 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] font-mono text-xs"
-                        />
-                      </label>
-                      <label className="flex flex-col gap-0.5 xl:col-span-2">
-                        <span className="text-[var(--tz-muted)]">Область soft clip</span>
-                        <input
-                          type="text"
-                          defaultValue={selectedPackageObject.props?.softClip ?? ''}
-                          key={`${selectedPackageObject.objectId}-softclip`}
-                          onKeyDown={commitInputOnEnter}
-                          onBlur={(e) =>
-                            onPatchPackageObject(selectedPackageObject.objectId, {
-                              softClip: e.target.value,
-                            })
-                          }
-                          placeholder="domain=0:2"
-                          className="px-2 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] font-mono text-xs"
-                        />
-                      </label>
-                      {availableNamedPaths.length > 0 && (
-                        <>
-                          <datalist id={datalistId}>
-                            {availableNamedPaths.map((np) => (
-                              <option key={`${np.name}-${np.lineNumber}`} value={np.name} />
-                            ))}
-                          </datalist>
-                          <div className="xl:col-span-2 flex flex-wrap items-center gap-1 pt-0.5">
-                            <span className="text-[10px] text-[var(--tz-muted)]">
-                              Именованные пути (name path):
-                            </span>
-                            {availableNamedPaths.map((np) => (
-                              <span
-                                key={`${np.name}-${np.lineNumber}`}
-                                title={`${np.kind}, стр. ${np.lineNumber}${np.isGlobal ? ' (global)' : ''}`}
-                                className="px-1.5 py-0.5 rounded border border-[var(--tz-outline)] bg-[var(--tz-inset)] font-mono text-[10px] text-[var(--tz-text)]"
-                              >
-                                {np.name} <span className="text-[var(--tz-muted)]">:{np.lineNumber}</span>
-                              </span>
-                            ))}
-                          </div>
-                        </>
-                      )}
-                    </div>
-                  );
-                })()}
-
-                {selectedPackageObject.kind === 'tikz-pic-angle' && (
-                  <div className="grid grid-cols-1 xl:grid-cols-2 gap-2 text-[11px]">
-                    <div className="xl:col-span-2 px-2 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] font-mono text-[10.5px] text-[var(--tz-muted)]">
-                      {selectedPackageObject.props?.picKind ?? 'angle'}:{' '}
-                      {selectedPackageObject.props?.vA}--{selectedPackageObject.props?.vB}--
-                      {selectedPackageObject.props?.vC} (символьная тройка защищена)
-                    </div>
-                    <label className="flex flex-col gap-0.5">
-                      <span className="text-[var(--tz-muted)]">angle radius</span>
-                      <input
-                        type="text"
-                        defaultValue={selectedPackageObject.props?.angleRadius ?? ''}
-                        key={`${selectedPackageObject.objectId}-angr`}
-                        onKeyDown={commitInputOnEnter}
-                        onBlur={(e) =>
-                          onPatchPackageObject(selectedPackageObject.objectId, {
-                            angleRadius: e.target.value,
-                          })
-                        }
-                        placeholder="0.8cm"
-                        className="px-2 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] font-mono text-xs"
-                      />
-                    </label>
-                    <label className="flex flex-col gap-0.5">
-                      <span className="text-[var(--tz-muted)]">angle eccentricity</span>
-                      <input
-                        type="text"
-                        defaultValue={selectedPackageObject.props?.angleEccentricity ?? ''}
-                        key={`${selectedPackageObject.objectId}-ange`}
-                        onKeyDown={commitInputOnEnter}
-                        onBlur={(e) =>
-                          onPatchPackageObject(selectedPackageObject.objectId, {
-                            angleEccentricity: e.target.value,
-                          })
-                        }
-                        placeholder="1.3"
-                        className="px-2 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] font-mono text-xs"
-                      />
-                    </label>
-                    <label className="flex flex-col gap-0.5 xl:col-span-2">
-                      <span className="text-[var(--tz-muted)]">Подпись дуги (&quot;...&quot;)</span>
-                      <input
-                        type="text"
-                        defaultValue={selectedPackageObject.props?.label ?? ''}
-                        key={`${selectedPackageObject.objectId}-anglbl`}
-                        onKeyDown={commitInputOnEnter}
-                        onBlur={(e) =>
-                          onPatchPackageObject(selectedPackageObject.objectId, {
-                            angleQuoteLabel: e.target.value,
-                          })
-                        }
-                        placeholder="$\alpha$"
-                        className="px-2 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] font-mono text-xs"
-                      />
-                    </label>
-                  </div>
-                )}
+                <InspectorScientificAdaptersCard
+                  selectedPackageObject={selectedPackageObject}
+                  source={source}
+                  onPatchPackageObject={onPatchPackageObject}
+                  onApplyDirectSourcePatch={onApplyDirectSourcePatch}
+                />
 
                 {(selectedPackageObject.kind === 'clean-node' ||
                   selectedPackageObject.kind === 'automata-edge' ||
@@ -1123,6 +997,13 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                   {selectedPackageObject.rawSnippet}
                 </div>
               </div>
+            )}
+
+            {source && onApplyDirectSourcePatch && (
+              <InspectorMathAndForeachCard
+                source={source}
+                onApplyDirectSourcePatch={onApplyDirectSourcePatch}
+              />
             )}
 
             {/* Multi-Selection Batch Alignment & Snippet Card when >= 2 objects selected */}

@@ -20,9 +20,16 @@ import {
   parseDefinedColors,
   parseScenePackageObjects,
   patchArrowTipGeometryInSource,
+  patchAxisSeriesLiteralInSource,
+  patchDeclaredFunctionCallLiteralArgInSource,
   patchPackageObjectInSource,
+  patchSimpleForeachBoundsInSource,
   renameNamedPathAndFillBetweenRefs,
+  scanAxisSeriesLiterals,
+  scanDeclaredFunctionCalls,
+  scanDeclaredPgfMathFunctions,
   scanNamedPathsInSource,
+  scanSimpleForeachLoops,
   translatePackageObjectInSource,
 } from './packageCanvasSemantics';
 import { compileTikzSceneToPostScript } from './pdfUnderlayRenderer';
@@ -797,4 +804,140 @@ test('Review regressions: option/comment injection guards, arrows.meta delimiter
   assert.equal(patchPackageObjectInSource(fbDoc, picObj.objectId, { angleQuoteLabel: 'bad % comment' }).ok, false);
   assert.equal(patchPackageObjectInSource(fbDoc, picObj.objectId, { strokeColor: 'blue%comment' }).ok, false);
   assert.equal(patchPackageObjectInSource(fbDoc, picObj.objectId, { fillColor: 'red%comment' }).ok, false);
+});
+
+test('Wave 2A: SC-GEO-002 intersections, SC-GEO-005 split/segment, SC-GEO-009 dimline, SC-PATH-004/006/009, SC-PLOT-006, SC-MATH-002/003/004', () => {
+  const docCrlf = [
+    '\\documentclass[tikz]{standalone}',
+    '\\usepackage{pgfplots}',
+    '\\usepgfplotslibrary{fillbetween}',
+    '\\usepackage{tikz-dimline}',
+    '\\usetikzlibrary{intersections,arrows.meta}',
+    '\\pgfmathdeclarefunction{gauss}{3}{\\pgfmathparse{1/(#3*sqrt(2*pi))*exp(-((#1-#2)^2)/(2*#3^2))}}',
+    '\\begin{document}',
+    '\\begin{tikzpicture}',
+    '  \\begin{axis}[width=6cm, height=4cm]',
+    '    \\addplot[name path=fA, blue, domain=0:4, samples=25] {gauss(x, 2, 0.5)};',
+    '    \\addplot[name path=fB, red, domain=0:4] {gauss(x, x+1, 0.8)};',
+    '    \\addplot[teal!20] fill between[of=fA and fB, split, every segment no 0/.style={fill=blue!15}];',
+    '  \\end{axis}',
+    '  \\begin{scope}[shift={(1cm,0.5cm)}, scale=1.2]',
+    '    \\draw[-{Stealth[length=4pt,width=2.5pt]}, thick] (0,0) -- ++(2,0);',
+    '    \\path[name intersections={of=fA and fB, by={P, Q}, name=ix}];',
+    '    \\dimline[extension start length=0.3cm, extension end length=0.3cm]{(0,1)}{(2,1)}{$L_0$};',
+    '    \\foreach \\k in {0,2,...,10} { \\draw (\\k,0) -- (\\k,0.1); }',
+    '    \\foreach \\i in {1,...,3} { \\foreach \\j in {1,...,2} { \\node at (\\i,\\j) {}; } }',
+    '  \\end{scope}',
+    '\\end{tikzpicture}',
+    '\\end{document}',
+    '',
+  ].join('\r\n');
+
+  const objs = parseScenePackageObjects(docCrlf);
+
+  // SC-GEO-005: split & every segment no 0/.style
+  const fb = objs.find((o) => o.kind === 'pgfplots-fillbetween')!;
+  assert.ok(fb);
+  assert.equal(fb.props?.split, true);
+  assert.equal(fb.props?.segmentStyle, 'fill=blue!15');
+  const fbPatched = patchPackageObjectInSource(docCrlf, fb.objectId, {
+    split: false,
+    segmentStyle: 'fill=amber!25',
+  });
+  assert.equal(fbPatched.ok, true);
+  assert.ok(!fbPatched.nextSource.includes('split,'));
+  assert.ok(fbPatched.nextSource.includes('every segment no 0/.style={fill=amber!25}'));
+  assert.equal(applyCheckedSourcePatch(fbPatched.nextSource, fbPatched.inversePatch!).nextSource, docCrlf);
+
+  // SC-GEO-002: name intersections + atomic rename
+  const ix = objs.find((o) => o.kind === 'tikz-intersections')!;
+  assert.ok(ix);
+  assert.equal(ix.props?.ofA, 'fA');
+  assert.equal(ix.props?.ofB, 'fB');
+  assert.equal(ix.props?.byNames, 'P, Q');
+  assert.equal(ix.props?.intersectionPrefix, 'ix');
+  assert.ok(ix.props?.enclosingScopeTransform?.includes('shift='));
+  const ixRen = renameNamedPathAndFillBetweenRefs(docCrlf, 'fA', 'topCurve');
+  assert.equal(ixRen.ok, true);
+  assert.equal(ixRen.renamedPathDefs, 1);
+  assert.equal(ixRen.renamedFillRefs, 2); // fill between + name intersections
+  assert.ok(ixRen.nextSource.includes('name intersections={of=topCurve and fB'));
+  assert.equal(applyCheckedSourcePatch(ixRen.nextSource, ixRen.inversePatch!).nextSource, docCrlf);
+
+  // SC-GEO-009: tikz-dimline
+  const dm = objs.find((o) => o.kind === 'tikz-dimline')!;
+  assert.ok(dm);
+  assert.equal(dm.props?.dimLabel, '$L_0$');
+  assert.equal(dm.props?.dimExtensionStart, '0.3cm');
+  const dmPatch = patchPackageObjectInSource(docCrlf, dm.objectId, {
+    dimLabel: '$2.0\\,\\mathrm{cm}$',
+    dimExtensionStart: '0.5cm',
+  });
+  assert.equal(dmPatch.ok, true);
+  assert.ok(dmPatch.nextSource.includes('{$2.0\\,\\mathrm{cm}$}'));
+  assert.ok(dmPatch.nextSource.includes('extension start length=0.5cm'));
+  assert.equal(applyCheckedSourcePatch(dmPatch.nextSource, dmPatch.inversePatch!).nextSource, docCrlf);
+
+  // SC-PATH-004 / 006 / 009: relative coords preserved, scope tracked, arrow patched in place
+  const arr = objs.find((o) => o.kind === 'clean-arrow')!;
+  assert.ok(arr);
+  assert.equal(arr.props?.hasRelativeCoords, true);
+  assert.equal(arr.props?.arrowTip, 'Stealth');
+  assert.equal(arr.props?.arrowLength, '4pt');
+  assert.ok(arr.props?.enclosingScopeTransform?.includes('scale=1.2'));
+  assert.equal(translatePackageObjectInSource(docCrlf, arr.objectId, 1, 1).ok, false);
+  const arrPatch = patchPackageObjectInSource(docCrlf, arr.objectId, {
+    arrowTip: 'Latex',
+    arrowLength: '6pt',
+    arrowWidth: '3pt',
+  });
+  assert.equal(arrPatch.ok, true);
+  assert.ok(arrPatch.nextSource.includes('++(2,0);'), 'Relative ++ coordinate must stay untouched');
+  assert.ok(arrPatch.nextSource.includes('{Latex[length=6pt,width=3pt]}'));
+  assert.equal(applyCheckedSourcePatch(arrPatch.nextSource, arrPatch.inversePatch!).nextSource, docCrlf);
+
+  // SC-PLOT-006: \addplot series literals without altering math formula
+  const axisObj = objs.find((o) => o.kind === 'pgfplots-axis')!;
+  const serList = scanAxisSeriesLiterals(docCrlf, axisObj.objectId);
+  assert.equal(serList.length, 2);
+  assert.equal(serList[0].samples, '25');
+  assert.equal(serList[0].color, 'blue');
+  const serPatch = patchAxisSeriesLiteralInSource(docCrlf, axisObj.objectId, 0, {
+    samples: '60',
+    mark: '*',
+    lineWidth: '1.2pt',
+  });
+  assert.equal(serPatch.ok, true);
+  assert.ok(serPatch.nextSource.includes('samples=60'));
+  assert.ok(serPatch.nextSource.includes('mark=*'));
+  assert.ok(serPatch.nextSource.includes('line width=1.2pt'));
+  assert.ok(serPatch.nextSource.includes('{gauss(x, 2, 0.5)};'), 'Formula must never change');
+  assert.equal(applyCheckedSourcePatch(serPatch.nextSource, serPatch.inversePatch!).nextSource, docCrlf);
+
+  // SC-MATH-002 / 003: \pgfmathdeclarefunction arity & literal-only patching
+  const fns = scanDeclaredPgfMathFunctions(docCrlf);
+  assert.equal(fns.length, 1);
+  assert.equal(fns[0].name, 'gauss');
+  assert.equal(fns[0].arity, 3);
+  const calls = scanDeclaredFunctionCalls(docCrlf, 'gauss', 3);
+  assert.equal(calls.length, 2);
+  assert.equal(calls[0].args[0].isNumericLiteral, false); // x -> OPAQUE
+  assert.equal(calls[0].args[1].isNumericLiteral, true); // 2 -> literal
+  assert.equal(patchDeclaredFunctionCallLiteralArgInSource(docCrlf, 'gauss', 0, 0, '1.5').ok, false);
+  const fnPatch = patchDeclaredFunctionCallLiteralArgInSource(docCrlf, 'gauss', 0, 1, '2.5');
+  assert.equal(fnPatch.ok, true);
+  assert.ok(fnPatch.nextSource.includes('gauss(x, 2.5, 0.5)'));
+  assert.equal(applyCheckedSourcePatch(fnPatch.nextSource, fnPatch.inversePatch!).nextSource, docCrlf);
+
+  // SC-MATH-004 / 005: simple \foreach bounds edited without unrolling, nested untouched
+  const loops = scanSimpleForeachLoops(docCrlf);
+  assert.equal(loops.length, 1);
+  assert.equal(loops[0].variable, '\\k');
+  assert.equal(loops[0].start, '0');
+  assert.equal(loops[0].next, '2');
+  assert.equal(loops[0].end, '10');
+  const fePatch = patchSimpleForeachBoundsInSource(docCrlf, loops[0].lineNumber, '0', '2', '12');
+  assert.equal(fePatch.ok, true);
+  assert.ok(fePatch.nextSource.includes('\\foreach \\k in {0,2,...,12}'));
+  assert.equal(applyCheckedSourcePatch(fePatch.nextSource, fePatch.inversePatch!).nextSource, docCrlf);
 });

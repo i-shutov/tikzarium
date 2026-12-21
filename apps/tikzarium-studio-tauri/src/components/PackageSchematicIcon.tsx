@@ -94,6 +94,14 @@ export function formatRecognizedPackageObjectLabelRu(pkg: RecognizedPackageObjec
       return `Линза${pkg.labelLatex ? ` ${pkg.labelLatex}` : ''}`;
     case 'mech-support':
       return 'Опора ГОСТ';
+    case 'pgfplots-fillbetween':
+      return `Заливка ${pkg.props?.ofA ?? '?'}–${pkg.props?.ofB ?? '?'}`;
+    case 'tikz-pic-angle':
+      return `Угол ${pkg.props?.vA ?? ''}–${pkg.props?.vB ?? ''}–${pkg.props?.vC ?? ''}`;
+    case 'tikz-intersections':
+      return `Пересечение путей (intersections)`;
+    case 'tikz-dimline':
+      return `Размерная линия (tikz-dimline)`;
     case 'chemfig-molecule':
       return `Молекула ${pkg.chemFormula ?? 'ChemFig'}`;
     case 'clean-node':

@@ -17,6 +17,7 @@
 import { OWNERSHIP_MARKER, inspectPreambleConnections, isEscapedByBackslash, proposeLibraryConnect } from './tikzEngine';
 import type { OwnedPrimitive } from './tikzEngine';
 import { togglePackageInPreamble } from './atomicFigureProfile';
+import { computeSourceDigest } from './sourceDigest';
 import {
   applyCheckedLineRangePatch,
   applyCheckedSourcePatch,
@@ -396,6 +397,8 @@ export type RecognizedPackageObjectKind =
   | 'pgfplots-axis'
   | 'pgfplots-fillbetween'
   | 'tikz-pic-angle'
+  | 'tikz-intersections'
+  | 'tikz-dimline'
   | 'circuit-bipole'
   | 'circuit-ground'
   | 'automata-state'
@@ -407,11 +410,16 @@ export type RecognizedPackageObjectKind =
   | 'chemfig-molecule';
 
 export interface PackageObjectSemanticProps {
-  // SC-GEO-001 / SC-GEO-004: pgfplots-fillbetween
+  // SC-GEO-001 / SC-GEO-004 / SC-GEO-005: pgfplots-fillbetween
   ofA?: string;
   ofB?: string;
   softClip?: string;
   style?: string;
+  split?: boolean;
+  segmentStyle?: string;
+  // SC-GEO-002: tikz-intersections
+  byNames?: string;
+  intersectionPrefix?: string;
   // SC-GEO-008: tikz-pic-angle
   picKind?: 'angle' | 'right angle';
   vA?: string;
@@ -420,6 +428,19 @@ export interface PackageObjectSemanticProps {
   angleRadius?: string;
   angleEccentricity?: string;
   label?: string;
+  // SC-GEO-009: tikz-dimline
+  dimExtensionStart?: string;
+  dimExtensionEnd?: string;
+  dimLabel?: string;
+  // SC-PATH-009: arrows.meta geometry on clean-arrow
+  arrowTip?: ArrowTipKind | '->' | null;
+  arrowLength?: string;
+  arrowWidth?: string;
+  arrowDirection?: 'end' | 'start' | 'both' | null;
+  arrowParameterized?: boolean;
+  // SC-PATH-004 / SC-PATH-006: relative coordinates and enclosing scope preservation
+  hasRelativeCoords?: boolean;
+  enclosingScopeTransform?: string;
 }
 
 export interface ScannedNamedPath {
@@ -894,6 +915,8 @@ interface ParsedFillBetweenInfo {
   ofB: string;
   softClip?: string;
   style?: string;
+  split?: boolean;
+  segmentStyle?: string;
   fillBetweenOpenBracket: number;
   fillBetweenCloseBracket: number;
 }
@@ -973,13 +996,121 @@ function parseFillBetweenFromStatement(stmt: string): ParsedFillBetweenInfo | nu
         : softClipRaw
       ).trim()
     : undefined;
+  const splitParts = splitTopLevelCsv(fbBr.content);
+  const split = splitParts.some((part) => /^\s*split(?:\s*=\s*true)?\s*$/i.test(part));
+  const segRaw = parseOptionValue(fbBr.content, 'every segment no 0/.style');
+  const segmentStyle = segRaw
+    ? (isSingleOuterBalancedBraces(segRaw) ? segRaw.slice(1, -1) : segRaw).trim()
+    : undefined;
   return {
     ofA,
     ofB,
     softClip,
     style,
+    split: split || undefined,
+    segmentStyle,
     fillBetweenOpenBracket: openIdx,
     fillBetweenCloseBracket: fbBr.endIdx,
+  };
+}
+
+interface ParsedIntersectionsInfo {
+  ofA: string;
+  ofB: string;
+  byNames?: string;
+  intersectionPrefix?: string;
+  openBraceIdx: number;
+  closeBraceIdx: number;
+}
+
+function parseIntersectionsFromCommand(cmd: string): ParsedIntersectionsInfo | null {
+  if (!/^\\(?:path|draw)\b/.test(cmd)) return null;
+  const match = /\bname\s+intersections\s*=\s*\{/.exec(cmd);
+  if (!match) return null;
+  const openBraceIdx = match.index + match[0].length - 1;
+  const br = extractBalancedBraces(cmd, openBraceIdx);
+  if (!br) return null;
+  const ofRaw = parseOptionValue(br.content, 'of');
+  if (!ofRaw) return null;
+  const andMatch = /^([A-Za-z][A-Za-z0-9_:-]*)\s+and\s+([A-Za-z][A-Za-z0-9_:-]*)$/.exec(ofRaw);
+  if (!andMatch) return null;
+  const ofA = andMatch[1];
+  const ofB = andMatch[2];
+  if (!isSafeNamedPathId(ofA) || !isSafeNamedPathId(ofB)) return null;
+  const byRaw = parseOptionValue(br.content, 'by');
+  const byNames = byRaw
+    ? (isSingleOuterBalancedBraces(byRaw) ? byRaw.slice(1, -1) : byRaw).trim()
+    : undefined;
+  const nameRaw = parseOptionValue(br.content, 'name');
+  const intersectionPrefix = nameRaw ? nameRaw.trim() : undefined;
+  return {
+    ofA,
+    ofB,
+    byNames,
+    intersectionPrefix,
+    openBraceIdx,
+    closeBraceIdx: br.endIdx,
+  };
+}
+
+interface ParsedDimlineInfo {
+  optsOpenBracket: number; // -1 if absent
+  optsCloseBracket: number;
+  extensionStart?: string;
+  extensionEnd?: string;
+  p1: { x: number; y: number };
+  p2: { x: number; y: number };
+  labelOpenBrace: number;
+  labelCloseBrace: number;
+  label: string;
+}
+
+function parseDimlineFromCommand(cmd: string): ParsedDimlineInfo | null {
+  const head = /^\\dimline\b/.exec(cmd);
+  if (!head) return null;
+  let pos = head[0].length;
+  while (pos < cmd.length && /\s/.test(cmd[pos])) pos++;
+  let optsOpenBracket = -1;
+  let optsCloseBracket = -1;
+  let optsContent = '';
+  if (cmd[pos] === '[') {
+    const br = extractBalancedBrackets(cmd, pos);
+    if (!br) return null;
+    optsOpenBracket = pos;
+    optsCloseBracket = br.endIdx;
+    optsContent = br.content;
+    pos = br.endIdx + 1;
+    while (pos < cmd.length && /\s/.test(cmd[pos])) pos++;
+  }
+  if (cmd[pos] !== '{') return null;
+  const p1Br = extractBalancedBraces(cmd, pos);
+  if (!p1Br) return null;
+  const p1Inner = p1Br.content.trim().replace(/^\(|\)$/g, '');
+  const p1 = parseCoordPairCm(p1Inner);
+  if (!p1) return null;
+  pos = p1Br.endIdx + 1;
+  while (pos < cmd.length && /\s/.test(cmd[pos])) pos++;
+  if (cmd[pos] !== '{') return null;
+  const p2Br = extractBalancedBraces(cmd, pos);
+  if (!p2Br) return null;
+  const p2Inner = p2Br.content.trim().replace(/^\(|\)$/g, '');
+  const p2 = parseCoordPairCm(p2Inner);
+  if (!p2) return null;
+  pos = p2Br.endIdx + 1;
+  while (pos < cmd.length && /\s/.test(cmd[pos])) pos++;
+  if (cmd[pos] !== '{') return null;
+  const lblBr = extractBalancedBraces(cmd, pos);
+  if (!lblBr) return null;
+  return {
+    optsOpenBracket,
+    optsCloseBracket,
+    extensionStart: parseOptionValue(optsContent, 'extension start length'),
+    extensionEnd: parseOptionValue(optsContent, 'extension end length'),
+    p1,
+    p2,
+    labelOpenBrace: pos,
+    labelCloseBrace: lblBr.endIdx,
+    label: lblBr.content.trim(),
   };
 }
 
@@ -1342,6 +1473,67 @@ export function renameNamedPathAndFillBetweenRefs(
           const andMatch = /\s+and\s+([A-Za-z][A-Za-z0-9_:-]*)/.exec(afterEq);
           if (aMatch && andMatch) {
             const baseOf = stmt.startOffset + fb.fillBetweenOpenBracket + 1 + seg.start + eqIdx + 1;
+            const aOffset = baseOf + aMatch[0].length - aMatch[1].length;
+            const bOffset = baseOf + andMatch.index + andMatch[0].length - andMatch[1].length;
+            if (aMatch[1] === oldTrim) {
+              edits.push({
+                start: aOffset,
+                end: aOffset + aMatch[1].length,
+                replacement: newTrim,
+                kind: 'ref',
+              });
+            }
+            if (andMatch[1] === oldTrim) {
+              edits.push({
+                start: bOffset,
+                end: bOffset + andMatch[1].length,
+                replacement: newTrim,
+                kind: 'ref',
+              });
+            }
+          }
+          break;
+        }
+      }
+    }
+
+    // 2b. References: top-level `of=<A> and <B>` inside `name intersections={...}` (SC-GEO-002)
+    if (stmt.kind === 'draw' || stmt.kind === 'path') {
+      const ix = parseIntersectionsFromCommand(stmt.text);
+      if (ix) {
+        const inner = stmt.text.slice(ix.openBraceIdx + 1, ix.closeBraceIdx);
+        const segments: { start: number; text: string }[] = [];
+        let segStart = 0;
+        let braceDepth = 0;
+        let bracketDepth = 0;
+        let inQuotes = false;
+        for (let k = 0; k < inner.length; k++) {
+          const ch = inner[k];
+          if (isEscapedByBackslash(inner, k)) continue;
+          if (ch === '"' && braceDepth === 0) inQuotes = !inQuotes;
+          else if (!inQuotes) {
+            if (ch === '{') braceDepth++;
+            else if (ch === '}') braceDepth = Math.max(0, braceDepth - 1);
+            else if (ch === '[') bracketDepth++;
+            else if (ch === ']') bracketDepth = Math.max(0, bracketDepth - 1);
+            else if (ch === ',' && braceDepth === 0 && bracketDepth === 0) {
+              segments.push({ start: segStart, text: inner.slice(segStart, k) });
+              segStart = k + 1;
+            }
+          }
+        }
+        segments.push({ start: segStart, text: inner.slice(segStart) });
+
+        for (const seg of segments) {
+          const ofRe = /^\s*of\s*=\s*([A-Za-z][A-Za-z0-9_:-]*)\s+and\s+([A-Za-z][A-Za-z0-9_:-]*)\s*$/;
+          const om = ofRe.exec(seg.text);
+          if (!om) continue;
+          const eqIdx = seg.text.indexOf('=');
+          const afterEq = seg.text.slice(eqIdx + 1);
+          const aMatch = /^\s*([A-Za-z][A-Za-z0-9_:-]*)/.exec(afterEq);
+          const andMatch = /\s+and\s+([A-Za-z][A-Za-z0-9_:-]*)/.exec(afterEq);
+          if (aMatch && andMatch) {
+            const baseOf = stmt.startOffset + ix.openBraceIdx + 1 + seg.start + eqIdx + 1;
             const aOffset = baseOf + aMatch[0].length - aMatch[1].length;
             const bOffset = baseOf + andMatch.index + andMatch[0].length - andMatch[1].length;
             if (aMatch[1] === oldTrim) {
@@ -1863,15 +2055,18 @@ export function parseScenePackageObjects(source: string): RecognizedPackageObjec
   }
 
   inTikz = false;
+  const scopeTransforms: string[] = [];
   for (let i = 0; i < lines.length; i++) {
     const lineNum = i + 1;
     const rawLine = lines[i];
     if (rawLine.includes('\\begin{tikzpicture}')) {
       inTikz = true;
+      scopeTransforms.length = 0;
       continue;
     }
     if (rawLine.includes('\\end{tikzpicture}')) {
       inTikz = false;
+      scopeTransforms.length = 0;
       continue;
     }
     if (!inTikz) continue;
@@ -1881,6 +2076,18 @@ export function parseScenePackageObjects(source: string): RecognizedPackageObjec
 
     const clean = stripInlineTexComment(rawLine);
     if (!clean) continue;
+
+    // Track \begin{scope}[shift/rotate/scale] nesting (SC-PATH-006)
+    const scopeBegin = /^\\begin\{scope\}(?:\s*\[([^\]]*)\])?/.exec(clean);
+    if (scopeBegin) {
+      scopeTransforms.push(scopeBegin[1]?.trim() ?? '');
+      continue;
+    }
+    if (/^\\end\{scope\}/.test(clean)) {
+      if (scopeTransforms.length > 0) scopeTransforms.pop();
+      continue;
+    }
+    const activeScopeTransform = scopeTransforms.filter(Boolean).join('; ') || undefined;
 
     // 1. Multi-line or single-line PGFPlots `\begin{axis|semilogxaxis|semilogyaxis|loglogaxis|polaraxis|groupplot}` (MOD-07 / Wave B3)
     const axisBegin = /^\\begin\{(axis|semilogxaxis|semilogyaxis|loglogaxis|polaraxis|groupplot)\}/.exec(clean);
@@ -1957,6 +2164,9 @@ export function parseScenePackageObjects(source: string): RecognizedPackageObjec
             ofB: fb.ofB,
             softClip: fb.softClip,
             style: fb.style,
+            split: fb.split,
+            segmentStyle: fb.segmentStyle,
+            ...(activeScopeTransform ? { enclosingScopeTransform: activeScopeTransform } : {}),
           },
         });
       }
@@ -1992,6 +2202,9 @@ export function parseScenePackageObjects(source: string): RecognizedPackageObjec
             ofB: fb.ofB,
             softClip: fb.softClip,
             style: fb.style,
+            split: fb.split,
+            segmentStyle: fb.segmentStyle,
+            ...(activeScopeTransform ? { enclosingScopeTransform: activeScopeTransform } : {}),
           },
         });
         continue;
@@ -2026,6 +2239,64 @@ export function parseScenePackageObjects(source: string): RecognizedPackageObjec
             angleRadius: pic.angleRadius,
             angleEccentricity: pic.angleEccentricity,
             label: pic.label,
+            ...(activeScopeTransform ? { enclosingScopeTransform: activeScopeTransform } : {}),
+          },
+        });
+        continue;
+      }
+    }
+
+    // 1.7. SC-GEO-002: `\path[name intersections={of=<A> and <B>, by=...}];`
+    if (cmd.startsWith('\\path') || cmd.startsWith('\\draw')) {
+      const ix = parseIntersectionsFromCommand(cmd);
+      if (ix) {
+        results.push({
+          objectId,
+          kind: 'tikz-intersections',
+          packageOwner: 'intersections',
+          roadmapStage: 'ST-SCI',
+          startLine: lineNum,
+          endLine: lineNum,
+          rawSnippet: cmd,
+          x1Cm: 0,
+          y1Cm: 0,
+          x2Cm: 0,
+          y2Cm: 0,
+          labelLatex: ix.byNames || `${ix.ofA}∩${ix.ofB}`,
+          props: {
+            ofA: ix.ofA,
+            ofB: ix.ofB,
+            byNames: ix.byNames,
+            intersectionPrefix: ix.intersectionPrefix,
+            ...(activeScopeTransform ? { enclosingScopeTransform: activeScopeTransform } : {}),
+          },
+        });
+        continue;
+      }
+    }
+
+    // 1.8. SC-GEO-009 / SC-UI-008: `\dimline[opts]{(x1,y1)}{(x2,y2)}{label};`
+    if (cmd.startsWith('\\dimline')) {
+      const dm = parseDimlineFromCommand(cmd);
+      if (dm) {
+        results.push({
+          objectId,
+          kind: 'tikz-dimline',
+          packageOwner: 'tikz-dimline',
+          roadmapStage: 'ST-SCI',
+          startLine: lineNum,
+          endLine: lineNum,
+          rawSnippet: cmd,
+          x1Cm: dm.p1.x,
+          y1Cm: dm.p1.y,
+          x2Cm: dm.p2.x,
+          y2Cm: dm.p2.y,
+          labelLatex: dm.label,
+          props: {
+            dimExtensionStart: dm.extensionStart,
+            dimExtensionEnd: dm.extensionEnd,
+            dimLabel: dm.label,
+            ...(activeScopeTransform ? { enclosingScopeTransform: activeScopeTransform } : {}),
           },
         });
         continue;
@@ -2381,29 +2652,58 @@ export function parseScenePackageObjects(source: string): RecognizedPackageObjec
       }
     }
 
-    // 13. Clean TikZ Line / Arrow `\draw[...] (x1,y1) -- (x2,y2);` or named nodes `(w)--(s);`
-    const segMatch =
-      /^\\draw(?:\s*\[([^\]]*)\])?\s*\(([^)]+)\)\s*--\s*\(([^)]+)\)\s*;/.exec(cmd);
-    if (segMatch) {
-      const p1 = parseCoordPairCm(segMatch[2]) ?? statePositions.get(segMatch[2].trim());
-      const p2 = parseCoordPairCm(segMatch[3]) ?? statePositions.get(segMatch[3].trim());
-      if (p1 && p2) {
-        const opts = segMatch[1] || '';
-        const isArrow = /->|Stealth|Latex/.test(opts);
-        results.push({
-          objectId,
-          kind: isArrow ? 'clean-arrow' : 'clean-line',
-          packageOwner: isArrow && /Stealth|Latex/.test(opts) ? 'arrows.meta' : 'tikz',
-          roadmapStage: 'ST-SCI',
-          startLine: lineNum,
-          endLine: lineNum,
-          rawSnippet: cmd,
-          x1Cm: p1.x,
-          y1Cm: p1.y,
-          x2Cm: p2.x,
-          y2Cm: p2.y,
-        });
-        continue;
+    // 13. Clean TikZ Line / Arrow `\draw[...] (x1,y1) -- (x2,y2);` or relative `++(dx,dy)` / named nodes `(w)--(s);`
+    // Uses extractBalancedBrackets so nested `[length=...,width=...]` inside arrows.meta tips parse cleanly.
+    if (/^\\draw\b/.test(cmd)) {
+      let opts = '';
+      let restPos = 5;
+      while (restPos < cmd.length && /\s/.test(cmd[restPos])) restPos++;
+      if (cmd[restPos] === '[') {
+        const br = extractBalancedBrackets(cmd, restPos);
+        if (br) {
+          opts = br.content;
+          restPos = br.endIdx + 1;
+        }
+      }
+      const segMatch = /^\s*\(([^)]+)\)\s*--\s*(\+{1,2})?\s*\(([^)]+)\)\s*;/.exec(cmd.slice(restPos));
+      if (segMatch) {
+        const isRel = Boolean(segMatch[2]);
+        const p1 = parseCoordPairCm(segMatch[1]) ?? statePositions.get(segMatch[1].trim());
+        const rawP2 = parseCoordPairCm(segMatch[3]) ?? statePositions.get(segMatch[3].trim());
+        const p2 = rawP2 && isRel && p1
+          ? { x: +(p1.x + rawP2.x).toFixed(2), y: +(p1.y + rawP2.y).toFixed(2) }
+          : rawP2;
+        if (p1 && p2) {
+          const isArrow = /->|<-|<->|Stealth|Latex/.test(opts);
+          const arrowGeom = isArrow ? parseArrowTipGeometry(cmd) : null;
+          results.push({
+            objectId,
+            kind: isArrow ? 'clean-arrow' : 'clean-line',
+            packageOwner: isArrow && /Stealth|Latex/.test(opts) ? 'arrows.meta' : 'tikz',
+            roadmapStage: 'ST-SCI',
+            startLine: lineNum,
+            endLine: lineNum,
+            rawSnippet: cmd,
+            x1Cm: p1.x,
+            y1Cm: p1.y,
+            x2Cm: p2.x,
+            y2Cm: p2.y,
+            props: {
+              ...(arrowGeom
+                ? {
+                    arrowTip: arrowGeom.tip,
+                    arrowLength: arrowGeom.length,
+                    arrowWidth: arrowGeom.width,
+                    arrowDirection: arrowGeom.direction,
+                    arrowParameterized: arrowGeom.isParameterized,
+                  }
+                : {}),
+              ...(isRel ? { hasRelativeCoords: true } : {}),
+              ...(activeScopeTransform ? { enclosingScopeTransform: activeScopeTransform } : {}),
+            },
+          });
+          continue;
+        }
       }
     }
     }
@@ -2736,6 +3036,15 @@ export function translatePackageObjectInSource(
   }
 
   const origLine = lines[obj.startLine - 1];
+  // SC-PATH-004: preserve relative `+`/`++` coordinates instead of rewriting them to absolute values.
+  if (obj.props?.hasRelativeCoords) {
+    return {
+      ok: false,
+      nextSource: source,
+      summaryRu:
+        'Команда использует относительные координаты (+ / ++); перенос отключён для сохранения относительной записи (SC-PATH-004).',
+    };
+  }
   const spanInfo = resolveObjectCommandSpan(origLine, obj.objectId, obj.startLine);
   if (!spanInfo) {
     return {
@@ -2787,16 +3096,29 @@ export interface PackageObjectSemanticPatch {
   widthCm?: number;
   heightCm?: number;
   chemFormula?: string;
-  // SC-GEO-001/004: pgfplots-fillbetween
+  // SC-GEO-001/004/005: pgfplots-fillbetween
   ofA?: string;
   ofB?: string;
   softClip?: string;
+  split?: boolean;
+  segmentStyle?: string;
+  // SC-GEO-002: tikz-intersections
+  byNames?: string;
+  intersectionPrefix?: string;
   // SC-GEO-008: tikz-pic-angle
   angleRadius?: string;
   angleEccentricity?: string;
   strokeColor?: string;
   fillColor?: string;
   angleQuoteLabel?: string;
+  // SC-GEO-009: tikz-dimline
+  dimExtensionStart?: string;
+  dimExtensionEnd?: string;
+  dimLabel?: string;
+  // SC-PATH-009: arrows.meta tip geometry on clean-arrow
+  arrowTip?: ArrowTipKind;
+  arrowLength?: string;
+  arrowWidth?: string;
 }
 
 /**
@@ -2871,6 +3193,28 @@ export function patchPackageObjectInSource(
         }
         const wrapped = isSingleOuterBalancedBraces(scTrim) ? scTrim : `{${scTrim}}`;
         nextOpts = upsertKeyInOptionList(nextOpts, 'soft clip', wrapped);
+      }
+    }
+    if (patch.split !== undefined) {
+      const parts = nextOpts.trim() === '' ? [] : splitTopLevelCsv(nextOpts);
+      const filtered = parts.filter((p) => !/^\s*split(?:\s*=\s*(?:true|false))?\s*$/i.test(p));
+      if (patch.split) filtered.push(filtered.length === 0 ? 'split' : ' split');
+      nextOpts = filtered.join(',');
+    }
+    if (patch.segmentStyle !== undefined) {
+      const ssTrim = patch.segmentStyle.trim();
+      if (ssTrim === '') {
+        nextOpts = removeKeyFromOptionList(nextOpts, 'every segment no 0/.style');
+      } else {
+        if (!isBalancedOptionValue(ssTrim)) {
+          return {
+            ok: false,
+            nextSource: source,
+            summaryRu: 'Стиль сегмента содержит несбалансированные скобки, % или перевод строки.',
+          };
+        }
+        const wrapped = isSingleOuterBalancedBraces(ssTrim) ? ssTrim : `{${ssTrim}}`;
+        nextOpts = upsertKeyInOptionList(nextOpts, 'every segment no 0/.style', wrapped);
       }
     }
     const nextJoined =
@@ -3067,6 +3411,129 @@ export function patchPackageObjectInSource(
       ok: res.ok,
       nextSource: res.nextSource,
       summaryRu: 'Обновлены параметры угла \\pic (тройка вершин сохранена)',
+      inversePatch: res.inversePatch,
+      beforeDigest: res.beforeDigest,
+      afterDigest: res.afterDigest,
+    };
+  }
+
+  if (obj.kind === 'clean-arrow' && (patch.arrowTip || patch.arrowLength || patch.arrowWidth)) {
+    const nextTip: ArrowTipKind =
+      patch.arrowTip ??
+      (obj.props?.arrowTip === 'Latex' ? 'Latex' : 'Stealth');
+    const nextLen = patch.arrowLength?.trim() || obj.props?.arrowLength || '4pt';
+    const nextWid = patch.arrowWidth?.trim() || obj.props?.arrowWidth || '2.5pt';
+    const res = patchArrowTipGeometryInSource(
+      source,
+      obj.startLine,
+      nextTip,
+      nextLen,
+      nextWid,
+      undefined,
+      { upgradeBareTip: true }
+    );
+    return {
+      ok: res.ok,
+      nextSource: res.nextSource,
+      summaryRu: res.ok
+        ? `Обновлён наконечник ${nextTip}[length=${nextLen},width=${nextWid}]`
+        : (res.errorRu ?? 'Не удалось обновить наконечник стрелки.'),
+      inversePatch: res.inversePatch,
+      beforeDigest: res.beforeDigest,
+      afterDigest: res.afterDigest,
+    };
+  }
+
+  if (obj.kind === 'tikz-intersections') {
+    const ix = parseIntersectionsFromCommand(nextCmd);
+    if (!ix) {
+      return { ok: false, nextSource: source, summaryRu: 'Не удалось разобрать name intersections={...}.' };
+    }
+    let inner = nextCmd.slice(ix.openBraceIdx + 1, ix.closeBraceIdx);
+    const nextA = patch.ofA !== undefined ? patch.ofA.trim() : ix.ofA;
+    const nextB = patch.ofB !== undefined ? patch.ofB.trim() : ix.ofB;
+    if (patch.ofA !== undefined || patch.ofB !== undefined) {
+      if (!nextA || !nextB || !isSafeNamedPathId(nextA) || !isSafeNamedPathId(nextB)) {
+        return {
+          ok: false,
+          nextSource: source,
+          summaryRu: 'Недопустимые имена путей для name intersections={of=... and ...}.',
+        };
+      }
+      inner = upsertKeyInOptionList(inner, 'of', `${nextA} and ${nextB}`);
+    }
+    if (patch.byNames !== undefined) {
+      const byTrim = patch.byNames.trim();
+      if (byTrim === '') {
+        inner = removeKeyFromOptionList(inner, 'by');
+      } else {
+        if (!isBalancedOptionValue(byTrim)) {
+          return { ok: false, nextSource: source, summaryRu: 'Недопустимое значение by={...}.' };
+        }
+        const wrapped = byTrim.includes(',') && !isSingleOuterBalancedBraces(byTrim) ? `{${byTrim}}` : byTrim;
+        inner = upsertKeyInOptionList(inner, 'by', wrapped);
+      }
+    }
+    if (patch.intersectionPrefix !== undefined) {
+      const pTrim = patch.intersectionPrefix.trim();
+      if (pTrim === '') {
+        inner = removeKeyFromOptionList(inner, 'name');
+      } else if (!isSafeNamedPathId(pTrim)) {
+        return { ok: false, nextSource: source, summaryRu: `Недопустимый префикс name=«${pTrim}».` };
+      } else {
+        inner = upsertKeyInOptionList(inner, 'name', pTrim);
+      }
+    }
+    nextCmd = nextCmd.slice(0, ix.openBraceIdx + 1) + inner + nextCmd.slice(ix.closeBraceIdx);
+    const line = origLine.slice(0, span.start) + nextCmd + origLine.slice(span.end);
+    const res = applyCheckedLineRangePatch(source, obj.startLine, obj.startLine, [line], 'Обновлены параметры пересечения путей');
+    return {
+      ok: res.ok,
+      nextSource: res.nextSource,
+      summaryRu: 'Обновлены ссылки name intersections (расчёт остаётся в XeLaTeX)',
+      inversePatch: res.inversePatch,
+      beforeDigest: res.beforeDigest,
+      afterDigest: res.afterDigest,
+    };
+  }
+
+  if (obj.kind === 'tikz-dimline') {
+    const dm = parseDimlineFromCommand(nextCmd);
+    if (!dm) {
+      return { ok: false, nextSource: source, summaryRu: 'Не удалось разобрать команду \\dimline.' };
+    }
+    const nextLbl = patch.dimLabel !== undefined ? patch.dimLabel : patch.labelLatex;
+    if (nextLbl !== undefined && !isBalancedOptionValue(nextLbl)) {
+      return { ok: false, nextSource: source, summaryRu: 'Подпись размерной линии содержит %, перевод строки или несбалансированные скобки.' };
+    }
+    let optsContent =
+      dm.optsOpenBracket >= 0 ? nextCmd.slice(dm.optsOpenBracket + 1, dm.optsCloseBracket) : '';
+    if (patch.dimExtensionStart !== undefined) {
+      const sTrim = patch.dimExtensionStart.trim();
+      if (sTrim === '') optsContent = removeKeyFromOptionList(optsContent, 'extension start length');
+      else if (!SAFE_ARROW_DIM_RE.test(sTrim)) return { ok: false, nextSource: source, summaryRu: `Недопустимая длина выносной линии «${sTrim}».` };
+      else optsContent = upsertKeyInOptionList(optsContent, 'extension start length', sTrim);
+    }
+    if (patch.dimExtensionEnd !== undefined) {
+      const eTrim = patch.dimExtensionEnd.trim();
+      if (eTrim === '') optsContent = removeKeyFromOptionList(optsContent, 'extension end length');
+      else if (!SAFE_ARROW_DIM_RE.test(eTrim)) return { ok: false, nextSource: source, summaryRu: `Недопустимая длина выносной линии «${eTrim}».` };
+      else optsContent = upsertKeyInOptionList(optsContent, 'extension end length', eTrim);
+    }
+    if (nextLbl !== undefined) {
+      nextCmd = nextCmd.slice(0, dm.labelOpenBrace + 1) + nextLbl + nextCmd.slice(dm.labelCloseBrace);
+    }
+    if (dm.optsOpenBracket >= 0) {
+      nextCmd = nextCmd.slice(0, dm.optsOpenBracket + 1) + optsContent + nextCmd.slice(dm.optsCloseBracket);
+    } else if (optsContent.trim() !== '') {
+      nextCmd = nextCmd.replace(/^\\dimline\b/, `\\dimline[${optsContent.trim()}]`);
+    }
+    const line = origLine.slice(0, span.start) + nextCmd + origLine.slice(span.end);
+    const res = applyCheckedLineRangePatch(source, obj.startLine, obj.startLine, [line], 'Обновлена размерная линия \\dimline');
+    return {
+      ok: res.ok,
+      nextSource: res.nextSource,
+      summaryRu: 'Обновлены параметры размерной линии \\dimline',
       inversePatch: res.inversePatch,
       beforeDigest: res.beforeDigest,
       afterDigest: res.afterDigest,
@@ -3285,7 +3752,11 @@ export function buildFigureStructureTree(
                       ? `Заливка ${pkgObj.props?.ofA ?? '?'}–${pkgObj.props?.ofB ?? '?'}`
                       : pkgObj.kind === 'tikz-pic-angle'
                         ? `Угол ${pkgObj.props?.vA ?? ''}–${pkgObj.props?.vB ?? ''}–${pkgObj.props?.vC ?? ''}`
-                        : pkgObj.kind === 'chemfig-molecule'
+                        : pkgObj.kind === 'tikz-intersections'
+                          ? `Пересечение ${pkgObj.props?.ofA ?? '?'}∩${pkgObj.props?.ofB ?? '?'}`
+                          : pkgObj.kind === 'tikz-dimline'
+                            ? `Размер ${pkgObj.props?.dimLabel ?? ''}`.trim()
+                            : pkgObj.kind === 'chemfig-molecule'
                           ? `Молекула ${pkgObj.chemFormula ?? ''}`
                           : `${pkgObj.kind} ${pkgObj.labelLatex ?? ''}`.trim(),
           packageBadge: pkgObj.packageOwner,
@@ -3389,4 +3860,439 @@ export function inspectDataFileDependencies(
   }
 
   return entries;
+}
+
+// ============================================================================
+// Wave 2A: SC-PLOT-006 (\addplot literal options), SC-MATH-002/003 (\pgfmathdeclarefunction),
+// and SC-MATH-004 (\foreach simple range bounds without unrolling).
+// ============================================================================
+
+export interface AxisSeriesLiteralItem {
+  seriesIndex: number;
+  lineNumber: number; // 1-based start line
+  domain?: string;
+  samples?: string;
+  lineWidth?: string;
+  color?: string;
+  mark?: string;
+  formulaPreview: string;
+}
+
+export function scanAxisSeriesLiterals(
+  source: string,
+  axisObjectId: string
+): AxisSeriesLiteralItem[] {
+  const objs = parseScenePackageObjects(source);
+  const axisObj = objs.find((o) => o.objectId === axisObjectId && o.kind === 'pgfplots-axis');
+  if (!axisObj) return [];
+  const lines = source.split(/\r?\n/);
+  const blockLines = lines.slice(axisObj.startLine - 1, axisObj.endLine);
+  const stmts = collectMultilineAddplotStatements(blockLines);
+  const items: AxisSeriesLiteralItem[] = [];
+  for (let idx = 0; idx < stmts.length; idx++) {
+    const { startLineOffset, statement } = stmts[idx];
+    if (/\bfill\s+between\s*\[/.test(statement)) continue;
+    const head = /^\\addplot3?\+?/.exec(statement);
+    if (!head) continue;
+    let pos = head[0].length;
+    while (pos < statement.length && /\s/.test(statement[pos])) pos++;
+    let opts = '';
+    if (statement[pos] === '[') {
+      const br = extractBalancedBrackets(statement, pos);
+      if (br) {
+        opts = br.content;
+        pos = br.endIdx + 1;
+      }
+    }
+    const bareColor = splitTopLevelCsv(opts)
+      .map((p) => p.trim())
+      .find((p) => /^[a-zA-Z]+(?:![a-zA-Z0-9!]+)?$/.test(p) && !/^(smooth|thick|thin|semithick|dashed|dotted|solid|forget)$/.test(p));
+    items.push({
+      seriesIndex: idx,
+      lineNumber: axisObj.startLine + startLineOffset,
+      domain: parseOptionValue(opts, 'domain'),
+      samples: parseOptionValue(opts, 'samples'),
+      lineWidth: parseOptionValue(opts, 'line width'),
+      color: parseOptionValue(opts, 'color') ?? bareColor,
+      mark: parseOptionValue(opts, 'mark'),
+      formulaPreview: statement.slice(pos).replace(/\s+/g, ' ').trim().slice(0, 48),
+    });
+  }
+  return items;
+}
+
+export function patchAxisSeriesLiteralInSource(
+  source: string,
+  axisObjectId: string,
+  seriesIndex: number,
+  patch: { domain?: string; samples?: string; lineWidth?: string; color?: string; mark?: string },
+  expectedDigest?: string
+): {
+  ok: boolean;
+  nextSource: string;
+  inversePatch?: SourcePatchSpan;
+  beforeDigest?: string;
+  afterDigest?: string;
+  errorRu?: string;
+} {
+  const objs = parseScenePackageObjects(source);
+  const axisObj = objs.find((o) => o.objectId === axisObjectId && o.kind === 'pgfplots-axis');
+  if (!axisObj) return { ok: false, nextSource: source, errorRu: 'Окружение axis не найдено.' };
+  const eol = detectDocumentLineEnding(source);
+  const lines = source.split(/\r?\n/);
+  const blockLines = lines.slice(axisObj.startLine - 1, axisObj.endLine);
+  const stmts = collectMultilineAddplotStatements(blockLines);
+  const target = stmts[seriesIndex];
+  if (!target) return { ok: false, nextSource: source, errorRu: 'Серия \\addplot не найдена.' };
+
+  const startLine1 = axisObj.startLine + target.startLineOffset;
+  let endLine1 = startLine1;
+  for (let k = target.startLineOffset; k < blockLines.length; k++) {
+    endLine1 = axisObj.startLine + k;
+    if (stripInlineTexComment(blockLines[k]).includes(';')) break;
+  }
+
+  const rawSlice = lines.slice(startLine1 - 1, endLine1).join(eol);
+  const maskedSlice = maskCommentsPreservingOffsets(rawSlice);
+  const head = /\\addplot3?\+?/.exec(maskedSlice);
+  if (!head) return { ok: false, nextSource: source, errorRu: 'Команда \\addplot не сопоставлена.' };
+
+  const headEnd = head.index + head[0].length;
+  let optPos = headEnd;
+  while (optPos < maskedSlice.length && /\s/.test(maskedSlice[optPos])) optPos++;
+  const hasBrackets = maskedSlice[optPos] === '[';
+  const br = hasBrackets ? extractBalancedBrackets(maskedSlice, optPos) : null;
+  if (hasBrackets && !br) return { ok: false, nextSource: source, errorRu: 'Несбалансированные скобки в \\addplot[...].' };
+
+  let opts = br ? rawSlice.slice(optPos + 1, br.endIdx) : '';
+  const validateOpt = (val: string, label: string): string | null => {
+    if (!isBalancedOptionValue(val) || /[,[\]]/.test(val)) {
+      return `Недопустимое значение ${label}=«${val}».`;
+    }
+    return null;
+  };
+  if (patch.domain !== undefined) {
+    const d = patch.domain.trim();
+    if (d === '') opts = removeKeyFromOptionList(opts, 'domain');
+    else {
+      const err = validateOpt(d, 'domain');
+      if (err) return { ok: false, nextSource: source, errorRu: err };
+      opts = upsertKeyInOptionList(opts, 'domain', d);
+    }
+  }
+  if (patch.samples !== undefined) {
+    const s = patch.samples.trim();
+    if (s === '') opts = removeKeyFromOptionList(opts, 'samples');
+    else if (!/^\d+$/.test(s) || Number(s) < 2 || Number(s) > 10000) {
+      return { ok: false, nextSource: source, errorRu: 'samples должен быть целым числом 2..10000.' };
+    } else opts = upsertKeyInOptionList(opts, 'samples', s);
+  }
+  if (patch.lineWidth !== undefined) {
+    const lw = patch.lineWidth.trim();
+    if (lw === '') opts = removeKeyFromOptionList(opts, 'line width');
+    else if (!SAFE_ARROW_DIM_RE.test(lw) || !(parseFloat(lw) > 0)) {
+      return { ok: false, nextSource: source, errorRu: `Недопустимая толщина line width=«${lw}».` };
+    } else opts = upsertKeyInOptionList(opts, 'line width', lw);
+  }
+  if (patch.color !== undefined) {
+    const col = patch.color.trim();
+    if (col === '') opts = removeKeyFromOptionList(opts, 'color');
+    else {
+      const err = validateOpt(col, 'color');
+      if (err) return { ok: false, nextSource: source, errorRu: err };
+      opts = upsertKeyInOptionList(opts, 'color', col);
+    }
+  }
+  if (patch.mark !== undefined) {
+    const mk = patch.mark.trim();
+    if (mk === '') opts = removeKeyFromOptionList(opts, 'mark');
+    else {
+      const err = validateOpt(mk, 'mark');
+      if (err) return { ok: false, nextSource: source, errorRu: err };
+      opts = upsertKeyInOptionList(opts, 'mark', mk);
+    }
+  }
+
+  const nextSlice = br
+    ? rawSlice.slice(0, optPos + 1) + opts + rawSlice.slice(br.endIdx)
+    : rawSlice.slice(0, headEnd) + `[${opts}]` + rawSlice.slice(headEnd);
+  if (expectedDigest && computeSourceDigest(source) !== expectedDigest) {
+    return {
+      ok: false,
+      nextSource: source,
+      errorRu: 'Устаревший дайджест исходника при обновлении серии \\addplot.',
+    };
+  }
+  const res = applyCheckedLineRangePatch(
+    source,
+    startLine1,
+    endLine1,
+    nextSlice.split(eol),
+    `Обновлены параметры серии \\addplot #${seriesIndex + 1}`
+  );
+  return {
+    ok: res.ok,
+    nextSource: res.nextSource,
+    inversePatch: res.inversePatch,
+    beforeDigest: res.beforeDigest,
+    afterDigest: res.afterDigest,
+    errorRu: res.errorRu,
+  };
+}
+
+export interface DeclaredPgfMathFunction {
+  name: string;
+  arity: number;
+  lineNumber: number;
+  bodyPreview: string;
+}
+
+export interface DeclaredFunctionCallArg {
+  index: number;
+  raw: string;
+  startOffset: number;
+  endOffset: number;
+  isNumericLiteral: boolean;
+}
+
+export interface DeclaredFunctionCall {
+  callIndex: number;
+  fnName: string;
+  lineNumber: number;
+  args: DeclaredFunctionCallArg[];
+}
+
+const NUMERIC_LITERAL_RE = /^[+-]?\d+(?:\.\d+)?$/;
+
+export function scanDeclaredPgfMathFunctions(source: string): DeclaredPgfMathFunction[] {
+  const masked = maskCommentsPreservingOffsets(source);
+  const starts = computeLineStarts(source);
+  const out: DeclaredPgfMathFunction[] = [];
+  const re = /\\pgfmathdeclarefunction\s*\{\s*([A-Za-z][A-Za-z0-9_]*)\s*\}\s*\{\s*(\d+)\s*\}\s*\{/g;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(masked)) !== null) {
+    const openIdx = m.index + m[0].length - 1;
+    const br = extractBalancedBraces(masked, openIdx);
+    if (!br) continue;
+    out.push({
+      name: m[1],
+      arity: Number.parseInt(m[2], 10),
+      lineNumber: offsetToLine1(starts, m.index),
+      bodyPreview: source.slice(openIdx + 1, br.endIdx).replace(/\s+/g, ' ').trim().slice(0, 64),
+    });
+  }
+  return out;
+}
+
+export function scanDeclaredFunctionCalls(
+  source: string,
+  fnName: string,
+  arity: number
+): DeclaredFunctionCall[] {
+  if (!/^[A-Za-z][A-Za-z0-9_]*$/.test(fnName) || arity < 1) return [];
+  const masked = maskCommentsPreservingOffsets(source);
+  const starts = computeLineStarts(source);
+  const escaped = fnName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const callRe = new RegExp(`(?<![A-Za-z0-9_\\\\])${escaped}\\s*\\(`, 'g');
+  const calls: DeclaredFunctionCall[] = [];
+  let m: RegExpExecArray | null;
+  while ((m = callRe.exec(masked)) !== null) {
+    const openIdx = m.index + m[0].length - 1;
+    let depth = 0;
+    let closeIdx = -1;
+    const args: DeclaredFunctionCallArg[] = [];
+    let argStart = openIdx + 1;
+    for (let i = openIdx; i < masked.length; i++) {
+      const ch = masked[i];
+      if (ch === '(') depth++;
+      else if (ch === ')') {
+        depth--;
+        if (depth === 0) {
+          closeIdx = i;
+          args.push({
+            index: args.length,
+            raw: source.slice(argStart, i).trim(),
+            startOffset: argStart,
+            endOffset: i,
+            isNumericLiteral: NUMERIC_LITERAL_RE.test(source.slice(argStart, i).trim()),
+          });
+          break;
+        }
+      } else if (ch === ',' && depth === 1) {
+        args.push({
+          index: args.length,
+          raw: source.slice(argStart, i).trim(),
+          startOffset: argStart,
+          endOffset: i,
+          isNumericLiteral: NUMERIC_LITERAL_RE.test(source.slice(argStart, i).trim()),
+        });
+        argStart = i + 1;
+      }
+    }
+    if (closeIdx !== -1 && args.length === arity) {
+      calls.push({
+        callIndex: calls.length,
+        fnName,
+        lineNumber: offsetToLine1(starts, m.index),
+        args,
+      });
+    }
+  }
+  return calls;
+}
+
+export function patchDeclaredFunctionCallLiteralArgInSource(
+  source: string,
+  fnName: string,
+  callIndex: number,
+  argIndex: number,
+  nextNumericLiteral: string,
+  expectedDigest?: string
+): {
+  ok: boolean;
+  nextSource: string;
+  inversePatch?: SourcePatchSpan;
+  beforeDigest?: string;
+  afterDigest?: string;
+  errorRu?: string;
+} {
+  const nextTrim = nextNumericLiteral.trim();
+  if (!NUMERIC_LITERAL_RE.test(nextTrim)) {
+    return {
+      ok: false,
+      nextSource: source,
+      errorRu: `Аргумент «${nextNumericLiteral}» не является числовым литералом (выражения PGF Math остаются OPAQUE).`,
+    };
+  }
+  const decl = scanDeclaredPgfMathFunctions(source).find((d) => d.name === fnName);
+  if (!decl) return { ok: false, nextSource: source, errorRu: `Функция ${fnName} не объявлена.` };
+  const calls = scanDeclaredFunctionCalls(source, fnName, decl.arity);
+  const call = calls[callIndex];
+  const arg = call?.args[argIndex];
+  if (!call || !arg) return { ok: false, nextSource: source, errorRu: 'Вызов или аргумент не найден.' };
+  if (!arg.isNumericLiteral) {
+    return {
+      ok: false,
+      nextSource: source,
+      errorRu: `Аргумент #${argIndex + 1} («${arg.raw}») является выражением PGF Math (OPAQUE) и не перезаписывается.`,
+    };
+  }
+  const rawSlice = source.slice(arg.startOffset, arg.endOffset);
+  const leadWs = /^\s*/.exec(rawSlice)?.[0] ?? '';
+  const trailWs = /\s*$/.exec(rawSlice)?.[0] ?? '';
+  const res = applyCheckedSourcePatch(
+    source,
+    {
+      startOffset: arg.startOffset,
+      endOffset: arg.endOffset,
+      replacement: `${leadWs}${nextTrim}${trailWs}`,
+      descriptionRu: `Изменён числовой аргумент #${argIndex + 1} функции ${fnName} (стр. ${call.lineNumber})`,
+      lineEndingPolicy: 'exact',
+    },
+    expectedDigest
+  );
+  return {
+    ok: res.ok,
+    nextSource: res.nextSource,
+    inversePatch: res.inversePatch,
+    beforeDigest: res.beforeDigest,
+    afterDigest: res.afterDigest,
+    errorRu: res.errorRu,
+  };
+}
+
+export interface SimpleForeachLoop {
+  lineNumber: number;
+  variable: string;
+  start: string;
+  next?: string;
+  end: string;
+}
+
+export function scanSimpleForeachLoops(source: string): SimpleForeachLoop[] {
+  const masked = maskCommentsPreservingOffsets(source);
+  const lines = masked.split(/\r?\n/);
+  const out: SimpleForeachLoop[] = [];
+  const re = /\\foreach\s+(\\[A-Za-z]+)\s+in\s*\{\s*([+-]?\d+(?:\.\d+)?)\s*(?:,\s*([+-]?\d+(?:\.\d+)?)\s*)?,\s*\.\.\.\s*,\s*([+-]?\d+(?:\.\d+)?)\s*\}/;
+  let foreachDepth = 0;
+  for (let i = 0; i < lines.length; i++) {
+    const ln = lines[i];
+    const m = re.exec(ln);
+    const opens = (ln.match(/\\foreach\b/g) ?? []).length;
+    // SC-MATH-005: only expose simple single-variable numeric ranges (skip nested/multi-variable loops)
+    if (m && foreachDepth === 0 && opens === 1) {
+      const hasMultiVar = /\\foreach\s+\\[A-Za-z]+\s*\/\s*\\/.test(ln);
+      if (!hasMultiVar) {
+        out.push({
+          lineNumber: i + 1,
+          variable: m[1],
+          start: m[2],
+          next: m[3] || undefined,
+          end: m[4],
+        });
+      }
+    }
+    if (opens > 0 && ln.includes('{')) {
+      const bracesDelta = (ln.match(/\{/g) ?? []).length - (ln.match(/\}/g) ?? []).length;
+      foreachDepth = Math.max(0, foreachDepth + bracesDelta);
+    } else if (foreachDepth > 0) {
+      const bracesDelta = (ln.match(/\{/g) ?? []).length - (ln.match(/\}/g) ?? []).length;
+      foreachDepth = Math.max(0, foreachDepth + bracesDelta);
+    }
+  }
+  return out;
+}
+
+export function patchSimpleForeachBoundsInSource(
+  source: string,
+  lineNumber: number,
+  nextStart: string,
+  nextStepOrEmpty: string,
+  nextEnd: string,
+  expectedDigest?: string
+): {
+  ok: boolean;
+  nextSource: string;
+  inversePatch?: SourcePatchSpan;
+  beforeDigest?: string;
+  afterDigest?: string;
+  errorRu?: string;
+} {
+  const sTrim = nextStart.trim();
+  const nTrim = nextStepOrEmpty.trim();
+  const eTrim = nextEnd.trim();
+  if (!NUMERIC_LITERAL_RE.test(sTrim) || !NUMERIC_LITERAL_RE.test(eTrim) || (nTrim !== '' && !NUMERIC_LITERAL_RE.test(nTrim))) {
+    return { ok: false, nextSource: source, errorRu: 'Границы цикла \\foreach должны быть числовыми литералами.' };
+  }
+  const lines = source.split(/\r?\n/);
+  const origLine = lines[lineNumber - 1];
+  if (origLine === undefined) return { ok: false, nextSource: source, errorRu: 'Строка не найдена.' };
+  const maskedLine = maskCommentsPreservingOffsets(origLine);
+  const re = /(\\foreach\s+\\[A-Za-z]+\s+in\s*\{)[^}]+(\})/;
+  const m = re.exec(maskedLine);
+  if (!m) return { ok: false, nextSource: source, errorRu: 'Простой диапазон \\foreach не найден в строке.' };
+  const body = nTrim ? `${sTrim},${nTrim},...,${eTrim}` : `${sTrim},...,${eTrim}`;
+  const updatedLine = origLine.slice(0, m.index + m[1].length) + body + origLine.slice(m.index + m[0].length - m[2].length);
+  if (expectedDigest && computeSourceDigest(source) !== expectedDigest) {
+    return {
+      ok: false,
+      nextSource: source,
+      errorRu: 'Устаревший дайджест исходника при обновлении цикла \\foreach.',
+    };
+  }
+  const res = applyCheckedLineRangePatch(
+    source,
+    lineNumber,
+    lineNumber,
+    [updatedLine],
+    `Обновлены границы цикла \\foreach (стр. ${lineNumber})`
+  );
+  return {
+    ok: res.ok,
+    nextSource: res.nextSource,
+    inversePatch: res.inversePatch,
+    beforeDigest: res.beforeDigest,
+    afterDigest: res.afterDigest,
+    errorRu: res.errorRu,
+  };
 }
