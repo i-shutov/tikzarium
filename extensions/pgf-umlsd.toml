@@ -1,0 +1,8 @@
+schema_version = 1
+id = "org.tikzarium.pgf-umlsd"
+display_name = "pgf-umlsd (UML Sequence Diagrams)"
+version = "0.7"
+category = "uml"
+engine = "xelatex"
+requires_files = ["pgf-umlsd.sty"]
+notes = "Behavioral UML sequence diagrams with threads, calls, and combined fragments under XeLaTeX"

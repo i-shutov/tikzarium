@@ -559,11 +559,12 @@ fn cancel_builds_by_target_isolates_tex_and_asymptote_jobs() {
         timeout: Duration::from_secs(5),
     };
 
-    // Cancelling "tex" leaves Asymptote and Typst uncancelled.
+    // Cancelling "tex" leaves Asymptote, Typst, and PlantUML uncancelled.
     let tex1 = BuildService::new();
     let asy1 = AsymptoteBuildService::new();
     let typ1 = TypstBuildService::new();
-    cancel_builds_by_target(&tex1, &asy1, &typ1, Some("tex")).unwrap();
+    let puml1 = tikzarium_core::PlantUmlBuildService::new();
+    cancel_builds_by_target(&tex1, &asy1, &typ1, &puml1, Some("tex")).unwrap();
     assert!(matches!(tex1.run(&tex_req), Err(BuildError::Cancelled)));
     assert!(!matches!(
         asy1.run(&asy_req),
@@ -578,7 +579,8 @@ fn cancel_builds_by_target_isolates_tex_and_asymptote_jobs() {
     let tex2 = BuildService::new();
     let asy2 = AsymptoteBuildService::new();
     let typ2 = TypstBuildService::new();
-    cancel_builds_by_target(&tex2, &asy2, &typ2, Some("asymptote")).unwrap();
+    let puml2 = tikzarium_core::PlantUmlBuildService::new();
+    cancel_builds_by_target(&tex2, &asy2, &typ2, &puml2, Some("asymptote")).unwrap();
     assert!(!matches!(tex2.run(&tex_req), Err(BuildError::Cancelled)));
     assert!(matches!(
         asy2.run(&asy_req),
@@ -593,7 +595,8 @@ fn cancel_builds_by_target_isolates_tex_and_asymptote_jobs() {
     let tex_t = BuildService::new();
     let asy_t = AsymptoteBuildService::new();
     let typ_t = TypstBuildService::new();
-    cancel_builds_by_target(&tex_t, &asy_t, &typ_t, Some("typst")).unwrap();
+    let puml_t = tikzarium_core::PlantUmlBuildService::new();
+    cancel_builds_by_target(&tex_t, &asy_t, &typ_t, &puml_t, Some("typst")).unwrap();
     assert!(!matches!(tex_t.run(&tex_req), Err(BuildError::Cancelled)));
     assert!(!matches!(
         asy_t.run(&asy_req),
@@ -604,12 +607,13 @@ fn cancel_builds_by_target_isolates_tex_and_asymptote_jobs() {
         Err(TypstBuildError::Cancelled)
     ));
 
-    // Cancelling "all" / None cancels all three; unknown target errors cleanly.
+    // Cancelling "all" / None cancels all engines; unknown target errors cleanly.
     let tex3 = BuildService::new();
     let asy3 = AsymptoteBuildService::new();
     let typ3 = TypstBuildService::new();
-    assert!(cancel_builds_by_target(&tex3, &asy3, &typ3, Some("bogus")).is_err());
-    cancel_builds_by_target(&tex3, &asy3, &typ3, None).unwrap();
+    let puml3 = tikzarium_core::PlantUmlBuildService::new();
+    assert!(cancel_builds_by_target(&tex3, &asy3, &typ3, &puml3, Some("bogus")).is_err());
+    cancel_builds_by_target(&tex3, &asy3, &typ3, &puml3, None).unwrap();
     assert!(matches!(tex3.run(&tex_req), Err(BuildError::Cancelled)));
     assert!(matches!(
         asy3.run(&asy_req),
@@ -619,6 +623,39 @@ fn cancel_builds_by_target_isolates_tex_and_asymptote_jobs() {
         typ3.run(&typ_req),
         Err(TypstBuildError::Cancelled)
     ));
+}
+
+#[test]
+fn resolve_contained_relative_project_file_blocks_traversal_abs_and_symlink() {
+    let dir = tempfile::tempdir().unwrap();
+    let base = dir.path().join("main.tex");
+    let sub = dir.path().join("sub");
+    fs::create_dir_all(&sub).unwrap();
+    let child = sub.join("part.tex");
+    fs::write(&base, "\\input{sub/part.tex}\n").unwrap();
+    fs::write(&child, "\\draw (0,0)--(1,1);\n").unwrap();
+
+    let resolved =
+        resolve_contained_relative_project_file(&base, "sub/part.tex", 1024 * 1024).unwrap();
+    assert_eq!(resolved, child.canonicalize().unwrap());
+
+    assert!(resolve_contained_relative_project_file(&base, "../escape.tex", 1024).is_err());
+    assert!(resolve_contained_relative_project_file(&base, "-bad.tex", 1024).is_err());
+    assert!(
+        resolve_contained_relative_project_file(&base, &child.display().to_string(), 1024)
+            .is_err()
+    );
+    assert!(resolve_contained_relative_project_file(&base, "sub/part.tex", 4).is_err());
+
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::symlink;
+        let outside = dir.path().join("outside.tex");
+        fs::write(&outside, "secret").unwrap();
+        let link = dir.path().join("link.tex");
+        symlink(&outside, &link).unwrap();
+        assert!(resolve_contained_relative_project_file(&base, "link.tex", 1024).is_err());
+    }
 }
 
 #[test]

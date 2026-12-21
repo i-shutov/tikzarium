@@ -9,9 +9,11 @@ use std::{
     time::Instant,
 };
 use tikzarium_core::{
-    ASYMPTOTE_LICENSE_SUMMARY, ASYMPTOTE_TRUST_NOTICE, AsymptoteEnvironment, PackageProbe,
-    TYPST_LICENSE_SUMMARY, TYPST_READINESS_NOTICE, TexDistribution, TexEngineKind, TexEnvironment,
-    TypstEnvironment, discover_local_cetz_package, discover_pdftocairo, discover_tex_engine,
+    ASYMPTOTE_LICENSE_SUMMARY, ASYMPTOTE_TRUST_NOTICE, AsymptoteEnvironment,
+    PLANTUML_LICENSE_SUMMARY, PLANTUML_TRUST_NOTICE, PackageProbe, PlantUmlEnvironment,
+    PlantUmlInvocation, TYPST_LICENSE_SUMMARY, TYPST_READINESS_NOTICE, TexDistribution,
+    TexEngineKind, TexEnvironment, TypstEnvironment, discover_local_cetz_package,
+    discover_pdftocairo, discover_tex_engine,
 };
 
 pub(super) fn find_tex_helper_next_to(engine: Option<&Path>, name: &str) -> Option<PathBuf> {
@@ -110,6 +112,7 @@ pub async fn tz_doctor_environment() -> Result<serde_json::Value, String> {
         let asy_env = AsymptoteEnvironment::discover();
         let typst_env = TypstEnvironment::discover();
         let typst_cetz = discover_local_cetz_package();
+        let plantuml_env = PlantUmlEnvironment::discover();
         let pdftocairo_bin = discover_pdftocairo(env.pdf_renderer.as_deref());
         let probes = vec![
             BinaryProbeDto {
@@ -234,6 +237,28 @@ pub async fn tz_doctor_environment() -> Result<serde_json::Value, String> {
                     (None, _) => format!("Не установлен локально. {TYPST_READINESS_NOTICE}"),
                 },
             },
+            BinaryProbeDto {
+                id: "plantuml".to_owned(),
+                label: "PlantUML (Ф2 / ST-UML, опционально)".to_owned(),
+                binary: "plantuml".to_owned(),
+                role: format!("Внешний CLI/JAR рендер диаграмм .puml -> SVG; {PLANTUML_LICENSE_SUMMARY}"),
+                required_for_release: false,
+                status: match (&plantuml_env.invocation, &plantuml_env.version) {
+                    (Some(_), Some(_)) => "PRESENT",
+                    (Some(_), None) => "UNVERIFIED",
+                    (None, _) => "MISSING",
+                },
+                path: plantuml_env.invocation.as_ref().map(|inv| match inv {
+                    PlantUmlInvocation::Executable(p) => p.display().to_string(),
+                    PlantUmlInvocation::Jar { jar, .. } => jar.display().to_string(),
+                }),
+                version: plantuml_env.version.clone(),
+                detail: match (&plantuml_env.invocation, &plantuml_env.version) {
+                    (Some(_), Some(_)) => format!("Источник: {}. {PLANTUML_TRUST_NOTICE}", plantuml_env.source_note),
+                    (Some(_), None) => format!("Найден ({}), но -version не подтвердил PlantUML.", plantuml_env.source_note),
+                    (None, _) => plantuml_env.source_note.clone(),
+                },
+            },
         ];
 
         let required_pkgs: [(&'static str, &'static str, &'static str); 7] = [
@@ -253,7 +278,7 @@ pub async fn tz_doctor_environment() -> Result<serde_json::Value, String> {
             ("lualatex.fmt", "lualatex", "lualatex"),
         ];
 
-        let optional_course_pkgs: [(&'static str, &'static str, &'static str); 19] = [
+        let optional_course_pkgs: [(&'static str, &'static str, &'static str); 21] = [
             // plots-physics (7)
             ("pgfplots.sty", "plots-physics", "pgfplots"),
             ("siunitx.sty", "plots-physics", "siunitx"),
@@ -277,6 +302,9 @@ pub async fn tz_doctor_environment() -> Result<serde_json::Value, String> {
             ("tikzlibraryoptics.code.tex", "math-optics-mech", "tikz-optics"),
             ("stanli.sty", "math-optics-mech", "stanli"),
             ("quantikz.sty", "math-optics-mech", "quantikz"),
+            // uml (2)
+            ("pgf-umlcd.sty", "uml", "pgf-umlcd"),
+            ("pgf-umlsd.sty", "uml", "pgf-umlsd"),
         ];
 
         let lualatex_bin_ref = lualatex_bin.as_deref();

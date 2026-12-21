@@ -44,6 +44,8 @@ export interface TauriRuntimeInfo {
   typstVersion?: string | null;
   typstCetzPresent?: boolean;
   typstCetzVersion?: string | null;
+  plantumlPresent?: boolean;
+  plantumlVersion?: string | null;
   devtoolsEnabled?: boolean;
 }
 
@@ -413,7 +415,7 @@ export async function tauriSetWindowTitle(
 
 export async function tauriCancelActiveBuild(
   explicitGlobal?: Record<string, unknown>,
-  target?: 'all' | 'tex' | 'asymptote' | 'typst'
+  target?: 'all' | 'tex' | 'asymptote' | 'typst' | 'plantuml'
 ): Promise<boolean> {
   if (!isTauriRuntime(explicitGlobal)) return false;
   return invokeTauriCommand<boolean>(
@@ -1048,6 +1050,130 @@ export async function tauriPlanScientificLiteralEdit(
       expectedOld: request.expectedOld,
       replacement: request.replacement,
     },
+    explicitGlobal
+  );
+}
+
+// ============================================================================
+// Phase Ф1C/Ф2/Ф3: Child File Open (SC-DATA-005), PlantUML (ST-UML), BPMN 2.0 (ST-BPMN)
+// ============================================================================
+
+export async function tauriOpenRelativeProjectFile(
+  baseDocPath: string,
+  relativePath: string,
+  docId?: string,
+  explicitGlobal?: Record<string, unknown>
+): Promise<TauriOpenedDocument> {
+  return invokeTauriCommand<TauriOpenedDocument>(
+    'tz_open_relative_project_file',
+    { baseDocPath, relativePath, docId: docId ?? null },
+    explicitGlobal
+  );
+}
+
+export interface TauriPlantUmlRenderRequest {
+  source: string;
+  revision: number;
+}
+
+export interface TauriPlantUmlRenderResponse {
+  ok: boolean;
+  revision: number;
+  sourceDigest: string;
+  svgDataUrl: string | null;
+  svgMarkup: string | null;
+  engineLabelRu: string;
+  renderMs: number;
+  diagnostics: Array<{
+    file: string | null;
+    line: number | null;
+    severity: 'error' | 'warning';
+    message: string;
+  }>;
+  errorRu: string | null;
+}
+
+export async function tauriRenderPlantUml(
+  request: TauriPlantUmlRenderRequest,
+  explicitGlobal?: Record<string, unknown>
+): Promise<TauriPlantUmlRenderResponse> {
+  if (!isTauriRuntime(explicitGlobal)) {
+    return {
+      ok: false,
+      revision: request.revision,
+      sourceDigest: computeHexDigest(request.source),
+      svgDataUrl: null,
+      svgMarkup: null,
+      engineLabelRu: 'PlantUML недоступен в браузере',
+      renderMs: 0,
+      diagnostics: [],
+      errorRu: 'Рендеринг PlantUML (.puml) доступен только в нативном окне Tauri v2.',
+    };
+  }
+  return invokeTauriCommand<TauriPlantUmlRenderResponse>(
+    'tz_render_plantuml',
+    { req: request },
+    explicitGlobal
+  );
+}
+
+export interface TauriBpmnValidateExportRequest {
+  xml: string;
+  revision: number;
+  compilePdf?: boolean;
+  dpi?: number;
+}
+
+export interface TauriBpmnDiagnosticDto {
+  code: string;
+  severity: 'error' | 'warning';
+  elementId: string | null;
+  line: number;
+  messageRu: string;
+}
+
+export interface TauriBpmnValidateExportResponse {
+  ok: boolean;
+  revision: number;
+  sourceDigest: string;
+  nodeCount: number;
+  flowCount: number;
+  participantCount: number;
+  extensionElementsCount: number;
+  diagnostics: TauriBpmnDiagnosticDto[];
+  svgMarkup: string | null;
+  tikzSource: string | null;
+  pdfBase64: string | null;
+  pngDataUrl: string | null;
+  renderMs: number;
+  errorRu: string | null;
+}
+
+export async function tauriValidateAndExportBpmn(
+  request: TauriBpmnValidateExportRequest,
+  explicitGlobal?: Record<string, unknown>
+): Promise<TauriBpmnValidateExportResponse> {
+  if (!isTauriRuntime(explicitGlobal)) {
+    return {
+      ok: false,
+      revision: request.revision,
+      sourceDigest: computeHexDigest(request.xml),
+      nodeCount: 0,
+      flowCount: 0,
+      participantCount: 0,
+      extensionElementsCount: 0,
+      diagnostics: [],
+      svgMarkup: null,
+      tikzSource: null,
+      pdfBase64: null,
+      pngDataUrl: null,
+      renderMs: 0,
+      errorRu: 'Нативная проверка/экспорт PDF BPMN доступны в окне Tauri v2.',
+    };
+  }
+  return invokeTauriCommand<TauriBpmnValidateExportResponse>(
+    'tz_validate_and_export_bpmn',
+    { req: request },
     explicitGlobal
   );
 }

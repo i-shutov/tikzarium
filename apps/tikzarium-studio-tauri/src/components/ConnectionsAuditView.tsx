@@ -84,13 +84,14 @@ export interface BackendConnectionReport {
   };
 }
 
-type OptionalPkgDomain = 'plots-physics' | 'electrical' | 'chemistry' | 'math-optics-mech';
+type OptionalPkgDomain = 'plots-physics' | 'electrical' | 'chemistry' | 'math-optics-mech' | 'uml';
 
 const OPTIONAL_PKG_DOMAINS: readonly { id: OptionalPkgDomain; label: string }[] = [
   { id: 'plots-physics', label: 'Графики и физика' },
   { id: 'electrical', label: 'Электрика и ПЛИС' },
   { id: 'chemistry', label: 'Химия' },
   { id: 'math-optics-mech', label: 'Математика, оптика и механика' },
+  { id: 'uml', label: 'UML-диаграммы (Ф2)' },
 ] as const;
 
 const OPTIONAL_PKG_DOMAIN_MAP: Record<string, OptionalPkgDomain> = {
@@ -113,6 +114,8 @@ const OPTIONAL_PKG_DOMAIN_MAP: Record<string, OptionalPkgDomain> = {
   'tikzlibraryoptics.code.tex': 'math-optics-mech',
   'stanli.sty': 'math-optics-mech',
   'quantikz.sty': 'math-optics-mech',
+  'pgf-umlcd.sty': 'uml',
+  'pgf-umlsd.sty': 'uml',
 };
 
 const OPTIONAL_PKG_INSTALL_NAMES: Record<string, readonly string[]> = {
@@ -126,7 +129,8 @@ function resolveOptionalPkgDomain(pkg: { file: string; domain?: string }): Optio
     pkg.domain === 'plots-physics' ||
     pkg.domain === 'electrical' ||
     pkg.domain === 'chemistry' ||
-    pkg.domain === 'math-optics-mech'
+    pkg.domain === 'math-optics-mech' ||
+    pkg.domain === 'uml'
   ) {
     return pkg.domain;
   }

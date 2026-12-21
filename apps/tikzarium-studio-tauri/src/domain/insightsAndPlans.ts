@@ -152,12 +152,12 @@ export const EXECUTION_WAVES: ExecutionWaveItem[] = [
   },
   {
     waveId: 'PHASE-F2-F3',
-    titleRu: 'Фазы Ф2–Ф3. `ST-UML` → `ST-BPMN` (после принятия `ST-SCI`)',
-    horizonRu: 'Очередь доменов (требуется primary-source аудит до кода)',
-    statusRu: 'В ОЧЕРЕДИ ПРИОРИТЕТА',
+    titleRu: 'Фазы Ф2–Ф3. `ST-UML` → `ST-BPMN` (`HOSTED_GUI` на `develop`)',
+    horizonRu: 'Реализовано на `feat/v1.1.0-f1c-tail-f2-uml-f3-bpmn`; нативный Win11/10 `W3` открыт',
+    statusRu: 'В РАБОТЕ (ВОЛНЫ 1–2 ГОТОВЫ)',
     deliverablesRu: [
-      'Ф2 (`ST-UML`): структурные и поведенческие диаграммы (кандидаты `TikZ/UML`, `PlantUML`), позитивные и негативные семантические fixtures; generic flowchart не засчитывается.',
-      'Ф3 (`ST-BPMN`, строго до инженерии): нативный `.bpmn`/XML, события/задачи/шлюзы/lanes, сохранение ID и неизвестных расширений (кандидат `bpmn-js`, строго оффлайн).',
+      'Ф2 (`ST-UML`): 6 видов UML 2.5 (`pgf-umlcd` v0.3, `pgf-umlsd` v0.7, component/usecase/state/activity + внешний `PlantUML SANDBOX` без автоустановки), `plantuml.rs`, 21-я IPC `tz_render_plantuml`, 2 манифеста (`11` всего), 7 негативных правил (generic flowchart отклонён), `ME-L3` `SourcePatch`+Undo, `14` карточек `F1` и `UmlWorkbenchModal`.',
+      'Ф3 (`ST-BPMN`, до инженерии): нативный zero-dep OMG BPMN 2.0 XML + BPMNDI (`bpmn.rs` + `bpmnStudio.ts`, отказ от `bpmn-js` из-за лицензии watermark и reserialization), 22-я IPC `tz_validate_and_export_bpmn`, XXE-отказ, сохранность `extensionElements` (`camunda:*`/`zeebe:*`)/комментариев/CRLF, интерактивный SVG-холст, экспорт audited SVG/TikZ/PDF и `12` карточек `F1` (НЕ execution engine).',
     ],
   },
   {
@@ -177,7 +177,7 @@ export function buildInsightsAndPlansMarkdownRu(): string {
   const lines: string[] = [
     '# Техническое задание (ТЗ v3.0, отфазированное `Ф0`–`Ф9`), архитектурные инсайты и план развития TikZarium Studio (`INSIGHTS & PLANS`)',
     '',
-    '> Автогенерируемый документ (источник: `apps/tikzarium-studio-tauri/src/domain/insightsAndPlans.ts`). Актуализировано **`2026-12-21`**: базовый релиз **`v1.0.1`** (`main`, Windows 11 Pro x64 `96 DPI`), активный цикл **`v1.1.0` (`ST-SCI`)** на `develop` (`af7a169`, `19` IPC-команд `Tauri v2 + Rust`, без веб-сервера и без телеметрии). Полное нормативное ТЗ по фазам `Ф0`–`Ф9`: [PRODUCT_SPEC.md](PRODUCT_SPEC.md) · Навигатор: [INDEX_RU.md](INDEX_RU.md).',
+    '> Автогенерируемый документ (источник: `apps/tikzarium-studio-tauri/src/domain/insightsAndPlans.ts`). Актуализировано **`2026-12-21`**: базовый релиз **`v1.0.1`** (`main`, Windows 11 Pro x64 `96 DPI`), активный цикл на `develop` (`22` IPC-команды `Tauri v2 + Rust`, без веб-сервера и без телеметрии: `Ф1C` + `Ф2 ST-UML` + `Ф3 ST-BPMN`). Полное нормативное ТЗ по фазам `Ф0`–`Ф9`: [PRODUCT_SPEC.md](PRODUCT_SPEC.md) · Навигатор: [INDEX_RU.md](INDEX_RU.md).',
     '',
     '---',
     '',
@@ -199,7 +199,7 @@ export function buildInsightsAndPlansMarkdownRu(): string {
   lines.push('');
   lines.push('- **Выбранная первичная оболочка:** **`Tauri v2 + Rust`** (`apps/tikzarium-studio-tauri/`), релизы `v1.0.0` (`2026-12-10`) и `v1.0.1` (`2026-12-11`) на `main`.');
   lines.push('- **Замороженный донор:** исторический `egui`-интерфейс сохранён в теге `archive/egui-cp09-20261117` и крейте `crates/tikzarium-app` без новой разработки GUI.');
-  lines.push('- **Разделение слоёв:** чистые платформонезависимые крейты `tikzarium-core`, `tikzarium-extensions`, `tikzarium-cli` не зависят от `tauri` или `eframe`; оболочка общается с ядром строго через **19 типизированных команд `#[tauri::command]`** без локального HTTP-сервера и без сетевых fallback-запросов.');
+  lines.push('- **Разделение слоёв:** чистые платформонезависимые крейты `tikzarium-core`, `tikzarium-extensions`, `tikzarium-cli` не зависят от `tauri` или `eframe`; оболочка общается с ядром строго через **22 типизированные команды `#[tauri::command]`** без локального HTTP-сервера и без сетевых fallback-запросов.');
   lines.push('');
   lines.push('| Критерий | Итоговое решение в TikZarium Studio |');
   lines.push('| --- | --- |');

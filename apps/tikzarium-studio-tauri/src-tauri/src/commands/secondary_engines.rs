@@ -15,9 +15,12 @@ use std::{
 use tauri::State;
 use tikzarium_core::{
     ASYMPTOTE_LICENSE_SUMMARY, AsymptoteBuildError, AsymptoteBuildRequest, AsymptoteBuildService,
-    AsymptoteDiagnostic, AsymptoteEnvironment, AsymptoteTexBackend, Severity,
-    TYPST_LICENSE_SUMMARY, TypstBuildError, TypstBuildRequest, TypstBuildService, TypstDiagnostic,
-    TypstEnvironment, find_executable,
+    AsymptoteDiagnostic, AsymptoteEnvironment, AsymptoteTexBackend, BpmnDiagnosticSeverity,
+    BuildOptions, BuildRequest, BuildService, PLANTUML_LICENSE_SUMMARY, PlantUmlBuildError,
+    PlantUmlBuildRequest, PlantUmlBuildService, PlantUmlEnvironment, Severity,
+    TYPST_LICENSE_SUMMARY, TexEngineKind, TexEnvironment, TypstBuildError, TypstBuildRequest,
+    TypstBuildService, TypstDiagnostic, TypstEnvironment, export_bpmn_to_standalone_tikz,
+    find_executable, parse_and_validate_bpmn_xml, render_bpmn_to_svg,
 };
 
 pub(super) fn map_asymptote_diagnostics(
@@ -269,6 +272,8 @@ pub async fn tz_render_asymptote(
     Ok(blocking_out)
 }
 
+#[derive(Clone, Debug, serde::Deserialize)]
+
 pub(super) fn map_typst_diagnostics(items: &[TypstDiagnostic]) -> Vec<BuildDiagnosticDto> {
     items
         .iter()
@@ -465,4 +470,357 @@ pub async fn tz_render_typst(
     .map_err(|e| format!("spawn_blocking error: {e}"))?;
 
     Ok(blocking_out)
+}
+
+#[derive(Clone, Debug, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PlantUmlRenderRequest {
+    pub source: String,
+    pub revision: u64,
+}
+
+#[derive(Clone, Debug, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PlantUmlRenderResponse {
+    pub ok: bool,
+    pub revision: u64,
+    pub source_digest: String,
+    pub svg_data_url: Option<String>,
+    pub svg_markup: Option<String>,
+    pub engine_label_ru: String,
+    pub render_ms: u64,
+    pub diagnostics: Vec<BuildDiagnosticDto>,
+    pub error_ru: Option<String>,
+}
+
+#[tauri::command]
+pub async fn tz_render_plantuml(
+    req: PlantUmlRenderRequest,
+    state: State<'_, StudioTauriState>,
+) -> Result<PlantUmlRenderResponse, String> {
+    let started = Instant::now();
+    let source_digest = sha256_hex(&req.source);
+    let revision = req.revision;
+    let svc = {
+        let mut guard = state
+            .inner
+            .lock()
+            .map_err(|_| "Блокировка состояния сессии повреждена".to_owned())?;
+        guard.active_plantuml_build.cancel();
+        let fresh = Arc::new(PlantUmlBuildService::new());
+        guard.active_plantuml_build = Arc::clone(&fresh);
+        fresh
+    };
+    let source_clone = req.source.clone();
+    let digest_clone = source_digest.clone();
+
+    let out = tauri::async_runtime::spawn_blocking(move || {
+        let env = PlantUmlEnvironment::discover();
+        let Some(invocation) = env.invocation else {
+            return PlantUmlRenderResponse {
+                ok: false,
+                revision,
+                source_digest: digest_clone,
+                svg_data_url: None,
+                svg_markup: None,
+                engine_label_ru: "PlantUML не установлен".to_owned(),
+                render_ms: started.elapsed().as_millis() as u64,
+                diagnostics: Vec::new(),
+                error_ru: Some(format!(
+                    "{} ({PLANTUML_LICENSE_SUMMARY})",
+                    env.source_note
+                )),
+            };
+        };
+        let build_req = PlantUmlBuildRequest {
+            source: source_clone,
+            invocation,
+            timeout: Duration::from_secs(30),
+        };
+        match svc.run(&build_req) {
+            Ok(artifact) => {
+                let svg_markup = String::from_utf8_lossy(&artifact.svg).into_owned();
+                let svg_data_url = format!(
+                    "data:image/svg+xml;base64,{}",
+                    BASE64.encode(&artifact.svg)
+                );
+                let diagnostics = artifact
+                    .diagnostics
+                    .iter()
+                    .map(|d| BuildDiagnosticDto {
+                        file: None,
+                        line: d.line,
+                        severity: match d.severity {
+                            Severity::Error => "error",
+                            Severity::Warning => "warning",
+                        },
+                        message: d.message.clone(),
+                    })
+                    .collect();
+                PlantUmlRenderResponse {
+                    ok: true,
+                    revision,
+                    source_digest: digest_clone,
+                    svg_data_url: Some(svg_data_url),
+                    svg_markup: Some(svg_markup),
+                    engine_label_ru: env.version.unwrap_or_else(|| "PlantUML (SANDBOX)".to_owned()),
+                    render_ms: artifact.elapsed.as_millis() as u64,
+                    diagnostics,
+                    error_ru: None,
+                }
+            }
+            Err(err) => {
+                let diagnostics = err
+                    .diagnostics()
+                    .iter()
+                    .map(|d| BuildDiagnosticDto {
+                        file: None,
+                        line: d.line,
+                        severity: match d.severity {
+                            Severity::Error => "error",
+                            Severity::Warning => "warning",
+                        },
+                        message: d.message.clone(),
+                    })
+                    .collect();
+                let error_ru = match &err {
+                    PlantUmlBuildError::Cancelled => "Сборка PlantUML отменена пользователем.".to_owned(),
+                    _ => err.to_string(),
+                };
+                PlantUmlRenderResponse {
+                    ok: false,
+                    revision,
+                    source_digest: digest_clone,
+                    svg_data_url: None,
+                    svg_markup: None,
+                    engine_label_ru: "Ошибка PlantUML".to_owned(),
+                    render_ms: started.elapsed().as_millis() as u64,
+                    diagnostics,
+                    error_ru: Some(error_ru),
+                }
+            }
+        }
+    })
+    .await
+    .map_err(|e| format!("spawn_blocking error: {e}"))?;
+
+    Ok(out)
+}
+
+#[derive(Clone, Debug, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BpmnValidateExportRequest {
+    pub xml: String,
+    pub revision: u64,
+    #[serde(default)]
+    pub compile_pdf: bool,
+    #[serde(default)]
+    pub dpi: Option<u32>,
+}
+
+#[derive(Clone, Debug, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BpmnDiagnosticDto {
+    pub code: String,
+    pub severity: &'static str,
+    pub element_id: Option<String>,
+    pub line: usize,
+    pub message_ru: String,
+}
+
+#[derive(Clone, Debug, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BpmnValidateExportResponse {
+    pub ok: bool,
+    pub revision: u64,
+    pub source_digest: String,
+    pub node_count: usize,
+    pub flow_count: usize,
+    pub participant_count: usize,
+    pub extension_elements_count: usize,
+    pub diagnostics: Vec<BpmnDiagnosticDto>,
+    pub svg_markup: Option<String>,
+    pub tikz_source: Option<String>,
+    pub pdf_base64: Option<String>,
+    pub png_data_url: Option<String>,
+    pub render_ms: u64,
+    pub error_ru: Option<String>,
+}
+
+#[tauri::command]
+pub async fn tz_validate_and_export_bpmn(
+    req: BpmnValidateExportRequest,
+    state: State<'_, StudioTauriState>,
+) -> Result<BpmnValidateExportResponse, String> {
+    let started = Instant::now();
+    let source_digest = sha256_hex(&req.xml);
+    let revision = req.revision;
+    let dpi = req.dpi.unwrap_or(144).clamp(96, 240);
+    let compile_pdf = req.compile_pdf;
+
+    let build_service = if compile_pdf {
+        let mut guard = state
+            .inner
+            .lock()
+            .map_err(|_| "Блокировка состояния сессии повреждена".to_owned())?;
+        guard.active_build.cancel();
+        let fresh = Arc::new(BuildService::new());
+        guard.active_build = Arc::clone(&fresh);
+        Some(fresh)
+    } else {
+        None
+    };
+
+    let xml_clone = req.xml.clone();
+    let out = tauri::async_runtime::spawn_blocking(move || {
+        let model = parse_and_validate_bpmn_xml(&xml_clone);
+        let has_errors = model
+            .diagnostics
+            .iter()
+            .any(|d| d.severity == BpmnDiagnosticSeverity::Error);
+        let diagnostics: Vec<BpmnDiagnosticDto> = model
+            .diagnostics
+            .iter()
+            .map(|d| BpmnDiagnosticDto {
+                code: d.code.to_owned(),
+                severity: match d.severity {
+                    BpmnDiagnosticSeverity::Error => "error",
+                    BpmnDiagnosticSeverity::Warning => "warning",
+                },
+                element_id: d.element_id.clone(),
+                line: d.line,
+                message_ru: d.message_ru.clone(),
+            })
+            .collect();
+
+        if has_errors {
+            return BpmnValidateExportResponse {
+                ok: false,
+                revision,
+                source_digest,
+                node_count: model.nodes.len(),
+                flow_count: model.flows.len(),
+                participant_count: model.participants.len(),
+                extension_elements_count: model.extension_elements_count,
+                diagnostics,
+                svg_markup: None,
+                tikz_source: None,
+                pdf_base64: None,
+                png_data_url: None,
+                render_ms: started.elapsed().as_millis() as u64,
+                error_ru: Some("BPMN 2.0 XML содержит ошибки валидации.".to_owned()),
+            };
+        }
+
+        let svg_markup = match render_bpmn_to_svg(&model) {
+            Ok(s) => Some(s),
+            Err(err) => {
+                return BpmnValidateExportResponse {
+                    ok: false,
+                    revision,
+                    source_digest,
+                    node_count: model.nodes.len(),
+                    flow_count: model.flows.len(),
+                    participant_count: model.participants.len(),
+                    extension_elements_count: model.extension_elements_count,
+                    diagnostics,
+                    svg_markup: None,
+                    tikz_source: None,
+                    pdf_base64: None,
+                    png_data_url: None,
+                    render_ms: started.elapsed().as_millis() as u64,
+                    error_ru: Some(format!("Аудит SVG отклонил результат BPMN: {err}")),
+                };
+            }
+        };
+
+        let tikz_source = export_bpmn_to_standalone_tikz(&model);
+        let mut pdf_base64 = None;
+        let mut png_data_url = None;
+        let mut pdf_err = None;
+
+        if let Some(service) = build_service {
+            let tex_env = TexEnvironment::discover();
+            let Some(xelatex_bin) = tex_env.xelatex.clone() else {
+                pdf_err = Some("Внешний XeLaTeX не найден для сборки PDF BPMN.".to_owned());
+                return BpmnValidateExportResponse {
+                    ok: false,
+                    revision,
+                    source_digest,
+                    node_count: model.nodes.len(),
+                    flow_count: model.flows.len(),
+                    participant_count: model.participants.len(),
+                    extension_elements_count: model.extension_elements_count,
+                    diagnostics,
+                    svg_markup,
+                    tikz_source: Some(tikz_source),
+                    pdf_base64: None,
+                    png_data_url: None,
+                    render_ms: started.elapsed().as_millis() as u64,
+                    error_ru: pdf_err,
+                };
+            };
+            if let Ok(work) = tempfile::tempdir() {
+                let src_path = work.path().join("bpmn_export.tex");
+                if fs::write(&src_path, tikz_source.as_bytes()).is_ok() {
+                    let req = BuildRequest {
+                        source: src_path,
+                        xelatex: xelatex_bin,
+                        pdf_renderer: tex_env.pdf_renderer.clone(),
+                        options: BuildOptions {
+                            timeout: Duration::from_secs(30),
+                            rasterize_first_page: false,
+                            log_path: None,
+                            project_root: Some(work.path().to_path_buf()),
+                            engine: TexEngineKind::XeLaTeX,
+                            extra_texinputs_dir: None,
+                        },
+                    };
+                    match service.run(&req) {
+                        Ok(art) => {
+                            let pdf_path = work.path().join("bpmn_export.pdf");
+                            if fs::write(&pdf_path, &art.pdf).is_ok() {
+                                pdf_base64 = Some(BASE64.encode(&art.pdf));
+                                if let Ok(png_bytes) = rasterize_pdf_page_at_dpi(
+                                    tex_env.pdf_renderer.as_deref(),
+                                    &pdf_path,
+                                    1,
+                                    dpi,
+                                ) {
+                                    png_data_url = Some(format!(
+                                        "data:image/png;base64,{}",
+                                        BASE64.encode(&png_bytes)
+                                    ));
+                                }
+                            }
+                        }
+                        Err(e) => {
+                            pdf_err = Some(format!("Ошибка XeLaTeX при экспорте BPMN: {e}"));
+                        }
+                    }
+                }
+            }
+        }
+
+        BpmnValidateExportResponse {
+            ok: pdf_err.is_none(),
+            revision,
+            source_digest,
+            node_count: model.nodes.len(),
+            flow_count: model.flows.len(),
+            participant_count: model.participants.len(),
+            extension_elements_count: model.extension_elements_count,
+            diagnostics,
+            svg_markup,
+            tikz_source: Some(tikz_source),
+            pdf_base64,
+            png_data_url,
+            render_ms: started.elapsed().as_millis() as u64,
+            error_ru: pdf_err,
+        }
+    })
+    .await
+    .map_err(|e| format!("spawn_blocking error: {e}"))?;
+
+    Ok(out)
 }

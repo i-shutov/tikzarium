@@ -4,19 +4,19 @@
 
 ## Сводная статистика покрытия
 
-- **Всего учтено требований и FE**: **493**
-- **В текущем репозитории Studio**: Реализовано — **368** · Частично (стенд / подмножество) — **47** · Описание-предложение (не реализовано) — **78**
-- **В целевом Rust-репозитории `i-shutov/tikzarium`**: В `main` (`v1.0.1`) — **97** · В `develop` (`v1.1.0` / `Ф1A–Ф1C`) — **8** · Интегрировано в `main`/`develop` — **53** · Описание-предложение — **335**
+- **Всего учтено требований и FE**: **496**
+- **В текущем репозитории Studio**: Реализовано — **372** · Частично (стенд / подмножество) — **48** · Описание-предложение (не реализовано) — **76**
+- **В целевом Rust-репозитории `i-shutov/tikzarium`**: В `main` (`v1.0.1`) — **96** · В `develop` (`v1.1.0` / `Ф1A–Ф1C`) — **14** · Интегрировано в `main`/`develop` — **53** · Описание-предложение — **333**
 
 | Раздел реестра | Всего | Реализовано | Частично (стенд) | Описание-предложение |
 | --- | ---: | ---: | ---: | ---: |
 | 1. Базовые контракты, гейты приёмки и платформы (CORE / U-G / T / W / R) | 32 | 13 | 4 | 15 |
-| 2. Продуктовый Roadmap SCIENCE_FIRST_DATA_LAST (ST-SCI … ST-DATA) | 14 | 2 | 9 | 3 |
+| 2. Продуктовый Roadmap SCIENCE_FIRST_DATA_LAST (ST-SCI … ST-DATA) | 14 | 2 | 11 | 1 |
 | 3. Критический UX-аудит (UX-F01 … UX-F14) | 14 | 14 | 0 | 0 |
-| 4. Нормативные требования корпуса Scientific-142 R4 (103 требования SC-*) | 103 | 73 | 13 | 17 |
+| 4. Нормативные требования корпуса Scientific-142 R4 (103 требования SC-*) | 103 | 74 | 12 | 17 |
 | 5. Каталог AI88: 35 специализированных пакетов и 23 библиотеки TikZ | 58 | 38 | 2 | 18 |
 | 6. Ведомость AI88: все 88 предметных сценариев (#01 … #88) | 88 | 48 | 16 | 24 |
-| 7. Функциональные элементы (FE) TikZarium Studio (N1, P01–P80, E01–E08, F01–F16, EXT, PDF, API) | 164 | 162 | 1 | 1 |
+| 7. Функциональные элементы (FE) TikZarium Studio (N1, P01–P80, E01–E08, F01–F16, EXT, PDF, API) | 167 | 165 | 1 | 1 |
 | 8. План модернизации и рефакторинга (MOD-01 … MOD-20) | 20 | 18 | 2 | 0 |
 
 ## Легенда статусов
@@ -66,7 +66,7 @@
 
 ## 2. Продуктовый Roadmap SCIENCE_FIRST_DATA_LAST (ST-SCI … ST-DATA)
 
-Сводка раздела: всего **14** · реализовано **2** · частично **9** · описание-предложение **3**.
+Сводка раздела: всего **14** · реализовано **2** · частично **11** · описание-предложение **1**.
 
 | ID | Тип | Статус в Studio | Статус в Rust (`i-shutov/tikzarium`) | Наименование требования / FE | Примечание и трассировка |
 | --- | --- | --- | --- | --- | --- |
@@ -77,8 +77,8 @@
 | `SCI-04` | ROADMAP | **ЧАСТИЧНО (СТЕНД / ПОДМНОЖЕСТВО)** | Реализовано в Rust main (v1.0.1) | Фаза Ф0–Ф1C · Маршрут ST-SCI / шаг 4: контракты SC1–SC2, адаптер PGFPlots SC3/AT4 + геометрия SC4–SC6 | PGFPlots AT4 17/17 + многострочный ME-L3 (Ф1A / Волна B3); полное покрытие SC4–SC6 — Ф1C |
 | `SCI-05` | ROADMAP | **ЧАСТИЧНО (СТЕНД / ПОДМНОЖЕСТВО)** | Реализовано в Rust main (v1.0.1) | Фаза Ф1A–Ф1C · Маршрут ST-SCI / шаг 5: вертикаль Asymptote, профиль Typst/CeTZ и кандидат Penrose | Asymptote (10/10 на asy 2.87) и Typst/CeTZ (6/6 на typst 0.15.1 + cetz 0.5.3) готовы в Ф1A; ждут Ф1B (Win11); Penrose BLOCKED (Ф1C) |
 | `SCI-QA` | ROADMAP | **ЧАСТИЧНО (СТЕНД / ПОДМНОЖЕСТВО)** | Реализовано в Rust main (v1.0.1) | Фаза Ф0/Ф1B/Ф1C · Маршрут ST-SCI / QA: независимая приёмка корпусов SCI142 и научных AI88 на Windows 11/10 (96/120/192 DPI) | Win11 96 DPI принят для v1.0.0/v1.0.1 (Ф0); Ф1B (v1.1.0 Win11), 120/192 DPI и физический Win10 W3 (Ф1C) открыты |
-| `ST-UML` | ROADMAP | **ОПИСАНИЕ-ПРЕДЛОЖЕНИЕ** | В очереди / не в Rust-ядре | Фаза Ф2 · Приоритет №2: UML — структурные и поведенческие диаграммы (кандидаты TikZ-UML, PlantUML) | QUEUED_BY_PRIORITY после ST-SCI (PRODUCT_SPEC §6) |
-| `ST-BPMN` | ROADMAP | **ОПИСАНИЕ-ПРЕДЛОЖЕНИЕ** | В очереди / не в Rust-ядре | Фаза Ф3 · Приоритет №3: BPMN — моделирование процессов с нативным .bpmn/XML (кандидат bpmn-js, до инженерии) | QUEUED_BY_PRIORITY после Ф2 ST-UML (PRODUCT_SPEC §6) |
+| `ST-UML` | ROADMAP | **ЧАСТИЧНО (СТЕНД / ПОДМНОЖЕСТВО)** | В develop (v1.1.0 / Ф1A–Ф1C) | Фаза Ф2 · Приоритет №2: UML — структурные и поведенческие диаграммы (TikZ/UML pgf-umlcd/pgf-umlsd + PlantUML SANDBOX) | HOSTED_GUI на develop (shiny239): 6 видов UML 2.5, 7 негативных проверок, ME-L3 SourcePatch+Undo, plantuml.rs, 2 манифеста; нативный Win11/10 W3 открыт |
+| `ST-BPMN` | ROADMAP | **ЧАСТИЧНО (СТЕНД / ПОДМНОЖЕСТВО)** | В develop (v1.1.0 / Ф1A–Ф1C) | Фаза Ф3 · Приоритет №3: BPMN — моделирование процессов нативным OMG BPMN 2.0 XML + BPMNDI (до инженерии) | HOSTED_GUI на develop (shiny239): zero-dep span-preserving XML (bpmn.rs + bpmnStudio.ts), XXE-защита, extensionElements, интерактивный холст, TikZ/PDF; нативный Win11/10 W3 открыт |
 | `ST-ENG` | ROADMAP | **ЧАСТИЧНО (СТЕНД / ПОДМНОЖЕСТВО)** | В очереди / не в Rust-ядре | Фаза Ф4 · Приоритет №4: Инженерные схемы (Circuitikz, WaveDrom, SchemDraw, WireViz, контроль соединений и единиц) | В .tex-заделе есть сниппеты circuitikz/tikz-timing/stanli и F12–F15; самостоятельная фаза Ф4 не закрыта |
 | `ST-CHEMBIO` | ROADMAP | **ЧАСТИЧНО (СТЕНД / ПОДМНОЖЕСТВО)** | В очереди / не в Rust-ядре | Фаза Ф5 · Приоритет №5: Химия и биология (chemfig, mhchem, modiagram, RDKit, биологические схемы) | В .tex-заделе есть студия chemfig+mhchem (EXT-04, P52); самостоятельная фаза Ф5 не закрыта |
 | `ST-ANIM` | ROADMAP | **ОПИСАНИЕ-ПРЕДЛОЖЕНИЕ** | В очереди / не в Rust-ядре | Фаза Ф6 · Приоритет №6: Научная анимация (Manim, временная шкала, ключевые кадры, экспорт MP4/GIF) | QUEUED_BY_PRIORITY после Ф5 ST-CHEMBIO (статические оверлеи Beamer P47 не заменяют Manim) |
@@ -108,7 +108,7 @@
 
 ## 4. Нормативные требования корпуса Scientific-142 R4 (103 требования SC-*)
 
-Сводка раздела: всего **103** · реализовано **73** · частично **13** · описание-предложение **17**.
+Сводка раздела: всего **103** · реализовано **74** · частично **12** · описание-предложение **17**.
 
 | ID | Тип | Статус в Studio | Статус в Rust (`i-shutov/tikzarium`) | Наименование требования / FE | Примечание и трассировка |
 | --- | --- | --- | --- | --- | --- |
@@ -181,7 +181,7 @@
 | `SC-DATA-002` | REQ | **РЕАЛИЗОВАНО** | Реализовано в Rust main (v1.0.1) | P0 · Разрешение пути ресурса относительно файла и корня проекта с понятной ошибкой при отсутствии | Реализовано в Rust core + UI-статусы FRESH/MISSING/UNSAFE_PATH/NO_BASE_DIR/TOO_LARGE (MOD-11, Ф1A) |
 | `SC-DATA-003` | REQ | **РЕАЛИЗОВАНО** | Реализовано в Rust main (v1.0.1) | P0 · Автоматический перевод статуса PDF в «Устарел» при изменении внешнего файла данных .dat | Реализовано в one_figure_session и проверке SHA-256 tz_inspect_data_dependencies (STALE блокирует экспорт, Ф1A) |
 | `SC-DATA-004` | REQ | **РЕАЛИЗОВАНО** | Реализовано в Rust main (v1.0.1) | P0 · Неизменность SHA-256 внешних файлов .dat при любых операциях редактирования на холсте | Операции холста меняют только буфер .tex и никогда не перезаписывают внешние .dat |
-| `SC-DATA-005` | REQ | **ЧАСТИЧНО (СТЕНД / ПОДМНОЖЕСТВО)** | Реализовано в Rust main (v1.0.1) | P1 · Указание точного дочернего файла источника ошибки TeX с переходом к нему из диагностики | В Rust diagnostics.rs поддержано; UI отображает бейдж внешнего файла и блокирует ошибочный прыжок в активный буфер (Ф1C Волна 2D); автопереход по вкладкам файлов открыт |
+| `SC-DATA-005` | REQ | **РЕАЛИЗОВАНО** | В develop (v1.1.0 / Ф1A–Ф1C) | P1 · Указание точного дочернего файла источника ошибки TeX с переходом к нему из диагностики | Rust tz_open_relative_project_file (20-я IPC, защита ../ и симлинков) + кнопка «Открыть файл» в InspectorAndHelpPane через DirtyDocumentGuardModal (Ф1C хвост) |
 | `SC-DATA-006` | REQ | **ОПИСАНИЕ-ПРЕДЛОЖЕНИЕ** | Реализовано в Rust main (v1.0.1) | P1 · Присвоение статуса UNKNOWN непрозрачной условной загрузке файла без ложного подтверждения пути | Реализовано в Rust dependencies.rs |
 | `SC-DATA-007` | REQ | **РЕАЛИЗОВАНО** | Реализовано в Rust main (v1.0.1) | P0 · Защита от выхода за пределы доверенного корня проекта через символические ссылки | Проверка обхода путей ../ в Control API и защита симлинков в Rust core |
 | `SC-PKG-001` | REQ | **РЕАЛИЗОВАНО** | Реализовано в Rust main (v1.0.1) | P0 · Пять раздельных статусов пакета/библиотеки: установка, подключение, движок, GUI, справка | Полностью реализовано в каталоге и матрице библиотек |
@@ -378,7 +378,7 @@
 
 ## 7. Функциональные элементы (FE) TikZarium Studio (N1, P01–P80, E01–E08, F01–F16, EXT, PDF, API)
 
-Сводка раздела: всего **164** · реализовано **162** · частично **1** · описание-предложение **1**.
+Сводка раздела: всего **167** · реализовано **165** · частично **1** · описание-предложение **1**.
 
 | ID | Тип | Статус в Studio | Статус в Rust (`i-shutov/tikzarium`) | Наименование требования / FE | Примечание и трассировка |
 | --- | --- | --- | --- | --- | --- |
@@ -545,7 +545,10 @@
 | `DEP-SHA-01` | FE | **РЕАЛИЗОВАНО** | В develop (v1.1.0 / Ф1A–Ф1C) | Фаза Ф1A · Read-only инспектор локальных зависимостей SHA-256 с symlink-containment и защитой экспорта | 18-я IPC tz_inspect_data_dependencies (FRESH/STALE/UNBUILT/MISSING/UNSAFE_PATH/TOO_LARGE) |
 | `LIB-V110-01` | FE | **РЕАЛИЗОВАНО** | В develop (v1.1.0 / Ф1A–Ф1C) | Фаза Ф1A · Расширение до 32 библиотек TikZ, 4 PGFPlots, 16 пакетов-компаньонов, шаблон msu-scientific и Doctor optionalPackages | catalog.ts + tikzExtensionsSuite.ts + documentTemplates.ts + ConnectionsAuditView (Волны B1–B2) |
 | `CHEM-ELEC-01` | FE | **РЕАЛИЗОВАНО** | В develop (v1.1.0 / Ф1A–Ф1C) | Фаза Ф1C · Видимость и поддержка химии/электрики LaTeX: 9 TOML-манифестов, Doctor (19 опциональных пакетов по 4 доменам), 17-я студия modiagram (lrbox без вложенного tikzpicture), шаблоны circuit/chemistry, профиль «Химия и молекулы» и матрица §3.1 ТЗ | extensions/{chemfig,modiagram,tikz-timing,siunitx}.toml + doctor_and_deps.rs + ConnectionsAuditView + catalog.ts + tikzExtensionsSuite.ts + PRODUCT_SPEC §3.1 (Ф1C Волна 1) |
-| `F1C-W2-01` | FE | **РЕАЛИЗОВАНО** | В develop (v1.1.0 / Ф1A–Ф1C) | Фаза Ф1C Волна 2 · Адаптеры SC4–SC6, Web Worker + виртуализация 100k + downsampler, SourceTransactionStore (MOD-01), рамки U-G5 (MOD-16), навигатор 88/142 (MOD-14), LuaLaTeX #65/#68/#86, React.lazy (MOD-02) и бейдж SC-DATA-005 | Волны 2A–2D на feat/v1.1.0-f1c-wave2-complete (MOD: 18 implemented / 2 partial / 0 proposal) |
+| `F1C-W2-01` | FE | **РЕАЛИЗОВАНО** | В develop (v1.1.0 / Ф1A–Ф1C) | Фаза Ф1C Волна 2 · Адаптеры SC4–SC6, Web Worker + виртуализация 100k + downsampler, SourceTransactionStore (MOD-01), рамки U-G5 (MOD-16), навигатор 88/142 (MOD-14), LuaLaTeX #65/#68/#86, React.lazy (MOD-02) и бейдж SC-DATA-005 | Волны 2A–2D на develop (e688ce8, MOD: 18 implemented / 2 partial / 0 proposal) |
+| `F1C-TAIL-01` | FE | **РЕАЛИЗОВАНО** | В develop (v1.1.0 / Ф1A–Ф1C) | Фаза Ф1C (хвост) · Встроенные вкладки .asy/.typ (WorkspaceDomainModeBar), 20-я IPC tz_open_relative_project_file (SC-DATA-005), MOD-03 (CanvasRulersAndGridSvg, InspectorDataDependenciesCard), протокол пилота T0–T8 и гейт Penrose | T0–T8 остаётся NOT_MEASURED (нужны 5 людей); Penrose остаётся BLOCKED (ждёт списка операций) |
+| `UML-F2-01` | FE | **РЕАЛИЗОВАНО** | В develop (v1.1.0 / Ф1A–Ф1C) | Фаза Ф2 (ST-UML) · 6 видов UML 2.5 (pgf-umlcd v0.3, pgf-umlsd v0.7, component/usecase/state/activity + PlantUML SANDBOX), 21-я IPC tz_render_plantuml, 2 манифеста, 7 семантических правил, ME-L3 SourcePatch+Undo и 14 карточек F1 | HOSTED_GUI на develop (shiny239); plantuml CLI и tikz-uml.sty не автоустанавливаются; нативный Win11/10 W3 открыт |
+| `BPMN-F3-01` | FE | **РЕАЛИЗОВАНО** | В develop (v1.1.0 / Ф1A–Ф1C) | Фаза Ф3 (ST-BPMN) · Нативный zero-dep OMG BPMN 2.0 XML + BPMNDI (bpmn.rs + bpmnStudio.ts), 22-я IPC tz_validate_and_export_bpmn, XXE-отказ, сохранность extensionElements/комментариев/CRLF, интерактивный холст, SVG/TikZ/PDF и 12 карточек F1 | HOSTED_GUI на develop (shiny239); НЕ execution engine; нативный Win11/10 W3 открыт |
 
 ## 8. План модернизации и рефакторинга (MOD-01 … MOD-20)
 
@@ -555,7 +558,7 @@
 | --- | --- | --- | --- | --- | --- |
 | `MOD-01` | REFACTOR | **РЕАЛИЗОВАНО** | В очереди / не в Rust-ядре | P0 · Декомпозиция управления ревизиями App.tsx на SourceTransactionStore | I. Декомпозиция монолитов и архитектура состояния. Реализовано в src/domain/sourceTransactionStore.ts (+ тест) и подключено через txState/txStateRef в App.tsx (Ф1C Волна 2C). |
 | `MOD-02` | REFACTOR | **РЕАЛИЗОВАНО** | В очереди / не в Rust-ядре | P0 · Консолидация вторичных модальных окон и ленивое разделение чанков React.lazy | I. Декомпозиция монолитов и архитектура состояния. Реализовано в App.tsx (React.lazy + conditional Suspense для NewDocumentTemplate/PublicationExport/RevisionHistoryDiff/WorkspaceSnippets/FigureCollectionExplorer) и src/domain/svgExportMarkup.ts (Ф1C Волна 2D). |
-| `MOD-03` | REFACTOR | **ЧАСТИЧНО (СТЕНД / ПОДМНОЖЕСТВО)** | В очереди / не в Rust-ядре | P1 · Модульное разбиение CanvasStage, TexSourceEditor и InspectorAndHelpPane на подмодули | I. Декомпозиция монолитов и архитектура состояния. Частично выполнено (Ф1C Волна 2): вынесены InspectorScientificAdaptersCard.tsx, TexEditorVirtualWindow.ts и CanvasOverlayWidgets.tsx; дальнейшая декомпозиция до <450 строк продолжается итеративно. |
+| `MOD-03` | REFACTOR | **ЧАСТИЧНО (СТЕНД / ПОДМНОЖЕСТВО)** | В очереди / не в Rust-ядре | P1 · Модульное разбиение CanvasStage, TexSourceEditor и InspectorAndHelpPane на подмодули | I. Декомпозиция монолитов и архитектура состояния. Частично выполнено (Ф1C): вынесены InspectorScientificAdaptersCard.tsx, InspectorDataDependenciesCard.tsx, TexEditorVirtualWindow.ts, CanvasOverlayWidgets.tsx и CanvasRulersAndGridSvg.tsx; дальнейшее дробление до <450 строк продолжается итеративно. |
 | `MOD-04` | REFACTOR | **РЕАЛИЗОВАНО** | В очереди / не в Rust-ядре | P0 · Единый ревизионный контракт SourcePatch с проверкой дайджеста и обратимым патчем Undo | I. Декомпозиция монолитов и архитектура состояния. Реализовано в src/domain/sourcePatchEngine.ts и используется всеми операциями packageCanvasSemantics.ts. |
 | `MOD-05` | REFACTOR | **РЕАЛИЗОВАНО** | В очереди / не в Rust-ядре | P0 · Продуктовое гейтирование этапов ST-SCI → ST-UML → ST-BPMN → ST-ENG → ST-CHEMBIO → ST-ANIM → ST-OTHER → ST-DATA | II. Выравнивание с продуктовым Roadmap SCIENCE_FIRST_DATA_LAST. Реализовано в packageCanvasSemantics.ts, StudioWorkshopsHubModal.tsx и InspectorAndHelpPane.tsx. |
 | `MOD-06` | REFACTOR | **РЕАЛИЗОВАНО** | В очереди / не в Rust-ядре | P0 · Прямое распознавание и рисование идиоматического TikZ/пакетов без комментариев % tikzarium:n1:<hex> | II. Выравнивание с продуктовым Roadmap SCIENCE_FIRST_DATA_LAST. Реализовано в src/domain/packageCanvasSemantics.ts, CanvasStage.tsx, InspectorAndHelpPane.tsx и JSONL API package_canvas.*. |

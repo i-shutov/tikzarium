@@ -1,0 +1,133 @@
+import React from 'react';
+import type { DataDependencyAuditEntry } from '../../domain/packageCanvasSemantics';
+import type { TauriDataDependencyStatusDto } from '../../domain/tauriNativeBridge';
+
+export interface InspectorDataDependenciesCardProps {
+  dataAuditEntries: DataDependencyAuditEntry[];
+  dataDependencyStatuses: TauriDataDependencyStatusDto[];
+  dataDependencyLoading: boolean;
+  onRefreshDataDependencies?: () => void;
+  onJumpToLine: (line: number) => void;
+}
+
+/**
+ * MOD-03: Extracted SC-DATA external table dependency containment & SHA-256
+ * freshness audit card from InspectorAndHelpPane.tsx.
+ */
+export const InspectorDataDependenciesCard: React.FC<InspectorDataDependenciesCardProps> = ({
+  dataAuditEntries,
+  dataDependencyStatuses,
+  dataDependencyLoading,
+  onRefreshDataDependencies,
+  onJumpToLine,
+}) => {
+  if (dataAuditEntries.length === 0 && dataDependencyStatuses.length === 0) {
+    return null;
+  }
+  const matchedPaths = new Set(dataAuditEntries.map((e) => e.path));
+  const unmatchedStatuses = dataDependencyStatuses.filter((it) => !matchedPaths.has(it.path));
+  const badgeClassFor = (status?: TauriDataDependencyStatusDto['status']) =>
+    status === 'FRESH'
+      ? 'text-emerald-500 border-emerald-500/40 bg-emerald-500/10'
+      : status === 'STALE'
+        ? 'text-amber-500 border-amber-500/40 bg-amber-500/10'
+        : status === 'MISSING' || status === 'UNSAFE_PATH' || status === 'TOO_LARGE'
+          ? 'text-rose-500 border-rose-500/40 bg-rose-500/10'
+          : 'text-[var(--tz-muted)] border-[var(--tz-outline)] bg-[var(--tz-inset)]';
+
+  return (
+    <div
+      data-testid="inspector-data-audit"
+      className="p-3 bg-[var(--tz-window)] text-[11px] flex flex-col gap-1.5"
+    >
+      <div className="flex items-center justify-between gap-2">
+        <div className="font-semibold text-[var(--tz-text)]">
+          Файлы данных таблицы ({dataAuditEntries.length + unmatchedStatuses.length})
+        </div>
+        {onRefreshDataDependencies && (
+          <button
+            type="button"
+            disabled={dataDependencyLoading}
+            onClick={onRefreshDataDependencies}
+            className="px-2 py-0.5 rounded text-[10px] font-medium border border-[var(--tz-outline)] bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[var(--tz-text)] disabled:opacity-50"
+          >
+            {dataDependencyLoading ? 'Проверка…' : 'Обновить SHA-256'}
+          </button>
+        )}
+      </div>
+      {dataAuditEntries.map((entry, idx) => {
+        const statusItem = dataDependencyStatuses.find((it) => it.path === entry.path);
+        return (
+          <div
+            key={`${entry.path}-${idx}`}
+            className="flex flex-col gap-0.5 py-1 border-t border-[var(--tz-outline)]/60 first:border-t-0"
+          >
+            <div className="flex items-center justify-between gap-2 font-mono tabular-nums">
+              <span
+                className={
+                  entry.isRelativeSafe ? 'text-emerald-500 truncate' : 'text-rose-500 truncate'
+                }
+                title={entry.violationRu ?? statusItem?.detailRu ?? entry.command}
+              >
+                {entry.path}
+              </span>
+              <div className="flex items-center gap-1.5 shrink-0">
+                {statusItem && (
+                  <span
+                    title={statusItem.detailRu}
+                    className={`px-1 py-0 rounded border text-[9.5px] font-semibold ${badgeClassFor(statusItem.status)}`}
+                  >
+                    {statusItem.status}
+                  </span>
+                )}
+                <button
+                  type="button"
+                  onClick={() => onJumpToLine(entry.lineNumber)}
+                  className="text-[10px] text-[var(--tz-link)] hover:underline"
+                >
+                  стр.{entry.lineNumber}
+                </button>
+              </div>
+            </div>
+            {statusItem && (statusItem.sha256 || statusItem.bytes !== null) && (
+              <div
+                className="text-[10px] font-mono text-[var(--tz-muted)] truncate tabular-nums"
+                title={statusItem.sha256 ?? statusItem.detailRu}
+              >
+                {statusItem.sha256 ? `sha256: ${statusItem.sha256.slice(0, 12)}…` : ''}
+                {statusItem.bytes !== null ? ` · ${statusItem.bytes} Б` : ''}
+              </div>
+            )}
+          </div>
+        );
+      })}
+      {unmatchedStatuses.map((statusItem) => (
+        <div
+          key={`unmatched-${statusItem.path}`}
+          className="flex flex-col gap-0.5 py-1 border-t border-[var(--tz-outline)]/60"
+        >
+          <div className="flex items-center justify-between gap-2 font-mono tabular-nums">
+            <span className="text-[var(--tz-text)] truncate" title={statusItem.detailRu}>
+              {statusItem.path}
+            </span>
+            <span
+              title={statusItem.detailRu}
+              className={`px-1 py-0 rounded border text-[9.5px] font-semibold shrink-0 ${badgeClassFor(statusItem.status)}`}
+            >
+              {statusItem.status}
+            </span>
+          </div>
+          {(statusItem.sha256 || statusItem.bytes !== null) && (
+            <div
+              className="text-[10px] font-mono text-[var(--tz-muted)] truncate tabular-nums"
+              title={statusItem.sha256 ?? statusItem.detailRu}
+            >
+              {statusItem.sha256 ? `sha256: ${statusItem.sha256.slice(0, 12)}…` : ''}
+              {statusItem.bytes !== null ? ` · ${statusItem.bytes} Б` : ''}
+            </div>
+          )}
+        </div>
+      ))}
+    </div>
+  );
+};

@@ -17,12 +17,12 @@ This section describes the **actual implemented codebase** on `develop` (superse
 - **`crates/tikzarium-app`** — frozen legacy `egui` donor (`archive/egui-cp09-20261117`); no new GUI development.
 - **`apps/tikzarium-studio-tauri/src-tauri`** — native Tauri v2 host:
   - `session_store.rs` (`DocumentSessionStore` with `baseline_sha256` + on-disk conflict verification in `Document::save_to`), `patch_engine.rs`, `scientific_bridge.rs`.
-  - `commands/` *(modularized in Phase 3)* — **19 `#[tauri::command]` IPC endpoints**:
-    `tz_runtime_info`, `tz_set_window_title`, `tz_render_pdf_underlay`, `tz_render_asymptote`, `tz_render_typst`, `tz_cancel_active_build`, `tz_doctor_environment`, `tz_open_document`, `tz_save_document`, `tz_close_document`, `tz_apply_checked_patch`, `tz_render_manual_page`, `tz_resolve_manual_token`, `tz_export_pdf`, `tz_export_publication_graphic`, `tz_list_course_samples`, `tz_scan_scientific_source`, `tz_plan_scientific_literal_edit`, `tz_inspect_data_dependencies`.
+  - `commands/` *(modularized in Phase 3)* — **22 `#[tauri::command]` IPC endpoints**:
+    `tz_runtime_info`, `tz_set_window_title`, `tz_render_pdf_underlay`, `tz_render_asymptote`, `tz_render_typst`, `tz_cancel_active_build`, `tz_doctor_environment`, `tz_open_document`, `tz_open_relative_project_file`, `tz_save_document`, `tz_close_document`, `tz_apply_checked_patch`, `tz_render_manual_page`, `tz_resolve_manual_token`, `tz_export_pdf`, `tz_export_publication_graphic`, `tz_list_course_samples`, `tz_scan_scientific_source`, `tz_plan_scientific_literal_edit`, `tz_inspect_data_dependencies`, `tz_render_plantuml`, `tz_validate_and_export_bpmn`.
 - **`apps/tikzarium-studio-tauri/src`** — React 19 + TypeScript + Vite frontend:
   - Offline-only runtime (no network `fetch('/api/...')`, no telemetry, no auto-install).
-  - Code-split chunks (`< 500 kB`, `0` Vite warnings): `vendor-react`, `vendor-ui`, `domain-extensions`, `domain-ledgers`, `studio-canvas`, `studio-inspector`, `studio-editor`, `studio-asymptote`, `studio-typst`, `studio-samples`, `studio-modals`.
-  - Secondary scientific engines `.asy` and `.typ` run in dedicated lazy-loaded modal workbenches sharing `src/components/workbench/` *(Phase 4)*.
+  - Code-split chunks (`< 500 kB`, `0` Vite warnings): `vendor-react`, `vendor-ui`, `domain-extensions`, `domain-ledgers`, `studio-canvas`, `studio-inspector`, `studio-editor`, `studio-explorer`, `studio-asymptote`, `studio-typst`, `studio-uml`, `studio-bpmn`, `studio-samples`, `studio-modals`.
+  - Secondary scientific & diagram profiles (`.asy`, `.typ`, `UML`, `BPMN 2.0`) open as inline workspace tabs via `WorkspaceDomainModeBar` (and keep lazy-loaded modal compatibility).
 
 ---
 

@@ -83,6 +83,7 @@ import {
   InspectorMathAndForeachCard,
   InspectorScientificAdaptersCard,
 } from './inspector/InspectorScientificAdaptersCard';
+import { InspectorDataDependenciesCard } from './inspector/InspectorDataDependenciesCard';
 import type {
   PackageObjectSemanticPatch,
   PgfplotsAxisEnv,
@@ -133,6 +134,7 @@ interface InspectorAndHelpPaneProps {
   diagnostics: TexDiagnostic[];
   onJumpToLine: (line: number) => void;
   onOpenFigureExplorer?: () => void;
+  onOpenDiagnosticChildFile?: (relativePath: string, lineNumber: number) => void;
   onApplyQuickFix: (diag: TexDiagnostic) => void;
   onQuickConnectLibrary: (libName: string) => void;
   highlightedZone: 'inspector' | 'help' | null;
@@ -312,6 +314,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
   diagnostics,
   onJumpToLine,
   onOpenFigureExplorer,
+  onOpenDiagnosticChildFile,
   onApplyQuickFix,
   onQuickConnectLibrary,
   highlightedZone,
@@ -3277,117 +3280,14 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
               </div>
             </div>
 
-            {/* 3. SC-DATA External Table Dependency Containment & SHA-256 Freshness Audit (Wave B3) */}
-            {(dataAuditEntries.length > 0 || dataDependencyStatuses.length > 0) && (() => {
-              const matchedPaths = new Set(dataAuditEntries.map((e) => e.path));
-              const unmatchedStatuses = dataDependencyStatuses.filter((it) => !matchedPaths.has(it.path));
-              const badgeClassFor = (status?: TauriDataDependencyStatusDto['status']) =>
-                status === 'FRESH'
-                  ? 'text-emerald-500 border-emerald-500/40 bg-emerald-500/10'
-                  : status === 'STALE'
-                    ? 'text-amber-500 border-amber-500/40 bg-amber-500/10'
-                    : status === 'MISSING' || status === 'UNSAFE_PATH' || status === 'TOO_LARGE'
-                      ? 'text-rose-500 border-rose-500/40 bg-rose-500/10'
-                      : 'text-[var(--tz-muted)] border-[var(--tz-outline)] bg-[var(--tz-inset)]';
-              return (
-                <div
-                  data-testid="inspector-data-audit"
-                  className="p-3 bg-[var(--tz-window)] text-[11px] flex flex-col gap-1.5"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="font-semibold text-[var(--tz-text)]">
-                      Файлы данных таблицы ({dataAuditEntries.length + unmatchedStatuses.length})
-                    </div>
-                    {onRefreshDataDependencies && (
-                      <button
-                        type="button"
-                        disabled={dataDependencyLoading}
-                        onClick={onRefreshDataDependencies}
-                        className="px-2 py-0.5 rounded text-[10px] font-medium border border-[var(--tz-outline)] bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[var(--tz-text)] disabled:opacity-50"
-                      >
-                        {dataDependencyLoading ? 'Проверка…' : 'Обновить SHA-256'}
-                      </button>
-                    )}
-                  </div>
-                  {dataAuditEntries.map((entry, idx) => {
-                    const statusItem = dataDependencyStatuses.find((it) => it.path === entry.path);
-                    return (
-                      <div
-                        key={`${entry.path}-${idx}`}
-                        className="flex flex-col gap-0.5 py-1 border-t border-[var(--tz-outline)]/60 first:border-t-0"
-                      >
-                        <div className="flex items-center justify-between gap-2 font-mono tabular-nums">
-                          <span
-                            className={
-                              entry.isRelativeSafe ? 'text-emerald-500 truncate' : 'text-rose-500 truncate'
-                            }
-                            title={entry.violationRu ?? statusItem?.detailRu ?? entry.command}
-                          >
-                            {entry.path}
-                          </span>
-                          <div className="flex items-center gap-1.5 shrink-0">
-                            {statusItem && (
-                              <span
-                                title={statusItem.detailRu}
-                                className={`px-1 py-0 rounded border text-[9.5px] font-semibold ${badgeClassFor(statusItem.status)}`}
-                              >
-                                {statusItem.status}
-                              </span>
-                            )}
-                            <button
-                              type="button"
-                              onClick={() => onJumpToLine(entry.lineNumber)}
-                              className="text-[10px] text-[var(--tz-link)] hover:underline"
-                            >
-                              стр.{entry.lineNumber}
-                            </button>
-                          </div>
-                        </div>
-                        {statusItem && (statusItem.sha256 || statusItem.bytes !== null) && (
-                          <div
-                            className="text-[10px] font-mono text-[var(--tz-muted)] truncate tabular-nums"
-                            title={statusItem.sha256 ?? statusItem.detailRu}
-                          >
-                            {statusItem.sha256 ? `sha256: ${statusItem.sha256.slice(0, 12)}…` : ''}
-                            {statusItem.bytes !== null ? ` · ${statusItem.bytes} Б` : ''}
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })}
-                  {unmatchedStatuses.map((statusItem) => (
-                    <div
-                      key={`unmatched-${statusItem.path}`}
-                      className="flex flex-col gap-0.5 py-1 border-t border-[var(--tz-outline)]/60"
-                    >
-                      <div className="flex items-center justify-between gap-2 font-mono tabular-nums">
-                        <span
-                          className="text-[var(--tz-text)] truncate"
-                          title={statusItem.detailRu}
-                        >
-                          {statusItem.path}
-                        </span>
-                        <span
-                          title={statusItem.detailRu}
-                          className={`px-1 py-0 rounded border text-[9.5px] font-semibold shrink-0 ${badgeClassFor(statusItem.status)}`}
-                        >
-                          {statusItem.status}
-                        </span>
-                      </div>
-                      {(statusItem.sha256 || statusItem.bytes !== null) && (
-                        <div
-                          className="text-[10px] font-mono text-[var(--tz-muted)] truncate tabular-nums"
-                          title={statusItem.sha256 ?? statusItem.detailRu}
-                        >
-                          {statusItem.sha256 ? `sha256: ${statusItem.sha256.slice(0, 12)}…` : ''}
-                          {statusItem.bytes !== null ? ` · ${statusItem.bytes} Б` : ''}
-                        </div>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              );
-            })()}
+            {/* 3. SC-DATA External Table Dependency Containment & SHA-256 Freshness Audit (Wave B3 / MOD-03) */}
+            <InspectorDataDependenciesCard
+              dataAuditEntries={dataAuditEntries}
+              dataDependencyStatuses={dataDependencyStatuses}
+              dataDependencyLoading={dataDependencyLoading}
+              onRefreshDataDependencies={onRefreshDataDependencies}
+              onJumpToLine={onJumpToLine}
+            />
           </div>
         )}
 
@@ -3433,13 +3333,26 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                           </span>
                         </span>
                         {diag.isActiveBuffer === false ? (
-                          <span
-                            data-testid="diag-external-file-badge"
-                            className="inline-flex items-center px-1.5 py-0.5 rounded border border-amber-500/40 bg-amber-500/10 text-[10px] font-medium text-amber-300 whitespace-nowrap shrink-0"
-                            title="Строка относится к дочернему файлу (переход в активный буфер заблокирован)"
-                          >
-                            Другой файл
-                          </span>
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <span
+                              data-testid="diag-external-file-badge"
+                              className="inline-flex items-center px-1.5 py-0.5 rounded border border-amber-500/40 bg-amber-500/10 text-[10px] font-medium text-amber-300 whitespace-nowrap"
+                              title="Строка относится к дочернему файлу (переход в активный буфер заблокирован)"
+                            >
+                              Другой файл
+                            </span>
+                            {diag.file && onOpenDiagnosticChildFile && (
+                              <button
+                                type="button"
+                                data-testid="diag-open-child-file-btn"
+                                onClick={() => onOpenDiagnosticChildFile(diag.file!, diag.lineNumber)}
+                                className="inline-flex items-center gap-1 text-[10.5px] font-medium text-[var(--tz-link)] hover:underline whitespace-nowrap"
+                              >
+                                <span>Открыть файл</span>
+                                <ArrowRight className="w-3 h-3" />
+                              </button>
+                            )}
+                          </div>
                         ) : diag.lineNumber > 0 ? (
                           <button
                             type="button"

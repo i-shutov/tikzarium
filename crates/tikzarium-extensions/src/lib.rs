@@ -152,6 +152,14 @@ impl Registry {
                 "siunitx.toml",
                 include_str!("../../../extensions/siunitx.toml"),
             ),
+            (
+                "pgf-umlcd.toml",
+                include_str!("../../../extensions/pgf-umlcd.toml"),
+            ),
+            (
+                "pgf-umlsd.toml",
+                include_str!("../../../extensions/pgf-umlsd.toml"),
+            ),
         ] {
             registry.add(path, source)?;
         }
@@ -399,7 +407,7 @@ visual_features = []
     #[test]
     fn bundled_registry_has_unique_valid_entries() {
         let registry = Registry::new().unwrap();
-        assert_eq!(registry.manifests.len(), 9);
+        assert_eq!(registry.manifests.len(), 11);
         assert!(registry.unique_ids());
         assert!(
             registry

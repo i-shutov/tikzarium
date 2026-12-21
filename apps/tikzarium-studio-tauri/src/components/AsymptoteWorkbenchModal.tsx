@@ -95,6 +95,7 @@ export interface AsymptoteWorkbenchModalProps {
   onClose: () => void;
   runtimeInfo: TauriRuntimeInfo | null;
   fontSizePt: number;
+  embedMode?: 'modal' | 'inline';
   onOpenDoctor: () => void;
   onNotify?: (message: string) => void;
 }
@@ -141,6 +142,7 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
   onClose,
   runtimeInfo,
   fontSizePt,
+  embedMode = 'modal',
   onOpenDoctor,
   onNotify,
 }) => {
@@ -1303,16 +1305,26 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
       ref={dialogRef}
       tabIndex={-1}
       className={
-        open
-          ? 'fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-3'
-          : 'hidden'
+        embedMode === 'inline'
+          ? open
+            ? 'flex-1 min-h-0 flex flex-col bg-[var(--tz-panel)] text-[var(--tz-text)] overflow-hidden'
+            : 'hidden'
+          : open
+            ? 'fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-3'
+            : 'hidden'
       }
-      role="dialog"
-      aria-modal="true"
+      role={embedMode === 'inline' ? 'region' : 'dialog'}
+      aria-modal={embedMode === 'inline' ? undefined : true}
       aria-label="Мастерская Asymptote (.asy)"
       data-testid="asymptote-workbench-modal"
     >
-      <div className="flex flex-col w-full max-w-6xl h-[90vh] rounded-lg border border-[var(--tz-outline)] bg-[var(--tz-panel)] text-[var(--tz-text)] shadow-2xl overflow-hidden">
+      <div
+        className={
+          embedMode === 'inline'
+            ? 'flex flex-col w-full h-full min-h-0 bg-[var(--tz-panel)] text-[var(--tz-text)] overflow-hidden'
+            : 'flex flex-col w-full max-w-6xl h-[90vh] rounded-lg border border-[var(--tz-outline)] bg-[var(--tz-panel)] text-[var(--tz-text)] shadow-2xl overflow-hidden'
+        }
+      >
         {/* Header / Action Bar */}
         <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 border-b border-[var(--tz-outline)] bg-[var(--tz-bg)] text-xs">
           <div className="flex items-center gap-2 min-w-0">

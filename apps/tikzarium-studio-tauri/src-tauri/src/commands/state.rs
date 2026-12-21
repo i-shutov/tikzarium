@@ -12,9 +12,9 @@ use std::{
 };
 use tauri::State;
 use tikzarium_core::{
-    AsymptoteBuildService, AsymptoteEnvironment, BuildService, TexEngineKind, TexEnvironment,
-    TypstBuildService, TypstEnvironment, discover_local_cetz_package, discover_pdftocairo,
-    discover_tex_engine, find_executable,
+    AsymptoteBuildService, AsymptoteEnvironment, BuildService, PlantUmlBuildService,
+    PlantUmlEnvironment, TexEngineKind, TexEnvironment, TypstBuildService, TypstEnvironment,
+    discover_local_cetz_package, discover_pdftocairo, discover_tex_engine, find_executable,
 };
 
 pub struct StudioSessionInner {
@@ -22,6 +22,7 @@ pub struct StudioSessionInner {
     pub active_build: Arc<BuildService>,
     pub active_asy_build: Arc<AsymptoteBuildService>,
     pub active_typst_build: Arc<TypstBuildService>,
+    pub active_plantuml_build: Arc<PlantUmlBuildService>,
     pub fs_watchers: HashMap<String, RecommendedWatcher>,
 }
 
@@ -32,6 +33,7 @@ impl Default for StudioSessionInner {
             active_build: Arc::new(BuildService::new()),
             active_asy_build: Arc::new(AsymptoteBuildService::new()),
             active_typst_build: Arc::new(TypstBuildService::new()),
+            active_plantuml_build: Arc::new(PlantUmlBuildService::new()),
             fs_watchers: HashMap::new(),
         }
     }
@@ -128,6 +130,8 @@ pub struct TauriRuntimeInfoDto {
     pub typst_version: Option<String>,
     pub typst_cetz_present: bool,
     pub typst_cetz_version: Option<String>,
+    pub plantuml_present: bool,
+    pub plantuml_version: Option<String>,
     pub devtools_enabled: bool,
 }
 
@@ -374,6 +378,7 @@ pub fn tz_runtime_info() -> TauriRuntimeInfoDto {
     let asy = AsymptoteEnvironment::discover();
     let typst = TypstEnvironment::discover();
     let cetz = discover_local_cetz_package();
+    let plantuml = PlantUmlEnvironment::discover();
     let pdftocairo = discover_pdftocairo(env.pdf_renderer.as_deref());
     let env_devtools = std::env::var("TIKZARIUM_DEVTOOLS").ok();
     let devtools_enabled = resolve_devtools_enabled_from(std::env::args(), env_devtools.as_deref());
@@ -395,6 +400,8 @@ pub fn tz_runtime_info() -> TauriRuntimeInfoDto {
         typst_version: typst.version,
         typst_cetz_present: cetz.is_some(),
         typst_cetz_version: cetz.map(|c| c.version),
+        plantuml_present: plantuml.invocation.is_some() && plantuml.version.is_some(),
+        plantuml_version: plantuml.version,
         devtools_enabled,
     }
 }
@@ -408,6 +415,7 @@ pub(super) fn cancel_builds_by_target(
     active_tex: &BuildService,
     active_asy: &AsymptoteBuildService,
     active_typst: &TypstBuildService,
+    active_plantuml: &PlantUmlBuildService,
     target: Option<&str>,
 ) -> Result<(), String> {
     match target {
@@ -415,6 +423,7 @@ pub(super) fn cancel_builds_by_target(
             active_tex.cancel();
             active_asy.cancel();
             active_typst.cancel();
+            active_plantuml.cancel();
             Ok(())
         }
         Some("tex") => {
@@ -427,6 +436,10 @@ pub(super) fn cancel_builds_by_target(
         }
         Some("typst") => {
             active_typst.cancel();
+            Ok(())
+        }
+        Some("plantuml") => {
+            active_plantuml.cancel();
             Ok(())
         }
         Some(other) => Err(format!("Неизвестная цель отмены сборки: '{other}'")),
@@ -446,6 +459,7 @@ pub fn tz_cancel_active_build(
         &guard.active_build,
         &guard.active_asy_build,
         &guard.active_typst_build,
+        &guard.active_plantuml_build,
         target.as_deref(),
     )?;
     Ok(true)

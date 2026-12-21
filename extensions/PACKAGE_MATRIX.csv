@@ -17,3 +17,5 @@ mhchem,,xelatex,NOT_PROBED,NOT_TESTED,NOT_IMPLEMENTED,NOT_IMPLEMENTED,Companion 
 modiagram,org.tikzarium.modiagram,xelatex,NOT_PROBED,NOT_TESTED,NOT_IMPLEMENTED,NOT_IMPLEMENTED,Versioned molecular-orbital fixture pending
 tikz-timing,org.tikzarium.tikz-timing,xelatex,NOT_PROBED,NOT_TESTED,NOT_IMPLEMENTED,NOT_IMPLEMENTED,Versioned digital-waveform fixture pending
 siunitx,org.tikzarium.siunitx,xelatex,NOT_PROBED,NOT_TESTED,NOT_IMPLEMENTED,NOT_IMPLEMENTED,Versioned SI units and math fixture pending
+pgf-umlcd,org.tikzarium.pgf-umlcd,xelatex,NOT_PROBED,NOT_TESTED,NOT_IMPLEMENTED,NOT_IMPLEMENTED,Structural UML class and package diagram macros
+pgf-umlsd,org.tikzarium.pgf-umlsd,xelatex,NOT_PROBED,NOT_TESTED,NOT_IMPLEMENTED,NOT_IMPLEMENTED,Behavioral UML sequence diagram macros

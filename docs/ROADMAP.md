@@ -48,8 +48,8 @@ Release state **NO-GO** until science corpus, engine/operation matrix, all sourc
 | Приоритет | Постоянный ID | Фаза ТЗ (`PRODUCT_SPEC`) | Предметная поставка | Состояние планирования |
 | --- | --- | --- | --- | --- |
 | 1 | ST-SCI | **`Ф0` / `Ф1A` / `Ф1B` / `Ф1C`** | Научная графика, математика, статическая 2D/3D-графика | **`Ф0` выпущен (`v1.0.1`, Win11 `96 DPI`); `Ф1A` готов на `develop` (`af7a169`); далее `Ф1B` (Волна D Win11)** |
-| 2 | ST-UML | **`Ф2`** | UML: структурные и поведенческие диаграммы | QUEUED_BY_PRIORITY |
-| 3 | ST-BPMN | **`Ф3`** | BPMN: моделирование бизнес-процессов | QUEUED_BY_PRIORITY |
+| 2 | ST-UML | **`Ф2`** | UML: структурные и поведенческие диаграммы | **`HOSTED_GUI`** (`develop` + `shiny239`, ждёт Win11/10 `W3`) |
+| 3 | ST-BPMN | **`Ф3`** | BPMN: моделирование бизнес-процессов | **`HOSTED_GUI`** (`develop` + `shiny239`, ждёт Win11/10 `W3`) |
 | 4 | ST-ENG | **`Ф4`** | Инженерные схемы | QUEUED_BY_PRIORITY |
 | 5 | ST-CHEMBIO | **`Ф5`** | Химия и биология | QUEUED_BY_PRIORITY |
 | 6 | ST-ANIM | **`Ф6`** | Научная анимация | QUEUED_BY_PRIORITY |

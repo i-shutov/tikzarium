@@ -41,8 +41,8 @@ class CatalogGateTests(unittest.TestCase):
     def test_checked_in_catalogue_is_consistent(self):
         result = audit(self.root)
         self.assertTrue(result["accepted"], result)
-        self.assertEqual(result["manifest_count"], 9)
-        self.assertEqual(result["bound_rows"], 9)
+        self.assertEqual(result["manifest_count"], 11)
+        self.assertEqual(result["bound_rows"], 11)
         self.assertEqual(result["fixture_bindings"], 5)
 
     def test_missing_manifest_is_rejected(self):

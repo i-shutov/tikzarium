@@ -1,6 +1,7 @@
 //! Platform independent XeLaTeX build, project and preview services.
 //! No GUI dependency, no implicit remote services and no implicit compiler fallback.
 pub mod asymptote;
+pub mod bpmn;
 pub mod build;
 pub mod dependencies;
 pub mod diagnostics;
@@ -9,6 +10,7 @@ pub mod document;
 pub mod font_audit;
 pub mod fonts;
 pub mod one_figure_session;
+pub mod plantuml;
 pub mod preview;
 mod probe_process;
 mod process_util;
@@ -22,6 +24,17 @@ pub use asymptote::{
     AsymptoteBuildRequest, AsymptoteBuildService, AsymptoteDiagnostic, AsymptoteEnvironment,
     AsymptoteTexBackend, extract_asymptote_diagnostics, inspect_asymptote_version,
     inspect_pdf_page_geometry,
+};
+pub use bpmn::{
+    BpmnBounds, BpmnDiagnostic, BpmnDiagnosticSeverity, BpmnFlow, BpmnNode, BpmnParsedModel,
+    BpmnParticipant, BpmnValidationReport, MAX_BPMN_XML_BYTES, export_bpmn_to_standalone_tikz,
+    parse_and_validate_bpmn_xml, render_bpmn_to_svg, validate_bpmn_xml,
+};
+pub use plantuml::{
+    MAX_PLANTUML_SVG_BYTES, PLANTUML_LICENSE_SUMMARY, PLANTUML_TRUST_NOTICE, PlantUmlBuildArtifact,
+    PlantUmlBuildError, PlantUmlBuildRequest, PlantUmlBuildService, PlantUmlDiagnostic,
+    PlantUmlEnvironment, PlantUmlInvocation, extract_plantuml_diagnostics,
+    inspect_plantuml_version, reject_unsafe_plantuml_directives,
 };
 pub use build::{
     BuildArtifact, BuildError, BuildOptions, BuildRequest, BuildService, parse_fls,

@@ -141,3 +141,98 @@ pub fn tz_apply_checked_patch(
 ) -> CheckedSourcePatchResult {
     apply_checked_source_patch(&source, &patch, expected_digest.as_deref())
 }
+
+pub(super) fn resolve_contained_relative_project_file(
+    base_doc_path: &Path,
+    relative_path: &str,
+    max_bytes: u64,
+) -> Result<PathBuf, String> {
+    let trimmed = relative_path.trim();
+    if trimmed.is_empty() {
+        return Err("Путь к дочернему файлу пуст.".to_owned());
+    }
+    if trimmed.starts_with('-') {
+        return Err("Путь к дочернему файлу не может начинаться с '-'.".to_owned());
+    }
+    let rel = Path::new(trimmed);
+    if rel.is_absolute()
+        || rel.components().any(|c| {
+            matches!(
+                c,
+                std::path::Component::ParentDir
+                    | std::path::Component::RootDir
+                    | std::path::Component::Prefix(_)
+            )
+        })
+    {
+        return Err(format!(
+            "Запрещённый путь к дочернему файлу '{trimmed}' (обход каталога или абсолютный путь)."
+        ));
+    }
+
+    let base_dir = base_doc_path
+        .parent()
+        .filter(|p| !p.as_os_str().is_empty())
+        .ok_or_else(|| "У активного документа не определён базовый каталог проекта.".to_owned())?;
+    let canon_base = base_dir
+        .canonicalize()
+        .map_err(|e| format!("Базовый каталог недоступен: {e}"))?;
+    let candidate = canon_base.join(rel);
+    let meta = fs::symlink_metadata(&candidate)
+        .map_err(|e| format!("Дочерний файл '{trimmed}' не найден: {e}"))?;
+    if meta.file_type().is_symlink() {
+        return Err(format!(
+            "Дочерний файл '{trimmed}' является символической ссылкой (отклонено)."
+        ));
+    }
+    let canon_target = candidate
+        .canonicalize()
+        .map_err(|e| format!("Не удалось разрешить путь '{trimmed}': {e}"))?;
+    if !canon_target.starts_with(&canon_base) {
+        return Err(format!(
+            "Дочерний файл '{trimmed}' выходит за пределы каталога проекта."
+        ));
+    }
+    if !canon_target.is_file() {
+        return Err(format!("Путь '{trimmed}' не является обычным файлом."));
+    }
+    let len = fs::metadata(&canon_target)
+        .map_err(|e| format!("Ошибка чтения метаданных '{trimmed}': {e}"))?
+        .len();
+    if len > max_bytes {
+        return Err(format!(
+            "Дочерний файл '{trimmed}' превышает лимит {max_bytes} байт ({len} байт)."
+        ));
+    }
+    Ok(canon_target)
+}
+
+#[tauri::command]
+pub fn tz_open_relative_project_file(
+    base_doc_path: String,
+    relative_path: String,
+    doc_id: Option<String>,
+    app: AppHandle,
+    state: State<'_, StudioTauriState>,
+) -> Result<OpenedDocumentDto, String> {
+    let target = resolve_contained_relative_project_file(
+        Path::new(&base_doc_path),
+        &relative_path,
+        tikzarium_core::MAX_TRACKED_FILE_BYTES,
+    )?;
+    let mut guard = state
+        .inner
+        .lock()
+        .map_err(|_| "Блокировка сессии повреждена".to_owned())?;
+    let opened = guard.sessions.open_document(doc_id, &target)?;
+    attach_fs_watcher(&app, &mut guard, &opened.doc_id, &target, &opened.filename);
+    Ok(OpenedDocumentDto {
+        doc_id: opened.doc_id,
+        path: opened.path,
+        filename: opened.filename,
+        source: opened.source,
+        source_sha256: opened.source_sha256,
+        class_declared: opened.class_declared,
+        line_ending: opened.line_ending,
+    })
+}

@@ -21,6 +21,7 @@ pub fn run() {
             commands::tz_cancel_active_build,
             commands::tz_doctor_environment,
             commands::tz_open_document,
+            commands::tz_open_relative_project_file,
             commands::tz_save_document,
             commands::tz_close_document,
             commands::tz_apply_checked_patch,
@@ -32,6 +33,8 @@ pub fn run() {
             commands::tz_scan_scientific_source,
             commands::tz_plan_scientific_literal_edit,
             commands::tz_inspect_data_dependencies,
+            commands::tz_render_plantuml,
+            commands::tz_validate_and_export_bpmn,
         ])
         .run(tauri::generate_context!())
         .expect("ошибка запуска нативного окна TikZarium Studio (Tauri v2)");

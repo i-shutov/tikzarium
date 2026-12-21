@@ -69,6 +69,8 @@ export interface StudioCommandPaletteDeps {
   handleOpenManualAnchor: (anchorId: string, tab?: ManualModalTabId) => void;
   openAsymptoteWorkbench: () => void;
   openTypstWorkbench: () => void;
+  openUmlWorkbench: () => void;
+  openBpmnWorkbench: () => void;
   handleGroupSelected: () => void;
   handleRunAutoFormat: () => void;
   runConnectionsCheck: (profile: 'host-actual' | 'win10-miktex') => void;
@@ -131,6 +133,8 @@ export function buildStudioCommandPaletteActions(
     handleOpenManualAnchor,
     openAsymptoteWorkbench,
     openTypstWorkbench,
+    openUmlWorkbench,
+    openBpmnWorkbench,
     handleGroupSelected,
     handleRunAutoFormat,
     runConnectionsCheck,
@@ -698,6 +702,22 @@ export function buildStudioCommandPaletteActions(
       },
     });
   }
+
+  items.push({
+    id: 'act-uml-workbench',
+    categoryRu: 'UML (Ф2)',
+    labelRu: 'Открыть студию UML 2.5 (TikZ/UML pgf-umlcd/pgf-umlsd + PlantUML SANDBOX)',
+    keywords: 'uml class sequence component usecase state activity pgf-umlcd pgf-umlsd plantuml диаграмма',
+    run: () => openUmlWorkbench(),
+  });
+
+  items.push({
+    id: 'act-bpmn-workbench',
+    categoryRu: 'BPMN 2.0 (Ф3)',
+    labelRu: 'Открыть редактор OMG BPMN 2.0 XML + BPMNDI (не execution engine)',
+    keywords: 'bpmn xml bpmndi process pool lane gateway sequenceflow messageflow camunda zeebe процесс',
+    run: () => openBpmnWorkbench(),
+  });
 
   items.push({
     id: 'act-figure-collection-explorer',

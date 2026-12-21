@@ -65,9 +65,9 @@ ST-SCI → ST-UML → ST-BPMN → ST-ENG → ST-CHEMBIO → ST-ANIM → ST-OTHER
 | **`Ф0`** | `ST-SCI` / `v1.0.0` → `v1.0.1` (`main`) | Полная `TikZ/PGFPlots Scientific Studio` на `Tauri v2 + Rust`, `SCI142`, `AT4`, `UX-F01…F14`, Win11 `96 DPI` | **`INDEPENDENTLY_ACCEPTED`** (Win11 `96 DPI`) |
 | **`Ф1A`** | `ST-SCI` / `v1.1.0` (`develop`) | 5 курсов МГУ (`20/20`, `73/73`), `32+4` библиотек, `16` пакетов, `SVG/PNG`, `Asymptote` (`ME-L2/L3`), `Typst/CeTZ` (`ME-L2`), рефакторинг | **`HOSTED_GUI`** (`shiny239` `17/17 = 0`, `20/20 PASS`) |
 | **`Ф1B`** | `ST-SCI` / `v1.1.0` (Волна D) | Нативная приёмка `v1.1.0` на **Windows 11 Pro x64** (`W0/W1/W3/W4`, `96 DPI`, `asy`/`pdftocairo`/`typst`/`siunitx`, `20/20`) и релиз `v1.1.0` | **`PLANNED`** *(следующий шаг)* |
-| **`Ф1C`** | `ST-SCI` консолидация и пост-`1.0` | **Волны 1–2 готовы** (`chem`/`elec`, `SC4–SC6`, Worker/100k/downsampler, `SourceTransactionStore`, `U-G5`, навигатор `88/142`, `LuaLaTeX #65/#68/#86`, `React.lazy`; `MOD: 18/2/0`); открыты `T0–T8` пилот, `Penrose` (`BLOCKED`), `120/192 DPI`, Win10 `W3`, Authenticode | **`IN_PROGRESS`** (`Penrose`: **`BLOCKED`**) |
-| **`Ф2`** | `ST-UML` | UML: структурные и поведенческие диаграммы (отдельные от generic flowchart семантические правила) | **`QUEUED_BY_PRIORITY`** |
-| **`Ф3`** | `ST-BPMN` | BPMN 2.0: нативный `.bpmn`/XML, события/задачи/шлюзы/lanes (строго до инженерии) | **`QUEUED_BY_PRIORITY`** |
+| **`Ф1C`** | `ST-SCI` консолидация и пост-`1.0` | **Волны 1–2 + хвост готовы** (`chem`/`elec`, `SC4–SC6`, Worker/100k/downsampler, `SourceTransactionStore`, `U-G5`, навигатор `88/142`, `LuaLaTeX #65/#68/#86`, `React.lazy`, встроенные вкладки `.asy`/`.typ`, 20-я IPC `SC-DATA-005`, протокол `T0–T8`, `MOD: 18/2/0`); открыты `T0–T8` (5 людей), `Penrose` (`BLOCKED`), `120/192 DPI`, Win10 `W3`, Authenticode | **`IN_PROGRESS`** (`Penrose`: **`BLOCKED`**) |
+| **`Ф2`** | `ST-UML` | 6 видов UML 2.5 (`pgf-umlcd` v0.3, `pgf-umlsd` v0.7, component/usecase/state/activity + `PlantUML SANDBOX`), 21-я IPC `tz_render_plantuml`, 2 манифеста (`11`), 7 негативных проверок, `ME-L3` `SourcePatch`+Undo, 14 `F1` | **`HOSTED_GUI`** *(ждёт нативного Win11/10 `W3`)* |
+| **`Ф3`** | `ST-BPMN` | Нативный zero-dep OMG BPMN 2.0 XML + BPMNDI (`bpmn.rs` + `bpmnStudio.ts`), 22-я IPC `tz_validate_and_export_bpmn`, XXE-отказ, `extensionElements`/CRLF, холст, SVG/TikZ/PDF, 12 `F1` *(не execution engine)* | **`HOSTED_GUI`** *(ждёт нативного Win11/10 `W3`)* |
 | **`Ф4`** | `ST-ENG` | Инженерные схемы (`CircuiTikZ`, `WaveDrom`, `SchemDraw`, `WireViz`, соединения и единицы) | **`QUEUED_BY_PRIORITY`** |
 | **`Ф5`** | `ST-CHEMBIO` | Химия и биология (`chemfig`, `mhchem`, `modiagram`, `RDKit`, биологические схемы) | **`QUEUED_BY_PRIORITY`** |
 | **`Ф6`** | `ST-ANIM` | Научная анимация (`Manim`, временная шкала, кадры/MP4/GIF, строго до `ST-OTHER`) | **`QUEUED_BY_PRIORITY`** |
@@ -117,7 +117,7 @@ ST-SCI → ST-UML → ST-BPMN → ST-ENG → ST-CHEMBIO → ST-ANIM → ST-OTHER
 
 ## 6. Детальная спецификация последующих предметных фаз (`Ф2` – `Ф9`)
 
-Каждая фаза начинается с **primary-source аудита** версий/лицензий/выходов/безопасности движков и фиксации конечной матрицы операций. Все фазы ниже имеют статус **`QUEUED_BY_PRIORITY`**.
+Каждая фаза начинается с **primary-source аудита** версий/лицензий/выходов/безопасности движков и фиксации конечной матрицы операций. Реализованные срезы `Ф2` и `Ф3` имеют статус **`HOSTED_GUI`** (`develop` + `shiny239`, нативный Win11/10 `W3` открыт); фазы `Ф4–Ф9` имеют статус **`QUEUED_BY_PRIORITY`**.
 
 ### Фаза `Ф2` — `ST-UML` (структурные и поведенческие UML-диаграммы)
 - **Входной гейт:** принятый объём `ST-SCI` (`Ф1B` + согласованный срез `Ф1C`).

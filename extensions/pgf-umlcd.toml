@@ -1,0 +1,8 @@
+schema_version = 1
+id = "org.tikzarium.pgf-umlcd"
+display_name = "pgf-umlcd (UML Class Diagrams)"
+version = "0.3"
+category = "uml"
+engine = "xelatex"
+requires_files = ["pgf-umlcd.sty", "tikzlibraryumlcd.code.tex"]
+notes = "Structural UML class/interface/object/package diagrams under XeLaTeX"

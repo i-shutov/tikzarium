@@ -80,6 +80,7 @@ export interface TypstWorkbenchModalProps {
   onClose: () => void;
   runtimeInfo: TauriRuntimeInfo | null;
   fontSizePt: number;
+  embedMode?: 'modal' | 'inline';
   onOpenDoctor: () => void;
   onNotify?: (message: string) => void;
 }
@@ -105,6 +106,7 @@ export const TypstWorkbenchModal: React.FC<TypstWorkbenchModalProps> = ({
   onClose,
   runtimeInfo,
   fontSizePt,
+  embedMode = 'modal',
   onOpenDoctor,
   onNotify,
 }) => {
@@ -889,13 +891,21 @@ export const TypstWorkbenchModal: React.FC<TypstWorkbenchModalProps> = ({
   return (
     <div
       data-testid="typst-workbench-modal"
-      className="fixed inset-0 z-50 bg-black/65 backdrop-blur-[2px] flex items-center justify-center p-3"
+      className={
+        embedMode === 'inline'
+          ? 'flex-1 min-h-0 flex flex-col bg-[var(--tz-panel)] text-[var(--tz-text)] overflow-hidden'
+          : 'fixed inset-0 z-50 bg-black/65 backdrop-blur-[2px] flex items-center justify-center p-3'
+      }
     >
       <div
-        role="dialog"
-        aria-modal="true"
+        role={embedMode === 'inline' ? 'region' : 'dialog'}
+        aria-modal={embedMode === 'inline' ? undefined : true}
         aria-label="Мастерская Typst / CeTZ (.typ)"
-        className="w-full h-full max-w-[1440px] max-h-[92vh] rounded-lg border border-[var(--tz-outline)] bg-[var(--tz-panel)] text-[var(--tz-text)] shadow-2xl flex flex-col overflow-hidden"
+        className={
+          embedMode === 'inline'
+            ? 'w-full h-full min-h-0 bg-[var(--tz-panel)] text-[var(--tz-text)] flex flex-col overflow-hidden'
+            : 'w-full h-full max-w-[1440px] max-h-[92vh] rounded-lg border border-[var(--tz-outline)] bg-[var(--tz-panel)] text-[var(--tz-text)] shadow-2xl flex flex-col overflow-hidden'
+        }
       >
         {/* Header */}
         <div className="flex items-center justify-between gap-2 px-3 py-2 border-b border-[var(--tz-outline)] bg-[var(--tz-bg)]">

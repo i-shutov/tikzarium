@@ -74,6 +74,16 @@ export default defineConfig({
               priority: 16,
             },
             {
+              name: 'studio-uml',
+              test: /src[\\/](components[\\/]UmlWorkbenchModal|domain[\\/]umlStudio)/,
+              priority: 16,
+            },
+            {
+              name: 'studio-bpmn',
+              test: /src[\\/](components[\\/]BpmnWorkbenchModal|domain[\\/]bpmnStudio)/,
+              priority: 16,
+            },
+            {
               name: 'studio-samples',
               test: /src[\\/]components[\\/]CourseSamplesModal/,
               priority: 16,

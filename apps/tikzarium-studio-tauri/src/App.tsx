@@ -125,6 +125,18 @@ const CourseSamplesModal = lazy(() =>
     default: m.CourseSamplesModal,
   }))
 );
+const UmlWorkbenchModal = lazy(() =>
+  import('./components/UmlWorkbenchModal').then((m) => ({
+    default: m.UmlWorkbenchModal,
+  }))
+);
+const BpmnWorkbenchModal = lazy(() =>
+  import('./components/BpmnWorkbenchModal').then((m) => ({
+    default: m.BpmnWorkbenchModal,
+  }))
+);
+import { WorkspaceDomainModeBar } from './components/WorkspaceDomainModeBar';
+import type { WorkspaceDomainMode } from './components/WorkspaceDomainModeBar';
 import { DOCUMENT_TEMPLATES, buildDocumentFromTemplate } from './domain/documentTemplates';
 import { buildStudioCommandPaletteActions } from './components/StudioCommandPaletteActions';
 import type { DocumentTemplateId, TemplateCreationOptions } from './domain/documentTemplates';
@@ -340,6 +352,7 @@ import {
   tauriGetRuntimeInfo,
   tauriInspectDataDependencies,
   tauriOpenCourseSampleFile,
+  tauriOpenRelativeProjectFile,
   tauriPickAndOpenTexFile,
   tauriPlanScientificLiteralEdit,
   tauriReloadTexDocument,
@@ -545,18 +558,53 @@ export default function App() {
 
   // Stage 1–4 (E01–E08, F01–F16) & Atomic Figure Specialization Profile
   const [workshopsHubOpen, setWorkshopsHubOpen] = useState<boolean>(false);
+  const [workspaceDomainMode, setWorkspaceDomainMode] = useState<WorkspaceDomainMode>('tex');
   const [asymptoteModalOpen, setAsymptoteModalOpen] = useState<boolean>(false);
   const [asymptoteModalMounted, setAsymptoteModalMounted] = useState<boolean>(false);
   const openAsymptoteWorkbench = useCallback(() => {
     setAsymptoteModalMounted(true);
     setAsymptoteModalOpen(true);
+    setActiveTab('studio');
+    setWorkspaceDomainMode('asy');
   }, []);
   const [typstModalOpen, setTypstModalOpen] = useState<boolean>(false);
   const [typstModalMounted, setTypstModalMounted] = useState<boolean>(false);
   const openTypstWorkbench = useCallback(() => {
     setTypstModalMounted(true);
     setTypstModalOpen(true);
+    setActiveTab('studio');
+    setWorkspaceDomainMode('typ');
   }, []);
+  const [umlMounted, setUmlMounted] = useState<boolean>(false);
+  const openUmlWorkbench = useCallback(() => {
+    setUmlMounted(true);
+    setActiveTab('studio');
+    setWorkspaceDomainMode('uml');
+  }, []);
+  const [bpmnMounted, setBpmnMounted] = useState<boolean>(false);
+  const openBpmnWorkbench = useCallback(() => {
+    setBpmnMounted(true);
+    setActiveTab('studio');
+    setWorkspaceDomainMode('bpmn');
+  }, []);
+  const handleSelectWorkspaceDomainMode = useCallback(
+    (mode: WorkspaceDomainMode) => {
+      setActiveTab('studio');
+      if (mode === 'asy') {
+        setAsymptoteModalMounted(true);
+        setAsymptoteModalOpen(true);
+      } else if (mode === 'typ') {
+        setTypstModalMounted(true);
+        setTypstModalOpen(true);
+      } else if (mode === 'uml') {
+        setUmlMounted(true);
+      } else if (mode === 'bpmn') {
+        setBpmnMounted(true);
+      }
+      setWorkspaceDomainMode(mode);
+    },
+    []
+  );
   const [courseSamplesOpen, setCourseSamplesOpen] = useState<boolean>(false);
   const [courseSamplesMounted, setCourseSamplesMounted] = useState<boolean>(false);
   const [figureExplorerOpen, setFigureExplorerOpen] = useState<boolean>(false);
@@ -1660,6 +1708,58 @@ export default function App() {
     setActiveLine(insertedLine);
     setActiveTool('select');
   };
+
+  const handleOpenDiagnosticChildFile = useCallback(
+    async (relativePath: string, lineNumber: number) => {
+      if (!isTauriRuntime()) {
+        setToastBanner(
+          'Открытие дочерних файлов проекта по относительному пути доступно в окне Tauri v2.'
+        );
+        return;
+      }
+      if (!nativeFilePath) {
+        setToastBanner('Сохраните активный документ на диск, чтобы разрешить относительный путь.');
+        return;
+      }
+      try {
+        const opened = await tauriOpenRelativeProjectFile(nativeFilePath, relativePath);
+        const childId = opened.docId ?? `child-${opened.path}`;
+        const childDoc: SpecimenDocument = {
+          id: childId,
+          filename: opened.filename,
+          titleRu: `${opened.filename} (дочерний файл)`,
+          subtitleRu: `Открыт из диагностики: ${opened.path}`,
+          lineEnding: opened.lineEnding,
+          dataDependencies: [],
+          source: opened.source,
+        };
+        nativeDocSessionsRef.current[childId] = {
+          path: opened.path,
+          baselineSha256: opened.sourceSha256 ?? computeSourceDigest(opened.source),
+        };
+        setCreatedDocs((prev) => [childDoc, ...prev.filter((d) => d.id !== childId)]);
+        setWorkspaceDomainMode('tex');
+        setActiveTab('studio');
+        if (isDirtyDocument) {
+          setPendingSpecimenId(childId);
+          setToastBanner(
+            `Дочерний файл ${opened.filename} загружен; подтвердите сохранение/переключение.`
+          );
+          return;
+        }
+        loadDocumentObject(childDoc);
+        setNativeFilePath(opened.path);
+        setSavedDirectory(opened.path.replace(/[\\/][^\\/]+$/, ''));
+        setActiveLine(Math.max(1, lineNumber));
+        setToastBanner(`Открыт дочерний файл ${opened.filename} (строка ${Math.max(1, lineNumber)}).`);
+      } catch (err) {
+        setToastBanner(
+          `Не удалось открыть дочерний файл '${relativePath}': ${err instanceof Error ? err.message : String(err)}`
+        );
+      }
+    },
+    [isDirtyDocument, loadDocumentObject, nativeFilePath]
+  );
 
   const handleSelectFigureProfile = useCallback(
     (nextProfileId: AtomicFigureProfileId) => {
@@ -3757,6 +3857,8 @@ export default function App() {
         handleOpenManualAnchor,
         openAsymptoteWorkbench,
         openTypstWorkbench,
+        openUmlWorkbench,
+        openBpmnWorkbench,
         handleGroupSelected,
         handleRunAutoFormat,
         runConnectionsCheck,
@@ -3786,6 +3888,8 @@ export default function App() {
       liveAutoBuild,
       openAsymptoteWorkbench,
       openTypstWorkbench,
+      openUmlWorkbench,
+      openBpmnWorkbench,
       pdfStatus,
       pdfUnderlayEnabled,
       pushSourceChange,
@@ -4586,6 +4690,14 @@ export default function App() {
         />
       )}
 
+      {/* Inline Domain Document Tabs (Ф1C .asy/.typ tabs + Ф2 UML + Ф3 BPMN 2.0) */}
+      {activeTab === 'studio' && (
+        <WorkspaceDomainModeBar
+          activeMode={workspaceDomainMode}
+          onSelectMode={handleSelectWorkspaceDomainMode}
+        />
+      )}
+
       {/* MOD-16 / U-G5 Viewport Acceptance Frame Banner */}
       <ViewportFrameBanner frameId={viewportFrameId} onChangeFrame={setViewportFrameId} />
 
@@ -4608,7 +4720,56 @@ export default function App() {
             : undefined
         }
       >
-        {activeTab === 'studio' && (() => {
+        {activeTab === 'studio' && workspaceDomainMode !== 'tex' && (
+          <Suspense fallback={null}>
+            {workspaceDomainMode === 'asy' && asymptoteModalMounted && (
+              <AsymptoteWorkbenchModal
+                open
+                embedMode="inline"
+                onClose={() => setWorkspaceDomainMode('tex')}
+                runtimeInfo={tauriRuntimeInfo}
+                fontSizePt={fontSizePt}
+                onOpenDoctor={() => setActiveTab('connections')}
+                onNotify={(msg) => setToastBanner(msg)}
+              />
+            )}
+            {workspaceDomainMode === 'typ' && typstModalMounted && (
+              <TypstWorkbenchModal
+                open
+                embedMode="inline"
+                onClose={() => setWorkspaceDomainMode('tex')}
+                runtimeInfo={tauriRuntimeInfo}
+                fontSizePt={fontSizePt}
+                onOpenDoctor={() => setActiveTab('connections')}
+                onNotify={(msg) => setToastBanner(msg)}
+              />
+            )}
+            {workspaceDomainMode === 'uml' && umlMounted && (
+              <UmlWorkbenchModal
+                open
+                embedMode="inline"
+                onClose={() => setWorkspaceDomainMode('tex')}
+                runtimeInfo={tauriRuntimeInfo}
+                fontSizePt={fontSizePt}
+                onOpenDoctor={() => setActiveTab('connections')}
+                onNotify={(msg) => setToastBanner(msg)}
+              />
+            )}
+            {workspaceDomainMode === 'bpmn' && bpmnMounted && (
+              <BpmnWorkbenchModal
+                open
+                embedMode="inline"
+                onClose={() => setWorkspaceDomainMode('tex')}
+                runtimeInfo={tauriRuntimeInfo}
+                fontSizePt={fontSizePt}
+                onOpenDoctor={() => setActiveTab('connections')}
+                onNotify={(msg) => setToastBanner(msg)}
+              />
+            )}
+          </Suspense>
+        )}
+
+        {activeTab === 'studio' && workspaceDomainMode === 'tex' && (() => {
           const clamped = clampSplitterColumns(panelCols.canvas, panelCols.code, inspectorCollapsed);
           const canvasWidthClass =
             layoutFocus === 'focus-canvas'
@@ -4858,6 +5019,9 @@ export default function App() {
               }}
               onOpenSnippetsModal={() => setSnippetsModalOpen(true)}
               onOpenFigureExplorer={() => setFigureExplorerOpen(true)}
+              onOpenDiagnosticChildFile={(relPath, ln) => {
+                void handleOpenDiagnosticChildFile(relPath, ln);
+              }}
               isBeamerActive={isBeamerActive}
               connectedLibraries={connectedLibraries}
               onOpenManualAnchor={(anchorId) => handleOpenManualAnchor(anchorId, 'reader')}
@@ -5614,7 +5778,7 @@ export default function App() {
         </Suspense>
       )}
 
-      {asymptoteModalMounted && (
+      {asymptoteModalMounted && workspaceDomainMode !== 'asy' && (
         <Suspense fallback={null}>
           <AsymptoteWorkbenchModal
             open={asymptoteModalOpen}
@@ -5627,7 +5791,7 @@ export default function App() {
         </Suspense>
       )}
 
-      {typstModalMounted && (
+      {typstModalMounted && workspaceDomainMode !== 'typ' && (
         <Suspense fallback={null}>
           <TypstWorkbenchModal
             open={typstModalOpen}
