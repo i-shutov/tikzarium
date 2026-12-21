@@ -119,8 +119,18 @@ fn doctor_reports_present_and_missing_without_installer_invocation() {
     assert!(stdout.contains("pgflibraryarrows.meta.code.tex: present"));
     assert!(stdout.contains("MiKTeX user с пробелом"));
     assert!(stdout.contains("asymptote.sty (optional):"));
+    for optional in [
+        "circuitikz.sty (optional):",
+        "tikz-timing.sty (optional):",
+        "chemfig.sty (optional):",
+        "mhchem.sty (optional):",
+        "modiagram.sty (optional):",
+        "siunitx.sty (optional):",
+    ] {
+        assert!(stdout.contains(optional), "missing doctor probe: {optional}");
+    }
     let calls = fs::read_to_string(&marker).unwrap();
-    assert_eq!(calls.lines().count(), 8);
+    assert_eq!(calls.lines().count(), 14);
     assert!(!calls.contains("--must-exist"));
     assert!(!calls.contains("--enable-installer"));
 

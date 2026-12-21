@@ -293,23 +293,23 @@ pub async fn tz_doctor_environment() -> Result<serde_json::Value, String> {
                         match probe {
                             PackageProbe::Present(found_path) => TexPackageAuditDto {
                                 file: (*file).to_owned(),
-                                domain: *domain,
-                                package: *package,
+                                domain,
+                                package,
                                 status: "PRESENT",
                                 detail: found_path.display().to_string(),
                             },
                             PackageProbe::Missing => TexPackageAuditDto {
                                 file: (*file).to_owned(),
-                                domain: *domain,
-                                package: *package,
+                                domain,
+                                package,
                                 status: "MISSING",
                                 detail: "Файл пакета отсутствует в локальном дистрибутиве TeX"
                                     .to_owned(),
                             },
                             PackageProbe::Unavailable => TexPackageAuditDto {
                                 file: (*file).to_owned(),
-                                domain: *domain,
-                                package: *package,
+                                domain,
+                                package,
                                 status: "NOT_CHECKED",
                                 detail: "Read-only поиск недоступен без kpsewhich / findtexmf"
                                     .to_owned(),
