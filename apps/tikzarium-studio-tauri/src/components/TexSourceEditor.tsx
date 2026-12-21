@@ -1896,8 +1896,8 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
         data-testid="tex-figure-body-pane"
         className="flex-1 min-h-0 flex flex-col bg-[var(--tz-window)]"
       >
-        <div className="h-8 flex items-center justify-between gap-1 px-2 bg-[var(--tz-window)] border-b border-[var(--tz-outline)] relative shrink-0 overflow-visible">
-          <div className="flex items-center gap-1 min-w-0 flex-1 overflow-x-auto">
+        <div className="h-8 flex items-center justify-between gap-1.5 px-2 bg-[var(--tz-window)] border-b border-[var(--tz-outline)] relative shrink-0 overflow-visible">
+          <div className="flex items-center gap-1 min-w-0 flex-1 overflow-x-auto pr-1.5">
             {activeNumericToken && (
               <div
                 data-testid="tex-number-scrubber"

@@ -34,10 +34,10 @@ const CANVAS_FAMILY_OPTIONS: readonly { id: CanvasPackageFamilyId; labelRu: stri
 ];
 
 const HEADER_SHORTCUT_OPTIONS: readonly { id: HeaderShortcutId; labelRu: string }[] = [
-  { id: 'workshops', labelRu: 'Кнопка «Мастерские»' },
-  { id: 'samples', labelRu: 'Кнопка «Образцы курсов»' },
-  { id: 'manual', labelRu: 'Кнопка «Мануал»' },
-  { id: 'autobuild', labelRu: 'Переключатель «Автосборка»' },
+  { id: 'workshops', labelRu: 'Мастерские' },
+  { id: 'samples', labelRu: 'Образцы курсов' },
+  { id: 'manual', labelRu: 'Мануал' },
+  { id: 'autobuild', labelRu: 'Автосборка PDF' },
 ];
 
 function toggleItem<T extends string>(list: readonly T[], id: T): T[] {
@@ -53,7 +53,7 @@ export const WorkspaceToolsetPopover: React.FC<WorkspaceToolsetPopoverProps> = (
     role="dialog"
     aria-label="Настройка наборов инструментов рабочей среды"
     data-testid="workspace-toolset-popover"
-    className="w-[340px] max-w-[calc(100vw-24px)] max-h-[calc(100vh-72px)] overflow-y-auto rounded-lg border border-[var(--tz-outline)] bg-[var(--tz-panel)] text-[var(--tz-text)] shadow-2xl p-3 text-xs space-y-3"
+    className="w-[396px] max-w-[calc(100vw-24px)] max-h-[calc(100vh-72px)] overflow-y-auto rounded-lg border border-[var(--tz-outline)] bg-[var(--tz-panel)] text-[var(--tz-text)] shadow-2xl p-3 text-xs space-y-3"
   >
     <div className="flex items-start justify-between gap-2 pb-2 border-b border-[var(--tz-outline)]">
       <div className="min-w-0">
@@ -97,7 +97,7 @@ export const WorkspaceToolsetPopover: React.FC<WorkspaceToolsetPopoverProps> = (
                 <span className="truncate">{preset.titleRu}</span>
                 {active && <Check className="w-3 h-3 text-[var(--tz-link)] shrink-0" />}
               </div>
-              <div className="text-[10.5px] font-normal text-[var(--tz-muted)] leading-tight mt-0.5 line-clamp-2">
+              <div className="text-[10.5px] font-normal text-[var(--tz-muted)] leading-snug mt-0.5">
                 {preset.descriptionRu}
               </div>
             </button>

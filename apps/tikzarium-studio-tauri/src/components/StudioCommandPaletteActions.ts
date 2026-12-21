@@ -230,14 +230,14 @@ export function buildStudioCommandPaletteActions(
     {
       id: 'act-asymptote-workbench',
       categoryRu: 'Движки',
-      labelRu: 'Открыть мастерскую Asymptote (.asy) · v1.1.0 ST-SCI',
+      labelRu: 'Открыть мастерскую Asymptote (.asy)',
       keywords: 'asymptote asy 3d three graph xelatex lualatex мастерская',
       run: () => openAsymptoteWorkbench(),
     },
     {
       id: 'act-typst-workbench',
       categoryRu: 'Движки',
-      labelRu: 'Открыть мастерскую Typst / CeTZ (.typ) · v1.1.0 ST-SCI',
+      labelRu: 'Открыть мастерскую Typst / CeTZ (.typ)',
       keywords: 'typst cetz typ canvas диаграмма график мастерская',
       run: () => openTypstWorkbench(),
     },

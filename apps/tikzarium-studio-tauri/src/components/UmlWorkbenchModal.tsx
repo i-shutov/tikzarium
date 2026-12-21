@@ -111,7 +111,7 @@ const StructureSvgPreview: React.FC<{
     const isSeq = model.kind === 'sequence';
     const cols = isSeq ? Math.max(1, count) : Math.max(1, Math.min(3, Math.ceil(Math.sqrt(Math.max(1, count)))));
     const baseBoxH = isSeq ? 56 : 86;
-    const gapX = 68;
+    const gapX = 136;
     const gapY = 58;
     const padX = 32;
     const padY = 30;
