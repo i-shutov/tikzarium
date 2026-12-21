@@ -256,6 +256,10 @@ import {
   resetWorkspacePreferencesToDefaults,
   saveWorkspacePreferencesV2,
 } from './domain/workspacePreferences';
+import {
+  isAnalysisResponseFresh,
+  requestTexAnalysisFromWorker,
+} from './domain/texAnalysisWorkerClient';
 import type { WorkshopTargetId } from './domain/workspaceAndEngineeringStageBundle';
 import { StudioWorkshopsHubModal } from './components/StudioWorkshopsHubModal';
 import type { StudioHubTabId } from './components/StudioWorkshopsHubModal';
@@ -670,7 +674,36 @@ export default function App() {
     () => packageObjects.find((obj) => obj.objectId === selectedPackageObjectId) ?? null,
     [packageObjects, selectedPackageObjectId]
   );
-  const staticDiagnostics = useMemo(() => analyzeTexDiagnostics(source), [source]);
+  const syncStaticDiagnostics = useMemo(
+    () => (source.length <= 24_000 ? analyzeTexDiagnostics(source) : null),
+    [source]
+  );
+  const [workerDiagnostics, setWorkerDiagnostics] = useState<TexDiagnostic[]>([]);
+  useEffect(() => {
+    if (source.length <= 24_000) return;
+    let cancelled = false;
+    const reqSource = source;
+    const reqRev = sourceRevision;
+    void requestTexAnalysisFromWorker({
+      source: reqSource,
+      revision: reqRev,
+    })
+      .then((res) => {
+        if (cancelled) return;
+        if (isAnalysisResponseFresh(res, liveSourceRef.current.revision, liveSourceRef.current.source)) {
+          setWorkerDiagnostics(res.diagnostics);
+        }
+      })
+      .catch(() => {
+        if (!cancelled && liveSourceRef.current.revision === reqRev) {
+          setWorkerDiagnostics(analyzeTexDiagnostics(reqSource));
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [source, sourceRevision]);
+  const staticDiagnostics = syncStaticDiagnostics ?? workerDiagnostics;
   const diagnostics = useMemo(
     () =>
       buildDiagnostics.length > 0

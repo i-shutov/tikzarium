@@ -62,6 +62,7 @@ import {
   toggleTikzLibraryInPreamble,
 } from '../domain/atomicFigureProfile';
 import type { AtomicFigureProfileId } from '../domain/atomicFigureProfile';
+import { computeFixedRowVirtualWindow } from './editor/TexEditorVirtualWindow';
 
 interface TexSourceEditorProps {
   filename: string;
@@ -300,6 +301,34 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
   const bodyLines = useMemo(() => bodyEditorValue.split(/\r?\n/), [bodyEditorValue]);
   const bodyBaseLineNumber = activeEditorTab === 'body' ? innerBody.innerStartLine : 1;
   const bodyBaseCharOffset = activeEditorTab === 'body' ? innerBody.innerStartCharOffset : 0;
+
+  const [bodyScrollTop, setBodyScrollTop] = useState<number>(0);
+  const bodyScrollRafRef = useRef<number | null>(null);
+  const bodyFixedWindow = useMemo(
+    () =>
+      computeFixedRowVirtualWindow(
+        bodyLines.length,
+        bodyScrollTop,
+        LINE_HEIGHT_PX[fontSizePt],
+        softWrap,
+        300,
+        220
+      ),
+    [bodyLines.length, bodyScrollTop, fontSizePt, softWrap]
+  );
+  useEffect(() => {
+    return () => {
+      if (bodyScrollRafRef.current !== null) cancelAnimationFrame(bodyScrollRafRef.current);
+    };
+  }, []);
+  useEffect(() => {
+    if (!bodyFixedWindow.virtualized) return;
+    const localIdx = Math.max(0, activeLine - bodyBaseLineNumber);
+    if (localIdx < bodyFixedWindow.startIdx || localIdx >= bodyFixedWindow.endIdx) {
+      const nextTop = Math.max(0, (localIdx - 20) * LINE_HEIGHT_PX[fontSizePt]);
+      setBodyScrollTop(nextTop);
+    }
+  }, [activeLine, bodyBaseLineNumber, bodyFixedWindow.endIdx, bodyFixedWindow.startIdx, bodyFixedWindow.virtualized, fontSizePt]);
 
   // MOD-10: Keep structured preview DOM capped at <= 180 rendered rows for 10k+ line buffers
   const VIRTUAL_WINDOW_SIZE = 180;
@@ -561,6 +590,13 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
     }
     if (bodyGutterRef.current) {
       bodyGutterRef.current.scrollTop = ta.scrollTop;
+    }
+    if (!softWrap && bodyLines.length > 300 && bodyScrollRafRef.current === null) {
+      const nextTop = ta.scrollTop;
+      bodyScrollRafRef.current = requestAnimationFrame(() => {
+        bodyScrollRafRef.current = null;
+        setBodyScrollTop(nextTop);
+      });
     }
   };
 
@@ -2531,7 +2567,14 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
               onWheel={(e) => forwardGutterWheel(e, bodyTextareaRef.current)}
               className={`w-11 shrink-0 overflow-hidden select-none py-2.5 px-1 text-right font-mono tabular-nums border-r border-[var(--tz-outline)] bg-[var(--tz-panel)] ${fontClass}`}
             >
-              {bodyLines.map((_, idx) => {
+              {bodyFixedWindow.topSpacerPx > 0 && (
+                <div aria-hidden="true" style={{ height: `${bodyFixedWindow.topSpacerPx}px` }} />
+              )}
+              {(bodyFixedWindow.virtualized
+                ? bodyLines.slice(bodyFixedWindow.startIdx, bodyFixedWindow.endIdx)
+                : bodyLines
+              ).map((_, relIdx) => {
+                const idx = bodyFixedWindow.startIdx + relIdx;
                 const ln = bodyBaseLineNumber + idx;
                 const diag = errorLines.get(ln);
                 const ownedOnLine = ownedByLine.get(ln);
@@ -2569,6 +2612,9 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
                   </div>
                 );
               })}
+              {bodyFixedWindow.bottomSpacerPx > 0 && (
+                <div aria-hidden="true" style={{ height: `${bodyFixedWindow.bottomSpacerPx}px` }} />
+              )}
               <div data-gutter-spacer="true" className={softWrap ? 'hidden' : 'h-4 shrink-0'} />
             </div>
 
@@ -2590,7 +2636,14 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
                   softWrap ? 'whitespace-pre-wrap [overflow-wrap:anywhere]' : 'whitespace-pre'
                 }`}
               >
-                {bodyLines.map((line, idx) => {
+                {bodyFixedWindow.topSpacerPx > 0 && (
+                  <div aria-hidden="true" style={{ height: `${bodyFixedWindow.topSpacerPx}px` }} />
+                )}
+                {(bodyFixedWindow.virtualized
+                  ? bodyLines.slice(bodyFixedWindow.startIdx, bodyFixedWindow.endIdx)
+                  : bodyLines
+                ).map((line, relIdx) => {
+                  const idx = bodyFixedWindow.startIdx + relIdx;
                   const ln = bodyBaseLineNumber + idx;
                   const spans = tokenizeTexLine(line);
                   const diag = errorLines.get(ln);
@@ -2616,6 +2669,9 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
                     </div>
                   );
                 })}
+                {bodyFixedWindow.bottomSpacerPx > 0 && (
+                  <div aria-hidden="true" style={{ height: `${bodyFixedWindow.bottomSpacerPx}px` }} />
+                )}
                 <div data-gutter-spacer="true" className={softWrap ? 'hidden' : 'h-4 shrink-0'} />
               </div>
 

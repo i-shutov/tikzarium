@@ -18,6 +18,7 @@ import { OWNERSHIP_MARKER, inspectPreambleConnections, isEscapedByBackslash, pro
 import type { OwnedPrimitive } from './tikzEngine';
 import { togglePackageInPreamble } from './atomicFigureProfile';
 import { computeSourceDigest } from './sourceDigest';
+import { downsamplePlotCoordinatesForPreview } from './texAnalysisWorkerClient';
 import {
   applyCheckedLineRangePatch,
   applyCheckedSourcePatch,
@@ -685,11 +686,8 @@ function parseSampleSeriesForAxis(axisBlockLines: string[]): PgfplotsSeriesPrevi
     const isTableSeries = /\btable\b(?:\s*\[[^\]]*\])?\s*\{\s*([^}\s]+)\s*\}/.test(clean);
     const pts: { x: number; y: number }[] = [];
     if (coordsMatch) {
-      const pairRe = /\(\s*([+-]?\d+(?:\.\d+)?)\s*,\s*([+-]?\d+(?:\.\d+)?)\s*\)/g;
-      let pm: RegExpExecArray | null;
-      while ((pm = pairRe.exec(coordsMatch[1])) !== null) {
-        pts.push({ x: parseFloat(pm[1]), y: parseFloat(pm[2]) });
-      }
+      const ds = downsamplePlotCoordinatesForPreview(coordsMatch[1], 512);
+      for (const p of ds.points) pts.push(p);
     } else if (isTableSeries) {
       // Deterministic schematic placeholder curve when table points live in an external .csv/.dat file
       const phase = seriesRaw.length * 0.65;
