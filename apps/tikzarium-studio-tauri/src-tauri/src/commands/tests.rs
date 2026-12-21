@@ -642,8 +642,7 @@ fn resolve_contained_relative_project_file_blocks_traversal_abs_and_symlink() {
     assert!(resolve_contained_relative_project_file(&base, "../escape.tex", 1024).is_err());
     assert!(resolve_contained_relative_project_file(&base, "-bad.tex", 1024).is_err());
     assert!(
-        resolve_contained_relative_project_file(&base, &child.display().to_string(), 1024)
-            .is_err()
+        resolve_contained_relative_project_file(&base, &child.display().to_string(), 1024).is_err()
     );
     assert!(resolve_contained_relative_project_file(&base, "sub/part.tex", 4).is_err());
 

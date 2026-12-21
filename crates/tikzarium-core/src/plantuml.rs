@@ -8,7 +8,7 @@
 use crate::{
     diagnostics::Severity,
     discovery::find_executable,
-    probe_process::run_probe_command,
+    probe_process::run_probe,
     process_util::{configure_headless_process_group, kill_child_process_tree, read_file_bounded},
     publication_export::audit_safe_publication_svg,
 };
@@ -149,11 +149,12 @@ pub fn inspect_plantuml_version(invocation: &PlantUmlInvocation) -> Option<Strin
             c
         }
     };
-    let out = run_probe_command(&mut cmd, Duration::from_secs(5))?;
-    let first_line = out
-        .stdout
+    let out = run_probe(&mut cmd, Duration::from_secs(5)).ok()?;
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    let first_line = stdout
         .lines()
-        .chain(out.stderr.lines())
+        .chain(stderr.lines())
         .map(str::trim)
         .find(|line| line.to_ascii_lowercase().contains("plantuml"))?;
     Some(first_line.to_owned())
@@ -358,7 +359,9 @@ impl PlantUmlBuildService {
     ) -> Result<PlantUmlBuildArtifact, PlantUmlBuildError> {
         let started = Instant::now();
         if req.source.len() > MAX_PLANTUML_SOURCE_BYTES {
-            return Err(PlantUmlBuildError::SourceTooLarge(MAX_PLANTUML_SOURCE_BYTES));
+            return Err(PlantUmlBuildError::SourceTooLarge(
+                MAX_PLANTUML_SOURCE_BYTES,
+            ));
         }
         reject_unsafe_plantuml_directives(&req.source)
             .map_err(PlantUmlBuildError::UnsafeDirective)?;
@@ -432,10 +435,7 @@ impl PlantUmlBuildService {
             }
             // Hold `active_child` lock across `try_wait` so `cancel()` cannot signal a reaped PID.
             let exited = {
-                let mut guard = self
-                    .active_child
-                    .lock()
-                    .unwrap_or_else(|e| e.into_inner());
+                let mut guard = self.active_child.lock().unwrap_or_else(|e| e.into_inner());
                 let res = child.try_wait()?;
                 if res.is_some() {
                     *guard = None;
@@ -474,9 +474,10 @@ impl PlantUmlBuildService {
         }
 
         let svg = read_file_bounded(&svg_path, MAX_PLANTUML_SVG_BYTES)?;
-        let svg_text =
+        let _svg_text =
             std::str::from_utf8(&svg).map_err(|e| PlantUmlBuildError::UnsafeSvg(e.to_string()))?;
-        audit_safe_publication_svg(svg_text).map_err(PlantUmlBuildError::UnsafeSvg)?;
+        audit_safe_publication_svg(&svg)
+            .map_err(|e| PlantUmlBuildError::UnsafeSvg(e.to_string()))?;
 
         Ok(PlantUmlBuildArtifact {
             svg,

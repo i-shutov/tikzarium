@@ -540,10 +540,7 @@ pub async fn tz_render_plantuml(
                 engine_label_ru: "PlantUML не установлен".to_owned(),
                 render_ms: started.elapsed().as_millis() as u64,
                 diagnostics: Vec::new(),
-                error_ru: Some(format!(
-                    "{} ({PLANTUML_LICENSE_SUMMARY})",
-                    env.source_note
-                )),
+                error_ru: Some(format!("{} ({PLANTUML_LICENSE_SUMMARY})", env.source_note)),
             };
         };
         let build_req = PlantUmlBuildRequest {
@@ -554,10 +551,8 @@ pub async fn tz_render_plantuml(
         match svc.run(&build_req) {
             Ok(artifact) => {
                 let svg_markup = String::from_utf8_lossy(&artifact.svg).into_owned();
-                let svg_data_url = format!(
-                    "data:image/svg+xml;base64,{}",
-                    BASE64.encode(&artifact.svg)
-                );
+                let svg_data_url =
+                    format!("data:image/svg+xml;base64,{}", BASE64.encode(&artifact.svg));
                 let diagnostics = artifact
                     .diagnostics
                     .iter()
@@ -577,7 +572,9 @@ pub async fn tz_render_plantuml(
                     source_digest: digest_clone,
                     svg_data_url: Some(svg_data_url),
                     svg_markup: Some(svg_markup),
-                    engine_label_ru: env.version.unwrap_or_else(|| "PlantUML (SANDBOX)".to_owned()),
+                    engine_label_ru: env
+                        .version
+                        .unwrap_or_else(|| "PlantUML (SANDBOX)".to_owned()),
                     render_ms: artifact.elapsed.as_millis() as u64,
                     diagnostics,
                     error_ru: None,
@@ -598,7 +595,9 @@ pub async fn tz_render_plantuml(
                     })
                     .collect();
                 let error_ru = match &err {
-                    PlantUmlBuildError::Cancelled => "Сборка PlantUML отменена пользователем.".to_owned(),
+                    PlantUmlBuildError::Cancelled => {
+                        "Сборка PlantUML отменена пользователем.".to_owned()
+                    }
                     _ => err.to_string(),
                 };
                 PlantUmlRenderResponse {

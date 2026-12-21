@@ -231,7 +231,10 @@ pub fn parse_and_validate_bpmn_xml(source: &str) -> BpmnParsedModel {
             break;
         };
         let lt = i + rel_lt;
-        current_line += bytes[line_cursor..lt].iter().filter(|&&b| b == b'\n').count();
+        current_line += bytes[line_cursor..lt]
+            .iter()
+            .filter(|&&b| b == b'\n')
+            .count();
         line_cursor = lt;
         if source[lt..].starts_with("<!--") {
             if let Some(rel_end) = source[lt + 4..].find("-->") {
@@ -423,11 +426,7 @@ pub fn parse_and_validate_bpmn_xml(source: &str) -> BpmnParsedModel {
         .iter()
         .map(|n| (n.id.as_str(), n.process_id.as_deref()))
         .collect();
-    let participant_set: HashSet<&str> = model
-        .participants
-        .iter()
-        .map(|p| p.id.as_str())
-        .collect();
+    let participant_set: HashSet<&str> = model.participants.iter().map(|p| p.id.as_str()).collect();
 
     for p in &model.participants {
         if !p.process_ref.is_empty() && !proc_set.contains(p.process_ref.as_str()) {
@@ -516,7 +515,10 @@ pub fn parse_and_validate_bpmn_xml(source: &str) -> BpmnParsedModel {
                 severity: BpmnDiagnosticSeverity::Error,
                 element_id: Some(n.id.clone()),
                 line: n.line,
-                message_ru: format!("startEvent '{}' не может иметь входящих sequenceFlow.", n.id),
+                message_ru: format!(
+                    "startEvent '{}' не может иметь входящих sequenceFlow.",
+                    n.id
+                ),
             });
         }
         if n.tag == "endEvent" && outgoing_seq.get(n.id.as_str()).copied().unwrap_or(0) > 0 {
@@ -736,7 +738,7 @@ pub fn render_bpmn_to_svg(model: &BpmnParsedModel) -> Result<String, String> {
         }
     }
     out.push_str("</svg>\n");
-    audit_safe_publication_svg(&out)?;
+    audit_safe_publication_svg(out.as_bytes()).map_err(|e| e.to_string())?;
     Ok(out)
 }
 
@@ -756,11 +758,10 @@ pub fn export_bpmn_to_standalone_tikz(model: &BpmnParsedModel) -> String {
     let mut bounds_map: HashMap<String, BpmnBounds> = HashMap::new();
     for p in &model.participants {
         if let Some(b) = model.shapes.get(&p.id) {
-            let safe_pid: String = p
-                .id
-                .chars()
-                .map(|c| if c.is_ascii_alphanumeric() { c } else { '_' })
-                .collect();
+            let safe_pid: String =
+                p.id.chars()
+                    .map(|c| if c.is_ascii_alphanumeric() { c } else { '_' })
+                    .collect();
             let x1 = b.x * px_to_cm;
             let y1 = -(b.y + b.height) * px_to_cm;
             let x2 = (b.x + b.width) * px_to_cm;
@@ -787,11 +788,10 @@ pub fn export_bpmn_to_standalone_tikz(model: &BpmnParsedModel) -> String {
         let cx = (b.x + b.width / 2.0) * px_to_cm;
         let cy = -(b.y + b.height / 2.0) * px_to_cm;
         let label = tex_escape_plain_text(if n.name.is_empty() { &n.id } else { &n.name });
-        let safe_id: String = n
-            .id
-            .chars()
-            .map(|c| if c.is_ascii_alphanumeric() { c } else { '_' })
-            .collect();
+        let safe_id: String =
+            n.id.chars()
+                .map(|c| if c.is_ascii_alphanumeric() { c } else { '_' })
+                .collect();
         if n.tag.ends_with("Event") {
             let style = if n.tag == "endEvent" {
                 "circle, draw, very thick, fill=white, minimum size=0.8cm"
@@ -928,7 +928,12 @@ mod tests {
         let xxe = "<!DOCTYPE foo [<!ENTITY xxe SYSTEM \"file:///etc/passwd\">]><bpmn:definitions/>";
         let r_xxe = validate_bpmn_xml(xxe);
         assert!(!r_xxe.ok);
-        assert!(r_xxe.diagnostics.iter().any(|d| d.code == "BPMN-XXE-DOCTYPE"));
+        assert!(
+            r_xxe
+                .diagnostics
+                .iter()
+                .any(|d| d.code == "BPMN-XXE-DOCTYPE")
+        );
 
         let bad_xml = r#"<bpmn:definitions>
           <bpmn:process id="P1">
@@ -943,8 +948,18 @@ mod tests {
         </bpmn:definitions>"#;
         let report = validate_bpmn_xml(bad_xml);
         assert!(!report.ok);
-        assert!(report.diagnostics.iter().any(|d| d.code == "BPMN-SEQ-CROSS-POOL"));
-        assert!(report.diagnostics.iter().any(|d| d.code == "BPMN-MSG-SAME-POOL"));
+        assert!(
+            report
+                .diagnostics
+                .iter()
+                .any(|d| d.code == "BPMN-SEQ-CROSS-POOL")
+        );
+        assert!(
+            report
+                .diagnostics
+                .iter()
+                .any(|d| d.code == "BPMN-MSG-SAME-POOL")
+        );
     }
 
     #[test]
@@ -974,11 +989,19 @@ mod tests {
   </bpmndi:BPMNDiagram>
 </bpmn:definitions>"#;
         let model = parse_and_validate_bpmn_xml(xml);
-        assert!(!model.shapes.contains_key("S1"), "non-finite Bounds must be rejected");
+        assert!(
+            !model.shapes.contains_key("S1"),
+            "non-finite Bounds must be rejected"
+        );
         assert!(model.shapes.contains_key("Pool_A"));
         assert!(model.flows.iter().any(|f| f.id == "SF1"));
         let tex = export_bpmn_to_standalone_tikz(&model);
-        assert!(tex.contains("(Pool_A)"), "Pool_A must be emitted as a named TikZ node");
-        assert!(tex.contains("\\draw[->, dashed, draw=black!65] (Pool_A) -- node[above, font=\\tiny] {Notify} (T_B);"));
+        assert!(
+            tex.contains("(Pool_A)"),
+            "Pool_A must be emitted as a named TikZ node"
+        );
+        assert!(tex.contains(
+            "\\draw[->, dashed, draw=black!65] (Pool_A) -- node[above, font=\\tiny] {Notify} (T_B);"
+        ));
     }
 }
