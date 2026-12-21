@@ -1,6 +1,6 @@
 export type ImplementationStatus = 'implemented' | 'partial' | 'proposal';
 
-export type RustUpstreamStatus = 'rust-main' | 'rust-pr-190' | 'rust-proposal';
+export type RustUpstreamStatus = 'rust-main' | 'rust-develop' | 'rust-pr-190' | 'rust-proposal';
 
 export type LedgerGroupId =
   | 'core-acceptance'
@@ -55,6 +55,7 @@ export const IMPLEMENTATION_STATUS_LABELS: Record<ImplementationStatus, string> 
 
 export const RUST_STATUS_LABELS: Record<RustUpstreamStatus, string> = {
   'rust-main': 'Реализовано в Rust main (v1.0.1)',
+  'rust-develop': 'В develop (v1.1.0 / Ф1A)',
   'rust-pr-190': 'Интегрировано в main/develop',
   'rust-proposal': 'В очереди / не в Rust-ядре',
 };
@@ -405,7 +406,7 @@ const SCI142_ROWS: RawTuple[] = [
   ['SC-SCOPE-001', 'sci142-reqs', 'REQ', 'P0 · Один активный рисунок в редакторе (один файл, один холст, один PDF — не галерея окон)', 'implemented', 'rust-main', 'Архитектура одной активной сессии рисунка'],
   ['SC-SCOPE-002', 'sci142-reqs', 'REQ', 'P0 · Хранение обычного UTF-8 .tex / .tikz без обязательного собственного закрытого формата', 'implemented', 'rust-main', 'Чистый .tex при сохранении и экспорте'],
   ['SC-SCOPE-003', 'sci142-reqs', 'REQ', 'P0 · Редактируемый исходный текст постоянно доступен рядом с холстом', 'implemented', 'rust-main', 'Двухоконный редактор .tex рядом с холстом'],
-  ['SC-SCOPE-004', 'sci142-reqs', 'REQ', 'P0 · Локальные .dat и подключаемые .tex учитываются как ресурсы одного активного рисунка', 'partial', 'rust-main', 'Отображаются в зависимостях образца; автосбор графа — MOD-11'],
+  ['SC-SCOPE-004', 'sci142-reqs', 'REQ', 'P0 · Локальные .dat и подключаемые .tex учитываются как ресурсы одного активного рисунка', 'implemented', 'rust-main', 'Реализовано через .fls в tikzarium-core и SHA-256 инспектор зависимостей tz_inspect_data_dependencies (MOD-11, Ф1A)'],
   ['SC-SCOPE-005', 'sci142-reqs', 'REQ', 'P0 · Сводный Sarov main.tex не является мультиредактором — каждый SV-001…SV-042 открывается отдельно', 'implemented', 'rust-main', 'Реализовано в one_figure_session.rs в Rust'],
   ['SC-SCOPE-006', 'sci142-reqs', 'REQ', 'P0 · Отказ от Gnuplot и -shell-escape в поставке и плане адаптеров (построение средствами PGF Math)', 'implemented', 'rust-main', 'Плоттер F(x) P44 использует чистый PGF Math без Gnuplot'],
   ['SC-SRC-001', 'sci142-reqs', 'REQ', 'P0 · Распознаватель возвращает точный диапазон UTF-8 и ревизию для поддерживаемой конструкции', 'implemented', 'rust-main', 'Реализовано как для примитивов n1, так и для чистого TikZ/пакетов в parseScenePackageObjects + SourcePatch (MOD-04, MOD-06)'],
@@ -467,11 +468,11 @@ const SCI142_ROWS: RawTuple[] = [
   ['SC-MATH-005', 'sci142-reqs', 'REQ', 'P1 · Сохранение вложенных неподдерживаемых циклов \\foreach в исходнике без попытки их развернуть', 'implemented', 'rust-main', 'Неизвестные и вложенные циклы остаются в .tex нетронутыми'],
   ['SC-MATH-006', 'sci142-reqs', 'REQ', 'P0 · Автоматическая проверка формальных математических инвариантов сценария (например, нулевой интеграл AK-F3_3)', 'proposal', 'rust-proposal', 'Описание-предложение для верификатора уровня L4'],
   ['SC-MATH-007', 'sci142-reqs', 'REQ', 'P0 · Разделение статуса физического инварианта L4 от статуса компиляции L1 и правки L3', 'proposal', 'rust-proposal', 'Описание-предложение для матрицы QA корпуса SCI142'],
-  ['SC-DATA-001', 'sci142-reqs', 'REQ', 'P0 · Построение локального графа входных ресурсов из \\input, plot file и файла .fls', 'partial', 'rust-main', 'Реализовано в tikzarium-core/dependencies.rs; в веб-стенде перенос запланирован в MOD-11'],
-  ['SC-DATA-002', 'sci142-reqs', 'REQ', 'P0 · Разрешение пути ресурса относительно файла и корня проекта с понятной ошибкой при отсутствии', 'partial', 'rust-main', 'Реализовано в Rust core; расширение UI-диагностики в стенде — MOD-11'],
-  ['SC-DATA-003', 'sci142-reqs', 'REQ', 'P0 · Автоматический перевод статуса PDF в «Устарел» при изменении внешнего файла данных .dat', 'partial', 'rust-main', 'Реализовано в Rust one_figure_session; в веб-стенде — MOD-11'],
+  ['SC-DATA-001', 'sci142-reqs', 'REQ', 'P0 · Построение локального графа входных ресурсов из \\input, plot file и файла .fls', 'implemented', 'rust-main', 'Реализовано в tikzarium-core/dependencies.rs + статический аудитор и 18-я IPC tz_inspect_data_dependencies (MOD-11, Ф1A)'],
+  ['SC-DATA-002', 'sci142-reqs', 'REQ', 'P0 · Разрешение пути ресурса относительно файла и корня проекта с понятной ошибкой при отсутствии', 'implemented', 'rust-main', 'Реализовано в Rust core + UI-статусы FRESH/MISSING/UNSAFE_PATH/NO_BASE_DIR/TOO_LARGE (MOD-11, Ф1A)'],
+  ['SC-DATA-003', 'sci142-reqs', 'REQ', 'P0 · Автоматический перевод статуса PDF в «Устарел» при изменении внешнего файла данных .dat', 'implemented', 'rust-main', 'Реализовано в one_figure_session и проверке SHA-256 tz_inspect_data_dependencies (STALE блокирует экспорт, Ф1A)'],
   ['SC-DATA-004', 'sci142-reqs', 'REQ', 'P0 · Неизменность SHA-256 внешних файлов .dat при любых операциях редактирования на холсте', 'implemented', 'rust-main', 'Операции холста меняют только буфер .tex и никогда не перезаписывают внешние .dat'],
-  ['SC-DATA-005', 'sci142-reqs', 'REQ', 'P1 · Указание точного дочернего файла источника ошибки TeX с переходом к нему из диагностики', 'proposal', 'rust-main', 'В Rust diagnostics.rs поддержано; многофайловый переход в UI — MOD-11'],
+  ['SC-DATA-005', 'sci142-reqs', 'REQ', 'P1 · Указание точного дочернего файла источника ошибки TeX с переходом к нему из диагностики', 'proposal', 'rust-main', 'В Rust diagnostics.rs поддержано; полный многофайловый переход в UI — Ф1C'],
   ['SC-DATA-006', 'sci142-reqs', 'REQ', 'P1 · Присвоение статуса UNKNOWN непрозрачной условной загрузке файла без ложного подтверждения пути', 'proposal', 'rust-main', 'Реализовано в Rust dependencies.rs'],
   ['SC-DATA-007', 'sci142-reqs', 'REQ', 'P0 · Защита от выхода за пределы доверенного корня проекта через символические ссылки', 'implemented', 'rust-main', 'Проверка обхода путей ../ в Control API и защита симлинков в Rust core'],
   ['SC-PKG-001', 'sci142-reqs', 'REQ', 'P0 · Пять раздельных статусов пакета/библиотеки: установка, подключение, движок, GUI, справка', 'implemented', 'rust-main', 'Полностью реализовано в каталоге и матрице библиотек'],
@@ -841,12 +842,12 @@ const STUDIO_FE_ROWS: RawTuple[] = [
   ['ARCH-STACK', 'studio-fe', 'REQ', 'Архитектурное обоснование выбора стека UI (egui 0.33.3 + Rust vs Tauri v2 + Rust) при общем чистом ядре tikzarium-core', 'implemented', 'rust-proposal', 'Сравнение и гибридная архитектура зафиксированы в INS-06 (docs/INSIGHTS_AND_PLANS_RU.md)'],
   ['TAURI-V2-01', 'studio-fe', 'FE', 'Нативная десктопная оболочка Tauri v2 + Rust (`apps/tikzarium-studio-tauri`) с 19 командами `#[tauri::command]` поверх `tikzarium-core` и `tikzarium-extensions`', 'implemented', 'rust-main', 'src-tauri/src/{lib,commands/,patch_engine,session_store,scientific_bridge}.rs + мост tauriNativeBridge.ts'],
   // v1.1.0 Phase Ф1A capabilities (merged on develop, awaiting Phase Ф1B Win11 native gate)
-  ['ASY-01', 'studio-fe', 'FE', 'Фаза Ф1A · Верстак Asymptote (.asy, ME-L2/L3): OpenGL 3D, 10 пресетов, 14 карточек F1, ASYMPTOTE_DIR и сканер зависимостей', 'implemented', 'rust-main', 'asymptote.rs + AsymptoteWorkbenchModal.tsx + asymptoteCatalogAndPatch.ts (10/10 smoke на asy 2.87)'],
-  ['TYP-01', 'studio-fe', 'FE', 'Фаза Ф1A · Оффлайн-верстак Typst / CeTZ (.typ, ME-L2): fail-closed кэш @preview/cetz:0.5.3, 6 пресетов, 12 карточек F1', 'implemented', 'rust-main', 'typst.rs + tz_render_typst + TypstWorkbenchModal.tsx + typstStudio.ts (6/6 оффлайн smoke на typst 0.15.1)'],
-  ['EXP-PUB-01', 'studio-fe', 'FE', 'Фаза Ф1A · Публикационный экспорт SVG / PNG 300 / PNG 600 DPI с fail-closed аудитом SVG и лимитом 32 МиБ', 'implemented', 'rust-main', 'publication_export.rs + 16-я IPC tz_export_publication_graphic (pdftocairo / pdftoppm)'],
-  ['CORPUS-MSU-01', 'studio-fe', 'FE', 'Фаза Ф1A · Минимальный корпус из 5 курсов МГУ (20 образцов, 73/73 средств, 0.86 MiB) + CourseSamplesModal', 'implemented', 'rust-main', 'fixtures/courses-tikz/ + 17-я IPC tz_list_course_samples + extra_texinputs_dir (20/20 PASS)'],
-  ['DEP-SHA-01', 'studio-fe', 'FE', 'Фаза Ф1A · Read-only инспектор локальных зависимостей SHA-256 с symlink-containment и защитой экспорта', 'implemented', 'rust-main', '18-я IPC tz_inspect_data_dependencies (FRESH/STALE/UNBUILT/MISSING/UNSAFE_PATH/TOO_LARGE)'],
-  ['LIB-V110-01', 'studio-fe', 'FE', 'Фаза Ф1A · Расширение до 32 библиотек TikZ, 4 PGFPlots, 16 пакетов-компаньонов, шаблон msu-scientific и Doctor optionalPackages', 'implemented', 'rust-main', 'catalog.ts + tikzExtensionsSuite.ts + documentTemplates.ts + ConnectionsAuditView (Волны B1–B2)'],
+  ['ASY-01', 'studio-fe', 'FE', 'Фаза Ф1A · Верстак Asymptote (.asy, ME-L2/L3): OpenGL 3D, 10 пресетов, 14 карточек F1, ASYMPTOTE_DIR и сканер зависимостей', 'implemented', 'rust-develop', 'asymptote.rs + AsymptoteWorkbenchModal.tsx + asymptoteCatalogAndPatch.ts (10/10 smoke на asy 2.87)'],
+  ['TYP-01', 'studio-fe', 'FE', 'Фаза Ф1A · Оффлайн-верстак Typst / CeTZ (.typ, ME-L2): fail-closed кэш @preview/cetz:0.5.3, 6 пресетов, 12 карточек F1', 'implemented', 'rust-develop', 'typst.rs + tz_render_typst + TypstWorkbenchModal.tsx + typstStudio.ts (6/6 оффлайн smoke на typst 0.15.1)'],
+  ['EXP-PUB-01', 'studio-fe', 'FE', 'Фаза Ф1A · Публикационный экспорт SVG / PNG 300 / PNG 600 DPI с fail-closed аудитом SVG и лимитом 32 МиБ', 'implemented', 'rust-develop', 'publication_export.rs + 16-я IPC tz_export_publication_graphic (pdftocairo / pdftoppm)'],
+  ['CORPUS-MSU-01', 'studio-fe', 'FE', 'Фаза Ф1A · Минимальный корпус из 5 курсов МГУ (20 образцов, 73/73 средств, 0.86 MiB) + CourseSamplesModal', 'implemented', 'rust-develop', 'fixtures/courses-tikz/ + 17-я IPC tz_list_course_samples + extra_texinputs_dir (20/20 PASS)'],
+  ['DEP-SHA-01', 'studio-fe', 'FE', 'Фаза Ф1A · Read-only инспектор локальных зависимостей SHA-256 с symlink-containment и защитой экспорта', 'implemented', 'rust-develop', '18-я IPC tz_inspect_data_dependencies (FRESH/STALE/UNBUILT/MISSING/UNSAFE_PATH/TOO_LARGE)'],
+  ['LIB-V110-01', 'studio-fe', 'FE', 'Фаза Ф1A · Расширение до 32 библиотек TikZ, 4 PGFPlots, 16 пакетов-компаньонов, шаблон msu-scientific и Doctor optionalPackages', 'implemented', 'rust-develop', 'catalog.ts + tikzExtensionsSuite.ts + documentTemplates.ts + ConnectionsAuditView (Волны B1–B2)'],
 ];
 
 const MODERNIZATION_ROWS: RawTuple[] = MODERNIZATION_TASKS_20.map((t) => [
@@ -904,6 +905,7 @@ export function getRequirementsLedgerSummary(): LedgerSummaryStats {
   };
   const byRustStatus: Record<RustUpstreamStatus, number> = {
     'rust-main': 0,
+    'rust-develop': 0,
     'rust-pr-190': 0,
     'rust-proposal': 0,
   };
@@ -965,7 +967,7 @@ export function buildMarkdownLedgerDocumentRu(): string {
     `- **В текущем репозитории Studio**: Реализовано — **${stats.byStudioStatus.implemented}** · Частично (стенд / подмножество) — **${stats.byStudioStatus.partial}** · Описание-предложение (не реализовано) — **${stats.byStudioStatus.proposal}**`
   );
   lines.push(
-    `- **В целевом Rust-репозитории \`i-shutov/tikzarium\`**: В \`main\` — **${stats.byRustStatus['rust-main']}** · Интегрировано в \`main\`/\`develop\` — **${stats.byRustStatus['rust-pr-190']}** · Описание-предложение — **${stats.byRustStatus['rust-proposal']}**`
+    `- **В целевом Rust-репозитории \`i-shutov/tikzarium\`**: В \`main\` (\`v1.0.1\`) — **${stats.byRustStatus['rust-main']}** · В \`develop\` (\`v1.1.0\` / \`Ф1A\`) — **${stats.byRustStatus['rust-develop']}** · Интегрировано в \`main\`/\`develop\` — **${stats.byRustStatus['rust-pr-190']}** · Описание-предложение — **${stats.byRustStatus['rust-proposal']}**`
   );
   lines.push('');
   lines.push('| Раздел реестра | Всего | Реализовано | Частично (стенд) | Описание-предложение |');

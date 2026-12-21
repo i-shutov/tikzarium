@@ -76,14 +76,14 @@ ST-SCI → ST-UML → ST-BPMN → ST-ENG → ST-CHEMBIO → ST-ANIM → ST-OTHER
 - **Оставшиеся ограничения `Ф0`:** `120/192 DPI`, физический Win10 `W3` и `Authenticode` перенесены в пост-`1.0` бэклог (см. §8 и `Ф1C`). Ручной `W3`-smoke патча `v1.0.1` совмещается с `Ф1B`.
 
 ### Фаза `Ф1A` — Расширение `v1.1.0` на `develop` (`LaTeX/TikZ` #1 + вторичные научные мастерские + рефакторинг)
-- **Статус:** **`HOSTED_GUI`** — чекпойнт `af7a169` (`shiny239` `17/17 = 0`, `305 + 43` Rust тестов, `167/167` фронтенд-тестов, `cargo check --locked -p tikzarium-app = 0`, `20/20` корпус курсов МГУ, `14/14` `UX-F01…F14`, макс. чанк Vite `373.35 kB`).
+- **Статус:** **`HOSTED_GUI`** — чекпойнт `af7a169` (кодовый SHA на `shiny239`: `3a45f395`, `17/17 = 0`, `305 + 43` Rust тестов, `167/167` фронтенд-тестов, `cargo check --locked -p tikzarium-app = 0`, `20/20` корпус курсов МГУ, `14/14` `UX-F01…F14`, макс. чанк Vite `373.35 kB`).
 - **Поставлено:**
   1. **Волна A (`596661b`):** минимальный корпус `fixtures/courses-tikz/` (`999 → 573 → 20` образцов, `0.86 MiB`, `73/73` выразительных средств, 5/5 курсов МГУ), `extra_texinputs_dir`, 17-я IPC `tz_list_course_samples`, `CourseSamplesModal`.
   2. **Волны B1–B3 (`00d835a`, `efaad8e`, `4ef256b`):** `32` библиотеки TikZ, `4` библиотеки PGFPlots (`groupplots`, `fillbetween`, `statistics`, `polar`), `16` пакетов-компаньонов (`tikz-dimline`, `siunitx`, `physics`, `mathtools`), шаблон `msu-scientific`, Doctor `optionalPackages`, многострочный `ME-L3` `axis`/`groupplot`/`table` (`semilog`/`loglog`/`polaraxis`), 18-я IPC `tz_inspect_data_dependencies` (read-only SHA-256 + symlink containment).
   3. **Публикационный экспорт (`2207c75`):** `publication_export.rs` (`SVG`, `PNG 300/600 DPI`, fail-closed аудит SVG, лимит `32 MiB`), 16-я IPC `tz_export_publication_graphic`.
   4. **Волна C1 — Asymptote (`3ba99e0`, `ME-L2/L3`):** `asymptote.rs` (`-safe -noglobalread -noglobalwrite`, OpenGL 3D, `ASYMPTOTE_DIR`), `10` категоризированных пресетов, `14` `F1`-карточек, сканер `import`/`include`/`from ... access`, `10/10` smoke на `asy 2.87`.
   5. **Волна C2 — Typst / CeTZ (`fc9747b`, `ME-L2`):** `typst.rs` (fail-closed оффлайн-проверка `@preview/*`), 19-я IPC `tz_render_typst`, `6` пресетов, `12` `F1`-карточек, сканер зависимостей, `6/6` оффлайн smoke на `typst 0.15.1` + `@preview/cetz:0.5.3`.
-  6. **Синхронизация и рефакторинг (`1aa20a3..af7a169`):** чистка мёртвых экранов прототипа и `/api/*` вызовов, архивирование 6 устаревших `egui`-workflow и 17 X11-скриптов, общий `process_util.rs`, разбиение `commands.rs` на 9 подмодулей, общие модули `src/components/workbench/` и `StudioCommandPaletteActions.ts`, фикс `typst-workbench-` во внешнем watcher и тест конфликта записи `session_store.rs`.
+  6. **Синхронизация и рефакторинг (`1aa20a3..af7a169`):** чистка мёртвых экранов прототипа и `/api/*` вызовов, удаление 6 устаревших `egui`-workflow и архивирование 17 X11-скриптов, общий `process_util.rs`, разбиение `commands.rs` на 9 подмодулей, общие модули `src/components/workbench/` и `StudioCommandPaletteActions.ts`, фикс `typst-workbench-` во внешнем watcher и тест конфликта записи `session_store.rs`.
 
 ### Фаза `Ф1B` — Волна D: нативная квалификация Windows 11 и релиз `v1.1.0` *(следующий исполнимый шаг)*
 - **Входной гейт:** чистый `develop` (`>= af7a169`) с зелёным `shiny239` `17/17 = 0` и `20/20` корпусом курсов.

@@ -632,9 +632,11 @@ export const UxAuditMatrixView: React.FC<UxAuditMatrixViewProps> = ({ onJumpToSo
                       const rustColor =
                         row.rustStatus === 'rust-main'
                           ? 'text-emerald-500'
-                          : row.rustStatus === 'rust-pr-190'
+                          : row.rustStatus === 'rust-develop'
                             ? 'text-[var(--tz-link)]'
-                            : 'text-[var(--tz-muted)]';
+                            : row.rustStatus === 'rust-pr-190'
+                              ? 'text-amber-500'
+                              : 'text-[var(--tz-muted)]';
                       return (
                         <tr key={row.id} className="hover:bg-[var(--tz-hover)]/40 align-top">
                           <td className="py-2 px-3 font-mono font-semibold text-[var(--tz-text)] whitespace-nowrap tabular-nums">

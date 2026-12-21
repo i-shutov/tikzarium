@@ -9,7 +9,7 @@
 - **Secondary `v1.1.0` profiles (`ST-SCI`, Waves C1–C2 merged on `develop`):** **Asymptote** (Wave C1 @ `3ba99e0`: 10 presets, `ASYMPTOTE_DIR`, dependency scanner, `10/10` smoke on `asy 2.87`) → **Typst / CeTZ** (Wave C2 @ `fc9747b`: `typst 0.15.1` + offline `@preview/cetz:0.5.3` on `shiny239`, 19th IPC `tz_render_typst`, 6 presets, 12 F1 cards, `6/6` offline smoke, `17/17 = 0` QA) + **Penrose** (`BLOCKED` — awaiting owner-approved operation list).
 - **Released (`v1.0.0` → `v1.0.1`):** Stable **TikZ/PGFPlots Scientific Studio** on **Tauri v2 + Rust** shipped at `v1.0.0` (`f3a5829a`, `2026-12-10`) and patch `v1.0.1` (`66b80eaf`, `2026-12-11`) — [RELEASE_NOTES_1_0_1_RU.md](RELEASE_NOTES_1_0_1_RU.md), [RELEASE_NOTES_1_0_0_RU.md](RELEASE_NOTES_1_0_0_RU.md), [KNOWN_ISSUES_WINDOWS_1_0_RU.md](KNOWN_ISSUES_WINDOWS_1_0_RU.md).
 - **Qualified desktop platform:** **Windows 11 Pro x64 (`build 22631`, `96 DPI / 100%`)**; post-`1.0` backlog (`120/192 DPI`, physical Win10 `W3`, Authenticode) remains open.
-- **Next step:** **Wave D** — native Windows 11 Pro x64 qualification (`win11-cloud`, `build 22631`: portable ZIP, `asy.exe`/`pdftocairo.exe`/`typst.exe`, `siunitx.sty`, `20/20` corpus, interactive `W3`, `W4`).
+- **Next step:** **Фаза `Ф1B` (Wave D)** — native Windows 11 Pro x64 qualification (`win11-cloud`, `build 22631`: portable ZIP, `asy.exe`/`pdftocairo.exe`/`typst.exe`, `siunitx.sty`, `20/20` corpus, interactive `W3`, `W4`).
 
 ## Historical release & QA update — 2026-12-19 (`v1.0.0` & `v1.0.1` released; `v1.1.0` open)
 
