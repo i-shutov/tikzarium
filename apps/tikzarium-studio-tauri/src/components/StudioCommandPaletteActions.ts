@@ -77,6 +77,7 @@ export interface StudioCommandPaletteDeps {
   handleResetWorkspacePreferences: () => void;
   viewportFrameId: ViewportAcceptanceFrameId;
   setViewportFrameId: (id: ViewportAcceptanceFrameId) => void;
+  setFigureExplorerOpen: (open: boolean) => void;
 }
 
 export function buildStudioCommandPaletteActions(
@@ -138,6 +139,7 @@ export function buildStudioCommandPaletteActions(
     handleResetWorkspacePreferences,
     viewportFrameId,
     setViewportFrameId,
+    setFigureExplorerOpen,
   } = deps;
 
   const items: CommandPaletteAction[] = [
@@ -696,6 +698,14 @@ export function buildStudioCommandPaletteActions(
       },
     });
   }
+
+  items.push({
+    id: 'act-figure-collection-explorer',
+    categoryRu: 'Коллекции',
+    labelRu: 'Навигатор коллекций SCI142 (100 AK + 42 Sarov) и AI88 (85 XeLaTeX + 3 LuaLaTeX)',
+    keywords: 'sci142 ai88 explorer navigator коллекция кейсы 88 142 lualatex 65 68 86',
+    run: () => setFigureExplorerOpen(true),
+  });
 
   items.push({
     id: 'workspace-prefs-reset',

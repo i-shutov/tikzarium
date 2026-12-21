@@ -132,6 +132,7 @@ interface InspectorAndHelpPaneProps {
   onConstructGeometry: () => void;
   diagnostics: TexDiagnostic[];
   onJumpToLine: (line: number) => void;
+  onOpenFigureExplorer?: () => void;
   onApplyQuickFix: (diag: TexDiagnostic) => void;
   onQuickConnectLibrary: (libName: string) => void;
   highlightedZone: 'inspector' | 'help' | null;
@@ -310,6 +311,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
   onConstructGeometry,
   diagnostics,
   onJumpToLine,
+  onOpenFigureExplorer,
   onApplyQuickFix,
   onQuickConnectLibrary,
   highlightedZone,
@@ -3075,26 +3077,38 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                 )}
               </div>
 
-              <div className="grid grid-cols-4 gap-1 text-[10.5px]">
-                {[
-                  { id: 'all' as const, label: `Все (${packageObjects.length + ownedPrimitives.length})` },
-                  { id: 'packages' as const, label: `Пакеты (${packageObjects.length})` },
-                  { id: 'primitives' as const, label: `База (${ownedPrimitives.length})` },
-                  { id: 'scopes' as const, label: `.tex (${figureTree.length})` },
-                ].map((flt) => (
+              <div className="flex flex-wrap items-center justify-between gap-1.5">
+                <div className="grid grid-cols-4 gap-1 text-[10.5px] flex-1 min-w-[200px]">
+                  {[
+                    { id: 'all' as const, label: `Все (${packageObjects.length + ownedPrimitives.length})` },
+                    { id: 'packages' as const, label: `Пакеты (${packageObjects.length})` },
+                    { id: 'primitives' as const, label: `База (${ownedPrimitives.length})` },
+                    { id: 'scopes' as const, label: `.tex (${figureTree.length})` },
+                  ].map((flt) => (
+                    <button
+                      key={flt.id}
+                      type="button"
+                      onClick={() => setTreeFilter(flt.id)}
+                      className={`px-1.5 py-0.5 rounded border font-mono tabular-nums truncate ${
+                        treeFilter === flt.id
+                          ? 'bg-[var(--tz-active)] text-[var(--tz-text)] border-[var(--tz-accent)] font-semibold'
+                          : 'bg-[var(--tz-inset)] text-[var(--tz-muted)] hover:text-[var(--tz-text)] border-[var(--tz-outline)]'
+                      }`}
+                    >
+                      {flt.label}
+                    </button>
+                  ))}
+                </div>
+                {onOpenFigureExplorer && (
                   <button
-                    key={flt.id}
                     type="button"
-                    onClick={() => setTreeFilter(flt.id)}
-                    className={`px-1.5 py-0.5 rounded border font-mono tabular-nums truncate ${
-                      treeFilter === flt.id
-                        ? 'bg-[var(--tz-active)] text-[var(--tz-text)] border-[var(--tz-accent)] font-semibold'
-                        : 'bg-[var(--tz-inset)] text-[var(--tz-muted)] hover:text-[var(--tz-text)] border-[var(--tz-outline)]'
-                    }`}
+                    data-testid="inspector-open-figure-explorer-btn"
+                    onClick={onOpenFigureExplorer}
+                    className="px-2 py-0.5 rounded border border-[var(--tz-outline)] bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[10.5px] font-medium text-[var(--tz-link)] whitespace-nowrap shrink-0"
                   >
-                    {flt.label}
+                    Навигатор 88/142
                   </button>
-                ))}
+                )}
               </div>
 
               <div className="rounded border border-[var(--tz-outline)] bg-[var(--tz-window)] divide-y divide-[var(--tz-outline)]/60 max-h-80 overflow-y-auto">
@@ -3409,8 +3423,8 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                         >
                           <AlertCircle className="w-3.5 h-3.5 shrink-0" />
                           <span>
-                            {diag.isActiveBuffer === false && diag.file
-                              ? `${diag.file}${diag.lineNumber > 0 ? `:${diag.lineNumber}` : ''}`
+                            {diag.isActiveBuffer === false
+                              ? `Внешний файл: ${diag.file || 'ресурс'}${diag.lineNumber > 0 ? `:${diag.lineNumber}` : ''}`
                               : diag.lineNumber > 0
                                 ? `Строка ${diag.lineNumber}`
                                 : 'Сборка'}
@@ -3418,7 +3432,15 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                             {diag.code}
                           </span>
                         </span>
-                        {diag.isActiveBuffer !== false && diag.lineNumber > 0 && (
+                        {diag.isActiveBuffer === false ? (
+                          <span
+                            data-testid="diag-external-file-badge"
+                            className="inline-flex items-center px-1.5 py-0.5 rounded border border-amber-500/40 bg-amber-500/10 text-[10px] font-medium text-amber-300 whitespace-nowrap shrink-0"
+                            title="Строка относится к дочернему файлу (переход в активный буфер заблокирован)"
+                          >
+                            Другой файл
+                          </span>
+                        ) : diag.lineNumber > 0 ? (
                           <button
                             type="button"
                             onClick={() => onJumpToLine(diag.lineNumber)}
@@ -3427,8 +3449,13 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                             <span>К строке {diag.lineNumber}</span>
                             <ArrowRight className="w-3 h-3" />
                           </button>
-                        )}
+                        ) : null}
                       </div>
+                      {diag.isActiveBuffer === false && (
+                        <p className="text-[10.5px] text-amber-300/90">
+                          Строка относится к дочернему файлу (переход в активный буфер заблокирован).
+                        </p>
+                      )}
                       <p className="text-[var(--tz-text)] leading-snug">{diag.messageRu}</p>
                       <p className="text-[11px] text-[var(--tz-muted)]">{diag.hintRu}</p>
                       {(Boolean(diag.quickFixId && diag.quickFixLabelRu) ||

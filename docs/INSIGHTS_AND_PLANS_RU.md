@@ -118,12 +118,12 @@
   - Релизное закрытие `v1.1.0`: `RELEASE_NOTES`/`KNOWN_ISSUES`, бамп 4 манифестов до `1.1.0`, exact-SHA CI, слияние `develop → main`, тег `v1.1.0`.
 
 ### PHASE-F1C: Фаза Ф1C. Консолидация `ST-SCI`, техдолг UI/ядра и пост-`1.0` платформы
-- **Горизонт**: После `v1.1.0` (или отдельной веткой off `develop`)
-- **Статус**: **В ПЛАНЕ (Ф1C / ПОСТ-1.0)**
+- **Горизонт**: Программные волны 1–2 выполнены; открыты пилот `T0–T8` и платформенный бэклог
+- **Статус**: **В РАБОТЕ (ВОЛНЫ 1–2 ГОТОВЫ)**
 - **Ключевые результаты**:
-  - Волна 1 (`Ф1C`, в работе на `develop`): матрица пакетов LaTeX (химия `chemfig`/`mhchem`/`modiagram`, электрика `circuitikz`/`tikz-timing`/`circuits.ee.IEC`, `9` TOML, `19` пакетов в `Doctor`, `17` мастерских, шаблоны `circuit`/`chemistry`, профиль `Химия и молекулы`), адаптеры `SC-GEO-001/004/008`, `SC-PATH-009`, `<StudioModalShell>` (`MOD-15`), `WorkspacePreferencesV2` (`MOD-12`), 500 property-тестов (`MOD-19`).
-  - Оставшаяся модуляризация и глубина `SC4–SC6`: `MOD-01..03`, `MOD-10` (Worker + нативный `100k`), `MOD-14`, `MOD-16`, `name intersections`/`scope`/`LuaLaTeX 65/68/86` и пилот `T0–T8` на 5 реальных пользователях.
-  - Кандидат `C3 Penrose` (`BLOCKED` — ждёт списка операций владельца) и платформенный бэклог: Windows `120/192 DPI`, физический Win10 `W3`, `Authenticode`, нативные `Linux R4–R5` и `macOS ARM M1/M4`.
+  - Волна 1 (`Ф1C`, `2499f49`): матрица пакетов LaTeX (химия `chemfig`/`mhchem`/`modiagram`, электрика `circuitikz`/`tikz-timing`/`circuits.ee.IEC`, `9` TOML, `19` пакетов в `Doctor`, `17` мастерских, шаблоны `circuit`/`chemistry`, профиль `Химия и молекулы`), адаптеры `SC-GEO-001/004/008`, `SC-PATH-009`, `<StudioModalShell>` (`MOD-15`), `WorkspacePreferencesV2` (`MOD-12`), 500 property-тестов (`MOD-19`).
+  - Волна 2 (`Ф1C`, `MOD`: `18 implemented / 2 partial [MOD-03, MOD-10] / 0 proposal`): адаптеры `SC4–SC6` (`tikz-intersections`, `tikz-dimline`, `fillbetween[split]`, `arrows.meta` UI, `pgfmathdeclarefunction`, `oreach`, series literals, защита `+/++` и метаданные `scope`), Web Worker диагностик + двойная виртуализация `100k` + `O(N)` downsampler (`MOD-10`), `SourceTransactionStore` (`MOD-01`), рамки `U-G5` (`MOD-16`), навигатор `SCI142/AI88` + `LuaLaTeX #65/#68/#86` (`MOD-14`), `React.lazy` вторичных модалок (`MOD-02`) и бейдж `SC-DATA-005`.
+  - Остаются открытыми: пилот `T0–T8` на 5 реальных пользователях (`NOT_MEASURED`), кандидат `C3 Penrose` (`BLOCKED` — ждёт списка операций владельца), нативный `10k/100k` `p95`-замер на Windows 11, пакет `lua-tikz3dtools` (`CTAN` / `TeX Live >= 2024`), Windows `120/192 DPI`, физический Win10 `W3`, `Authenticode`, нативные `Linux R4–R5` и `macOS ARM M1/M4`.
 
 ### PHASE-F2-F3: Фазы Ф2–Ф3. `ST-UML` → `ST-BPMN` (после принятия `ST-SCI`)
 - **Горизонт**: Очередь доменов (требуется primary-source аудит до кода)

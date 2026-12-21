@@ -1630,7 +1630,10 @@ export function proposePgfplotsLibraryDisconnect(source: string, libraryName: st
   };
 }
 
-export function analyzeTexDiagnostics(source: string): TexDiagnostic[] {
+export function analyzeTexDiagnostics(
+  source: string,
+  activeEngine: 'xelatex' | 'lualatex' = 'xelatex'
+): TexDiagnostic[] {
   const diagnostics: TexDiagnostic[] = [];
   const inspection = inspectPreambleConnections(source);
   const lines = source.split(/\r?\n/);
@@ -2019,15 +2022,35 @@ export function analyzeTexDiagnostics(source: string): TexDiagnostic[] {
       }
     }
 
-    // Warning if LuaLaTeX graphdrawing is imported in XeLaTeX profile
-    if (active.includes('graphdrawing')) {
-      diagnostics.push({
-        severity: 'warning',
-        lineNumber,
-        code: 'ENGINE-LUA-ONLY',
-        messageRu: 'Библиотека graphdrawing требует движок LuaLaTeX (текущий профиль: XeLaTeX).',
-        hintRu: 'Используйте позиционирование positioning/calc, пакет forest или переключите внешний профиль сборки.',
-      });
+    // Warning if LuaLaTeX-only libraries/packages are used in XeLaTeX profile
+    if (activeEngine === 'xelatex') {
+      if (active.includes('graphdrawing') || /\\usegdlibrary\b/.test(active)) {
+        diagnostics.push({
+          severity: 'warning',
+          lineNumber,
+          code: 'ENGINE-LUA-ONLY',
+          messageRu: 'Библиотека graphdrawing требует движок LuaLaTeX (текущий профиль: XeLaTeX).',
+          hintRu: 'Используйте позиционирование positioning/calc, пакет forest или явно переключите профиль сборки на LuaLaTeX.',
+        });
+      }
+      if (/\\usepackage(?:\[[^\]]*\])?\{[^}]*\btkz-elements\b[^}]*\}|\\begin\{tkzelements\}/.test(active)) {
+        diagnostics.push({
+          severity: 'warning',
+          lineNumber,
+          code: 'ENGINE-LUA-ONLY',
+          messageRu: 'Пакет tkz-elements (AI88 #65) требует движок LuaLaTeX (текущий профиль: XeLaTeX).',
+          hintRu: 'Явно выберите профиль сборки LuaLaTeX (без автоматического переключения).',
+        });
+      }
+      if (/\\usepackage(?:\[[^\]]*\])?\{[^}]*\blua-tikz3dtools\b[^}]*\}/.test(active)) {
+        diagnostics.push({
+          severity: 'warning',
+          lineNumber,
+          code: 'ENGINE-LUA-ONLY',
+          messageRu: 'Пакет lua-tikz3dtools (AI88 #86) требует движок LuaLaTeX (и CTAN / TeX Live >= 2024).',
+          hintRu: 'Явно выберите профиль сборки LuaLaTeX и проверьте наличие lua-tikz3dtools.sty в локальном TeX Live.',
+        });
+      }
     }
 
     // Check missing extension \usepackage{...} when document has a preamble

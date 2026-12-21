@@ -116,10 +116,7 @@ export function runTexAnalysisPayload(
   req: TexAnalysisWorkerRequest
 ): TexAnalysisWorkerResponse {
   const t0 = typeof performance !== 'undefined' ? performance.now() : Date.now();
-  // Engine argument is supported once Wave 2D updates analyzeTexDiagnostics signature.
-  const diagnostics = (
-    analyzeTexDiagnostics as (src: string, engine?: 'xelatex' | 'lualatex') => TexDiagnostic[]
-  )(req.source, req.activeEngine);
+  const diagnostics = analyzeTexDiagnostics(req.source, req.activeEngine ?? 'xelatex');
 
   let tokenizedLines: TexTokenSpan[][] | undefined;
   if (req.tokenizeWindow) {

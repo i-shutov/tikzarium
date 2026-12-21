@@ -40,18 +40,23 @@ export default defineConfig({
             },
             {
               name: 'studio-canvas',
-              test: /src[\\/]components[\\/]CanvasStage/,
+              test: /src[\\/]components[\\/](CanvasStage|canvas[\\/])/,
               priority: 15,
             },
             {
               name: 'studio-inspector',
-              test: /src[\\/]components[\\/]InspectorAndHelpPane/,
+              test: /src[\\/]components[\\/](InspectorAndHelpPane|inspector[\\/])/,
               priority: 15,
             },
             {
               name: 'studio-editor',
-              test: /src[\\/]components[\\/]TexSourceEditor/,
+              test: /src[\\/]components[\\/](TexSourceEditor|editor[\\/])/,
               priority: 15,
+            },
+            {
+              name: 'studio-explorer',
+              test: /src[\\/](components[\\/]FigureCollectionExplorerModal|domain[\\/]figureCollectionCatalog)/,
+              priority: 16,
             },
             {
               name: 'studio-workbench-shared',

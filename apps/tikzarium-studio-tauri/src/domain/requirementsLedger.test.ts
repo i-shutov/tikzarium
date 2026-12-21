@@ -59,18 +59,18 @@ test('Master Requirements & FE Ledger covers ALL normative and Studio items with
   assert.equal(modItems.length, 20);
   assert.equal(
     modItems.filter((m) => m.studioStatus === 'implemented').length,
-    14,
-    'Must mark 14 modernization tasks as implemented'
+    18,
+    'Must mark 18 modernization tasks as implemented'
   );
   assert.equal(
     modItems.filter((m) => m.studioStatus === 'partial').length,
-    3,
-    'Must mark 3 modernization tasks as partial'
+    2,
+    'Must mark 2 modernization tasks as partial (MOD-03, MOD-10)'
   );
   assert.equal(
     modItems.filter((m) => m.studioStatus === 'proposal').length,
-    3,
-    'Must keep 3 remaining modernization tasks honestly marked as proposal'
+    0,
+    'Must mark 0 modernization tasks as proposal'
   );
   assert.ok(
     ai88Libs.every((l) => l.studioStatus === 'implemented'),

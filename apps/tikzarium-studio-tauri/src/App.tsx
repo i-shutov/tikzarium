@@ -128,13 +128,35 @@ const CourseSamplesModal = lazy(() =>
 import { DOCUMENT_TEMPLATES, buildDocumentFromTemplate } from './domain/documentTemplates';
 import { buildStudioCommandPaletteActions } from './components/StudioCommandPaletteActions';
 import type { DocumentTemplateId, TemplateCreationOptions } from './domain/documentTemplates';
-import { NewDocumentTemplateModal } from './components/NewDocumentTemplateModal';
-import {
-  PublicationExportModal,
-  RevisionHistoryDiffModal,
-  WorkspaceSnippetsAndOsModal,
-  buildStandaloneVectorSvgMarkup,
-} from './components/PublicationAndHistoryModals';
+import { buildStandaloneVectorSvgMarkup } from './domain/svgExportMarkup';
+import { buildCollectionEntryTexSource } from './domain/figureCollectionCatalog';
+import type { FigureCollectionEntry, FigureEngineId } from './domain/figureCollectionCatalog';
+
+const NewDocumentTemplateModal = lazy(() =>
+  import('./components/NewDocumentTemplateModal').then((m) => ({
+    default: m.NewDocumentTemplateModal,
+  }))
+);
+const PublicationExportModal = lazy(() =>
+  import('./components/PublicationAndHistoryModals').then((m) => ({
+    default: m.PublicationExportModal,
+  }))
+);
+const RevisionHistoryDiffModal = lazy(() =>
+  import('./components/PublicationAndHistoryModals').then((m) => ({
+    default: m.RevisionHistoryDiffModal,
+  }))
+);
+const WorkspaceSnippetsAndOsModal = lazy(() =>
+  import('./components/PublicationAndHistoryModals').then((m) => ({
+    default: m.WorkspaceSnippetsAndOsModal,
+  }))
+);
+const FigureCollectionExplorerModal = lazy(() =>
+  import('./components/FigureCollectionExplorerModal').then((m) => ({
+    default: m.FigureCollectionExplorerModal,
+  }))
+);
 import type {
   ProjectModalTab,
   ScientificModalTab,
@@ -537,6 +559,7 @@ export default function App() {
   }, []);
   const [courseSamplesOpen, setCourseSamplesOpen] = useState<boolean>(false);
   const [courseSamplesMounted, setCourseSamplesMounted] = useState<boolean>(false);
+  const [figureExplorerOpen, setFigureExplorerOpen] = useState<boolean>(false);
   const openCourseSamplesModal = useCallback(() => {
     setCourseSamplesMounted(true);
     setCourseSamplesOpen(true);
@@ -689,8 +712,8 @@ export default function App() {
     [packageObjects, selectedPackageObjectId]
   );
   const syncStaticDiagnostics = useMemo(
-    () => (source.length <= 24_000 ? analyzeTexDiagnostics(source) : null),
-    [source]
+    () => (source.length <= 24_000 ? analyzeTexDiagnostics(source, texEngine) : null),
+    [source, texEngine]
   );
   const [workerDiagnostics, setWorkerDiagnostics] = useState<TexDiagnostic[]>([]);
   useEffect(() => {
@@ -698,9 +721,11 @@ export default function App() {
     let cancelled = false;
     const reqSource = source;
     const reqRev = sourceRevision;
+    const reqEngine = texEngine;
     void requestTexAnalysisFromWorker({
       source: reqSource,
       revision: reqRev,
+      activeEngine: reqEngine,
     })
       .then((res) => {
         if (cancelled) return;
@@ -710,13 +735,13 @@ export default function App() {
       })
       .catch(() => {
         if (!cancelled && liveSourceRef.current.revision === reqRev) {
-          setWorkerDiagnostics(analyzeTexDiagnostics(reqSource));
+          setWorkerDiagnostics(analyzeTexDiagnostics(reqSource, reqEngine));
         }
       });
     return () => {
       cancelled = true;
     };
-  }, [source, sourceRevision]);
+  }, [source, sourceRevision, texEngine]);
   const staticDiagnostics = syncStaticDiagnostics ?? workerDiagnostics;
   const diagnostics = useMemo(
     () =>
@@ -3736,6 +3761,7 @@ export default function App() {
         handleResetWorkspacePreferences,
         viewportFrameId,
         setViewportFrameId,
+        setFigureExplorerOpen,
       }),
     [
       activeManualAnchorId,
@@ -4827,6 +4853,7 @@ export default function App() {
                 setAdvModalOpen(true);
               }}
               onOpenSnippetsModal={() => setSnippetsModalOpen(true)}
+              onOpenFigureExplorer={() => setFigureExplorerOpen(true)}
               isBeamerActive={isBeamerActive}
               connectedLibraries={connectedLibraries}
               onOpenManualAnchor={(anchorId) => handleOpenManualAnchor(anchorId, 'reader')}
@@ -5075,188 +5102,238 @@ export default function App() {
         }}
       />
 
-      <NewDocumentTemplateModal
-        open={newTemplateModalOpen}
-        initialTemplateId={initialTemplateId}
-        isDirtyCurrent={isDirtyDocument}
-        currentFilename={filename}
-        onClose={() => setNewTemplateModalOpen(false)}
-        onConfirmCreate={handleCreateFromTemplate}
-      />
+      {newTemplateModalOpen && (
+        <Suspense fallback={null}>
+          <NewDocumentTemplateModal
+            open={newTemplateModalOpen}
+            initialTemplateId={initialTemplateId}
+            isDirtyCurrent={isDirtyDocument}
+            currentFilename={filename}
+            onClose={() => setNewTemplateModalOpen(false)}
+            onConfirmCreate={handleCreateFromTemplate}
+          />
+        </Suspense>
+      )}
 
-      <RevisionHistoryDiffModal
-        open={historyModalOpen}
-        onClose={() => setHistoryModalOpen(false)}
-        history={history}
-        historyIndex={historyIndex}
-        onRestoreIndex={(idx) => {
-          const clampedIdx = Math.max(0, Math.min(txStateRef.current.entries.length - 1, idx));
-          const nextTx = { ...txStateRef.current, index: clampedIdx };
-          const entry = getActiveSourceEntry(nextTx);
-          buildGateRef.current.invalidate();
-          setPdfUnderlayLoading(false);
-          setBuildStatus((prev) => (prev === 'running' ? 'cancelled' : prev));
-          txStateRef.current = nextTx;
-          liveSourceRef.current = { source: entry.source, revision: entry.revision };
-          setTxState(nextTx);
-          setToastBanner(`Переключено на ревизию #${entry.revision}`);
-        }}
-        externalDiskChange={externalDiskChange}
-        onAcceptExternalDiskChange={() => {
-          void handleAcceptExternalDiskChange();
-        }}
-      />
+      {historyModalOpen && (
+        <Suspense fallback={null}>
+          <RevisionHistoryDiffModal
+            open={historyModalOpen}
+            onClose={() => setHistoryModalOpen(false)}
+            history={history}
+            historyIndex={historyIndex}
+            onRestoreIndex={(idx) => {
+              const clampedIdx = Math.max(0, Math.min(txStateRef.current.entries.length - 1, idx));
+              const nextTx = { ...txStateRef.current, index: clampedIdx };
+              const entry = getActiveSourceEntry(nextTx);
+              buildGateRef.current.invalidate();
+              setPdfUnderlayLoading(false);
+              setBuildStatus((prev) => (prev === 'running' ? 'cancelled' : prev));
+              txStateRef.current = nextTx;
+              liveSourceRef.current = { source: entry.source, revision: entry.revision };
+              setTxState(nextTx);
+              setToastBanner(`Переключено на ревизию #${entry.revision}`);
+            }}
+            externalDiskChange={externalDiskChange}
+            onAcceptExternalDiskChange={() => {
+              void handleAcceptExternalDiskChange();
+            }}
+          />
+        </Suspense>
+      )}
 
-      <PublicationExportModal
-        open={exportModalOpen}
-        onClose={() => setExportModalOpen(false)}
-        filename={filename}
-        source={source}
-        ownedPrimitives={ownedPrimitives}
-        pdfStatus={pdfStatus}
-        onBuildPdfNow={() => {
-          void handleSaveAndBuildClick();
-        }}
-        onSaveWorkingTex={() => handleSaveDocumentOnly(false, true)}
-        hasAuthoritativePdf={
-          pdfUnderlayResponse?.engine === texEngine &&
-          canExportCurrentPdf(
-            pdfStatus,
-            pdfUnderlayResponse?.pdfBase64,
-            builtSource ? computeSourceDigest(builtSource) : null,
-            source
-          ).allowed
-        }
-        pdftocairoAvailable={tauriRuntimeInfo?.pdftocairoPresent !== false}
-        onExportAuthoritativeSvg={async () => {
-          const builtSha = builtSource ? computeSourceDigest(builtSource) : '';
-          const guard = canExportCurrentPdf(
-            pdfStatus,
-            pdfUnderlayResponse?.pdfBase64,
-            builtSha,
-            source
-          );
-          if (!guard.allowed || !pdfUnderlayResponse?.pdfBase64 || pdfUnderlayResponse.engine !== texEngine) {
-            setToastBanner(guard.reasonRu ?? 'Экспорт векторного SVG заблокирован.');
-            return;
-          }
-          if (!isTauriRuntime()) {
-            setToastBanner('Эталонный экспорт SVG (pdftocairo) доступен только в окне Tauri v2.');
-            return;
-          }
-          try {
-            const stem = filename.replace(/\.(tex|tikz)$/i, '') || 'figure';
-            const res = await tauriExportAuthoritativeSvg(
-              pdfUnderlayResponse.pdfBase64,
-              `${stem}.svg`,
-              computeSourceDigest(source),
-              builtSha
-            );
-            if (!res) {
-              setToastBanner('Экспорт SVG отменён пользователем.');
-              return;
+      {exportModalOpen && (
+        <Suspense fallback={null}>
+          <PublicationExportModal
+            open={exportModalOpen}
+            onClose={() => setExportModalOpen(false)}
+            filename={filename}
+            source={source}
+            ownedPrimitives={ownedPrimitives}
+            pdfStatus={pdfStatus}
+            onBuildPdfNow={() => {
+              void handleSaveAndBuildClick();
+            }}
+            onSaveWorkingTex={() => handleSaveDocumentOnly(false, true)}
+            hasAuthoritativePdf={
+              pdfUnderlayResponse?.engine === texEngine &&
+              canExportCurrentPdf(
+                pdfStatus,
+                pdfUnderlayResponse?.pdfBase64,
+                builtSource ? computeSourceDigest(builtSource) : null,
+                source
+              ).allowed
             }
-            setToastBanner(`Эталонный векторный SVG сохранён: ${res.path} (${res.bytes} Б).`);
-          } catch (err) {
-            setToastBanner(
-              `Ошибка экспорта SVG: ${err instanceof Error ? err.message : String(err)}`
-            );
-          }
-        }}
-        onExportAuthoritativePng={async (dpi) => {
-          const builtSha = builtSource ? computeSourceDigest(builtSource) : '';
-          const guard = canExportCurrentPdf(
-            pdfStatus,
-            pdfUnderlayResponse?.pdfBase64,
-            builtSha,
-            source
-          );
-          if (!guard.allowed || !pdfUnderlayResponse?.pdfBase64 || pdfUnderlayResponse.engine !== texEngine) {
-            setToastBanner(guard.reasonRu ?? 'Экспорт эталонного PNG заблокирован.');
-            return;
-          }
-          if (!isTauriRuntime()) {
-            setToastBanner('Эталонный экспорт PNG (pdftoppm) доступен только в окне Tauri v2.');
-            return;
-          }
-          try {
-            const stem = filename.replace(/\.(tex|tikz)$/i, '') || 'figure';
-            const res = await tauriExportAuthoritativePng(
-              pdfUnderlayResponse.pdfBase64,
-              `${stem}_${dpi}dpi.png`,
-              dpi,
-              computeSourceDigest(source),
-              builtSha
-            );
-            if (!res) {
-              setToastBanner('Экспорт PNG отменён пользователем.');
-              return;
-            }
-            setToastBanner(`Эталонный PNG (${dpi} DPI) сохранён: ${res.path} (${res.bytes} Б).`);
-          } catch (err) {
-            setToastBanner(
-              `Ошибка экспорта PNG: ${err instanceof Error ? err.message : String(err)}`
-            );
-          }
-        }}
-        onExportAuthoritativePdf={async () => {
-          const builtSha = builtSource ? computeSourceDigest(builtSource) : '';
-          const guard = canExportCurrentPdf(
-            pdfStatus,
-            pdfUnderlayResponse?.pdfBase64,
-            builtSha,
-            source
-          );
-          if (!guard.allowed || !pdfUnderlayResponse?.pdfBase64 || pdfUnderlayResponse.engine !== texEngine) {
-            setToastBanner(guard.reasonRu ?? 'Экспорт актуального PDF заблокирован.');
-            return;
-          }
-          if (!isTauriRuntime()) {
-            handleDownloadRenderedPdf();
-            return;
-          }
-          try {
-            const stem = filename.replace(/\.(tex|tikz)$/i, '') || 'figure';
-            const res = await tauriExportAuthoritativePdf(
-              pdfUnderlayResponse.pdfBase64,
-              `${stem}.pdf`,
-              computeSourceDigest(source),
-              builtSha
-            );
-            if (!res) {
-              setToastBanner('Экспорт PDF отменён пользователем.');
-              return;
-            }
-            setToastBanner(`Авторитетный PDF сохранён: ${res.path} (${res.bytes} Б).`);
-          } catch (err) {
-            setToastBanner(
-              `Ошибка экспорта PDF: ${err instanceof Error ? err.message : String(err)}`
-            );
-          }
-        }}
-        onNotify={(msg) => setToastBanner(msg)}
-      />
+            pdftocairoAvailable={tauriRuntimeInfo?.pdftocairoPresent !== false}
+            onExportAuthoritativeSvg={async () => {
+              const builtSha = builtSource ? computeSourceDigest(builtSource) : '';
+              const guard = canExportCurrentPdf(
+                pdfStatus,
+                pdfUnderlayResponse?.pdfBase64,
+                builtSha,
+                source
+              );
+              if (!guard.allowed || !pdfUnderlayResponse?.pdfBase64 || pdfUnderlayResponse.engine !== texEngine) {
+                setToastBanner(guard.reasonRu ?? 'Экспорт векторного SVG заблокирован.');
+                return;
+              }
+              if (!isTauriRuntime()) {
+                setToastBanner('Эталонный экспорт SVG (pdftocairo) доступен только в окне Tauri v2.');
+                return;
+              }
+              try {
+                const stem = filename.replace(/\.(tex|tikz)$/i, '') || 'figure';
+                const res = await tauriExportAuthoritativeSvg(
+                  pdfUnderlayResponse.pdfBase64,
+                  `${stem}.svg`,
+                  computeSourceDigest(source),
+                  builtSha
+                );
+                if (!res) {
+                  setToastBanner('Экспорт SVG отменён пользователем.');
+                  return;
+                }
+                setToastBanner(`Эталонный векторный SVG сохранён: ${res.path} (${res.bytes} Б).`);
+              } catch (err) {
+                setToastBanner(
+                  `Ошибка экспорта SVG: ${err instanceof Error ? err.message : String(err)}`
+                );
+              }
+            }}
+            onExportAuthoritativePng={async (dpi) => {
+              const builtSha = builtSource ? computeSourceDigest(builtSource) : '';
+              const guard = canExportCurrentPdf(
+                pdfStatus,
+                pdfUnderlayResponse?.pdfBase64,
+                builtSha,
+                source
+              );
+              if (!guard.allowed || !pdfUnderlayResponse?.pdfBase64 || pdfUnderlayResponse.engine !== texEngine) {
+                setToastBanner(guard.reasonRu ?? 'Экспорт эталонного PNG заблокирован.');
+                return;
+              }
+              if (!isTauriRuntime()) {
+                setToastBanner('Эталонный экспорт PNG (pdftoppm) доступен только в окне Tauri v2.');
+                return;
+              }
+              try {
+                const stem = filename.replace(/\.(tex|tikz)$/i, '') || 'figure';
+                const res = await tauriExportAuthoritativePng(
+                  pdfUnderlayResponse.pdfBase64,
+                  `${stem}_${dpi}dpi.png`,
+                  dpi,
+                  computeSourceDigest(source),
+                  builtSha
+                );
+                if (!res) {
+                  setToastBanner('Экспорт PNG отменён пользователем.');
+                  return;
+                }
+                setToastBanner(`Эталонный PNG (${dpi} DPI) сохранён: ${res.path} (${res.bytes} Б).`);
+              } catch (err) {
+                setToastBanner(
+                  `Ошибка экспорта PNG: ${err instanceof Error ? err.message : String(err)}`
+                );
+              }
+            }}
+            onExportAuthoritativePdf={async () => {
+              const builtSha = builtSource ? computeSourceDigest(builtSource) : '';
+              const guard = canExportCurrentPdf(
+                pdfStatus,
+                pdfUnderlayResponse?.pdfBase64,
+                builtSha,
+                source
+              );
+              if (!guard.allowed || !pdfUnderlayResponse?.pdfBase64 || pdfUnderlayResponse.engine !== texEngine) {
+                setToastBanner(guard.reasonRu ?? 'Экспорт актуального PDF заблокирован.');
+                return;
+              }
+              if (!isTauriRuntime()) {
+                handleDownloadRenderedPdf();
+                return;
+              }
+              try {
+                const stem = filename.replace(/\.(tex|tikz)$/i, '') || 'figure';
+                const res = await tauriExportAuthoritativePdf(
+                  pdfUnderlayResponse.pdfBase64,
+                  `${stem}.pdf`,
+                  computeSourceDigest(source),
+                  builtSha
+                );
+                if (!res) {
+                  setToastBanner('Экспорт PDF отменён пользователем.');
+                  return;
+                }
+                setToastBanner(`Авторитетный PDF сохранён: ${res.path} (${res.bytes} Б).`);
+              } catch (err) {
+                setToastBanner(
+                  `Ошибка экспорта PDF: ${err instanceof Error ? err.message : String(err)}`
+                );
+              }
+            }}
+            onNotify={(msg) => setToastBanner(msg)}
+          />
+        </Suspense>
+      )}
 
-      <WorkspaceSnippetsAndOsModal
-        open={snippetsModalOpen}
-        onClose={() => setSnippetsModalOpen(false)}
-        selectedPrimitives={
-          selectedPrimitivesList.length > 0
-            ? selectedPrimitivesList
-            : selectedPrimitive
-              ? [selectedPrimitive]
-              : []
-        }
-        customSnippets={customSnippets}
-        onSaveSelectionAsSnippet={handleSaveSelectionAsSnippet}
-        onDeleteCustomSnippet={(id) =>
-          setCustomSnippets((prev) => prev.filter((s) => s.id !== id))
-        }
-        onInsertSnippet={handleInsertSnippet}
-        recentFiles={recentFiles}
-        onImportCsvText={handleImportCsvText}
-        onSimulateExternalDiskWrite={handleSimulateExternalDiskWrite}
-      />
+      {snippetsModalOpen && (
+        <Suspense fallback={null}>
+          <WorkspaceSnippetsAndOsModal
+            open={snippetsModalOpen}
+            onClose={() => setSnippetsModalOpen(false)}
+            selectedPrimitives={
+              selectedPrimitivesList.length > 0
+                ? selectedPrimitivesList
+                : selectedPrimitive
+                  ? [selectedPrimitive]
+                  : []
+            }
+            customSnippets={customSnippets}
+            onSaveSelectionAsSnippet={handleSaveSelectionAsSnippet}
+            onDeleteCustomSnippet={(id) =>
+              setCustomSnippets((prev) => prev.filter((s) => s.id !== id))
+            }
+            onInsertSnippet={handleInsertSnippet}
+            recentFiles={recentFiles}
+            onImportCsvText={handleImportCsvText}
+            onSimulateExternalDiskWrite={handleSimulateExternalDiskWrite}
+          />
+        </Suspense>
+      )}
+
+      {figureExplorerOpen && (
+        <Suspense fallback={null}>
+          <FigureCollectionExplorerModal
+            open={figureExplorerOpen}
+            onClose={() => setFigureExplorerOpen(false)}
+            activeTexEngine={texEngine}
+            onOpenEntryAsDocument={(entry: FigureCollectionEntry, switchEngineTo?: FigureEngineId) => {
+              const docId = `collection-${entry.id.toLowerCase()}-${Date.now()}`;
+              const copyDoc: SpecimenDocument = {
+                id: docId,
+                filename: entry.filename,
+                titleRu: `${entry.id} (копия)`,
+                subtitleRu: `${entry.domainRu} · ${entry.packagesText}`,
+                lineEnding: 'LF',
+                dataDependencies: [],
+                source: buildCollectionEntryTexSource(entry),
+              };
+              setCreatedDocs((prev) => [copyDoc, ...prev]);
+              loadDocumentObject(copyDoc);
+              if (switchEngineTo && switchEngineTo !== texEngine) {
+                setTexEngine(switchEngineTo);
+                setToastBanner(
+                  `Открыта рабочая копия ${entry.id}. Профиль явно переключён на ${switchEngineTo === 'lualatex' ? 'LuaLaTeX' : 'XeLaTeX'}.`
+                );
+              } else {
+                setToastBanner(`Открыта рабочая копия ${entry.id} (${entry.filename}).`);
+              }
+              setFigureExplorerOpen(false);
+              setActiveTab('studio');
+            }}
+          />
+        </Suspense>
+      )}
 
       {cadModalOpen && (
         <Suspense fallback={null}>

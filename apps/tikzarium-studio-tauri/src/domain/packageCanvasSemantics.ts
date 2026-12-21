@@ -1022,7 +1022,7 @@ interface ParsedIntersectionsInfo {
 }
 
 function parseIntersectionsFromCommand(cmd: string): ParsedIntersectionsInfo | null {
-  if (!/^\\(?:path|draw)\b/.test(cmd)) return null;
+  if (!/^\\(?:path|draw|fill|filldraw)\b/.test(cmd)) return null;
   const match = /\bname\s+intersections\s*=\s*\{/.exec(cmd);
   if (!match) return null;
   const openBraceIdx = match.index + match[0].length - 1;
@@ -1269,7 +1269,7 @@ function scanPathStatementsWithOffsets(source: string): ScannedStatementSpan[] {
   const masked = maskCommentsPreservingOffsets(source);
   const starts = computeLineStarts(source);
   const out: ScannedStatementSpan[] = [];
-  const cmdRe = /\\(addplot3?\+?|draw|path)(?![A-Za-z@])/g;
+  const cmdRe = /\\(addplot3?\+?|draw|path|filldraw|fill)(?![A-Za-z@])/g;
   let m: RegExpExecArray | null;
   while ((m = cmdRe.exec(masked)) !== null) {
     const cmdStart = m.index;
@@ -2244,8 +2244,12 @@ export function parseScenePackageObjects(source: string): RecognizedPackageObjec
       }
     }
 
-    // 1.7. SC-GEO-002: `\path[name intersections={of=<A> and <B>, by=...}];`
-    if (cmd.startsWith('\\path') || cmd.startsWith('\\draw')) {
+    // 1.7. SC-GEO-002: `\path|\draw|\fill[name intersections={of=<A> and <B>, by=...}];`
+    if (
+      cmd.startsWith('\\path') ||
+      cmd.startsWith('\\draw') ||
+      cmd.startsWith('\\fill')
+    ) {
       const ix = parseIntersectionsFromCommand(cmd);
       if (ix) {
         results.push({

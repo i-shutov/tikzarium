@@ -5,9 +5,21 @@ import { tokenizeTexLine } from './tikzEngine';
 import {
   parseScenePackageObjects,
   patchArrowTipGeometryInSource,
+  patchDeclaredFunctionCallLiteralArgInSource,
   patchPackageObjectInSource,
+  patchSimpleForeachBoundsInSource,
   renameNamedPathAndFillBetweenRefs,
+  scanDeclaredFunctionCalls,
+  scanDeclaredPgfMathFunctions,
+  scanSimpleForeachLoops,
 } from './packageCanvasSemantics';
+import {
+  commitSourceChange,
+  createSourceTransactionState,
+  getActiveSourceEntry,
+  redoSourceTransaction,
+  undoSourceTransaction,
+} from './sourceTransactionStore';
 import { applyCheckedLineRangePatch, applyCheckedSourcePatch } from './sourcePatchEngine';
 import {
   extractInnerFigureBody,
@@ -68,6 +80,12 @@ const BODY_SNIPPETS = [
   '  \\coordinate (A) at (2,0); \\coordinate (B) at (0,0); \\coordinate (C) at (1,1.6);',
   '  \\pic["$\\alpha$", draw=blue, angle radius=0.8cm, angle eccentricity=1.3] {angle=A--B--C};',
   '  \\pic[draw, fill=gray!10] {right angle=A--B--C};',
+  '  \\dimline[line style={-latex}] {(0,2.5)}{(4,2.5)}{$40\\,\\text{mm}$};',
+  '  \\draw[name path=auxL] (0,0) -- (3,2); \\draw[name path=auxC] (1.5,1) circle (0.9);',
+  '  \\fill[red, name intersections={of=auxL and auxC, by={K1,K2}}] (K1) circle (1.5pt);',
+  '  \\pgfmathdeclarefunction{gauss}{3}{\\pgfmathparse{1/(#3*sqrt(2*pi))*exp(-((#1-#2)^2)/(2*#3^2))}}',
+  '  \\draw[blue] plot (\\x, {gauss(\\x,0,1)});',
+  '  \\foreach \\k in {1,...,5} { \\fill (\\k,0) circle (1pt); }',
   '  \\verb|% \\draw (0,0)--(9,9); \\pic {angle=X--Y--Z};|',
   '  \\verb|\\draw[name path=curveAlpha] (0,0) -- (1,0);|',
   '  \\begin{verbatim}\n    \\addplot[name path=curveAlpha] {x};\n  \\end{verbatim}',
@@ -300,4 +318,85 @@ test('MOD-19: 500 seeded .tex integrity property tests maintain 100% SHA-256 byt
   assert.ok(checkedFillBetweenRenames > 200, `Expected >200 fillbetween checks, got ${checkedFillBetweenRenames}`);
   assert.ok(checkedPicPatches > 100, `Expected >100 pic checks, got ${checkedPicPatches}`);
   assert.ok(checkedArrowPatches > 100, `Expected >100 arrow checks, got ${checkedArrowPatches}`);
+});
+
+test('Property-based Wave 2D: dimline, intersections, pgfmath, foreach and SourceTransactionStore round-trips', () => {
+  const baseLines = [
+    '\\documentclass[tikz,border=2pt]{standalone}',
+    '\\usepackage{tikz}',
+    '\\usepackage{tikz-dimline}',
+    '\\usetikzlibrary{intersections}',
+    '\\begin{document}',
+    '\\begin{tikzpicture}',
+    '  \\pgfmathdeclarefunction{gauss}{3}{\\pgfmathparse{1/(#3*sqrt(2*pi))*exp(-((#1-#2)^2)/(2*#3^2))}}',
+    '  \\dimline[line style={-latex}] {(0,2.5)}{(4,2.5)}{$40\\,\\text{mm}$};',
+    '  \\draw[name path=L1] (0,0) -- (3,2);',
+    '  \\draw[name path=C1] (1.5,1) circle (1);',
+    '  \\fill[name intersections={of=L1 and C1, by={P1,P2}}] (P1) circle (2pt);',
+    '  \\draw plot (\\x, {gauss(\\x,0.5,1.2)});',
+    '  \\foreach \\k in {1,...,5} { \\fill (\\k,0) circle (1pt); }',
+    '\\end{tikzpicture}',
+    '\\end{document}',
+  ];
+
+  for (const eol of ['\n', '\r\n'] as const) {
+    const src = baseLines.join(eol) + eol;
+    const origSha = sha256Utf8(src);
+    let tx = createSourceTransactionState(src, 'seed', 1, 1);
+
+    const decls = scanDeclaredPgfMathFunctions(src);
+    assert.equal(decls.length, 1);
+    assert.equal(decls[0].name, 'gauss');
+    assert.equal(decls[0].arity, 3);
+
+    const calls = scanDeclaredFunctionCalls(src, 'gauss', 3);
+    assert.equal(calls.length, 1);
+    const fnRes = patchDeclaredFunctionCallLiteralArgInSource(
+      src,
+      'gauss',
+      calls[0].callIndex,
+      1,
+      '0.75'
+    );
+    assert.equal(fnRes.ok, true);
+    assert.equal(fnRes.nextSource.includes('\r\n'), eol === '\r\n');
+    const c1 = commitSourceChange(tx, fnRes.nextSource, 'gauss arg');
+    assert.equal(c1.ok && c1.changed, true);
+    tx = c1.state;
+
+    const loops = scanSimpleForeachLoops(getActiveSourceEntry(tx).source);
+    assert.equal(loops.length, 1);
+    const loopRes = patchSimpleForeachBoundsInSource(
+      getActiveSourceEntry(tx).source,
+      loops[0].lineNumber,
+      '2',
+      '',
+      '8'
+    );
+    assert.equal(loopRes.ok, true);
+    const c2 = commitSourceChange(tx, loopRes.nextSource, 'foreach bounds');
+    assert.equal(c2.ok && c2.changed, true);
+    tx = c2.state;
+
+    const objs = parseScenePackageObjects(getActiveSourceEntry(tx).source);
+    assert.ok(objs.some((o) => o.kind === 'tikz-dimline'));
+    assert.ok(objs.some((o) => o.kind === 'tikz-intersections'));
+
+    const dimObj = objs.find((o) => o.kind === 'tikz-dimline')!;
+    const dimRes = patchPackageObjectInSource(
+      getActiveSourceEntry(tx).source,
+      dimObj.objectId,
+      { dimLabel: '$55\\,\\text{mm}$' }
+    );
+    assert.equal(dimRes.ok, true);
+    const c3 = commitSourceChange(tx, dimRes.nextSource, 'dimline label');
+    assert.equal(c3.ok && c3.changed, true);
+    tx = c3.state;
+
+    const latestSha = sha256Utf8(getActiveSourceEntry(tx).source);
+    tx = undoSourceTransaction(undoSourceTransaction(undoSourceTransaction(tx)));
+    assert.equal(sha256Utf8(getActiveSourceEntry(tx).source), origSha);
+    tx = redoSourceTransaction(redoSourceTransaction(redoSourceTransaction(tx)));
+    assert.equal(sha256Utf8(getActiveSourceEntry(tx).source), latestSha);
+  }
 });
