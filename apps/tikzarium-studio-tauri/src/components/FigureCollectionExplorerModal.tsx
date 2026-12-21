@@ -23,11 +23,11 @@ export interface FigureCollectionExplorerModalProps {
 const STATUS_BADGE_RU: Record<FigureCollectionEntry['status'], { label: string; cls: string }> = {
   implemented: {
     label: 'Реализовано',
-    cls: 'text-emerald-400 border-emerald-500/40 bg-emerald-500/10',
+    cls: 'text-[var(--tz-ok)] border-[var(--tz-ok-border)] bg-[var(--tz-ok-bg)]',
   },
   partial: {
     label: 'Частично',
-    cls: 'text-amber-400 border-amber-500/40 bg-amber-500/10',
+    cls: 'text-[var(--tz-warn)] border-[var(--tz-warn-border)] bg-[var(--tz-warn-bg)]',
   },
   proposal: {
     label: 'В плане',
@@ -193,7 +193,7 @@ export const FigureCollectionExplorerModal: React.FC<FigureCollectionExplorerMod
                       </span>
                       <div className="flex items-center gap-1 shrink-0">
                         {item.requiredEngine === 'lualatex' && (
-                          <span className="px-1.5 py-0.5 rounded border border-violet-500/40 bg-violet-500/10 text-violet-300">
+                          <span className="px-1.5 py-0.5 rounded border border-[var(--tz-info-border)] bg-[var(--tz-info-bg)] text-[var(--tz-info)]">
                             LuaLaTeX
                           </span>
                         )}
@@ -247,7 +247,7 @@ export const FigureCollectionExplorerModal: React.FC<FigureCollectionExplorerMod
                   </p>
 
                   {selectedEntry.availabilityNoticeRu && (
-                    <div className="p-2 rounded border border-amber-500/40 bg-amber-500/10 text-amber-200 text-[11px] flex items-start gap-2">
+                    <div className="p-2 rounded border border-[var(--tz-warn-border)] bg-[var(--tz-warn-bg)] text-[var(--tz-warn)] text-[11px] flex items-start gap-2">
                       <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
                       <span>{selectedEntry.availabilityNoticeRu}</span>
                     </div>

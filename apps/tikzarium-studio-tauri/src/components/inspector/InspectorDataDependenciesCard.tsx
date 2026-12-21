@@ -28,11 +28,11 @@ export const InspectorDataDependenciesCard: React.FC<InspectorDataDependenciesCa
   const unmatchedStatuses = dataDependencyStatuses.filter((it) => !matchedPaths.has(it.path));
   const badgeClassFor = (status?: TauriDataDependencyStatusDto['status']) =>
     status === 'FRESH'
-      ? 'text-emerald-500 border-emerald-500/40 bg-emerald-500/10'
+      ? 'text-[var(--tz-ok)] border-[var(--tz-ok-border)] bg-[var(--tz-ok-bg)]'
       : status === 'STALE'
-        ? 'text-amber-500 border-amber-500/40 bg-amber-500/10'
+        ? 'text-[var(--tz-warn)] border-[var(--tz-warn-border)] bg-[var(--tz-warn-bg)]'
         : status === 'MISSING' || status === 'UNSAFE_PATH' || status === 'TOO_LARGE'
-          ? 'text-rose-500 border-rose-500/40 bg-rose-500/10'
+          ? 'text-[var(--tz-err)] border-[var(--tz-err-border)] bg-[var(--tz-err-bg)]'
           : 'text-[var(--tz-muted)] border-[var(--tz-outline)] bg-[var(--tz-inset)]';
 
   return (
@@ -65,7 +65,7 @@ export const InspectorDataDependenciesCard: React.FC<InspectorDataDependenciesCa
             <div className="flex items-center justify-between gap-2 font-mono tabular-nums">
               <span
                 className={
-                  entry.isRelativeSafe ? 'text-emerald-500 truncate' : 'text-rose-500 truncate'
+                  entry.isRelativeSafe ? 'text-[var(--tz-ok)] truncate' : 'text-[var(--tz-err)] truncate'
                 }
                 title={entry.violationRu ?? statusItem?.detailRu ?? entry.command}
               >
@@ -75,7 +75,7 @@ export const InspectorDataDependenciesCard: React.FC<InspectorDataDependenciesCa
                 {statusItem && (
                   <span
                     title={statusItem.detailRu}
-                    className={`px-1 py-0 rounded border text-[9.5px] font-semibold ${badgeClassFor(statusItem.status)}`}
+                    className={`px-1 py-0 rounded border text-[10.5px] font-semibold ${badgeClassFor(statusItem.status)}`}
                   >
                     {statusItem.status}
                   </span>
@@ -112,7 +112,7 @@ export const InspectorDataDependenciesCard: React.FC<InspectorDataDependenciesCa
             </span>
             <span
               title={statusItem.detailRu}
-              className={`px-1 py-0 rounded border text-[9.5px] font-semibold shrink-0 ${badgeClassFor(statusItem.status)}`}
+              className={`px-1 py-0 rounded border text-[10.5px] font-semibold shrink-0 ${badgeClassFor(statusItem.status)}`}
             >
               {statusItem.status}
             </span>

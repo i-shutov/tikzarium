@@ -124,7 +124,7 @@ export const NewDocumentTemplateModal: React.FC<NewDocumentTemplateModalProps> =
       .map((line) => {
         const markerIdx = line.indexOf(OWNERSHIP_MARKER);
         if (markerIdx === -1) return line;
-        return `${line.slice(0, markerIdx)} % [n1]`;
+        return `${line.slice(0, markerIdx)} % [метка объекта]`;
       })
       .join('\n');
   }, [previewDoc.source]);
@@ -251,7 +251,7 @@ export const NewDocumentTemplateModal: React.FC<NewDocumentTemplateModalProps> =
                 </span>
               </div>
 
-              <div className="rounded border border-[var(--tz-outline)] bg-white p-2 flex items-center justify-center">
+              <div className="rounded border border-[var(--tz-outline)] bg-[var(--tz-canvas-sheet)] p-2 flex items-center justify-center">
                 <svg
                   viewBox="0 0 348 212"
                   className="w-full h-40 select-none"
@@ -415,7 +415,7 @@ export const NewDocumentTemplateModal: React.FC<NewDocumentTemplateModalProps> =
                   className="px-2.5 py-1.5 rounded bg-[var(--tz-inset)] text-[var(--tz-text)] border border-[var(--tz-outline)] font-mono text-xs"
                 />
                 {!filenameCheck.valid && filenameCheck.reasonRu && (
-                  <span className="text-[11px] text-rose-400">{filenameCheck.reasonRu}</span>
+                  <span className="text-[11px] text-[var(--tz-err)]">{filenameCheck.reasonRu}</span>
                 )}
               </div>
 
@@ -487,7 +487,7 @@ export const NewDocumentTemplateModal: React.FC<NewDocumentTemplateModalProps> =
             {/* Dirty Current Buffer Notice (honors dirty-open safety contract without extra popup!) */}
             {isDirtyCurrent && (
               <div className="p-2.5 rounded border border-amber-500/50 bg-amber-500/10 text-xs flex items-start gap-2">
-                <AlertTriangle className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" />
+                <AlertTriangle className="w-4 h-4 text-[var(--tz-warn)] shrink-0 mt-0.5" />
                 <div className="text-[var(--tz-text)] leading-snug">
                   В текущем файле <code className="font-mono">{currentFilename}</code> есть несохранённые правки. Выберите ниже, сохранить ли их перед созданием нового документа.
                 </div>
@@ -517,7 +517,7 @@ export const NewDocumentTemplateModal: React.FC<NewDocumentTemplateModalProps> =
                   type="button"
                   disabled={!filenameCheck.valid}
                   onClick={() => triggerCreate(false)}
-                  className="px-3 py-1.5 text-xs font-medium rounded bg-[var(--tz-button)] hover:bg-rose-500/15 text-rose-400 disabled:opacity-45 border border-[var(--tz-outline)]"
+                  className="px-3 py-1.5 text-xs font-medium rounded bg-[var(--tz-button)] hover:bg-[var(--tz-err-bg)] text-[var(--tz-err)] disabled:opacity-45 border border-[var(--tz-outline)]"
                 >
                   Отбросить правки и создать
                 </button>

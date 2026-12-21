@@ -28,9 +28,26 @@
   --tz-syn-opt: rgb(18, 118, 92);
   --tz-syn-num: rgb(168, 85, 12);
   --tz-syn-math: rgb(158, 42, 91);
-  --tz-syn-comment: rgb(100, 116, 139);
-  --tz-syn-meta: rgb(142, 158, 175);
+  --tz-syn-comment: rgb(74, 90, 110);
+  --tz-syn-meta: rgb(90, 108, 128);
   --tz-line-active: rgba(37, 103, 162, 0.08);
+  --tz-ok: rgb(4, 108, 78);
+  --tz-ok-bg: rgba(4, 108, 78, 0.10);
+  --tz-ok-border: rgba(4, 108, 78, 0.38);
+  --tz-warn: rgb(146, 64, 14);
+  --tz-warn-bg: rgba(180, 83, 9, 0.10);
+  --tz-warn-border: rgba(180, 83, 9, 0.40);
+  --tz-err: rgb(175, 22, 58);
+  --tz-err-bg: rgba(190, 18, 60, 0.10);
+  --tz-err-border: rgba(190, 18, 60, 0.40);
+  --tz-info: rgb(3, 95, 148);
+  --tz-info-bg: rgba(3, 95, 148, 0.10);
+  --tz-info-border: rgba(3, 95, 148, 0.38);
+  --tz-canvas-sheet: rgb(255, 255, 255);
+  --tz-bg: var(--tz-inset);
+  --tz-surface: var(--tz-window);
+  --tz-input: var(--tz-inset);
+  --tz-panel-header: var(--tz-panel);
 }
 
 [data-tikz-theme="paper"] {
@@ -52,9 +69,26 @@
   --tz-syn-opt: rgb(28, 112, 78);
   --tz-syn-num: rgb(154, 78, 18);
   --tz-syn-math: rgb(146, 48, 76);
-  --tz-syn-comment: rgb(107, 118, 114);
-  --tz-syn-meta: rgb(150, 158, 152);
+  --tz-syn-comment: rgb(74, 86, 82);
+  --tz-syn-meta: rgb(88, 102, 97);
   --tz-line-active: rgba(32, 100, 112, 0.08);
+  --tz-ok: rgb(4, 108, 78);
+  --tz-ok-bg: rgba(4, 108, 78, 0.10);
+  --tz-ok-border: rgba(4, 108, 78, 0.38);
+  --tz-warn: rgb(146, 64, 14);
+  --tz-warn-bg: rgba(180, 83, 9, 0.10);
+  --tz-warn-border: rgba(180, 83, 9, 0.40);
+  --tz-err: rgb(165, 24, 58);
+  --tz-err-bg: rgba(165, 24, 58, 0.10);
+  --tz-err-border: rgba(165, 24, 58, 0.40);
+  --tz-info: rgb(12, 94, 128);
+  --tz-info-bg: rgba(12, 94, 128, 0.10);
+  --tz-info-border: rgba(12, 94, 128, 0.38);
+  --tz-canvas-sheet: rgb(255, 253, 248);
+  --tz-bg: var(--tz-inset);
+  --tz-surface: var(--tz-window);
+  --tz-input: var(--tz-inset);
+  --tz-panel-header: var(--tz-panel);
 }
 
 [data-tikz-theme="dark"] {
@@ -69,16 +103,33 @@
   --tz-outline: rgb(70, 93, 118);
   --tz-text: rgb(229, 236, 245);
   --tz-muted: rgb(152, 171, 192);
-  --tz-accent: rgb(56, 139, 201);
+  --tz-accent: rgb(33, 106, 168);
   --tz-link: rgb(130, 199, 239);
   --tz-syn-cmd: rgb(125, 200, 248);
   --tz-syn-env: rgb(196, 167, 245);
   --tz-syn-opt: rgb(118, 214, 178);
   --tz-syn-num: rgb(246, 189, 116);
   --tz-syn-math: rgb(244, 156, 188);
-  --tz-syn-comment: rgb(128, 148, 170);
-  --tz-syn-meta: rgb(96, 116, 138);
+  --tz-syn-comment: rgb(146, 168, 192);
+  --tz-syn-meta: rgb(138, 159, 182);
   --tz-line-active: rgba(125, 199, 239, 0.09);
+  --tz-ok: rgb(110, 231, 183);
+  --tz-ok-bg: rgba(16, 185, 129, 0.14);
+  --tz-ok-border: rgba(52, 211, 153, 0.42);
+  --tz-warn: rgb(252, 211, 77);
+  --tz-warn-bg: rgba(245, 158, 11, 0.14);
+  --tz-warn-border: rgba(251, 191, 36, 0.42);
+  --tz-err: rgb(253, 164, 175);
+  --tz-err-bg: rgba(244, 63, 94, 0.16);
+  --tz-err-border: rgba(251, 113, 133, 0.45);
+  --tz-info: rgb(125, 211, 252);
+  --tz-info-bg: rgba(56, 189, 248, 0.14);
+  --tz-info-border: rgba(125, 211, 252, 0.42);
+  --tz-canvas-sheet: rgb(236, 241, 247);
+  --tz-bg: var(--tz-inset);
+  --tz-surface: var(--tz-window);
+  --tz-input: var(--tz-inset);
+  --tz-panel-header: var(--tz-panel);
 }
 
 [data-tikz-theme="midnight"] {
@@ -93,16 +144,33 @@
   --tz-outline: rgb(61, 82, 108);
   --tz-text: rgb(230, 240, 251);
   --tz-muted: rgb(148, 168, 192);
-  --tz-accent: rgb(56, 132, 204);
+  --tz-accent: rgb(33, 106, 168);
   --tz-link: rgb(125, 191, 239);
   --tz-syn-cmd: rgb(122, 198, 250);
   --tz-syn-env: rgb(198, 170, 248);
   --tz-syn-opt: rgb(114, 216, 180);
   --tz-syn-num: rgb(248, 191, 119);
   --tz-syn-math: rgb(245, 158, 192);
-  --tz-syn-comment: rgb(124, 145, 168);
-  --tz-syn-meta: rgb(90, 111, 135);
+  --tz-syn-comment: rgb(144, 166, 190);
+  --tz-syn-meta: rgb(136, 157, 180);
   --tz-line-active: rgba(125, 191, 239, 0.09);
+  --tz-ok: rgb(110, 231, 183);
+  --tz-ok-bg: rgba(16, 185, 129, 0.14);
+  --tz-ok-border: rgba(52, 211, 153, 0.42);
+  --tz-warn: rgb(252, 211, 77);
+  --tz-warn-bg: rgba(245, 158, 11, 0.14);
+  --tz-warn-border: rgba(251, 191, 36, 0.42);
+  --tz-err: rgb(253, 164, 175);
+  --tz-err-bg: rgba(244, 63, 94, 0.16);
+  --tz-err-border: rgba(251, 113, 133, 0.45);
+  --tz-info: rgb(125, 211, 252);
+  --tz-info-bg: rgba(56, 189, 248, 0.14);
+  --tz-info-border: rgba(125, 211, 252, 0.42);
+  --tz-canvas-sheet: rgb(232, 238, 246);
+  --tz-bg: var(--tz-inset);
+  --tz-surface: var(--tz-window);
+  --tz-input: var(--tz-inset);
+  --tz-panel-header: var(--tz-panel);
 }
 
 html,

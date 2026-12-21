@@ -755,11 +755,11 @@ export const ScientificCadModal: React.FC<ScientificCadModalProps> = ({
                   </div>
 
                   {readabilityReport.passesAll ? (
-                    <div className="text-[11px] text-emerald-500 font-medium">
+                    <div className="text-[11px] text-[var(--tz-ok)] font-medium">
                       Проверка пройдена: кегль и толщина штрихов соответствуют норме «{readabilityReport.gauge.titleRu}».
                     </div>
                   ) : (
-                    <ul className="flex flex-col gap-1 text-[11px] text-amber-500">
+                    <ul className="flex flex-col gap-1 text-[11px] text-[var(--tz-warn)]">
                       {readabilityReport.warningsRu.map((w, idx) => (
                         <li key={idx}>▲ {w}</li>
                       ))}
@@ -1224,11 +1224,11 @@ export const ArticleProjectModal: React.FC<ArticleProjectModalProps> = ({
               <div className="flex flex-wrap items-center justify-between gap-3 p-3 rounded border border-[var(--tz-outline)] bg-[var(--tz-panel)]">
                 <div className="flex flex-wrap items-center gap-3 font-mono tabular-nums text-xs">
                   <span>
-                    Готово к печати: <strong className="text-emerald-500">{batchAudit.readyCount}</strong>
+                    Готово к печати: <strong className="text-[var(--tz-ok)]">{batchAudit.readyCount}</strong>
                   </span>
                   <span aria-hidden="true">·</span>
                   <span>
-                    С ошибками: <strong className="text-rose-500">{batchAudit.errorCount}</strong>
+                    С ошибками: <strong className="text-[var(--tz-err)]">{batchAudit.errorCount}</strong>
                   </span>
                   <span aria-hidden="true">·</span>
                   <span>
@@ -1250,7 +1250,7 @@ export const ArticleProjectModal: React.FC<ArticleProjectModalProps> = ({
                     }}
                     className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] border border-[var(--tz-outline)] font-medium whitespace-nowrap"
                   >
-                    {copiedBundle ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
+                    {copiedBundle ? <Check className="w-3.5 h-3.5 text-[var(--tz-ok)]" /> : <Copy className="w-3.5 h-3.5" />}
                     <span>{copiedBundle ? 'Скопировано' : 'Копировать пакет Overleaf'}</span>
                   </button>
                   <button
@@ -1288,9 +1288,9 @@ export const ArticleProjectModal: React.FC<ArticleProjectModalProps> = ({
                         <td className="py-2 px-2 font-mono tabular-nums text-right">{item.ownedCount}</td>
                         <td className="py-2 px-2 font-mono">
                           {item.status === 'READY' ? (
-                            <span className="text-emerald-500">● ОК</span>
+                            <span className="text-[var(--tz-ok)]">● ОК</span>
                           ) : (
-                            <span className="text-rose-500">✖ Сбой ({item.diagnosticsCount})</span>
+                            <span className="text-[var(--tz-err)]">✖ Сбой ({item.diagnosticsCount})</span>
                           )}
                         </td>
                         <td className="py-2 px-2 font-mono tabular-nums text-right">{item.preambleMs} мс</td>

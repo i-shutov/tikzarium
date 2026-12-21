@@ -637,7 +637,7 @@ export const PdfManualAnchorModal: React.FC<PdfManualAnchorModalProps> = ({
                     className="flex items-center gap-1 rounded border border-[var(--tz-outline)] bg-[var(--tz-button)] px-2 py-1 text-[11px] text-[var(--tz-text)] hover:bg-[var(--tz-hover)]"
                   >
                     {copiedId === 'manual-ex' ? (
-                      <Check className="h-3 w-3 text-emerald-500" />
+                      <Check className="h-3 w-3 text-[var(--tz-ok)]" />
                     ) : (
                       <Copy className="h-3 w-3" />
                     )}
@@ -729,7 +729,7 @@ export const PdfManualAnchorModal: React.FC<PdfManualAnchorModalProps> = ({
                         className="flex items-center gap-1 rounded border border-[var(--tz-outline)] bg-[var(--tz-button)] px-2 py-1 text-[11px] text-[var(--tz-text)] hover:bg-[var(--tz-hover)]"
                       >
                         {copiedId === step.filename ? (
-                          <Check className="h-3 w-3 text-emerald-500" />
+                          <Check className="h-3 w-3 text-[var(--tz-ok)]" />
                         ) : (
                           <Copy className="h-3 w-3" />
                         )}
@@ -908,10 +908,10 @@ export const PdfManualAnchorModal: React.FC<PdfManualAnchorModalProps> = ({
                           </td>
                           <td className="px-2.5 py-2 align-top whitespace-nowrap font-mono text-[10.5px]">
                             {row.impactStatus === 'pass-unchanged' && (
-                              <span className="text-emerald-500 font-medium">Без правок</span>
+                              <span className="text-[var(--tz-ok)] font-medium">Без правок</span>
                             )}
                             {row.impactStatus === 'update-assert' && (
-                              <span className="text-amber-500 font-medium">Расширить</span>
+                              <span className="text-[var(--tz-warn)] font-medium">Расширить</span>
                             )}
                             {row.impactStatus === 'new-v2-test' && (
                               <span className="text-[var(--tz-link)] font-medium">Новый тест</span>

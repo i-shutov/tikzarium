@@ -400,6 +400,8 @@ const UX_AUDIT_ROWS: RawTuple[] = [
   ['UX-F12', 'ux-audit', 'REQ', 'P2 · Регулятор кегля кода 12–24 pt, режимы фокуса раскладки и адаптация к компактным экранам', 'implemented', 'rust-proposal', 'Выбор 12–24 pt, перетаскиваемые сплиттеры и ролевые профили раскладки'],
   ['UX-F13', 'ux-audit', 'REQ', 'P2 · Семантические интерактивные контролы, клавиатурный обход Tab и видимое кольцо фокуса', 'implemented', 'rust-proposal', 'Нативные button/select/input, aria-label и глобальный контур :focus-visible во всех 4 темах'],
   ['UX-F14', 'ux-audit', 'REQ', 'P1 · Единый контракт редактора/инспектора и раздельное отображение 5 статусов библиотек до масштабирования', 'implemented', 'rust-main', 'Матрица 5 статусов в LibrariesManagerView и обратная связь преамбулы'],
+  ['UX-WS-01', 'studio-fe', 'FE', 'P0 · Настраиваемые пользователем наборы инструментов (профили sci-tikz/sci-multi/chem-elec/uml-bpmn/minimal/all)', 'implemented', 'rust-develop', 'WorkspaceToolsetConfig + WorkspaceToolsetPopover + коллапс полосы доменов при sci-tikz (2026-12-21)'],
+  ['ERGO-WAVE-E1-E4', 'studio-fe', 'FE', 'P0 · Комплексная эргономическая волна E1–E4 (WCAG AA 4 тем, компактный header 1024 px, Ctrl+K вне .tex, SVG UML/BPMN, сплиттеры)', 'partial', 'rust-develop', 'HOSTED_GUI-регрессия на shiny239; нативный Win11/Win10 W3 / 120–192 DPI остаются открытыми (Ф1B/пост-1.0)'],
 ];
 
 const SCI142_ROWS: RawTuple[] = [

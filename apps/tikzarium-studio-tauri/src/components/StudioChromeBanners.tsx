@@ -27,9 +27,9 @@ export const ExternalDiskConflictBanner: React.FC<ExternalDiskConflictBannerProp
   <div
     role="alert"
     data-testid="external-disk-banner"
-    className="px-4 py-1.5 bg-amber-500/15 border-b border-amber-500/40 text-xs flex flex-wrap items-center justify-between gap-2 shrink-0"
+    className="px-4 py-1.5 bg-[var(--tz-warn-bg)] border-b border-[var(--tz-warn-border)] text-xs flex flex-wrap items-center justify-between gap-2 shrink-0"
   >
-    <div className="flex items-center gap-2 text-amber-300">
+    <div className="flex items-center gap-2 text-[var(--tz-warn)]">
       <HardDrive className="w-3.5 h-3.5 shrink-0" />
       <span>
         Файл <code className="font-mono">{conflict.filename}</code> изменён на диске внешним редактором ({conflict.externalEditor})
@@ -67,18 +67,18 @@ export interface FloatingToastBannerProps {
   onDismiss: () => void;
 }
 
-/** Non-blocking toast that never shifts layout or clips the bottom status bar. */
+/** Non-blocking toast pinned below the header so it never covers Inspector actions. */
 export const FloatingToastBanner: React.FC<FloatingToastBannerProps> = ({
   message,
   isError,
   onDismiss,
 }) => (
   <div
-    role="status"
+    role={isError ? 'alert' : 'status'}
     data-testid="floating-toast-banner"
-    className={`fixed bottom-8 right-4 z-40 max-w-md px-3 py-2 rounded border shadow-2xl text-xs flex items-start justify-between gap-3 ${
+    className={`fixed top-12 right-4 z-40 max-w-md px-3 py-2 rounded border shadow-2xl text-xs flex items-start justify-between gap-3 ${
       isError
-        ? 'bg-rose-950/95 border-rose-500/60 text-rose-100'
+        ? 'bg-[var(--tz-panel)] border-[var(--tz-err-border)] text-[var(--tz-err)]'
         : 'bg-[var(--tz-panel)]/95 border-[var(--tz-outline)] text-[var(--tz-text)]'
     }`}
   >

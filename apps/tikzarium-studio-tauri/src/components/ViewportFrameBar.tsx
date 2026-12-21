@@ -32,7 +32,7 @@ export const VIEWPORT_ACCEPTANCE_FRAMES: ViewportAcceptanceFrameSpec[] = [
   {
     id: '1024x640',
     shortLabelRu: '1024×640',
-    labelRu: '1024×640 · Компакт / U-G5 min',
+    labelRu: '1024×640 · Компакт',
     width: 1024,
     height: 640,
   },
@@ -98,7 +98,7 @@ export const ViewportFrameBanner: React.FC<ViewportFrameBannerProps> = ({
       <div className="inline-flex items-center gap-2 font-mono tabular-nums text-[var(--tz-muted)]">
         <Monitor className="w-3.5 h-3.5 text-[var(--tz-link)]" />
         <span>
-          Рамка приёмки U-G5: <strong className="text-[var(--tz-text)]">{spec.labelRu}</strong>
+          Рамка вьюпорта: <strong className="text-[var(--tz-text)]">{spec.labelRu}</strong>
         </span>
         <span aria-hidden="true">·</span>
         <span>

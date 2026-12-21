@@ -8,7 +8,10 @@ import {
   MAX_RECENT_FILES,
   WORKSPACE_PREFS_SCHEMA_VERSION,
   WORKSPACE_PREFS_V2_KEY,
+  WORKSPACE_TOOLSET_PRESETS,
+  applyWorkspaceToolsetPreset,
   clampWorkspacePreferencesV2,
+  clampWorkspaceToolsetConfig,
   loadWorkspacePreferencesV2,
   resetWorkspacePreferencesToDefaults,
   saveWorkspacePreferencesV2,
@@ -58,6 +61,7 @@ test('WorkspacePreferencesV2 saves, loads, and clamps invalid values strictly', 
       devtoolsEnabled: true,
       recentFiles: ['a.tex', 'b.tex', 'a.tex', '  '],
       pinnedWorkshopIds: ['hub-sci', 'hub-eng', 'hub-sci', 'hub-3', 'hub-4', 'hub-5'],
+      toolset: applyWorkspaceToolsetPreset('chem-elec'),
     },
     store
   );
@@ -185,4 +189,48 @@ test('resetWorkspacePreferencesToDefaults removes ONLY preference keys and prese
     JSON.parse(storeWithSnippets.getItem(LEGACY_EFRAME_STORAGE_KEY) ?? '{}'),
     { customSnippets: [{ id: 'my-snip', title: 'Lens' }] }
   );
+});
+
+test('WorkspaceToolsetConfig presets, clamping, and backward-compatible v2 load', () => {
+  assert.equal(WORKSPACE_TOOLSET_PRESETS.length, 6);
+  const sci = applyWorkspaceToolsetPreset('sci-tikz');
+  assert.deepEqual(sci.enabledDomains, []);
+  assert.equal(sci.showCanvasPackageBar, true);
+  assert.deepEqual(sci.enabledCanvasFamilies, ['pgfplots', 'physics-optics', 'mechanics']);
+
+  const all = applyWorkspaceToolsetPreset('all');
+  assert.deepEqual(all.enabledDomains, ['asy', 'typ', 'uml', 'bpmn']);
+  assert.equal(all.enabledCanvasFamilies.length, 6);
+
+  const clamped = clampWorkspaceToolsetConfig({
+    presetId: 'bogus',
+    enabledDomains: ['uml', 'uml', 'invalid', 'bpmn'],
+    showCanvasPackageBar: 'nope',
+    enabledCanvasFamilies: ['chemfig', 'unknown'],
+    enabledHeaderShortcuts: ['manual', 'bad'],
+  });
+  assert.equal(clamped.presetId, 'custom');
+  assert.deepEqual(clamped.enabledDomains, ['uml', 'bpmn']);
+  assert.equal(clamped.showCanvasPackageBar, true);
+  assert.deepEqual(clamped.enabledCanvasFamilies, ['chemfig']);
+  assert.deepEqual(clamped.enabledHeaderShortcuts, ['manual']);
+
+  // Older v2 payload without `toolset` field must fill default `sci-tikz` toolset.
+  const store = createMemoryStorage({
+    [WORKSPACE_PREFS_V2_KEY]: JSON.stringify({
+      schemaVersion: 2,
+      theme: 'light',
+      fontSizePt: 14,
+      softWrap: false,
+      inspectorCollapsed: false,
+      splitterCols: { canvas: 10, code: 8, inspector: 6 },
+      devtoolsEnabled: false,
+      recentFiles: [],
+      pinnedWorkshopIds: [],
+    }),
+  });
+  const loaded = loadWorkspacePreferencesV2(store);
+  assert.equal(loaded.ok, true);
+  assert.equal(loaded.prefs.toolset.presetId, 'sci-tikz');
+  assert.deepEqual(loaded.prefs.toolset.enabledDomains, []);
 });

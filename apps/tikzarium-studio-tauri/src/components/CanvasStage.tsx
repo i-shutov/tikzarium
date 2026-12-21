@@ -254,6 +254,9 @@ interface CanvasStageProps {
   onChangeCompositeLayers?: (patch: Partial<CompositeCanvasLayersState>) => void;
   onOpenLayersObjectsDock?: () => void;
   texEngine?: TexEngineId;
+  showCanvasPackageBar?: boolean;
+  enabledCanvasFamilies?: readonly ('circuitikz' | 'chemfig' | 'pgfplots' | 'physics-optics' | 'mechanics' | 'automata')[];
+  onOpenToolset?: () => void;
 }
 
 const TOOL_ICONS: Record<ToolId, React.ComponentType<{ className?: string }>> = {
@@ -346,6 +349,9 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
   onChangeCompositeLayers,
   onOpenLayersObjectsDock,
   texEngine = 'xelatex',
+  showCanvasPackageBar = true,
+  enabledCanvasFamilies,
+  onOpenToolset,
 }) => {
   const svgRef = useRef<SVGSVGElement | null>(null);
   const pdfSvgRef = useRef<SVGSVGElement | null>(null);
@@ -2305,9 +2311,9 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                 data-testid="pdf-underlay-controls"
                 className={`relative inline-flex items-center gap-0.5 px-1 py-0.5 rounded border text-[10.5px] ${
                   isStale && isEnabled
-                    ? 'bg-amber-500/15 border-amber-500/45 text-amber-500 dark:text-amber-300'
+                    ? 'bg-[var(--tz-warn-bg)] border-[var(--tz-warn-border)] text-[var(--tz-warn)]'
                     : isEnabled
-                      ? 'bg-emerald-500/10 border-emerald-500/40 text-emerald-500 dark:text-emerald-400'
+                      ? 'bg-[var(--tz-ok-bg)] border-[var(--tz-ok-border)] text-[var(--tz-ok)]'
                       : 'bg-[var(--tz-inset)] border-[var(--tz-outline)] text-[var(--tz-muted)]'
                 }`}
               >
@@ -2331,16 +2337,16 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                     isAbsent
                       ? 'text-[var(--tz-muted)] opacity-55 cursor-not-allowed'
                       : isStale && isEnabled
-                        ? 'text-amber-500 dark:text-amber-300 font-semibold'
+                        ? 'text-[var(--tz-warn)] font-semibold'
                         : isEnabled
-                          ? 'text-emerald-500 dark:text-emerald-400 font-semibold'
+                          ? 'text-[var(--tz-ok)] font-semibold'
                           : 'text-[var(--tz-muted)] hover:text-[var(--tz-text)]'
                   }`}
                 >
                   {isAbsent ? (
                     <EyeOff className="w-3 h-3 shrink-0" />
                   ) : isStale && isEnabled ? (
-                    <AlertTriangle className="w-3 h-3 shrink-0 text-amber-500" />
+                    <AlertTriangle className="w-3 h-3 shrink-0 text-[var(--tz-warn)]" />
                   ) : isEnabled ? (
                     <Eye className="w-3 h-3 shrink-0" />
                   ) : (
@@ -2496,7 +2502,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                   title="Показать призрачный слой изменённых или удалённых фигур предыдущей ревизии с точечным откатом"
                   className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded border text-[10.5px] font-mono ${
                     showVisualDiffOverlay
-                      ? 'bg-rose-500/20 text-rose-300 border-rose-500/50'
+                      ? 'bg-[var(--tz-err-bg)] text-[var(--tz-err)] border-[var(--tz-err-border)]'
                       : 'bg-[var(--tz-button)] text-[var(--tz-muted)] hover:text-[var(--tz-text)] border-[var(--tz-outline)]'
                   }`}
                 >
@@ -2553,7 +2559,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                   data-testid="canvas-view-sheet-popover-btn"
                   aria-expanded={viewPopoverOpen}
                   onClick={() => setViewPopoverOpen((v) => !v)}
-                  title="Параметры листа, шага привязки, масштаба камеры, колонки журнала и цветопробы"
+                  title={viewPopoverOpen ? undefined : 'Параметры листа, шага привязки, масштаба камеры, колонки журнала и цветопробы'}
                   className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded border text-[10.5px] font-medium whitespace-nowrap ${
                     viewPopoverOpen || activeJournalGauge.id !== 'none' || colorProofMode !== 'normal'
                       ? 'bg-[var(--tz-active)] text-[var(--tz-text)] border-[var(--tz-accent)]'
@@ -2677,8 +2683,21 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
         </div>
       </div>
 
-      {/* Row 2: Domain Contextual Strip (ONLY in sketch/split/onion; never duplicates vertical rail primitives) */}
-      {showSketchPane && (
+      {/* Row 2: Domain Contextual Strip (filtered by WorkspaceToolsetConfig) */}
+      {showSketchPane && showCanvasPackageBar && (() => {
+        const allFams = [
+          'circuitikz',
+          'chemfig',
+          'pgfplots',
+          'physics-optics',
+          'mechanics',
+          'automata',
+        ] as const;
+        const visibleFams = enabledCanvasFamilies
+          ? allFams.filter((f) => enabledCanvasFamilies.includes(f))
+          : allFams;
+        if (visibleFams.length === 0 && !onOpenToolset) return null;
+        return (
         <div
           data-testid="package-canvas-palette"
           className="flex flex-wrap items-center justify-between gap-1 px-2 py-1 bg-[var(--tz-window)] border-b border-[var(--tz-outline)] text-[11px]"
@@ -2689,16 +2708,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
             aria-label="Семейство инженерных пакетов"
             className="inline-flex items-center p-0.5 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] gap-0.5"
           >
-            {(
-              [
-                'circuitikz',
-                'chemfig',
-                'pgfplots',
-                'physics-optics',
-                'mechanics',
-                'automata',
-              ] as const
-            ).map((famId) => {
+            {visibleFams.map((famId) => {
               const meta = PACKAGE_FAMILY_META[famId];
               const isFamActive = pkgFamilyId === famId;
               return (
@@ -2721,10 +2731,21 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                 </button>
               );
             })}
+            {onOpenToolset && (
+              <button
+                type="button"
+                onClick={onOpenToolset}
+                title="Настроить видимые палитры пакетов («Наборы элементов»)"
+                aria-label="Настроить палитры пакетов"
+                className="px-1 py-0.5 rounded-sm text-[10.5px] text-[var(--tz-muted)] hover:text-[var(--tz-text)] hover:bg-[var(--tz-hover)]"
+              >
+                +
+              </button>
+            )}
           </div>
 
           {/* Schematic Symbol Tool Buttons for Active Domain Family */}
-          {pkgFamilyId !== 'none' && pkgFamilyId !== 'tikz-clean' && (
+          {pkgFamilyId !== 'none' && pkgFamilyId !== 'tikz-clean' && visibleFams.includes(pkgFamilyId as typeof allFams[number]) && (
             <div className="flex flex-wrap items-center gap-1">
               {PACKAGE_CANVAS_TOOLS.filter((t) => t.familyId === pkgFamilyId).map((tool) => {
                 const active = activeTool === tool.id;
@@ -2752,7 +2773,8 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
             </div>
           )}
         </div>
-      )}
+        );
+      })()}
 
       {/* E03: Horizontal Split: 38px Left Vertical CAD Tool Rail + Main Stage Area */}
       <div className="flex-1 min-h-0 flex overflow-hidden">
@@ -2915,7 +2937,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
               type="button"
               onClick={() => onSelectTool('select')}
               title={`Оцифровка (${digitizerPointsCm.length}) · Стоп`}
-              className="w-8 h-7 flex items-center justify-center rounded bg-emerald-600/20 text-emerald-400 border border-emerald-500/50 shrink-0"
+              className="w-8 h-7 flex items-center justify-center rounded bg-[var(--tz-ok-bg)] text-[var(--tz-ok)] border border-[var(--tz-ok-border)] shrink-0"
             >
               <ScanLine className="w-3.5 h-3.5" />
             </button>
@@ -3140,22 +3162,22 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
               </div>
             )}
 
-            <div className="relative flex-1 min-h-0 flex items-center justify-center p-2 bg-white text-slate-900 overflow-hidden">
+            <div className="relative flex-1 min-h-0 flex items-center justify-center p-2 bg-[var(--tz-canvas-sheet)] text-slate-900 overflow-hidden">
               {(canvasMode === 'sketch' || canvasMode === 'onion') &&
                 pdfState.status === 'stale' &&
                 pdfUnderlay?.enabled && (
                   <div
                     data-testid="stale-pdf-underlay-badge"
                     role="status"
-                    className="absolute top-3 right-3 z-20 inline-flex items-center gap-2 px-2.5 py-1 rounded border border-amber-500/50 bg-amber-50/95 dark:bg-amber-950/90 text-amber-800 dark:text-amber-200 shadow-sm text-[11px] font-medium"
+                    className="absolute top-3 right-3 z-20 inline-flex items-center gap-2 px-2.5 py-1 rounded border border-amber-500/50 bg-amber-50/95 dark:bg-amber-950/90 text-amber-800 dark:text-[var(--tz-warn)] shadow-sm text-[11px] font-medium"
                   >
-                    <AlertTriangle className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+                    <AlertTriangle className="w-3.5 h-3.5 text-[var(--tz-warn)] shrink-0" />
                     <span>Подложка PDF отстаёт от кода</span>
                     <button
                       type="button"
                       data-testid="stale-underlay-refresh-btn"
                       onClick={() => (onBuildPdfNow ?? onTriggerBuild)()}
-                      className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-900 dark:text-amber-100 font-semibold whitespace-nowrap cursor-pointer"
+                      className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-900 dark:text-[var(--tz-warn)] font-semibold whitespace-nowrap cursor-pointer"
                     >
                       ↻ Обновить
                     </button>
@@ -3172,7 +3194,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                 onPointerUp={handlePointerUp}
                 onPointerLeave={handlePointerLeave}
                 onContextMenu={handleCanvasContextMenu}
-                className={`w-full h-full max-h-full select-none border border-slate-200 bg-white ${
+                className={`w-full h-full max-h-full select-none border border-slate-300 bg-[var(--tz-canvas-sheet)] ${
                   colorProofMode === 'grayscale'
                     ? 'grayscale contrast-125'
                     : colorProofMode === 'deuteranopia'
@@ -3779,7 +3801,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                                   }}
                                   className="w-full px-2 py-1 rounded hover:bg-[var(--tz-hover)] flex items-center gap-1.5 text-left whitespace-nowrap"
                                 >
-                                  <MoveHorizontal className="w-3 h-3 text-amber-500" />
+                                  <MoveHorizontal className="w-3 h-3 text-[var(--tz-warn)]" />
                                   <span>Размерная выноска |&lt;-&gt;|</span>
                                 </button>
                               )}
@@ -3791,7 +3813,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                                 }}
                                 className="w-full px-2 py-1 rounded hover:bg-[var(--tz-hover)] flex items-center gap-1.5 text-left whitespace-nowrap"
                               >
-                                <Repeat className="w-3 h-3 text-emerald-500" />
+                                <Repeat className="w-3 h-3 text-[var(--tz-ok)]" />
                                 <span>Массив \foreach…</span>
                               </button>
                               <button
@@ -3811,7 +3833,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                                   onDeletePrimitive(contextMenu.primitiveId!);
                                   setContextMenu(null);
                                 }}
-                                className="w-full px-2 py-1 rounded hover:bg-rose-500/15 text-rose-500 flex items-center gap-1.5 text-left whitespace-nowrap"
+                                className="w-full px-2 py-1 rounded hover:bg-rose-500/15 text-[var(--tz-err)] flex items-center gap-1.5 text-left whitespace-nowrap"
                               >
                                 <Trash2 className="w-3 h-3" />
                                 <span>Удалить из .tex</span>
@@ -3851,7 +3873,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                             }}
                             className="w-full px-2 py-1 rounded hover:bg-[var(--tz-hover)] flex items-center gap-1.5 text-left whitespace-nowrap"
                           >
-                            <Compass className="w-3 h-3 text-emerald-500" />
+                            <Compass className="w-3 h-3 text-[var(--tz-ok)]" />
                             <span>Штамп: Резистор ГОСТ/IEC</span>
                           </button>
                           <button
@@ -3865,7 +3887,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                             }}
                             className="w-full px-2 py-1 rounded hover:bg-[var(--tz-hover)] flex items-center gap-1.5 text-left whitespace-nowrap"
                           >
-                            <MoveHorizontal className="w-3 h-3 text-amber-500" />
+                            <MoveHorizontal className="w-3 h-3 text-[var(--tz-warn)]" />
                             <span>Размерная выноска здесь</span>
                           </button>
                           <button
@@ -3990,7 +4012,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                   <button
                     type="button"
                     onClick={onDeleteSelectedPrimitives}
-                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-rose-500/15 hover:bg-rose-500/25 text-rose-400 border border-rose-500/30 whitespace-nowrap"
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[var(--tz-err-bg)] hover:bg-[var(--tz-hover)] text-[var(--tz-err)] border border-[var(--tz-err-border)] whitespace-nowrap"
                   >
                     <Trash2 className="w-3 h-3" />
                     <span>Удалить ({selectedPrimitiveIds.length})</span>
@@ -4087,7 +4109,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                 </span>
                 <span aria-hidden="true">·</span>
                 {pdfState.status === 'current' && (
-                  <span className="inline-flex items-center gap-1 text-emerald-500 font-medium whitespace-nowrap">
+                  <span className="inline-flex items-center gap-1 text-[var(--tz-ok)] font-medium whitespace-nowrap">
                     <FileCheck2 className="w-3.5 h-3.5 shrink-0" />
                     <span>Актуален · ревизия #{pdfState.builtRevision}</span>
                   </span>
@@ -4096,9 +4118,9 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                   <span
                     data-testid="pdf-stale-header-notice"
                     title={`Показана сборка ревизии #${pdfState.builtRevision}, текущая ревизия кода #${sourceRevision}`}
-                    className="inline-flex items-center gap-1 min-w-0 text-amber-600 dark:text-amber-300 font-medium"
+                    className="inline-flex items-center gap-1 min-w-0 text-amber-600 dark:text-[var(--tz-warn)] font-medium"
                   >
-                    <AlertTriangle className="w-3.5 h-3.5 shrink-0 text-amber-500" />
+                    <AlertTriangle className="w-3.5 h-3.5 shrink-0 text-[var(--tz-warn)]" />
                     <span className="truncate">Показан предыдущий PDF</span>
                   </span>
                 )}
@@ -4112,7 +4134,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                   type="button"
                   data-testid="pdf-stale-rebuild-btn"
                   onClick={() => (onBuildPdfNow ?? onTriggerBuild)()}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/45 text-amber-800 dark:text-amber-200 transition-colors whitespace-nowrap shrink-0"
+                  className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/45 text-amber-800 dark:text-[var(--tz-warn)] transition-colors whitespace-nowrap shrink-0"
                 >
                   <span>↻ Пересобрать</span>
                 </button>
@@ -4155,7 +4177,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                       ? { width: `${zoomPercent}%`, maxWidth: zoomPercent > 100 ? 'none' : '900px' }
                       : undefined
                   }
-                  className={`m-auto w-full bg-white text-slate-950 shadow-sm border border-slate-300 p-4 flex flex-col ${
+                  className={`m-auto w-full bg-[var(--tz-canvas-sheet)] text-slate-950 shadow-sm border border-slate-300 p-4 flex flex-col ${
                     canvasMode === 'pdf'
                       ? zoomPercent > 100
                         ? 'max-w-none'
@@ -4179,7 +4201,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                       const yCm = +(stageBounds.maxYCm - (normY * baseH) / PX_PER_CM).toFixed(2);
                       onSyncTexJump({ x: xCm, y: yCm });
                     }}
-                    className={`w-full bg-white cursor-crosshair ${
+                    className={`w-full bg-[var(--tz-canvas-sheet)] cursor-crosshair ${
                       canvasMode === 'pdf' || (canvasMode === 'split' && splitOrientation === 'horizontal')
                         ? 'flex-1 min-h-0 h-full max-h-full'
                         : 'max-h-[280px]'

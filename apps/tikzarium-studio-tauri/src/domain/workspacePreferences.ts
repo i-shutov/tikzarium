@@ -39,6 +39,154 @@ export interface WorkspaceSplitterCols {
   inspector: number;
 }
 
+export type WorkspacePresetId =
+  | 'sci-tikz'
+  | 'sci-multi'
+  | 'chem-elec'
+  | 'uml-bpmn'
+  | 'minimal'
+  | 'all'
+  | 'custom';
+
+export type OptionalDomainId = 'asy' | 'typ' | 'uml' | 'bpmn';
+
+export type CanvasPackageFamilyId =
+  | 'circuitikz'
+  | 'chemfig'
+  | 'pgfplots'
+  | 'physics-optics'
+  | 'mechanics'
+  | 'automata';
+
+export type HeaderShortcutId = 'workshops' | 'samples' | 'manual' | 'autobuild';
+
+export const ALLOWED_OPTIONAL_DOMAINS: readonly OptionalDomainId[] = [
+  'asy',
+  'typ',
+  'uml',
+  'bpmn',
+] as const;
+
+export const ALLOWED_CANVAS_FAMILIES: readonly CanvasPackageFamilyId[] = [
+  'pgfplots',
+  'physics-optics',
+  'mechanics',
+  'circuitikz',
+  'chemfig',
+  'automata',
+] as const;
+
+export const ALLOWED_HEADER_SHORTCUTS: readonly HeaderShortcutId[] = [
+  'workshops',
+  'samples',
+  'manual',
+  'autobuild',
+] as const;
+
+export interface WorkspaceToolsetConfig {
+  presetId: WorkspacePresetId;
+  enabledDomains: OptionalDomainId[];
+  showCanvasPackageBar: boolean;
+  enabledCanvasFamilies: CanvasPackageFamilyId[];
+  enabledHeaderShortcuts: HeaderShortcutId[];
+}
+
+export interface WorkspaceToolsetPresetMeta {
+  id: Exclude<WorkspacePresetId, 'custom'>;
+  titleRu: string;
+  descriptionRu: string;
+  config: WorkspaceToolsetConfig;
+}
+
+export const WORKSPACE_TOOLSET_PRESETS: readonly WorkspaceToolsetPresetMeta[] = [
+  {
+    id: 'sci-tikz',
+    titleRu: 'Научный TikZ',
+    descriptionRu: 'Только LaTeX / TikZ · PGFPlots, оптика и механика (чистый интерфейс)',
+    config: {
+      presetId: 'sci-tikz',
+      enabledDomains: [],
+      showCanvasPackageBar: true,
+      enabledCanvasFamilies: ['pgfplots', 'physics-optics', 'mechanics'],
+      enabledHeaderShortcuts: ['workshops', 'manual', 'autobuild'],
+    },
+  },
+  {
+    id: 'sci-multi',
+    titleRu: 'Научный мульти',
+    descriptionRu: 'TikZ + Asymptote + Typst/CeTZ · все научные палитры холста',
+    config: {
+      presetId: 'sci-multi',
+      enabledDomains: ['asy', 'typ'],
+      showCanvasPackageBar: true,
+      enabledCanvasFamilies: ['pgfplots', 'physics-optics', 'mechanics', 'circuitikz', 'chemfig', 'automata'],
+      enabledHeaderShortcuts: ['workshops', 'samples', 'manual', 'autobuild'],
+    },
+  },
+  {
+    id: 'chem-elec',
+    titleRu: 'Химия и электрика',
+    descriptionRu: 'TikZ · CircuiTikZ, ChemFig, PGFPlots и оптика',
+    config: {
+      presetId: 'chem-elec',
+      enabledDomains: [],
+      showCanvasPackageBar: true,
+      enabledCanvasFamilies: ['circuitikz', 'chemfig', 'pgfplots', 'physics-optics'],
+      enabledHeaderShortcuts: ['workshops', 'manual', 'autobuild'],
+    },
+  },
+  {
+    id: 'uml-bpmn',
+    titleRu: 'Моделирование (UML + BPMN)',
+    descriptionRu: 'TikZ + вкладки UML и BPMN 2.0 без лишних научных палитр',
+    config: {
+      presetId: 'uml-bpmn',
+      enabledDomains: ['uml', 'bpmn'],
+      showCanvasPackageBar: true,
+      enabledCanvasFamilies: ['automata', 'pgfplots'],
+      enabledHeaderShortcuts: ['workshops', 'manual'],
+    },
+  },
+  {
+    id: 'minimal',
+    titleRu: 'Минимальный фокус',
+    descriptionRu: 'Только базовый холст TikZ и код .tex без дополнительных полос',
+    config: {
+      presetId: 'minimal',
+      enabledDomains: [],
+      showCanvasPackageBar: false,
+      enabledCanvasFamilies: [],
+      enabledHeaderShortcuts: ['autobuild'],
+    },
+  },
+  {
+    id: 'all',
+    titleRu: 'Все модули',
+    descriptionRu: 'Все 5 форматов документов, все 6 палитр и все быстрые кнопки',
+    config: {
+      presetId: 'all',
+      enabledDomains: ['asy', 'typ', 'uml', 'bpmn'],
+      showCanvasPackageBar: true,
+      enabledCanvasFamilies: ['pgfplots', 'physics-optics', 'mechanics', 'circuitikz', 'chemfig', 'automata'],
+      enabledHeaderShortcuts: ['workshops', 'samples', 'manual', 'autobuild'],
+    },
+  },
+] as const;
+
+export function applyWorkspaceToolsetPreset(
+  presetId: Exclude<WorkspacePresetId, 'custom'>
+): WorkspaceToolsetConfig {
+  const found =
+    WORKSPACE_TOOLSET_PRESETS.find((p) => p.id === presetId) ?? WORKSPACE_TOOLSET_PRESETS[0];
+  return {
+    presetId: found.config.presetId,
+    enabledDomains: [...found.config.enabledDomains],
+    showCanvasPackageBar: found.config.showCanvasPackageBar,
+    enabledCanvasFamilies: [...found.config.enabledCanvasFamilies],
+    enabledHeaderShortcuts: [...found.config.enabledHeaderShortcuts],
+  };
+}
+
 export interface WorkspacePreferencesV2 {
   schemaVersion: typeof WORKSPACE_PREFS_SCHEMA_VERSION;
   theme: UiThemeId;
@@ -49,6 +197,7 @@ export interface WorkspacePreferencesV2 {
   devtoolsEnabled: boolean;
   recentFiles: string[];
   pinnedWorkshopIds: string[];
+  toolset: WorkspaceToolsetConfig;
 }
 
 export interface StorageLike {
@@ -75,7 +224,24 @@ export const DEFAULT_WORKSPACE_PREFERENCES_V2: WorkspacePreferencesV2 = {
   devtoolsEnabled: false,
   recentFiles: [],
   pinnedWorkshopIds: ['hub-engineering', 'hub-geometry'],
+  toolset: {
+    presetId: 'sci-tikz',
+    enabledDomains: [],
+    showCanvasPackageBar: true,
+    enabledCanvasFamilies: ['pgfplots', 'physics-optics', 'mechanics'],
+    enabledHeaderShortcuts: ['workshops', 'manual', 'autobuild'],
+  },
 };
+
+function cloneToolset(t: WorkspaceToolsetConfig): WorkspaceToolsetConfig {
+  return {
+    presetId: t.presetId,
+    enabledDomains: [...t.enabledDomains],
+    showCanvasPackageBar: t.showCanvasPackageBar,
+    enabledCanvasFamilies: [...t.enabledCanvasFamilies],
+    enabledHeaderShortcuts: [...t.enabledHeaderShortcuts],
+  };
+}
 
 function createDefaultPrefsClone(): WorkspacePreferencesV2 {
   return {
@@ -83,6 +249,7 @@ function createDefaultPrefsClone(): WorkspacePreferencesV2 {
     splitterCols: { ...DEFAULT_WORKSPACE_PREFERENCES_V2.splitterCols },
     recentFiles: [...DEFAULT_WORKSPACE_PREFERENCES_V2.recentFiles],
     pinnedWorkshopIds: [...DEFAULT_WORKSPACE_PREFERENCES_V2.pinnedWorkshopIds],
+    toolset: cloneToolset(DEFAULT_WORKSPACE_PREFERENCES_V2.toolset),
   };
 }
 
@@ -148,6 +315,54 @@ function clampUniqueStrings(raw: unknown, maxItems: number): string[] {
   return out;
 }
 
+function clampEnumList<T extends string>(raw: unknown, allowed: readonly T[], fallback: readonly T[]): T[] {
+  if (!Array.isArray(raw)) return [...fallback];
+  const allowedSet = new Set<string>(allowed);
+  const seen = new Set<string>();
+  const out: T[] = [];
+  for (const item of raw) {
+    if (typeof item === 'string' && allowedSet.has(item) && !seen.has(item)) {
+      seen.add(item);
+      out.push(item as T);
+    }
+  }
+  return out;
+}
+
+export function clampWorkspaceToolsetConfig(raw: unknown): WorkspaceToolsetConfig {
+  const def = DEFAULT_WORKSPACE_PREFERENCES_V2.toolset;
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    return cloneToolset(def);
+  }
+  const obj = raw as Record<string, unknown>;
+  const allowedPresets = new Set<string>([
+    ...WORKSPACE_TOOLSET_PRESETS.map((p) => p.id),
+    'custom',
+  ]);
+  const presetId: WorkspacePresetId =
+    typeof obj.presetId === 'string' && allowedPresets.has(obj.presetId)
+      ? (obj.presetId as WorkspacePresetId)
+      : 'custom';
+  return {
+    presetId,
+    enabledDomains: clampEnumList(obj.enabledDomains, ALLOWED_OPTIONAL_DOMAINS, def.enabledDomains),
+    showCanvasPackageBar:
+      typeof obj.showCanvasPackageBar === 'boolean'
+        ? obj.showCanvasPackageBar
+        : def.showCanvasPackageBar,
+    enabledCanvasFamilies: clampEnumList(
+      obj.enabledCanvasFamilies,
+      ALLOWED_CANVAS_FAMILIES,
+      def.enabledCanvasFamilies
+    ),
+    enabledHeaderShortcuts: clampEnumList(
+      obj.enabledHeaderShortcuts,
+      ALLOWED_HEADER_SHORTCUTS,
+      def.enabledHeaderShortcuts
+    ),
+  };
+}
+
 export function clampWorkspacePreferencesV2(raw: unknown): WorkspacePreferencesV2 {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
     return createDefaultPrefsClone();
@@ -196,6 +411,7 @@ export function clampWorkspacePreferencesV2(raw: unknown): WorkspacePreferencesV
         : DEFAULT_WORKSPACE_PREFERENCES_V2.devtoolsEnabled,
     recentFiles: clampUniqueStrings(obj.recentFiles, MAX_RECENT_FILES),
     pinnedWorkshopIds,
+    toolset: clampWorkspaceToolsetConfig(obj.toolset),
   };
 }
 

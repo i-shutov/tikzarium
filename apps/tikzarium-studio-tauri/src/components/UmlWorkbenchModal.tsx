@@ -80,6 +80,27 @@ function buildSafeSvgDataUrl(svgDataUrl: string | null, svgMarkup: string | null
   return null;
 }
 
+function clipRectRay(
+  cx: number,
+  cy: number,
+  dx: number,
+  dy: number,
+  w: number,
+  h: number,
+  pad: number
+): { x: number; y: number } {
+  const len = Math.hypot(dx, dy);
+  if (len < 1e-6) return { x: cx, y: cy };
+  const ux = dx / len;
+  const uy = dy / len;
+  const hw = w / 2 + pad;
+  const hh = h / 2 + pad;
+  const tx = Math.abs(ux) > 1e-6 ? hw / Math.abs(ux) : Number.POSITIVE_INFINITY;
+  const ty = Math.abs(uy) > 1e-6 ? hh / Math.abs(uy) : Number.POSITIVE_INFINITY;
+  const t = Math.min(tx, ty);
+  return { x: cx + ux * t, y: cy + uy * t };
+}
+
 const StructureSvgPreview: React.FC<{
   model: UmlModel;
   selectedId: string | null;
@@ -89,32 +110,98 @@ const StructureSvgPreview: React.FC<{
     const count = model.elements.length;
     const isSeq = model.kind === 'sequence';
     const cols = isSeq ? Math.max(1, count) : Math.max(1, Math.min(3, Math.ceil(Math.sqrt(Math.max(1, count)))));
-    const boxW = 190, boxH = isSeq ? 54 : 84, gapX = 56, padX = 28, padY = 28;
-    const pos = new Map<string, { x: number; y: number; w: number; h: number }>();
-    const nodes = model.elements.map((el, i) => {
+    const baseBoxH = isSeq ? 56 : 86;
+    const gapX = 68;
+    const gapY = 58;
+    const padX = 32;
+    const padY = 30;
+    const maxVisibleMembers = 6;
+
+    const sized = model.elements.map((el, i) => {
       const col = isSeq ? i : i % cols;
       const row = isSeq ? 0 : Math.floor(i / cols);
-      const h = isSeq ? boxH : Math.max(boxH, 52 + Math.min(el.members.length, 4) * 14);
-      const x = padX + col * (boxW + gapX);
-      const y = padY + row * 162;
-      pos.set(el.id, { x, y, w: boxW, h });
-      return { el, x, y, w: boxW, h };
+      const stereo = `«${el.kind}» · L${el.line}`;
+      const title = el.label || el.name;
+      const memberLines = el.members.slice(0, maxVisibleMembers).map((m) => `${m.visibility} ${m.signature}`);
+      const hasMore = el.members.length > maxVisibleMembers;
+      const stereoW = Math.ceil(stereo.length * 6.4) + 28;
+      const titleW = Math.ceil(title.length * 7.8) + 32;
+      const memberW = memberLines.reduce(
+        (max, line) => Math.max(max, Math.ceil(line.length * 6.6) + 28),
+        0
+      );
+      const w = Math.max(200, Math.min(440, Math.max(stereoW, titleW, memberW)));
+      const h = isSeq
+        ? baseBoxH
+        : Math.max(baseBoxH, 50 + memberLines.length * 15 + (hasMore ? 13 : 0));
+      return { el, col, row, w, h, stereo, title, memberLines, hasMore };
     });
-    const rows = Math.max(1, Math.ceil(Math.max(1, count) / cols));
-    const width = Math.max(460, padX * 2 + cols * boxW + Math.max(0, cols - 1) * gapX);
-    const height = isSeq ? Math.max(300, 120 + model.relations.length * 46) : Math.max(280, padY * 2 + rows * 162);
+
+    const rowCount = isSeq ? 1 : Math.max(1, Math.ceil(Math.max(1, count) / cols));
+    const colWidths = Array.from({ length: cols }, (_, c) =>
+      sized.filter((n) => n.col === c).reduce((m, n) => Math.max(m, n.w), 200)
+    );
+    const rowHeights = Array.from({ length: rowCount }, (_, r) =>
+      sized.filter((n) => n.row === r).reduce((m, n) => Math.max(m, n.h), baseBoxH)
+    );
+
+    const colX: number[] = [];
+    let curX = padX;
+    for (let c = 0; c < cols; c++) {
+      colX.push(curX);
+      curX += colWidths[c] + gapX;
+    }
+    const rowY: number[] = [];
+    let curY = padY;
+    for (let r = 0; r < rowCount; r++) {
+      rowY.push(curY);
+      curY += rowHeights[r] + gapY;
+    }
+
+    const pos = new Map<string, { x: number; y: number; w: number; h: number }>();
+    const nodes = sized.map((n) => {
+      const x = colX[n.col] + (colWidths[n.col] - n.w) / 2;
+      const y = rowY[n.row];
+      pos.set(n.el.id, { x, y, w: n.w, h: n.h });
+      return { ...n, x, y };
+    });
+
     const edges = model.relations
       .map((rel, idx) => {
         const a = pos.get(rel.from), b = pos.get(rel.to);
         if (!a || !b) return null;
+        const label = rel.label ? `${rel.kind}: ${rel.label.slice(0, 26)}` : rel.kind;
         if (isSeq) {
-          const y = padY + boxH + 34 + idx * 42;
-          return { rel, x1: a.x + a.w / 2, y1: y, x2: b.x + b.w / 2, y2: y };
+          const y = padY + baseBoxH + 38 + idx * 44;
+          return { rel, x1: a.x + a.w / 2, y1: y, x2: b.x + b.w / 2, y2: y, label };
         }
-        return { rel, x1: a.x + a.w / 2, y1: a.y + a.h / 2, x2: b.x + b.w / 2, y2: b.y + b.h / 2 };
+        const ax = a.x + a.w / 2, ay = a.y + a.h / 2;
+        const bx = b.x + b.w / 2, by = b.y + b.h / 2;
+        const dx = bx - ax, dy = by - ay;
+        const dist = Math.hypot(dx, dy);
+        if (dist < 1e-6) return { rel, x1: ax, y1: ay, x2: bx, y2: by, label };
+        const p1 = clipRectRay(ax, ay, dx, dy, a.w, a.h, 0);
+        const p2 = clipRectRay(bx, by, -dx, -dy, b.w, b.h, 2);
+        const clippedOk =
+          Math.hypot(p1.x - ax, p1.y - ay) + Math.hypot(p2.x - bx, p2.y - by) < dist;
+        return clippedOk
+          ? { rel, x1: p1.x, y1: p1.y, x2: p2.x, y2: p2.y, label }
+          : { rel, x1: ax, y1: ay, x2: bx, y2: by, label };
       })
       .filter((e): e is NonNullable<typeof e> => e !== null);
-    return { nodes, edges, width, height, isSeq, boxH };
+
+    let maxX = padX * 2 + colWidths.reduce((s, w) => s + w, 0) + Math.max(0, cols - 1) * gapX;
+    let maxY = isSeq
+      ? Math.max(300, padY + baseBoxH + 80 + model.relations.length * 44)
+      : Math.max(280, padY * 2 + rowHeights.reduce((s, h) => s + h, 0) + Math.max(0, rowCount - 1) * gapY);
+    for (const edge of edges) {
+      const mx = (edge.x1 + edge.x2) / 2;
+      const my = (edge.y1 + edge.y2) / 2;
+      const halfW = Math.ceil((edge.label.length * 6.3 + 14) / 2);
+      maxX = Math.max(maxX, mx + halfW + 16);
+      maxY = Math.max(maxY, my + 20);
+    }
+    return { nodes, edges, width: Math.max(520, maxX), height: maxY, isSeq };
   }, [model]);
 
   if (model.elements.length === 0) {
@@ -131,7 +218,7 @@ const StructureSvgPreview: React.FC<{
     <div className="flex-1 min-h-0 overflow-auto p-3 flex items-start justify-center bg-[var(--tz-inset)]">
       <svg
         viewBox={`0 0 ${layout.width} ${layout.height}`}
-        className="w-full h-auto max-w-[920px] rounded border border-[var(--tz-outline)]/60 bg-[var(--tz-panel)]/40"
+        className="w-full h-auto max-w-[1040px] rounded border border-[var(--tz-outline)]/60 bg-[var(--tz-panel)]/40"
         role="img"
         aria-label="Интерактивная структура UML"
       >
@@ -146,32 +233,45 @@ const StructureSvgPreview: React.FC<{
         {layout.edges.map(({ rel, x1, y1, x2, y2 }) => {
           const dashed = rel.kind === 'implement' || rel.kind === 'include' || rel.kind === 'extend';
           return (
-            <g key={rel.id}>
-              <line x1={x1} y1={y1} x2={x2} y2={y2} stroke="var(--tz-accent)" strokeWidth="1.4" strokeDasharray={dashed ? '5 3' : undefined} markerEnd="url(#tz-uml-arrow)" />
-              <text x={(x1 + x2) / 2} y={(y1 + y2) / 2 - 5} textAnchor="middle" fontSize="10" fill="var(--tz-muted)" fontFamily="monospace">
-                {rel.label ? `${rel.kind}: ${rel.label.slice(0, 22)}` : rel.kind}
-              </text>
-            </g>
+            <line key={rel.id} x1={x1} y1={y1} x2={x2} y2={y2} stroke="var(--tz-accent)" strokeWidth="1.5" strokeDasharray={dashed ? '5 3' : undefined} markerEnd="url(#tz-uml-arrow)" />
           );
         })}
-        {layout.nodes.map(({ el, x, y, w, h }) => {
+        {layout.nodes.map(({ el, x, y, w, h, stereo, title, memberLines, hasMore }) => {
           const selected = el.id === selectedId;
           const rx = el.kind === 'usecase' ? h / 2 : el.kind === 'state' || el.kind === 'action' ? 12 : 4;
           return (
             <g key={el.id} onClick={() => onSelectElement(el)} style={{ cursor: 'pointer' }}>
               <rect x={x} y={y} width={w} height={h} rx={rx} fill="var(--tz-window)" stroke={selected ? 'var(--tz-accent)' : 'var(--tz-outline)'} strokeWidth={selected ? 2.2 : 1.2} strokeDasharray={el.kind === 'node' ? '5 3' : undefined} />
-              <text x={x + w / 2} y={y + 15} textAnchor="middle" fontSize="9" fill="var(--tz-muted)" fontFamily="monospace">«{el.kind}» · L{el.line}</text>
-              <text x={x + w / 2} y={y + 31} textAnchor="middle" fontSize="12" fontWeight="600" fill="var(--tz-text)">{(el.label || el.name).slice(0, 24)}</text>
-              {el.members.length > 0 && (
+              <text x={x + w / 2} y={y + 15} textAnchor="middle" fontSize="10.5" fill="var(--tz-muted)" fontFamily="monospace">{stereo}</text>
+              <text x={x + w / 2} y={y + 32} textAnchor="middle" fontSize="12" fontWeight="600" fill="var(--tz-text)">{title}</text>
+              {memberLines.length > 0 && (
                 <>
-                  <line x1={x + 6} y1={y + 38} x2={x + w - 6} y2={y + 38} stroke="var(--tz-outline)" strokeWidth="0.8" />
-                  {el.members.slice(0, 4).map((m, idx) => (
-                    <text key={`${el.id}-m-${idx}`} x={x + 10} y={y + 52 + idx * 14} fontSize="9.5" fill="var(--tz-text)" fontFamily="monospace">
-                      {`${m.visibility} ${m.signature}`.slice(0, 27)}
+                  <line x1={x + 8} y1={y + 39} x2={x + w - 8} y2={y + 39} stroke="var(--tz-outline)" strokeWidth="0.8" />
+                  {memberLines.map((line, idx) => (
+                    <text key={`${el.id}-m-${idx}`} x={x + 12} y={y + 54 + idx * 15} fontSize="10.5" fill="var(--tz-text)" fontFamily="monospace">
+                      {line}
                     </text>
                   ))}
+                  {hasMore && (
+                    <text x={x + 12} y={y + 54 + memberLines.length * 15} fontSize="10.5" fill="var(--tz-muted)" fontFamily="monospace">
+                      … (+{el.members.length - memberLines.length})
+                    </text>
+                  )}
                 </>
               )}
+            </g>
+          );
+        })}
+        {layout.edges.map(({ rel, x1, y1, x2, y2, label }) => {
+          const mx = (x1 + x2) / 2;
+          const my = (y1 + y2) / 2;
+          const pillW = Math.max(44, Math.ceil(label.length * 6.3 + 12));
+          return (
+            <g key={`lbl-${rel.id}`} style={{ pointerEvents: 'none' }}>
+              <rect x={mx - pillW / 2} y={my - 11} width={pillW} height={16} rx="4" fill="var(--tz-window)" stroke="var(--tz-outline)" strokeWidth="0.8" />
+              <text x={mx} y={my + 1} textAnchor="middle" fontSize="10.5" fill="var(--tz-text)" fontFamily="monospace">
+                {label}
+              </text>
             </g>
           );
         })}
@@ -412,27 +512,70 @@ export const UmlWorkbenchModal: React.FC<UmlWorkbenchModalProps> = ({
     onNotify?.(res.summaryRu);
   }, [commitSource, onNotify]);
 
-  const handleKeyDown = useCallback((ev: React.KeyboardEvent) => {
-    if (isImeComposingEvent(ev)) return;
-    if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'z') {
+  const handleDownloadSource = useCallback(() => {
+    const ext = format === 'plantuml' ? 'puml' : 'tex';
+    const targetName = filename.match(/\.(tex|tikz|puml)$/i) ? filename : `${filename || 'uml_diagram'}.${ext}`;
+    const blob = new Blob([source], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = targetName;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    onNotify?.(`Сохранён исходник UML: ${targetName}`);
+  }, [filename, format, onNotify, source]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onWindowKeyDown = (ev: KeyboardEvent) => {
+      if (isImeComposingEvent(ev)) return;
+      if (ev.key === 'F1') {
+        ev.preventDefault();
+        setRightTab('f1');
+        return;
+      }
+      if (!(ev.ctrlKey || ev.metaKey)) return;
+      const lower = ev.key.toLowerCase();
+      if (lower === 's') {
+        ev.preventDefault();
+        handleDownloadSource();
+        return;
+      }
+      if (ev.key === 'Enter') {
+        ev.preventDefault();
+        void handleCompile();
+        return;
+      }
       const target = ev.target as HTMLElement | null;
       const tag = target?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target?.isContentEditable) {
         return;
       }
-      ev.preventDefault();
-      setHistory((prev) => {
-        const next = ev.shiftKey ? redoUmlHistory(prev) : undoUmlHistory(prev);
-        if (next !== prev) {
-          setRevision((r) => r + 1);
-        }
-        return next;
-      });
-    } else if ((ev.ctrlKey || ev.metaKey) && ev.key === 'Enter') {
-      ev.preventDefault();
-      void handleCompile();
-    }
-  }, [handleCompile]);
+      if (lower === 'z') {
+        ev.preventDefault();
+        setHistory((prev) => {
+          const next = ev.shiftKey ? redoUmlHistory(prev) : undoUmlHistory(prev);
+          if (next !== prev) setRevision((r) => r + 1);
+          return next;
+        });
+      } else if (lower === 'y') {
+        ev.preventDefault();
+        setHistory((prev) => {
+          const next = redoUmlHistory(prev);
+          if (next !== prev) setRevision((r) => r + 1);
+          return next;
+        });
+      }
+    };
+    window.addEventListener('keydown', onWindowKeyDown);
+    return () => window.removeEventListener('keydown', onWindowKeyDown);
+  }, [open, handleCompile, handleDownloadSource]);
+
+  const handleKeyDown = useCallback((_ev: React.KeyboardEvent) => {
+    // Handled via window keydown listener so Ctrl+S / F1 / Ctrl+Enter work regardless of focus.
+  }, []);
 
   if (!open) return null;
 
@@ -453,16 +596,16 @@ export const UmlWorkbenchModal: React.FC<UmlWorkbenchModalProps> = ({
     >
       <header className="shrink-0 px-3 py-2 border-b border-[var(--tz-outline)] bg-[var(--tz-panel)] flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
-          <span className="text-xs font-semibold tracking-wide text-[var(--tz-text)]">Мастерская UML 2.5 (ST-UML)</span>
+          <span className="text-xs font-semibold tracking-wide text-[var(--tz-text)]">Мастерская UML 2.5</span>
           <span className="px-1.5 py-0.5 rounded text-[10px] font-mono border border-[var(--tz-outline)] bg-[var(--tz-inset)] text-[var(--tz-muted)]">
             {filename} · r{revision}
           </span>
           {errorCount > 0 ? (
-            <button type="button" onClick={() => setRightTab('validation')} className="px-1.5 py-0.5 rounded text-[10px] inline-flex items-center gap-1 border border-rose-500/60 text-rose-500 bg-rose-500/10">
+            <button type="button" onClick={() => setRightTab('validation')} className="px-1.5 py-0.5 rounded text-[10px] inline-flex items-center gap-1 border border-[var(--tz-err-border)] text-[var(--tz-err)] bg-[var(--tz-err-bg)]">
               <AlertTriangle className="w-3 h-3" />{errorCount}
             </button>
           ) : (
-            <span className="px-1.5 py-0.5 rounded text-[10px] inline-flex items-center gap-1 border border-emerald-500/50 text-emerald-500 bg-emerald-500/10">
+            <span className="px-1.5 py-0.5 rounded text-[10px] inline-flex items-center gap-1 border border-[var(--tz-ok-border)] text-[var(--tz-ok)] bg-[var(--tz-ok-bg)]">
               <CheckCircle2 className="w-3 h-3" />UML OK
             </span>
           )}
@@ -477,12 +620,12 @@ export const UmlWorkbenchModal: React.FC<UmlWorkbenchModalProps> = ({
         </div>
         <div className="flex items-center gap-1.5">
           {!engineAvailable && (
-            <button type="button" onClick={onOpenDoctor} className="h-7 px-2 inline-flex items-center gap-1 rounded border border-amber-500/60 bg-amber-500/10 text-amber-500 text-[11px]" title="Проверить установленные движки в Докторе среды">
+            <button type="button" onClick={onOpenDoctor} className="h-7 px-2 inline-flex items-center gap-1 rounded border border-[var(--tz-warn-border)] bg-[var(--tz-warn-bg)] text-[var(--tz-warn)] text-[11px]" title="Проверить установленные движки в Докторе среды">
               <Stethoscope className="w-3.5 h-3.5" /><span>Доктор</span>
             </button>
           )}
           {compiling ? (
-            <button type="button" onClick={() => void handleCancelBuild()} className="h-7 px-2.5 inline-flex items-center gap-1 rounded border border-rose-500 bg-rose-500/15 text-rose-500 text-[11px]">
+            <button type="button" onClick={() => void handleCancelBuild()} className="h-7 px-2.5 inline-flex items-center gap-1 rounded border border-[var(--tz-err-border)] bg-[var(--tz-err-bg)] text-[var(--tz-err)] text-[11px]">
               <Square className="w-3 h-3" /><span>Отмена</span>
             </button>
           ) : (
@@ -542,7 +685,7 @@ export const UmlWorkbenchModal: React.FC<UmlWorkbenchModalProps> = ({
             <div className="flex items-center gap-1">
               <button type="button" onClick={() => setPreviewMode('structure')} className={`h-6 px-2 rounded border ${previewMode === 'structure' ? 'border-[var(--tz-accent)] bg-[var(--tz-accent)]/15 text-[var(--tz-text)]' : 'border-[var(--tz-outline)] text-[var(--tz-muted)]'}`}>Структура SVG</button>
               <button type="button" onClick={() => setPreviewMode('compiled')} className={`h-6 px-2 rounded border ${previewMode === 'compiled' ? 'border-[var(--tz-accent)] bg-[var(--tz-accent)]/15 text-[var(--tz-text)]' : 'border-[var(--tz-outline)] text-[var(--tz-muted)]'}`}>{format === 'tikz-uml' ? 'Эталон PDF/PNG' : 'PlantUML SVG'}</button>
-              {isStale && <span className="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-500 border border-amber-500/50">Устарело</span>}
+              {isStale && <span className="px-1.5 py-0.5 rounded bg-[var(--tz-warn-bg)] text-[var(--tz-warn)] border border-[var(--tz-warn-border)]">Устарело</span>}
             </div>
             <div className="flex items-center gap-1">
               {format === 'tikz-uml' ? (
@@ -569,12 +712,12 @@ export const UmlWorkbenchModal: React.FC<UmlWorkbenchModalProps> = ({
             <div className="flex-1 min-h-0 overflow-auto p-4 flex flex-col items-center justify-center gap-3">
               {compiling && <div className="inline-flex items-center gap-2 text-xs text-[var(--tz-muted)]"><RefreshCw className="w-4 h-4 animate-spin" />Компиляция {format === 'tikz-uml' ? 'XeLaTeX' : 'PlantUML SANDBOX'}…</div>}
               {compileErrorRu && (
-                <div className="max-w-md p-3 rounded border border-rose-500/60 bg-rose-500/10 text-xs text-[var(--tz-text)] flex gap-2">
-                  <ShieldAlert className="w-4 h-4 shrink-0 text-rose-500 mt-0.5" /><span>{compileErrorRu}</span>
+                <div className="max-w-md p-3 rounded border border-[var(--tz-err-border)] bg-[var(--tz-err-bg)] text-xs text-[var(--tz-text)] flex gap-2">
+                  <ShieldAlert className="w-4 h-4 shrink-0 text-[var(--tz-err)] mt-0.5" /><span>{compileErrorRu}</span>
                 </div>
               )}
-              {!compiling && builtPngUrl && format === 'tikz-uml' && <img src={builtPngUrl} alt="Скомпилированный предпросмотр UML (XeLaTeX)" className="max-w-full max-h-full rounded border border-[var(--tz-outline)] bg-white shadow" />}
-              {!compiling && builtSvgUrl && format === 'plantuml' && <img src={builtSvgUrl} alt="Скомпилированный предпросмотр PlantUML SANDBOX" className="max-w-full max-h-full rounded border border-[var(--tz-outline)] bg-white shadow" />}
+              {!compiling && builtPngUrl && format === 'tikz-uml' && <img src={builtPngUrl} alt="Скомпилированный предпросмотр UML (XeLaTeX)" className="max-w-full max-h-full rounded border border-[var(--tz-outline)] bg-[var(--tz-canvas-sheet)] shadow" />}
+              {!compiling && builtSvgUrl && format === 'plantuml' && <img src={builtSvgUrl} alt="Скомпилированный предпросмотр PlantUML SANDBOX" className="max-w-full max-h-full rounded border border-[var(--tz-outline)] bg-[var(--tz-canvas-sheet)] shadow" />}
               {!compiling && !compileErrorRu && !builtPngUrl && !builtSvgUrl && <div className="text-xs text-[var(--tz-muted)] text-center">Нажмите «Собрать» (Ctrl+Enter) для получения эталонного рендера движка.</div>}
             </div>
           )}
@@ -600,7 +743,7 @@ export const UmlWorkbenchModal: React.FC<UmlWorkbenchModalProps> = ({
                     {model.elements.map((el) => (
                       <button key={`${el.id}-${el.line}`} type="button" onClick={() => { setSelectedElementId(el.id); jumpToLine(el.line); }} className={`w-full text-left px-2 py-1 rounded border text-[11px] flex items-center justify-between ${selectedElement?.id === el.id ? 'border-[var(--tz-accent)] bg-[var(--tz-accent)]/15' : 'border-[var(--tz-outline)]/60 bg-[var(--tz-inset)]'}`}>
                         <span className="truncate font-mono">{el.name}</span>
-                        <span className="text-[9px] text-[var(--tz-muted)] ml-1 shrink-0">{el.kind} · L{el.line}</span>
+                        <span className="text-[10.5px] text-[var(--tz-muted)] ml-1 shrink-0">{el.kind} · L{el.line}</span>
                       </button>
                     ))}
                   </div>
@@ -646,7 +789,7 @@ export const UmlWorkbenchModal: React.FC<UmlWorkbenchModalProps> = ({
                   </div>
                 </div>
                 {patchFeedback && (
-                  <div className={`p-2 rounded border text-[11px] ${patchFeedback.ok ? 'border-emerald-500/50 bg-emerald-500/10 text-[var(--tz-text)]' : 'border-rose-500/50 bg-rose-500/10 text-rose-500'}`}>
+                  <div className={`p-2 rounded border text-[11px] ${patchFeedback.ok ? 'border-[var(--tz-ok-border)] bg-[var(--tz-ok-bg)] text-[var(--tz-text)]' : 'border-[var(--tz-err-border)] bg-[var(--tz-err-bg)] text-[var(--tz-err)]'}`}>
                     {patchFeedback.text}
                   </div>
                 )}
@@ -655,12 +798,12 @@ export const UmlWorkbenchModal: React.FC<UmlWorkbenchModalProps> = ({
             {rightTab === 'validation' && (
               <div className="space-y-2">
                 {diagnostics.length === 0 ? (
-                  <div className="p-3 rounded border border-emerald-500/50 bg-emerald-500/10 text-xs flex items-center gap-2">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" /><span>Семантических ошибок UML 2.5 не найдено.</span>
+                  <div className="p-3 rounded border border-[var(--tz-ok-border)] bg-[var(--tz-ok-bg)] text-xs flex items-center gap-2">
+                    <CheckCircle2 className="w-4 h-4 text-[var(--tz-ok)] shrink-0" /><span>Семантических ошибок UML 2.5 не найдено.</span>
                   </div>
                 ) : diagnostics.map((d, idx) => (
-                  <button key={`${d.code}-${d.line}-${idx}`} type="button" onClick={() => jumpToLine(d.line)} className="w-full text-left p-2 rounded border border-rose-500/60 bg-rose-500/10 hover:bg-rose-500/15 space-y-1">
-                    <div className="flex items-center justify-between text-[10px] font-mono"><span className="font-semibold text-rose-500">{d.code}</span><span className="text-[var(--tz-muted)]">Стр {d.line}</span></div>
+                  <button key={`${d.code}-${d.line}-${idx}`} type="button" onClick={() => jumpToLine(d.line)} className="w-full text-left p-2 rounded border border-[var(--tz-err-border)] bg-[var(--tz-err-bg)] hover:opacity-90 space-y-1">
+                    <div className="flex items-center justify-between text-[10px] font-mono"><span className="font-semibold text-[var(--tz-err)]">{d.code}</span><span className="text-[var(--tz-muted)]">Стр {d.line}</span></div>
                     <div className="text-[11px] text-[var(--tz-text)]">{d.messageRu}</div>
                   </button>
                 ))}
@@ -672,7 +815,7 @@ export const UmlWorkbenchModal: React.FC<UmlWorkbenchModalProps> = ({
                 {filteredF1.map((card) => (
                   <article key={card.id} className="p-2 rounded border border-[var(--tz-outline)]/70 bg-[var(--tz-inset)] space-y-1">
                     <div className="flex items-center gap-1.5 font-semibold text-[11px] text-[var(--tz-text)]"><BookOpen className="w-3 h-3 text-[var(--tz-accent)] shrink-0" /><span>{card.titleRu}</span></div>
-                    <code className="block px-1.5 py-0.5 rounded bg-[var(--tz-panel)] text-[9.5px] font-mono text-[var(--tz-accent)] break-all">{card.syntax}</code>
+                    <code className="block px-1.5 py-0.5 rounded bg-[var(--tz-panel)] text-[10.5px] font-mono text-[var(--tz-accent)] break-all">{card.syntax}</code>
                     <p className="text-[10.5px] text-[var(--tz-muted)]">{card.summaryRu}</p>
                     <p className="text-[10px] text-[var(--tz-text)]/90">{card.detailsRu}</p>
                   </article>
@@ -687,7 +830,7 @@ export const UmlWorkbenchModal: React.FC<UmlWorkbenchModalProps> = ({
 
   if (embedMode === 'inline') return content;
   return (
-    <div role="dialog" aria-modal="true" aria-label="Мастерская UML 2.5 (ST-UML)" data-testid="uml-workbench-modal" className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3">
+    <div role="dialog" aria-modal="true" aria-label="Мастерская UML 2.5" data-testid="uml-workbench-modal" className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3">
       <div ref={modalPanelRef} tabIndex={-1} className="outline-none">{content}</div>
     </div>
   );

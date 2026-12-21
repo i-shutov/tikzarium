@@ -56,7 +56,7 @@ export const InspectorScientificAdaptersCard: React.FC<
         selectedPackageObject.props?.enclosingScopeTransform) && (
         <div className="flex flex-wrap gap-1 text-[10px] font-mono">
           {selectedPackageObject.props?.hasRelativeCoords && (
-            <span className="px-1.5 py-0.5 rounded border border-amber-500/40 bg-amber-500/10 text-amber-300">
+            <span className="px-1.5 py-0.5 rounded border border-amber-500/40 bg-amber-500/10 text-[var(--tz-warn)]">
               ++ относительные координаты (SC-PATH-004 защищены)
             </span>
           )}

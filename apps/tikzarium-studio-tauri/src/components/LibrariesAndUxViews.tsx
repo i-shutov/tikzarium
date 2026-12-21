@@ -137,8 +137,8 @@ export const LibrariesManagerView: React.FC<LibrariesManagerViewProps> = ({
             role="status"
             className={`px-4 py-2.5 rounded border text-xs flex items-center justify-between ${
               feedback.tone === 'ok'
-                ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-500'
-                : 'border-rose-500/40 bg-rose-500/10 text-rose-500'
+                ? 'border-emerald-500/40 bg-emerald-500/10 text-[var(--tz-ok)]'
+                : 'border-rose-500/40 bg-rose-500/10 text-[var(--tz-err)]'
             }`}
           >
             <span>{feedback.text}</span>
@@ -167,15 +167,15 @@ export const LibrariesManagerView: React.FC<LibrariesManagerViewProps> = ({
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3 font-mono">
                 <div className="p-2 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)]">
                   <div className="text-[10px] text-[var(--tz-muted)] mb-1">Было:</div>
-                  <div className="text-rose-400">{activePreview.beforeLine}</div>
+                  <div className="text-[var(--tz-err)]">{activePreview.beforeLine}</div>
                 </div>
                 <div className="p-2 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)]">
                   <div className="text-[10px] text-[var(--tz-muted)] mb-1">Станет:</div>
-                  <div className="text-emerald-400">{activePreview.afterLine}</div>
+                  <div className="text-[var(--tz-ok)]">{activePreview.afterLine}</div>
                 </div>
               </div>
             ) : (
-              <p className="text-rose-500">{activePreview.reasonRu}</p>
+              <p className="text-[var(--tz-err)]">{activePreview.reasonRu}</p>
             )}
           </div>
         )}
@@ -212,14 +212,14 @@ export const LibrariesManagerView: React.FC<LibrariesManagerViewProps> = ({
                       </td>
                       <td className="py-2.5 px-3 font-mono text-[11px]">
                         {st.packageInstalled === 'CONFIRMED' ? (
-                          <span className="text-emerald-500">Установлен</span>
+                          <span className="text-[var(--tz-ok)]">Установлен</span>
                         ) : (
                           <span className="text-[var(--tz-muted)]">Не проверен</span>
                         )}
                       </td>
                       <td className="py-2.5 px-3">
                         {st.projectLoaded ? (
-                          <span className="inline-flex items-center gap-1 text-emerald-500 font-medium">
+                          <span className="inline-flex items-center gap-1 text-[var(--tz-ok)] font-medium">
                             <Check className="w-3.5 h-3.5" />
                             <span>Подключена</span>
                           </span>
@@ -227,7 +227,7 @@ export const LibrariesManagerView: React.FC<LibrariesManagerViewProps> = ({
                           <span className="text-[var(--tz-muted)]">Не подключена</span>
                         )}
                       </td>
-                      <td className="py-2.5 px-3 font-mono text-[11px] text-emerald-500">XeLaTeX OK</td>
+                      <td className="py-2.5 px-3 font-mono text-[11px] text-[var(--tz-ok)]">XeLaTeX OK</td>
                       <td className="py-2.5 px-3 text-[11px] text-[var(--tz-muted)]">{lib.toolNoteRu}</td>
                       <td className="py-2.5 px-3 text-[11px] text-[var(--tz-text)]">§{lib.manualSection} RU</td>
                       <td className="py-2.5 px-3 text-right whitespace-nowrap">
@@ -244,7 +244,7 @@ export const LibrariesManagerView: React.FC<LibrariesManagerViewProps> = ({
                             onClick={() => handleToggleLibrary(lib.name)}
                             className={`inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-medium rounded transition-colors ${
                               st.projectLoaded
-                                ? 'bg-[var(--tz-button)] hover:bg-rose-500/15 text-rose-400 border border-[var(--tz-outline)]'
+                                ? 'bg-[var(--tz-button)] hover:bg-rose-500/15 text-[var(--tz-err)] border border-[var(--tz-outline)]'
                                 : 'bg-[var(--tz-accent)] text-white hover:opacity-95'
                             }`}
                           >
@@ -290,7 +290,7 @@ export const LibrariesManagerView: React.FC<LibrariesManagerViewProps> = ({
                     <div className="text-[11px] text-[var(--tz-muted)] mt-0.5">{lib.helpRu}</div>
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
-                    <span className={`font-mono text-[11px] ${loaded ? 'text-emerald-500' : 'text-[var(--tz-muted)]'}`}>
+                    <span className={`font-mono text-[11px] ${loaded ? 'text-[var(--tz-ok)]' : 'text-[var(--tz-muted)]'}`}>
                       {loaded ? 'Подключена' : 'Не подключена'}
                     </span>
                     <button
@@ -298,7 +298,7 @@ export const LibrariesManagerView: React.FC<LibrariesManagerViewProps> = ({
                       onClick={() => handleTogglePgfplotsLibrary(lib.name)}
                       className={`inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-medium rounded transition-colors ${
                         loaded
-                          ? 'bg-[var(--tz-button)] hover:bg-rose-500/15 text-rose-400 border border-[var(--tz-outline)]'
+                          ? 'bg-[var(--tz-button)] hover:bg-rose-500/15 text-[var(--tz-err)] border border-[var(--tz-outline)]'
                           : 'bg-[var(--tz-accent)] text-white hover:opacity-95'
                       }`}
                     >
@@ -392,7 +392,7 @@ export const LibrariesManagerView: React.FC<LibrariesManagerViewProps> = ({
                   <div className="flex flex-wrap items-center gap-2.5 text-[11px] text-[var(--tz-muted)] font-mono">
                     <span>{ext.categoryRu}</span>
                     <span aria-hidden="true">·</span>
-                    <span className={engineOk ? 'text-emerald-500' : 'text-amber-500'}>
+                    <span className={engineOk ? 'text-[var(--tz-ok)]' : 'text-[var(--tz-warn)]'}>
                       Движок: {ext.engine}
                     </span>
                     <span aria-hidden="true">·</span>
@@ -409,7 +409,7 @@ export const LibrariesManagerView: React.FC<LibrariesManagerViewProps> = ({
                         }}
                         className={`inline-flex items-center gap-1 px-2.5 py-1 rounded font-sans font-medium transition-colors ${
                           pkgLoaded
-                            ? 'bg-[var(--tz-button)] hover:bg-rose-500/15 text-rose-400 border border-[var(--tz-outline)]'
+                            ? 'bg-[var(--tz-button)] hover:bg-rose-500/15 text-[var(--tz-err)] border border-[var(--tz-outline)]'
                             : 'bg-[var(--tz-accent)] text-white hover:opacity-95'
                         }`}
                       >
@@ -505,11 +505,11 @@ export const UxAuditMatrixView: React.FC<UxAuditMatrixViewProps> = ({ onJumpToSo
             </h1>
             <p className="text-xs text-[var(--tz-muted)] mt-1 max-w-3xl tabular-nums">
               Всего в репозитории учтено <strong className="text-[var(--tz-text)]">{summary.total}</strong> поз. ·{' '}
-              <span className="text-emerald-500 font-medium">
+              <span className="text-[var(--tz-ok)] font-medium">
                 Реализовано: {summary.byStudioStatus.implemented}
               </span>{' '}
               ·{' '}
-              <span className="text-amber-500 font-medium">
+              <span className="text-[var(--tz-warn)] font-medium">
                 Частично (стенд): {summary.byStudioStatus.partial}
               </span>{' '}
               ·{' '}
@@ -672,17 +672,17 @@ export const UxAuditMatrixView: React.FC<UxAuditMatrixViewProps> = ({ onJumpToSo
                     {filteredLedger.map((row) => {
                       const statusColor =
                         row.studioStatus === 'implemented'
-                          ? 'text-emerald-500 font-semibold'
+                          ? 'text-[var(--tz-ok)] font-semibold'
                           : row.studioStatus === 'partial'
-                            ? 'text-amber-500 font-medium'
+                            ? 'text-[var(--tz-warn)] font-medium'
                             : 'text-[var(--tz-muted)]';
                       const rustColor =
                         row.rustStatus === 'rust-main'
-                          ? 'text-emerald-500'
+                          ? 'text-[var(--tz-ok)]'
                           : row.rustStatus === 'rust-develop'
                             ? 'text-[var(--tz-link)]'
                             : row.rustStatus === 'rust-pr-190'
-                              ? 'text-amber-500'
+                              ? 'text-[var(--tz-warn)]'
                               : 'text-[var(--tz-muted)]';
                       return (
                         <tr key={row.id} className="hover:bg-[var(--tz-hover)]/40 align-top">
@@ -740,7 +740,7 @@ export const UxAuditMatrixView: React.FC<UxAuditMatrixViewProps> = ({ onJumpToSo
                       {ins.problemObservedRu}
                     </p>
                     <p className="text-[var(--tz-text)] leading-relaxed">
-                      <strong className="text-emerald-500">Архитектурный сдвиг:</strong>{' '}
+                      <strong className="text-[var(--tz-ok)]">Архитектурный сдвиг:</strong>{' '}
                       {ins.architecturalShiftRu}
                     </p>
                     <p className="pt-2 border-t border-[var(--tz-outline)] text-[var(--tz-muted)]">
@@ -767,9 +767,9 @@ export const UxAuditMatrixView: React.FC<UxAuditMatrixViewProps> = ({ onJumpToSo
                       <span
                         className={
                           w.statusRu === 'ВЫПУЩЕНО (MAIN)'
-                            ? 'text-emerald-500 font-semibold'
+                            ? 'text-[var(--tz-ok)] font-semibold'
                             : w.statusRu === 'ГОТОВО НА DEVELOP (ЖДЁТ Ф1B)'
-                              ? 'text-amber-500 font-medium'
+                              ? 'text-[var(--tz-warn)] font-medium'
                               : w.statusRu === 'СЛЕДУЮЩИЙ ЭТАП (WIN11)'
                                 ? 'text-[var(--tz-link)] font-medium'
                                 : 'text-[var(--tz-muted)]'
@@ -801,9 +801,9 @@ export const UxAuditMatrixView: React.FC<UxAuditMatrixViewProps> = ({ onJumpToSo
               const st = ledgerRow?.studioStatus ?? 'proposal';
               const stClass =
                 st === 'implemented'
-                  ? 'text-emerald-500 font-semibold'
+                  ? 'text-[var(--tz-ok)] font-semibold'
                   : st === 'partial'
-                    ? 'text-amber-500 font-medium'
+                    ? 'text-[var(--tz-warn)] font-medium'
                     : 'text-[var(--tz-muted)]';
               return (
                 <article
@@ -813,7 +813,7 @@ export const UxAuditMatrixView: React.FC<UxAuditMatrixViewProps> = ({ onJumpToSo
                   <div className="flex flex-col gap-1.5">
                     <div className="flex items-center justify-between gap-2 font-mono text-[11px] text-[var(--tz-muted)] tabular-nums">
                       <span>
-                        <strong className={task.priority === 'P0' ? 'text-amber-500' : 'text-[var(--tz-link)]'}>
+                        <strong className={task.priority === 'P0' ? 'text-[var(--tz-warn)]' : 'text-[var(--tz-link)]'}>
                           {task.id} · {task.priority}
                         </strong>
                         <span aria-hidden="true"> · </span>
@@ -826,7 +826,7 @@ export const UxAuditMatrixView: React.FC<UxAuditMatrixViewProps> = ({ onJumpToSo
                       <strong className="text-[var(--tz-text)]">Проблема:</strong> {task.problemRu}
                     </p>
                     <p className="text-[var(--tz-text)] leading-relaxed">
-                      <strong className="text-emerald-500">Задача:</strong> {task.scopeAndActionRu}
+                      <strong className="text-[var(--tz-ok)]">Задача:</strong> {task.scopeAndActionRu}
                     </p>
                   </div>
                   <div className="pt-2 border-t border-[var(--tz-outline)] font-mono text-[11px] text-[var(--tz-muted)]">
@@ -875,7 +875,7 @@ export const UxAuditMatrixView: React.FC<UxAuditMatrixViewProps> = ({ onJumpToSo
                   <div className="flex flex-col gap-1.5">
                     <div className="flex items-center justify-between text-xs text-[var(--tz-muted)] font-mono">
                       <span>
-                        <strong className={item.priority === 'P1' ? 'text-amber-500' : 'text-[var(--tz-link)]'}>
+                        <strong className={item.priority === 'P1' ? 'text-[var(--tz-warn)]' : 'text-[var(--tz-link)]'}>
                           {item.id} · {item.priority}
                         </strong>{' '}
                         · {item.rustLocation}
@@ -886,7 +886,7 @@ export const UxAuditMatrixView: React.FC<UxAuditMatrixViewProps> = ({ onJumpToSo
                       <strong className="text-[var(--tz-text)]">Было в аудите:</strong> {item.auditProblemRu}
                     </p>
                     <p className="text-xs text-[var(--tz-text)]">
-                      <strong className="text-emerald-500">Решение в проекте:</strong> {item.ergonomicSolutionRu}
+                      <strong className="text-[var(--tz-ok)]">Решение в проекте:</strong> {item.ergonomicSolutionRu}
                     </p>
                   </div>
 
@@ -1008,7 +1008,7 @@ export const SaveAndBuildModal: React.FC<SaveAndBuildModalProps> = ({
               className="w-full px-3 py-1.5 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] font-mono text-xs"
             />
             {invalidExtension && (
-              <p className="text-rose-500 mt-1">
+              <p className="text-[var(--tz-err)] mt-1">
                 Исходник обязан иметь расширение .tex или .tikz (защита от перезаписи целевого .pdf).
               </p>
             )}
@@ -1016,7 +1016,7 @@ export const SaveAndBuildModal: React.FC<SaveAndBuildModalProps> = ({
 
           {collides && (
             <div className="p-3 rounded border border-amber-500/50 bg-amber-500/10 flex flex-col gap-2">
-              <div className="flex items-center gap-1.5 font-medium text-amber-500">
+              <div className="flex items-center gap-1.5 font-medium text-[var(--tz-warn)]">
                 <ShieldAlert className="w-4 h-4 shrink-0" />
                 <span>Файл «{trimmedName}» уже существует в выбранной папке</span>
               </div>

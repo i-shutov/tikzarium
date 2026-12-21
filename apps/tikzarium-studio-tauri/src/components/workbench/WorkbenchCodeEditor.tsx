@@ -24,7 +24,7 @@ export const WorkbenchCodeEditor: React.FC<WorkbenchCodeEditorProps> = ({
   onCaretMove,
 }) => {
   return (
-    <div className="flex-1 min-h-0 flex bg-[var(--tz-bg)] overflow-hidden">
+    <div className="flex-1 min-h-0 flex bg-[var(--tz-inset)] overflow-hidden">
       <div
         ref={gutterRef}
         className="w-10 shrink-0 select-none overflow-hidden py-2 pr-1.5 text-right font-mono text-[11px] leading-[1.45] text-[var(--tz-muted)] border-r border-[var(--tz-outline)]/60 bg-[var(--tz-panel)]/60"

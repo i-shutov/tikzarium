@@ -2363,3 +2363,77 @@ export const BPMN_F1_CATALOG: readonly BpmnF1Entry[] = [
     snippet: '<!DOCTYPE ...> и <!ENTITY ...> отклоняются ДО разбора XML.',
   },
 ];
+
+export type BpmnShapeKind = 'rect' | 'circle' | 'diamond';
+
+export interface BpmnClippedSegment {
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+}
+
+function clipRayFromShapeCenter(
+  cx: number,
+  cy: number,
+  dx: number,
+  dy: number,
+  bounds: BpmnBounds,
+  kind: BpmnShapeKind,
+  pad: number
+): { x: number; y: number } {
+  const len = Math.hypot(dx, dy);
+  if (len < 1e-6) return { x: cx, y: cy };
+  const ux = dx / len;
+  const uy = dy / len;
+
+  if (kind === 'circle') {
+    const r = Math.min(26, Math.max(14, Math.min(bounds.width, bounds.height) / 2)) + pad;
+    return { x: cx + ux * r, y: cy + uy * r };
+  }
+
+  const hw = bounds.width / 2 + pad;
+  const hh = bounds.height / 2 + pad;
+
+  if (kind === 'diamond') {
+    const denom = Math.abs(ux) / Math.max(1e-6, hw) + Math.abs(uy) / Math.max(1e-6, hh);
+    const t = denom > 1e-6 ? 1 / denom : 0;
+    return { x: cx + ux * t, y: cy + uy * t };
+  }
+
+  const tx = Math.abs(ux) > 1e-6 ? hw / Math.abs(ux) : Number.POSITIVE_INFINITY;
+  const ty = Math.abs(uy) > 1e-6 ? hh / Math.abs(uy) : Number.POSITIVE_INFINITY;
+  const t = Math.min(tx, ty);
+  return { x: cx + ux * t, y: cy + uy * t };
+}
+
+/**
+ * Clips a straight BPMN flow line segment to the outer perimeter of its
+ * source and target shapes so SVG `markerEnd` arrowheads stay visible outside
+ * every task rectangle, event circle, and gateway diamond.
+ */
+export function clipBpmnEdgeEndpoints(
+  sourceBounds: BpmnBounds,
+  sourceKind: BpmnShapeKind,
+  targetBounds: BpmnBounds,
+  targetKind: BpmnShapeKind,
+  sourcePad = 0,
+  targetPad = 2
+): BpmnClippedSegment {
+  const sx = sourceBounds.x + sourceBounds.width / 2;
+  const sy = sourceBounds.y + sourceBounds.height / 2;
+  const tx = targetBounds.x + targetBounds.width / 2;
+  const ty = targetBounds.y + targetBounds.height / 2;
+  const dx = tx - sx;
+  const dy = ty - sy;
+  const dist = Math.hypot(dx, dy);
+  if (dist < 1e-6) {
+    return { x1: sx, y1: sy, x2: tx, y2: ty };
+  }
+  const start = clipRayFromShapeCenter(sx, sy, dx, dy, sourceBounds, sourceKind, sourcePad);
+  const end = clipRayFromShapeCenter(tx, ty, -dx, -dy, targetBounds, targetKind, targetPad);
+  if (Math.hypot(start.x - sx, start.y - sy) + Math.hypot(end.x - tx, end.y - ty) >= dist) {
+    return { x1: sx, y1: sy, x2: tx, y2: ty };
+  }
+  return { x1: start.x, y1: start.y, x2: end.x, y2: end.y };
+}

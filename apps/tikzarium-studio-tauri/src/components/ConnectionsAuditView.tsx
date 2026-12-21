@@ -91,7 +91,7 @@ const OPTIONAL_PKG_DOMAINS: readonly { id: OptionalPkgDomain; label: string }[] 
   { id: 'electrical', label: 'Электрика и ПЛИС' },
   { id: 'chemistry', label: 'Химия' },
   { id: 'math-optics-mech', label: 'Математика, оптика и механика' },
-  { id: 'uml', label: 'UML-диаграммы (Ф2)' },
+  { id: 'uml', label: 'UML-диаграммы' },
 ] as const;
 
 const OPTIONAL_PKG_DOMAIN_MAP: Record<string, OptionalPkgDomain> = {
@@ -361,7 +361,7 @@ export const ConnectionsAuditView: React.FC<ConnectionsAuditViewProps> = ({
         </div>
 
         {error && (
-          <div role="alert" className="p-4 rounded border border-rose-500/50 bg-rose-500/10 text-sm text-rose-500">
+          <div role="alert" className="p-4 rounded border border-[var(--tz-err-border)] bg-[var(--tz-err-bg)] text-sm text-[var(--tz-err)]">
             Ошибка диагностики окружения: {error}
           </div>
         )}
@@ -379,7 +379,7 @@ export const ConnectionsAuditView: React.FC<ConnectionsAuditViewProps> = ({
                   <span>01. Серверный мост API</span>
                   <Server className="w-4 h-4 text-[var(--tz-link)]" />
                 </div>
-                <div className="text-lg font-semibold text-emerald-500 flex items-center gap-1.5">
+                <div className="text-lg font-semibold text-[var(--tz-ok)] flex items-center gap-1.5">
                   <CheckCircle2 className="w-4 h-4 shrink-0" />
                   <span>{report ? 'Подключён' : 'Ожидание…'}</span>
                 </div>
@@ -395,7 +395,7 @@ export const ConnectionsAuditView: React.FC<ConnectionsAuditViewProps> = ({
                 </div>
                 <div
                   className={`text-lg font-semibold flex items-center gap-1.5 ${
-                    report?.github.reachable ? 'text-emerald-500' : 'text-amber-500'
+                    report?.github.reachable ? 'text-[var(--tz-ok)]' : 'text-[var(--tz-warn)]'
                   }`}
                 >
                   {report?.github.reachable ? (
@@ -423,7 +423,7 @@ export const ConnectionsAuditView: React.FC<ConnectionsAuditViewProps> = ({
             </div>
             <div
               className={`text-lg font-semibold flex items-center gap-1.5 ${
-                report?.doctor.exitCode === 0 ? 'text-emerald-500' : 'text-amber-500'
+                report?.doctor.exitCode === 0 ? 'text-[var(--tz-ok)]' : 'text-[var(--tz-warn)]'
               }`}
             >
               {report?.doctor.exitCode === 0 ? (
@@ -456,7 +456,7 @@ export const ConnectionsAuditView: React.FC<ConnectionsAuditViewProps> = ({
               <span>{devtoolsEnabled ? '04. Связи документа и каталога C' : '02. Документ и валидация'}</span>
               <FileCode2 className="w-4 h-4 text-[var(--tz-link)]" />
             </div>
-            <div className="text-lg font-semibold text-emerald-500 flex items-center gap-1.5">
+            <div className="text-lg font-semibold text-[var(--tz-ok)] flex items-center gap-1.5">
               <CheckCircle2 className="w-4 h-4 shrink-0" />
               <span>Защита {passedGuards}/6 активна</span>
             </div>
@@ -504,17 +504,17 @@ export const ConnectionsAuditView: React.FC<ConnectionsAuditViewProps> = ({
                       </td>
                       <td className="py-2.5 px-4 whitespace-nowrap">
                         {p.status === 'PRESENT' ? (
-                          <span className="inline-flex items-center gap-1 text-emerald-500 font-medium">
+                          <span className="inline-flex items-center gap-1 text-[var(--tz-ok)] font-medium">
                             <CheckCircle2 className="w-3.5 h-3.5" />
                             <span>PRESENT</span>
                           </span>
                         ) : p.status === 'MISSING' ? (
-                          <span className="inline-flex items-center gap-1 text-amber-500 font-medium">
+                          <span className="inline-flex items-center gap-1 text-[var(--tz-warn)] font-medium">
                             <XCircle className="w-3.5 h-3.5" />
                             <span>MISSING</span>
                           </span>
                         ) : p.status === 'UNVERIFIED' ? (
-                          <span className="inline-flex items-center gap-1 text-rose-400 font-medium" title={p.detail}>
+                          <span className="inline-flex items-center gap-1 text-[var(--tz-err)] font-medium" title={p.detail}>
                             <AlertTriangle className="w-3.5 h-3.5" />
                             <span>UNVERIFIED</span>
                           </span>
@@ -528,7 +528,7 @@ export const ConnectionsAuditView: React.FC<ConnectionsAuditViewProps> = ({
                             <div>{p.path}</div>
                             {p.version && <div className="text-[var(--tz-muted)]">{p.version}</div>}
                             {p.status === 'UNVERIFIED' && (
-                              <div className="text-rose-400 font-sans mt-0.5">{p.detail}</div>
+                              <div className="text-[var(--tz-err)] font-sans mt-0.5">{p.detail}</div>
                             )}
                           </div>
                         ) : (
@@ -579,8 +579,8 @@ export const ConnectionsAuditView: React.FC<ConnectionsAuditViewProps> = ({
               <span
                 className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded text-xs font-medium border ${
                   hasMissingLuaPrereq
-                    ? 'bg-amber-500/10 text-amber-500 border-amber-500/40'
-                    : 'bg-emerald-500/10 text-emerald-500 border-emerald-500/40'
+                    ? 'bg-[var(--tz-warn-bg)] text-[var(--tz-warn)] border-[var(--tz-warn-border)]'
+                    : 'bg-[var(--tz-ok-bg)] text-[var(--tz-ok)] border-[var(--tz-ok-border)]'
                 }`}
               >
                 {hasMissingLuaPrereq ? (
@@ -609,12 +609,12 @@ export const ConnectionsAuditView: React.FC<ConnectionsAuditViewProps> = ({
                       {pkg.file}
                     </code>
                     {pkg.status === 'PRESENT' ? (
-                      <span className="inline-flex items-center gap-1 text-emerald-500 font-medium text-[11px] shrink-0">
+                      <span className="inline-flex items-center gap-1 text-[var(--tz-ok)] font-medium text-[11px] shrink-0">
                         <CheckCircle2 className="w-3 h-3" />
                         <span>OK</span>
                       </span>
                     ) : pkg.status === 'MISSING' ? (
-                      <span className="inline-flex items-center gap-1 text-amber-500 font-medium text-[11px] shrink-0">
+                      <span className="inline-flex items-center gap-1 text-[var(--tz-warn)] font-medium text-[11px] shrink-0">
                         <XCircle className="w-3 h-3" />
                         <span>MISSING</span>
                       </span>
@@ -644,7 +644,7 @@ export const ConnectionsAuditView: React.FC<ConnectionsAuditViewProps> = ({
                   >
                     {copiedLuaCmd ? (
                       <>
-                        <Check className="w-3.5 h-3.5 text-emerald-500" />
+                        <Check className="w-3.5 h-3.5 text-[var(--tz-ok)]" />
                         <span>Скопировано</span>
                       </>
                     ) : (
@@ -678,8 +678,8 @@ export const ConnectionsAuditView: React.FC<ConnectionsAuditViewProps> = ({
               <span
                 className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded text-xs font-medium border ${
                   missingOptionalPackages.length > 0
-                    ? 'bg-amber-500/10 text-amber-500 border-amber-500/40'
-                    : 'bg-emerald-500/10 text-emerald-500 border-emerald-500/40'
+                    ? 'bg-[var(--tz-warn-bg)] text-[var(--tz-warn)] border-[var(--tz-warn-border)]'
+                    : 'bg-[var(--tz-ok-bg)] text-[var(--tz-ok)] border-[var(--tz-ok-border)]'
                 }`}
               >
                 {missingOptionalPackages.length > 0 ? (
@@ -757,17 +757,17 @@ export const ConnectionsAuditView: React.FC<ConnectionsAuditViewProps> = ({
                             {pkg.file}
                           </code>
                           {pkg.status === 'PRESENT' ? (
-                            <span className="inline-flex items-center gap-1 text-emerald-500 font-medium text-[11px] shrink-0">
+                            <span className="inline-flex items-center gap-1 text-[var(--tz-ok)] font-medium text-[11px] shrink-0">
                               <CheckCircle2 className="w-3 h-3" />
                               <span>OK</span>
                             </span>
                           ) : pkg.status === 'MISSING' ? (
-                            <span className="inline-flex items-center gap-1 text-amber-500 font-medium text-[11px] shrink-0">
+                            <span className="inline-flex items-center gap-1 text-[var(--tz-warn)] font-medium text-[11px] shrink-0">
                               <XCircle className="w-3 h-3" />
                               <span>MISSING</span>
                             </span>
                           ) : pkg.status === 'UNVERIFIED' ? (
-                            <span className="inline-flex items-center gap-1 text-rose-400 font-medium text-[11px] shrink-0">
+                            <span className="inline-flex items-center gap-1 text-[var(--tz-err)] font-medium text-[11px] shrink-0">
                               <AlertTriangle className="w-3 h-3" />
                               <span>UNVERIFIED</span>
                             </span>
@@ -802,7 +802,7 @@ export const ConnectionsAuditView: React.FC<ConnectionsAuditViewProps> = ({
                     >
                       {copiedOptTarget === 'miktex' ? (
                         <>
-                          <Check className="w-3.5 h-3.5 text-emerald-500" />
+                          <Check className="w-3.5 h-3.5 text-[var(--tz-ok)]" />
                           <span>Скопировано</span>
                         </>
                       ) : (
@@ -825,7 +825,7 @@ export const ConnectionsAuditView: React.FC<ConnectionsAuditViewProps> = ({
                     >
                       {copiedOptTarget === 'texlive' ? (
                         <>
-                          <Check className="w-3.5 h-3.5 text-emerald-500" />
+                          <Check className="w-3.5 h-3.5 text-[var(--tz-ok)]" />
                           <span>Скопировано</span>
                         </>
                       ) : (
@@ -919,7 +919,7 @@ export const ConnectionsAuditView: React.FC<ConnectionsAuditViewProps> = ({
             <div className="flex flex-col gap-2 text-xs">
               <div className="flex items-center justify-between py-1.5 border-b border-[var(--tz-outline)]">
                 <span className="text-[var(--tz-muted)]">Граница \begin&#123;document&#125;</span>
-                <span className={preamble.hasBeginDocument ? 'text-emerald-500 font-medium' : 'text-rose-500 font-medium'}>
+                <span className={preamble.hasBeginDocument ? 'text-[var(--tz-ok)] font-medium' : 'text-[var(--tz-err)] font-medium'}>
                   {preamble.hasBeginDocument
                     ? `Найдена (смещение ${preamble.beginDocumentOffset} симв.)`
                     : 'Отсутствует (авто-патчи преамбулы заблокированы)'}
@@ -952,7 +952,7 @@ export const ConnectionsAuditView: React.FC<ConnectionsAuditViewProps> = ({
               </div>
 
               <div className="flex items-center justify-between py-1.5">
-                <span className="text-[var(--tz-muted)]">Объекты владения % tikzarium:n1:</span>
+                <span className="text-[var(--tz-muted)]">Объекты с метками студии</span>
                 <span className="font-mono tabular-nums text-[var(--tz-text)]">
                   {owned.length} шт. · все hex-схемы валидны
                 </span>

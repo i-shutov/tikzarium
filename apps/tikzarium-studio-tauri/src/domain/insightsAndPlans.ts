@@ -153,11 +153,12 @@ export const EXECUTION_WAVES: ExecutionWaveItem[] = [
   {
     waveId: 'PHASE-F2-F3',
     titleRu: 'Фазы Ф2–Ф3. `ST-UML` → `ST-BPMN` (`HOSTED_GUI` на `develop`)',
-    horizonRu: 'Реализовано на `feat/v1.1.0-f1c-tail-f2-uml-f3-bpmn`; нативный Win11/10 `W3` открыт',
+    horizonRu: 'Реализовано на `feat/v1.1.0-f1c-tail-f2-uml-f3-bpmn` + эргономическая волна E1–E4 (`UX-WS-01`); нативный Win11/10 `W3` открыт',
     statusRu: 'В РАБОТЕ (ВОЛНЫ 1–2 ГОТОВЫ)',
     deliverablesRu: [
       'Ф2 (`ST-UML`): 6 видов UML 2.5 (`pgf-umlcd` v0.3, `pgf-umlsd` v0.7, component/usecase/state/activity + внешний `PlantUML SANDBOX` без автоустановки), `plantuml.rs`, 21-я IPC `tz_render_plantuml`, 2 манифеста (`11` всего), 7 негативных правил (generic flowchart отклонён), `ME-L3` `SourcePatch`+Undo, `14` карточек `F1` и `UmlWorkbenchModal`.',
       'Ф3 (`ST-BPMN`, до инженерии): нативный zero-dep OMG BPMN 2.0 XML + BPMNDI (`bpmn.rs` + `bpmnStudio.ts`, отказ от `bpmn-js` из-за лицензии watermark и reserialization), 22-я IPC `tz_validate_and_export_bpmn`, XXE-отказ, сохранность `extensionElements` (`camunda:*`/`zeebe:*`)/комментариев/CRLF, интерактивный SVG-холст, экспорт audited SVG/TikZ/PDF и `12` карточек `F1` (НЕ execution engine).',
+      'Эргономика и настраиваемые наборы элементов (`UX-WS-01`, волны `E1–E4`): 6 пресетов (`sci-tikz` по умолчанию скрывает лишние домены `Asy/Typst/UML/BPMN` из тулбаров), поповер `⚙ Наборы`, WCAG 2.1 AA для всех 4 тем, компактный header `1024 px`, `Ctrl+K` во всех доменах, динамические размеры UML SVG и perimeter-clipping стрелок BPMN, клавиатурные сплиттеры.',
     ],
   },
   {

@@ -27,6 +27,7 @@ import {
   Moon,
   CheckCircle2,
   AlertTriangle,
+  SlidersHorizontal,
 } from 'lucide-react';
 import { UI_THEMES, PRIMITIVE_TOOLS, TIKZ_LIBRARIES } from './domain/catalog';
 import type { SpecimenDocument, ToolId, UiThemeId, UxFindingItem } from './domain/catalog';
@@ -306,6 +307,11 @@ import {
   resetWorkspacePreferencesToDefaults,
   saveWorkspacePreferencesV2,
 } from './domain/workspacePreferences';
+import type {
+  OptionalDomainId,
+  WorkspaceToolsetConfig,
+} from './domain/workspacePreferences';
+import { WorkspaceToolsetPopover } from './components/WorkspaceToolsetPopover';
 import {
   isAnalysisResponseFresh,
   requestTexAnalysisFromWorker,
@@ -634,7 +640,22 @@ export default function App() {
   const [cmdPaletteOpen, setCmdPaletteOpen] = useState<boolean>(false);
   const [helpEnvMenuOpen, setHelpEnvMenuOpen] = useState<boolean>(false);
   const helpEnvMenuRef = useRef<HTMLDivElement | null>(null);
-  const [openBarPopover, setOpenBarPopover] = useState<'favorites' | 'layout' | 'theme' | null>(null);
+  const [openBarPopover, setOpenBarPopover] = useState<'favorites' | 'layout' | 'theme' | 'toolset' | null>(null);
+  const [workspaceToolset, setWorkspaceToolset] = useState<WorkspaceToolsetConfig>(
+    () => initialPrefsV2.prefs.toolset
+  );
+  const [splitDockHeightPx, setSplitDockHeightPx] = useState<number>(220);
+  const handlePinDomain = useCallback((domain: OptionalDomainId) => {
+    setWorkspaceToolset((prev) =>
+      prev.enabledDomains.includes(domain)
+        ? prev
+        : {
+            ...prev,
+            presetId: 'custom',
+            enabledDomains: [...prev.enabledDomains, domain],
+          }
+    );
+  }, []);
   const appBarPopoverRef = useRef<HTMLDivElement | null>(null);
   const [pendingSpecimenId, setPendingSpecimenId] = useState<string | null>(null);
   const pendingEngineSwitchRef = useRef<TexEngineId | null>(null);
@@ -932,6 +953,7 @@ export default function App() {
       devtoolsEnabled,
       recentFiles: recentFiles.map((r) => r.filename),
       pinnedWorkshopIds,
+      toolset: workspaceToolset,
     });
   }, [
     customSnippets,
@@ -944,6 +966,7 @@ export default function App() {
     recentFiles,
     softWrap,
     theme,
+    workspaceToolset,
   ]);
 
   const handleResetWorkspacePreferences = useCallback(() => {
@@ -966,6 +989,7 @@ export default function App() {
     ]);
     setPinnedWorkshopIds(defaultPins);
     savePinnedWorkshopIds(defaultPins);
+    setWorkspaceToolset(defaults.toolset);
     setToastBanner(
       'Настройки оболочки сброшены к значениям по умолчанию (WorkspacePreferencesV2). Исходники .tex и пользовательские сниппеты сохранены.'
     );
@@ -1027,8 +1051,9 @@ export default function App() {
       )
   );
   useEffect(() => {
-    if (!toastBanner || isErrorToast) return;
-    const timer = window.setTimeout(() => setToastBanner(null), 3500);
+    if (!toastBanner) return;
+    const delayMs = isErrorToast ? 8000 : 3500;
+    const timer = window.setTimeout(() => setToastBanner(null), delayMs);
     return () => window.clearTimeout(timer);
   }, [toastBanner, isErrorToast]);
 
@@ -3511,6 +3536,10 @@ export default function App() {
 
   const handleSaveDocumentOnly = useCallback(
     async (forceSaveAs = false, allowBrowserDownloadFallback = false) => {
+      if (document.activeElement instanceof HTMLInputElement && document.activeElement.closest('aside')) {
+        document.activeElement.blur();
+        await new Promise((r) => window.setTimeout(r, 0));
+      }
       await runDocumentSaveFlow({
         forceSaveAs,
         triggerBuildAfter: liveAutoBuild && !forceSaveAs,
@@ -3521,6 +3550,10 @@ export default function App() {
   );
 
   const handleSaveAndBuildClick = useCallback(async () => {
+    if (document.activeElement instanceof HTMLInputElement && document.activeElement.closest('aside')) {
+      document.activeElement.blur();
+      await new Promise((r) => window.setTimeout(r, 0));
+    }
     await runDocumentSaveFlow({
       forceSaveAs: false,
       triggerBuildAfter: true,
@@ -3577,9 +3610,17 @@ export default function App() {
   // Global desktop-grade keyboard shortcuts
   useEffect(() => {
     const onKeyDown = (ev: KeyboardEvent) => {
-      if (asymptoteModalOpen || typstModalOpen || workspaceDomainMode !== 'tex') return;
       const mod = ev.ctrlKey || ev.metaKey;
       const lower = ev.key.toLowerCase();
+
+      // Shell-level shortcuts MUST work across ALL 5 domain modes (ERGO-03).
+      if (mod && lower === 'k') {
+        ev.preventDefault();
+        setCmdPaletteOpen((open) => !open);
+        return;
+      }
+
+      if (asymptoteModalOpen || typstModalOpen || workspaceDomainMode !== 'tex') return;
 
       if (ev.shiftKey && ev.altKey && lower === 'f') {
         ev.preventDefault();
@@ -3591,12 +3632,6 @@ export default function App() {
         if (ev.defaultPrevented) return;
         ev.preventDefault();
         setSoftWrap((v) => !v);
-        return;
-      }
-
-      if (mod && lower === 'k') {
-        ev.preventDefault();
-        setCmdPaletteOpen((open) => !open);
         return;
       }
 
@@ -3875,6 +3910,7 @@ export default function App() {
         viewportFrameId,
         setViewportFrameId,
         setFigureExplorerOpen,
+        onOpenToolsetPopover: () => setOpenBarPopover('toolset'),
       }),
     [
       activeManualAnchorId,
@@ -3935,16 +3971,16 @@ export default function App() {
         </div>
       )}
 
-      {/* SINGLE-ROW 40px APP BAR (P1-1: no wraps at 1024..1440px, DevTools strictly quarantined) */}
+      {/* SINGLE-ROW 40px APP BAR (ERGO-01/02/13: zero-clipping 1024..1920px, context-unified) */}
       <header
-        className={`h-10 px-2.5 bg-[var(--tz-panel)] border-b border-[var(--tz-outline)] text-xs shrink-0 flex items-center justify-between gap-2 whitespace-nowrap ${
+        className={`h-10 px-2 bg-[var(--tz-panel)] border-b border-[var(--tz-outline)] text-xs shrink-0 flex items-center justify-between gap-1.5 whitespace-nowrap ${
           highlightedZone === 'toolbar' || highlightedZone === 'status-triad'
             ? 'ring-2 ring-inset ring-sky-500'
             : ''
         }`}
       >
-        {/* Left Cluster: System Menu + Active Document + Save / Undo / Redo */}
-        <div className="flex items-center gap-1 min-w-0 shrink-0">
+        {/* Left Cluster: System Menu + Active Document + Save / Undo / Redo (or Back button in secondary domains) */}
+        <div className="flex items-center gap-1 min-w-0 shrink">
           <div ref={helpEnvMenuRef} className="relative shrink-0">
             <button
               type="button"
@@ -3952,9 +3988,9 @@ export default function App() {
               aria-expanded={helpEnvMenuOpen}
               aria-haspopup="menu"
               aria-label="Меню и настройки"
-              title="Меню документа, окружение TeX и настройки"
+              title={helpEnvMenuOpen ? undefined : 'Меню документа, окружение TeX и настройки'}
               onClick={() => setHelpEnvMenuOpen((v) => !v)}
-              className={`h-7 inline-flex items-center gap-1 px-2 rounded border font-medium whitespace-nowrap shrink-0 transition-colors ${
+              className={`h-7 inline-flex items-center gap-1 px-1.5 xl:px-2 rounded border font-medium whitespace-nowrap shrink-0 transition-colors ${
                 helpEnvMenuOpen
                   ? 'bg-[var(--tz-active)] text-[var(--tz-text)] border-[var(--tz-accent)]'
                   : 'bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[var(--tz-text)] border-[var(--tz-outline)]'
@@ -4077,11 +4113,23 @@ export default function App() {
                   <span>Окружение TeX (Doctor)</span>
                   <span
                     className={`font-mono text-[10px] ${
-                      toolchainReady ? 'text-emerald-400' : 'text-amber-400'
+                      toolchainReady ? 'text-[var(--tz-ok)]' : 'text-[var(--tz-warn)]'
                     }`}
                   >
                     {connReport ? (toolchainReady ? 'Готово' : 'Проверка') : ''}
                   </span>
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setHelpEnvMenuOpen(false);
+                    setActiveTab('studio');
+                    setOpenBarPopover('toolset');
+                  }}
+                  className="w-full px-3 py-1.5 text-left flex items-center justify-between hover:bg-[var(--tz-hover)] text-[var(--tz-text)]"
+                >
+                  <span>Наборы элементов (вкладки и палитры)…</span>
                 </button>
                 <button
                   type="button"
@@ -4116,7 +4164,7 @@ export default function App() {
                 {devtoolsEnabled && (
                   <>
                     <div className="my-1 border-t border-[var(--tz-outline)]" />
-                    <div className="px-3 py-0.5 text-[10px] font-mono uppercase text-amber-400">
+                    <div className="px-3 py-0.5 text-[10px] font-mono uppercase text-[var(--tz-warn)]">
                       DevTools
                     </div>
                     <button
@@ -4174,12 +4222,35 @@ export default function App() {
             </button>
           )}
 
-          <div className="inline-flex items-center gap-1 min-w-0 shrink-0">
+          {workspaceDomainMode !== 'tex' && activeTab === 'studio' ? (
+            <div className="flex items-center gap-1.5 min-w-0">
+              <button
+                type="button"
+                data-testid="back-to-tex-btn"
+                onClick={() => setWorkspaceDomainMode('tex')}
+                className="h-7 inline-flex items-center gap-1 px-2 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[var(--tz-text)] border border-[var(--tz-outline)] font-medium whitespace-nowrap shrink-0"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">К LaTeX / TikZ</span>
+              </button>
+              <span className="px-2 py-0.5 rounded bg-[var(--tz-active)] border border-[var(--tz-accent)]/50 font-mono text-[11px] font-semibold text-[var(--tz-text)] whitespace-nowrap">
+                {workspaceDomainMode === 'asy'
+                  ? 'Asymptote · .asy'
+                  : workspaceDomainMode === 'typ'
+                    ? 'Typst / CeTZ · .typ'
+                    : workspaceDomainMode === 'uml'
+                      ? 'UML 2.5'
+                      : 'BPMN 2.0'}
+              </span>
+            </div>
+          ) : (
+          <>
+          <div className="inline-flex items-center gap-1 min-w-0 shrink">
             <select
               aria-label="Выбор активного документа .tex"
               value={specimenId}
               onChange={(e) => handleSelectSpecimen(e.target.value)}
-              className="h-7 max-w-[138px] xl:max-w-[178px] 2xl:max-w-[220px] truncate px-2 rounded bg-[var(--tz-button)] text-[var(--tz-text)] border border-[var(--tz-outline)] font-medium text-xs shrink-0"
+              className="h-7 max-w-[116px] lg:max-w-[148px] xl:max-w-[180px] 2xl:max-w-[220px] truncate px-2 rounded bg-[var(--tz-button)] text-[var(--tz-text)] border border-[var(--tz-outline)] font-medium text-xs shrink"
             >
               {allDocuments.map((doc) => (
                 <option key={doc.id} value={doc.id}>
@@ -4243,64 +4314,53 @@ export default function App() {
               <Redo2 className="w-3.5 h-3.5" />
             </button>
           </div>
+          </>
+          )}
         </div>
 
-        {/* Center Cluster: Workshops, PDF Manual, Command Palette */}
+        {/* Center Cluster: Customizable shortcuts + Toolset button + Command Palette (no duplicate Asy/Typ buttons!) */}
         <div ref={appBarPopoverRef} className="flex items-center gap-1 shrink-0 relative">
-          <div className="inline-flex items-center shrink-0">
+          {workspaceDomainMode === 'tex' && workspaceToolset.enabledHeaderShortcuts.includes('workshops') && (
+            <div className="inline-flex items-center shrink-0">
+              <button
+                type="button"
+                data-testid="open-workshops-hub-btn"
+                onClick={() => {
+                  setWorkshopsHubExtensionId(undefined);
+                  setWorkshopsHubTab('extensions');
+                  setWorkshopsHubOpen(true);
+                }}
+                title="Мастерские и пакеты расширений TikZ (Ctrl+Shift+T)"
+                className="h-7 inline-flex items-center gap-1 px-1.5 xl:px-2 rounded-l bg-[var(--tz-accent)]/15 hover:bg-[var(--tz-accent)]/25 text-[var(--tz-link)] border border-[var(--tz-accent)]/50 font-semibold whitespace-nowrap shrink-0"
+              >
+                <Compass className="w-3.5 h-3.5 shrink-0" />
+                <span className="hidden lg:inline">Мастерские</span>
+              </button>
+              <button
+                type="button"
+                aria-label="Избранные мастерские"
+                title={openBarPopover === 'favorites' ? undefined : 'Быстрый запуск избранных мастерских'}
+                onClick={() =>
+                  setOpenBarPopover((p) => (p === 'favorites' ? null : 'favorites'))
+                }
+                className="h-7 px-1 rounded-r bg-[var(--tz-accent)]/10 hover:bg-[var(--tz-accent)]/25 text-[var(--tz-link)] border border-l-0 border-[var(--tz-accent)]/50 shrink-0"
+              >
+                <Star className="w-3 h-3 text-[var(--tz-warn)] fill-current" />
+              </button>
+            </div>
+          )}
+          {workspaceDomainMode === 'tex' && workspaceToolset.enabledHeaderShortcuts.includes('samples') && (
             <button
               type="button"
-              data-testid="open-workshops-hub-btn"
-              onClick={() => {
-                setWorkshopsHubExtensionId(undefined);
-                setWorkshopsHubTab('extensions');
-                setWorkshopsHubOpen(true);
-              }}
-              title="Мастерские и пакеты расширений TikZ (Ctrl+Shift+T)"
-              className="h-7 inline-flex items-center gap-1 px-2 rounded-l bg-[var(--tz-accent)]/15 hover:bg-[var(--tz-accent)]/25 text-[var(--tz-link)] border border-[var(--tz-accent)]/50 font-semibold whitespace-nowrap shrink-0"
+              data-testid="open-course-samples-btn"
+              onClick={openCourseSamplesModal}
+              title="Образцы TikZ из курсов"
+              className="h-7 inline-flex items-center px-1.5 xl:px-2 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[var(--tz-text)] border border-[var(--tz-outline)] text-[11px] font-medium whitespace-nowrap shrink-0"
             >
-              <Compass className="w-3.5 h-3.5 shrink-0" />
-              <span>Мастерские</span>
+              <span className="hidden xl:inline">Образцы курсов</span>
+              <span className="xl:hidden">Образцы</span>
             </button>
-            <button
-              type="button"
-              aria-label="Избранные мастерские"
-              title="Быстрый запуск избранных мастерских ★"
-              onClick={() =>
-                setOpenBarPopover((p) => (p === 'favorites' ? null : 'favorites'))
-              }
-              className="h-7 px-1 rounded-r bg-[var(--tz-accent)]/10 hover:bg-[var(--tz-accent)]/25 text-[var(--tz-link)] border border-l-0 border-[var(--tz-accent)]/50 shrink-0"
-            >
-              <Star className="w-3 h-3 text-amber-400 fill-amber-400" />
-            </button>
-          </div>
-          <button
-            type="button"
-            data-testid="open-asymptote-workbench-btn"
-            onClick={openAsymptoteWorkbench}
-            title="Мастерская Asymptote (.asy) · v1.1.0 ST-SCI"
-            className="h-7 inline-flex items-center px-2 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[var(--tz-text)] border border-[var(--tz-outline)] font-mono text-[11px] font-semibold whitespace-nowrap shrink-0"
-          >
-            Asy .asy
-          </button>
-          <button
-            type="button"
-            data-testid="open-typst-workbench-btn"
-            onClick={openTypstWorkbench}
-            title="Мастерская Typst / CeTZ (.typ) · v1.1.0 ST-SCI"
-            className="h-7 inline-flex items-center px-2 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[var(--tz-text)] border border-[var(--tz-outline)] font-mono text-[11px] font-semibold whitespace-nowrap shrink-0"
-          >
-            Typst .typ
-          </button>
-          <button
-            type="button"
-            data-testid="open-course-samples-btn"
-            onClick={openCourseSamplesModal}
-            title="Образцы TikZ из курсов (минимальное покрывающее множество)"
-            className="h-7 inline-flex items-center px-2 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[var(--tz-text)] border border-[var(--tz-outline)] text-[11px] font-medium whitespace-nowrap shrink-0"
-          >
-            Образцы курсов
-          </button>
+          )}
 
           {openBarPopover === 'favorites' && (
             <div className="absolute left-0 top-full mt-1 w-64 z-50 rounded border border-[var(--tz-outline)] bg-[var(--tz-panel)] shadow-2xl py-1.5 text-xs">
@@ -4327,7 +4387,7 @@ export default function App() {
                     }}
                     className="w-full px-3 py-1.5 text-left flex items-center gap-2 hover:bg-[var(--tz-hover)] text-[var(--tz-text)]"
                   >
-                    <Star className="w-3 h-3 text-amber-400 fill-amber-400 shrink-0" />
+                    <Star className="w-3 h-3 text-[var(--tz-warn)] fill-current shrink-0" />
                     <span className="truncate">{meta.titleRu}</span>
                   </button>
                 ))}
@@ -4346,25 +4406,54 @@ export default function App() {
             </div>
           )}
 
-          <button
-            type="button"
-            data-testid="open-pdf-manual-btn"
-            onClick={() =>
-              handleOpenManualAnchor(caretManualAnchorId ?? activeManualAnchorId, 'reader')
-            }
-            title="Оригинальный PDF-мануал PGF/TikZ (Shift+F1)"
-            className="h-7 inline-flex items-center gap-1 px-2 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[var(--tz-text)] border border-[var(--tz-outline)] font-medium whitespace-nowrap shrink-0"
-          >
-            <BookOpen className="w-3.5 h-3.5 text-[var(--tz-link)] shrink-0" />
-            <span>Мануал</span>
-          </button>
+          {workspaceDomainMode === 'tex' && workspaceToolset.enabledHeaderShortcuts.includes('manual') && (
+            <button
+              type="button"
+              data-testid="open-pdf-manual-btn"
+              onClick={() =>
+                handleOpenManualAnchor(caretManualAnchorId ?? activeManualAnchorId, 'reader')
+              }
+              title="Оригинальный PDF-мануал PGF/TikZ (Shift+F1)"
+              className="h-7 inline-flex items-center gap-1 px-1.5 xl:px-2 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[var(--tz-text)] border border-[var(--tz-outline)] font-medium whitespace-nowrap shrink-0"
+            >
+              <BookOpen className="w-3.5 h-3.5 text-[var(--tz-link)] shrink-0" />
+              <span className="hidden xl:inline">Мануал</span>
+            </button>
+          )}
+
+          <div className="relative shrink-0">
+            <button
+              type="button"
+              data-testid="workspace-toolset-btn"
+              aria-expanded={openBarPopover === 'toolset'}
+              title={openBarPopover === 'toolset' ? undefined : 'Наборы элементов: выбрать нужные форматы, палитры и кнопки'}
+              onClick={() => setOpenBarPopover((p) => (p === 'toolset' ? null : 'toolset'))}
+              className={`h-7 inline-flex items-center gap-1 px-1.5 xl:px-2 rounded border font-medium whitespace-nowrap shrink-0 ${
+                openBarPopover === 'toolset'
+                  ? 'bg-[var(--tz-active)] text-[var(--tz-text)] border-[var(--tz-accent)]'
+                  : 'bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[var(--tz-text)] border-[var(--tz-outline)]'
+              }`}
+            >
+              <SlidersHorizontal className="w-3.5 h-3.5 text-[var(--tz-link)] shrink-0" />
+              <span className="hidden lg:inline">Наборы</span>
+            </button>
+            {openBarPopover === 'toolset' && (
+              <div className="absolute right-0 top-full mt-1 z-50">
+                <WorkspaceToolsetPopover
+                  toolset={workspaceToolset}
+                  onChangeToolset={setWorkspaceToolset}
+                  onClose={() => setOpenBarPopover(null)}
+                />
+              </div>
+            )}
+          </div>
 
           <button
             type="button"
             onClick={() => setCmdPaletteOpen(true)}
             aria-label="Открыть палитру команд и горячих клавиш (Ctrl+K)"
             title="Палитра команд и горячих клавиш (Ctrl+K)"
-            className="h-7 inline-flex items-center gap-1 px-2 rounded bg-[var(--tz-inset)] hover:bg-[var(--tz-hover)] text-[var(--tz-text)] border border-[var(--tz-outline)] whitespace-nowrap shrink-0"
+            className="h-7 inline-flex items-center gap-1 px-1.5 xl:px-2 rounded bg-[var(--tz-inset)] hover:bg-[var(--tz-hover)] text-[var(--tz-text)] border border-[var(--tz-outline)] whitespace-nowrap shrink-0"
           >
             <Command className="w-3.5 h-3.5 text-[var(--tz-link)] shrink-0" />
             <kbd className="hidden xl:inline text-[10px] font-mono text-[var(--tz-muted)]">
@@ -4383,15 +4472,17 @@ export default function App() {
                 )
               }
               title="QA Control API v2 & GitHub (DevTools)"
-              className="h-7 px-2 rounded bg-amber-500/15 border border-amber-500/40 text-amber-300 font-mono text-[11px] shrink-0"
+              className="h-7 px-2 rounded bg-[var(--tz-warn-bg)] border border-[var(--tz-warn-border)] text-[var(--tz-warn)] font-mono text-[11px] shrink-0"
             >
               API
             </button>
           )}
         </div>
 
-        {/* Right Cluster: Engine + Health Dot, Combined Build/Status CTA, Auto, Export, Layout, Theme */}
+        {/* Right Cluster: (tex-only Engine/Build/Auto/Export/Layout) + Theme (always visible!) */}
         <div className="flex items-center gap-1 shrink-0 relative">
+          {workspaceDomainMode === 'tex' && (
+          <>
           <div className="inline-flex items-center rounded border border-[var(--tz-outline)] bg-[var(--tz-button)] h-7 shrink-0">
             <select
               aria-label="Явный профиль движка TeX"
@@ -4416,7 +4507,7 @@ export default function App() {
                 setBuildStatus('idle');
                 setBuildDiagnostics([]);
               }}
-              className="h-full pl-2 pr-5 bg-transparent text-[11px] font-mono border-0 focus:outline-none shrink-0"
+              className="h-full pl-1.5 pr-5 bg-transparent text-[11px] font-mono border-0 focus:outline-none shrink-0"
             >
               <option value="xelatex">XeLaTeX</option>
               <option value="lualatex">LuaLaTeX</option>
@@ -4449,7 +4540,7 @@ export default function App() {
             <button
               type="button"
               onClick={handleCancelBuild}
-              className="h-7 inline-flex items-center gap-1 px-2.5 rounded bg-rose-600 text-white hover:bg-rose-700 font-medium whitespace-nowrap shrink-0"
+              className="h-7 inline-flex items-center gap-1 px-2 rounded bg-rose-600 text-white hover:bg-rose-700 font-medium whitespace-nowrap shrink-0"
             >
               <StopIcon className="w-3 h-3" />
               <span>Стоп</span>
@@ -4482,10 +4573,10 @@ export default function App() {
               type="button"
               onClick={() => void handleSaveAndBuildClick()}
               title={`PDF актуален (ревизия #${builtRevision ?? sourceRevision}). Клик или Ctrl+Enter — пересобрать`}
-              className="h-7 inline-flex items-center gap-1 px-2.5 rounded bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-400 border border-emerald-500/40 font-medium whitespace-nowrap shrink-0"
+              className="h-7 inline-flex items-center gap-1 px-2 rounded bg-[var(--tz-ok-bg)] hover:bg-[var(--tz-hover)] text-[var(--tz-ok)] border border-[var(--tz-ok-border)] font-medium whitespace-nowrap shrink-0"
             >
               <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
-              <span>PDF актуален</span>
+              <span className="hidden xl:inline">PDF актуален</span>
               <span className="opacity-75">↻</span>
             </button>
           ) : pdfStatus === 'stale' ? (
@@ -4493,10 +4584,10 @@ export default function App() {
               type="button"
               onClick={() => void handleSaveAndBuildClick()}
               title="Код изменился с последней сборки — нажмите для обновления PDF (Ctrl+Enter)"
-              className="h-7 inline-flex items-center gap-1 px-2.5 rounded bg-amber-500 hover:bg-amber-600 text-slate-950 font-semibold whitespace-nowrap shrink-0"
+              className="h-7 inline-flex items-center gap-1 px-2 rounded bg-amber-500 hover:bg-amber-600 text-slate-950 font-semibold whitespace-nowrap shrink-0"
             >
               <Play className="w-3.5 h-3.5 shrink-0" />
-              <span>Собрать · Устарел</span>
+              <span>Собрать<span className="hidden xl:inline"> · Устарел</span></span>
             </button>
           ) : (
             <button
@@ -4504,7 +4595,7 @@ export default function App() {
               onClick={() => void handleSaveAndBuildClick()}
               aria-label="Собрать PDF"
               title="Сохранить буфер и собрать актуальный PDF (Ctrl+Enter)"
-              className="h-7 inline-flex items-center gap-1 px-2.5 rounded bg-[var(--tz-accent)] text-white hover:opacity-95 font-medium whitespace-nowrap shrink-0"
+              className="h-7 inline-flex items-center gap-1 px-2 rounded bg-[var(--tz-accent)] text-white hover:opacity-95 font-medium whitespace-nowrap shrink-0"
             >
               <Play className="w-3.5 h-3.5 shrink-0" />
               <span>
@@ -4513,32 +4604,35 @@ export default function App() {
             </button>
           )}
 
-          {/* Auto-Build Toggle */}
-          <button
-            type="button"
-            onClick={() => setLiveAutoBuild((v) => !v)}
-            aria-pressed={liveAutoBuild}
-            title="Автоматическая пересборка PDF через 900 мс после остановки правок"
-            aria-label="Автосборка PDF"
-            className={`h-7 inline-flex items-center gap-1 px-1.5 rounded border whitespace-nowrap shrink-0 ${
-              liveAutoBuild
-                ? 'bg-[var(--tz-active)] text-[var(--tz-text)] border-[var(--tz-accent)]'
-                : 'bg-[var(--tz-button)] text-[var(--tz-muted)] border-[var(--tz-outline)] hover:text-[var(--tz-text)]'
-            }`}
-          >
-            <Zap className="w-3.5 h-3.5" />
-            <span className="hidden 2xl:inline">Авто</span>
-          </button>
+          {/* Auto-Build Toggle (customizable) */}
+          {workspaceToolset.enabledHeaderShortcuts.includes('autobuild') && (
+            <button
+              type="button"
+              onClick={() => setLiveAutoBuild((v) => !v)}
+              aria-pressed={liveAutoBuild}
+              title="Автоматическая пересборка PDF через 900 мс после остановки правок"
+              aria-label="Автосборка PDF"
+              className={`h-7 inline-flex items-center gap-1 px-1.5 rounded border whitespace-nowrap shrink-0 ${
+                liveAutoBuild
+                  ? 'bg-[var(--tz-active)] text-[var(--tz-text)] border-[var(--tz-accent)]'
+                  : 'bg-[var(--tz-button)] text-[var(--tz-muted)] border-[var(--tz-outline)] hover:text-[var(--tz-text)]'
+              }`}
+            >
+              <Zap className="w-3.5 h-3.5" />
+              <span className="hidden 2xl:inline">Авто</span>
+            </button>
+          )}
 
           {/* Publication Export Master */}
           <button
             type="button"
             onClick={() => setExportModalOpen(true)}
+            aria-label="Экспорт публикации"
             title="Экспорт: чистый .tex, фрагмент для статьи и эталонный PDF / SVG / PNG"
-            className="h-7 inline-flex items-center gap-1 px-2 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[var(--tz-text)] border border-[var(--tz-outline)] whitespace-nowrap shrink-0"
+            className="h-7 inline-flex items-center gap-1 px-1.5 xl:px-2 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[var(--tz-text)] border border-[var(--tz-outline)] whitespace-nowrap shrink-0"
           >
             <Download className="w-3.5 h-3.5 shrink-0" />
-            <span className="hidden lg:inline">Экспорт</span>
+            <span className="hidden xl:inline">Экспорт</span>
           </button>
 
           {/* Compact Layout Presets Popover */}
@@ -4547,7 +4641,7 @@ export default function App() {
               <button
                 type="button"
                 aria-label="Режим компоновки панелей"
-                title="Раскладка панелей рабочего пространства"
+                title={openBarPopover === 'layout' ? undefined : 'Раскладка панелей рабочего пространства'}
                 onClick={() =>
                   setOpenBarPopover((p) => (p === 'layout' ? null : 'layout'))
                 }
@@ -4625,34 +4719,41 @@ export default function App() {
                       <span>{inspectorCollapsed ? 'Показать Инспектор' : 'Скрыть Инспектор'}</span>
                     </span>
                   </button>
-                  <div className="my-1 border-t border-[var(--tz-outline)]" />
-                  <div className="px-3 py-1 text-[10px] font-semibold uppercase tracking-wide text-[var(--tz-muted)]">
-                    Рамка приёмки U-G5
-                  </div>
-                  {VIEWPORT_ACCEPTANCE_FRAMES.map((frame) => (
-                    <button
-                      key={frame.id}
-                      type="button"
-                      onClick={() => {
-                        setViewportFrameId(frame.id);
-                        setOpenBarPopover(null);
-                      }}
-                      className={`w-full px-3 py-1 text-left flex items-center justify-between hover:bg-[var(--tz-hover)] font-mono text-[11px] ${
-                        viewportFrameId === frame.id ? 'text-[var(--tz-link)] font-semibold' : ''
-                      }`}
-                    >
-                      <span>{frame.labelRu}</span>
-                      {viewportFrameId === frame.id && <span>✓</span>}
-                    </button>
-                  ))}
+                  {devtoolsEnabled && (
+                    <>
+                      <div className="my-1 border-t border-[var(--tz-outline)]" />
+                      <div className="px-3 py-1 text-[10px] font-semibold uppercase tracking-wide text-[var(--tz-muted)]">
+                        Рамка вьюпорта (DevTools)
+                      </div>
+                      {VIEWPORT_ACCEPTANCE_FRAMES.map((frame) => (
+                        <button
+                          key={frame.id}
+                          type="button"
+                          onClick={() => {
+                            setViewportFrameId(frame.id);
+                            setOpenBarPopover(null);
+                          }}
+                          className={`w-full px-3 py-1 text-left flex items-center justify-between hover:bg-[var(--tz-hover)] font-mono text-[11px] ${
+                            viewportFrameId === frame.id ? 'text-[var(--tz-link)] font-semibold' : ''
+                          }`}
+                        >
+                          <span>{frame.labelRu}</span>
+                          {viewportFrameId === frame.id && <span>✓</span>}
+                        </button>
+                      ))}
+                    </>
+                  )}
                 </div>
               )}
             </div>
           )}
+          </>
+          )}
 
-          {/* Quick Theme Switcher */}
+          {/* Quick Theme Switcher (ALWAYS visible across all domains & viewports >= 1024px) */}
           <button
             type="button"
+            data-testid="quick-theme-switcher-btn"
             onClick={() => {
               const idx = UI_THEMES.findIndex((t) => t.id === theme);
               const next = UI_THEMES[(idx + 1) % UI_THEMES.length];
@@ -4665,7 +4766,7 @@ export default function App() {
             {UI_THEMES.find((t) => t.id === theme)?.isDark ? (
               <Moon className="w-3.5 h-3.5 text-[var(--tz-link)]" />
             ) : (
-              <Sun className="w-3.5 h-3.5 text-amber-400" />
+              <Sun className="w-3.5 h-3.5 text-[var(--tz-warn)]" />
             )}
           </button>
         </div>
@@ -4697,11 +4798,14 @@ export default function App() {
         />
       )}
 
-      {/* Inline Domain Document Tabs (Ф1C .asy/.typ tabs + Ф2 UML + Ф3 BPMN 2.0) */}
+      {/* Inline Domain Document Tabs (collapsed to 0px when only base LaTeX/TikZ enabled) */}
       {activeTab === 'studio' && (
         <WorkspaceDomainModeBar
           activeMode={workspaceDomainMode}
+          enabledDomains={workspaceToolset.enabledDomains}
           onSelectMode={handleSelectWorkspaceDomainMode}
+          onPinDomain={handlePinDomain}
+          onOpenToolset={() => setOpenBarPopover('toolset')}
         />
       )}
 
@@ -4912,6 +5016,9 @@ export default function App() {
                 setInspectorTabOverride('layers-objects');
               }}
               texEngine={texEngine}
+              showCanvasPackageBar={workspaceToolset.showCanvasPackageBar}
+              enabledCanvasFamilies={workspaceToolset.enabledCanvasFamilies}
+              onOpenToolset={() => setOpenBarPopover('toolset')}
             />
           );
 
@@ -5113,9 +5220,49 @@ export default function App() {
                     </div>
                   )}
                 </div>
+                {!splitCodeCollapsed && (
+                  <div
+                    role="separator"
+                    aria-orientation="horizontal"
+                    aria-label="Изменить высоту панели кода (стрелки Вверх/Вниз)"
+                    tabIndex={0}
+                    onKeyDown={(e) => {
+                      if (e.key === 'ArrowUp') {
+                        e.preventDefault();
+                        setSplitDockHeightPx((h) => Math.min(480, h + 24));
+                      } else if (e.key === 'ArrowDown') {
+                        e.preventDefault();
+                        setSplitDockHeightPx((h) => Math.max(120, h - 24));
+                      } else if (e.key === 'Home') {
+                        e.preventDefault();
+                        setSplitDockHeightPx(220);
+                      }
+                    }}
+                    onPointerDown={(e) => {
+                      e.preventDefault();
+                      const startY = e.clientY;
+                      const startH = splitDockHeightPx;
+                      const onMove = (ev: PointerEvent) => {
+                        setSplitDockHeightPx(
+                          Math.max(120, Math.min(480, startH + (startY - ev.clientY)))
+                        );
+                      };
+                      const onUp = () => {
+                        window.removeEventListener('pointermove', onMove);
+                        window.removeEventListener('pointerup', onUp);
+                      };
+                      window.addEventListener('pointermove', onMove);
+                      window.addEventListener('pointerup', onUp);
+                    }}
+                    className="h-2 shrink-0 cursor-row-resize flex items-center justify-center bg-[var(--tz-window)] hover:bg-[var(--tz-accent)]/35 border-t border-[var(--tz-outline)] transition-colors select-none"
+                  >
+                    <span className="h-0.5 w-10 rounded-full bg-[var(--tz-muted)]/50" />
+                  </div>
+                )}
                 <div
-                  className={`shrink-0 border-t border-[var(--tz-outline)] transition-[height] duration-150 ${
-                    splitCodeCollapsed ? 'h-9 overflow-hidden' : 'h-[210px] lg:h-[240px] overflow-visible relative z-20'
+                  style={splitCodeCollapsed ? undefined : { height: `${splitDockHeightPx}px` }}
+                  className={`shrink-0 border-t border-[var(--tz-outline)] ${
+                    splitCodeCollapsed ? 'h-9 overflow-hidden' : 'overflow-visible relative z-20'
                   }`}
                 >
                   {texEditorNode}
@@ -5142,9 +5289,22 @@ export default function App() {
                 <div
                   role="separator"
                   aria-orientation="vertical"
-                  aria-label="Разделитель панелей Холст и Код (двойной клик — сброс 10:8:6)"
+                  aria-label="Разделитель панелей Холст и Код (двойной клик — сброс 10:8:6, стрелки Влево/Вправо)"
                   data-testid="splitter-canvas-code"
-                  title="Потяните для изменения ширины панелей · Двойной клик — сброс 10:8:6"
+                  tabIndex={0}
+                  onKeyDown={(e) => {
+                    if (e.key === 'ArrowLeft') {
+                      e.preventDefault();
+                      setPanelCols((p) => clampSplitterColumns(p.canvas - 1, p.code + 1, inspectorCollapsed));
+                    } else if (e.key === 'ArrowRight') {
+                      e.preventDefault();
+                      setPanelCols((p) => clampSplitterColumns(p.canvas + 1, p.code - 1, inspectorCollapsed));
+                    } else if (e.key === 'Home') {
+                      e.preventDefault();
+                      setPanelCols({ canvas: 10, code: 8, inspector: 6 });
+                    }
+                  }}
+                  title="Потяните или используйте ←/→ · Двойной клик — сброс 10:8:6"
                   onPointerDown={(e) => {
                     e.preventDefault();
                     splitterDragRef.current = {
@@ -5154,7 +5314,7 @@ export default function App() {
                     };
                   }}
                   onDoubleClick={() => setPanelCols({ canvas: 10, code: 8, inspector: 6 })}
-                  className="hidden lg:flex w-1.5 shrink-0 cursor-col-resize items-center justify-center bg-[var(--tz-window)] hover:bg-[var(--tz-accent)]/35 border-x border-[var(--tz-outline)] transition-colors select-none group"
+                  className="hidden lg:flex relative w-2 shrink-0 cursor-col-resize items-center justify-center bg-[var(--tz-window)] hover:bg-[var(--tz-accent)]/35 border-x border-[var(--tz-outline)] transition-colors select-none group before:content-[''] before:absolute before:inset-y-0 before:-inset-x-1 before:z-10"
                 >
                   <span className="w-0.5 h-8 rounded-full bg-[var(--tz-muted)]/45 group-hover:bg-[var(--tz-accent)]" />
                 </div>
@@ -5173,9 +5333,22 @@ export default function App() {
                 <div
                   role="separator"
                   aria-orientation="vertical"
-                  aria-label="Разделитель панелей Код и Инспектор (двойной клик — сброс 10:8:6)"
+                  aria-label="Разделитель панелей Код и Инспектор (двойной клик — сброс 10:8:6, стрелки Влево/Вправо)"
                   data-testid="splitter-code-inspector"
-                  title="Потяните для изменения ширины Инспектора · Двойной клик — сброс 10:8:6"
+                  tabIndex={0}
+                  onKeyDown={(e) => {
+                    if (e.key === 'ArrowLeft') {
+                      e.preventDefault();
+                      setPanelCols((p) => clampSplitterColumns(p.canvas, p.code - 1, inspectorCollapsed));
+                    } else if (e.key === 'ArrowRight') {
+                      e.preventDefault();
+                      setPanelCols((p) => clampSplitterColumns(p.canvas, p.code + 1, inspectorCollapsed));
+                    } else if (e.key === 'Home') {
+                      e.preventDefault();
+                      setPanelCols({ canvas: 10, code: 8, inspector: 6 });
+                    }
+                  }}
+                  title="Потяните или используйте ←/→ · Двойной клик — сброс 10:8:6"
                   onPointerDown={(e) => {
                     e.preventDefault();
                     splitterDragRef.current = {
@@ -5185,7 +5358,7 @@ export default function App() {
                     };
                   }}
                   onDoubleClick={() => setPanelCols({ canvas: 10, code: 8, inspector: 6 })}
-                  className="hidden lg:flex w-1.5 shrink-0 cursor-col-resize items-center justify-center bg-[var(--tz-window)] hover:bg-[var(--tz-accent)]/35 border-x border-[var(--tz-outline)] transition-colors select-none group"
+                  className="hidden lg:flex relative w-2 shrink-0 cursor-col-resize items-center justify-center bg-[var(--tz-window)] hover:bg-[var(--tz-accent)]/35 border-x border-[var(--tz-outline)] transition-colors select-none group before:content-[''] before:absolute before:inset-y-0 before:-inset-x-1 before:z-10"
                 >
                   <span className="w-0.5 h-8 rounded-full bg-[var(--tz-muted)]/45 group-hover:bg-[var(--tz-accent)]" />
                 </div>
@@ -5244,7 +5417,8 @@ export default function App() {
         )}
       </main>
 
-      {/* Unified 28px Bottom App Status Bar */}
+      {/* Unified 28px Bottom App Status Bar (hidden in secondary domains to eliminate duplicate/contradictory bars) */}
+      {(activeTab !== 'studio' || workspaceDomainMode === 'tex') && (
       <StudioStatusBar
         engineLabel={texEngine === 'lualatex' ? 'LuaLaTeX' : 'XeLaTeX'}
         toolchainReady={Boolean(toolchainReady)}
@@ -5255,11 +5429,11 @@ export default function App() {
         activeLine={activeLine}
         pdfStatusToneClass={
           buildStatus === 'failed'
-            ? 'text-rose-400'
+            ? 'text-[var(--tz-err)]'
             : pdfStatus === 'current'
-              ? 'text-emerald-400'
+              ? 'text-[var(--tz-ok)]'
               : pdfStatus === 'stale'
-                ? 'text-amber-400'
+                ? 'text-[var(--tz-warn)]'
                 : ''
         }
         pdfStatusLabel={
@@ -5284,6 +5458,7 @@ export default function App() {
           setSearchBarOpen(true);
         }}
       />
+      )}
 
       {newTemplateModalOpen && (
         <Suspense fallback={null}>

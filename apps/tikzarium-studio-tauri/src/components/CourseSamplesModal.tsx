@@ -125,7 +125,7 @@ export const CourseSamplesModal: React.FC<CourseSamplesModalProps> = ({
         tabIndex={-1}
         className="w-full max-w-5xl max-h-[88vh] flex flex-col rounded-lg border border-[var(--tz-outline)] bg-[var(--tz-panel)] text-[var(--tz-text)] shadow-2xl overflow-hidden"
       >
-        <div className="flex items-center justify-between gap-3 px-4 py-3 border-b border-[var(--tz-outline)] bg-[var(--tz-panel-header)]">
+        <div className="flex items-center justify-between gap-3 px-4 py-3 border-b border-[var(--tz-outline)] bg-[var(--tz-panel)]">
           <div className="min-w-0">
             <h2 className="text-sm font-semibold flex items-center gap-2">
               <FileCode2 className="w-4 h-4 text-[var(--tz-link)] shrink-0" />
@@ -146,7 +146,7 @@ export const CourseSamplesModal: React.FC<CourseSamplesModalProps> = ({
           </button>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 px-4 py-2.5 border-b border-[var(--tz-outline)] bg-[var(--tz-surface)]">
+        <div className="flex flex-wrap items-center gap-2 px-4 py-2.5 border-b border-[var(--tz-outline)] bg-[var(--tz-window)]">
           <label className="relative flex-1 min-w-[200px]">
             <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--tz-muted)]" />
             <input
@@ -155,14 +155,14 @@ export const CourseSamplesModal: React.FC<CourseSamplesModalProps> = ({
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Поиск по ID, файлу, пакету, библиотеке…"
-              className="w-full h-8 pl-8 pr-2.5 rounded border border-[var(--tz-outline)] bg-[var(--tz-input)] text-xs text-[var(--tz-text)] focus:outline-none focus:ring-1 focus:ring-[var(--tz-accent)]"
+              className="w-full h-8 pl-8 pr-2.5 rounded border border-[var(--tz-outline)] bg-[var(--tz-inset)] text-xs text-[var(--tz-text)] focus:outline-none focus:ring-1 focus:ring-[var(--tz-accent)]"
             />
           </label>
           <select
             value={courseFilter}
             onChange={(e) => setCourseFilter(e.target.value)}
             aria-label="Фильтр по курсу"
-            className="h-8 px-2 rounded border border-[var(--tz-outline)] bg-[var(--tz-input)] text-xs text-[var(--tz-text)]"
+            className="h-8 px-2 rounded border border-[var(--tz-outline)] bg-[var(--tz-inset)] text-xs text-[var(--tz-text)]"
           >
             {Object.entries(COURSE_LABELS_RU).map(([k, label]) => (
               <option key={k} value={k}>
@@ -174,7 +174,7 @@ export const CourseSamplesModal: React.FC<CourseSamplesModalProps> = ({
             value={categoryFilter}
             onChange={(e) => setCategoryFilter(e.target.value)}
             aria-label="Фильтр по категории"
-            className="h-8 px-2 rounded border border-[var(--tz-outline)] bg-[var(--tz-input)] text-xs text-[var(--tz-text)]"
+            className="h-8 px-2 rounded border border-[var(--tz-outline)] bg-[var(--tz-inset)] text-xs text-[var(--tz-text)]"
           >
             {CATEGORIES.map((c) => (
               <option key={c} value={c}>
@@ -191,7 +191,7 @@ export const CourseSamplesModal: React.FC<CourseSamplesModalProps> = ({
             )}
             {!loading && !catalog?.available && (
               <div className="p-6 text-xs space-y-2">
-                <div className="flex items-center gap-2 text-amber-400 font-medium">
+                <div className="flex items-center gap-2 text-[var(--tz-warn)] font-medium">
                   <AlertTriangle className="w-4 h-4 shrink-0" />
                   <span>Реестр образцов недоступен</span>
                 </div>
@@ -241,7 +241,7 @@ export const CourseSamplesModal: React.FC<CourseSamplesModalProps> = ({
                         </span>
                       )}
                       {s.compileStatus === 'PASS' && (
-                        <span className="inline-flex items-center gap-0.5 text-emerald-400">
+                        <span className="inline-flex items-center gap-0.5 text-[var(--tz-ok)]">
                           <CheckCircle2 className="w-3 h-3" />
                           PASS
                         </span>
@@ -252,7 +252,7 @@ export const CourseSamplesModal: React.FC<CourseSamplesModalProps> = ({
               })}
           </div>
 
-          <div className="overflow-y-auto p-4 space-y-3 text-xs bg-[var(--tz-surface)]">
+          <div className="overflow-y-auto p-4 space-y-3 text-xs bg-[var(--tz-window)]">
             {selected ? (
               <>
                 <div>
@@ -280,7 +280,7 @@ export const CourseSamplesModal: React.FC<CourseSamplesModalProps> = ({
                   <span
                     className={`px-2 py-0.5 rounded border text-[10px] ${
                       selected.compileStatus === 'PASS'
-                        ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300'
+                        ? 'bg-[var(--tz-ok-bg)] border-[var(--tz-ok-border)] text-[var(--tz-ok)]'
                         : 'bg-[var(--tz-button)] border-[var(--tz-outline)] text-[var(--tz-muted)]'
                     }`}
                   >
@@ -333,7 +333,7 @@ export const CourseSamplesModal: React.FC<CourseSamplesModalProps> = ({
                       {selected.pgfplotsLibraries.map((lib) => (
                         <span
                           key={lib}
-                          className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-amber-500/10 border border-amber-500/40 text-amber-300"
+                          className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-[var(--tz-warn-bg)] border border-[var(--tz-warn-border)] text-[var(--tz-warn)]"
                         >
                           {lib}
                         </span>
@@ -360,7 +360,7 @@ export const CourseSamplesModal: React.FC<CourseSamplesModalProps> = ({
                 {openError && (
                   <div
                     role="alert"
-                    className="p-2.5 rounded border border-red-500/40 bg-red-500/10 text-[11px] text-red-300"
+                    className="p-2.5 rounded border border-[var(--tz-err-border)] bg-[var(--tz-err-bg)] text-[11px] text-[var(--tz-err)]"
                   >
                     {openError}
                   </div>

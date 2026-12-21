@@ -215,7 +215,7 @@ export const DirtyDocumentGuardModal: React.FC<DirtyDocumentGuardModalProps> = (
         className="w-full max-w-md rounded border border-[var(--tz-outline)] bg-[var(--tz-window)] text-[var(--tz-text)] shadow-xl overflow-hidden"
       >
         <div className="px-5 py-3.5 bg-[var(--tz-panel)] border-b border-[var(--tz-outline)] flex items-center gap-2">
-          <AlertTriangle className="w-4 h-4 text-amber-500 shrink-0" />
+          <AlertTriangle className="w-4 h-4 text-[var(--tz-warn)] shrink-0" />
           <h2 id="dirty-guard-title" className="text-sm font-semibold">
             Несохранённые изменения в {currentFilename}
           </h2>
@@ -241,7 +241,7 @@ export const DirtyDocumentGuardModal: React.FC<DirtyDocumentGuardModalProps> = (
           <button
             type="button"
             onClick={onDiscardAndSwitch}
-            className="px-3 py-1.5 text-xs font-medium rounded bg-[var(--tz-button)] hover:bg-rose-500/15 text-rose-400 border border-[var(--tz-outline)]"
+            className="px-3 py-1.5 text-xs font-medium rounded bg-[var(--tz-button)] hover:bg-rose-500/15 text-[var(--tz-err)] border border-[var(--tz-outline)]"
           >
             Отбросить правки
           </button>

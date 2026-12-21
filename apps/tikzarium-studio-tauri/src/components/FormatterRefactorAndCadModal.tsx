@@ -451,7 +451,7 @@ export const FormatterRefactorAndCadModal: React.FC<FormatterRefactorAndCadModal
                       checked={alignComments}
                       onChange={(e) => setAlignComments(e.target.checked)}
                     />
-                    <span>Выравнивать строчные комментарии % по колонке (не затрагивая % tikzarium:n1:)</span>
+                    <span>Выравнивать строчные комментарии % по колонке (не затрагивая метки студии)</span>
                   </label>
                 </div>
 
@@ -480,7 +480,7 @@ export const FormatterRefactorAndCadModal: React.FC<FormatterRefactorAndCadModal
                     P67 · Пакетный конвертер единиц (cm ↔ mm ↔ pt) и округление
                   </h3>
                   <p className="text-[11px] text-[var(--tz-muted)]">
-                    Пересчитывает числа и синхронно обновляет hex-метаданные % tikzarium:n1: без смещения фигур
+                    Пересчитывает числа и синхронно обновляет служебные метаданные без смещения фигур
                   </p>
                 </div>
 
@@ -620,14 +620,14 @@ export const FormatterRefactorAndCadModal: React.FC<FormatterRefactorAndCadModal
                     Подключено библиотек: <strong>{preambleAudit.declaredLibraries.length}</strong> (строк \usetikzlibrary: {preambleAudit.fragmentedUsetikzlibraryLines})
                   </div>
                   {preambleAudit.unusedLibraries.length > 0 ? (
-                    <div className="text-amber-400">
+                    <div className="text-[var(--tz-warn)]">
                       Не используются ({preambleAudit.unusedLibraries.length}):{' '}
                       <span className="font-mono">
                         {preambleAudit.unusedLibraries.map((u) => u.name).join(', ')}
                       </span>
                     </div>
                   ) : (
-                    <div className="text-emerald-400">
+                    <div className="text-[var(--tz-ok)]">
                       Все объявленные библиотеки TikZ активно задействованы в документе.
                     </div>
                   )}
@@ -1126,7 +1126,7 @@ export const FormatterRefactorAndCadModal: React.FC<FormatterRefactorAndCadModal
                     className="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] border border-[var(--tz-outline)]"
                   >
                     {copiedKey === 'booktabs' ? (
-                      <Check className="w-3.5 h-3.5 text-emerald-400" />
+                      <Check className="w-3.5 h-3.5 text-[var(--tz-ok)]" />
                     ) : (
                       <Copy className="w-3.5 h-3.5" />
                     )}
@@ -1138,7 +1138,7 @@ export const FormatterRefactorAndCadModal: React.FC<FormatterRefactorAndCadModal
               {/* Self-Contained Single-File Archive Builder */}
               <div className="p-3.5 rounded border border-[var(--tz-outline)] bg-[var(--tz-panel)] flex flex-col gap-2.5">
                 <div className="flex items-center gap-1.5">
-                  <PackageCheck className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                  <PackageCheck className="w-3.5 h-3.5 text-[var(--tz-ok)] shrink-0" />
                   <h3 className="font-semibold text-[var(--tz-text)]">
                     Автономный однофайловый архив статьи
                   </h3>
@@ -1205,7 +1205,7 @@ export const FormatterRefactorAndCadModal: React.FC<FormatterRefactorAndCadModal
                     className="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] border border-[var(--tz-outline)]"
                   >
                     {copiedKey === 'bundle' ? (
-                      <Check className="w-3.5 h-3.5 text-emerald-400" />
+                      <Check className="w-3.5 h-3.5 text-[var(--tz-ok)]" />
                     ) : (
                       <Copy className="w-3.5 h-3.5" />
                     )}

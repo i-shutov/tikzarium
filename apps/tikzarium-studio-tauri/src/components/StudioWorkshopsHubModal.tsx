@@ -118,11 +118,11 @@ interface StudioWorkshopsHubModalProps {
 
 const CATEGORY_LABELS: { id: WorkshopCategoryId; labelRu: string; stage: RoadmapStageId }[] = [
   { id: 'all', labelRu: 'Все научные модули', stage: 'ST-SCI' },
-  { id: 'geometry-cad', labelRu: 'Геометрия (ST-SCI)', stage: 'ST-SCI' },
-  { id: 'domain-engineering', labelRu: 'Инженерия (ST-ENG)', stage: 'ST-ENG' },
+  { id: 'geometry-cad', labelRu: 'Геометрия', stage: 'ST-SCI' },
+  { id: 'domain-engineering', labelRu: 'Инженерия', stage: 'ST-ENG' },
   { id: 'code-refactor', labelRu: 'Код и Преамбула', stage: 'ST-SCI' },
   { id: 'project-audit', labelRu: 'Аудит и Проект', stage: 'ST-SCI' },
-  { id: 'plots-stats', labelRu: 'Статистика (ST-DATA)', stage: 'ST-DATA' },
+  { id: 'plots-stats', labelRu: 'Статистика', stage: 'ST-DATA' },
 ];
 
 const VISUAL_CAPABLE_PACKAGES = new Set(['tikz', 'pgfplots', 'circuitikz', 'chemfig']);
@@ -181,7 +181,7 @@ function resolveInitialSection(
 }
 
 const EXT_STROKE_HEX: Record<string, string> = {
-  black: '#e2e8f0',
+  black: 'var(--tz-text)',
   'blue!75!black': '#38bdf8',
   'red!75!black': '#fb7185',
   'teal!80!black': '#2dd4bf',
@@ -248,7 +248,7 @@ const MiniCanvasBundlePreview: React.FC<{ seeds: CanvasPrimitiveSeed[] }> = ({ s
       ))}
 
       {seeds.map((s, idx) => {
-        const stroke = EXT_STROKE_HEX[s.values.stroke_color ?? 'black'] ?? '#e2e8f0';
+        const stroke = EXT_STROKE_HEX[s.values.stroke_color ?? 'black'] ?? 'var(--tz-text)';
         const dash = s.values.line_style === 'dashed' ? '4 3' : undefined;
         const sw =
           s.values.stroke_width === 'very thick'
@@ -692,7 +692,7 @@ export const StudioWorkshopsHubModal: React.FC<StudioWorkshopsHubModalProps> = (
     { id: 'preamble-diff', labelRu: 'Макросы и Diff', icon: GitCompareArrows, testId: 'hub-tab-preamble-diff' },
     { id: 'libraries', labelRu: 'Пакеты и библиотеки (\\usetikzlibrary)', icon: Package, testId: 'hub-tab-libraries' },
     ...(devtoolsEnabled
-      ? [{ id: 'stats' as const, labelRu: 'МНК и BoxPlot (ST-DATA)', icon: TrendingUp, testId: 'hub-tab-stats' }]
+      ? [{ id: 'stats' as const, labelRu: 'МНК и BoxPlot', icon: TrendingUp, testId: 'hub-tab-stats' }]
       : []),
   ];
 
@@ -903,8 +903,8 @@ export const StudioWorkshopsHubModal: React.FC<StudioWorkshopsHubModalProps> = (
 
         {/* 2-Column Master-Detail Body */}
         <div className="flex-1 min-h-0 flex overflow-hidden">
-          {/* Left Sidebar (w-60) */}
-          <aside className="w-60 shrink-0 border-r border-[var(--tz-outline)] bg-[var(--tz-inset)] flex flex-col min-h-0">
+          {/* Left Sidebar (w-64) */}
+          <aside className="w-64 shrink-0 border-r border-[var(--tz-outline)] bg-[var(--tz-inset)] flex flex-col min-h-0">
             <div className="p-2.5 border-b border-[var(--tz-outline)]">
               <div className="relative">
                 <Search className="w-3.5 h-3.5 text-[var(--tz-muted)] absolute left-2.5 top-2" />
@@ -912,7 +912,7 @@ export const StudioWorkshopsHubModal: React.FC<StudioWorkshopsHubModalProps> = (
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Найти шаблон, схему или пакет..."
+                  placeholder="Поиск шаблона, схемы, пакета…"
                   aria-label="Поиск шаблона, схемы или пакета"
                   className="w-full pl-8 pr-2.5 py-1.5 rounded bg-[var(--tz-window)] border border-[var(--tz-outline)] text-[var(--tz-text)] text-xs placeholder:text-[var(--tz-muted)]"
                 />
@@ -1052,7 +1052,7 @@ export const StudioWorkshopsHubModal: React.FC<StudioWorkshopsHubModalProps> = (
                                 </div>
                                 <span
                                   className={`shrink-0 text-[10.5px] font-mono ${
-                                    loaded ? 'text-emerald-400' : 'text-[var(--tz-muted)]'
+                                    loaded ? 'text-[var(--tz-ok)]' : 'text-[var(--tz-muted)]'
                                   }`}
                                 >
                                   {loaded ? '✓ подключён' : '+ подключить'}
@@ -1077,7 +1077,7 @@ export const StudioWorkshopsHubModal: React.FC<StudioWorkshopsHubModalProps> = (
                                 </div>
                                 <span
                                   className={`shrink-0 text-[10.5px] font-mono ${
-                                    loaded ? 'text-emerald-400' : 'text-[var(--tz-muted)]'
+                                    loaded ? 'text-[var(--tz-ok)]' : 'text-[var(--tz-muted)]'
                                   }`}
                                 >
                                   {loaded ? '✓ подключена' : '+ подключить'}
@@ -1127,7 +1127,7 @@ export const StudioWorkshopsHubModal: React.FC<StudioWorkshopsHubModalProps> = (
                               {pkg.shortBadgeRu}
                             </span>
                             {isLoaded && (
-                              <span className="text-[10px] text-emerald-400" title="Подключён в преамбуле">
+                              <span className="text-[10px] text-[var(--tz-ok)]" title="Подключён в преамбуле">
                                 ●
                               </span>
                             )}
@@ -1146,7 +1146,7 @@ export const StudioWorkshopsHubModal: React.FC<StudioWorkshopsHubModalProps> = (
                               : 'bg-[var(--tz-button)] border-[var(--tz-outline)] text-[var(--tz-muted)] hover:text-[var(--tz-text)]'
                           }`}
                         >
-                          <Shapes className="w-3.5 h-3.5 text-sky-400" />
+                          <Shapes className="w-3.5 h-3.5 text-[var(--tz-info)]" />
                           <span>Булевы 2D, дуги и эллипсы (холст)</span>
                         </button>
                       )}
@@ -1172,7 +1172,7 @@ export const StudioWorkshopsHubModal: React.FC<StudioWorkshopsHubModalProps> = (
                               <p className="text-[11.5px] text-[var(--tz-muted)] leading-snug">
                                 {activeExtSpec.summaryRu}
                               </p>
-                              <div className="text-[10.5px] font-mono text-emerald-400">
+                              <div className="text-[10.5px] font-mono text-[var(--tz-ok)]">
                                 XeLaTeX: {activeExtSpec.xelatexNoteRu}
                               </div>
                             </div>
@@ -1186,7 +1186,7 @@ export const StudioWorkshopsHubModal: React.FC<StudioWorkshopsHubModalProps> = (
                                   data-testid="ext-open-pdf-manual-anchor-btn"
                                   onClick={() => onOpenManualAnchor(extAnchor.id)}
                                   title={`Открыть раздел в руководстве ${extDoc.filename} (${extAnchor.section}, стр. ${extAnchor.page})`}
-                                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded border border-sky-500/45 bg-sky-500/10 hover:bg-sky-500/20 text-sky-300 text-[11px] font-medium whitespace-nowrap shrink-0"
+                                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded border border-[var(--tz-info-border)] bg-[var(--tz-info-bg)] hover:opacity-90 text-[var(--tz-info)] text-[11px] font-medium whitespace-nowrap shrink-0"
                                 >
                                   <BookOpen className="w-3.5 h-3.5" />
                                   <span>
@@ -1235,7 +1235,7 @@ export const StudioWorkshopsHubModal: React.FC<StudioWorkshopsHubModalProps> = (
                           </div>
 
                           {/* Compact Parameter Inputs */}
-                          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
+                          <div className="grid grid-cols-2 md:grid-cols-3 gap-2.5">
                             {activeExtSpec.paramFields.map((field) => (
                               <label key={field.key} className="flex flex-col gap-0.5 text-[11px]">
                                 <span className="text-[var(--tz-muted)] truncate">{field.labelRu}</span>
@@ -1326,7 +1326,7 @@ export const StudioWorkshopsHubModal: React.FC<StudioWorkshopsHubModalProps> = (
                           </div>
 
                           {liveExtensionBundle.engineWarningRu && (
-                            <div className="px-2.5 py-1.5 rounded border border-amber-500/40 bg-amber-500/10 text-amber-200 text-[11px]">
+                            <div className="px-2.5 py-1.5 rounded border border-[var(--tz-warn-border)] bg-[var(--tz-warn-bg)] text-[var(--tz-warn)] text-[11px]">
                               {liveExtensionBundle.engineWarningRu}
                             </div>
                           )}
@@ -1356,7 +1356,7 @@ export const StudioWorkshopsHubModal: React.FC<StudioWorkshopsHubModalProps> = (
                               onClick={handleConnectOnlyExtensionPreamble}
                               className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded border text-xs font-medium ${
                                 activeExtSpec.packageName !== 'tikz' && isActiveExtLoaded
-                                  ? 'border-emerald-500/50 bg-emerald-500/10 text-emerald-300 hover:bg-rose-500/15 hover:text-rose-300'
+                                  ? 'border-[var(--tz-ok-border)] bg-[var(--tz-ok-bg)] text-[var(--tz-ok)] hover:bg-[var(--tz-err-bg)] hover:text-[var(--tz-err)] hover:border-[var(--tz-err-border)]'
                                   : 'border-[var(--tz-outline)] bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[var(--tz-text)]'
                               }`}
                             >
@@ -1828,7 +1828,7 @@ export const StudioWorkshopsHubModal: React.FC<StudioWorkshopsHubModalProps> = (
                                   title="Закрепить или открепить кнопку быстрого вызова на верхней панели (до 4 слотов)"
                                   className={`inline-flex items-center gap-1 px-2 py-1 rounded border text-[11px] ${
                                     isPinned
-                                      ? 'border-amber-500/60 bg-amber-500/15 text-amber-300 font-medium'
+                                      ? 'border-[var(--tz-warn-border)] bg-[var(--tz-warn-bg)] text-[var(--tz-warn)] font-medium'
                                       : 'border-[var(--tz-outline)] bg-[var(--tz-button)] text-[var(--tz-muted)] hover:text-[var(--tz-text)]'
                                   }`}
                                 >
@@ -2250,7 +2250,7 @@ export const StudioWorkshopsHubModal: React.FC<StudioWorkshopsHubModalProps> = (
                         <div className="divide-y divide-[var(--tz-outline)]/60 border border-[var(--tz-outline)] rounded bg-[var(--tz-inset)] font-mono tabular-nums text-[11px]">
                           {visualDiff.removed.map((rem) => (
                             <div key={`rem-${rem.id}`} className="flex items-center justify-between gap-2 px-3 py-1.5">
-                              <span className="text-rose-400">
+                              <span className="text-[var(--tz-err)]">
                                 − Удалён #{rem.id} ({rem.tool})
                               </span>
                               <button
@@ -2264,7 +2264,7 @@ export const StudioWorkshopsHubModal: React.FC<StudioWorkshopsHubModalProps> = (
                                   setStatusBanner(res.summaryRu);
                                   if (res.ok) onApplyNewSource(res.nextSource, res.summaryRu, [rem.id]);
                                 }}
-                                className="px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 border border-rose-500/40 font-sans"
+                                className="px-2 py-0.5 rounded bg-[var(--tz-err-bg)] text-[var(--tz-err)] border border-[var(--tz-err-border)] font-sans"
                               >
                                 Восстановить #{rem.id}
                               </button>
@@ -2275,7 +2275,7 @@ export const StudioWorkshopsHubModal: React.FC<StudioWorkshopsHubModalProps> = (
                               key={`mod-${mod.current.id}`}
                               className="flex items-center justify-between gap-2 px-3 py-1.5"
                             >
-                              <span className="text-amber-400">
+                              <span className="text-[var(--tz-warn)]">
                                 ~ Изменён #{mod.current.id} ({mod.current.tool})
                               </span>
                               <button
@@ -2290,7 +2290,7 @@ export const StudioWorkshopsHubModal: React.FC<StudioWorkshopsHubModalProps> = (
                                   if (res.ok)
                                     onApplyNewSource(res.nextSource, res.summaryRu, [mod.current.id]);
                                 }}
-                                className="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40 font-sans"
+                                className="px-2 py-0.5 rounded bg-[var(--tz-warn-bg)] text-[var(--tz-warn)] border border-[var(--tz-warn-border)] font-sans"
                               >
                                 Вернуть координаты #{mod.current.id}
                               </button>
@@ -2298,7 +2298,7 @@ export const StudioWorkshopsHubModal: React.FC<StudioWorkshopsHubModalProps> = (
                           ))}
                           {visualDiff.added.map((add) => (
                             <div key={`add-${add.id}`} className="flex items-center justify-between gap-2 px-3 py-1.5">
-                              <span className="text-emerald-400">
+                              <span className="text-[var(--tz-ok)]">
                                 + Добавлен #{add.id} ({add.tool})
                               </span>
                               <button

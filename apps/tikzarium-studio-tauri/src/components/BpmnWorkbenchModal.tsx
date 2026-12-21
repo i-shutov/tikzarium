@@ -26,6 +26,7 @@ import {
   buildBpmnPreviewSvg,
   canRedoBpmnHistory,
   canUndoBpmnHistory,
+  clipBpmnEdgeEndpoints,
   createBpmnHistory,
   deleteBpmnElementFromXml,
   insertBpmnFlowInXml,
@@ -45,6 +46,7 @@ import type {
   BpmnNode,
   BpmnNodeTag,
   BpmnPresetSpec,
+  BpmnShapeKind,
 } from '../domain/bpmnStudio';
 import { isTauriRuntime, tauriValidateAndExportBpmn } from '../domain/tauriNativeBridge';
 import type { TauriBpmnValidateExportResponse, TauriRuntimeInfo } from '../domain/tauriNativeBridge';
@@ -299,24 +301,43 @@ export const BpmnWorkbenchModal: React.FC<BpmnWorkbenchModalProps> = ({
     });
   }, []);
 
+  const handleExportXml = useCallback(() => {
+    downloadBlob(xml, filename, 'application/xml;charset=utf-8');
+    const msg = `Экспортирован ${filename} (${xml.length} симв.).`;
+    setStatusMessage(msg);
+    onNotify?.(msg);
+  }, [filename, onNotify, xml]);
+
   useEffect(() => {
     if (!open) return;
     const onKeyDown = (ev: KeyboardEvent) => {
-      if (isImeComposingEvent(ev) || !(ev.ctrlKey || ev.metaKey)) return;
+      if (isImeComposingEvent(ev)) return;
+      if (ev.key === 'F1') {
+        ev.preventDefault();
+        setDockTab('f1');
+        return;
+      }
+      if (!(ev.ctrlKey || ev.metaKey)) return;
+      const lower = ev.key.toLowerCase();
+      if (lower === 's') {
+        ev.preventDefault();
+        handleExportXml();
+        return;
+      }
       const tag = (ev.target as HTMLElement | null)?.tagName;
-      if (tag === 'INPUT' || tag === 'TEXTAREA') return;
-      if (ev.key.toLowerCase() === 'z') {
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      if (lower === 'z') {
         ev.preventDefault();
         if (ev.shiftKey) handleRedo();
         else handleUndo();
-      } else if (ev.key.toLowerCase() === 'y') {
+      } else if (lower === 'y') {
         ev.preventDefault();
         handleRedo();
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [open, handleUndo, handleRedo]);
+  }, [open, handleUndo, handleRedo, handleExportXml]);
 
   const handleLoadPreset = useCallback((preset: BpmnPresetSpec) => {
     revisionRef.current += 1;
@@ -438,13 +459,6 @@ export const BpmnWorkbenchModal: React.FC<BpmnWorkbenchModalProps> = ({
     setSelectedId(null);
   }, [pushXml, selectedId, xml]);
 
-  const handleExportXml = useCallback(() => {
-    downloadBlob(xml, filename, 'application/xml;charset=utf-8');
-    const msg = `Экспортирован ${filename} (${xml.length} симв.).`;
-    setStatusMessage(msg);
-    onNotify?.(msg);
-  }, [filename, onNotify, xml]);
-
   const handleExportSvg = useCallback(() => {
     const svgName = `${filename.replace(/\.bpmn$/i, '')}.svg`;
     downloadBlob(buildBpmnPreviewSvg(model), svgName, 'image/svg+xml;charset=utf-8');
@@ -560,6 +574,17 @@ export const BpmnWorkbenchModal: React.FC<BpmnWorkbenchModalProps> = ({
     zoomMode === 'fit'
       ? { width: '100%', height: '100%', maxHeight: '100%' }
       : { width: `${Math.round((layout.w * Number(zoomMode)) / 100)}px`, height: `${Math.round((layout.h * Number(zoomMode)) / 100)}px` };
+  const shapeKindById = useMemo(() => {
+    const map = new Map<string, BpmnShapeKind>();
+    for (const n of model.nodes) {
+      map.set(
+        n.id,
+        n.tag.endsWith('Event') ? 'circle' : n.tag.endsWith('Gateway') ? 'diamond' : 'rect'
+      );
+    }
+    return map;
+  }, [model.nodes]);
+
   const sortedNodes = model.nodes.slice().sort((a, b) => (a.tag === 'subProcess' ? 0 : 1) - (b.tag === 'subProcess' ? 0 : 1));
   const selectedEntity = selectedNode ?? selectedFlow ?? selectedParticipant ?? selectedLane;
 
@@ -661,7 +686,7 @@ export const BpmnWorkbenchModal: React.FC<BpmnWorkbenchModalProps> = ({
                 <div className="text-[11px] text-[var(--tz-muted)]">{model.diagnostics[0]?.messageRu}</div>
               </div>
             ) : (
-              <svg ref={svgRef} viewBox={`${layout.minX} ${layout.minY} ${layout.w} ${layout.h}`} style={svgStyle} className="select-none rounded border border-[var(--tz-outline)] bg-white shadow-sm" onClick={() => { if (!connectMode) setSelectedId(null); }}>
+              <svg ref={svgRef} viewBox={`${layout.minX} ${layout.minY} ${layout.w} ${layout.h}`} style={svgStyle} className="select-none rounded border border-[var(--tz-outline)] bg-[var(--tz-canvas-sheet)] shadow-sm" onClick={() => { if (!connectMode) setSelectedId(null); }}>
                 <defs>
                   <marker id="bpmn-ui-seq" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#1e293b" /></marker>
                   <marker id="bpmn-ui-msg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#fff" stroke="#475569" strokeWidth="1.2" /></marker>
@@ -693,16 +718,32 @@ export const BpmnWorkbenchModal: React.FC<BpmnWorkbenchModalProps> = ({
                   const sb = getDisplayBounds(f.sourceRef);
                   const tb = getDisplayBounds(f.targetRef);
                   if (!sb || !tb) return null;
-                  const x1 = sb.x + sb.width / 2, y1 = sb.y + sb.height / 2, x2 = tb.x + tb.width / 2, y2 = tb.y + tb.height / 2;
+                  const seg = clipBpmnEdgeEndpoints(
+                    sb,
+                    shapeKindById.get(f.sourceRef) ?? 'rect',
+                    tb,
+                    shapeKindById.get(f.targetRef) ?? 'rect',
+                    0,
+                    2
+                  );
+                  const { x1, y1, x2, y2 } = seg;
                   const isSel = selectedId === f.id;
                   const isBad = model.diagnostics.some((d) => d.elementId === f.id && d.severity === 'error');
                   const stroke = isBad ? '#dc2626' : isSel ? '#2563eb' : f.isMessage ? '#475569' : '#1e293b';
                   const lbl = f.name || (f.condition ? `[${f.condition}]` : '');
+                  const mx = (x1 + x2) / 2;
+                  const my = (y1 + y2) / 2;
+                  const lblW = Math.max(28, lbl.length * 6.4 + 10);
                   return (
                     <g key={f.id} style={{ cursor: 'pointer' }} onClick={(ev) => { ev.stopPropagation(); setSelectedId(f.id); setDockTab('inspector'); }}>
                       <line x1={x1} y1={y1} x2={x2} y2={y2} stroke="transparent" strokeWidth="12" />
-                      <line x1={x1} y1={y1} x2={x2} y2={y2} stroke={stroke} strokeWidth={isSel ? 2.4 : 1.5} strokeDasharray={f.isMessage ? '5 4' : undefined} markerEnd={`url(#${f.isMessage ? 'bpmn-ui-msg' : 'bpmn-ui-seq'})`} />
-                      {lbl && <text x={(x1 + x2) / 2} y={(y1 + y2) / 2 - 6} textAnchor="middle" fontSize="10" fill={isBad ? '#dc2626' : '#334155'}>{lbl}</text>}
+                      <line x1={x1} y1={y1} x2={x2} y2={y2} stroke={stroke} strokeWidth={isSel ? 2.4 : 1.7} strokeDasharray={f.isMessage ? '5 4' : undefined} markerEnd={`url(#${f.isMessage ? 'bpmn-ui-msg' : 'bpmn-ui-seq'})`} />
+                      {lbl && (
+                        <g>
+                          <rect x={mx - lblW / 2} y={my - 17} width={lblW} height={15} rx="3" fill="var(--tz-canvas-sheet)" stroke="#cbd5e1" strokeWidth="0.7" />
+                          <text x={mx} y={my - 6} textAnchor="middle" fontSize="10.5" fill={isBad ? '#dc2626' : '#1e293b'}>{lbl}</text>
+                        </g>
+                      )}
                     </g>
                   );
                 })}
@@ -747,7 +788,7 @@ export const BpmnWorkbenchModal: React.FC<BpmnWorkbenchModalProps> = ({
             ] as const).map(([id, label, icon]) => (
               <button key={id} type="button" onClick={() => setDockTab(id)} className={`py-2 px-1 flex items-center justify-center gap-1 border-b-2 ${dockTab === id ? 'border-[var(--tz-accent)] bg-[var(--tz-window)] font-medium' : 'border-transparent text-[var(--tz-muted)] hover:bg-[var(--tz-hover)]'}`}>
                 {icon}{label}
-                {id === 'validation' && errorCount > 0 && <span className="px-1 rounded bg-[var(--tz-syn-math)] text-white text-[9px] tabular-nums">{errorCount}</span>}
+                {id === 'validation' && errorCount > 0 && <span className="px-1 rounded bg-[var(--tz-syn-math)] text-white text-[10.5px] tabular-nums">{errorCount}</span>}
               </button>
             ))}
           </div>
@@ -830,7 +871,7 @@ export const BpmnWorkbenchModal: React.FC<BpmnWorkbenchModalProps> = ({
                         {nativeResult.ok ? <CheckCircle2 className="w-3.5 h-3.5 text-[var(--tz-syn-opt)]" /> : <AlertTriangle className="w-3.5 h-3.5 text-[var(--tz-syn-math)]" />}
                         <span>Ответ Rust BPMN ({nativeResult.renderMs} мс)</span>
                         {isNativeStale && (
-                          <span data-testid="bpmn-native-stale-badge" className="px-1.5 py-0.5 rounded bg-[var(--tz-hover)] border border-[var(--tz-syn-num)] text-[9px] text-[var(--tz-syn-num)]">
+                          <span data-testid="bpmn-native-stale-badge" className="px-1.5 py-0.5 rounded bg-[var(--tz-warn-bg)] border border-[var(--tz-warn-border)] text-[10.5px] text-[var(--tz-warn)]">
                             Устарело
                           </span>
                         )}
@@ -886,7 +927,7 @@ export const BpmnWorkbenchModal: React.FC<BpmnWorkbenchModalProps> = ({
                   {BPMN_F1_CATALOG.map((card) => (
                     <button key={card.id} type="button" onClick={() => setSelectedF1Id(card.id)} className={`w-full text-left px-2 py-1.5 rounded border ${activeF1.id === card.id ? 'border-[var(--tz-accent)] bg-[var(--tz-active)] font-medium' : 'border-[var(--tz-outline)] bg-[var(--tz-window)] hover:bg-[var(--tz-hover)]'}`}>
                       <div className="truncate">{card.titleRu}</div>
-                      <div className="text-[9px] font-mono text-[var(--tz-muted)] truncate">{card.tagOrCode}</div>
+                      <div className="text-[10.5px] font-mono text-[var(--tz-muted)] truncate">{card.tagOrCode}</div>
                     </button>
                   ))}
                 </div>

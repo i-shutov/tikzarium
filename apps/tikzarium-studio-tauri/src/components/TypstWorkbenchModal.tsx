@@ -870,11 +870,30 @@ export const TypstWorkbenchModal: React.FC<TypstWorkbenchModalProps> = ({
           textareaRef.current.focus();
           textareaRef.current.setSelectionRange(toggled.selStart, toggled.selEnd);
         });
+        return;
+      }
+      const target = ev.target as HTMLElement | null;
+      const inOtherField =
+        target instanceof HTMLInputElement ||
+        target instanceof HTMLSelectElement ||
+        Boolean(target?.isContentEditable);
+      if (!inOtherField && (ev.ctrlKey || ev.metaKey) && !ev.altKey) {
+        const isZ = ev.code === 'KeyZ' || ev.key.toLowerCase() === 'z';
+        const isY = ev.code === 'KeyY' || ev.key.toLowerCase() === 'y';
+        if (isZ && !ev.shiftKey) {
+          ev.preventDefault();
+          handleUndo();
+          return;
+        }
+        if ((isZ && ev.shiftKey) || (isY && !ev.shiftKey)) {
+          ev.preventDefault();
+          handleRedo();
+        }
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [handleBuild, handleSave, onClose, open, pendingOpenConfirm, pendingPreset, presetsOpen]);
+  }, [handleBuild, handleRedo, handleSave, handleUndo, onClose, open, pendingOpenConfirm, pendingPreset, presetsOpen]);
 
   if (!open) return null;
 
@@ -908,9 +927,9 @@ export const TypstWorkbenchModal: React.FC<TypstWorkbenchModalProps> = ({
         }
       >
         {/* Header */}
-        <div className="flex items-center justify-between gap-2 px-3 py-2 border-b border-[var(--tz-outline)] bg-[var(--tz-bg)]">
+        <div className="flex items-center justify-between gap-2 px-3 py-2 border-b border-[var(--tz-outline)] bg-[var(--tz-panel)]">
           <div className="flex items-center gap-2 min-w-0">
-            <span className="px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300 border border-sky-500/40 font-mono text-[10px] font-bold">
+            <span className="px-1.5 py-0.5 rounded bg-[var(--tz-info-bg)] text-[var(--tz-info)] border border-[var(--tz-info-border)] font-mono text-[10px] font-bold">
               Typst / CeTZ
             </span>
             <span className="font-mono text-xs font-semibold truncate">
@@ -921,7 +940,7 @@ export const TypstWorkbenchModal: React.FC<TypstWorkbenchModalProps> = ({
               {lineEnding} · стр. {caretPos.line}:{caretPos.col}
             </span>
             {runtimeInfo?.typstVersion && (
-              <span className="hidden md:inline text-[10px] text-emerald-300 font-mono truncate">
+              <span className="hidden md:inline text-[10px] text-[var(--tz-ok)] font-mono truncate">
                 {runtimeInfo.typstVersion}
                 {runtimeInfo.typstCetzVersion ? ` · CeTZ ${runtimeInfo.typstCetzVersion}` : ''}
               </span>
@@ -970,6 +989,8 @@ export const TypstWorkbenchModal: React.FC<TypstWorkbenchModalProps> = ({
               <button
                 type="button"
                 data-testid="typst-presets-btn"
+                aria-expanded={presetsOpen}
+                title={presetsOpen ? undefined : 'Открыть галерею шаблонов Typst / CeTZ'}
                 onClick={() => setPresetsOpen((v) => !v)}
                 className="h-7 inline-flex items-center gap-1 px-2 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] border border-[var(--tz-outline)]"
               >
@@ -981,7 +1002,7 @@ export const TypstWorkbenchModal: React.FC<TypstWorkbenchModalProps> = ({
                   data-testid="typst-presets-gallery"
                   className="absolute right-0 top-full mt-1 w-96 max-h-[26rem] z-50 rounded border border-[var(--tz-outline)] bg-[var(--tz-panel)] shadow-2xl flex flex-col overflow-hidden"
                 >
-                  <div className="px-2.5 py-2 border-b border-[var(--tz-outline)] bg-[var(--tz-bg)] flex flex-wrap gap-1">
+                  <div className="px-2.5 py-2 border-b border-[var(--tz-outline)] bg-[var(--tz-inset)] flex flex-wrap gap-1">
                     {TYPST_PRESET_CATEGORIES.map((cat) => {
                       const active = presetCategory === cat.id;
                       const count =
@@ -1015,7 +1036,7 @@ export const TypstWorkbenchModal: React.FC<TypstWorkbenchModalProps> = ({
                       >
                         <div className="flex items-center justify-between gap-2">
                           <span className="font-semibold text-xs truncate">{preset.labelRu}</span>
-                          <span className="shrink-0 text-[9px] font-mono px-1.5 py-0.5 rounded bg-[var(--tz-bg)] border border-[var(--tz-outline)] text-[var(--tz-muted)]">
+                          <span className="shrink-0 text-[10.5px] font-mono px-1.5 py-0.5 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] text-[var(--tz-muted)]">
                             {preset.usesCetz ? '@preview/cetz' : 'pure typst'}
                           </span>
                         </div>
@@ -1085,7 +1106,7 @@ export const TypstWorkbenchModal: React.FC<TypstWorkbenchModalProps> = ({
 
         {/* Missing Engine / CeTZ / Conflict / Confirm Banners */}
         {(typstMissing || cetzMissing) && (
-          <div className="px-3 py-1.5 border-b border-amber-500/40 bg-amber-500/10 text-amber-200 text-xs flex items-center justify-between gap-2">
+          <div className="px-3 py-1.5 border-b border-[var(--tz-warn-border)] bg-[var(--tz-warn-bg)] text-[var(--tz-warn)] text-xs flex items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5">
               <Stethoscope className="w-3.5 h-3.5 shrink-0" />
               {typstMissing
@@ -1106,7 +1127,7 @@ export const TypstWorkbenchModal: React.FC<TypstWorkbenchModalProps> = ({
         )}
 
         {externalConflict && (
-          <div className="px-3 py-1.5 border-b border-amber-500/40 bg-amber-500/15 text-amber-100 text-xs flex items-center justify-between gap-2">
+          <div className="px-3 py-1.5 border-b border-[var(--tz-warn-border)] bg-[var(--tz-warn-bg)] text-[var(--tz-warn)] text-xs flex items-center justify-between gap-2">
             <span>
               Файл <strong>{externalConflict.filename}</strong> изменён вне студии ({externalConflict.externalEditor}).
             </span>
@@ -1130,7 +1151,7 @@ export const TypstWorkbenchModal: React.FC<TypstWorkbenchModalProps> = ({
         )}
 
         {(pendingPreset || pendingOpenConfirm) && (
-          <div className="px-3 py-1.5 border-b border-rose-500/40 bg-rose-500/10 text-rose-100 text-xs flex items-center justify-between gap-2">
+          <div className="px-3 py-1.5 border-b border-[var(--tz-err-border)] bg-[var(--tz-err-bg)] text-[var(--tz-err)] text-xs flex items-center justify-between gap-2">
             <span>Есть несохранённые правки в {filename}. Заменить содержимое буфера?</span>
             <div className="flex items-center gap-1.5">
               <button
@@ -1185,7 +1206,7 @@ export const TypstWorkbenchModal: React.FC<TypstWorkbenchModalProps> = ({
             {(errorRu || diagnostics.length > 0) && (
               <div className="max-h-36 overflow-y-auto border-t border-[var(--tz-outline)] bg-[var(--tz-panel)] p-2 space-y-1 text-[11px]">
                 {errorRu && (
-                  <div className="flex items-start gap-1.5 text-rose-300 font-medium">
+                  <div className="flex items-start gap-1.5 text-[var(--tz-err)] font-medium">
                     <ShieldAlert className="w-3.5 h-3.5 shrink-0 mt-0.5" />
                     <span>{errorRu}</span>
                   </div>
@@ -1197,8 +1218,8 @@ export const TypstWorkbenchModal: React.FC<TypstWorkbenchModalProps> = ({
                     onClick={() => jumpToDiagnostic(d)}
                     className={`w-full text-left px-2 py-1 rounded border flex items-center justify-between gap-2 ${
                       d.severity === 'error'
-                        ? 'border-rose-500/40 bg-rose-500/10 text-rose-200'
-                        : 'border-amber-500/40 bg-amber-500/10 text-amber-200'
+                        ? 'border-[var(--tz-err-border)] bg-[var(--tz-err-bg)] text-[var(--tz-err)]'
+                        : 'border-[var(--tz-warn-border)] bg-[var(--tz-warn-bg)] text-[var(--tz-warn)]'
                     }`}
                   >
                     <span className="truncate">{d.message}</span>
@@ -1213,16 +1234,16 @@ export const TypstWorkbenchModal: React.FC<TypstWorkbenchModalProps> = ({
           </div>
 
           {/* Authoritative Preview Pane */}
-          <div className="flex-1 min-w-0 flex flex-col min-h-0 bg-[var(--tz-bg)]">
+          <div className="flex-1 min-w-0 flex flex-col min-h-0 bg-[var(--tz-inset)]">
             <div className="flex items-center justify-between gap-2 px-3 py-1.5 border-b border-[var(--tz-outline)] bg-[var(--tz-panel)] text-[11px] flex-wrap">
               <div className="flex items-center gap-2 min-w-0">
                 {previewIsStale ? (
-                  <span className="inline-flex items-center gap-1 text-amber-300 font-semibold">
+                  <span className="inline-flex items-center gap-1 text-[var(--tz-warn)] font-semibold">
                     <AlertTriangle className="w-3.5 h-3.5" />
                     <span>Устарел</span>
                   </span>
                 ) : hasPreview ? (
-                  <span className="inline-flex items-center gap-1 text-emerald-300 font-semibold">
+                  <span className="inline-flex items-center gap-1 text-[var(--tz-ok)] font-semibold">
                     <CheckCircle2 className="w-3.5 h-3.5" />
                     <span>Актуален</span>
                   </span>
@@ -1246,7 +1267,7 @@ export const TypstWorkbenchModal: React.FC<TypstWorkbenchModalProps> = ({
                   aria-label="Масштаб предпросмотра Typst"
                   value={zoomMode}
                   onChange={(ev) => setZoomMode(ev.target.value as PreviewZoomMode)}
-                  className="h-6 px-1 rounded bg-[var(--tz-bg)] border border-[var(--tz-outline)] text-[10px]"
+                  className="h-6 px-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] text-[10px]"
                 >
                   <option value="fit">Вписать</option>
                   <option value="75">75%</option>
@@ -1268,7 +1289,7 @@ export const TypstWorkbenchModal: React.FC<TypstWorkbenchModalProps> = ({
                   src={lastGoodPng}
                   alt={lastEngineLabelRu ?? 'Предпросмотр Typst / CeTZ'}
                   style={previewScaleStyle}
-                  className={`bg-white rounded shadow-lg ${previewIsStale ? 'opacity-70 ring-2 ring-amber-400/70' : ''}`}
+                  className={`bg-[var(--tz-canvas-sheet)] rounded shadow-lg ${previewIsStale ? 'opacity-70 ring-2 ring-amber-400/70' : ''}`}
                 />
               ) : (
                 <div className="max-w-sm text-center text-xs text-[var(--tz-muted)] space-y-2">
@@ -1288,7 +1309,7 @@ export const TypstWorkbenchModal: React.FC<TypstWorkbenchModalProps> = ({
 
           {/* Right Drawer: Dependencies & Russian F1 */}
           {drawerOpen && (
-            <aside className="w-76 shrink-0 border-l border-[var(--tz-outline)] bg-[var(--tz-bg)] flex flex-col min-h-0 text-xs">
+            <aside className="w-76 shrink-0 border-l border-[var(--tz-outline)] bg-[var(--tz-panel)] flex flex-col min-h-0 text-xs">
               <div className="flex items-center border-b border-[var(--tz-outline)] bg-[var(--tz-panel)]">
                 <button
                   type="button"
@@ -1298,7 +1319,7 @@ export const TypstWorkbenchModal: React.FC<TypstWorkbenchModalProps> = ({
                     drawerTab === 'deps'
                       ? 'border-[var(--tz-accent)] text-[var(--tz-link)]'
                       : depHasWarning
-                        ? 'border-transparent text-amber-300'
+                        ? 'border-transparent text-[var(--tz-warn)]'
                         : 'border-transparent text-[var(--tz-muted)]'
                   }`}
                 >
@@ -1402,7 +1423,7 @@ export const TypstWorkbenchModal: React.FC<TypstWorkbenchModalProps> = ({
                           {activeF1Entry.categoryRu}
                         </span>
                       </div>
-                      <pre className="p-1.5 rounded bg-[var(--tz-bg)] font-mono text-[10px] whitespace-pre-wrap break-words border border-[var(--tz-outline)]">
+                      <pre className="p-1.5 rounded bg-[var(--tz-inset)] font-mono text-[10px] whitespace-pre-wrap break-words border border-[var(--tz-outline)]">
                         {activeF1Entry.syntax}
                       </pre>
                       <div>
@@ -1424,7 +1445,7 @@ export const TypstWorkbenchModal: React.FC<TypstWorkbenchModalProps> = ({
                       <div className="text-[10px] text-[var(--tz-muted)]">
                         {activeF1Entry.manualLocatorRu}
                       </div>
-                      <pre className="p-1.5 rounded bg-[var(--tz-bg)] font-mono text-[10px] whitespace-pre-wrap break-words border border-[var(--tz-outline)]">
+                      <pre className="p-1.5 rounded bg-[var(--tz-inset)] font-mono text-[10px] whitespace-pre-wrap break-words border border-[var(--tz-outline)]">
                         {activeF1Entry.example}
                       </pre>
                       <button
@@ -1443,7 +1464,7 @@ export const TypstWorkbenchModal: React.FC<TypstWorkbenchModalProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-between gap-2 px-3 py-1 border-t border-[var(--tz-outline)] bg-[var(--tz-bg)] text-[11px] text-[var(--tz-muted)]">
+        <div className="flex items-center justify-between gap-2 px-3 py-1 border-t border-[var(--tz-outline)] bg-[var(--tz-panel)] text-[11px] text-[var(--tz-muted)]">
           <span className="truncate">{statusMessage ?? 'Готово.'}</span>
           <span className="font-mono shrink-0">
             Ctrl+Enter сборка · Ctrl+S сохр. · Ctrl+/ комм. · Ctrl+Z/Y · F1 · Esc

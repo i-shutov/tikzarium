@@ -1326,10 +1326,10 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
         }
       >
         {/* Header / Action Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 border-b border-[var(--tz-outline)] bg-[var(--tz-bg)] text-xs">
+        <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 border-b border-[var(--tz-outline)] bg-[var(--tz-panel)] text-xs">
           <div className="flex items-center gap-2 min-w-0">
             <span className="font-bold text-sm whitespace-nowrap">
-              Мастерская Asymptote (.asy) · v1.1.0 ST-SCI
+              Мастерская Asymptote (.asy)
             </span>
             <span
               className="px-1.5 py-0.5 rounded bg-[var(--tz-panel)] border border-[var(--tz-outline)] font-mono truncate max-w-[180px]"
@@ -1350,8 +1350,8 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
               title="Открыть проверку окружения (Doctor)"
               className={`inline-flex items-center gap-1 px-2 py-0.5 rounded border text-[11px] font-medium whitespace-nowrap ${
                 asyPresent
-                  ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300'
-                  : 'border-amber-500/40 bg-amber-500/10 text-amber-300'
+                  ? 'border-[var(--tz-ok-border)] bg-[var(--tz-ok-bg)] text-[var(--tz-ok)]'
+                  : 'border-[var(--tz-warn-border)] bg-[var(--tz-warn-bg)] text-[var(--tz-warn)]'
               }`}
             >
               {asyPresent ? (
@@ -1419,6 +1419,8 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
               <button
                 type="button"
                 data-testid="asymptote-presets-btn"
+                aria-expanded={presetsOpen}
+                title={presetsOpen ? undefined : 'Открыть галерею шаблонов Asymptote'}
                 onClick={() => setPresetsOpen((v) => !v)}
                 className="h-7 inline-flex items-center gap-1 px-2 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] border border-[var(--tz-outline)]"
               >
@@ -1430,7 +1432,7 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
                   data-testid="asymptote-presets-gallery"
                   className="absolute right-0 top-full mt-1 w-96 max-h-[28rem] z-50 rounded border border-[var(--tz-outline)] bg-[var(--tz-panel)] shadow-2xl flex flex-col overflow-hidden"
                 >
-                  <div className="px-2.5 py-2 border-b border-[var(--tz-outline)] bg-[var(--tz-bg)] flex flex-wrap gap-1">
+                  <div className="px-2.5 py-2 border-b border-[var(--tz-outline)] bg-[var(--tz-inset)] flex flex-wrap gap-1">
                     {ASYMPTOTE_PRESET_CATEGORIES.map((cat) => {
                       const active = presetCategory === cat.id;
                       const count =
@@ -1465,7 +1467,7 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
                       >
                         <div className="flex items-center justify-between gap-2">
                           <span className="font-semibold text-xs truncate">{preset.labelRu}</span>
-                          <span className="shrink-0 text-[9px] font-mono px-1.5 py-0.5 rounded bg-[var(--tz-bg)] border border-[var(--tz-outline)] text-[var(--tz-muted)]">
+                          <span className="shrink-0 text-[10.5px] font-mono px-1.5 py-0.5 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] text-[var(--tz-muted)]">
                             -tex {preset.texBackend}
                           </span>
                         </div>
@@ -1621,9 +1623,9 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
         </div>
 
         {/* Honest trust & license banner */}
-        <div className="flex items-center justify-between gap-2 px-3 py-1 border-b border-[var(--tz-outline)] bg-amber-500/10 text-[11px] text-amber-200">
+        <div className="flex items-center justify-between gap-2 px-3 py-1 border-b border-[var(--tz-outline)] bg-[var(--tz-warn-bg)] text-[11px] text-[var(--tz-warn)]">
           <div className="flex items-center gap-1.5 min-w-0">
-            <ShieldAlert className="w-3.5 h-3.5 shrink-0 text-amber-300" />
+            <ShieldAlert className="w-3.5 h-3.5 shrink-0 text-[var(--tz-warn)]" />
             <span className="truncate">
               Внешний процесс Asymptote (GPL-3+) · флаги{' '}
               <code className="font-mono">-safe -noglobalread -noglobalwrite</code> ·{' '}
@@ -1632,7 +1634,7 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
             </span>
           </div>
           {!inTauri && (
-            <span className="shrink-0 font-semibold text-amber-300">
+            <span className="shrink-0 font-semibold text-[var(--tz-warn)]">
               Браузерный режим: нативная сборка недоступна
             </span>
           )}
@@ -1642,7 +1644,7 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
         {externalConflict && (
           <div
             data-testid="asymptote-external-conflict-banner"
-            className="flex items-center justify-between gap-2 px-3 py-1.5 border-b border-amber-500/50 bg-amber-500/20 text-xs text-amber-100"
+            className="flex items-center justify-between gap-2 px-3 py-1.5 border-b border-[var(--tz-warn-border)] bg-[var(--tz-warn-bg)] text-xs text-[var(--tz-warn)]"
           >
             <span className="truncate">
               Файл <code className="font-mono">{externalConflict.filename}</code> изменён на диске (
@@ -1708,7 +1710,7 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
         <div className="flex-1 min-h-0 flex">
           <div className="flex-1 min-w-0 grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-[var(--tz-outline)]">
             {/* Left: Source editor + Find/Goto + Diagnostics */}
-            <div className="flex flex-col min-h-0 bg-[var(--tz-bg)]">
+            <div className="flex flex-col min-h-0 bg-[var(--tz-inset)]">
               {searchMode === 'find' && (
                 <div className="flex items-center gap-1.5 px-2 py-1 border-b border-[var(--tz-outline)] bg-[var(--tz-panel)] text-xs">
                   <Search className="w-3.5 h-3.5 text-[var(--tz-muted)] shrink-0" />
@@ -1728,7 +1730,7 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
                         jumpToFindMatch(ev.shiftKey ? -1 : 1);
                       }
                     }}
-                    className="flex-1 min-w-0 h-6 px-1.5 rounded bg-[var(--tz-bg)] border border-[var(--tz-outline)] text-[var(--tz-text)] font-mono"
+                    className="flex-1 min-w-0 h-6 px-1.5 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] text-[var(--tz-text)] font-mono"
                   />
                   <span className="font-mono text-[10px] text-[var(--tz-muted)] shrink-0">
                     {matchOffsets.length > 0 ? `${effectiveFindIndex + 1} / ${matchOffsets.length}` : '0'}
@@ -1775,7 +1777,7 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
                         runGotoLine();
                       }
                     }}
-                    className="w-40 h-6 px-1.5 rounded bg-[var(--tz-bg)] border border-[var(--tz-outline)] text-[var(--tz-text)] font-mono"
+                    className="w-40 h-6 px-1.5 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] text-[var(--tz-text)] font-mono"
                   />
                   <button
                     type="button"
@@ -1848,7 +1850,7 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
                   </span>
                 </div>
                 {errorRu && diagnostics.length === 0 && (
-                  <div className="text-rose-300 font-mono whitespace-pre-wrap break-words">
+                  <div className="text-[var(--tz-err)] font-mono whitespace-pre-wrap break-words">
                     {errorRu}
                   </div>
                 )}
@@ -1873,10 +1875,10 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
                       <span
                         className={`shrink-0 font-semibold ${
                           diag.severity === 'error'
-                            ? 'text-rose-300'
+                            ? 'text-[var(--tz-err)]'
                             : diag.severity === 'warning'
-                              ? 'text-amber-300'
-                              : 'text-sky-300'
+                              ? 'text-[var(--tz-warn)]'
+                              : 'text-[var(--tz-info)]'
                         }`}
                       >
                         {foreignBadge ? `[${foreignBadge}] ` : ''}
@@ -1902,7 +1904,7 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
                   {physicalDimsLabel && (
                     <span
                       data-testid="asymptote-pdf-dims"
-                      className="px-1.5 py-0.5 rounded bg-[var(--tz-bg)] border border-[var(--tz-outline)] font-mono text-[10px] text-[var(--tz-text)]"
+                      className="px-1.5 py-0.5 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] font-mono text-[10px] text-[var(--tz-text)]"
                     >
                       {physicalDimsLabel}
                     </span>
@@ -1934,7 +1936,7 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
               {previewIsStale && (
                 <div
                   data-testid="asymptote-stale-banner"
-                  className="flex items-center gap-1.5 px-2.5 py-1 border-b border-amber-500/40 bg-amber-500/15 text-[11px] text-amber-200"
+                  className="flex items-center gap-1.5 px-2.5 py-1 border-b border-[var(--tz-warn-border)] bg-[var(--tz-warn-bg)] text-[11px] text-[var(--tz-warn)]"
                 >
                   <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
                   <span>
@@ -1943,13 +1945,13 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
                 </div>
               )}
 
-              <div className="flex-1 min-h-0 overflow-auto flex items-center justify-center p-4 bg-[#1c1f26]">
+              <div className="flex-1 min-h-0 overflow-auto flex items-center justify-center p-4 bg-[var(--tz-inset)]">
                 {lastGoodPng ? (
                   <img
                     src={lastGoodPng}
                     alt="Предпросмотр рисунка Asymptote"
                     style={previewImgStyle}
-                    className="bg-white rounded shadow-lg"
+                    className="bg-[var(--tz-canvas-sheet)] rounded shadow-lg"
                   />
                 ) : (
                   <div className="max-w-sm text-center text-xs text-[var(--tz-muted)] space-y-2">
@@ -1973,7 +1975,7 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
           {drawerOpen && (
             <aside
               data-testid="asymptote-inspector-drawer"
-              className="w-80 shrink-0 border-l border-[var(--tz-outline)] bg-[var(--tz-bg)] flex flex-col min-h-0 text-xs"
+              className="w-80 shrink-0 border-l border-[var(--tz-outline)] bg-[var(--tz-panel)] flex flex-col min-h-0 text-xs"
             >
               <div className="flex items-center border-b border-[var(--tz-outline)] bg-[var(--tz-panel)]">
                 <button
@@ -1996,7 +1998,7 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
                     drawerTab === 'deps'
                       ? 'border-[var(--tz-accent)] text-[var(--tz-link)]'
                       : depHasWarning
-                        ? 'border-transparent text-amber-300 hover:text-amber-200'
+                        ? 'border-transparent text-[var(--tz-warn)] hover:opacity-85'
                         : 'border-transparent text-[var(--tz-muted)] hover:text-[var(--tz-text)]'
                   }`}
                 >
@@ -2120,7 +2122,7 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
                                   [lit.id]: ev.target.value,
                                 }))
                               }
-                              className="flex-1 h-7 px-1.5 rounded bg-[var(--tz-bg)] border border-[var(--tz-outline)] font-mono text-xs"
+                              className="flex-1 h-7 px-1.5 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] font-mono text-xs"
                             >
                               <option value="false">false</option>
                               <option value="true">true</option>
@@ -2141,7 +2143,7 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
                                   handleApplyLiteralPatch(lit);
                                 }
                               }}
-                              className="flex-1 min-w-0 h-7 px-1.5 rounded bg-[var(--tz-bg)] border border-[var(--tz-outline)] font-mono text-xs"
+                              className="flex-1 min-w-0 h-7 px-1.5 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] font-mono text-xs"
                             />
                           )}
                           <button
@@ -2158,18 +2160,18 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
 
                   {l3Scan.opaqueNotices.length > 0 && (
                     <div className="pt-2 border-t border-[var(--tz-outline)] space-y-1.5">
-                      <div className="text-[10px] font-semibold uppercase tracking-wide text-amber-300">
+                      <div className="text-[10px] font-semibold uppercase tracking-wide text-[var(--tz-warn)]">
                         OPAQUE (ручная правка)
                       </div>
                       {l3Scan.opaqueNotices.map((notice, idx) => (
                         <div
                           key={`${notice.line}-${idx}`}
-                          className="p-2 rounded border border-amber-500/35 bg-amber-500/10 text-[11px] space-y-0.5"
+                          className="p-2 rounded border border-[var(--tz-warn-border)] bg-[var(--tz-warn-bg)] text-[11px] space-y-0.5"
                         >
-                          <div className="font-mono text-amber-200">
+                          <div className="font-mono text-[var(--tz-warn)]">
                             L{notice.line}: {notice.construct}
                           </div>
-                          <div className="text-[10px] text-amber-100/80">
+                          <div className="text-[10px] text-[var(--tz-warn)] opacity-90">
                             {notice.reasonRu}
                           </div>
                         </div>
@@ -2181,8 +2183,8 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
                 <div className="flex-1 min-h-0 flex flex-col p-2.5 gap-2 text-[11px]">
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-mono text-[10px]">
-                      <span className="text-emerald-400">+{lineDiff.addedCount}</span>{' '}
-                      <span className="text-rose-400">−{lineDiff.removedCount}</span>
+                      <span className="text-[var(--tz-ok)]">+{lineDiff.addedCount}</span>{' '}
+                      <span className="text-[var(--tz-err)]">−{lineDiff.removedCount}</span>
                       {lineDiff.truncated ? ' (prefix/suffix)' : ''}
                     </span>
                     {externalConflict && (
@@ -2203,7 +2205,7 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
                           onClick={() => setDiffMode('disk')}
                           className={`px-1.5 py-0.5 ${
                             diffMode === 'disk'
-                              ? 'bg-amber-500/25 text-amber-200'
+                              ? 'bg-[var(--tz-warn-bg)] text-[var(--tz-warn)]'
                               : 'bg-[var(--tz-panel)] text-[var(--tz-muted)]'
                           }`}
                         >
@@ -2228,9 +2230,9 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
                           key={`${row.kind}-${row.oldLine ?? 'n'}-${row.newLine ?? 'n'}-${idx}`}
                           className={`px-2 py-0.5 whitespace-pre ${
                             row.kind === 'added'
-                              ? 'bg-emerald-500/15 text-emerald-300'
+                              ? 'bg-[var(--tz-ok-bg)] text-[var(--tz-ok)]'
                               : row.kind === 'removed'
-                                ? 'bg-rose-500/15 text-rose-300'
+                                ? 'bg-[var(--tz-err-bg)] text-[var(--tz-err)]'
                                 : 'text-[var(--tz-muted)]'
                           }`}
                         >
@@ -2261,7 +2263,7 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
                             isActive
                               ? 'border-[var(--tz-accent)] bg-[var(--tz-accent)]/20 text-[var(--tz-link)] font-semibold'
                               : isCursor
-                                ? 'border-emerald-500/50 bg-emerald-500/10 text-emerald-300'
+                                ? 'border-[var(--tz-ok-border)] bg-[var(--tz-ok-bg)] text-[var(--tz-ok)]'
                                 : 'border-[var(--tz-outline)] bg-[var(--tz-panel)] text-[var(--tz-muted)] hover:text-[var(--tz-text)]'
                           }`}
                         >
@@ -2281,7 +2283,7 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
                           {activeF1Entry.categoryRu}
                         </span>
                       </div>
-                      <pre className="p-1.5 rounded bg-[var(--tz-bg)] font-mono text-[10px] whitespace-pre-wrap break-words border border-[var(--tz-outline)]">
+                      <pre className="p-1.5 rounded bg-[var(--tz-inset)] font-mono text-[10px] whitespace-pre-wrap break-words border border-[var(--tz-outline)]">
                         {activeF1Entry.syntax}
                       </pre>
                       <div>
@@ -2313,7 +2315,7 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
                       <div className="text-[10px] text-[var(--tz-muted)]">
                         Секция мануала: {activeF1Entry.manualSectionRu}
                       </div>
-                      <pre className="p-1.5 rounded bg-[var(--tz-bg)] font-mono text-[10px] whitespace-pre-wrap break-words border border-[var(--tz-outline)]">
+                      <pre className="p-1.5 rounded bg-[var(--tz-inset)] font-mono text-[10px] whitespace-pre-wrap break-words border border-[var(--tz-outline)]">
                         {activeF1Entry.example}
                       </pre>
                       <button
@@ -2332,7 +2334,7 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
         </div>
 
         {/* Footer status line */}
-        <div className="flex items-center justify-between gap-2 px-3 py-1 border-t border-[var(--tz-outline)] bg-[var(--tz-bg)] text-[11px] text-[var(--tz-muted)]">
+        <div className="flex items-center justify-between gap-2 px-3 py-1 border-t border-[var(--tz-outline)] bg-[var(--tz-panel)] text-[11px] text-[var(--tz-muted)]">
           <span className="truncate">{statusMessage ?? 'Готово.'}</span>
           <span className="font-mono shrink-0">
             Ctrl+Enter сборка · Ctrl+S сохр. · Ctrl+/ комм. · Ctrl+Z/Y отмена · Ctrl+F/G поиск · F1 · Esc

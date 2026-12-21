@@ -98,7 +98,7 @@ export function exportFormatLabel(fmt: WorkbenchExportFormat): string {
 
 export function dependencyBadgeClass(statusLabel: string): string {
   if (statusLabel === 'FRESH') {
-    return 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40';
+    return 'bg-emerald-500/15 text-[var(--tz-ok)] border-emerald-500/40';
   }
   if (
     statusLabel === 'STALE' ||
@@ -107,10 +107,10 @@ export function dependencyBadgeClass(statusLabel: string): string {
     statusLabel === 'TOO_LARGE' ||
     statusLabel === 'OVER_LIMIT'
   ) {
-    return 'bg-rose-500/15 text-rose-300 border-rose-500/40';
+    return 'bg-rose-500/15 text-[var(--tz-err)] border-rose-500/40';
   }
   if (statusLabel === 'UNBUILT' || statusLabel === 'NO_BASE_DIR') {
-    return 'bg-amber-500/15 text-amber-300 border-amber-500/40';
+    return 'bg-amber-500/15 text-[var(--tz-warn)] border-amber-500/40';
   }
   return 'bg-[var(--tz-panel)] text-[var(--tz-muted)] border-[var(--tz-outline)]';
 }

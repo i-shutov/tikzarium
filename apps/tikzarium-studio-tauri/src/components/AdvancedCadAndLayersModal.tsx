@@ -682,7 +682,7 @@ export const AdvancedCadAndLayersModal: React.FC<AdvancedCadAndLayersModalProps>
 
                 <div className="grid grid-cols-2 gap-2 pt-1 border-t border-[var(--tz-outline)] font-mono text-[11px]">
                   <div className="p-2 rounded bg-[var(--tz-window)] border border-[var(--tz-outline)] flex flex-col gap-1.5">
-                    <span className="text-rose-400 font-semibold">Репер 1 (левый низ)</span>
+                    <span className="text-[var(--tz-err)] font-semibold">Репер 1 (левый низ)</span>
                     <div className="grid grid-cols-2 gap-1">
                       <label className="flex flex-col">
                         <span className="text-[10px] text-[var(--tz-muted)]">Холст X (см)</span>
@@ -759,7 +759,7 @@ export const AdvancedCadAndLayersModal: React.FC<AdvancedCadAndLayersModalProps>
                   </div>
 
                   <div className="p-2 rounded bg-[var(--tz-window)] border border-[var(--tz-outline)] flex flex-col gap-1.5">
-                    <span className="text-sky-400 font-semibold">Репер 2 (правый верх)</span>
+                    <span className="text-[var(--tz-info)] font-semibold">Репер 2 (правый верх)</span>
                     <div className="grid grid-cols-2 gap-1">
                       <label className="flex flex-col">
                         <span className="text-[10px] text-[var(--tz-muted)]">Холст X (см)</span>
@@ -847,7 +847,7 @@ export const AdvancedCadAndLayersModal: React.FC<AdvancedCadAndLayersModalProps>
                       <button
                         type="button"
                         onClick={onClearDigitizerPoints}
-                        className="inline-flex items-center gap-1 text-[11px] text-rose-400 hover:underline"
+                        className="inline-flex items-center gap-1 text-[11px] text-[var(--tz-err)] hover:underline"
                       >
                         <Trash2 className="w-3 h-3" />
                         <span>Очистить точки</span>
@@ -996,11 +996,11 @@ export const AdvancedCadAndLayersModal: React.FC<AdvancedCadAndLayersModalProps>
                 </label>
 
                 {!sampledPreview.ok ? (
-                  <div className="p-2.5 rounded border border-rose-500/50 bg-rose-500/10 text-rose-400 text-[11px]">
+                  <div className="p-2.5 rounded border border-[var(--tz-err-border)] bg-[var(--tz-err-bg)] text-[var(--tz-err)] text-[11px]">
                     {sampledPreview.reasonRu}
                   </div>
                 ) : (
-                  <div className="p-2 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] font-mono text-[10.5px] text-emerald-400 truncate">
+                  <div className="p-2 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] font-mono text-[10.5px] text-[var(--tz-ok)] truncate">
                     ОК · PGF в пределах листа ({sampledPreview.canvasPoints.length} точек контура)
                   </div>
                 )}
@@ -1137,7 +1137,7 @@ export const AdvancedCadAndLayersModal: React.FC<AdvancedCadAndLayersModalProps>
                             aria-label={`Блокировка слоя ${layer.shortRu}`}
                             className={`p-1.5 rounded border ${
                               isLocked
-                                ? 'bg-amber-500/20 text-amber-400 border-amber-500/50'
+                                ? 'bg-[var(--tz-warn-bg)] text-[var(--tz-warn)] border-[var(--tz-warn-border)]'
                                 : 'bg-[var(--tz-button)] text-[var(--tz-muted)] border-[var(--tz-outline)]'
                             }`}
                           >
@@ -1149,7 +1149,7 @@ export const AdvancedCadAndLayersModal: React.FC<AdvancedCadAndLayersModalProps>
                             aria-label={`Видимость слоя ${layer.shortRu}`}
                             className={`p-1.5 rounded border ${
                               isHidden
-                                ? 'bg-rose-500/20 text-rose-400 border-rose-500/50'
+                                ? 'bg-[var(--tz-err-bg)] text-[var(--tz-err)] border-[var(--tz-err-border)]'
                                 : 'bg-[var(--tz-button)] text-[var(--tz-muted)] border-[var(--tz-outline)]'
                             }`}
                           >
@@ -1180,7 +1180,7 @@ export const AdvancedCadAndLayersModal: React.FC<AdvancedCadAndLayersModalProps>
                       }}
                       className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[var(--tz-button)] border border-[var(--tz-outline)] text-[11px]"
                     >
-                      {copiedScope ? <Check className="w-3 h-3 text-emerald-500" /> : <Copy className="w-3 h-3" />}
+                      {copiedScope ? <Check className="w-3 h-3 text-[var(--tz-ok)]" /> : <Copy className="w-3 h-3" />}
                       <span>Копировать scope-код</span>
                     </button>
                   </div>

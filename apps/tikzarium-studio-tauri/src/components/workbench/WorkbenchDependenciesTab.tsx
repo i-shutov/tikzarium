@@ -65,19 +65,19 @@ export const WorkbenchDependenciesTab: React.FC<WorkbenchDependenciesTabProps> =
       </div>
 
       {depErrorRu && (
-        <div className="p-2 rounded border border-rose-500/40 bg-rose-500/10 text-rose-200 text-[10px]">
+        <div className="p-2 rounded border border-[var(--tz-err-border)] bg-[var(--tz-err-bg)] text-[var(--tz-err)] text-[10.5px]">
           {depErrorRu}
         </div>
       )}
 
       {localDepPaths.length > maxPaths && (
-        <div className="p-2 rounded border border-rose-500/40 bg-rose-500/10 text-rose-200 text-[10px]">
+        <div className="p-2 rounded border border-[var(--tz-err-border)] bg-[var(--tz-err-bg)] text-[var(--tz-err)] text-[10.5px]">
           Найдено {localDepPaths.length} локальных зависимостей (лимит: {maxPaths}). Экспорт заблокирован.
         </div>
       )}
 
       {localDeps.length > 0 && !nativePath && (
-        <div className="p-2 rounded border border-amber-500/40 bg-amber-500/10 text-amber-200 text-[10px]">
+        <div className="p-2 rounded border border-[var(--tz-warn-border)] bg-[var(--tz-warn-bg)] text-[var(--tz-warn)] text-[10.5px]">
           {saveToCheckNotice}
         </div>
       )}
@@ -117,13 +117,13 @@ export const WorkbenchDependenciesTab: React.FC<WorkbenchDependenciesTabProps> =
                 <div className="flex items-center justify-between text-[10px]">
                   <span className="font-mono text-[var(--tz-muted)]">{dep.kindLabel}</span>
                   <span
-                    className={`px-1.5 py-0.5 rounded border font-mono text-[9px] ${dependencyBadgeClass(statusLabel)}`}
+                    className={`px-1.5 py-0.5 rounded border font-mono text-[10.5px] ${dependencyBadgeClass(statusLabel)}`}
                   >
                     {statusLabel}
                   </span>
                 </div>
                 {row?.sha256 && (
-                  <div className="text-[9px] font-mono text-[var(--tz-muted)] truncate">
+                  <div className="text-[10.5px] font-mono text-[var(--tz-muted)] truncate">
                     sha256:{row.sha256.slice(0, 12)}
                     {typeof row.bytes === 'number' ? ` · ${row.bytes} Б` : ''}
                   </div>

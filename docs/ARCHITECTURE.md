@@ -22,7 +22,8 @@ This section describes the **actual implemented codebase** on `develop` (superse
 - **`apps/tikzarium-studio-tauri/src`** — React 19 + TypeScript + Vite frontend:
   - Offline-only runtime (no network `fetch('/api/...')`, no telemetry, no auto-install).
   - Code-split chunks (`< 500 kB`, `0` Vite warnings): `vendor-react`, `vendor-ui`, `domain-extensions`, `domain-ledgers`, `studio-canvas`, `studio-inspector`, `studio-editor`, `studio-explorer`, `studio-asymptote`, `studio-typst`, `studio-uml`, `studio-bpmn`, `studio-samples`, `studio-modals`.
-  - Secondary scientific & diagram profiles (`.asy`, `.typ`, `UML`, `BPMN 2.0`) open as inline workspace tabs via `WorkspaceDomainModeBar` (and keep lazy-loaded modal compatibility).
+  - Secondary scientific & diagram profiles (`.asy`, `.typ`, `UML`, `BPMN 2.0`) open as inline workspace tabs via `WorkspaceDomainModeBar`, **gated by user-configurable `WorkspaceToolsetConfig` (`WorkspacePreferencesV2.toolset`, `UX-WS-01`)** with 6 presets (`sci-tikz` default collapses the domain tab bar to `0 px`) + `custom` checkboxes via `WorkspaceToolsetPopover`.
+  - Context-unified shell (`Waves E1–E4`): zero-clipping `<header>` across `1024×640..1920×1080`, global `Ctrl+K` active in all 5 domains, no foreign `.tex` controls/status-bars inside secondary domains, WCAG 2.1 AA semantic status tokens (`--tz-ok/--tz-warn/--tz-err/--tz-info`) and soft `--tz-canvas-sheet` surface across all 4 themes.
 
 ---
 

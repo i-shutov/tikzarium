@@ -80,6 +80,7 @@ export interface StudioCommandPaletteDeps {
   viewportFrameId: ViewportAcceptanceFrameId;
   setViewportFrameId: (id: ViewportAcceptanceFrameId) => void;
   setFigureExplorerOpen: (open: boolean) => void;
+  onOpenToolsetPopover?: () => void;
 }
 
 export function buildStudioCommandPaletteActions(
@@ -144,6 +145,7 @@ export function buildStudioCommandPaletteActions(
     viewportFrameId,
     setViewportFrameId,
     setFigureExplorerOpen,
+    onOpenToolsetPopover,
   } = deps;
 
   const items: CommandPaletteAction[] = [
@@ -704,8 +706,19 @@ export function buildStudioCommandPaletteActions(
   }
 
   items.push({
+    id: 'act-workspace-toolset',
+    categoryRu: 'Интерфейс',
+    labelRu: 'Настроить наборы элементов (форматы и палитры)…',
+    keywords: 'наборы toolset профиль вкладки панели скрыть показать typst bpmn uml',
+    run: () => {
+      setActiveTab('studio');
+      onOpenToolsetPopover?.();
+    },
+  });
+
+  items.push({
     id: 'act-uml-workbench',
-    categoryRu: 'UML (Ф2)',
+    categoryRu: 'UML',
     labelRu: 'Открыть студию UML 2.5 (TikZ/UML pgf-umlcd/pgf-umlsd + PlantUML SANDBOX)',
     keywords: 'uml class sequence component usecase state activity pgf-umlcd pgf-umlsd plantuml диаграмма',
     run: () => openUmlWorkbench(),
@@ -713,7 +726,7 @@ export function buildStudioCommandPaletteActions(
 
   items.push({
     id: 'act-bpmn-workbench',
-    categoryRu: 'BPMN 2.0 (Ф3)',
+    categoryRu: 'BPMN 2.0',
     labelRu: 'Открыть редактор OMG BPMN 2.0 XML + BPMNDI (не execution engine)',
     keywords: 'bpmn xml bpmndi process pool lane gateway sequenceflow messageflow camunda zeebe процесс',
     run: () => openBpmnWorkbench(),
