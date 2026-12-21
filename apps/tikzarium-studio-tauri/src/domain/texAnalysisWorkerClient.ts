@@ -171,6 +171,20 @@ function getOrCreateWorker(): Worker | null {
         entry.reject(err);
       }
       pending.clear();
+      try {
+        w.terminate();
+      } catch {
+        // ignore termination failures
+      }
+      if (workerInstance === w) {
+        workerInstance = null;
+      }
+    };
+    w.onmessageerror = (err) => {
+      for (const [, entry] of pending) {
+        entry.reject(err);
+      }
+      pending.clear();
     };
     workerInstance = w;
     return w;

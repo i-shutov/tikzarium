@@ -589,6 +589,7 @@ export default function App() {
   const [openBarPopover, setOpenBarPopover] = useState<'favorites' | 'layout' | 'theme' | null>(null);
   const appBarPopoverRef = useRef<HTMLDivElement | null>(null);
   const [pendingSpecimenId, setPendingSpecimenId] = useState<string | null>(null);
+  const pendingEngineSwitchRef = useRef<TexEngineId | null>(null);
   const [toastBanner, setToastBanner] = useState<string | null>(null);
   const [isWindowDragOver, setIsWindowDragOver] = useState<boolean>(false);
 
@@ -716,6 +717,9 @@ export default function App() {
     [source, texEngine]
   );
   const [workerDiagnostics, setWorkerDiagnostics] = useState<TexDiagnostic[]>([]);
+  useEffect(() => {
+    setWorkerDiagnostics([]);
+  }, [specimenId, texEngine]);
   useEffect(() => {
     if (source.length <= 24_000) return;
     let cancelled = false;
@@ -5319,6 +5323,14 @@ export default function App() {
                 source: buildCollectionEntryTexSource(entry),
               };
               setCreatedDocs((prev) => [copyDoc, ...prev]);
+              setFigureExplorerOpen(false);
+              setActiveTab('studio');
+              if (isDirtyDocument) {
+                pendingEngineSwitchRef.current =
+                  switchEngineTo && switchEngineTo !== texEngine ? switchEngineTo : null;
+                setPendingSpecimenId(copyDoc.id);
+                return;
+              }
               loadDocumentObject(copyDoc);
               if (switchEngineTo && switchEngineTo !== texEngine) {
                 setTexEngine(switchEngineTo);
@@ -5328,8 +5340,6 @@ export default function App() {
               } else {
                 setToastBanner(`Открыта рабочая копия ${entry.id} (${entry.filename}).`);
               }
-              setFigureExplorerOpen(false);
-              setActiveTab('studio');
             }}
           />
         </Suspense>
@@ -5680,11 +5690,24 @@ export default function App() {
         open={Boolean(pendingSpecimenMeta)}
         currentFilename={filename}
         targetTitleRu={pendingSpecimenMeta?.titleRu ?? ''}
-        onCancel={() => setPendingSpecimenId(null)}
+        onCancel={() => {
+          pendingEngineSwitchRef.current = null;
+          setPendingSpecimenId(null);
+        }}
         onDiscardAndSwitch={() => {
           const next = pendingSpecimenId;
+          const nextEngine = pendingEngineSwitchRef.current;
+          pendingEngineSwitchRef.current = null;
           setPendingSpecimenId(null);
-          if (next) loadSpecimenNow(next);
+          if (next) {
+            loadSpecimenNow(next);
+            if (nextEngine) {
+              setTexEngine(nextEngine);
+              setToastBanner(
+                `Открыта рабочая копия. Профиль явно переключён на ${nextEngine === 'lualatex' ? 'LuaLaTeX' : 'XeLaTeX'}.`
+              );
+            }
+          }
         }}
         onSaveAndSwitch={async () => {
           if (!isTauriRuntime()) {
@@ -5750,8 +5773,13 @@ export default function App() {
                 });
               },
               async () => {
+                const nextEngine = pendingEngineSwitchRef.current;
+                pendingEngineSwitchRef.current = null;
                 setPendingSpecimenId(null);
-                if (next) loadSpecimenNow(next);
+                if (next) {
+                  loadSpecimenNow(next);
+                  if (nextEngine) setTexEngine(nextEngine);
+                }
                 setToastBanner(`Файл ${filename} записан перед переключением документа.`);
               });
             if (outcome !== 'continued' && epoch === documentEpochRef.current)

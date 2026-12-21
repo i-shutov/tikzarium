@@ -316,19 +316,25 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
       ),
     [bodyLines.length, bodyScrollTop, fontSizePt, softWrap]
   );
+  const bodyFixedWindowRef = useRef(bodyFixedWindow);
+  bodyFixedWindowRef.current = bodyFixedWindow;
   useEffect(() => {
     return () => {
       if (bodyScrollRafRef.current !== null) cancelAnimationFrame(bodyScrollRafRef.current);
     };
   }, []);
   useEffect(() => {
-    if (!bodyFixedWindow.virtualized) return;
+    const win = bodyFixedWindowRef.current;
+    if (!win.virtualized) return;
     const localIdx = Math.max(0, activeLine - bodyBaseLineNumber);
-    if (localIdx < bodyFixedWindow.startIdx || localIdx >= bodyFixedWindow.endIdx) {
+    if (localIdx < win.startIdx || localIdx >= win.endIdx) {
       const nextTop = Math.max(0, (localIdx - 20) * LINE_HEIGHT_PX[fontSizePt]);
       setBodyScrollTop(nextTop);
+      if (bodyTextareaRef.current) bodyTextareaRef.current.scrollTop = nextTop;
+      if (bodyBackdropRef.current) bodyBackdropRef.current.scrollTop = nextTop;
+      if (bodyGutterRef.current) bodyGutterRef.current.scrollTop = nextTop;
     }
-  }, [activeLine, bodyBaseLineNumber, bodyFixedWindow.endIdx, bodyFixedWindow.startIdx, bodyFixedWindow.virtualized, fontSizePt]);
+  }, [activeLine, bodyBaseLineNumber, fontSizePt]);
 
   // MOD-10: Keep structured preview DOM capped at <= 180 rendered rows for 10k+ line buffers
   const VIRTUAL_WINDOW_SIZE = 180;
@@ -592,10 +598,10 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
       bodyGutterRef.current.scrollTop = ta.scrollTop;
     }
     if (!softWrap && bodyLines.length > 300 && bodyScrollRafRef.current === null) {
-      const nextTop = ta.scrollTop;
       bodyScrollRafRef.current = requestAnimationFrame(() => {
         bodyScrollRafRef.current = null;
-        setBodyScrollTop(nextTop);
+        const liveTop = bodyTextareaRef.current?.scrollTop ?? 0;
+        setBodyScrollTop(liveTop);
       });
     }
   };

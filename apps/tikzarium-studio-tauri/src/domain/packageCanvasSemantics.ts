@@ -3492,7 +3492,7 @@ export function patchPackageObjectInSource(
     return {
       ok: res.ok,
       nextSource: res.nextSource,
-      summaryRu: 'Обновлены ссылки name intersections (расчёт остаётся в XeLaTeX)',
+      summaryRu: 'Обновлены ссылки name intersections (расчёт остаётся в TeX-движке)',
       inversePatch: res.inversePatch,
       beforeDigest: res.beforeDigest,
       afterDigest: res.afterDigest,

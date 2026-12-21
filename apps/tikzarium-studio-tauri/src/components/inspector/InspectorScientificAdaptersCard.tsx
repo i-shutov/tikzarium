@@ -501,6 +501,25 @@ export const InspectorScientificAdaptersCard: React.FC<
                     }}
                     className="px-1.5 py-0.5 rounded bg-[var(--tz-window)] border border-[var(--tz-outline)] font-mono"
                   />
+                  <input
+                    type="text"
+                    defaultValue={ser.lineWidth ?? ''}
+                    key={`${ser.lineNumber}-lw-${ser.lineWidth ?? ''}`}
+                    placeholder="line width=1pt"
+                    onKeyDown={commitOnEnter}
+                    onBlur={(e) => {
+                      const next = e.target.value;
+                      if (next.trim() === (ser.lineWidth ?? '')) return;
+                      const res = patchAxisSeriesLiteralInSource(
+                        source,
+                        selectedPackageObject.objectId,
+                        ser.seriesIndex,
+                        { lineWidth: next }
+                      );
+                      if (res.ok) onApplyDirectSourcePatch(res.nextSource, `Обновлён line width серии #${ser.seriesIndex + 1}`);
+                    }}
+                    className="col-span-2 px-1.5 py-0.5 rounded bg-[var(--tz-window)] border border-[var(--tz-outline)] font-mono"
+                  />
                 </div>
               </div>
             ))}
