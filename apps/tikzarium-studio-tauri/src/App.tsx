@@ -4334,7 +4334,7 @@ export default function App() {
                 className="h-7 inline-flex items-center gap-1 px-1.5 xl:px-2 rounded-l bg-[var(--tz-accent)]/15 hover:bg-[var(--tz-accent)]/25 text-[var(--tz-link)] border border-[var(--tz-accent)]/50 font-semibold whitespace-nowrap shrink-0"
               >
                 <Compass className="w-3.5 h-3.5 shrink-0" />
-                <span className="hidden lg:inline">Мастерские</span>
+                <span className="hidden xl:inline">Мастерские</span>
               </button>
               <button
                 type="button"
@@ -4435,7 +4435,7 @@ export default function App() {
               }`}
             >
               <SlidersHorizontal className="w-3.5 h-3.5 text-[var(--tz-link)] shrink-0" />
-              <span className="hidden lg:inline">Наборы</span>
+              <span className="hidden xl:inline">Наборы</span>
             </button>
             {openBarPopover === 'toolset' && (
               <div className="absolute right-0 top-full mt-1 z-50">
