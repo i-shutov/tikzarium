@@ -319,7 +319,7 @@ export const BpmnWorkbenchModal: React.FC<BpmnWorkbenchModalProps> = ({
       }
       if (!(ev.ctrlKey || ev.metaKey)) return;
       const lower = ev.key.toLowerCase();
-      if (lower === 's') {
+      if (lower === 's' && !ev.altKey && !ev.shiftKey) {
         ev.preventDefault();
         handleExportXml();
         return;
@@ -601,7 +601,7 @@ export const BpmnWorkbenchModal: React.FC<BpmnWorkbenchModalProps> = ({
     >
       {/* Header */}
       <div className="shrink-0 flex flex-wrap items-center gap-2 px-3 py-2 border-b border-[var(--tz-outline)] bg-[var(--tz-panel)]">
-        <GitBranch className="w-4 h-4 text-[var(--tz-accent)] shrink-0" />
+        <GitBranch className="w-4 h-4 text-[var(--tz-link)] shrink-0" />
         <span className="font-semibold text-[13px]">BPMN 2.0 Студия</span>
         <span className="px-2 py-0.5 rounded text-[10px] font-medium border border-[var(--tz-outline)] bg-[var(--tz-inset)] text-[var(--tz-muted)]">
           НЕ BPMN execution engine · OMG BPMN 2.0 XML + BPMNDI
@@ -645,7 +645,7 @@ export const BpmnWorkbenchModal: React.FC<BpmnWorkbenchModalProps> = ({
         <span className="text-[var(--tz-muted)] mr-1">Вставить:</span>
         {PALETTE_NODES.map((item) => (
           <button key={item.tag} type="button" onClick={() => handleInsertNode(item.tag, item.shortRu)} title={`Добавить <bpmn:${item.tag}>`} className="h-6 px-2 inline-flex items-center gap-1 rounded border border-[var(--tz-outline)] bg-[var(--tz-button)] hover:bg-[var(--tz-hover)]">
-            <Plus className="w-3 h-3 text-[var(--tz-accent)]" />{item.shortRu}
+            <Plus className="w-3 h-3 text-[var(--tz-link)]" />{item.shortRu}
           </button>
         ))}
         <span className="mx-1 h-4 w-px bg-[var(--tz-outline)]" />
@@ -765,7 +765,7 @@ export const BpmnWorkbenchModal: React.FC<BpmnWorkbenchModalProps> = ({
           {/* Split XML Source Editor */}
           <div className="flex-1 min-h-[160px] flex flex-col border-t border-[var(--tz-outline)] bg-[var(--tz-window)]">
             <div className="shrink-0 flex items-center gap-2 px-2.5 py-1 border-b border-[var(--tz-outline)] bg-[var(--tz-panel)] text-[11px]">
-              <FileCode2 className="w-3.5 h-3.5 text-[var(--tz-accent)]" />
+              <FileCode2 className="w-3.5 h-3.5 text-[var(--tz-link)]" />
               <span className="font-mono">{filename}</span>
               <span className="text-[var(--tz-muted)]">{xml.includes('\r\n') ? 'CRLF' : 'LF'} · Стр {caretPos.line}:{caretPos.col}</span>
               <button type="button" onClick={() => setSoftWrap((w) => !w)} className={`ml-auto h-5 px-1.5 inline-flex items-center gap-1 rounded border text-[10px] ${softWrap ? 'border-[var(--tz-accent)] bg-[var(--tz-active)]' : 'border-[var(--tz-outline)] bg-[var(--tz-button)]'}`}>
@@ -885,7 +885,7 @@ export const BpmnWorkbenchModal: React.FC<BpmnWorkbenchModalProps> = ({
                           disabled={isNativeStale || !nativeResult.ok}
                           title={isNativeStale ? 'XML изменён после последней сборки — пересоберите для актуального PDF.' : undefined}
                           onClick={() => downloadBase64(nativeResult.pdfBase64!, `${filename.replace(/\.bpmn$/i, '')}.pdf`, 'application/pdf')}
-                          className="h-6 px-2 rounded border border-[var(--tz-accent)] text-[var(--tz-accent)] text-[10px] hover:bg-[var(--tz-hover)] disabled:opacity-40 disabled:cursor-not-allowed"
+                          className="h-6 px-2 rounded border border-[var(--tz-accent)] text-[var(--tz-link)] text-[10px] hover:bg-[var(--tz-hover)] disabled:opacity-40 disabled:cursor-not-allowed"
                         >
                           Скачать XeLaTeX PDF
                         </button>
@@ -932,7 +932,7 @@ export const BpmnWorkbenchModal: React.FC<BpmnWorkbenchModalProps> = ({
                   ))}
                 </div>
                 <div className="p-2.5 rounded border border-[var(--tz-outline)] bg-[var(--tz-window)] space-y-1.5">
-                  <div className="text-[10px] text-[var(--tz-accent)] font-medium flex items-center gap-1"><Diamond className="w-3 h-3" />{activeF1.categoryRu}</div>
+                  <div className="text-[10px] text-[var(--tz-link)] font-medium flex items-center gap-1"><Diamond className="w-3 h-3" />{activeF1.categoryRu}</div>
                   <div className="font-semibold text-[12px]">{activeF1.titleRu}</div>
                   <div className="font-mono text-[10px] text-[var(--tz-muted)]">{activeF1.tagOrCode}</div>
                   <div className="leading-snug">{activeF1.summaryRu}</div>

@@ -4118,7 +4118,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                   <span
                     data-testid="pdf-stale-header-notice"
                     title={`Показана сборка ревизии #${pdfState.builtRevision}, текущая ревизия кода #${sourceRevision}`}
-                    className="inline-flex items-center gap-1 min-w-0 text-amber-600 dark:text-[var(--tz-warn)] font-medium"
+                    className="inline-flex items-center gap-1 min-w-0 text-[var(--tz-warn)] font-medium"
                   >
                     <AlertTriangle className="w-3.5 h-3.5 shrink-0 text-[var(--tz-warn)]" />
                     <span className="truncate">Показан предыдущий PDF</span>

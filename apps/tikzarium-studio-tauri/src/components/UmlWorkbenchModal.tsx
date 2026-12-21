@@ -121,16 +121,23 @@ const StructureSvgPreview: React.FC<{
       const col = isSeq ? i : i % cols;
       const row = isSeq ? 0 : Math.floor(i / cols);
       const stereo = `«${el.kind}» · L${el.line}`;
-      const title = el.label || el.name;
-      const memberLines = el.members.slice(0, maxVisibleMembers).map((m) => `${m.visibility} ${m.signature}`);
+      const rawTitle = el.label || el.name;
+      const rawMemberLines = el.members.slice(0, maxVisibleMembers).map((m) => `${m.visibility} ${m.signature}`);
       const hasMore = el.members.length > maxVisibleMembers;
       const stereoW = Math.ceil(stereo.length * 6.4) + 28;
-      const titleW = Math.ceil(title.length * 7.8) + 32;
-      const memberW = memberLines.reduce(
+      const titleW = Math.ceil(rawTitle.length * 7.8) + 32;
+      const memberW = rawMemberLines.reduce(
         (max, line) => Math.max(max, Math.ceil(line.length * 6.6) + 28),
         0
       );
       const w = Math.max(200, Math.min(440, Math.max(stereoW, titleW, memberW)));
+      const maxTitleChars = Math.max(10, Math.floor((w - 28) / 7.5));
+      const maxMemberChars = Math.max(12, Math.floor((w - 24) / 6.4));
+      const title =
+        rawTitle.length > maxTitleChars ? `${rawTitle.slice(0, maxTitleChars - 1)}…` : rawTitle;
+      const memberLines = rawMemberLines.map((line) =>
+        line.length > maxMemberChars ? `${line.slice(0, maxMemberChars - 1)}…` : line
+      );
       const h = isSeq
         ? baseBoxH
         : Math.max(baseBoxH, 50 + memberLines.length * 15 + (hasMore ? 13 : 0));
@@ -190,6 +197,7 @@ const StructureSvgPreview: React.FC<{
       })
       .filter((e): e is NonNullable<typeof e> => e !== null);
 
+    let minX = 0;
     let maxX = padX * 2 + colWidths.reduce((s, w) => s + w, 0) + Math.max(0, cols - 1) * gapX;
     let maxY = isSeq
       ? Math.max(300, padY + baseBoxH + 80 + model.relations.length * 44)
@@ -198,10 +206,11 @@ const StructureSvgPreview: React.FC<{
       const mx = (edge.x1 + edge.x2) / 2;
       const my = (edge.y1 + edge.y2) / 2;
       const halfW = Math.ceil((edge.label.length * 6.3 + 14) / 2);
+      minX = Math.min(minX, mx - halfW - 12);
       maxX = Math.max(maxX, mx + halfW + 16);
       maxY = Math.max(maxY, my + 20);
     }
-    return { nodes, edges, width: Math.max(520, maxX), height: maxY, isSeq };
+    return { nodes, edges, minX, width: Math.max(520, maxX - minX), height: maxY, isSeq };
   }, [model]);
 
   if (model.elements.length === 0) {
@@ -217,7 +226,7 @@ const StructureSvgPreview: React.FC<{
   return (
     <div className="flex-1 min-h-0 overflow-auto p-3 flex items-start justify-center bg-[var(--tz-inset)]">
       <svg
-        viewBox={`0 0 ${layout.width} ${layout.height}`}
+        viewBox={`${layout.minX} 0 ${layout.width} ${layout.height}`}
         className="w-full h-auto max-w-[1040px] rounded border border-[var(--tz-outline)]/60 bg-[var(--tz-panel)]/40"
         role="img"
         aria-label="Интерактивная структура UML"
@@ -538,7 +547,7 @@ export const UmlWorkbenchModal: React.FC<UmlWorkbenchModalProps> = ({
       }
       if (!(ev.ctrlKey || ev.metaKey)) return;
       const lower = ev.key.toLowerCase();
-      if (lower === 's') {
+      if (lower === 's' && !ev.altKey && !ev.shiftKey) {
         ev.preventDefault();
         handleDownloadSource();
         return;
@@ -814,8 +823,8 @@ export const UmlWorkbenchModal: React.FC<UmlWorkbenchModalProps> = ({
                 <input type="search" placeholder="Поиск по 14 карточкам F1…" value={f1Query} onChange={(e) => setF1Query(e.target.value)} className="w-full h-7 px-2 rounded border border-[var(--tz-outline)] bg-[var(--tz-window)] text-[11px]" />
                 {filteredF1.map((card) => (
                   <article key={card.id} className="p-2 rounded border border-[var(--tz-outline)]/70 bg-[var(--tz-inset)] space-y-1">
-                    <div className="flex items-center gap-1.5 font-semibold text-[11px] text-[var(--tz-text)]"><BookOpen className="w-3 h-3 text-[var(--tz-accent)] shrink-0" /><span>{card.titleRu}</span></div>
-                    <code className="block px-1.5 py-0.5 rounded bg-[var(--tz-panel)] text-[10.5px] font-mono text-[var(--tz-accent)] break-all">{card.syntax}</code>
+                    <div className="flex items-center gap-1.5 font-semibold text-[11px] text-[var(--tz-text)]"><BookOpen className="w-3 h-3 text-[var(--tz-link)] shrink-0" /><span>{card.titleRu}</span></div>
+                    <code className="block px-1.5 py-0.5 rounded bg-[var(--tz-panel)] text-[10.5px] font-mono text-[var(--tz-link)] break-all">{card.syntax}</code>
                     <p className="text-[10.5px] text-[var(--tz-muted)]">{card.summaryRu}</p>
                     <p className="text-[10px] text-[var(--tz-text)]/90">{card.detailsRu}</p>
                   </article>

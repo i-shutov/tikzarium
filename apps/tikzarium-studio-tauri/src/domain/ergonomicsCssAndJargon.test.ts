@@ -106,7 +106,7 @@ test('all 4 UI themes satisfy WCAG 2.1 AA (>= 4.5:1) for text, semantic, syntax 
   assert.deepEqual(failures, [], `WCAG AA contrast failures:\n${failures.join('\n')}`);
 });
 
-test('all src/**/*.ts(x) files have zero undefined --tz-* vars, zero py-0.2/px-0.2, zero sub-10px text, and zero hardcoded -100..-500 status text colors', () => {
+test('all src/**/*.ts(x) files have zero undefined --tz-* vars, zero py-0.2/px-0.2, zero sub-10px text, zero hardcoded -100..-600 status colors, and zero dark-accent fg text', () => {
   const css = fs.readFileSync(CSS_PATH, 'utf8');
   const definedVars = new Set(Array.from(css.matchAll(/(--tz-[a-z0-9-]+)\s*:/g), (m) => m[1]));
   const files = walkSourceFiles(SRC_DIR);
@@ -117,7 +117,9 @@ test('all src/**/*.ts(x) files have zero undefined --tz-* vars, zero py-0.2/px-0
   const hardColorHits: string[] = [];
 
   const hardColorRe =
-    /(?<![A-Za-z0-9:-])text-(?:amber|emerald|rose|sky|red|violet|green|yellow|orange|blue)-(?:100|200|300|400|500)\b/;
+    /(?<![A-Za-z0-9-])text-(?:amber|emerald|rose|sky|red|violet|green|yellow|orange|blue)-(?:100|200|300|400|500|600)\b/;
+  const accentFgRe = /text-\[var\(--tz-accent\)\]/;
+  const accentFgHits: string[] = [];
 
   for (const file of files) {
     const rel = path.relative(SRC_DIR, file).replace(/\\/g, '/');
@@ -137,6 +139,9 @@ test('all src/**/*.ts(x) files have zero undefined --tz-* vars, zero py-0.2/px-0
       if (hardColorRe.test(line)) {
         hardColorHits.push(`${rel}:${idx + 1} ${line.trim()}`);
       }
+      if (accentFgRe.test(line)) {
+        accentFgHits.push(`${rel}:${idx + 1} ${line.trim()}`);
+      }
     });
   }
 
@@ -144,6 +149,7 @@ test('all src/**/*.ts(x) files have zero undefined --tz-* vars, zero py-0.2/px-0
   assert.deepEqual(microHits, [], `Sub-10px micro-text classes:\n${microHits.join('\n')}`);
   assert.deepEqual(badPadHits, [], `Invalid py-0.2/px-0.2 Tailwind classes:\n${badPadHits.join('\n')}`);
   assert.deepEqual(hardColorHits, [], `Hardcoded status text colors:\n${hardColorHits.join('\n')}`);
+  assert.deepEqual(accentFgHits, [], `Use text-[var(--tz-link)] instead of dark --tz-accent for foreground text:\n${accentFgHits.join('\n')}`);
 });
 
 test('clipBpmnEdgeEndpoints stops edges cleanly on rect, circle, and diamond perimeters', () => {

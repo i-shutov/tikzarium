@@ -127,7 +127,7 @@ export const CanvasPdfHatchDefs: React.FC = () => (
 export const CanvasSyncTexFooter: React.FC<{ builtAt: string | null }> = ({ builtAt }) => (
   <div className="mt-2 pt-2 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 font-mono tabular-nums">
     <span className="inline-flex items-center gap-1">
-      <Crosshair className="w-3 h-3 text-sky-600" />
+      <Crosshair className="w-3 h-3 text-[var(--tz-info)]" />
       <span>SyncTeX: кликните по фигуре или подписи в PDF для перехода к строке .tex</span>
     </span>
     <span>{builtAt ?? ''}</span>

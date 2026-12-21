@@ -30,6 +30,7 @@ import {
 } from 'lucide-react';
 import { PRIMITIVE_TOOLS, TIKZ_LIBRARIES } from '../domain/catalog';
 import type { ToolId } from '../domain/catalog';
+import { isImeComposingEvent } from './StudioModalShell';
 import {
   resolveManualAnchorForDiagnosticCode,
   resolveManualAnchorForExtension,
@@ -441,6 +442,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
   }, [source]);
 
   const commitInputOnEnter = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (isImeComposingEvent(e.nativeEvent)) return;
     if (e.key === 'Enter') {
       e.preventDefault();
       e.currentTarget.blur();

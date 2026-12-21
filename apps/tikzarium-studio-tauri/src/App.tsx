@@ -138,6 +138,7 @@ const BpmnWorkbenchModal = lazy(() =>
 );
 import { WorkspaceDomainModeBar } from './components/WorkspaceDomainModeBar';
 import type { WorkspaceDomainMode } from './components/WorkspaceDomainModeBar';
+import { isImeComposingEvent } from './components/StudioModalShell';
 import { DOCUMENT_TEMPLATES, buildDocumentFromTemplate } from './domain/documentTemplates';
 import { buildStudioCommandPaletteActions } from './components/StudioCommandPaletteActions';
 import type { DocumentTemplateId, TemplateCreationOptions } from './domain/documentTemplates';
@@ -3534,19 +3535,30 @@ export default function App() {
     ]
   );
 
+  const runDocumentSaveFlowRef = useRef(runDocumentSaveFlow);
+  runDocumentSaveFlowRef.current = runDocumentSaveFlow;
+
+  const splitDockDragCleanupRef = useRef<(() => void) | null>(null);
+  useEffect(() => {
+    return () => {
+      splitDockDragCleanupRef.current?.();
+      splitDockDragCleanupRef.current = null;
+    };
+  }, []);
+
   const handleSaveDocumentOnly = useCallback(
     async (forceSaveAs = false, allowBrowserDownloadFallback = false) => {
       if (document.activeElement instanceof HTMLInputElement && document.activeElement.closest('aside')) {
         document.activeElement.blur();
         await new Promise((r) => window.setTimeout(r, 0));
       }
-      await runDocumentSaveFlow({
+      await runDocumentSaveFlowRef.current({
         forceSaveAs,
         triggerBuildAfter: liveAutoBuild && !forceSaveAs,
         allowBrowserDownloadFallback,
       });
     },
-    [liveAutoBuild, runDocumentSaveFlow]
+    [liveAutoBuild]
   );
 
   const handleSaveAndBuildClick = useCallback(async () => {
@@ -3554,11 +3566,11 @@ export default function App() {
       document.activeElement.blur();
       await new Promise((r) => window.setTimeout(r, 0));
     }
-    await runDocumentSaveFlow({
+    await runDocumentSaveFlowRef.current({
       forceSaveAs: false,
       triggerBuildAfter: true,
     });
-  }, [runDocumentSaveFlow]);
+  }, []);
 
   const handleAcceptExternalDiskChange = useCallback(async () => {
     if (!externalDiskChange) return;
@@ -3615,6 +3627,7 @@ export default function App() {
 
       // Shell-level shortcuts MUST work across ALL 5 domain modes (ERGO-03).
       if (mod && lower === 'k') {
+        if (isImeComposingEvent(ev)) return;
         ev.preventDefault();
         setCmdPaletteOpen((open) => !open);
         return;
@@ -4330,6 +4343,7 @@ export default function App() {
                   setWorkshopsHubTab('extensions');
                   setWorkshopsHubOpen(true);
                 }}
+                aria-label="Мастерские и пакеты расширений TikZ"
                 title="Мастерские и пакеты расширений TikZ (Ctrl+Shift+T)"
                 className="h-7 inline-flex items-center gap-1 px-1.5 xl:px-2 rounded-l bg-[var(--tz-accent)]/15 hover:bg-[var(--tz-accent)]/25 text-[var(--tz-link)] border border-[var(--tz-accent)]/50 font-semibold whitespace-nowrap shrink-0"
               >
@@ -4413,6 +4427,7 @@ export default function App() {
               onClick={() =>
                 handleOpenManualAnchor(caretManualAnchorId ?? activeManualAnchorId, 'reader')
               }
+              aria-label="Оригинальный PDF-мануал PGF/TikZ"
               title="Оригинальный PDF-мануал PGF/TikZ (Shift+F1)"
               className="h-7 inline-flex items-center gap-1 px-1.5 xl:px-2 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[var(--tz-text)] border border-[var(--tz-outline)] font-medium whitespace-nowrap shrink-0"
             >
@@ -4425,6 +4440,7 @@ export default function App() {
             <button
               type="button"
               data-testid="workspace-toolset-btn"
+              aria-label="Наборы элементов рабочей среды"
               aria-expanded={openBarPopover === 'toolset'}
               title={openBarPopover === 'toolset' ? undefined : 'Наборы элементов: выбрать нужные форматы, палитры и кнопки'}
               onClick={() => setOpenBarPopover((p) => (p === 'toolset' ? null : 'toolset'))}
@@ -5227,32 +5243,41 @@ export default function App() {
                     aria-label="Изменить высоту панели кода (стрелки Вверх/Вниз)"
                     tabIndex={0}
                     onKeyDown={(e) => {
+                      const maxH = Math.min(480, Math.max(180, Math.floor(window.innerHeight * 0.55)));
                       if (e.key === 'ArrowUp') {
                         e.preventDefault();
-                        setSplitDockHeightPx((h) => Math.min(480, h + 24));
+                        setSplitDockHeightPx((h) => Math.min(maxH, h + 24));
                       } else if (e.key === 'ArrowDown') {
                         e.preventDefault();
                         setSplitDockHeightPx((h) => Math.max(120, h - 24));
                       } else if (e.key === 'Home') {
                         e.preventDefault();
-                        setSplitDockHeightPx(220);
+                        setSplitDockHeightPx(Math.min(220, maxH));
                       }
                     }}
                     onPointerDown={(e) => {
                       e.preventDefault();
+                      splitDockDragCleanupRef.current?.();
                       const startY = e.clientY;
                       const startH = splitDockHeightPx;
+                      const maxH = Math.min(480, Math.max(180, Math.floor(window.innerHeight * 0.55)));
                       const onMove = (ev: PointerEvent) => {
                         setSplitDockHeightPx(
-                          Math.max(120, Math.min(480, startH + (startY - ev.clientY)))
+                          Math.max(120, Math.min(maxH, startH + (startY - ev.clientY)))
                         );
                       };
-                      const onUp = () => {
+                      const cleanup = () => {
                         window.removeEventListener('pointermove', onMove);
-                        window.removeEventListener('pointerup', onUp);
+                        window.removeEventListener('pointerup', cleanup);
+                        window.removeEventListener('pointercancel', cleanup);
+                        if (splitDockDragCleanupRef.current === cleanup) {
+                          splitDockDragCleanupRef.current = null;
+                        }
                       };
+                      splitDockDragCleanupRef.current = cleanup;
                       window.addEventListener('pointermove', onMove);
-                      window.addEventListener('pointerup', onUp);
+                      window.addEventListener('pointerup', cleanup);
+                      window.addEventListener('pointercancel', cleanup);
                     }}
                     className="h-2 shrink-0 cursor-row-resize flex items-center justify-center bg-[var(--tz-window)] hover:bg-[var(--tz-accent)]/35 border-t border-[var(--tz-outline)] transition-colors select-none"
                   >
