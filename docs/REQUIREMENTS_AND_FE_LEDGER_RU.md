@@ -1,19 +1,19 @@
 # Единый реестр ВСЕХ требований, этапов Roadmap и функциональных элементов (FE) TikZarium Studio
 
-> Автогенерируемый документ (источник: `apps/tikzarium-studio-tauri/src/domain/requirementsLedger.ts`). Актуализировано **`2026-12-21`** (`v1.0.1` выпущен на `main`, `v1.1.0` / `ST-SCI` фаза **`Ф1A`** на `develop` @ `af7a169`). Синхронизировано с отфазированным **ТЗ v3.0** (`PRODUCT_SPEC.md`, фазы `Ф0`–`Ф9`), `AGENTS.md`, `ROADMAP.md`, `UX-F01…F14`, `Scientific-142 R4` (`103` требования `SC-*`), `AI88` (`35` пакетов, `23` библиотеки, `88` сценариев), функциональными элементами (`FE`) и планом модернизации (`MOD-01…MOD-20`).
+> Автогенерируемый документ (источник: `apps/tikzarium-studio-tauri/src/domain/requirementsLedger.ts`). Актуализировано **`2026-12-21`** (`v1.0.1` выпущен на `main`, `v1.1.0` / `ST-SCI` фазы **`Ф1A–Ф1C`**). Синхронизировано с отфазированным **ТЗ v3.0** (`PRODUCT_SPEC.md`, фазы `Ф0`–`Ф9`), `AGENTS.md`, `ROADMAP.md`, `UX-F01…F14`, `Scientific-142 R4` (`103` требования `SC-*`), `AI88` (`35` пакетов, `23` библиотеки, `88` сценариев), функциональными элементами (`FE`) и планом модернизации (`MOD-01…MOD-20`).
 
 ## Сводная статистика покрытия
 
 - **Всего учтено требований и FE**: **492**
-- **В текущем репозитории Studio**: Реализовано — **350** · Частично (стенд / подмножество) — **51** · Описание-предложение (не реализовано) — **91**
-- **В целевом Rust-репозитории `i-shutov/tikzarium`**: В `main` (`v1.0.1`) — **97** · В `develop` (`v1.1.0` / `Ф1A`) — **7** · Интегрировано в `main`/`develop` — **53** · Описание-предложение — **335**
+- **В текущем репозитории Studio**: Реализовано — **349** · Частично (стенд / подмножество) — **52** · Описание-предложение (не реализовано) — **91**
+- **В целевом Rust-репозитории `i-shutov/tikzarium`**: В `main` (`v1.0.1`) — **97** · В `develop` (`v1.1.0` / `Ф1A–Ф1C`) — **7** · Интегрировано в `main`/`develop` — **53** · Описание-предложение — **335**
 
 | Раздел реестра | Всего | Реализовано | Частично (стенд) | Описание-предложение |
 | --- | ---: | ---: | ---: | ---: |
 | 1. Базовые контракты, гейты приёмки и платформы (CORE / U-G / T / W / R) | 32 | 13 | 4 | 15 |
 | 2. Продуктовый Roadmap SCIENCE_FIRST_DATA_LAST (ST-SCI … ST-DATA) | 14 | 2 | 9 | 3 |
 | 3. Критический UX-аудит (UX-F01 … UX-F14) | 14 | 14 | 0 | 0 |
-| 4. Нормативные требования корпуса Scientific-142 R4 (103 требования SC-*) | 103 | 63 | 16 | 24 |
+| 4. Нормативные требования корпуса Scientific-142 R4 (103 требования SC-*) | 103 | 62 | 17 | 24 |
 | 5. Каталог AI88: 35 специализированных пакетов и 23 библиотеки TikZ | 58 | 38 | 2 | 18 |
 | 6. Ведомость AI88: все 88 предметных сценариев (#01 … #88) | 88 | 45 | 16 | 27 |
 | 7. Функциональные элементы (FE) TikZarium Studio (N1, P01–P80, E01–E08, F01–F16, EXT, PDF, API) | 163 | 161 | 1 | 1 |
@@ -108,7 +108,7 @@
 
 ## 4. Нормативные требования корпуса Scientific-142 R4 (103 требования SC-*)
 
-Сводка раздела: всего **103** · реализовано **63** · частично **16** · описание-предложение **24**.
+Сводка раздела: всего **103** · реализовано **62** · частично **17** · описание-предложение **24**.
 
 | ID | Тип | Статус в Studio | Статус в Rust (`i-shutov/tikzarium`) | Наименование требования / FE | Примечание и трассировка |
 | --- | --- | --- | --- | --- | --- |
@@ -146,7 +146,7 @@
 | `SC-PATH-006` | REQ | **ЧАСТИЧНО (СТЕНД / ПОДМНОЖЕСТВО)** | В очереди / не в Rust-ядре | P0 · Учёт вложенных областей \begin{scope} и локальных shift/rotate/scale без выноса команды из scope | Слои scope P46 поддерживаются; полный учёт матриц локальных трансформаций scope — предложение |
 | `SC-PATH-007` | REQ | **РЕАЛИЗОВАНО** | Реализовано в Rust main (v1.0.1) | P0 · Сохранение исходного порядка наложения команд path, fill и draw | Порядок строк сохраняется и управляется явно через Z-order P06 |
 | `SC-PATH-008` | REQ | **РЕАЛИЗОВАНО** | В очереди / не в Rust-ядре | P1 · Поддержка узлов node с ключами anchor, text, font, inner sep и сохранением кириллицы/формул | Ключи якорей узлов P08 и режимы text/math в Инспекторе |
-| `SC-PATH-009` | REQ | **РЕАЛИЗОВАНО** | В очереди / не в Rust-ядре | P1 · Точная настройка геометрии и размера наконечника из библиотеки arrows.meta | Реализовано в packageCanvasSemantics.ts (parseArrowTipGeometry, patchArrowTipGeometryInSource для length/width наконечников arrows.meta, Ф1C Волна 1) |
+| `SC-PATH-009` | REQ | **ЧАСТИЧНО (СТЕНД / ПОДМНОЖЕСТВО)** | В очереди / не в Rust-ядре | P1 · Точная настройка геометрии и размера наконечника из библиотеки arrows.meta | Доменный парсер/патчер (parseArrowTipGeometry, patchArrowTipGeometryInSource) реализован в Ф1C Волна 1; поля length/width в Инспекторе — Волна 2 |
 | `SC-PATH-010` | REQ | **РЕАЛИЗОВАНО** | В очереди / не в Rust-ядре | P1 · Поддержка общих стилей \tikzset без разворачивания определения в каждую команду | Мост \tikzset преамбулы F07 и DRY-экстрактор P68 |
 | `SC-PLOT-001` | REQ | **РЕАЛИЗОВАНО** | В очереди / не в Rust-ядре | P0 · Распознавание окружения \begin{axis} и связанных с ним серий \addplot | Двусторонний адаптер осей и серий в packageCanvasSemantics.ts + отрисовка на холсте и в PDF-подложке (MOD-07) |
 | `SC-PLOT-002` | REQ | **РЕАЛИЗОВАНО** | В очереди / не в Rust-ядре | P0 · Сохранение декларации \pgfplotsset{compat=...} автора без самовольной перезаписи | Существующий compat в преамбуле никогда не перезаписывается |
@@ -160,7 +160,7 @@
 | `SC-PLOT-010` | REQ | **РЕАЛИЗОВАНО** | В очереди / не в Rust-ядре | P0 · Неприкосновенность неизвестных опций plot и пользовательских pgfkeys | patchPackageObjectInSource меняет только целевой ключ, сохраняя все пользовательские pgfkeys (MOD-07) |
 | `SC-PLOT-011` | REQ | **РЕАЛИЗОВАНО** | В очереди / не в Rust-ядре | P1 · Распознавание \legend и name path серии без их повреждения при правке соседних свойств | Соседние строки \legend и name path внутри \begin{axis} сохраняются побайтово (MOD-07) |
 | `SC-PLOT-012` | REQ | **ОПИСАНИЕ-ПРЕДЛОЖЕНИЕ** | В очереди / не в Rust-ядре | P1 · Ограничение затрат UI на сериях с тысячами точек без блокировки прокрутки | Описание-предложение: требует выноса парсинга в Worker и даунсэмплинга превью (MOD-10) |
-| `SC-GEO-001` | REQ | **РЕАЛИЗОВАНО** | В очереди / не в Rust-ядре | P0 · Распознавание именованных путей name path=... с отображением имени в Инспекторе | Реализовано в packageCanvasSemantics.ts (scanNamedPathsInSource, renameNamedPathAndFillBetweenRefs, Ф1C Волна 1) |
+| `SC-GEO-001` | REQ | **РЕАЛИЗОВАНО** | В очереди / не в Rust-ядре | P0 · Распознавание именованных путей name path=... с отображением имени в Инспекторе | Реализовано в packageCanvasSemantics.ts (scanNamedPathsInSource, renameNamedPathAndFillBetweenRefs) и отображении/подсказках name path в карточке fill between Инспектора (Ф1C Волна 1) |
 | `SC-GEO-002` | REQ | **ЧАСТИЧНО (СТЕНД / ПОДМНОЖЕСТВО)** | В очереди / не в Rust-ядре | P0 · Поддержка name intersections и ссылок intersection-N с пересчётом в XeLaTeX | Мастер P37 вставляет синтаксис intersections; двусторонний трекинг ссылок — предложение |
 | `SC-GEO-003` | REQ | **РЕАЛИЗОВАНО** | Реализовано в Rust main (v1.0.1) | P0 · Запрет записи экранных пикселей вместо аналитического пересечения (непрозрачное = OPAQUE) | Экранные пиксели никогда не записываются в .tex |
 | `SC-GEO-004` | REQ | **РЕАЛИЗОВАНО** | В очереди / не в Rust-ядре | P0 · Сохранение привязки fill between[of=A and B] к именам двух исходных серий | Реализовано в packageCanvasSemantics.ts (pgfplots-fillbetween) и карточке Инспектора (ofA/ofB/softClip, Ф1C Волна 1) |
@@ -538,13 +538,13 @@
 | `ERG-10` | FE | **РЕАЛИЗОВАНО** | В очереди / не в Rust-ядре | Полная ликвидация дублирования подложек, слоёв, списка объектов и кнопки «Таблица» между верхом/низом холста и правой панелью | Единая вкладка «Слои (N)» в правом доке (4 композитных слоя + подслои CAD + единое дерево объектов + переход к Таблице) |
 | `ARCH-STACK` | REQ | **РЕАЛИЗОВАНО** | В очереди / не в Rust-ядре | Архитектурное обоснование выбора стека UI (egui 0.33.3 + Rust vs Tauri v2 + Rust) при общем чистом ядре tikzarium-core | Сравнение и гибридная архитектура зафиксированы в INS-06 (docs/INSIGHTS_AND_PLANS_RU.md) |
 | `TAURI-V2-01` | FE | **РЕАЛИЗОВАНО** | Реализовано в Rust main (v1.0.1) | Нативная десктопная оболочка Tauri v2 + Rust (`apps/tikzarium-studio-tauri`) с 19 командами `#[tauri::command]` поверх `tikzarium-core` и `tikzarium-extensions` | src-tauri/src/{lib,commands/,patch_engine,session_store,scientific_bridge}.rs + мост tauriNativeBridge.ts |
-| `ASY-01` | FE | **РЕАЛИЗОВАНО** | В develop (v1.1.0 / Ф1A) | Фаза Ф1A · Верстак Asymptote (.asy, ME-L2/L3): OpenGL 3D, 10 пресетов, 14 карточек F1, ASYMPTOTE_DIR и сканер зависимостей | asymptote.rs + AsymptoteWorkbenchModal.tsx + asymptoteCatalogAndPatch.ts (10/10 smoke на asy 2.87) |
-| `TYP-01` | FE | **РЕАЛИЗОВАНО** | В develop (v1.1.0 / Ф1A) | Фаза Ф1A · Оффлайн-верстак Typst / CeTZ (.typ, ME-L2): fail-closed кэш @preview/cetz:0.5.3, 6 пресетов, 12 карточек F1 | typst.rs + tz_render_typst + TypstWorkbenchModal.tsx + typstStudio.ts (6/6 оффлайн smoke на typst 0.15.1) |
-| `EXP-PUB-01` | FE | **РЕАЛИЗОВАНО** | В develop (v1.1.0 / Ф1A) | Фаза Ф1A · Публикационный экспорт SVG / PNG 300 / PNG 600 DPI с fail-closed аудитом SVG и лимитом 32 МиБ | publication_export.rs + 16-я IPC tz_export_publication_graphic (pdftocairo / pdftoppm) |
-| `CORPUS-MSU-01` | FE | **РЕАЛИЗОВАНО** | В develop (v1.1.0 / Ф1A) | Фаза Ф1A · Минимальный корпус из 5 курсов МГУ (20 образцов, 73/73 средств, 0.86 MiB) + CourseSamplesModal | fixtures/courses-tikz/ + 17-я IPC tz_list_course_samples + extra_texinputs_dir (20/20 PASS) |
-| `DEP-SHA-01` | FE | **РЕАЛИЗОВАНО** | В develop (v1.1.0 / Ф1A) | Фаза Ф1A · Read-only инспектор локальных зависимостей SHA-256 с symlink-containment и защитой экспорта | 18-я IPC tz_inspect_data_dependencies (FRESH/STALE/UNBUILT/MISSING/UNSAFE_PATH/TOO_LARGE) |
-| `LIB-V110-01` | FE | **РЕАЛИЗОВАНО** | В develop (v1.1.0 / Ф1A) | Фаза Ф1A · Расширение до 32 библиотек TikZ, 4 PGFPlots, 16 пакетов-компаньонов, шаблон msu-scientific и Doctor optionalPackages | catalog.ts + tikzExtensionsSuite.ts + documentTemplates.ts + ConnectionsAuditView (Волны B1–B2) |
-| `CHEM-ELEC-01` | FE | **РЕАЛИЗОВАНО** | В develop (v1.1.0 / Ф1A) | Фаза Ф1C · Видимость и поддержка химии/электрики LaTeX: 9 TOML-манифестов, Doctor (19 опциональных пакетов по 4 доменам), 17-я студия modiagram, шаблоны circuit/chemistry, профиль «Химия и молекулы» и матрица §3.1 ТЗ | extensions/{chemfig,modiagram,tikz-timing,siunitx}.toml + doctor_and_deps.rs + ConnectionsAuditView + catalog.ts + tikzExtensionsSuite.ts + PRODUCT_SPEC §3.1 (Ф1C Волна 1) |
+| `ASY-01` | FE | **РЕАЛИЗОВАНО** | В develop (v1.1.0 / Ф1A–Ф1C) | Фаза Ф1A · Верстак Asymptote (.asy, ME-L2/L3): OpenGL 3D, 10 пресетов, 14 карточек F1, ASYMPTOTE_DIR и сканер зависимостей | asymptote.rs + AsymptoteWorkbenchModal.tsx + asymptoteCatalogAndPatch.ts (10/10 smoke на asy 2.87) |
+| `TYP-01` | FE | **РЕАЛИЗОВАНО** | В develop (v1.1.0 / Ф1A–Ф1C) | Фаза Ф1A · Оффлайн-верстак Typst / CeTZ (.typ, ME-L2): fail-closed кэш @preview/cetz:0.5.3, 6 пресетов, 12 карточек F1 | typst.rs + tz_render_typst + TypstWorkbenchModal.tsx + typstStudio.ts (6/6 оффлайн smoke на typst 0.15.1) |
+| `EXP-PUB-01` | FE | **РЕАЛИЗОВАНО** | В develop (v1.1.0 / Ф1A–Ф1C) | Фаза Ф1A · Публикационный экспорт SVG / PNG 300 / PNG 600 DPI с fail-closed аудитом SVG и лимитом 32 МиБ | publication_export.rs + 16-я IPC tz_export_publication_graphic (pdftocairo / pdftoppm) |
+| `CORPUS-MSU-01` | FE | **РЕАЛИЗОВАНО** | В develop (v1.1.0 / Ф1A–Ф1C) | Фаза Ф1A · Минимальный корпус из 5 курсов МГУ (20 образцов, 73/73 средств, 0.86 MiB) + CourseSamplesModal | fixtures/courses-tikz/ + 17-я IPC tz_list_course_samples + extra_texinputs_dir (20/20 PASS) |
+| `DEP-SHA-01` | FE | **РЕАЛИЗОВАНО** | В develop (v1.1.0 / Ф1A–Ф1C) | Фаза Ф1A · Read-only инспектор локальных зависимостей SHA-256 с symlink-containment и защитой экспорта | 18-я IPC tz_inspect_data_dependencies (FRESH/STALE/UNBUILT/MISSING/UNSAFE_PATH/TOO_LARGE) |
+| `LIB-V110-01` | FE | **РЕАЛИЗОВАНО** | В develop (v1.1.0 / Ф1A–Ф1C) | Фаза Ф1A · Расширение до 32 библиотек TikZ, 4 PGFPlots, 16 пакетов-компаньонов, шаблон msu-scientific и Doctor optionalPackages | catalog.ts + tikzExtensionsSuite.ts + documentTemplates.ts + ConnectionsAuditView (Волны B1–B2) |
+| `CHEM-ELEC-01` | FE | **РЕАЛИЗОВАНО** | В develop (v1.1.0 / Ф1A–Ф1C) | Фаза Ф1C · Видимость и поддержка химии/электрики LaTeX: 9 TOML-манифестов, Doctor (19 опциональных пакетов по 4 доменам), 17-я студия modiagram (lrbox без вложенного tikzpicture), шаблоны circuit/chemistry, профиль «Химия и молекулы» и матрица §3.1 ТЗ | extensions/{chemfig,modiagram,tikz-timing,siunitx}.toml + doctor_and_deps.rs + ConnectionsAuditView + catalog.ts + tikzExtensionsSuite.ts + PRODUCT_SPEC §3.1 (Ф1C Волна 1) |
 
 ## 8. План модернизации и рефакторинга (MOD-01 … MOD-20)
 
@@ -566,7 +566,7 @@
 | `MOD-12` | REFACTOR | **РЕАЛИЗОВАНО** | В очереди / не в Rust-ядре | P2 · Версионированная additive-схема пользовательских настроек WorkspacePreferencesV2 с безопасным откатом | III. Реальный сборочный контур, зависимости и производительность (U-G3). Реализовано в src/domain/workspacePreferences.ts (+ тест), подключено в App.tsx и Палитре команд (workspace-prefs-reset) в Ф1C Волна 1. |
 | `MOD-13` | REFACTOR | **РЕАЛИЗОВАНО** | В очереди / не в Rust-ядре | P1 · Компактный 3-вкладочный правый док («Свойства · Слои (N) · F1 · Аудит») со сворачиваемыми секциями | IV. Эргономика рабочего цикла, навигации и доступности (UX4 / U-G5). Реализовано в src/components/InspectorAndHelpPane.tsx (Ф0/Ф1A). |
 | `MOD-14` | REFACTOR | **ЧАСТИЧНО (СТЕНД / ПОДМНОЖЕСТВО)** | В очереди / не в Rust-ядре | P1 · Иерархическое «Дерево фигуры» (Figure Explorer) и навигатор коллекций SCI142 / AI88 | IV. Эргономика рабочего цикла, навигации и доступности (UX4 / U-G5). Фаза Ф1C: иерархическое Дерево фигуры работает в InspectorAndHelpPane.tsx; полнотекстовый браузер всех 142+88 внешних фикстур — Ф1C. |
-| `MOD-15` | REFACTOR | **РЕАЛИЗОВАНО** | В очереди / не в Rust-ядре | P1 · Единая оболочка доступности диалогов <StudioModalShell> (Focus Trap, возврат фокуса, IME-композиция) | IV. Эргономика рабочего цикла, навигации и доступности (UX4 / U-G5). Реализовано в StudioModalShell.tsx (Focus Trap, возврат фокуса, IME-guard), подключено в CourseSamples/CommandPalette/Publication/NewDocument/Asy/Typst модалках (Ф1C Волна 1). |
+| `MOD-15` | REFACTOR | **РЕАЛИЗОВАНО** | В очереди / не в Rust-ядре | P1 · Единая оболочка доступности диалогов <StudioModalShell> (Focus Trap, возврат фокуса, IME-композиция) | IV. Эргономика рабочего цикла, навигации и доступности (UX4 / U-G5). Реализовано в StudioModalShell.tsx (общий стек активных модалок, useModalFocusAndEscape focus trap/возврат фокуса в CourseSamples/CommandPalette/Publication/NewDocument, isImeComposingEvent в Asymptote/Typst верстаках). |
 | `MOD-16` | REFACTOR | **ОПИСАНИЕ-ПРЕДЛОЖЕНИЕ** | В очереди / не в Rust-ядре | P2 · Переключатель эталонных рамок приёмки 1024×640, 1180×680, 1366×768 и 1920×1080 (125%–200% DPI) | IV. Эргономика рабочего цикла, навигации и доступности (UX4 / U-G5). Описание-предложение (Фаза Ф1C). |
 | `MOD-17` | REFACTOR | **РЕАЛИЗОВАНО** | В очереди / не в Rust-ядре | P1 · Унифицированный интерфейс профилей компиляции EngineAdapter (XeLaTeX / LuaLaTeX → Asymptote → Typst/CeTZ) | V. Мультидвижковый контракт, мост к нативному Rust и трассируемость. Реализовано в src/domain/sourcePatchEngine.ts и подключено в App.tsx. |
 | `MOD-18` | REFACTOR | **РЕАЛИЗОВАНО** | В очереди / не в Rust-ядре | P2 · Выравнивание и чистка легаси-модулей egui после фиксации Tauri v2 + Rust | V. Мультидвижковый контракт, мост к нативному Rust и трассируемость. Выполнено в цикле рефакторинга 2026-12-21. |

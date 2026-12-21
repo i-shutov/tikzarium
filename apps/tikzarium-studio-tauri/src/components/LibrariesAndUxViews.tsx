@@ -330,10 +330,10 @@ export const LibrariesManagerView: React.FC<LibrariesManagerViewProps> = ({
             <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
               {[
                 { id: 'all', label: `Все (${EXTENSION_MANIFESTS.length})` },
-                { id: 'Научная графика и СИ', label: 'Наука и СИ' },
-                { id: 'Электрика и ПЛИС', label: 'Электрика и ПЛИС' },
-                { id: 'Химия', label: 'Химия' },
-                { id: 'Математика', label: 'Математика и механика' },
+                { id: 'plots-physics', label: 'Графики, физика и СИ' },
+                { id: 'electrical', label: 'Электрика и инженерия' },
+                { id: 'chemistry', label: 'Химия' },
+                { id: 'math-mech', label: 'Математика, оптика и графы' },
               ].map((pill) => {
                 const active = extCategoryFilter === pill.id;
                 return (
@@ -356,16 +356,25 @@ export const LibrariesManagerView: React.FC<LibrariesManagerViewProps> = ({
           <div className="divide-y divide-[var(--tz-outline)]">
             {EXTENSION_MANIFESTS.filter((ext) => {
               if (extCategoryFilter === 'all') return true;
-              if (extCategoryFilter === 'Математика') {
-                return (
-                  ext.categoryRu.includes('Математика') ||
-                  ext.categoryRu.includes('Физика и механика') ||
-                  ext.categoryRu.includes('Графика 3D') ||
-                  ext.categoryRu.includes('Физика и химия') ||
-                  ext.categoryRu.includes('Графы')
-                );
-              }
-              return ext.categoryRu === extCategoryFilter;
+              const groups: Record<string, string[]> = {
+                'plots-physics': [
+                  'Базовая графика',
+                  'Научная графика',
+                  'Графика 3D',
+                  'Научная графика и СИ',
+                  'Физика и химия',
+                ],
+                electrical: ['Электрика и ПЛИС', 'Инженерия'],
+                chemistry: ['Химия'],
+                'math-mech': [
+                  'Математика',
+                  'Математика и ИТ',
+                  'Физика и механика',
+                  'Графы / Несовместимый движок',
+                ],
+              };
+              const allowed = groups[extCategoryFilter];
+              return allowed ? allowed.includes(ext.categoryRu) : ext.categoryRu === extCategoryFilter;
             }).map((ext) => {
               const insp = inspectPreambleConnections(source);
               const pkgLoaded =

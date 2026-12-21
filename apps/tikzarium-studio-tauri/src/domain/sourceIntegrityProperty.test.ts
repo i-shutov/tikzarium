@@ -69,6 +69,8 @@ const BODY_SNIPPETS = [
   '  \\pic["$\\alpha$", draw=blue, angle radius=0.8cm, angle eccentricity=1.3] {angle=A--B--C};',
   '  \\pic[draw, fill=gray!10] {right angle=A--B--C};',
   '  \\verb|% \\draw (0,0)--(9,9); \\pic {angle=X--Y--Z};|',
+  '  \\verb|\\draw[name path=curveAlpha] (0,0) -- (1,0);|',
+  '  \\begin{verbatim}\n    \\addplot[name path=curveAlpha] {x};\n  \\end{verbatim}',
   '  \\draw[name path=rawPath] (0,0) -- (3,0);',
   '  % escaped \\% percent and literal braces {{[a]{b}}}',
 ] as const;
@@ -109,7 +111,10 @@ function generateSeededDocument(seed: number): {
       hasPicAngle = true;
     }
     const trailing = rng() < 0.4 ? ` ${pick(rng, CYRILLIC_COMMENTS)}` : '';
-    lines.push(`${snippet}${trailing}`);
+    const snippetLines = snippet.split('\n');
+    for (let li = 0; li < snippetLines.length; li++) {
+      lines.push(li === snippetLines.length - 1 ? `${snippetLines[li]}${trailing}` : snippetLines[li]);
+    }
   }
 
   const hasFillBetween = rng() < 0.65;
@@ -223,6 +228,7 @@ test('MOD-19: 500 seeded .tex integrity property tests maintain 100% SHA-256 byt
     if (doc.hasFillBetween) {
       const ren = renameNamedPathAndFillBetweenRefs(doc.source, 'curveAlpha', 'curveGamma');
       assert.equal(ren.ok, true, `fillbetween rename failed on seed #${i}: ${ren.errorRu}`);
+      assert.equal(ren.renamedPathDefs, 1, `verbatim/verb must not be counted on seed #${i}`);
       assert.ok(ren.inversePatch);
       const undoneRen = applyCheckedSourcePatch(ren.nextSource, ren.inversePatch!);
       assert.equal(undoneRen.ok, true);
@@ -231,6 +237,19 @@ test('MOD-19: 500 seeded .tex integrity property tests maintain 100% SHA-256 byt
         originalSha,
         `fillbetween rename undo SHA-256 mismatch on seed #${i}`
       );
+
+      // Also verify patchPackageObjectInSource on pgfplots-fillbetween round-trips cleanly
+      const fbObj = parsedObjects.find((o) => o.kind === 'pgfplots-fillbetween');
+      if (fbObj) {
+        const fbPatch = patchPackageObjectInSource(doc.source, fbObj.objectId, {
+          softClip: 'domain=0.25:1.75',
+        });
+        assert.equal(fbPatch.ok, true, `fillbetween patch failed on seed #${i}`);
+        assert.ok(fbPatch.inversePatch);
+        const undoneFb = applyCheckedSourcePatch(fbPatch.nextSource, fbPatch.inversePatch!);
+        assert.equal(undoneFb.ok, true);
+        assert.equal(sha256Utf8(undoneFb.nextSource), originalSha);
+      }
       checkedFillBetweenRenames++;
     }
 

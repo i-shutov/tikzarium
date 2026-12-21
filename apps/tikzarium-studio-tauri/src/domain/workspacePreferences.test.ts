@@ -167,4 +167,22 @@ test('resetWorkspacePreferencesToDefaults removes ONLY preference keys and prese
   assert.equal(remaining[LEGACY_PINNED_WORKSHOPS_KEY], undefined);
   assert.equal(remaining[texKey], '\\begin{tikzpicture}\\draw (0,0)--(1,1);\\end{tikzpicture}');
   assert.equal(remaining[snippetKey], '[{"id":"s1"}]');
+
+  // Legacy key carrying user customSnippets keeps ONLY customSnippets on reset.
+  const storeWithSnippets = createMemoryStorage({
+    [WORKSPACE_PREFS_V2_KEY]: JSON.stringify({ schemaVersion: 2, theme: 'paper' }),
+    [LEGACY_EFRAME_STORAGE_KEY]: JSON.stringify({
+      theme: 'light',
+      fontSizePt: 20,
+      customSnippets: [{ id: 'my-snip', title: 'Lens' }],
+    }),
+    [LEGACY_PINNED_WORKSHOPS_KEY]: JSON.stringify(['hub-engineering']),
+  });
+  resetWorkspacePreferencesToDefaults(storeWithSnippets);
+  assert.equal(storeWithSnippets.getItem(WORKSPACE_PREFS_V2_KEY), null);
+  assert.equal(storeWithSnippets.getItem(LEGACY_PINNED_WORKSHOPS_KEY), null);
+  assert.deepEqual(
+    JSON.parse(storeWithSnippets.getItem(LEGACY_EFRAME_STORAGE_KEY) ?? '{}'),
+    { customSnippets: [{ id: 'my-snip', title: 'Lens' }] }
+  );
 });

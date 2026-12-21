@@ -78,6 +78,7 @@ import {
   ROADMAP_STAGE_META,
   buildFigureStructureTree,
   inspectDataFileDependencies,
+  scanNamedPathsInSource,
 } from '../domain/packageCanvasSemantics';
 import type {
   PackageObjectSemanticPatch,
@@ -960,56 +961,85 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                   </label>
                 )}
 
-                {selectedPackageObject.kind === 'pgfplots-fillbetween' && (
-                  <div className="grid grid-cols-1 xl:grid-cols-2 gap-2 text-[11px]">
-                    <label className="flex flex-col gap-0.5">
-                      <span className="text-[var(--tz-muted)]">Кривая A (of=A)</span>
-                      <input
-                        type="text"
-                        defaultValue={selectedPackageObject.props?.ofA ?? ''}
-                        key={`${selectedPackageObject.objectId}-ofa`}
-                        onKeyDown={commitInputOnEnter}
-                        onBlur={(e) =>
-                          onPatchPackageObject(selectedPackageObject.objectId, {
-                            ofA: e.target.value,
-                          })
-                        }
-                        className="px-2 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] font-mono text-xs"
-                      />
-                    </label>
-                    <label className="flex flex-col gap-0.5">
-                      <span className="text-[var(--tz-muted)]">Кривая B (and B)</span>
-                      <input
-                        type="text"
-                        defaultValue={selectedPackageObject.props?.ofB ?? ''}
-                        key={`${selectedPackageObject.objectId}-ofb`}
-                        onKeyDown={commitInputOnEnter}
-                        onBlur={(e) =>
-                          onPatchPackageObject(selectedPackageObject.objectId, {
-                            ofB: e.target.value,
-                          })
-                        }
-                        className="px-2 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] font-mono text-xs"
-                      />
-                    </label>
-                    <label className="flex flex-col gap-0.5 xl:col-span-2">
-                      <span className="text-[var(--tz-muted)]">Область soft clip</span>
-                      <input
-                        type="text"
-                        defaultValue={selectedPackageObject.props?.softClip ?? ''}
-                        key={`${selectedPackageObject.objectId}-softclip`}
-                        onKeyDown={commitInputOnEnter}
-                        onBlur={(e) =>
-                          onPatchPackageObject(selectedPackageObject.objectId, {
-                            softClip: e.target.value,
-                          })
-                        }
-                        placeholder="domain=0:2"
-                        className="px-2 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] font-mono text-xs"
-                      />
-                    </label>
-                  </div>
-                )}
+                {selectedPackageObject.kind === 'pgfplots-fillbetween' && (() => {
+                  const availableNamedPaths = source ? scanNamedPathsInSource(source) : [];
+                  const datalistId = `${selectedPackageObject.objectId}-named-paths`;
+                  return (
+                    <div className="grid grid-cols-1 xl:grid-cols-2 gap-2 text-[11px]">
+                      <label className="flex flex-col gap-0.5">
+                        <span className="text-[var(--tz-muted)]">Кривая A (of=A)</span>
+                        <input
+                          type="text"
+                          list={datalistId}
+                          defaultValue={selectedPackageObject.props?.ofA ?? ''}
+                          key={`${selectedPackageObject.objectId}-ofa`}
+                          onKeyDown={commitInputOnEnter}
+                          onBlur={(e) =>
+                            onPatchPackageObject(selectedPackageObject.objectId, {
+                              ofA: e.target.value,
+                            })
+                          }
+                          className="px-2 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] font-mono text-xs"
+                        />
+                      </label>
+                      <label className="flex flex-col gap-0.5">
+                        <span className="text-[var(--tz-muted)]">Кривая B (and B)</span>
+                        <input
+                          type="text"
+                          list={datalistId}
+                          defaultValue={selectedPackageObject.props?.ofB ?? ''}
+                          key={`${selectedPackageObject.objectId}-ofb`}
+                          onKeyDown={commitInputOnEnter}
+                          onBlur={(e) =>
+                            onPatchPackageObject(selectedPackageObject.objectId, {
+                              ofB: e.target.value,
+                            })
+                          }
+                          className="px-2 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] font-mono text-xs"
+                        />
+                      </label>
+                      <label className="flex flex-col gap-0.5 xl:col-span-2">
+                        <span className="text-[var(--tz-muted)]">Область soft clip</span>
+                        <input
+                          type="text"
+                          defaultValue={selectedPackageObject.props?.softClip ?? ''}
+                          key={`${selectedPackageObject.objectId}-softclip`}
+                          onKeyDown={commitInputOnEnter}
+                          onBlur={(e) =>
+                            onPatchPackageObject(selectedPackageObject.objectId, {
+                              softClip: e.target.value,
+                            })
+                          }
+                          placeholder="domain=0:2"
+                          className="px-2 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] font-mono text-xs"
+                        />
+                      </label>
+                      {availableNamedPaths.length > 0 && (
+                        <>
+                          <datalist id={datalistId}>
+                            {availableNamedPaths.map((np) => (
+                              <option key={`${np.name}-${np.lineNumber}`} value={np.name} />
+                            ))}
+                          </datalist>
+                          <div className="xl:col-span-2 flex flex-wrap items-center gap-1 pt-0.5">
+                            <span className="text-[10px] text-[var(--tz-muted)]">
+                              Именованные пути (name path):
+                            </span>
+                            {availableNamedPaths.map((np) => (
+                              <span
+                                key={`${np.name}-${np.lineNumber}`}
+                                title={`${np.kind}, стр. ${np.lineNumber}${np.isGlobal ? ' (global)' : ''}`}
+                                className="px-1.5 py-0.5 rounded border border-[var(--tz-outline)] bg-[var(--tz-inset)] font-mono text-[10px] text-[var(--tz-text)]"
+                              >
+                                {np.name} <span className="text-[var(--tz-muted)]">:{np.lineNumber}</span>
+                              </span>
+                            ))}
+                          </div>
+                        </>
+                      )}
+                    </div>
+                  );
+                })()}
 
                 {selectedPackageObject.kind === 'tikz-pic-angle' && (
                   <div className="grid grid-cols-1 xl:grid-cols-2 gap-2 text-[11px]">

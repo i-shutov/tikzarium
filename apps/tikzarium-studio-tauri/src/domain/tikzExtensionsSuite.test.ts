@@ -169,7 +169,7 @@ test('Wave B2 companion packages (tikz-dimline, siunitx, physics, mathtools) sup
   }
 });
 
-test('modiagram studio generates lowercase \\begin{modiagram} presets (mo-h2, mo-o2, mo-co) with zero diagnostic errors', () => {
+test('modiagram studio generates lowercase \\begin{modiagram} presets (mo-h2, mo-o2, mo-co) outside tikzpicture via lrbox', () => {
   for (const presetId of ['mo-h2', 'mo-o2', 'mo-co'] as const) {
     const res = insertTikzExtensionIntoSource(BASE_STANDALONE_TEX, {
       extensionId: 'modiagram',
@@ -181,10 +181,27 @@ test('modiagram studio generates lowercase \\begin{modiagram} presets (mo-h2, mo
     assert.ok(res.nextSource.includes('\\usepackage[version=4]{mhchem}'), `Expected mhchem v4 for ${presetId}`);
     assert.ok(res.nextSource.includes('\\begin{modiagram}'), `Expected lowercase \\begin{modiagram} for ${presetId}`);
     assert.ok(!res.nextSource.includes('MOdiagram'), `Must not emit deprecated MOdiagram for ${presetId}`);
+    const moIdx = res.nextSource.indexOf('\\begin{modiagram}');
+    const tikzIdx = res.nextSource.indexOf('\\begin{tikzpicture}');
+    assert.ok(moIdx !== -1 && tikzIdx !== -1 && moIdx < tikzIdx, `modiagram must NOT be nested inside tikzpicture for ${presetId}`);
+    assert.ok(res.nextSource.slice(tikzIdx).includes('\\usebox{'), `Expected \\usebox inside tikzpicture for ${presetId}`);
     const errs = analyzeTexDiagnostics(res.nextSource).filter((d) => d.severity === 'error');
     assert.deepEqual(errs, [], `Unexpected errors for modiagram/${presetId}: ${JSON.stringify(errs)}`);
     const detected = detectActiveExtensionsInSource(res.nextSource).map((s) => s.id);
     assert.ok(detected.includes('modiagram'), `Expected modiagram to be detected for ${presetId}`);
+  }
+
+  // Verify custom atomLeft/atomRight/moleculeLabel override mo-o2 and mo-co defaults.
+  for (const presetId of ['mo-o2', 'mo-co'] as const) {
+    const custom = insertTikzExtensionIntoSource(BASE_STANDALONE_TEX, {
+      extensionId: 'modiagram',
+      presetId,
+      outputMode: 'native-tex',
+      params: { atomLeft: '\\ce{N}', atomRight: '\\ce{F}', moleculeLabel: '\\ce{NF}' },
+    });
+    assert.ok(custom.nextSource.includes('\\atom[\\ce{N}]{left}'));
+    assert.ok(custom.nextSource.includes('\\atom[\\ce{F}]{right}'));
+    assert.ok(custom.nextSource.includes('\\molecule[\\ce{NF}]{'));
   }
 });
 

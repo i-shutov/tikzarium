@@ -55,7 +55,7 @@ export const IMPLEMENTATION_STATUS_LABELS: Record<ImplementationStatus, string> 
 
 export const RUST_STATUS_LABELS: Record<RustUpstreamStatus, string> = {
   'rust-main': 'Реализовано в Rust main (v1.0.1)',
-  'rust-develop': 'В develop (v1.1.0 / Ф1A)',
+  'rust-develop': 'В develop (v1.1.0 / Ф1A–Ф1C)',
   'rust-pr-190': 'Интегрировано в main/develop',
   'rust-proposal': 'В очереди / не в Rust-ядре',
 };
@@ -253,7 +253,7 @@ export const MODERNIZATION_TASKS_20: ModernizationTaskSpec[] = [
       'Модальные окна свёрстаны индивидуально без удержания цикла Tab внутри открытого диалога и без общей обёртки IME.',
     scopeAndActionRu:
       'Выделить общий компонент модального окна с Focus Trap, возвратом фокуса на триггер при закрытии по Esc и обработкой compositionstart/compositionend (гейт U-G5).',
-    statusNoteRu: 'Реализовано в StudioModalShell.tsx (Focus Trap, возврат фокуса, IME-guard), подключено в CourseSamples/CommandPalette/Publication/NewDocument/Asy/Typst модалках (Ф1C Волна 1).',
+    statusNoteRu: 'Реализовано в StudioModalShell.tsx (общий стек активных модалок, useModalFocusAndEscape focus trap/возврат фокуса в CourseSamples/CommandPalette/Publication/NewDocument, isImeComposingEvent в Asymptote/Typst верстаках).',
     relatedIds: ['U-G5', 'UX-F13', 'ERG-03'],
   },
   {
@@ -437,7 +437,7 @@ const SCI142_ROWS: RawTuple[] = [
   ['SC-PATH-006', 'sci142-reqs', 'REQ', 'P0 · Учёт вложенных областей \\begin{scope} и локальных shift/rotate/scale без выноса команды из scope', 'partial', 'rust-proposal', 'Слои scope P46 поддерживаются; полный учёт матриц локальных трансформаций scope — предложение'],
   ['SC-PATH-007', 'sci142-reqs', 'REQ', 'P0 · Сохранение исходного порядка наложения команд path, fill и draw', 'implemented', 'rust-main', 'Порядок строк сохраняется и управляется явно через Z-order P06'],
   ['SC-PATH-008', 'sci142-reqs', 'REQ', 'P1 · Поддержка узлов node с ключами anchor, text, font, inner sep и сохранением кириллицы/формул', 'implemented', 'rust-proposal', 'Ключи якорей узлов P08 и режимы text/math в Инспекторе'],
-  ['SC-PATH-009', 'sci142-reqs', 'REQ', 'P1 · Точная настройка геометрии и размера наконечника из библиотеки arrows.meta', 'implemented', 'rust-proposal', 'Реализовано в packageCanvasSemantics.ts (parseArrowTipGeometry, patchArrowTipGeometryInSource для length/width наконечников arrows.meta, Ф1C Волна 1)'],
+  ['SC-PATH-009', 'sci142-reqs', 'REQ', 'P1 · Точная настройка геометрии и размера наконечника из библиотеки arrows.meta', 'partial', 'rust-proposal', 'Доменный парсер/патчер (parseArrowTipGeometry, patchArrowTipGeometryInSource) реализован в Ф1C Волна 1; поля length/width в Инспекторе — Волна 2'],
   ['SC-PATH-010', 'sci142-reqs', 'REQ', 'P1 · Поддержка общих стилей \\tikzset без разворачивания определения в каждую команду', 'implemented', 'rust-proposal', 'Мост \\tikzset преамбулы F07 и DRY-экстрактор P68'],
   ['SC-PLOT-001', 'sci142-reqs', 'REQ', 'P0 · Распознавание окружения \\begin{axis} и связанных с ним серий \\addplot', 'implemented', 'rust-proposal', 'Двусторонний адаптер осей и серий в packageCanvasSemantics.ts + отрисовка на холсте и в PDF-подложке (MOD-07)'],
   ['SC-PLOT-002', 'sci142-reqs', 'REQ', 'P0 · Сохранение декларации \\pgfplotsset{compat=...} автора без самовольной перезаписи', 'implemented', 'rust-proposal', 'Существующий compat в преамбуле никогда не перезаписывается'],
@@ -451,7 +451,7 @@ const SCI142_ROWS: RawTuple[] = [
   ['SC-PLOT-010', 'sci142-reqs', 'REQ', 'P0 · Неприкосновенность неизвестных опций plot и пользовательских pgfkeys', 'implemented', 'rust-proposal', 'patchPackageObjectInSource меняет только целевой ключ, сохраняя все пользовательские pgfkeys (MOD-07)'],
   ['SC-PLOT-011', 'sci142-reqs', 'REQ', 'P1 · Распознавание \\legend и name path серии без их повреждения при правке соседних свойств', 'implemented', 'rust-proposal', 'Соседние строки \\legend и name path внутри \\begin{axis} сохраняются побайтово (MOD-07)'],
   ['SC-PLOT-012', 'sci142-reqs', 'REQ', 'P1 · Ограничение затрат UI на сериях с тысячами точек без блокировки прокрутки', 'proposal', 'rust-proposal', 'Описание-предложение: требует выноса парсинга в Worker и даунсэмплинга превью (MOD-10)'],
-  ['SC-GEO-001', 'sci142-reqs', 'REQ', 'P0 · Распознавание именованных путей name path=... с отображением имени в Инспекторе', 'implemented', 'rust-proposal', 'Реализовано в packageCanvasSemantics.ts (scanNamedPathsInSource, renameNamedPathAndFillBetweenRefs, Ф1C Волна 1)'],
+  ['SC-GEO-001', 'sci142-reqs', 'REQ', 'P0 · Распознавание именованных путей name path=... с отображением имени в Инспекторе', 'implemented', 'rust-proposal', 'Реализовано в packageCanvasSemantics.ts (scanNamedPathsInSource, renameNamedPathAndFillBetweenRefs) и отображении/подсказках name path в карточке fill between Инспектора (Ф1C Волна 1)'],
   ['SC-GEO-002', 'sci142-reqs', 'REQ', 'P0 · Поддержка name intersections и ссылок intersection-N с пересчётом в XeLaTeX', 'partial', 'rust-proposal', 'Мастер P37 вставляет синтаксис intersections; двусторонний трекинг ссылок — предложение'],
   ['SC-GEO-003', 'sci142-reqs', 'REQ', 'P0 · Запрет записи экранных пикселей вместо аналитического пересечения (непрозрачное = OPAQUE)', 'implemented', 'rust-main', 'Экранные пиксели никогда не записываются в .tex'],
   ['SC-GEO-004', 'sci142-reqs', 'REQ', 'P0 · Сохранение привязки fill between[of=A and B] к именам двух исходных серий', 'implemented', 'rust-proposal', 'Реализовано в packageCanvasSemantics.ts (pgfplots-fillbetween) и карточке Инспектора (ofA/ofB/softClip, Ф1C Волна 1)'],
@@ -848,7 +848,7 @@ const STUDIO_FE_ROWS: RawTuple[] = [
   ['CORPUS-MSU-01', 'studio-fe', 'FE', 'Фаза Ф1A · Минимальный корпус из 5 курсов МГУ (20 образцов, 73/73 средств, 0.86 MiB) + CourseSamplesModal', 'implemented', 'rust-develop', 'fixtures/courses-tikz/ + 17-я IPC tz_list_course_samples + extra_texinputs_dir (20/20 PASS)'],
   ['DEP-SHA-01', 'studio-fe', 'FE', 'Фаза Ф1A · Read-only инспектор локальных зависимостей SHA-256 с symlink-containment и защитой экспорта', 'implemented', 'rust-develop', '18-я IPC tz_inspect_data_dependencies (FRESH/STALE/UNBUILT/MISSING/UNSAFE_PATH/TOO_LARGE)'],
   ['LIB-V110-01', 'studio-fe', 'FE', 'Фаза Ф1A · Расширение до 32 библиотек TikZ, 4 PGFPlots, 16 пакетов-компаньонов, шаблон msu-scientific и Doctor optionalPackages', 'implemented', 'rust-develop', 'catalog.ts + tikzExtensionsSuite.ts + documentTemplates.ts + ConnectionsAuditView (Волны B1–B2)'],
-  ['CHEM-ELEC-01', 'studio-fe', 'FE', 'Фаза Ф1C · Видимость и поддержка химии/электрики LaTeX: 9 TOML-манифестов, Doctor (19 опциональных пакетов по 4 доменам), 17-я студия modiagram, шаблоны circuit/chemistry, профиль «Химия и молекулы» и матрица §3.1 ТЗ', 'implemented', 'rust-develop', 'extensions/{chemfig,modiagram,tikz-timing,siunitx}.toml + doctor_and_deps.rs + ConnectionsAuditView + catalog.ts + tikzExtensionsSuite.ts + PRODUCT_SPEC §3.1 (Ф1C Волна 1)'],
+  ['CHEM-ELEC-01', 'studio-fe', 'FE', 'Фаза Ф1C · Видимость и поддержка химии/электрики LaTeX: 9 TOML-манифестов, Doctor (19 опциональных пакетов по 4 доменам), 17-я студия modiagram (lrbox без вложенного tikzpicture), шаблоны circuit/chemistry, профиль «Химия и молекулы» и матрица §3.1 ТЗ', 'implemented', 'rust-develop', 'extensions/{chemfig,modiagram,tikz-timing,siunitx}.toml + doctor_and_deps.rs + ConnectionsAuditView + catalog.ts + tikzExtensionsSuite.ts + PRODUCT_SPEC §3.1 (Ф1C Волна 1)'],
 ];
 
 const MODERNIZATION_ROWS: RawTuple[] = MODERNIZATION_TASKS_20.map((t) => [
@@ -958,7 +958,7 @@ export function buildMarkdownLedgerDocumentRu(): string {
   lines.push('# Единый реестр ВСЕХ требований, этапов Roadmap и функциональных элементов (FE) TikZarium Studio');
   lines.push('');
   lines.push(
-    '> Автогенерируемый документ (источник: `apps/tikzarium-studio-tauri/src/domain/requirementsLedger.ts`). Актуализировано **`2026-12-21`** (`v1.0.1` выпущен на `main`, `v1.1.0` / `ST-SCI` фаза **`Ф1A`** на `develop` @ `af7a169`). Синхронизировано с отфазированным **ТЗ v3.0** (`PRODUCT_SPEC.md`, фазы `Ф0`–`Ф9`), `AGENTS.md`, `ROADMAP.md`, `UX-F01…F14`, `Scientific-142 R4` (`103` требования `SC-*`), `AI88` (`35` пакетов, `23` библиотеки, `88` сценариев), функциональными элементами (`FE`) и планом модернизации (`MOD-01…MOD-20`).'
+    '> Автогенерируемый документ (источник: `apps/tikzarium-studio-tauri/src/domain/requirementsLedger.ts`). Актуализировано **`2026-12-21`** (`v1.0.1` выпущен на `main`, `v1.1.0` / `ST-SCI` фазы **`Ф1A–Ф1C`**). Синхронизировано с отфазированным **ТЗ v3.0** (`PRODUCT_SPEC.md`, фазы `Ф0`–`Ф9`), `AGENTS.md`, `ROADMAP.md`, `UX-F01…F14`, `Scientific-142 R4` (`103` требования `SC-*`), `AI88` (`35` пакетов, `23` библиотеки, `88` сценариев), функциональными элементами (`FE`) и планом модернизации (`MOD-01…MOD-20`).'
   );
   lines.push('');
   lines.push('## Сводная статистика покрытия');
@@ -968,7 +968,7 @@ export function buildMarkdownLedgerDocumentRu(): string {
     `- **В текущем репозитории Studio**: Реализовано — **${stats.byStudioStatus.implemented}** · Частично (стенд / подмножество) — **${stats.byStudioStatus.partial}** · Описание-предложение (не реализовано) — **${stats.byStudioStatus.proposal}**`
   );
   lines.push(
-    `- **В целевом Rust-репозитории \`i-shutov/tikzarium\`**: В \`main\` (\`v1.0.1\`) — **${stats.byRustStatus['rust-main']}** · В \`develop\` (\`v1.1.0\` / \`Ф1A\`) — **${stats.byRustStatus['rust-develop']}** · Интегрировано в \`main\`/\`develop\` — **${stats.byRustStatus['rust-pr-190']}** · Описание-предложение — **${stats.byRustStatus['rust-proposal']}**`
+    `- **В целевом Rust-репозитории \`i-shutov/tikzarium\`**: В \`main\` (\`v1.0.1\`) — **${stats.byRustStatus['rust-main']}** · В \`develop\` (\`v1.1.0\` / \`Ф1A–Ф1C\`) — **${stats.byRustStatus['rust-develop']}** · Интегрировано в \`main\`/\`develop\` — **${stats.byRustStatus['rust-pr-190']}** · Описание-предложение — **${stats.byRustStatus['rust-proposal']}**`
   );
   lines.push('');
   lines.push('| Раздел реестра | Всего | Реализовано | Частично (стенд) | Описание-предложение |');

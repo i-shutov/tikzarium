@@ -252,6 +252,7 @@ import {
 import {
   DEFAULT_WORKSPACE_PREFERENCES_V2,
   WORKSPACE_PREFS_SCHEMA_VERSION,
+  loadWorkspacePreferencesV2,
   resetWorkspacePreferencesToDefaults,
   saveWorkspacePreferencesV2,
 } from './domain/workspacePreferences';
@@ -355,17 +356,18 @@ interface HistoryEntry {
 export default function App() {
   const specimens = useMemo(() => buildSpecimenDocuments(), []);
   const initialStored = useMemo(() => loadEframeStorage(), []);
+  const initialPrefsV2 = useMemo(() => loadWorkspacePreferencesV2(), []);
 
-  // Top-level navigation & persistent eframe::Storage preferences (P20)
+  // Top-level navigation & persistent WorkspacePreferencesV2 / legacy eframe::Storage preferences (P20, MOD-12)
   const [activeTab, setActiveTab] = useState<ActiveTab>('studio');
-  const [theme, setTheme] = useState<UiThemeId>(initialStored.theme ?? 'midnight');
+  const [theme, setTheme] = useState<UiThemeId>(initialPrefsV2.prefs.theme);
   const [layoutFocus, setLayoutFocus] = useState<LayoutFocus>('tri-pane');
   const [fontSizePt, setFontSizePt] = useState<12 | 14 | 16 | 18 | 20 | 24>(
-    initialStored.fontSizePt ?? 14
+    initialPrefsV2.prefs.fontSizePt
   );
-  const [softWrap, setSoftWrap] = useState<boolean>(initialStored.softWrap ?? false);
+  const [softWrap, setSoftWrap] = useState<boolean>(initialPrefsV2.prefs.softWrap);
   const [inspectorCollapsed, setInspectorCollapsed] = useState<boolean>(
-    initialStored.inspectorCollapsed ?? false
+    initialPrefsV2.prefs.inspectorCollapsed
   );
   const [liveAutoBuild, setLiveAutoBuild] = useState<boolean>(
     false // Execution consent is session/document-scoped; never restore it from storage.
@@ -373,13 +375,21 @@ export default function App() {
   const [recentFiles, setRecentFiles] = useState<
     { filename: string; titleRu: string; openedAt: string }[]
   >(
-    initialStored.recentFiles ?? [
-      {
-        filename: specimens[0].filename,
-        titleRu: specimens[0].titleRu,
-        openedAt: 'сегодня',
-      },
-    ]
+    initialStored.recentFiles && initialStored.recentFiles.length > 0
+      ? initialStored.recentFiles
+      : initialPrefsV2.prefs.recentFiles.length > 0
+        ? initialPrefsV2.prefs.recentFiles.map((fn) => ({
+            filename: fn,
+            titleRu: specimens.find((s) => s.filename === fn)?.titleRu ?? fn,
+            openedAt: 'недавно',
+          }))
+        : [
+            {
+              filename: specimens[0].filename,
+              titleRu: specimens[0].titleRu,
+              openedAt: 'сегодня',
+            },
+          ]
   );
   const [customSnippets, setCustomSnippets] = useState<UserSnippetItem[]>(
     initialStored.customSnippets ?? []
@@ -479,7 +489,7 @@ export default function App() {
     ref2Phys: { x: 700, y: 1.0 },
   });
   const [panelCols, setPanelCols] = useState<{ canvas: number; code: number; inspector: number }>(
-    initialStored.panelCols ?? { canvas: 10, code: 8, inspector: 6 }
+    initialPrefsV2.prefs.splitterCols
   );
 
   // P51-P65: Notations/3D/Outliner/Audit Modal & Eyedropper Style Passport
@@ -518,7 +528,9 @@ export default function App() {
     TikzExtensionId | undefined
   >(undefined);
   const [pinnedWorkshopIds, setPinnedWorkshopIds] = useState<WorkshopTargetId[]>(() =>
-    loadPinnedWorkshopIds()
+    initialPrefsV2.prefs.pinnedWorkshopIds.length > 0
+      ? (initialPrefsV2.prefs.pinnedWorkshopIds as WorkshopTargetId[])
+      : loadPinnedWorkshopIds()
   );
   const [figureProfileOverride, setFigureProfileOverride] = useState<AtomicFigureProfileId | null>(
     null
@@ -811,18 +823,28 @@ export default function App() {
 
   const handleResetWorkspacePreferences = useCallback(() => {
     const defaults = resetWorkspacePreferencesToDefaults();
+    const defaultPins = (
+      DEFAULT_WORKSPACE_PREFERENCES_V2.pinnedWorkshopIds as WorkshopTargetId[]
+    );
     setTheme(defaults.theme);
+    setLayoutFocus('tri-pane');
     setFontSizePt(defaults.fontSizePt);
     setSoftWrap(defaults.softWrap);
     setInspectorCollapsed(defaults.inspectorCollapsed);
     setPanelCols(defaults.splitterCols);
-    setPinnedWorkshopIds(
-      DEFAULT_WORKSPACE_PREFERENCES_V2.pinnedWorkshopIds as WorkshopTargetId[]
-    );
+    setRecentFiles([
+      {
+        filename: specimens[0].filename,
+        titleRu: specimens[0].titleRu,
+        openedAt: 'сегодня',
+      },
+    ]);
+    setPinnedWorkshopIds(defaultPins);
+    savePinnedWorkshopIds(defaultPins);
     setToastBanner(
-      'Настройки оболочки сброшены к значениям по умолчанию (WorkspacePreferencesV2). Исходники .tex не изменены.'
+      'Настройки оболочки сброшены к значениям по умолчанию (WorkspacePreferencesV2). Исходники .tex и пользовательские сниппеты сохранены.'
     );
-  }, []);
+  }, [specimens]);
 
   // P49: Native pointer drag for vertical panel splitters
   useEffect(() => {

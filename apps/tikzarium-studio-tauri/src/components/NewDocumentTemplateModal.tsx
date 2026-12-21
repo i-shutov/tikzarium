@@ -162,6 +162,7 @@ export const NewDocumentTemplateModal: React.FC<NewDocumentTemplateModalProps> =
     >
       <div
         ref={dialogPanelRef}
+        tabIndex={-1}
         onClick={(e) => e.stopPropagation()}
         className="w-full max-w-4xl max-h-[90vh] flex flex-col rounded border border-[var(--tz-outline)] bg-[var(--tz-window)] text-[var(--tz-text)] shadow-2xl overflow-hidden"
       >

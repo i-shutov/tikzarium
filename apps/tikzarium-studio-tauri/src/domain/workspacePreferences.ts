@@ -352,16 +352,39 @@ export function resetWorkspacePreferencesToDefaults(
 ): WorkspacePreferencesV2 {
   const store = resolveStorage(storage);
   if (store) {
-    for (const key of [
-      WORKSPACE_PREFS_V2_KEY,
-      LEGACY_EFRAME_STORAGE_KEY,
-      LEGACY_PINNED_WORKSHOPS_KEY,
-    ]) {
+    // Preserve user-authored customSnippets living inside LEGACY_EFRAME_STORAGE_KEY.
+    let preservedSnippets: unknown[] | null = null;
+    try {
+      const legacyRaw = store.getItem(LEGACY_EFRAME_STORAGE_KEY);
+      if (legacyRaw) {
+        const parsed = JSON.parse(legacyRaw) as Record<string, unknown> | null;
+        if (parsed && typeof parsed === 'object' && Array.isArray(parsed.customSnippets) && parsed.customSnippets.length > 0) {
+          preservedSnippets = parsed.customSnippets;
+        }
+      }
+    } catch {
+      preservedSnippets = null;
+    }
+
+    for (const key of [WORKSPACE_PREFS_V2_KEY, LEGACY_PINNED_WORKSHOPS_KEY]) {
       try {
         store.removeItem(key);
       } catch {
         // Ignore storage removal errors in restricted webviews.
       }
+    }
+
+    try {
+      if (preservedSnippets) {
+        store.setItem(
+          LEGACY_EFRAME_STORAGE_KEY,
+          JSON.stringify({ customSnippets: preservedSnippets })
+        );
+      } else {
+        store.removeItem(LEGACY_EFRAME_STORAGE_KEY);
+      }
+    } catch {
+      // Ignore storage write/removal errors in restricted webviews.
     }
   }
   return createDefaultPrefsClone();

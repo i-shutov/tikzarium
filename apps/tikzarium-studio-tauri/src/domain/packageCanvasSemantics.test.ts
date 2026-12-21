@@ -735,3 +735,66 @@ test('SC-PATH-009: parseArrowTipGeometry and patchArrowTipGeometryInSource valid
   assert.equal(patchArrowTipGeometryInSource(docCrlf, 2, 'Stealth', '4pt', '-1pt').ok, false);
   assert.equal(patchArrowTipGeometryInSource(docCrlf, 2, 'Stealth', '4pt', '2pt', 'deadbeef').ok, false);
 });
+
+test('Review regressions: option/comment injection guards, arrows.meta delimiters, verbatim masking & top-level of=', () => {
+  // 1. Delimiter boundaries for arrows.meta tips (do not match inside style names)
+  const styleArrow = '\\draw[->, foo-Latex] (0,0) -- (1,0);';
+  const parsedStyleArrow = parseArrowTipGeometry(styleArrow);
+  assert.ok(parsedStyleArrow);
+  assert.equal(parsedStyleArrow.tip, '->');
+  assert.equal(parsedStyleArrow.rawTipSpec, '->');
+
+  const styleArrow2 = '\\draw[my-Latex-style, ->] (0,0) -- (1,0);';
+  const parsedStyleArrow2 = parseArrowTipGeometry(styleArrow2);
+  assert.ok(parsedStyleArrow2);
+  assert.equal(parsedStyleArrow2.tip, '->');
+
+  assert.equal(parseArrowTipGeometry('\\draw[Stealth[length=4pt]->] (0,0) -- (1,0);'), null);
+
+  // 2. \verb and verbatim masking in scanNamedPathsInSource & renameNamedPathAndFillBetweenRefs
+  const verbDoc = [
+    '\\begin{axis}',
+    '  \\verb|\\draw[name path=curveAlpha] (0,0);|',
+    '  \\begin{verbatim}',
+    '    \\addplot[name path=curveAlpha] {x};',
+    '    \\addplot fill between[of=curveAlpha and curveBeta];',
+    '  \\end{verbatim}',
+    '  \\addplot[name path=curveAlpha] {x};',
+    '  \\addplot[name path=curveBeta] {x^2};',
+    '  \\addplot[every segment/.style={foo="bar, of=curveAlpha and curveBeta"}, of=curveAlpha and curveBeta] fill between[every s/.style={a="of=curveAlpha and curveBeta"}, of=curveAlpha and curveBeta];',
+    '\\end{axis}',
+  ].join('\n');
+  const named = scanNamedPathsInSource(verbDoc);
+  assert.equal(named.filter((n) => n.name === 'curveAlpha').length, 1);
+  const ren = renameNamedPathAndFillBetweenRefs(verbDoc, 'curveAlpha', 'curveGamma');
+  assert.equal(ren.ok, true);
+  assert.equal(ren.renamedPathDefs, 1);
+  assert.equal(ren.renamedFillRefs, 1);
+  assert.ok(ren.nextSource.includes('\\verb|\\draw[name path=curveAlpha] (0,0);|'));
+  assert.ok(ren.nextSource.includes('every s/.style={a="of=curveAlpha and curveBeta"}'));
+  assert.ok(ren.nextSource.includes(', of=curveGamma and curveBeta]'));
+
+  // 3. Balanced delimiter & comment injection guards on softClip, strokeColor, fillColor, angleQuoteLabel
+  const fbDoc = [
+    '\\begin{tikzpicture}',
+    '  \\begin{axis}',
+    '    \\addplot[name path=A] {x};',
+    '    \\addplot[name path=B] {x^2};',
+    '    \\addplot[blue!10] fill between[of=A and B, soft clip={domain=0:1}];',
+    '  \\end{axis}',
+    '  \\pic["$\\alpha$", draw=blue, angle radius=0.8cm] {angle=A--B--C};',
+    '\\end{tikzpicture}',
+  ].join('\n');
+  const objs = parseScenePackageObjects(fbDoc);
+  const fbObj = objs.find((o) => o.kind === 'pgfplots-fillbetween')!;
+  const picObj = objs.find((o) => o.kind === 'tikz-pic-angle')!;
+  assert.equal(patchPackageObjectInSource(fbDoc, fbObj.objectId, { softClip: 'domain=0:1}, foo=bar' }).ok, false);
+  assert.equal(patchPackageObjectInSource(fbDoc, fbObj.objectId, { softClip: 'domain=0:1 % evil' }).ok, false);
+  const safeMultiGroup = patchPackageObjectInSource(fbDoc, fbObj.objectId, { softClip: '{a}, {b}' });
+  assert.equal(safeMultiGroup.ok, true);
+  assert.ok(safeMultiGroup.nextSource.includes('soft clip={{a}, {b}}'));
+  assert.equal(patchPackageObjectInSource(fbDoc, picObj.objectId, { angleQuoteLabel: 'bad]break' }).ok, false);
+  assert.equal(patchPackageObjectInSource(fbDoc, picObj.objectId, { angleQuoteLabel: 'bad % comment' }).ok, false);
+  assert.equal(patchPackageObjectInSource(fbDoc, picObj.objectId, { strokeColor: 'blue%comment' }).ok, false);
+  assert.equal(patchPackageObjectInSource(fbDoc, picObj.objectId, { fillColor: 'red%comment' }).ok, false);
+});

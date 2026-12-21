@@ -898,6 +898,49 @@ interface ParsedFillBetweenInfo {
   fillBetweenCloseBracket: number;
 }
 
+function isSingleOuterBalancedBraces(raw: string): boolean {
+  if (raw.length < 2 || raw[0] !== '{' || raw[raw.length - 1] !== '}') return false;
+  let depth = 0;
+  for (let i = 0; i < raw.length; i++) {
+    if (isEscapedByBackslash(raw, i)) continue;
+    if (raw[i] === '{') depth++;
+    else if (raw[i] === '}') {
+      depth--;
+      if (depth === 0 && i < raw.length - 1) return false;
+      if (depth < 0) return false;
+    }
+  }
+  return depth === 0;
+}
+
+function hasUnescapedPercentOrNewline(raw: string): boolean {
+  if (/[\r\n]/.test(raw)) return true;
+  for (let i = 0; i < raw.length; i++) {
+    if (raw[i] === '%' && !isEscapedByBackslash(raw, i)) return true;
+  }
+  return false;
+}
+
+function isBalancedOptionValue(raw: string): boolean {
+  if (hasUnescapedPercentOrNewline(raw)) return false;
+  let braceDepth = 0;
+  let bracketDepth = 0;
+  for (let i = 0; i < raw.length; i++) {
+    if (isEscapedByBackslash(raw, i)) continue;
+    const ch = raw[i];
+    if (ch === '{') braceDepth++;
+    else if (ch === '}') {
+      braceDepth--;
+      if (braceDepth < 0) return false;
+    } else if (ch === '[') bracketDepth++;
+    else if (ch === ']') {
+      bracketDepth--;
+      if (bracketDepth < 0) return false;
+    }
+  }
+  return braceDepth === 0 && bracketDepth === 0;
+}
+
 function parseFillBetweenFromStatement(stmt: string): ParsedFillBetweenInfo | null {
   const head = /^\\addplot3?\+?/.exec(stmt);
   if (!head) return null;
@@ -924,7 +967,12 @@ function parseFillBetweenFromStatement(stmt: string): ParsedFillBetweenInfo | nu
   const ofB = andMatch[2];
   if (!isSafeNamedPathId(ofA) || !isSafeNamedPathId(ofB)) return null;
   const softClipRaw = parseOptionValue(fbBr.content, 'soft clip');
-  const softClip = softClipRaw ? softClipRaw.replace(/^\{|\}$/g, '').trim() : undefined;
+  const softClip = softClipRaw
+    ? (isSingleOuterBalancedBraces(softClipRaw)
+        ? softClipRaw.slice(1, -1)
+        : softClipRaw
+      ).trim()
+    : undefined;
   return {
     ofA,
     ofB,
@@ -1021,13 +1069,52 @@ function offsetToLine1(starts: number[], offset: number): number {
 }
 
 /**
- * Masks comments (unescaped `%` to end-of-line) with spaces while keeping exact character offsets
- * and line endings untouched so regex matches map 1:1 back to original source byte/char offsets.
+ * Masks comments (unescaped `%` to end-of-line), `\verb*?<delim>...<delim>`, and
+ * `\begin{verbatim|lstlisting}...\end{verbatim|lstlisting}` bodies with spaces while
+ * keeping exact character offsets and `\r`/`\n` line endings untouched.
  */
 function maskCommentsPreservingOffsets(source: string): string {
   const chars = source.split('');
+  const blankSpan = (start: number, end: number) => {
+    for (let k = start; k < end; k++) {
+      if (chars[k] !== '\n' && chars[k] !== '\r') {
+        chars[k] = ' ';
+      }
+    }
+  };
   let i = 0;
   while (i < chars.length) {
+    if (chars[i] === '\\' && !isEscapedByBackslash(source, i)) {
+      // Mask \begin{verbatim}...\end{verbatim} and \begin{lstlisting}...\end{lstlisting}
+      const envMatch = /^\\begin\{(verbatim\*?|lstlisting)\}/.exec(source.slice(i));
+      if (envMatch) {
+        const endToken = `\\end{${envMatch[1]}}`;
+        const closePos = source.indexOf(endToken, i + envMatch[0].length);
+        const spanEnd = closePos === -1 ? source.length : closePos + endToken.length;
+        blankSpan(i, spanEnd);
+        i = spanEnd;
+        continue;
+      }
+      // Mask \verb*?<delim>...<delim> on the same line
+      if (
+        source.startsWith('\\verb', i) &&
+        i + 5 < source.length &&
+        !/[A-Za-z@]/.test(source[i + 5])
+      ) {
+        const delimIdx = source[i + 5] === '*' ? i + 6 : i + 5;
+        if (delimIdx < source.length && source[delimIdx] !== '\n' && source[delimIdx] !== '\r') {
+          const delim = source[delimIdx];
+          let j = delimIdx + 1;
+          while (j < source.length && source[j] !== delim && source[j] !== '\n' && source[j] !== '\r') {
+            j++;
+          }
+          const spanEnd = j < source.length && source[j] === delim ? j + 1 : j;
+          blankSpan(i, spanEnd);
+          i = spanEnd;
+          continue;
+        }
+      }
+    }
     if (chars[i] === '%' && !isEscapedByBackslash(source, i)) {
       while (i < chars.length && chars[i] !== '\n' && chars[i] !== '\r') {
         chars[i] = ' ';
@@ -1217,20 +1304,44 @@ export function renameNamedPathAndFillBetweenRefs(
       });
     }
 
-    // 2. References: `fill between[... of=<A> and <B> ...]`
+    // 2. References: top-level `of=<A> and <B>` inside `fill between[...]`
     if (stmt.kind === 'addplot') {
       const fb = parseFillBetweenFromStatement(stmt.text);
       if (fb) {
         const inner = stmt.text.slice(fb.fillBetweenOpenBracket + 1, fb.fillBetweenCloseBracket);
-        const ofRe = /(?:^|,)\s*of\s*=\s*([A-Za-z][A-Za-z0-9_:-]*)\s+and\s+([A-Za-z][A-Za-z0-9_:-]*)/;
-        const om = ofRe.exec(inner);
-        if (om) {
-          const eqIdx = om[0].indexOf('=');
-          const afterEq = om[0].slice(eqIdx + 1);
+        // Split top-level CSV segments with exact offsets (tracking {}, [], and "...")
+        const segments: { start: number; text: string }[] = [];
+        let segStart = 0;
+        let braceDepth = 0;
+        let bracketDepth = 0;
+        let inQuotes = false;
+        for (let k = 0; k < inner.length; k++) {
+          const ch = inner[k];
+          if (isEscapedByBackslash(inner, k)) continue;
+          if (ch === '"' && braceDepth === 0) inQuotes = !inQuotes;
+          else if (!inQuotes) {
+            if (ch === '{') braceDepth++;
+            else if (ch === '}') braceDepth = Math.max(0, braceDepth - 1);
+            else if (ch === '[') bracketDepth++;
+            else if (ch === ']') bracketDepth = Math.max(0, bracketDepth - 1);
+            else if (ch === ',' && braceDepth === 0 && bracketDepth === 0) {
+              segments.push({ start: segStart, text: inner.slice(segStart, k) });
+              segStart = k + 1;
+            }
+          }
+        }
+        segments.push({ start: segStart, text: inner.slice(segStart) });
+
+        for (const seg of segments) {
+          const ofRe = /^\s*of\s*=\s*([A-Za-z][A-Za-z0-9_:-]*)\s+and\s+([A-Za-z][A-Za-z0-9_:-]*)\s*$/;
+          const om = ofRe.exec(seg.text);
+          if (!om) continue;
+          const eqIdx = seg.text.indexOf('=');
+          const afterEq = seg.text.slice(eqIdx + 1);
           const aMatch = /^\s*([A-Za-z][A-Za-z0-9_:-]*)/.exec(afterEq);
           const andMatch = /\s+and\s+([A-Za-z][A-Za-z0-9_:-]*)/.exec(afterEq);
           if (aMatch && andMatch) {
-            const baseOf = stmt.startOffset + fb.fillBetweenOpenBracket + 1 + om.index + eqIdx + 1;
+            const baseOf = stmt.startOffset + fb.fillBetweenOpenBracket + 1 + seg.start + eqIdx + 1;
             const aOffset = baseOf + aMatch[0].length - aMatch[1].length;
             const bOffset = baseOf + andMatch.index + andMatch[0].length - andMatch[1].length;
             if (aMatch[1] === oldTrim) {
@@ -1250,6 +1361,7 @@ export function renameNamedPathAndFillBetweenRefs(
               });
             }
           }
+          break;
         }
       }
     }
@@ -1328,11 +1440,11 @@ export function parseArrowTipGeometry(line: string): ParsedArrowTipGeometry | nu
   const opts = br.content;
   const optsBase = openBracketIdx + 1;
 
-  // 1. Parameterized arrows.meta tips (single or both ends)
+  // 1. Parameterized arrows.meta tips (single or both ends), anchored to option delimiters
   const paramUnit = '(?:\\{\\s*(Stealth|Latex)\\s*\\[([^\\]]*)\\]\\s*\\}|(Stealth|Latex)\\s*\\[([^\\]]*)\\])';
-  const bothParamRe = new RegExp(`${paramUnit}\\s*-\\s*${paramUnit}`);
-  const endParamRe = new RegExp(`-\\s*${paramUnit}`);
-  const startParamRe = new RegExp(`${paramUnit}\\s*-`);
+  const bothParamRe = new RegExp(`(^|,|\\s)(${paramUnit}\\s*-\\s*${paramUnit})(?=\\s|,|$)`);
+  const endParamRe = new RegExp(`(^|,|\\s)(-\\s*${paramUnit})(?=\\s|,|$)`);
+  const startParamRe = new RegExp(`(^|,|\\s)(${paramUnit}\\s*-)(?=\\s|,|$)`);
 
   const readParams = (rawArgs: string): { length?: string; width?: string } => {
     const length = parseOptionValue(rawArgs, 'length');
@@ -1342,89 +1454,95 @@ export function parseArrowTipGeometry(line: string): ParsedArrowTipGeometry | nu
 
   let m = bothParamRe.exec(opts);
   if (m) {
-    const tip = (m[1] ?? m[3]) as ArrowTipKind;
-    const args = m[2] ?? m[4] ?? '';
+    const tokenStart = optsBase + m.index + m[1].length;
+    const tip = (m[3] ?? m[5]) as ArrowTipKind;
+    const args = m[4] ?? m[6] ?? '';
     return {
       hasTip: true,
-      rawTipSpec: m[0],
+      rawTipSpec: m[2],
       tip,
       direction: 'both',
       ...readParams(args),
-      startOffset: optsBase + m.index,
-      endOffset: optsBase + m.index + m[0].length,
+      startOffset: tokenStart,
+      endOffset: tokenStart + m[2].length,
       isParameterized: true,
     };
   }
   m = endParamRe.exec(opts);
   if (m) {
-    const tip = (m[1] ?? m[3]) as ArrowTipKind;
-    const args = m[2] ?? m[4] ?? '';
+    const tokenStart = optsBase + m.index + m[1].length;
+    const tip = (m[3] ?? m[5]) as ArrowTipKind;
+    const args = m[4] ?? m[6] ?? '';
     return {
       hasTip: true,
-      rawTipSpec: m[0],
+      rawTipSpec: m[2],
       tip,
       direction: 'end',
       ...readParams(args),
-      startOffset: optsBase + m.index,
-      endOffset: optsBase + m.index + m[0].length,
+      startOffset: tokenStart,
+      endOffset: tokenStart + m[2].length,
       isParameterized: true,
     };
   }
   m = startParamRe.exec(opts);
   if (m) {
-    const tip = (m[1] ?? m[3]) as ArrowTipKind;
-    const args = m[2] ?? m[4] ?? '';
+    const tokenStart = optsBase + m.index + m[1].length;
+    const tip = (m[3] ?? m[5]) as ArrowTipKind;
+    const args = m[4] ?? m[6] ?? '';
     return {
       hasTip: true,
-      rawTipSpec: m[0],
+      rawTipSpec: m[2],
       tip,
       direction: 'start',
       ...readParams(args),
-      startOffset: optsBase + m.index,
-      endOffset: optsBase + m.index + m[0].length,
+      startOffset: tokenStart,
+      endOffset: tokenStart + m[2].length,
       isParameterized: true,
     };
   }
 
-  // 2. Bare `Stealth` / `Latex` tips
+  // 2. Bare `Stealth` / `Latex` tips, anchored to option delimiters
   const bareUnit = '(?:\\{\\s*(Stealth|Latex)\\s*\\}|(Stealth|Latex))';
-  const bothBareRe = new RegExp(`${bareUnit}\\s*-\\s*${bareUnit}`);
-  const endBareRe = new RegExp(`-\\s*${bareUnit}`);
-  const startBareRe = new RegExp(`${bareUnit}\\s*-`);
+  const bothBareRe = new RegExp(`(^|,|\\s)(${bareUnit}\\s*-\\s*${bareUnit})(?=\\s|,|$)`);
+  const endBareRe = new RegExp(`(^|,|\\s)(-\\s*${bareUnit})(?=\\s|,|$)`);
+  const startBareRe = new RegExp(`(^|,|\\s)(${bareUnit}\\s*-)(?=\\s|,|$)`);
 
   m = bothBareRe.exec(opts);
   if (m) {
+    const tokenStart = optsBase + m.index + m[1].length;
     return {
       hasTip: true,
-      rawTipSpec: m[0],
-      tip: (m[1] ?? m[2]) as ArrowTipKind,
+      rawTipSpec: m[2],
+      tip: (m[3] ?? m[4]) as ArrowTipKind,
       direction: 'both',
-      startOffset: optsBase + m.index,
-      endOffset: optsBase + m.index + m[0].length,
+      startOffset: tokenStart,
+      endOffset: tokenStart + m[2].length,
       isParameterized: false,
     };
   }
   m = endBareRe.exec(opts);
   if (m) {
+    const tokenStart = optsBase + m.index + m[1].length;
     return {
       hasTip: true,
-      rawTipSpec: m[0],
-      tip: (m[1] ?? m[2]) as ArrowTipKind,
+      rawTipSpec: m[2],
+      tip: (m[3] ?? m[4]) as ArrowTipKind,
       direction: 'end',
-      startOffset: optsBase + m.index,
-      endOffset: optsBase + m.index + m[0].length,
+      startOffset: tokenStart,
+      endOffset: tokenStart + m[2].length,
       isParameterized: false,
     };
   }
   m = startBareRe.exec(opts);
   if (m) {
+    const tokenStart = optsBase + m.index + m[1].length;
     return {
       hasTip: true,
-      rawTipSpec: m[0],
-      tip: (m[1] ?? m[2]) as ArrowTipKind,
+      rawTipSpec: m[2],
+      tip: (m[3] ?? m[4]) as ArrowTipKind,
       direction: 'start',
-      startOffset: optsBase + m.index,
-      endOffset: optsBase + m.index + m[0].length,
+      startOffset: tokenStart,
+      endOffset: tokenStart + m[2].length,
       isParameterized: false,
     };
   }
@@ -2744,8 +2862,14 @@ export function patchPackageObjectInSource(
       if (scTrim === '') {
         nextOpts = removeKeyFromOptionList(nextOpts, 'soft clip');
       } else {
-        const wrapped =
-          scTrim.startsWith('{') && scTrim.endsWith('}') ? scTrim : `{${scTrim}}`;
+        if (!isBalancedOptionValue(scTrim)) {
+          return {
+            ok: false,
+            nextSource: source,
+            summaryRu: 'Значение soft clip содержит несбалансированные скобки, % или перевод строки.',
+          };
+        }
+        const wrapped = isSingleOuterBalancedBraces(scTrim) ? scTrim : `{${scTrim}}`;
         nextOpts = upsertKeyInOptionList(nextOpts, 'soft clip', wrapped);
       }
     }
@@ -2880,7 +3004,7 @@ export function patchPackageObjectInSource(
     }
     if (patch.strokeColor !== undefined) {
       const cTrim = patch.strokeColor.trim();
-      if (!cTrim || /[,[\]{};\r\n]/.test(cTrim)) {
+      if (!cTrim || /[,[\]{};%\r\n]/.test(cTrim)) {
         return {
           ok: false,
           nextSource: source,
@@ -2891,7 +3015,7 @@ export function patchPackageObjectInSource(
     }
     if (patch.fillColor !== undefined) {
       const fTrim = patch.fillColor.trim();
-      if (!fTrim || /[,[\]{};\r\n]/.test(fTrim)) {
+      if (!fTrim || /[,[\]{};%\r\n]/.test(fTrim)) {
         return {
           ok: false,
           nextSource: source,
@@ -2903,11 +3027,11 @@ export function patchPackageObjectInSource(
     const nextQuote =
       patch.angleQuoteLabel !== undefined ? patch.angleQuoteLabel : patch.labelLatex;
     if (nextQuote !== undefined) {
-      if (/["\r\n]/.test(nextQuote)) {
+      if (/["\r\n]/.test(nextQuote) || !isBalancedOptionValue(nextQuote)) {
         return {
           ok: false,
           nextSource: source,
-          summaryRu: 'Подпись угла не должна содержать кавычки " или переводы строк.',
+          summaryRu: 'Подпись угла содержит кавычки ", неэкранированный %, несбалансированные скобки или перевод строк.',
         };
       }
       optsContent = upsertQuoteLabelInOptionList(optsContent, nextQuote);

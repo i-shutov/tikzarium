@@ -34,6 +34,8 @@ function getVisibleFocusableElements(container: HTMLElement): HTMLElement[] {
   return visible;
 }
 
+const activeModalStack: symbol[] = [];
+
 export function useModalFocusAndEscape({
   open,
   onClose,
@@ -47,12 +49,16 @@ export function useModalFocusAndEscape({
   useEffect(() => {
     if (!open) return;
 
+    const modalToken = Symbol('studio-modal');
+    activeModalStack.push(modalToken);
+
     previousActiveRef.current =
       typeof document !== 'undefined' && document.activeElement instanceof HTMLElement
         ? document.activeElement
         : null;
 
     const rafId = requestAnimationFrame(() => {
+      if (activeModalStack[activeModalStack.length - 1] !== modalToken) return;
       const initial = initialFocusRef?.current;
       if (initial && initial.isConnected) {
         initial.focus();
@@ -69,11 +75,14 @@ export function useModalFocusAndEscape({
     });
 
     const handleKeyDown = (ev: KeyboardEvent) => {
+      if (activeModalStack[activeModalStack.length - 1] !== modalToken) return;
+
       if (ev.key === 'Escape') {
         // Never dismiss a dialog while an IME composition/candidate list is active.
         if (isImeComposingEvent(ev)) return;
         ev.preventDefault();
         ev.stopPropagation();
+        ev.stopImmediatePropagation();
         onCloseRef.current();
         return;
       }
@@ -84,6 +93,7 @@ export function useModalFocusAndEscape({
         const focusables = getVisibleFocusableElements(container);
         if (focusables.length === 0) {
           ev.preventDefault();
+          ev.stopImmediatePropagation();
           container.focus();
           return;
         }
@@ -93,10 +103,12 @@ export function useModalFocusAndEscape({
         if (ev.shiftKey) {
           if (active === first || !active || !container.contains(active)) {
             ev.preventDefault();
+            ev.stopImmediatePropagation();
             last.focus();
           }
         } else if (active === last || !active || !container.contains(active)) {
           ev.preventDefault();
+          ev.stopImmediatePropagation();
           first.focus();
         }
       }
@@ -105,6 +117,8 @@ export function useModalFocusAndEscape({
     window.addEventListener('keydown', handleKeyDown, true);
 
     return () => {
+      const idx = activeModalStack.lastIndexOf(modalToken);
+      if (idx !== -1) activeModalStack.splice(idx, 1);
       cancelAnimationFrame(rafId);
       window.removeEventListener('keydown', handleKeyDown, true);
       const prev = previousActiveRef.current;

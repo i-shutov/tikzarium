@@ -90,6 +90,7 @@ export interface ExtensionGeneratedBundle {
   preambleRequirements: ExtensionPreambleRequirement[];
   tikzLibraries: string[];
   preamblePreviewLines: string[];
+  preTikzpictureLines?: string[];
   nativeTexLines: string[];
   canvasPrimitives: CanvasPrimitiveSeed[];
   engineWarningRu: string | null;
@@ -377,9 +378,9 @@ export const TIKZ_EXTENSION_PACKAGES: TikzExtensionPackageSpec[] = [
       },
     ],
     paramFields: [
-      { key: 'atomLeft', labelRu: 'Левый атом', kind: 'text', defaultValue: '\\ce{H}' },
-      { key: 'atomRight', labelRu: 'Правый атом', kind: 'text', defaultValue: '\\ce{H}' },
-      { key: 'moleculeLabel', labelRu: 'Молекула', kind: 'text', defaultValue: '\\ce{H2}' },
+      { key: 'atomLeft', labelRu: 'Левый атом', kind: 'text', defaultValue: '', placeholder: 'Авто по пресету (\\ce{H} / \\ce{O} / \\ce{C})' },
+      { key: 'atomRight', labelRu: 'Правый атом', kind: 'text', defaultValue: '', placeholder: 'Авто по пресету (\\ce{H} / \\ce{O})' },
+      { key: 'moleculeLabel', labelRu: 'Молекула', kind: 'text', defaultValue: '', placeholder: 'Авто по пресету (\\ce{H2} / \\ce{O2} / \\ce{CO})' },
       {
         key: 'showEnergyAxis',
         labelRu: 'Ось энергий',
@@ -847,6 +848,7 @@ export function buildTikzExtensionBundle(opts: ExtensionBuildOptions): Extension
 
   const preambleRequirements: ExtensionPreambleRequirement[] = [];
   const tikzLibraries = [...spec.defaultLibraries];
+  const preTikzpictureLines: string[] = [];
   const nativeTexLines: string[] = [];
   const canvasPrimitives: CanvasPrimitiveSeed[] = [];
   let engineWarningRu: string | null = null;
@@ -2032,76 +2034,103 @@ export function buildTikzExtensionBundle(opts: ExtensionBuildOptions): Extension
     }
 
     case 'modiagram': {
+      const boxMacro =
+        preset.id === 'mo-o2'
+          ? '\\tzMoBoxO'
+          : preset.id === 'mo-co'
+            ? '\\tzMoBoxCO'
+            : '\\tzMoBoxH';
       preambleRequirements.push(
-        { pkg: 'modiagram' },
+        {
+          pkg: 'modiagram',
+          setupLines: [`\\ifdefined${boxMacro}\\else\\newsavebox{${boxMacro}}\\fi`],
+        },
         { pkg: 'mhchem', options: 'version=4' }
       );
       const showAxis = p.showEnergyAxis !== 'no';
       const cx = (ox + 2.4).toFixed(2);
       const cy = (oy + 1.5).toFixed(2);
+      const leftLbl =
+        p.atomLeft?.trim() || (preset.id === 'mo-co' ? '\\ce{C}' : preset.id === 'mo-o2' ? '\\ce{O}' : '\\ce{H}');
+      const rightLbl =
+        p.atomRight?.trim() || (preset.id === 'mo-h2' ? '\\ce{H}' : '\\ce{O}');
+      const molLbl =
+        p.moleculeLabel?.trim() ||
+        (preset.id === 'mo-o2' ? '\\ce{O2}' : preset.id === 'mo-co' ? '\\ce{CO}' : '\\ce{H2}');
 
+      // Emit modiagram outside tikzpicture inside an lrbox to prevent nested tikzpicture.
+      // Advancing \sa@internal avoids standalone.cls multi-box \prevdepth errors with [tikz].
       if (preset.id === 'mo-o2') {
+        preTikzpictureLines.push(
+          `% Пакет modiagram: диаграмма МО кислорода O2 (вне tikzpicture, через lrbox)`,
+          `\\begin{lrbox}{${boxMacro}}\\makeatletter\\@ifundefined{sa@internal}{}{\\advance\\sa@internal\\@ne}\\makeatother%`,
+          `  \\begin{modiagram}[names,labels]`,
+          `    \\atom[${leftLbl}]{left}{`,
+          `      2s = {-2; pair},`,
+          `      2p = {0; pair, up, up}`,
+          `    }`,
+          `    \\atom[${rightLbl}]{right}{`,
+          `      2s = {-2; pair},`,
+          `      2p = {0; pair, up, up}`,
+          `    }`,
+          `    \\molecule[${molLbl}]{`,
+          `      2sMO = {0.5/0.5; pair, pair},`,
+          `      2pMO = {1.5/1.5, 0.5/0.5; pair, pair, pair, up, up}`,
+          `    }`,
+          ...(showAxis ? [`    \\EnergyAxis[title=$E$]`] : []),
+          `  \\end{modiagram}%`,
+          `\\end{lrbox}%`
+        );
         nativeTexLines.push(
           `  % Пакет modiagram: диаграмма МО кислорода O2 (парамагнетизм)`,
-          `  \\node[inner sep=0pt] at (${cx}cm,${cy}cm) {`,
-          `    \\begin{modiagram}[names,labels]`,
-          `      \\atom[\\ce{O}]{left}{`,
-          `        2s = {-2; pair},`,
-          `        2p = {0; pair, up, up}`,
-          `      }`,
-          `      \\atom[\\ce{O}]{right}{`,
-          `        2s = {-2; pair},`,
-          `        2p = {0; pair, up, up}`,
-          `      }`,
-          `      \\molecule[\\ce{O2}]{`,
-          `        2sMO = {0.5/0.5; pair, pair},`,
-          `        2pMO = {1.5/1.5, 0.5/0.5; pair, pair, pair, up, up}`,
-          `      }`,
-          ...(showAxis ? [`      \\EnergyAxis[title=$E$]`] : []),
-          `    \\end{modiagram}`,
-          `  };`
+          `  \\node[inner sep=0pt] at (${cx}cm,${cy}cm) {\\usebox{${boxMacro}}};`
         );
       } else if (preset.id === 'mo-co') {
+        preTikzpictureLines.push(
+          `% Пакет modiagram: гетероядерная молекула CO (вне tikzpicture, через lrbox)`,
+          `\\begin{lrbox}{${boxMacro}}\\makeatletter\\@ifundefined{sa@internal}{}{\\advance\\sa@internal\\@ne}\\makeatother%`,
+          `  \\begin{modiagram}[names,labels]`,
+          `    \\atom[${leftLbl}]{left}{`,
+          `      2s = {-1.2; pair},`,
+          `      2p = {0.8; up, up}`,
+          `    }`,
+          `    \\atom[${rightLbl}]{right}{`,
+          `      2s = {-2.2; pair},`,
+          `      2p = {0; pair, up, up}`,
+          `    }`,
+          `    \\molecule[${molLbl}]{`,
+          `      2sMO = {0.5/0.6; pair, pair},`,
+          `      2pMO = {1.4/1.5, 0.6/0.7; pair, pair, pair}`,
+          `    }`,
+          ...(showAxis ? [`    \\EnergyAxis[title=$E$]`] : []),
+          `  \\end{modiagram}%`,
+          `\\end{lrbox}%`
+        );
         nativeTexLines.push(
           `  % Пакет modiagram: гетероядерная молекула CO (смещённые АО)`,
-          `  \\node[inner sep=0pt] at (${cx}cm,${cy}cm) {`,
-          `    \\begin{modiagram}[names,labels]`,
-          `      \\atom[\\ce{C}]{left}{`,
-          `        2s = {-1.2; pair},`,
-          `        2p = {0.8; up, up}`,
-          `      }`,
-          `      \\atom[\\ce{O}]{right}{`,
-          `        2s = {-2.2; pair},`,
-          `        2p = {0; pair, up, up}`,
-          `      }`,
-          `      \\molecule[\\ce{CO}]{`,
-          `        2sMO = {0.5/0.6; pair, pair},`,
-          `        2pMO = {1.4/1.5, 0.6/0.7; pair, pair, pair}`,
-          `      }`,
-          ...(showAxis ? [`      \\EnergyAxis[title=$E$]`] : []),
-          `    \\end{modiagram}`,
-          `  };`
+          `  \\node[inner sep=0pt] at (${cx}cm,${cy}cm) {\\usebox{${boxMacro}}};`
         );
       } else {
-        const leftLbl = p.atomLeft || '\\ce{H}';
-        const rightLbl = p.atomRight || '\\ce{H}';
-        const molLbl = p.moleculeLabel || '\\ce{H2}';
+        preTikzpictureLines.push(
+          `% Пакет modiagram: диаграмма МО водорода H2 (вне tikzpicture, через lrbox)`,
+          `\\begin{lrbox}{${boxMacro}}\\makeatletter\\@ifundefined{sa@internal}{}{\\advance\\sa@internal\\@ne}\\makeatother%`,
+          `  \\begin{modiagram}[names,labels]`,
+          `    \\atom[${leftLbl}]{left}{`,
+          `      1s = {0; up}`,
+          `    }`,
+          `    \\atom[${rightLbl}]{right}{`,
+          `      1s = {0; down}`,
+          `    }`,
+          `    \\molecule[${molLbl}]{`,
+          `      1sMO = {0.75/0.75; pair}`,
+          `    }`,
+          ...(showAxis ? [`    \\EnergyAxis[title=$E$]`] : []),
+          `  \\end{modiagram}%`,
+          `\\end{lrbox}%`
+        );
         nativeTexLines.push(
           `  % Пакет modiagram: диаграмма МО водорода H2 (1s -> 1sMO)`,
-          `  \\node[inner sep=0pt] at (${cx}cm,${cy}cm) {`,
-          `    \\begin{modiagram}[names,labels]`,
-          `      \\atom[${leftLbl}]{left}{`,
-          `        1s = {0; up}`,
-          `      }`,
-          `      \\atom[${rightLbl}]{right}{`,
-          `        1s = {0; down}`,
-          `      }`,
-          `      \\molecule[${molLbl}]{`,
-          `        1sMO = {0.75/0.75; pair}`,
-          `      }`,
-          ...(showAxis ? [`      \\EnergyAxis[title=$E$]`] : []),
-          `    \\end{modiagram}`,
-          `  };`
+          `  \\node[inner sep=0pt] at (${cx}cm,${cy}cm) {\\usebox{${boxMacro}}};`
         );
       }
 
@@ -2396,6 +2425,7 @@ export function buildTikzExtensionBundle(opts: ExtensionBuildOptions): Extension
     preambleRequirements,
     tikzLibraries,
     preamblePreviewLines,
+    ...(preTikzpictureLines.length > 0 ? { preTikzpictureLines } : {}),
     nativeTexLines,
     canvasPrimitives,
     engineWarningRu,
@@ -2504,8 +2534,15 @@ export function insertTikzExtensionIntoSource(
     cur = preRes.nextSource;
     addedPreambleItems = preRes.addedEntries;
 
-    // Inject native extension LaTeX block immediately before \end{tikzpicture}
+    // Inject optional pre-tikzpicture definitions (e.g. lrbox saveboxes for modiagram)
+    // before the first \begin{tikzpicture}, and native body lines before \end{tikzpicture}.
     const rawLines = cur.split(/\r?\n/);
+    if (bundle.preTikzpictureLines && bundle.preTikzpictureLines.length > 0) {
+      const beginIdx = rawLines.findIndex((line) => line.includes('\\begin{tikzpicture}'));
+      if (beginIdx !== -1) {
+        rawLines.splice(beginIdx, 0, ...bundle.preTikzpictureLines);
+      }
+    }
     let closeIdx = -1;
     for (let i = rawLines.length - 1; i >= 0; i--) {
       if (rawLines[i].includes('\\end{tikzpicture}')) {
