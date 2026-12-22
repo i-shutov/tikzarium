@@ -22,8 +22,8 @@ jobs:
         shell: powershell
         env:
           EXPECTED_RUNNER: win11-tikzarium
-          EXPECTED_COMPUTER: VM-326272
-          EXPECTED_ACCOUNT: VM-326272\Admin
+          EXPECTED_COMPUTER: VM-15971F09-E44
+          EXPECTED_ACCOUNT: VM-15971F09-E44\Admin
         run: |
           $ErrorActionPreference = 'Stop'
           $os = Get-CimInstance Win32_OperatingSystem
