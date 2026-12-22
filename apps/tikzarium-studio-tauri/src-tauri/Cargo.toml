@@ -10,7 +10,9 @@ rust-version = "1.100"
 
 [lib]
 name = "tikzarium_studio_tauri_lib"
-crate-type = ["staticlib", "cdylib", "rlib"]
+# Десктопная сборка линкует библиотеку напрямую через rlib; мобильные staticlib/cdylib не нужны
+# и раздували бы каждый хэш-каталог сборки в ~5 раз (~850 МБ лишних .a/.so на сборку).
+crate-type = ["rlib"]
 
 [build-dependencies]
 tauri-build = { version = "2.2", features = [] }
