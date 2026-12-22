@@ -25,6 +25,12 @@ This section describes the **actual implemented codebase** on `develop` (superse
   - Secondary scientific & diagram profiles (`.asy`, `.typ`, `UML`, `BPMN 2.0`) open as inline workspace tabs via `WorkspaceDomainModeBar`, **gated by user-configurable `WorkspaceToolsetConfig` (`WorkspacePreferencesV2.toolset`, `UX-WS-01`)** with 6 presets (`sci-tikz` default collapses the domain tab bar to `0 px`) + `custom` checkboxes via `WorkspaceToolsetPopover`.
   - Context-unified shell (`Waves E1–E4`): zero-clipping `<header>` across `1024×640..1920×1080`, global `Ctrl+K` active in all 5 domains, no foreign `.tex` controls/status-bars inside secondary domains, WCAG 2.1 AA semantic status tokens (`--tz-ok/--tz-warn/--tz-err/--tz-info`) and soft `--tz-canvas-sheet` surface across all 4 themes.
 
+### UI ↔ API Parity & Agent-Ready Control Contract (`ARCH-API-01`)
+Every user-facing UI capability must ship with a deterministic, typed, headless API so that domain/patch/`Undo`/validation invariants are verified headlessly (keeping GUI E2E tests strictly minimal for WebView/OS windowing, themes, DPI, IME, and smoke) and external AI agents can drive the Studio without fragile mouse emulation:
+1. **Headless JSONL Control & Pure Domain API:** `StudioControlEngine` (`apps/tikzarium-studio-tauri/src/domain/studioControlApi.ts`, `tikzarium-qa-control` v1 `26` ops + v2 `57` ops) plus pure typed domain modules (`asymptoteCatalogAndPatch.ts`, `typstStudio.ts`, `umlStudio.ts`, `bpmnStudio.ts`, `workspacePreferences.ts`).
+2. **GUI-Independent Rust Core & Typed Tauri IPC:** `crates/tikzarium-core` + `crates/tikzarium-extensions` exposed through `22` `#[tauri::command]` endpoints.
+3. **CLI & Agent Automation Surface:** `crates/tikzarium-cli` (`doctor`, `build`) plus structured JSONL execution respecting all `offline-first` and trust-policy boundaries.
+
 ---
 
 ## Historical target-architecture baseline — 2026-11-17 / 2026-11-11

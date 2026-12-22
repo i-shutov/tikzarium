@@ -99,31 +99,31 @@ jobs:
         working-directory: apps/tikzarium-studio-tauri
         shell: powershell
         run: |
-          $ErrorActionPreference = 'Stop'
+          $ErrorActionPreference = 'Continue'
           $outDir = Join-Path $env:RUNNER_TEMP 'tauri-win11-portable'
-          npm ci --no-audit --no-fund 2>&1 | Tee-Object -FilePath (Join-Path $outDir 'npm-ci.log')
-          if ($LASTEXITCODE -ne 0) { throw 'npm ci failed' }
-          npm run build 2>&1 | Tee-Object -FilePath (Join-Path $outDir 'frontend-build.log')
-          if ($LASTEXITCODE -ne 0) { throw 'npm run build failed' }
+          npm.cmd ci --no-audit --no-fund 2>&1 | ForEach-Object { "$_" } | Tee-Object -FilePath (Join-Path $outDir 'npm-ci.log')
+          if ($LASTEXITCODE -ne 0) { throw "npm ci failed with exit code $LASTEXITCODE" }
+          npm.cmd run build 2>&1 | ForEach-Object { "$_" } | Tee-Object -FilePath (Join-Path $outDir 'frontend-build.log')
+          if ($LASTEXITCODE -ne 0) { throw "npm run build failed with exit code $LASTEXITCODE" }
 
       - name: Build release tikzarium-studio-tauri.exe
         id: app_binary
         working-directory: apps/tikzarium-studio-tauri/src-tauri
         shell: powershell
         run: |
-          $ErrorActionPreference = 'Stop'
+          $ErrorActionPreference = 'Continue'
           $outDir = Join-Path $env:RUNNER_TEMP 'tauri-win11-portable'
-          cargo build --locked --release --features tauri/custom-protocol --bin tikzarium-studio-tauri 2>&1 | Tee-Object -FilePath (Join-Path $outDir 'app-build.log')
-          if ($LASTEXITCODE -ne 0) { throw 'cargo build tikzarium-studio-tauri failed' }
+          cargo.exe build --locked --release --features tauri/custom-protocol --bin tikzarium-studio-tauri 2>&1 | ForEach-Object { "$_" } | Tee-Object -FilePath (Join-Path $outDir 'app-build.log')
+          if ($LASTEXITCODE -ne 0) { throw "cargo build tikzarium-studio-tauri failed with exit code $LASTEXITCODE" }
 
       - name: Build release tikzarium-cli.exe
         id: cli_binary
         shell: powershell
         run: |
-          $ErrorActionPreference = 'Stop'
+          $ErrorActionPreference = 'Continue'
           $outDir = Join-Path $env:RUNNER_TEMP 'tauri-win11-portable'
-          cargo build --locked --release -p tikzarium-cli 2>&1 | Tee-Object -FilePath (Join-Path $outDir 'cli-build.log')
-          if ($LASTEXITCODE -ne 0) { throw 'cargo build tikzarium-cli failed' }
+          cargo.exe build --locked --release -p tikzarium-cli 2>&1 | ForEach-Object { "$_" } | Tee-Object -FilePath (Join-Path $outDir 'cli-build.log')
+          if ($LASTEXITCODE -ne 0) { throw "cargo build tikzarium-cli failed with exit code $LASTEXITCODE" }
 
       - name: Verify lockfiles untouched
         if: steps.app_binary.outcome == 'success' && steps.cli_binary.outcome == 'success'
@@ -137,7 +137,7 @@ jobs:
         if: steps.app_binary.outcome == 'success' && steps.cli_binary.outcome == 'success'
         shell: powershell
         run: |
-          $ErrorActionPreference = 'Stop'
+          $ErrorActionPreference = 'Continue'
           $outDir = Join-Path $env:RUNNER_TEMP 'tauri-win11-portable'
           $appExe = 'apps/tikzarium-studio-tauri/src-tauri/target/release/tikzarium-studio-tauri.exe'
           $cliExe = 'target/release/tikzarium-cli.exe'
@@ -160,6 +160,7 @@ jobs:
             --out-report $reportPath `
             --run-extracted-cli
           if ($LASTEXITCODE -ne 0) { throw 'Windows portable ZIP audit failed' }
+          $ErrorActionPreference = 'Stop'
           ((Get-FileHash -LiteralPath $zipPath -Algorithm SHA256).Hash.ToLowerInvariant() + '  ' + (Split-Path -Leaf $zipPath)) |
             Set-Content -LiteralPath (Join-Path $outDir 'archive.sha256') -Encoding UTF8
 

@@ -101,6 +101,16 @@ export const ARCHITECTURAL_INSIGHTS: ArchitecturalInsightCard[] = [
     measurableImpactRu:
       'Воспроизводимый оффлайн-рендер реального PDF/SVG/PNG с контролем ревизий, SHA-256 зависимостей и честным разделением Linux/Xvfb-регрессий (`shiny239`) и нативной квалификации Windows 11.',
   },
+  {
+    id: 'INS-08',
+    titleRu: 'API-First паритет UI ↔ API для ИИ-агентов и минимизации GUI E2E (ARCH-API-01)',
+    problemObservedRu:
+      'Проверка доменной логики, патчей исходника и Undo исключительно через хрупкие GUI E2E-тесты (Xvfb/Computer Use) замедляет разработку, повышает нестабильность и мешает надёжной работе ИИ-агентов с приложением.',
+    architecturalShiftRu:
+      'В ТЗ §2.13 (`ARCH-API-01`) зафиксирован обязательный инвариант: каждая UI-функция во всех фазах `Ф0`–`Ф8` поставляется с детерминированным типизированным API (`StudioControlEngine` JSONL `v1/v2`, чистые доменные модули, GUI-независимое ядро `tikzarium-core`/`tikzarium-extensions`, `#[tauri::command]` IPC и `tikzarium-cli`). GUI E2E резервируются только под WebView/окна ОС, темы, DPI, IME и короткий сквозной smoke.',
+    measurableImpactRu:
+      'Быстрые и воспроизводимые headless-контракты для всей предметной логики, минимальный объём тяжёлых GUI-прогонов и полноценное управление TikZarium Studio внешними ИИ-агентами и скриптами автоматизации.',
+  },
 ];
 
 export const EXECUTION_WAVES: ExecutionWaveItem[] = [
