@@ -107,7 +107,7 @@ export const ARCHITECTURAL_INSIGHTS: ArchitecturalInsightCard[] = [
     problemObservedRu:
       'Проверка доменной логики, патчей исходника и Undo исключительно через хрупкие GUI E2E-тесты (Xvfb/Computer Use) замедляет разработку, повышает нестабильность и мешает надёжной работе ИИ-агентов с приложением.',
     architecturalShiftRu:
-      'В ТЗ §2.13 (`ARCH-API-01`) зафиксирован обязательный инвариант: каждая UI-функция во всех фазах `Ф0`–`Ф8` поставляется с детерминированным типизированным API (`StudioControlEngine` JSONL `v1/v2`, чистые доменные модули, GUI-независимое ядро `tikzarium-core`/`tikzarium-extensions`, `#[tauri::command]` IPC и `tikzarium-cli`). GUI E2E резервируются только под WebView/окна ОС, темы, DPI, IME и короткий сквозной smoke.',
+      'В ТЗ §2.13 (`ARCH-API-01`) зафиксирован обязательный инвариант: каждая UI-функция во всех предметных фазах `Ф0`–`Ф8` (с междоменной API-регрессией в `Ф9`) поставляется с детерминированным типизированным API (`StudioControlEngine` JSONL `v1/v2`: `64` операции, чистые доменные модули, GUI-независимое ядро `tikzarium-core`/`tikzarium-extensions`, `22` `#[tauri::command]` IPC и `tikzarium-cli`). GUI E2E резервируются только под WebView/окна ОС, темы, DPI, IME и короткий сквозной smoke.',
     measurableImpactRu:
       'Быстрые и воспроизводимые headless-контракты для всей предметной логики, минимальный объём тяжёлых GUI-прогонов и полноценное управление TikZarium Studio внешними ИИ-агентами и скриптами автоматизации.',
   },

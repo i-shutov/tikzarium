@@ -27,9 +27,9 @@ This section describes the **actual implemented codebase** on `develop` (superse
 
 ### UI ↔ API Parity & Agent-Ready Control Contract (`ARCH-API-01`)
 Every user-facing UI capability must ship with a deterministic, typed, headless API so that domain/patch/`Undo`/validation invariants are verified headlessly (keeping GUI E2E tests strictly minimal for WebView/OS windowing, themes, DPI, IME, and smoke) and external AI agents can drive the Studio without fragile mouse emulation:
-1. **Headless JSONL Control & Pure Domain API:** `StudioControlEngine` (`apps/tikzarium-studio-tauri/src/domain/studioControlApi.ts`, `tikzarium-qa-control` v1 `26` ops + v2 `57` ops) plus pure typed domain modules (`asymptoteCatalogAndPatch.ts`, `typstStudio.ts`, `umlStudio.ts`, `bpmnStudio.ts`, `workspacePreferences.ts`).
+1. **Headless JSONL Control & Pure Domain API (in-process TS):** `StudioControlEngine` (`apps/tikzarium-studio-tauri/src/domain/studioControlApi.ts`, **64** unique operations total: `26` v1 + `38` new v2) plus pure typed domain modules (`asymptoteCatalogAndPatch.ts`, `typstStudio.ts`, `umlStudio.ts`, `bpmnStudio.ts`, `workspacePreferences.ts`).
 2. **GUI-Independent Rust Core & Typed Tauri IPC:** `crates/tikzarium-core` + `crates/tikzarium-extensions` exposed through `22` `#[tauri::command]` endpoints.
-3. **CLI & Agent Automation Surface:** `crates/tikzarium-cli` (`doctor`, `build`) plus structured JSONL execution respecting all `offline-first` and trust-policy boundaries.
+3. **CLI & Agent Automation Surface (`partial`):** `crates/tikzarium-cli` currently implements `doctor`, `help`, and `build` (`.tex` and `.asy`); unified external CLI/JSONL dispatch across all domains (`Ф1A–Ф8`) is planned/tracked under `ARCH-API-01` while respecting all `offline-first` and trust-policy boundaries.
 
 ---
 
