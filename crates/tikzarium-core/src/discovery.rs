@@ -199,6 +199,59 @@ pub fn discover_tex_engine(kind: TexEngineKind) -> (Option<PathBuf>, Option<Stri
     }
 }
 
+#[must_use]
+pub fn find_in_dir_var(var_value: Option<&OsStr>, program: &str) -> Option<PathBuf> {
+    if program.is_empty() {
+        return None;
+    }
+    let mut comps = Path::new(program).components();
+    if !matches!(
+        (comps.next(), comps.next()),
+        (Some(std::path::Component::Normal(_)), None)
+    ) {
+        return None;
+    }
+    let raw = var_value?;
+    if raw.is_empty() {
+        return None;
+    }
+    let direct_dir = Path::new(raw);
+    if direct_dir.is_dir() {
+        if let Some(found) = candidate(&direct_dir.join(program)) {
+            return Some(found);
+        }
+        #[cfg(windows)]
+        if Path::new(program).extension().is_none()
+            && let Some(found) = candidate(&direct_dir.join(format!("{program}.exe")))
+        {
+            return Some(found);
+        }
+    }
+    for dir in env::split_paths(raw) {
+        if dir.as_os_str().is_empty() {
+            continue;
+        }
+        if let Some(found) = candidate(&dir.join(program)) {
+            return Some(found);
+        }
+        #[cfg(windows)]
+        if Path::new(program).extension().is_none()
+            && let Some(found) = candidate(&dir.join(format!("{program}.exe")))
+        {
+            return Some(found);
+        }
+    }
+    None
+}
+
+/// Locate a Poppler CLI executable, preferring `POPPLER_BIN` (independent Poppler)
+/// over `PATH` so MiKTeX's bundled helpers never shadow `POPPLER_BIN`.
+#[must_use]
+pub fn find_poppler_executable(program: &str) -> Option<PathBuf> {
+    find_in_dir_var(env::var_os("POPPLER_BIN").as_deref(), program)
+        .or_else(|| find_executable(program))
+}
+
 impl TexEnvironment {
     #[must_use]
     pub fn discover() -> Self {
@@ -207,7 +260,7 @@ impl TexEnvironment {
             xelatex,
             xelatex_version,
             kpsewhich: find_executable("kpsewhich"),
-            pdf_renderer: find_executable("pdftoppm"),
+            pdf_renderer: find_poppler_executable("pdftoppm"),
         }
     }
 
@@ -460,6 +513,36 @@ echo 'MiKTeX-XeTeX 4.20 (MiKTeX 25.12)'
         };
         assert!(env.package_file("../../secrets.tex").is_none());
         assert!(env.package_file("a; echo").is_none());
+    }
+
+    #[test]
+    fn find_in_dir_var_locates_poppler_tool_and_handles_missing() {
+        let dir = tempfile::tempdir().unwrap();
+        let name = if cfg!(windows) {
+            "pdftoppm.exe"
+        } else {
+            "pdftoppm"
+        };
+        let fake = dir.path().join(name);
+        std::fs::write(&fake, b"fake").unwrap();
+
+        assert_eq!(
+            find_in_dir_var(Some(dir.path().as_os_str()), "pdftoppm"),
+            Some(fake)
+        );
+        assert_eq!(
+            find_in_dir_var(Some(dir.path().as_os_str()), "nonexistent-tool"),
+            None
+        );
+        assert_eq!(find_in_dir_var(None, "pdftoppm"), None);
+        assert_eq!(
+            find_in_dir_var(Some(dir.path().as_os_str()), "../pdftoppm"),
+            None
+        );
+        assert_eq!(
+            find_in_dir_var(Some(dir.path().as_os_str()), "/usr/bin/pdftoppm"),
+            None
+        );
     }
 
     #[test]

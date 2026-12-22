@@ -42,7 +42,8 @@ pub use dependencies::{
 pub use diagnostics::{BuildDiagnostic, Severity, extract_diagnostics};
 pub use discovery::{
     PackageProbe, TexDistribution, TexEngineIdentity, TexEngineKind, TexEnvironment,
-    discover_tex_engine, find_executable, inspect_tex_engine, inspect_xelatex,
+    discover_tex_engine, find_executable, find_in_dir_var, find_poppler_executable,
+    inspect_tex_engine, inspect_xelatex,
 };
 pub use document::Document;
 pub use font_audit::{FontIssue, FontIssueKind, FontLogAudit, audit_font_log};

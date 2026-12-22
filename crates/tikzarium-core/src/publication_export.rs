@@ -5,7 +5,7 @@
 //! and static SVG safety auditing (`AGENTS.md #8, #10, #13`).
 
 use crate::{
-    discovery::find_executable,
+    discovery::{find_executable, find_in_dir_var},
     process_util::{configure_headless_process_group, kill_child_process_tree, read_file_bounded},
     windows_tex_security::require_safe_tex_child,
 };
@@ -65,12 +65,16 @@ fn candidate_exe(path: &Path) -> Option<PathBuf> {
     }
 }
 
-fn discover_pdftocairo_with_override(
+fn discover_pdftocairo_with_overrides(
     configured: Option<&std::ffi::OsStr>,
     pdf_renderer_hint: Option<&Path>,
+    poppler_bin: Option<&std::ffi::OsStr>,
 ) -> Option<PathBuf> {
     if let Some(val) = configured {
         return candidate_exe(Path::new(val));
+    }
+    if let Some(found) = find_in_dir_var(poppler_bin, "pdftocairo") {
+        return Some(found);
     }
     if let Some(dir) = pdf_renderer_hint.and_then(Path::parent) {
         if let Some(found) = candidate_exe(&dir.join("pdftocairo")) {
@@ -85,14 +89,15 @@ fn discover_pdftocairo_with_override(
 }
 
 /// Discover `pdftocairo`, honoring `TIKZARIUM_PDFTOCAIRO` exclusively (zero
-/// fallback when explicitly configured). Otherwise prefers a sibling inside
-/// `pdf_renderer_hint`'s directory (matching `pdftoppm`'s Poppler install)
-/// before searching `PATH`.
+/// fallback when explicitly configured). Otherwise prefers independent Poppler
+/// from `POPPLER_BIN`, then a sibling inside `pdf_renderer_hint`'s directory
+/// (matching `pdftoppm`'s Poppler install), then `PATH`.
 #[must_use]
 pub fn discover_pdftocairo(pdf_renderer_hint: Option<&Path>) -> Option<PathBuf> {
-    discover_pdftocairo_with_override(
+    discover_pdftocairo_with_overrides(
         env::var_os("TIKZARIUM_PDFTOCAIRO").as_deref(),
         pdf_renderer_hint,
+        env::var_os("POPPLER_BIN").as_deref(),
     )
 }
 
@@ -512,19 +517,36 @@ mod tests {
     #[test]
     fn discover_pdftocairo_honors_explicit_invalid_override_without_fallback() {
         let dir = tempfile::tempdir().unwrap();
-        let sibling = dir.path().join("pdftocairo");
+        let sibling_name = if cfg!(windows) {
+            "pdftocairo.exe"
+        } else {
+            "pdftocairo"
+        };
+        let sibling = dir.path().join(sibling_name);
         fs::write(&sibling, b"").unwrap();
         let hint = dir.path().join("pdftoppm");
         fs::write(&hint, b"").unwrap();
 
+        let poppler_dir = tempfile::tempdir().unwrap();
+        let poppler_cairo = poppler_dir.path().join(sibling_name);
+        fs::write(&poppler_cairo, b"").unwrap();
+
         let missing = std::ffi::OsStr::new("/nonexistent/path/pdftocairo-missing");
         assert_eq!(
-            discover_pdftocairo_with_override(Some(missing), Some(&hint)),
+            discover_pdftocairo_with_overrides(
+                Some(missing),
+                Some(&hint),
+                Some(poppler_dir.path().as_os_str())
+            ),
             None
         );
         assert_eq!(
-            discover_pdftocairo_with_override(None, Some(&hint)),
+            discover_pdftocairo_with_overrides(None, Some(&hint), None),
             Some(sibling)
+        );
+        assert_eq!(
+            discover_pdftocairo_with_overrides(None, None, Some(poppler_dir.path().as_os_str())),
+            Some(poppler_cairo)
         );
     }
 

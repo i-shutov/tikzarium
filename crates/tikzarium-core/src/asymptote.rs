@@ -112,7 +112,7 @@ impl AsymptoteEnvironment {
                     None
                 }
             }
-            None => find_executable("asy"),
+            None => find_executable("asy").or_else(|| find_executable("miktex-asy")),
         };
         let version = executable
             .as_deref()
@@ -122,6 +122,21 @@ impl AsymptoteEnvironment {
             version,
         }
     }
+}
+
+/// Extract a version line from `asy --version` output across upstream Asymptote
+/// (`Asymptote version 2.87 ...`) and Windows MiKTeX (`miktex-asy version 2.88 ...`),
+/// skipping MiKTeX stderr security banners.
+fn parse_asymptote_version_output(combined: &str) -> Option<String> {
+    combined
+        .lines()
+        .map(str::trim)
+        .filter(|line| !line.is_empty())
+        .find(|line| {
+            let line_lower = line.to_ascii_lowercase();
+            line_lower.starts_with("asymptote ") || line_lower.starts_with("miktex-asy ")
+        })
+        .map(str::to_owned)
 }
 
 /// Read-only `--version` probe verifying the executable actually identifies as Asymptote.
@@ -135,20 +150,16 @@ pub fn inspect_asymptote_version(path: &Path) -> io::Result<String> {
         )));
     }
     let mut combined = String::from_utf8_lossy(&output.stdout).into_owned();
+    if !combined.is_empty() && !combined.ends_with('\n') {
+        combined.push('\n');
+    }
     combined.push_str(&String::from_utf8_lossy(&output.stderr));
-    if !combined.to_ascii_lowercase().contains("asymptote") {
-        return Err(io::Error::other(format!(
+    parse_asymptote_version_output(&combined).ok_or_else(|| {
+        io::Error::other(format!(
             "Executable did not identify as Asymptote: {}",
             combined.lines().next().unwrap_or("").trim()
-        )));
-    }
-    let first_line = combined
-        .lines()
-        .find(|line| !line.trim().is_empty())
-        .unwrap_or("")
-        .trim()
-        .to_owned();
-    Ok(first_line)
+        ))
+    })
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -656,6 +667,36 @@ mod tests {
     use super::*;
 
     #[test]
+    fn parse_asymptote_version_supports_upstream_and_miktex_and_rejects_unrelated() {
+        assert_eq!(
+            parse_asymptote_version_output("Asymptote version 2.87 [(C) 2004 Andy Hammerlindl]"),
+            Some("Asymptote version 2.87 [(C) 2004 Andy Hammerlindl]".to_owned())
+        );
+        assert_eq!(
+            parse_asymptote_version_output(
+                "asy: security risk: running with elevated privileges\r\n\
+                 miktex-asy version 2.88 [(C) 2004 Andy Hammerlindl, John C. Bowman, Tom Prince]\r\n\
+                 asy: major issue: So far, no MiKTeX administrator has checked for updates."
+            ),
+            Some(
+                "miktex-asy version 2.88 [(C) 2004 Andy Hammerlindl, John C. Bowman, Tom Prince]"
+                    .to_owned()
+            )
+        );
+        assert_eq!(parse_asymptote_version_output("Python 3.13.17"), None);
+        assert_eq!(
+            parse_asymptote_version_output(
+                "miktex-asy: security risk: running with elevated privileges"
+            ),
+            None
+        );
+        assert_eq!(
+            parse_asymptote_version_output("warning line\nmiktex-asy version 2.88 [ok]"),
+            Some("miktex-asy version 2.88 [ok]".to_owned())
+        );
+    }
+
+    #[test]
     fn tex_backend_parsing_has_no_silent_fallback() {
         assert_eq!(
             AsymptoteTexBackend::parse_explicit(""),
@@ -767,7 +808,7 @@ runtime: Write to other directories disabled\n";
             return;
         };
         let ver = asy_env.version.expect("real asy must report version");
-        assert!(ver.to_ascii_lowercase().contains("asymptote"));
+        assert!(parse_asymptote_version_output(&ver).is_some());
 
         let dir = tempfile::tempdir().unwrap();
         let svc = AsymptoteBuildService::new();

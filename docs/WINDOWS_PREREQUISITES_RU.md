@@ -1,6 +1,6 @@
 # Пререквизиты Windows 11 Pro x64 для TikZarium Studio (`v1.0.1` / `v1.1.0` Tauri)
 
-**Назначение:** единый перечень обязательных системных компонентов, пакетов TeX (MiKTeX для `XeLaTeX` и `LuaLaTeX`), шрифтов, утилит Poppler и языковых раскладок для работы и приёмки `W0/W1/W3/W4` на **Windows 11 Pro x64** (`build 22631`).  
+**Назначение:** единый перечень обязательных системных компонентов, пакетов TeX (MiKTeX для `XeLaTeX` и `LuaLaTeX`), шрифтов, утилит Poppler и языковых раскладок для работы и приёмки `W0/W1/W3/W4` на **Windows 11 Pro x64** (`v1.0.1`: `build 22631`; активный стенд `v1.1.0` / `Ф1B`: `VM-15971F09-E44`, `178.171.122.151`, `build 26200`).  
 **Связанные документы:** [DEV_SETUP.md](DEV_SETUP.md) · [WINDOWS_1_0_RELEASE_CONTROL_RU.md](WINDOWS_1_0_RELEASE_CONTROL_RU.md) · [WIN11_W3_TESTER_BRIEF_RU.md](WIN11_W3_TESTER_BRIEF_RU.md)
 
 > **Политика доверия (`AGENTS.md #8–9`):** TikZarium **не содержит** встроенный дистрибутив TeX, **не доустанавливает** пакеты в фоне (`--disable-installer`), не включает `shell-escape`, не правит реестр/UAC/системный `PATH` и не переносит системные шрифты. Все компоненты ниже устанавливаются владельцем или администратором стенда заранее до прогона.
@@ -9,7 +9,7 @@
 
 ## 1. Окружение выполнения GUI (`Tauri v2` / WebView2)
 
-1. **ОС:** Windows 11 Pro x64 (проверено на `23H2`, `build 22631`, где `HKLM\...\CurrentVersion\ProductName` может по-прежнему возвращать строку `"Windows 10 Pro"`, а `Win32_OperatingSystem.Caption` — `"Майкрософт Windows 11 Pro"`).
+1. **ОС:** Windows 11 Pro x64 (`v1.0.1` проверен на `23H2 build 22631`; активный стенд `v1.1.0` / `Ф1B` — `VM-15971F09-E44`, `178.171.122.151`, `build 26200`; в реестре `HKLM\...\CurrentVersion\ProductName` может по-прежнему возвращаться строка `"Windows 10 Pro"`, а `Win32_OperatingSystem.Caption` — `"Microsoft Windows 11 Pro"` / `"Майкрософт Windows 11 Pro"`).
 2. **Microsoft Edge WebView2 Runtime:** вечнозелёный системный runtime (`hklm_wow6432node_pv >= 158.0.4370.61`), так как portable-сборка собирается с политикой `webviewInstallMode: "skip"`.
 3. **Запуск без повышенных привилегий (рекомендуется для рабочего профиля):** обычная пользовательская сессия без Elevation. При запуске из elevated-токена `Admin` приложение/CLI сохраняет явное предупреждение по `AGENTS.md #9`.
 
@@ -94,20 +94,22 @@ miktex packages install pgfplots siunitx mathtools physics tikz-dimline circuiti
 
 ## 4. Poppler PDF-утилиты
 
-Должны быть доступны в `PATH` (или в каталоге MiKTeX `miktex\bin\x64\`) для растеризации превью и строгого аудита PDF:
+Должны быть доступны в `PATH` или через переменную окружения `POPPLER_BIN` (на стенде `VM-15971F09-E44`: `POPPLER_BIN=C:\DevTools\Poppler\current\Library\bin` без изменения `Machine PATH`, версия `Poppler 26.09.0-0`) для растеризации превью и строгого независимого аудита PDF:
 - `pdftoppm.exe` — растеризация первой страницы PDF для подложки и превью;
 - `pdfinfo.exe` — проверка структуры PDF и числа страниц;
 - `pdftotext.exe` — извлечение текста в UTF-8 (подтверждение читаемости кириллицы `Точка` / `кириллица`);
 - `pdffonts.exe` — проверка встраивания шрифтов (`emb=yes`) и наличия таблиц `ToUnicode` (`uni=yes`).
 
+`TikZarium Studio` и скрипты ворот `M4-Gate.ps1` / `W3-Interactive.ps1` выполняют read-only поиск в `POPPLER_BIN` (при отсутствии явного override `TIKZARIUM_PDFTOCAIRO`), предпочитая независимый Poppler утилите `pdftotext.exe` из состава MiKTeX.
+
 ### 4.1. Опциональные бинарники `v1.1.0` (Волна D / Ф1B)
 
 Эти утилиты не требуются для базового `XeLaTeX`/TikZ сценария `v1.0.1`, не входят в поставку TikZarium и подключаются только явно пользователем (без автоустановки и silent fallback):
 
-- **`pdftocairo.exe`** (Poppler) — публикационный векторный экспорт эталонного PDF → SVG (поддерживается переменная `TIKZARIUM_PDFTOCAIRO`).
-- **`asy.exe`** (Asymptote, лицензия **GPL-3+**) — внешний научный профиль `.asy → PDF` с явным выбором TeX-бэкенда (`xelatex` / `lualatex` / `none`, переменная `TIKZARIUM_ASY`).
-- **`typst.exe`** (Typst) — внешний научный профиль `.typ → PDF` (`ST-SCI`, переменная `TIKZARIUM_TYPST`). Для офлайн-сборки диаграмм CeTZ пакет `@preview/cetz:0.5.3` должен быть заранее размещён в локальном кэше без сетевого обращения:
-  - стандартный путь кэша Windows: **`%LOCALAPPDATA%\typst\packages\preview\cetz\0.5.3\typst.toml`** (также проверяются `%APPDATA%\typst\packages`, `TYPST_PACKAGE_CACHE_PATH`, `TYPST_PACKAGE_PATH` и `TIKZARIUM_TYPST_PACKAGE_PATH`).
+- **`pdftocairo.exe`** (Poppler) — публикационный векторный экспорт эталонного PDF → SVG (поддерживается переменная `TIKZARIUM_PDFTOCAIRO` и `POPPLER_BIN`).
+- **`asy.exe` / `miktex-asy.exe`** (Asymptote, лицензия **GPL-3+**) — внешний научный профиль `.asy → PDF` с явным выбором TeX-бэкенда (`xelatex` / `lualatex` / `none`, переменная `TIKZARIUM_ASY`). На стенде `VM-15971F09-E44` установлен `miktex-asy 2.88` (`C:\DevTools\MiKTeX\install\miktex\bin\x64\asy.exe`).
+- **`typst.exe`** (Typst) — внешний научный профиль `.typ → PDF` (`ST-SCI`, переменная `TIKZARIUM_TYPST`). На стенде `VM-15971F09-E44` установлен `typst 0.15.1` (`C:\DevTools\PortableCLI\typst.exe`). Для офлайн-сборки диаграмм CeTZ пакеты `@preview/cetz:0.5.3` и зависимость `@preview/oxifmt:1.0.0` должны быть заранее размещены в локальном кэше без сетевого обращения:
+  - стандартный путь кэша Windows: **`%LOCALAPPDATA%\typst\packages\preview\cetz\0.5.3\typst.toml`** и **`%LOCALAPPDATA%\typst\packages\preview\oxifmt\1.0.0\typst.toml`** (также проверяются `%APPDATA%\typst\packages`, `TYPST_PACKAGE_CACHE_PATH`, `TYPST_PACKAGE_PATH` и `TIKZARIUM_TYPST_PACKAGE_PATH`).
 
 ---
 

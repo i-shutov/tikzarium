@@ -114,6 +114,27 @@ function Find-GateTool {
         [Parameter(Mandatory)][string]$Name,
         [switch]$CheckPopplerPortable
     )
+    if ($CheckPopplerPortable) {
+        $popplerRaw = @(
+            $env:POPPLER_BIN,
+            [Environment]::GetEnvironmentVariable('POPPLER_BIN', 'Machine'),
+            [Environment]::GetEnvironmentVariable('POPPLER_BIN', 'User')
+        ) | Where-Object { -not [string]::IsNullOrWhiteSpace($_) }
+        foreach ($raw in $popplerRaw) {
+            foreach ($segment in ($raw -split ';')) {
+                $dir = $segment.Trim().Trim('"')
+                if ([string]::IsNullOrWhiteSpace($dir)) { continue }
+                try {
+                    $candidate = [IO.Path]::Combine($dir, ($Name + '.exe'))
+                    if ([IO.File]::Exists($candidate)) {
+                        return $candidate
+                    }
+                } catch {
+                    continue
+                }
+            }
+        }
+    }
     $cmd = Get-Command ($Name + '.exe') -ErrorAction SilentlyContinue
     if ($cmd) {
         return $cmd.Source

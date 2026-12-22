@@ -20,7 +20,7 @@ use tikzarium_core::{
     PlantUmlBuildRequest, PlantUmlBuildService, PlantUmlEnvironment, Severity,
     TYPST_LICENSE_SUMMARY, TexEngineKind, TexEnvironment, TypstBuildError, TypstBuildRequest,
     TypstBuildService, TypstDiagnostic, TypstEnvironment, export_bpmn_to_standalone_tikz,
-    find_executable, parse_and_validate_bpmn_xml, render_bpmn_to_svg,
+    find_poppler_executable, parse_and_validate_bpmn_xml, render_bpmn_to_svg,
 };
 
 pub(super) fn map_asymptote_diagnostics(
@@ -121,7 +121,7 @@ pub async fn tz_render_asymptote(
             );
         };
 
-        let pdftoppm = find_executable("pdftoppm");
+        let pdftoppm = find_poppler_executable("pdftoppm");
         let Ok(work_dir) = tempfile::tempdir() else {
             return render_failure_response(
                 revision,
@@ -333,7 +333,7 @@ pub async fn tz_render_typst(
             );
         };
 
-        let pdftoppm = find_executable("pdftoppm");
+        let pdftoppm = find_poppler_executable("pdftoppm");
         let Ok(work_dir) = tempfile::tempdir() else {
             return render_failure_response(
                 revision,
