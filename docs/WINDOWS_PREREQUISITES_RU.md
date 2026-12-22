@@ -26,21 +26,21 @@
 - `booktabs` (`booktabs.sty`) — научные таблицы;
 - `standalone` — компиляция автономных фигур.
 
-### 2.2. Дополнительно обязательные пакеты MiKTeX для живой работы `LuaLaTeX` (выявлено на `win11-cloud` 2026-12-09)
+### 2.2. Дополнительно обязательные пакеты MiKTeX для живой работы `LuaLaTeX` (выявлено на `win11-cloud` 2026-12-09 и `VM-15971F09-E44` 2026-12-22)
 На чистой или минимальной установке `MiKTeX 25.12` без автоустановки формат `lualatex.fmt` падает с ошибкой `module 'lua-uni-data' not found`, если не установлены Lua-зависимости `expl3` / `luahbtex`.
 
 На эталонной станции `win11-cloud` (`build 22631`) для `LuaLaTeX` потребовались:
 - уже присутствовавшие: `luaotfload`, `lualibs`, `l3kernel`, `l3packages`;
 - **обязательно доустановленные администратором:** **`lua-uni-algos`**, **`luatexbase`**, **`ctablestack`**.
 
+На стенде `VM-15971F09-E44` (`build 26200`, `2026-12-22`) дополнительно выявлено: сам формат `lualatex.fmt` собирается и запускается, но компиляция автономных фигур `\documentclass[tikz]{standalone}` с `--disable-installer` завершается `rc=1` (`File 'infwarerr.sty' not found`), так как `standalone.cls` → `luatex85.sty`/`pdftexcmds.sty` и `graphicx` → `epstopdf-base.sty` требуют **7 разделённых пакетов Oberdiek**:
+**`infwarerr`**, **`ltxcmds`**, **`etexcmds`**, **`kvoptions`**, **`kvsetkeys`**, **`kvdefinekeys`**, **`grfext`**.
+
 Команды подготовки MiKTeX для `LuaLaTeX` (выполнять заранее от владельца MiKTeX):
 ```powershell
 miktex packages update-package-database
-miktex packages install lua-uni-algos
-miktex packages install luaotfload
-miktex packages install luatexbase
-miktex packages install lualibs
-miktex packages install ctablestack
+miktex packages install lua-uni-algos luaotfload luatexbase lualibs ctablestack
+miktex packages install infwarerr ltxcmds etexcmds kvoptions kvsetkeys kvdefinekeys grfext
 initexmf --update-fndb
 miktex formats build lualatex --engine luahbtex
 ```
@@ -107,7 +107,7 @@ miktex packages install pgfplots siunitx mathtools physics tikz-dimline circuiti
 Эти утилиты не требуются для базового `XeLaTeX`/TikZ сценария `v1.0.1`, не входят в поставку TikZarium и подключаются только явно пользователем (без автоустановки и silent fallback):
 
 - **`pdftocairo.exe`** (Poppler) — публикационный векторный экспорт эталонного PDF → SVG (поддерживается переменная `TIKZARIUM_PDFTOCAIRO` и `POPPLER_BIN`).
-- **`asy.exe` / `miktex-asy.exe`** (Asymptote, лицензия **GPL-3+**) — внешний научный профиль `.asy → PDF` с явным выбором TeX-бэкенда (`xelatex` / `lualatex` / `none`, переменная `TIKZARIUM_ASY`). На стенде `VM-15971F09-E44` установлен `miktex-asy 2.88` (`C:\DevTools\MiKTeX\install\miktex\bin\x64\asy.exe`).
+- **`asy.exe` / `miktex-asy.exe`** (Asymptote, лицензия **GPL-3+**) — внешний научный профиль `.asy → PDF` с явным выбором TeX-бэкенда (`xelatex` / `lualatex` / `none`, переменная `TIKZARIUM_ASY`). На стенде `VM-15971F09-E44` установлен `miktex-asy 2.88` (`C:\DevTools\MiKTeX\install\miktex\bin\x64\asy.exe`), однако в текущем состоянии MiKTeX обнаружено несоответствие версий бинарника и библиотеки модулей: `findtexmf plain.asy` пуст, `asy.exe` падает с `error: could not load module 'plain'`, а при явном `-dir C:\Users\Admin\AppData\Roaming\MiKTeX\asymptote` — с `plain_constants.asy: 73.1: no type of name 'using'` (синтаксис более новой версии Asymptote, не поддерживаемый `miktex-asy 2.88`). Для рабочей сборки `.asy` требуется либо синхронное обновление бинарника/пакетов Asymptote в MiKTeX, либо установка согласованной standalone-сборки Asymptote с явным `TIKZARIUM_ASY`. Встроенный `mgs.exe` (Ghostscript MiKTeX) присутствует (`C:\DevTools\MiKTeX\install\miktex\bin\x64\mgs.exe`).
 - **`typst.exe`** (Typst) — внешний научный профиль `.typ → PDF` (`ST-SCI`, переменная `TIKZARIUM_TYPST`). На стенде `VM-15971F09-E44` установлен `typst 0.15.1` (`C:\DevTools\PortableCLI\typst.exe`). Для офлайн-сборки диаграмм CeTZ пакеты `@preview/cetz:0.5.3` и зависимость `@preview/oxifmt:1.0.0` должны быть заранее размещены в локальном кэше без сетевого обращения:
   - стандартный путь кэша Windows: **`%LOCALAPPDATA%\typst\packages\preview\cetz\0.5.3\typst.toml`** и **`%LOCALAPPDATA%\typst\packages\preview\oxifmt\1.0.0\typst.toml`** (также проверяются `%APPDATA%\typst\packages`, `TYPST_PACKAGE_CACHE_PATH`, `TYPST_PACKAGE_PATH` и `TIKZARIUM_TYPST_PACKAGE_PATH`).
 
