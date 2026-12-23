@@ -4,19 +4,19 @@
 
 ## Сводная статистика покрытия
 
-- **Всего учтено требований и FE**: **499**
-- **В текущем репозитории Studio**: Реализовано — **376** · Частично (стенд / подмножество) — **50** · Описание-предложение (не реализовано) — **73**
-- **В целевом Rust-репозитории `i-shutov/tikzarium`**: В `main` (`v1.0.1`) — **96** · В `develop` (`v1.1.0` / `Ф1A–Ф1C`) — **17** · Интегрировано в `main`/`develop` — **53** · Описание-предложение — **333**
+- **Всего учтено требований и FE**: **500**
+- **В текущем репозитории Studio**: Реализовано — **379** · Частично (стенд / подмножество) — **49** · Описание-предложение (не реализовано) — **72**
+- **В целевом Rust-репозитории `i-shutov/tikzarium`**: В `main` (`v1.0.1`) — **96** · В `develop` (`v1.1.0` / `Ф1A–Ф1C`) — **23** · Интегрировано в `main`/`develop` — **53** · Описание-предложение — **328**
 
 | Раздел реестра | Всего | Реализовано | Частично (стенд) | Описание-предложение |
 | --- | ---: | ---: | ---: | ---: |
 | 1. Базовые контракты, гейты приёмки и платформы (CORE / U-G / T / W / R) | 32 | 13 | 4 | 15 |
 | 2. Продуктовый Roadmap SCIENCE_FIRST_DATA_LAST (ST-SCI … ST-DATA) | 14 | 2 | 11 | 1 |
 | 3. Критический UX-аудит (UX-F01 … UX-F14) | 14 | 14 | 0 | 0 |
-| 4. Нормативные требования корпуса Scientific-142 R4 (103 требования SC-*) | 103 | 74 | 12 | 17 |
+| 4. Нормативные требования корпуса Scientific-142 R4 (103 требования SC-*) | 103 | 76 | 11 | 16 |
 | 5. Каталог AI88: 35 специализированных пакетов и 23 библиотеки TikZ | 58 | 41 | 2 | 15 |
 | 6. Ведомость AI88: все 88 предметных сценариев (#01 … #88) | 88 | 48 | 16 | 24 |
-| 7. Функциональные элементы (FE) TikZarium Studio (N1, P01–P80, E01–E08, F01–F16, EXT, PDF, API) | 170 | 166 | 3 | 1 |
+| 7. Функциональные элементы (FE) TikZarium Studio (N1, P01–P80, E01–E08, F01–F16, EXT, PDF, API) | 171 | 167 | 3 | 1 |
 | 8. План модернизации и рефакторинга (MOD-01 … MOD-20) | 20 | 18 | 2 | 0 |
 
 ## Легенда статусов
@@ -108,7 +108,7 @@
 
 ## 4. Нормативные требования корпуса Scientific-142 R4 (103 требования SC-*)
 
-Сводка раздела: всего **103** · реализовано **74** · частично **12** · описание-предложение **17**.
+Сводка раздела: всего **103** · реализовано **76** · частично **11** · описание-предложение **16**.
 
 | ID | Тип | Статус в Studio | Статус в Rust (`i-shutov/tikzarium`) | Наименование требования / FE | Примечание и трассировка |
 | --- | --- | --- | --- | --- | --- |
@@ -142,7 +142,7 @@
 | `SC-PATH-002` | REQ | **РЕАЛИЗОВАНО** | Реализовано в Rust main (v1.0.1) | P0 · Поддержка отрезков, стрелок, прямоугольников, окружностей и кубических кривых Безье без регрессий | Шесть базовых примитивов N1 |
 | `SC-PATH-003` | REQ | **ЧАСТИЧНО (СТЕНД / ПОДМНОЖЕСТВО)** | В очереди / не в Rust-ядре | P0 · Распознавание и сохранение arc, ellipse, -- cycle и замыкания пути при редактировании | Реализовано на контурах n1 (P36, F01, F02); для произвольного TeX — MOD-06 |
 | `SC-PATH-004` | REQ | **ЧАСТИЧНО (СТЕНД / ПОДМНОЖЕСТВО)** | В очереди / не в Rust-ядре | P0 · Сохранение относительных координат + и ++ без перезаписи абсолютными числами | hasRelativeCoords в translatePackageObjectInSource защищает +/++ от перезаписи абсолютными см; визуальная правка относительных дельт — открыто (Ф1C Волна 2A) |
-| `SC-PATH-005` | REQ | **ОПИСАНИЕ-ПРЕДЛОЖЕНИЕ** | В очереди / не в Rust-ядре | P0 · Адаптер calc меняет только подтверждённый литерал, оставляя пересчёт ($...$) компилятору XeLaTeX | Описание-предложение: сейчас выражения calc в коде сохраняются как неприкосновенный текст |
+| `SC-PATH-005` | REQ | **ЧАСТИЧНО (СТЕНД / ПОДМНОЖЕСТВО)** | В develop (v1.1.0 / Ф1A–Ф1C) | P0 · Адаптер calc меняет только подтверждённый литерал, оставляя пересчёт ($...$) компилятору XeLaTeX | TS-3: coord_calc.rs + coordAndCalcSolver.ts реализуют read-only вычисление $...$, let и 10 систем координат без разворачивания выражений; автоматический SourcePatch литералов внутри выражений calc — открыто |
 | `SC-PATH-006` | REQ | **ЧАСТИЧНО (СТЕНД / ПОДМНОЖЕСТВО)** | В очереди / не в Rust-ядре | P0 · Учёт вложенных областей \begin{scope} и локальных shift/rotate/scale без выноса команды из scope | enclosingScopeTransform отслеживает опции \begin{scope} в parseScenePackageObjects без выноса команд; полный расчёт матриц трансформаций — открыто (Ф1C Волна 2A) |
 | `SC-PATH-007` | REQ | **РЕАЛИЗОВАНО** | Реализовано в Rust main (v1.0.1) | P0 · Сохранение исходного порядка наложения команд path, fill и draw | Порядок строк сохраняется и управляется явно через Z-order P06 |
 | `SC-PATH-008` | REQ | **РЕАЛИЗОВАНО** | В очереди / не в Rust-ядре | P1 · Поддержка узлов node с ключами anchor, text, font, inner sep и сохранением кириллицы/формул | Ключи якорей узлов P08 и режимы text/math в Инспекторе |
@@ -155,7 +155,7 @@
 | `SC-PLOT-005` | REQ | **РЕАЛИЗОВАНО** | В очереди / не в Rust-ядре | P0 · Распознавание \addplot и \addplot+ с формульной серией и подсветкой строки в исходнике | Распознавание формульных серий \addplot с рендером кривой и переходом к строке (MOD-07) |
 | `SC-PLOT-006` | REQ | **РЕАЛИЗОВАНО** | В очереди / не в Rust-ядре | P0 · Правка literal-параметров серии domain, samples, line width, color и mark с Undo | scanAxisSeriesLiterals и patchAxisSeriesLiteralInSource подключены в InspectorScientificAdaptersCard.tsx с Undo (Ф1C Волна 2A) |
 | `SC-PLOT-007` | REQ | **РЕАЛИЗОВАНО** | В очереди / не в Rust-ядре | P0 · Поддержка plot coordinates без перестановки и потери порядка точек | Точки координатных серий не пересортировываются |
-| `SC-PLOT-008` | REQ | **ЧАСТИЧНО (СТЕНД / ПОДМНОЖЕСТВО)** | В очереди / не в Rust-ядре | P0 · Распознавание нативного TikZ \draw plot[domain=...] по функции PGF Math без Gnuplot | Генератор P44 строит чистый PGF Math; обратный парсер произвольного plot — предложение |
+| `SC-PLOT-008` | REQ | **РЕАЛИЗОВАНО** | В develop (v1.1.0 / Ф1A–Ф1C) | P0 · Распознавание нативного TikZ \draw plot[domain=...] по функции PGF Math без Gnuplot | TS-4: scan_general_native_plots + PathActionGraph (plot expression/coordinates/file/table) без изменения узкого контракта SV-040 |
 | `SC-PLOT-009` | REQ | **РЕАЛИЗОВАНО** | Реализовано в Rust main (v1.0.1) | P0 · Сохранение математической формулы серии как исходного TeX без подмены приближёнными числами | Формулы автора в исходнике никогда не заменяются численной аппроксимацией без запроса |
 | `SC-PLOT-010` | REQ | **РЕАЛИЗОВАНО** | В очереди / не в Rust-ядре | P0 · Неприкосновенность неизвестных опций plot и пользовательских pgfkeys | patchPackageObjectInSource меняет только целевой ключ, сохраняя все пользовательские pgfkeys (MOD-07) |
 | `SC-PLOT-011` | REQ | **РЕАЛИЗОВАНО** | В очереди / не в Rust-ядре | P1 · Распознавание \legend и name path серии без их повреждения при правке соседних свойств | Соседние строки \legend и name path внутри \begin{axis} сохраняются побайтово (MOD-07) |
@@ -166,10 +166,10 @@
 | `SC-GEO-004` | REQ | **РЕАЛИЗОВАНО** | В очереди / не в Rust-ядре | P0 · Сохранение привязки fill between[of=A and B] к именам двух исходных серий | Реализовано в packageCanvasSemantics.ts (pgfplots-fillbetween) и карточке Инспектора (ofA/ofB/softClip, Ф1C Волна 1) |
 | `SC-GEO-005` | REQ | **РЕАЛИЗОВАНО** | В очереди / не в Rust-ядре | P0 · Поддержка soft clip и параметров заливки между кривыми силами PGFPlots | Реализованы softClip, split и segmentStyle в адаптере pgfplots-fillbetween и InspectorScientificAdaptersCard.tsx (Ф1C Волна 2A) |
 | `SC-GEO-006` | REQ | **РЕАЛИЗОВАНО** | В очереди / не в Rust-ядре | P1 · Изменение штриховки patterns / patterns.meta отдельно от геометрии контура | Свойство hatch_pattern в Инспекторе и мастерской P38 не меняет вершины контура |
-| `SC-GEO-007` | REQ | **ЧАСТИЧНО (СТЕНД / ПОДМНОЖЕСТВО)** | В очереди / не в Rust-ядре | P1 · Учёт слоёв pgf layers и областей clip при построении предварительного слоя и hit-test | Слои bg/main/annotations с Lock/Hide (P46) работают; учёт произвольного \clip — предложение |
+| `SC-GEO-007` | REQ | **ЧАСТИЧНО (СТЕНД / ПОДМНОЖЕСТВО)** | В develop (v1.1.0 / Ф1A–Ф1C) | P1 · Учёт слоёв pgf layers и областей clip при построении предварительного слоя и hit-test | TS-2: pgfkeys.rs/pgfkeysCascade.ts (detect_pgflayers_and_clips, pgfonlayer, scoped \clip) + генерация <clipPath> в CanvasScopedClipsDefs; привязка clipPath="url(#tz-clip-...)" к рендеру и clip-aware hit-test — открыто |
 | `SC-GEO-008` | REQ | **РЕАЛИЗОВАНО** | В очереди / не в Rust-ядре | P1 · Адаптер pic {angle=A--B--C} сохраняет ссылки на три точки при изменении радиуса дуги | Реализовано в packageCanvasSemantics.ts (tikz-pic-angle с защитой символической тройки A--B--C) и Инспекторе (Ф1C Волна 1) |
 | `SC-GEO-009` | REQ | **РЕАЛИЗОВАНО** | В очереди / не в Rust-ядре | P1 · Адаптер пакета tikz-dimline сохраняет выносные линии и подпись измерения | Адаптер tikz-dimline (парсинг, SourcePatch и карточка Инспектора) реализован; компиляция проверена под XeLaTeX (Ф1C Волна 2A) |
-| `SC-GEO-010` | REQ | **ЧАСТИЧНО (СТЕНД / ПОДМНОЖЕСТВО)** | В очереди / не в Rust-ядре | P1 · Адаптер shapes.geometric и shapes.arrows сохраняет векторные типы узлов без растеризации | Подключение библиотеки и пресеты ГОСТ 19.701 есть; полный инспектор всех форм — предложение |
+| `SC-GEO-010` | REQ | **ЧАСТИЧНО (СТЕНД / ПОДМНОЖЕСТВО)** | В develop (v1.1.0 / Ф1A–Ф1C) | P1 · Адаптер shapes.geometric и shapes.arrows сохраняет векторные типы узлов без растеризации | TS-5: relational_geom.rs/relationalGeometrySolver.ts покрывают shapes.geometric, multipart, callout и label/pin/fit/positioning (+ CanvasRelationalSnapOverlay); формы shapes.arrows (single arrow, double arrow, arrow box) — открыто |
 | `SC-MATH-001` | REQ | **РЕАЛИЗОВАНО** | В очереди / не в Rust-ядре | P0 · Различение \def, \newcommand и \pgfmathsetmacro как объявлений без замены вычисленным числом | Менеджер макросов P40 и параметризатор F08 редактируют именно объявления преамбулы |
 | `SC-MATH-002` | REQ | **РЕАЛИЗОВАНО** | В очереди / не в Rust-ядре | P0 · Распознавание \pgfmathdeclarefunction и числа параметров (например, gauss/3 в SV-042) | Реализовано в scanDeclaredPgfMathFunctions и InspectorMathAndForeachCard (Ф1C Волна 2A) |
 | `SC-MATH-003` | REQ | **РЕАЛИЗОВАНО** | В очереди / не в Rust-ядре | P0 · Изменение известного literal-аргумента функции без разворачивания выражений PGF Math | Реализовано в scanDeclaredFunctionCalls и patchDeclaredFunctionCallLiteralArgInSource с Undo (Ф1C Волна 2A) |
@@ -187,7 +187,7 @@
 | `SC-PKG-001` | REQ | **РЕАЛИЗОВАНО** | Реализовано в Rust main (v1.0.1) | P0 · Пять раздельных статусов пакета/библиотеки: установка, подключение, движок, GUI, справка | Полностью реализовано в каталоге и матрице библиотек |
 | `SC-PKG-002` | REQ | **РЕАЛИЗОВАНО** | Реализовано в Rust main (v1.0.1) | P0 · Подключение пакета создаёт видимый обратимый SourcePatch преамбулы без скрытой установки из сети | Предпросмотр диффа преамбулы и откат Undo |
 | `SC-PKG-003` | REQ | **РЕАЛИЗОВАНО** | Интегрировано в main/develop | P0 · Версионированные сведения о синтаксисе и прямые ссылки на оригинальное руководство в F1 | Индекс прямых точек PDF-мануалов с номерами страниц и секций |
-| `SC-PKG-004` | REQ | **ЧАСТИЧНО (СТЕНД / ПОДМНОЖЕСТВО)** | В очереди / не в Rust-ядре | P0 · Раздельный учёт семейств PGFPlots и tikz-dimline (наличие .sty не означает GUI PASS) | PGFPlots выделен; отдельный манифест tikz-dimline запланирован в MOD-08 |
+| `SC-PKG-004` | REQ | **РЕАЛИЗОВАНО** | В develop (v1.1.0 / Ф1A–Ф1C) | P0 · Раздельный учёт семейств PGFPlots и tikz-dimline (наличие .sty не означает GUI PASS) | TS-0/TS-7: extensions/tikz-dimline.toml отдельно от PGFPlots + scanDimlines/planInsertOrPatchDimline |
 | `SC-PKG-005` | REQ | **РЕАЛИЗОВАНО** | Интегрировано в main/develop | P1 · Расширение каталога не меняет семантику существующих 6 примитивов и не ломает тесты N1/N2 | Все контракты N1/N2 и 23/23 джоба CI зелёные |
 | `SC-PKG-006` | REQ | **РЕАЛИЗОВАНО** | Реализовано в Rust main (v1.0.1) | P0 · Декларативные манифесты расширений без динамической подгрузки DLL/dylib и сетевого кода | Только статические декларативные описания TOML/TS |
 | `SC-BUILD-001` | REQ | **ЧАСТИЧНО (СТЕНД / ПОДМНОЖЕСТВО)** | Реализовано в Rust main (v1.0.1) | P0 · Вызов установленного пользователем XeLaTeX напрямую без командной оболочки shell | В Rust build.rs — прямой Command::new; в веб-стенде — задача MOD-09 |
@@ -378,7 +378,7 @@
 
 ## 7. Функциональные элементы (FE) TikZarium Studio (N1, P01–P80, E01–E08, F01–F16, EXT, PDF, API)
 
-Сводка раздела: всего **170** · реализовано **166** · частично **3** · описание-предложение **1**.
+Сводка раздела: всего **171** · реализовано **167** · частично **3** · описание-предложение **1**.
 
 | ID | Тип | Статус в Studio | Статус в Rust (`i-shutov/tikzarium`) | Наименование требования / FE | Примечание и трассировка |
 | --- | --- | --- | --- | --- | --- |
@@ -517,7 +517,7 @@
 | `PDF-05` | FE | **РЕАЛИЗОВАНО** | Интегрировано в main/develop | Офлайн-скрипты сборки индекса kpsewhich + PyMuPDF (01_discover_texlive_manuals.sh, 02_extract_pdf_anchors.py) | Генерация и скачивание готовых артефактов индексации без коммита самих PDF |
 | `API-V1` | FE | **РЕАЛИЗОВАНО** | Реализовано в Rust main (v1.0.1) | Полная обратная совместимость со всеми 26 операциями и прямоугольниками виджетов tikzarium-qa-control v1 | Проверено контрактами studioControlApi.test.ts |
 | `API-V2` | FE | **РЕАЛИЗОВАНО** | Интегрировано в main/develop | Расширенный JSONL-движок tikzarium-qa-control v2 (64 операции: 26 v1 + 38 новых v2, включая package_canvas.* и insights.inspect) | studioControlApi.ts + живая JSONL-консоль во вкладке 3 окна PDF-мануала |
-| `ARCH-API-01` | REQ | **ЧАСТИЧНО (СТЕНД / ПОДМНОЖЕСТВО)** | В develop (v1.1.0 / Ф1A–Ф1C) | Инвариант ТЗ §2.13: 100% паритет UI ↔ API для тестов и ИИ-агентов с минимизацией GUI E2E (StudioControlEngine JSONL + tikzarium-core/IPC + tikzarium-cli) | Волны D+E: tikzarium-cli расширен реальными подкомандами (doctor --json, build --engine xelatex\|lualatex + .asy/.typ/.uml/.bpmn, export, scan, patch, deps, control JSONL 1 MiB); StudioControlEngine расширен до 111 операций (64 v1/v2 + 47 мультидоменных/семантических TikZ); opt-in живой мост window.__TIKZARIUM_STUDIO_API__; каталог TAURI_V2_IPC_CATALOG синхронизирован со всеми 22 #[tauri::command] и типизированными Request DTO (0 clippy::too_many_arguments); остались домены Ф4–Ф9 |
+| `ARCH-API-01` | REQ | **ЧАСТИЧНО (СТЕНД / ПОДМНОЖЕСТВО)** | В develop (v1.1.0 / Ф1A–Ф1C) | Инвариант ТЗ §2.13: 100% паритет UI ↔ API для тестов и ИИ-агентов с минимизацией GUI E2E (StudioControlEngine JSONL + tikzarium-core/IPC + tikzarium-cli) | Волны D+E+TS-0…TS-8: tikzarium-cli control (1 MiB JSONL, +tikz.cst/style/layer/math/calc/path/plot/node/geom/matrix/graph/pkg.scan); StudioControlEngine / studioMultiDomainOps расширены операциями TS-1…TS-7 (clean.*, style.*, scope.*, layer.*, math.*, tikzmath.*, calc.*, coord.*, foreach.*, path.*, arrow_meta.*, decoration.*, pattern_meta.*, spy.*, node.*, geom.*, matrix.*, chain.*, tree.*, graph.*, pkg.*); Tauri IPC — 24 #[tauri::command] (+tz_parse_tikz_cst, +tz_plan_tikz_constraint_patch); остались домены Ф4–Ф9 |
 | `GH-03` | FE | **РЕАЛИЗОВАНО** | В очереди / не в Rust-ядре | Генератор автономного shell-скрипта создания ветки и локального прогона cargo test --workspace | buildSelfContainedGitSyncShellScript (серверные маршруты GitHub OAuth/PR удалены в пользу offline-first) |
 | `ERG-01` | FE | **РЕАЛИЗОВАНО** | В очереди / не в Rust-ядре | Трёхзонная верхняя шапка и разгруженная однорядная рабочая панель под ноутбуки 1280–1440px | App.tsx (экономия ~130px горизонтальной ширины) |
 | `ERG-02` | FE | **РЕАЛИЗОВАНО** | В очереди / не в Rust-ядре | Полное устранение жёстко зашитого тёмного хрома в модальном окне PDF-мануала и ПКМ-меню холста на светлых темах | Семантические CSS-переменные var(--tz-*) во всех 4 темах |
@@ -552,6 +552,7 @@
 | `F1C-TAIL-01` | FE | **РЕАЛИЗОВАНО** | В develop (v1.1.0 / Ф1A–Ф1C) | Фаза Ф1C (хвост) · Встроенные вкладки .asy/.typ (WorkspaceDomainModeBar), 20-я IPC tz_open_relative_project_file (SC-DATA-005), MOD-03 (CanvasRulersAndGridSvg, InspectorDataDependenciesCard), протокол пилота T0–T8 и гейт Penrose | T0–T8 остаётся NOT_MEASURED (нужны 5 людей); Penrose остаётся BLOCKED (ждёт списка операций) |
 | `UML-F2-01` | FE | **РЕАЛИЗОВАНО** | В develop (v1.1.0 / Ф1A–Ф1C) | Фаза Ф2 (ST-UML) · 6 видов UML 2.5 (pgf-umlcd v0.3, pgf-umlsd v0.7, component/usecase/state/activity + PlantUML SANDBOX), 21-я IPC tz_render_plantuml, 2 манифеста, 7 семантических правил, ME-L3 SourcePatch+Undo и 14 карточек F1 | HOSTED_GUI на develop (shiny239); plantuml CLI и tikz-uml.sty не автоустанавливаются; нативный Win11/10 W3 открыт |
 | `BPMN-F3-01` | FE | **РЕАЛИЗОВАНО** | В develop (v1.1.0 / Ф1A–Ф1C) | Фаза Ф3 (ST-BPMN) · Нативный zero-dep OMG BPMN 2.0 XML + BPMNDI (bpmn.rs + bpmnStudio.ts), 22-я IPC tz_validate_and_export_bpmn, XXE-отказ, сохранность extensionElements/комментариев/CRLF, интерактивный холст, SVG/TikZ/PDF и 12 карточек F1 | HOSTED_GUI на develop (shiny239); НЕ execution engine; нативный Win11/10 W3 открыт |
+| `TIKZ-FULL-SEM-01` | FE | **РЕАЛИЗОВАНО** | В develop (v1.1.0 / Ф1A–Ф1C) | Волны TS-0…TS-8 (ТЗ v3.2) · Полная семантика PGF/TikZ: Tier-2 телеметрия _tz_driver.tex (0.00000 pt /CropBox), dual-runtime zero-regex Clean-TikZ CST (37-кейс контракт), pgfkeys/CTM/pgfonlayer/clip, pgfmath/tikzmath/10 систем/calc/foreach/DAG, PathActionGraph, relational nodes + De Casteljau intersections, matrix/chains/trees/graph (+Lua #68), 11 научных пакетов (+Lua #65/#86), отказ от canvas-n1/hybrid | UNIT_EVENT / HOSTED_GUI на shiny239 (142 SCI142 + 20 MSU + 88 AI88 85 Xe/3 Lua); 24 #[tauri::command]; нативные Win11 120/192 DPI (NOT_RUN / BLOCKED_BY_RDP_SCALING) и ST-DATA остаются открытыми |
 
 ## 8. План модернизации и рефакторинга (MOD-01 … MOD-20)
 

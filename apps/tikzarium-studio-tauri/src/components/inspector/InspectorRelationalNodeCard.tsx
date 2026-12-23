@@ -235,12 +235,12 @@ export const InspectorRelationalNodeCard: React.FC<InspectorRelationalNodeCardPr
         onClick={() => setExpanded((v) => !v)}
         className="w-full flex items-center justify-between gap-2 text-left font-medium hover:text-[var(--tz-link)]"
       >
-        <span className="inline-flex items-center gap-1.5">
+        <span className="inline-flex items-center gap-1.5 min-w-0">
           <Compass className="w-3.5 h-3.5 text-[var(--tz-link)] shrink-0" />
-          <span>Связи узлов и геометрия (clean TikZ)</span>
+          <span className="truncate">Связи узлов и геометрия</span>
         </span>
-        <span className="text-[10px] font-mono text-[var(--tz-muted)] tabular-nums">
-          {nodeSummary.total} узлов · {nodeSummary.posCount} pos · {expanded ? '▴' : '▾'}
+        <span className="text-[10px] font-mono text-[var(--tz-muted)] tabular-nums whitespace-nowrap shrink-0">
+          {nodeSummary.total} узл. · {nodeSummary.posCount} pos · {expanded ? '▴' : '▾'}
         </span>
       </button>
 

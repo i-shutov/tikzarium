@@ -191,11 +191,11 @@ export const InspectorStructuralLayoutCard: React.FC<InspectorStructuralLayoutCa
         onClick={() => setExpanded((v) => !v)}
         className="w-full flex items-center justify-between gap-2 text-left font-medium hover:text-[var(--tz-link)]"
       >
-        <span className="inline-flex items-center gap-1.5">
+        <span className="inline-flex items-center gap-1.5 min-w-0">
           <Grid2x2 className="w-3.5 h-3.5 text-[var(--tz-link)] shrink-0" />
-          <span>Раскладки: матрицы, цепочки, деревья, графы</span>
+          <span className="truncate">Матрицы, цепочки, графы</span>
         </span>
-        <span className="text-[10px] font-mono text-[var(--tz-muted)] tabular-nums">
+        <span className="text-[10px] font-mono text-[var(--tz-muted)] tabular-nums whitespace-nowrap shrink-0">
           M:{summary.matrixCount} C:{summary.chains.length} T:{summary.treeCount} G:{summary.graphCount} {expanded ? '▴' : '▾'}
         </span>
       </button>

@@ -156,6 +156,16 @@
   - Реляционная геометрия (настоящий идиоматический TikZ): `name intersections={of=pA and pB}`, перпендикуляр `calc` `($(A)!(P)!(B)$)` + `\pic {right angle}`, середина `($(A)!0.5!(B)$)`, дуга угла `\pic {angle}` (`angles`+`quotes`) и параметрическая дуга `arc`.
   - UI и `ARCH-API-01`: карточка «Переменные и геометрия TikZ» и кнопка `ƒ` привязки в `Свойства`, динамический рендер `\R`/`at_ref`/`relative_of` и маркеры точек на `CanvasStage`, автодополнение переменных/координат/идиом и 1-клик баннер недостающих библиотек в `TexSourceEditor`, +`13` API-операций `tikz.*` (`111` всего в `StudioControlEngine`).
 
+### WAVE-TS: Волны TS-0…TS-8 (ТЗ v3.2). Полная семантика PGF/TikZ, Clean-TikZ CST и 11 научных пакетов
+- **Горизонт**: Реализовано и проверено на `develop` (`shiny239` `UNIT_EVENT` / `HOSTED_GUI`)
+- **Статус**: **ГОТОВО НА DEVELOP**
+- **Ключевые результаты**:
+  - `TS-0` (`56536d0`): неразрушающая Tier-2 PGF-телеметрия (`_tz_driver.tex`, `TZP:` через `\wlog`/`\write-1`, `0.00000 pt` `/CropBox`, калибровка 1:1 `< 0.05 мм`), 18 TOML-манифестов, 42 библиотеки TikZ.
+  - `TS-1..TS-2` (`d0b3717`): dual-runtime zero-regex Clean-TikZ CST (Rust + TS, 37-кейс общий контракт), `24` IPC-команды (`+tz_parse_tikz_cst`, `+tz_plan_tikz_constraint_patch`), каскад `pgfkeys`, стек аффинных матриц `CTM`, `pgfonlayer`, `CanvasScopedClipsDefs` и `InspectorStyleCascadeCard`.
+  - `TS-3..TS-4` (`f10a4ca`, `4b8fc59`): `pgfmath`, `\tikzmath`, все 10 систем координат, `calc`/`let`, `\foreach` preview, `< 2 мс` `SceneDependencyDag`, `PathActionGraph` (9 действий / 17 сегментов), `scan_general_native_plots` (`SC-PLOT-008`), `CanvasCleanSceneLayer` и `InspectorPathAndVisualsCard`.
+  - `TS-5..TS-7` (`858ef6b`, `f177f22`, `365c491`): `parseCleanNodeSpec` (`multipart`, `label`/`pin`, `fit`, `positioning`), 25 пар пересечений кривых (вкл. De Casteljau Cubic–Cubic), `PGF-QUOTES-BABEL`, `\matrix`/`chains`/`trees`/`\graph` (+ `PGF-MATRIX-BEAMER-AMP` и Lua `#68`), 11 глубоких пакетных адаптеров (`pgfplots`, `tkz-euclide` + Lua `#65`, `circuitikz`, `tikz-cd`, `forest`, `chemfig`/`modiagram`/`mhchem`, `tikz-3dplot`, `tikz-optics`, `stanli`, `tikz-dimline`, `quantikz`), удаление режимов `canvas-n1`/`hybrid`.
+  - `TS-8`: квалификация `142/142 SCI142 + 20/20 MSU + 88/88 AI88` (`85 XeLaTeX + 3 LuaLaTeX #65/#68/#86`), стресс `G3`, 3 независимых цикла `review-agent` (`10+8+7` правок), синхронизация реестров и `shiny239_qa.sh --mode full`.
+
 ### PHASE-F4-F9: Фазы Ф4–Ф9. `ST-ENG` → `ST-CHEMBIO` → `ST-ANIM` → `ST-OTHER` → `ST-DATA` → консолидация
 - **Горизонт**: Последовательная очередь (`ST-DATA` строго последним)
 - **Статус**: **В ОЧЕРЕДИ ПРИОРИТЕТА**

@@ -626,10 +626,9 @@ mod shared_cst_contract_tests {
 
     #[test]
     fn shared_tikz_cst_contract_matches_typescript_and_exact_undo() {
-        let cases: Vec<CstCase> = serde_json::from_str(include_str!(
-            "../../tests/tikz-cst-patch-contract-v1.json"
-        ))
-        .expect("parse tikz-cst-patch-contract-v1.json");
+        let cases: Vec<CstCase> =
+            serde_json::from_str(include_str!("../../tests/tikz-cst-patch-contract-v1.json"))
+                .expect("parse tikz-cst-patch-contract-v1.json");
         assert!(cases.len() >= 25);
 
         for c in cases {
@@ -653,8 +652,11 @@ mod shared_cst_contract_tests {
                     if let Some(exp_kinds) = c.expected_statement_kinds
                         && let Some(pic) = doc.pictures.first()
                     {
-                        let actual: Vec<&str> =
-                            pic.statements.iter().map(|s| stmt_kind_tag(&s.kind)).collect();
+                        let actual: Vec<&str> = pic
+                            .statements
+                            .iter()
+                            .map(|s| stmt_kind_tag(&s.kind))
+                            .collect();
                         let expected: Vec<&str> = exp_kinds.iter().map(String::as_str).collect();
                         assert_eq!(actual, expected, "{} statement kinds", c.id);
                     }
@@ -684,11 +686,8 @@ mod shared_cst_contract_tests {
                 "multi-patch" => {
                     let src = c.source.as_deref().unwrap_or("");
                     let patches = c.patches.unwrap_or_default();
-                    let res = apply_multi_span_checked_patch(
-                        src,
-                        &patches,
-                        c.expected_digest.as_deref(),
-                    );
+                    let res =
+                        apply_multi_span_checked_patch(src, &patches, c.expected_digest.as_deref());
                     if let Some(acc) = c.accepted {
                         assert_eq!(res.ok, acc, "{}: {:?}", c.id, res.error_ru);
                     }
@@ -703,7 +702,12 @@ mod shared_cst_contract_tests {
                                 Some(&res.after_digest),
                             );
                             assert!(undo.ok, "{} undo failed: {:?}", c.id, undo.error_ru);
-                            assert_eq!(undo.next_source.as_bytes(), src.as_bytes(), "{} undo bytes", c.id);
+                            assert_eq!(
+                                undo.next_source.as_bytes(),
+                                src.as_bytes(),
+                                "{} undo bytes",
+                                c.id
+                            );
                         }
                     }
                 }

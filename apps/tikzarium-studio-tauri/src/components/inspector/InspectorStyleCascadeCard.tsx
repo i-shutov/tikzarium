@@ -153,26 +153,26 @@ export const InspectorStyleCascadeCard: React.FC<InspectorStyleCascadeCardProps>
         </div>
       )}
 
-      <div className="grid grid-cols-[1fr_1.4fr_auto] gap-1">
+      <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_auto] gap-1">
         <input
           type="text"
           value={newStyleName}
           onChange={(e) => setNewStyleName(e.target.value)}
           placeholder="имя стиля"
-          className="px-1.5 py-1 rounded border border-[var(--tz-outline)] bg-[var(--tz-window)] text-[var(--tz-text)] font-mono text-[10px]"
+          className="min-w-0 w-full px-1.5 py-1 rounded border border-[var(--tz-outline)] bg-[var(--tz-window)] text-[var(--tz-text)] font-mono text-[10px]"
         />
         <input
           type="text"
           value={newStyleBody}
           onChange={(e) => setNewStyleBody(e.target.value)}
           placeholder="draw=...,thick"
-          className="px-1.5 py-1 rounded border border-[var(--tz-outline)] bg-[var(--tz-window)] text-[var(--tz-text)] font-mono text-[10px]"
+          className="min-w-0 w-full px-1.5 py-1 rounded border border-[var(--tz-outline)] bg-[var(--tz-window)] text-[var(--tz-text)] font-mono text-[10px]"
         />
         <button
           type="button"
           onClick={handleUpsertStyle}
           title="Добавить или обновить стиль в \tikzset"
-          className="inline-flex items-center gap-1 px-2 py-1 rounded bg-[var(--tz-accent)] hover:opacity-90 text-white text-[10px] font-medium cursor-pointer"
+          className="inline-flex items-center gap-1 px-2 py-1 rounded bg-[var(--tz-accent)] hover:opacity-90 text-white text-[10px] font-medium whitespace-nowrap shrink-0 cursor-pointer"
         >
           <Plus className="w-3 h-3" />
           Стиль
