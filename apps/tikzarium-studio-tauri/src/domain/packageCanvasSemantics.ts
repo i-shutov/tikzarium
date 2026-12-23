@@ -43,31 +43,31 @@ export const ROADMAP_STAGE_META: Record<
   'ST-SCI': {
     order: 1,
     code: 'ST-SCI',
-    shortRu: '1. Наука (ST-SCI)',
+    shortRu: 'Научная графика',
     titleRu: 'Приоритет №1: Научная графика, физика, математика и PGFPlots',
   },
   'ST-UML': {
     order: 2,
     code: 'ST-UML',
-    shortRu: '2. Автоматы и UML',
+    shortRu: 'Автоматы и UML',
     titleRu: 'Этап 2: Конечные автоматы, графы состояний и диаграммы классов',
   },
   'ST-BPMN': {
     order: 3,
     code: 'ST-BPMN',
-    shortRu: '3. Процессы и сети',
+    shortRu: 'Процессы и сети',
     titleRu: 'Этап 3: Блок-схемы ГОСТ 19.701, сети Петри и конвейеры',
   },
   'ST-ENG': {
     order: 4,
     code: 'ST-ENG',
-    shortRu: '4. Инженерия (ST-ENG)',
+    shortRu: 'Инженерные схемы',
     titleRu: 'Этап 4: Электрические цепи CircuiTikZ, ТАУ, балки и опоры ГОСТ',
   },
   'ST-CHEMBIO': {
     order: 5,
     code: 'ST-CHEMBIO',
-    shortRu: '5. Химия и био',
+    shortRu: 'Химия и биология',
     titleRu: 'Этап 5: Структурные формулы ChemFig и уравнения mhchem',
   },
   'ST-ANIM': {

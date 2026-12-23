@@ -34,7 +34,7 @@ const CANVAS_FAMILY_OPTIONS: readonly { id: CanvasPackageFamilyId; labelRu: stri
 ];
 
 const HEADER_SHORTCUT_OPTIONS: readonly { id: HeaderShortcutId; labelRu: string }[] = [
-  { id: 'workshops', labelRu: 'Мастерские' },
+  { id: 'workshops', labelRu: 'Генераторы' },
   { id: 'samples', labelRu: 'Образцы курсов' },
   { id: 'manual', labelRu: 'Мануал' },
   { id: 'autobuild', labelRu: 'Автосборка PDF' },
@@ -53,7 +53,7 @@ export const WorkspaceToolsetPopover: React.FC<WorkspaceToolsetPopoverProps> = (
     role="dialog"
     aria-label="Настройка наборов инструментов рабочей среды"
     data-testid="workspace-toolset-popover"
-    className="w-[396px] max-w-[calc(100vw-24px)] max-h-[calc(100vh-72px)] overflow-y-auto rounded-lg border border-[var(--tz-outline)] bg-[var(--tz-panel)] text-[var(--tz-text)] shadow-2xl p-3 text-xs space-y-3"
+    className="w-[500px] max-w-[calc(100vw-24px)] max-h-[calc(100vh-72px)] overflow-y-auto rounded-lg border border-[var(--tz-outline)] bg-[var(--tz-panel)] text-[var(--tz-text)] shadow-2xl p-3.5 text-xs space-y-3"
   >
     <div className="flex items-start justify-between gap-2 pb-2 border-b border-[var(--tz-outline)]">
       <div className="min-w-0">
@@ -61,13 +61,14 @@ export const WorkspaceToolsetPopover: React.FC<WorkspaceToolsetPopoverProps> = (
           <SlidersHorizontal className="w-3.5 h-3.5 text-[var(--tz-link)] shrink-0" />
           <span>Наборы элементов</span>
         </div>
-        <p className="text-[11px] text-[var(--tz-muted)] mt-0.5 leading-snug">
+        <p className="text-[11px] text-[var(--tz-muted)] mt-0.5 leading-snug whitespace-normal">
           Скройте ненужные форматы и палитры. Любой модуль всегда доступен через Ctrl+K.
         </p>
       </div>
       <button
         type="button"
         onClick={onClose}
+        title="Закрыть настройку наборов (Esc)"
         aria-label="Закрыть настройку наборов"
         className="p-1 rounded hover:bg-[var(--tz-hover)] text-[var(--tz-muted)] hover:text-[var(--tz-text)] shrink-0"
       >
@@ -97,7 +98,7 @@ export const WorkspaceToolsetPopover: React.FC<WorkspaceToolsetPopoverProps> = (
                 <span className="truncate">{preset.titleRu}</span>
                 {active && <Check className="w-3 h-3 text-[var(--tz-link)] shrink-0" />}
               </div>
-              <div className="text-[10.5px] font-normal text-[var(--tz-muted)] leading-snug mt-0.5">
+              <div className="text-[10.5px] font-normal text-[var(--tz-muted)] leading-snug mt-0.5 whitespace-normal">
                 {preset.descriptionRu}
               </div>
             </button>
@@ -144,23 +145,27 @@ export const WorkspaceToolsetPopover: React.FC<WorkspaceToolsetPopoverProps> = (
     </div>
 
     <div className="space-y-1.5 pt-2 border-t border-[var(--tz-outline)]">
-      <label className="flex items-center justify-between gap-2 cursor-pointer text-[11px]">
+      <div className="flex items-center justify-between gap-2 text-[11px]">
         <span className="font-semibold text-[var(--tz-muted)]">
           Палитры пакетов на холсте TikZ
         </span>
-        <input
-          type="checkbox"
-          data-testid="toolset-show-canvas-bar"
-          checked={toolset.showCanvasPackageBar}
-          onChange={(e) =>
-            onChangeToolset({
-              ...toolset,
-              presetId: 'custom',
-              showCanvasPackageBar: e.target.checked,
-            })
-          }
-        />
-      </label>
+        <label className="inline-flex items-center gap-1.5 cursor-pointer text-[10.5px] text-[var(--tz-muted)] hover:text-[var(--tz-text)] whitespace-nowrap">
+          <input
+            type="checkbox"
+            data-testid="toolset-show-canvas-bar"
+            title="Показать или скрыть панель палитр пакетов над холстом"
+            checked={toolset.showCanvasPackageBar}
+            onChange={(e) =>
+              onChangeToolset({
+                ...toolset,
+                presetId: 'custom',
+                showCanvasPackageBar: e.target.checked,
+              })
+            }
+          />
+          <span>Показать панель</span>
+        </label>
+      </div>
       {toolset.showCanvasPackageBar && (
         <div className="grid grid-cols-2 gap-1">
           {CANVAS_FAMILY_OPTIONS.map((fam) => {
@@ -223,11 +228,16 @@ export const WorkspaceToolsetPopover: React.FC<WorkspaceToolsetPopoverProps> = (
 
     <div className="pt-2 border-t border-[var(--tz-outline)] flex items-center justify-between gap-2">
       <span className="text-[10.5px] text-[var(--tz-muted)]">
-        Профиль: <strong className="text-[var(--tz-text)]">{toolset.presetId}</strong>
+        Профиль:{' '}
+        <strong className="text-[var(--tz-text)]">
+          {WORKSPACE_TOOLSET_PRESETS.find((p) => p.id === toolset.presetId)?.titleRu ??
+            'Свой набор'}
+        </strong>
       </span>
       <button
         type="button"
         data-testid="toolset-reset-btn"
+        title="Вернуть рекомендуемый минимальный научный набор «Научный TikZ»"
         onClick={() => onChangeToolset(applyWorkspaceToolsetPreset('sci-tikz'))}
         className="inline-flex items-center gap-1 px-2 py-1 rounded border border-[var(--tz-outline)] bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[11px]"
       >

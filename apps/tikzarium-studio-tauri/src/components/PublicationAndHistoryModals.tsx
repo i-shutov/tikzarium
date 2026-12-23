@@ -120,6 +120,7 @@ export const RevisionHistoryDiffModal: React.FC<RevisionHistoryDiffModalProps> =
           <button
             type="button"
             onClick={onClose}
+            title="Закрыть историю и сравнение версий (Esc)"
             aria-label="Закрыть окно истории и Diff"
             className="p-1 rounded hover:bg-[var(--tz-hover)] text-[var(--tz-muted)] hover:text-[var(--tz-text)]"
           >
@@ -461,6 +462,7 @@ export const PublicationExportModal: React.FC<PublicationExportModalProps> = ({
           <button
             type="button"
             onClick={onClose}
+            title="Закрыть экспорт (Esc)"
             aria-label="Закрыть мастер экспорта"
             className="p-1 rounded hover:bg-[var(--tz-hover)] text-[var(--tz-muted)] hover:text-[var(--tz-text)]"
           >
@@ -702,6 +704,11 @@ export const PublicationExportModal: React.FC<PublicationExportModalProps> = ({
                       type="button"
                       data-testid="export-authoritative-pdf-btn"
                       disabled={!canExportCurrentPdf}
+                      title={
+                        canExportCurrentPdf
+                          ? 'Сохранить актуальный скомпилированный PDF на диск'
+                          : 'Экспорт недоступен: сначала соберите актуальный PDF (Ctrl+Enter)'
+                      }
                       onClick={() => void onExportAuthoritativePdf?.()}
                       className="px-3 py-1.5 text-xs font-medium rounded bg-[var(--tz-accent)] text-white hover:opacity-95 disabled:opacity-45 disabled:cursor-not-allowed whitespace-nowrap"
                     >
@@ -729,7 +736,7 @@ export const PublicationExportModal: React.FC<PublicationExportModalProps> = ({
                         }
                         className="px-2.5 py-1 text-xs font-medium rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] border border-[var(--tz-outline)] disabled:opacity-45 disabled:cursor-not-allowed whitespace-nowrap"
                       >
-                        Экспорт векторного SVG (Poppler pdftocairo)…
+                        Экспорт векторного SVG…
                       </button>
                     )}
                     {onExportAuthoritativePng && (
@@ -911,6 +918,7 @@ export const WorkspaceSnippetsAndOsModal: React.FC<WorkspaceSnippetsAndOsModalPr
           <button
             type="button"
             onClick={onClose}
+            title="Закрыть окно заготовок (Esc)"
             aria-label="Закрыть окно сниппетов и ОС"
             className="p-1 rounded hover:bg-[var(--tz-hover)] text-[var(--tz-muted)] hover:text-[var(--tz-text)]"
           >
@@ -945,6 +953,13 @@ export const WorkspaceSnippetsAndOsModal: React.FC<WorkspaceSnippetsAndOsModalPr
                 <button
                   type="submit"
                   disabled={!newSnippetTitle.trim() || selectedPrimitives.length === 0}
+                  title={
+                    selectedPrimitives.length === 0
+                      ? 'Выделите на холсте хотя бы один объект'
+                      : !newSnippetTitle.trim()
+                        ? 'Введите название новой заготовки'
+                        : 'Сохранить выделенные объекты как заготовку'
+                  }
                   className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded bg-[var(--tz-accent)] text-white disabled:opacity-45 whitespace-nowrap shrink-0"
                 >
                   <BookmarkPlus className="w-3.5 h-3.5" />

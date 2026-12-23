@@ -81,6 +81,8 @@ export interface StudioCommandPaletteDeps {
   setViewportFrameId: (id: ViewportAcceptanceFrameId) => void;
   setFigureExplorerOpen: (open: boolean) => void;
   onOpenToolsetPopover?: () => void;
+  workspaceDomainMode?: 'tex' | 'asy' | 'typ' | 'uml' | 'bpmn';
+  onReturnToTex?: () => void;
 }
 
 export function buildStudioCommandPaletteActions(
@@ -719,7 +721,7 @@ export function buildStudioCommandPaletteActions(
   items.push({
     id: 'act-uml-workbench',
     categoryRu: 'UML',
-    labelRu: 'Открыть студию UML 2.5 (TikZ/UML pgf-umlcd/pgf-umlsd + PlantUML SANDBOX)',
+    labelRu: 'Открыть студию UML 2.5 (диаграммы классов, последовательностей, состояний)',
     keywords: 'uml class sequence component usecase state activity pgf-umlcd pgf-umlsd plantuml диаграмма',
     run: () => openUmlWorkbench(),
   });
@@ -727,7 +729,7 @@ export function buildStudioCommandPaletteActions(
   items.push({
     id: 'act-bpmn-workbench',
     categoryRu: 'BPMN 2.0',
-    labelRu: 'Открыть редактор OMG BPMN 2.0 XML + BPMNDI (не execution engine)',
+    labelRu: 'Открыть редактор схем BPMN 2.0 (XML + диаграмма)',
     keywords: 'bpmn xml bpmndi process pool lane gateway sequenceflow messageflow camunda zeebe процесс',
     run: () => openBpmnWorkbench(),
   });
@@ -735,18 +737,60 @@ export function buildStudioCommandPaletteActions(
   items.push({
     id: 'act-figure-collection-explorer',
     categoryRu: 'Коллекции',
-    labelRu: 'Навигатор коллекций SCI142 (100 AK + 42 Sarov) и AI88 (85 XeLaTeX + 3 LuaLaTeX)',
-    keywords: 'sci142 ai88 explorer navigator коллекция кейсы 88 142 lualatex 65 68 86',
+    labelRu: 'Открыть галерею примеров научных фигур',
+    keywords: 'sci142 ai88 explorer navigator коллекция кейсы 88 142 lualatex 65 68 86 примеры',
     run: () => setFigureExplorerOpen(true),
   });
 
   items.push({
     id: 'workspace-prefs-reset',
     categoryRu: 'Настройки интерфейса',
-    labelRu: 'Сбросить настройки интерфейса по умолчанию (WorkspacePreferencesV2, без изменения .tex)',
+    labelRu: 'Сбросить настройки интерфейса по умолчанию (без изменения файла)',
     keywords: 'reset prefs preferences settings настройки сброс тема шрифт сплиттер',
     run: handleResetWorkspacePreferences,
   });
+
+  const activeMode = deps.workspaceDomainMode ?? 'tex';
+  if (activeMode !== 'tex') {
+    if (deps.onReturnToTex) {
+      items.unshift({
+        id: 'act-return-to-tex',
+        categoryRu: 'Навигация',
+        labelRu: 'Вернуться в основную студию LaTeX / TikZ',
+        keywords: 'latex tikz вернуться выход назад tex',
+        run: deps.onReturnToTex,
+      });
+    }
+    const domainKeepCategories = new Set([
+      'Навигация',
+      'Интерфейс',
+      'Тема GUI',
+      'Настройки интерфейса',
+      'Диагностика',
+      'Движки',
+      'PDF-мануал',
+      'UML',
+      'BPMN 2.0',
+      'Коллекции',
+    ]);
+    const filtered = items.filter((it) => {
+      if (it.id === 'act-return-to-tex' || it.id === 'act-workspace-toolset') return true;
+      if (it.id.startsWith('theme-')) return true;
+      if (it.id.startsWith('act-uml') || it.id.startsWith('act-bpmn')) return true;
+      if (it.id.startsWith('engine-') || it.id.startsWith('doctor-')) return true;
+      return domainKeepCategories.has(it.categoryRu);
+    });
+    const priorityRank = (it: CommandPaletteAction) => {
+      if (it.id === 'act-return-to-tex') return 0;
+      if (it.id === 'act-workspace-toolset') return 1;
+      if (activeMode === 'bpmn' && it.categoryRu === 'BPMN 2.0') return 2;
+      if (activeMode === 'uml' && it.categoryRu === 'UML') return 2;
+      if (activeMode === 'asy' && /asymptote|asy/i.test(`${it.id} ${it.categoryRu}`)) return 2;
+      if (activeMode === 'typ' && /typst|cetz/i.test(`${it.id} ${it.categoryRu}`)) return 2;
+      return 5;
+    };
+    return filtered.sort((a, b) => priorityRank(a) - priorityRank(b));
+  }
 
   return items;
 }

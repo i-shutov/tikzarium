@@ -83,7 +83,7 @@ export interface FloatingToastBannerProps {
   onDismiss: () => void;
 }
 
-/** Non-blocking toast pinned below the header so it never covers Inspector actions. */
+/** Non-blocking toast pinned above the status bar so it never covers Inspector tabs or header actions. */
 export const FloatingToastBanner: React.FC<FloatingToastBannerProps> = ({
   message,
   isError,
@@ -92,7 +92,7 @@ export const FloatingToastBanner: React.FC<FloatingToastBannerProps> = ({
   <div
     role={isError ? 'alert' : 'status'}
     data-testid="floating-toast-banner"
-    className={`fixed top-12 right-4 z-40 max-w-md px-3 py-2 rounded border shadow-2xl text-xs flex items-start justify-between gap-3 ${
+    className={`fixed bottom-9 right-4 z-40 max-w-md px-3 py-2 rounded border shadow-2xl text-xs flex items-start justify-between gap-3 ${
       isError
         ? 'bg-[var(--tz-panel)] border-[var(--tz-err-border)] text-[var(--tz-err)]'
         : 'bg-[var(--tz-panel)]/95 border-[var(--tz-outline)] text-[var(--tz-text)]'
@@ -102,6 +102,7 @@ export const FloatingToastBanner: React.FC<FloatingToastBannerProps> = ({
     <button
       type="button"
       onClick={onDismiss}
+      title="Скрыть уведомление"
       aria-label="Скрыть уведомление"
       className="text-[var(--tz-muted)] hover:text-[var(--tz-text)] shrink-0 mt-0.5"
     >

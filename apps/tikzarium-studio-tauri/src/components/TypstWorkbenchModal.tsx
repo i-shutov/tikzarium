@@ -947,7 +947,7 @@ export const TypstWorkbenchModal: React.FC<TypstWorkbenchModalProps> = ({
       <div
         role={embedMode === 'inline' ? 'region' : 'dialog'}
         aria-modal={embedMode === 'inline' ? undefined : true}
-        aria-label="Мастерская Typst / CeTZ (.typ)"
+        aria-label="Генератор Typst / CeTZ (.typ)"
         className={
           embedMode === 'inline'
             ? 'w-full h-full min-h-0 bg-[var(--tz-panel)] text-[var(--tz-text)] flex flex-col overflow-hidden'
@@ -979,6 +979,7 @@ export const TypstWorkbenchModal: React.FC<TypstWorkbenchModalProps> = ({
             <button
               type="button"
               onClick={() => (dirty ? setPendingOpenConfirm(true) : void runOpenFile())}
+              title="Открыть файл .typ с диска (Ctrl+O)"
               className="h-7 inline-flex items-center gap-1 px-2 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] border border-[var(--tz-outline)]"
             >
               <FolderOpen className="w-3.5 h-3.5" />
@@ -987,6 +988,7 @@ export const TypstWorkbenchModal: React.FC<TypstWorkbenchModalProps> = ({
             <button
               type="button"
               onClick={() => void handleSave()}
+              title="Сохранить файл .typ на диск (Ctrl+S)"
               className="h-7 inline-flex items-center gap-1 px-2 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] border border-[var(--tz-outline)]"
             >
               <Save className="w-3.5 h-3.5" />
@@ -996,7 +998,7 @@ export const TypstWorkbenchModal: React.FC<TypstWorkbenchModalProps> = ({
               type="button"
               disabled={!canUndoTypstHistory(history)}
               onClick={handleUndo}
-              title="Отменить (Ctrl+Z)"
+              title={canUndoTypstHistory(history) ? 'Отменить правку Typst (Ctrl+Z)' : 'Нет правок для отмены'}
               aria-label="Отменить правку Typst"
               className="h-7 w-7 inline-flex items-center justify-center rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] disabled:opacity-40 border border-[var(--tz-outline)]"
             >
@@ -1006,7 +1008,7 @@ export const TypstWorkbenchModal: React.FC<TypstWorkbenchModalProps> = ({
               type="button"
               disabled={!canRedoTypstHistory(history)}
               onClick={handleRedo}
-              title="Повторить (Ctrl+Y)"
+              title={canRedoTypstHistory(history) ? 'Повторить правку Typst (Ctrl+Y)' : 'Нет отменённых правок для повтора'}
               aria-label="Повторить правку Typst"
               className="h-7 w-7 inline-flex items-center justify-center rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] disabled:opacity-40 border border-[var(--tz-outline)]"
             >
@@ -1121,14 +1123,17 @@ export const TypstWorkbenchModal: React.FC<TypstWorkbenchModalProps> = ({
                 <span>Собрать PDF</span>
               </button>
             )}
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label="Закрыть мастерскую Typst"
-              className="h-7 w-7 inline-flex items-center justify-center rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] border border-[var(--tz-outline)]"
-            >
-              <X className="w-4 h-4" />
-            </button>
+            {embedMode !== 'inline' && (
+              <button
+                type="button"
+                onClick={onClose}
+                title="Закрыть (Esc)"
+                aria-label="Закрыть генератор Typst"
+                className="h-7 w-7 inline-flex items-center justify-center rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] border border-[var(--tz-outline)]"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            )}
           </div>
         </div>
 
@@ -1138,7 +1143,7 @@ export const TypstWorkbenchModal: React.FC<TypstWorkbenchModalProps> = ({
             <span className="inline-flex items-center gap-1.5">
               <Stethoscope className="w-3.5 h-3.5 shrink-0" />
               {typstMissing
-                ? 'Внешний Typst CLI не найден. Тихая автоустановка запрещена — установите typst локально и проверьте в Докторе.'
+                ? 'Внешний Typst CLI не найден. Тихая автоустановка запрещена — установите typst локально и проверьте в разделе «Проверка TeX».'
                 : 'Локальный кэш @preview/cetz не обнаружен. Для оффлайн-рендера CeTZ предзагрузите пакет или выберите шаблон «Чистый Typst».'}
             </span>
             <button

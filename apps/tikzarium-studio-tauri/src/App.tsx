@@ -4006,6 +4006,8 @@ export default function App() {
         setViewportFrameId,
         setFigureExplorerOpen,
         onOpenToolsetPopover: () => setOpenBarPopover('toolset'),
+        workspaceDomainMode,
+        onReturnToTex: () => setWorkspaceDomainMode('tex'),
       }),
     [
       activeManualAnchorId,
@@ -4034,6 +4036,7 @@ export default function App() {
       runConnectionsCheck,
       source,
       viewportFrameId,
+      workspaceDomainMode,
     ]
   );
 
@@ -4059,8 +4062,8 @@ export default function App() {
             </div>
             <div className="text-xs text-[var(--tz-muted)] mt-1">
               Поддерживаются: <code className="font-mono">.tex</code> (исходник),{' '}
-              <code className="font-mono">.csv / .dat</code> (график PGFPlots + n1),{' '}
-              <code className="font-mono">.png / .jpg</code> (подложка под сетку)
+              <code className="font-mono">.csv / .dat</code> (график PGFPlots),{' '}
+              <code className="font-mono">.png / .jpg</code> (фоновый скан под сетку)
             </div>
           </div>
         </div>
@@ -4343,9 +4346,10 @@ export default function App() {
           <div className="inline-flex items-center gap-1 min-w-0 shrink">
             <select
               aria-label="Выбор активного документа .tex"
+              title="Выбрать активный документ .tex"
               value={specimenId}
               onChange={(e) => handleSelectSpecimen(e.target.value)}
-              className="h-7 max-w-[116px] lg:max-w-[148px] xl:max-w-[180px] 2xl:max-w-[220px] truncate px-2 rounded bg-[var(--tz-button)] text-[var(--tz-text)] border border-[var(--tz-outline)] font-medium text-xs shrink"
+              className="h-7 max-w-[116px] lg:max-w-[160px] xl:max-w-[220px] 2xl:max-w-[240px] truncate px-2 rounded bg-[var(--tz-button)] text-[var(--tz-text)] border border-[var(--tz-outline)] font-medium text-xs shrink"
             >
               {allDocuments.map((doc) => (
                 <option key={doc.id} value={doc.id}>
@@ -4393,7 +4397,11 @@ export default function App() {
               onClick={handleUndo}
               disabled={historyIndex === 0}
               aria-label="Отменить правку (Undo)"
-              title="Отменить (Ctrl+Z)"
+              title={
+                historyIndex === 0
+                  ? 'Нет правок для отмены'
+                  : `Отменить: ${history[historyIndex]?.labelRu ?? 'последнюю правку'} (Ctrl+Z)`
+              }
               className="h-7 w-7 inline-flex items-center justify-center rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] disabled:opacity-40 text-[var(--tz-text)] border border-[var(--tz-outline)]"
             >
               <Undo2 className="w-3.5 h-3.5" />
@@ -4403,7 +4411,11 @@ export default function App() {
               onClick={handleRedo}
               disabled={historyIndex >= history.length - 1}
               aria-label="Повторить правку (Redo)"
-              title="Повторить (Ctrl+Y)"
+              title={
+                historyIndex >= history.length - 1
+                  ? 'Нет отменённых правок для повтора'
+                  : `Повторить: ${history[historyIndex + 1]?.labelRu ?? 'правку'} (Ctrl+Y)`
+              }
               className="h-7 w-7 inline-flex items-center justify-center rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] disabled:opacity-40 text-[var(--tz-text)] border border-[var(--tz-outline)]"
             >
               <Redo2 className="w-3.5 h-3.5" />
@@ -4425,16 +4437,16 @@ export default function App() {
                   setWorkshopsHubTab('extensions');
                   setWorkshopsHubOpen(true);
                 }}
-                aria-label="Мастерские и пакеты расширений TikZ"
-                title="Мастерские и пакеты расширений TikZ (Ctrl+Shift+T)"
+                aria-label="Генераторы и пакеты расширений TikZ"
+                title="Генераторы графиков, штампы и пакеты расширений TikZ (Ctrl+Shift+T)"
                 className="h-7 inline-flex items-center gap-1 px-1.5 xl:px-2 rounded-l bg-[var(--tz-accent)]/15 hover:bg-[var(--tz-accent)]/25 text-[var(--tz-link)] border border-[var(--tz-accent)]/50 font-semibold whitespace-nowrap shrink-0"
               >
                 <Compass className="w-3.5 h-3.5 shrink-0" />
-                <span className="hidden xl:inline">Мастерские</span>
+                <span className="hidden xl:inline">Генераторы</span>
               </button>
               <button
                 type="button"
-                aria-label="Избранные мастерские"
+                aria-label="Избранные генераторы"
                 title={openBarPopover === 'favorites' ? undefined : 'Быстрый запуск избранных мастерских'}
                 onClick={() =>
                   setOpenBarPopover((p) => (p === 'favorites' ? null : 'favorites'))
@@ -4461,7 +4473,7 @@ export default function App() {
           {openBarPopover === 'favorites' && (
             <div className="absolute left-0 top-full mt-1 w-64 z-50 rounded border border-[var(--tz-outline)] bg-[var(--tz-panel)] shadow-2xl py-1.5 text-xs">
               <div className="px-3 py-1 text-[10px] font-semibold uppercase tracking-wide text-[var(--tz-muted)]">
-                Избранные мастерские
+                Избранные генераторы
               </div>
               {pinnedWorkshopIds
                 .map((pinId) => WORKSHOP_CATALOG_ITEMS.find((item) => item.id === pinId))
@@ -4638,6 +4650,7 @@ export default function App() {
             <button
               type="button"
               onClick={handleCancelBuild}
+              title="Остановить текущую сборку PDF"
               className="h-7 inline-flex items-center gap-1 px-2 rounded bg-rose-600 text-white hover:bg-rose-700 font-medium whitespace-nowrap shrink-0"
             >
               <StopIcon className="w-3 h-3" />
@@ -4717,7 +4730,7 @@ export default function App() {
               }`}
             >
               <Zap className="w-3.5 h-3.5" />
-              <span className="hidden 2xl:inline">Авто</span>
+              <span className="hidden xl:inline">Авто</span>
             </button>
           )}
 
@@ -5167,6 +5180,8 @@ export default function App() {
               onOpenManualAnchor={(anchorId) => handleOpenManualAnchor(anchorId, 'reader')}
               onCaretAnchorChange={setCaretManualAnchorId}
               lineJumpRequest={lineJumpRequest}
+              onUndo={handleUndo}
+              onRedo={handleRedo}
             />
           );
 

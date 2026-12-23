@@ -379,7 +379,11 @@ export const UmlWorkbenchModal: React.FC<UmlWorkbenchModalProps> = ({
     if (gutterRef.current) gutterRef.current.scrollTop = el.scrollTop;
   }, [fontSizePt, source]);
 
-  const loadPreset = useCallback((preset: UmlPresetSpec) => {
+  const [savedSource, setSavedSource] = useState<string>(() => source);
+  const [pendingPreset, setPendingPreset] = useState<UmlPresetSpec | null>(null);
+  const isDirty = source !== savedSource;
+
+  const applyPresetNow = useCallback((preset: UmlPresetSpec) => {
     compileReqSeqRef.current += 1;
     setCompiling(false);
     setFormat(preset.format);
@@ -387,6 +391,8 @@ export const UmlWorkbenchModal: React.FC<UmlWorkbenchModalProps> = ({
     setActivePresetId(preset.id);
     setFilename(preset.suggestedFilename);
     setHistory(createUmlHistory(preset.source, `Шаблон: ${preset.titleRu}`));
+    setSavedSource(preset.source);
+    setPendingPreset(null);
     setRevision((r) => r + 1);
     setSelectedElementId(null);
     setRelFrom('');
@@ -401,17 +407,29 @@ export const UmlWorkbenchModal: React.FC<UmlWorkbenchModalProps> = ({
     onNotify?.(`Загружен UML-шаблон: ${preset.titleRu}`);
   }, [onNotify]);
 
+  const loadPreset = useCallback(
+    (preset: UmlPresetSpec) => {
+      if (source !== savedSource) {
+        setPendingPreset(preset);
+        return;
+      }
+      applyPresetNow(preset);
+    },
+    [applyPresetNow, savedSource, source]
+  );
+
   const switchFormatExplicit = useCallback((nextFormat: UmlSourceFormat) => {
     if (nextFormat === format) return;
     const candidate = UML_PRESETS.find((p) => p.format === nextFormat && !p.isNegativeDemo);
     if (candidate) loadPreset(candidate);
     else setFormat(nextFormat);
+    if (source !== savedSource && candidate) return;
     onNotify?.(
       nextFormat === 'tikz-uml'
         ? 'Явное переключение на TikZ/UML (.tex · XeLaTeX). Автоподмена отключена.'
-        : 'Явное переключение на PlantUML (.puml · SANDBOX). Автоподмена отключена.'
+        : 'Явное переключение на PlantUML (изолированный режим). Автоподмена отключена.'
     );
-  }, [format, loadPreset, onNotify]);
+  }, [format, loadPreset, onNotify, savedSource, source]);
 
   const handleCompile = useCallback(async () => {
     setPreviewMode('compiled');
@@ -421,7 +439,7 @@ export const UmlWorkbenchModal: React.FC<UmlWorkbenchModalProps> = ({
       setCompileErrorRu(
         format === 'tikz-uml'
           ? 'Нативная сборка XeLaTeX доступна только в окне Tauri v2. Сейчас показан структурный SVG.'
-          : 'Нативный рендер PlantUML SANDBOX доступен только в окне Tauri v2.'
+          : 'Нативный рендер PlantUML доступен только в настольном приложении.'
       );
       return;
     }
@@ -455,7 +473,7 @@ export const UmlWorkbenchModal: React.FC<UmlWorkbenchModalProps> = ({
         const res = await tauriRenderPlantUml({ source, revision });
         if (reqSeq !== compileReqSeqRef.current) return;
         if (!res.ok) {
-          setCompileErrorRu(res.errorRu || 'Ошибка рендера PlantUML SANDBOX.');
+          setCompileErrorRu(res.errorRu || 'Ошибка рендера PlantUML.');
           setEngineLabelRu(res.engineLabelRu);
           return;
         }
@@ -533,6 +551,8 @@ export const UmlWorkbenchModal: React.FC<UmlWorkbenchModalProps> = ({
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
+    setSavedSource(source);
+    setPendingPreset(null);
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     onNotify?.(`Сохранён исходник UML: ${targetName}`);
   }, [filename, format, onNotify, source]);
@@ -605,9 +625,10 @@ export const UmlWorkbenchModal: React.FC<UmlWorkbenchModalProps> = ({
     >
       <header className="shrink-0 px-3 py-2 border-b border-[var(--tz-outline)] bg-[var(--tz-panel)] flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
-          <span className="text-xs font-semibold tracking-wide text-[var(--tz-text)]">Мастерская UML 2.5</span>
+          <span className="text-xs font-semibold tracking-wide text-[var(--tz-text)]">Студия UML 2.5</span>
           <span className="px-1.5 py-0.5 rounded text-[10px] font-mono border border-[var(--tz-outline)] bg-[var(--tz-inset)] text-[var(--tz-muted)]">
-            {filename} · r{revision}
+            {filename}
+            {isDirty ? ' ●' : ''} · ред. {revision}
           </span>
           {errorCount > 0 ? (
             <button type="button" onClick={() => setRightTab('validation')} className="px-1.5 py-0.5 rounded text-[10px] inline-flex items-center gap-1 border border-[var(--tz-err-border)] text-[var(--tz-err)] bg-[var(--tz-err-bg)]">
@@ -624,7 +645,7 @@ export const UmlWorkbenchModal: React.FC<UmlWorkbenchModalProps> = ({
             TikZ/UML (.tex · XeLaTeX)
           </button>
           <button type="button" data-testid="uml-format-plantuml" onClick={() => switchFormatExplicit('plantuml')} className={`h-7 px-2 rounded text-[11px] border ${format === 'plantuml' ? 'border-[var(--tz-accent)] bg-[var(--tz-accent)]/15 text-[var(--tz-text)] font-medium' : 'border-[var(--tz-outline)] bg-[var(--tz-button)] text-[var(--tz-muted)] hover:bg-[var(--tz-hover)]'}`}>
-            PlantUML (.puml · SANDBOX)
+            PlantUML (изолировано)
           </button>
         </div>
         <div className="flex items-center gap-1.5">
@@ -643,7 +664,7 @@ export const UmlWorkbenchModal: React.FC<UmlWorkbenchModalProps> = ({
             </button>
           )}
           {embedMode === 'modal' && (
-            <button type="button" aria-label="Закрыть мастерскую UML" onClick={onClose} className="h-7 w-7 inline-flex items-center justify-center rounded border border-[var(--tz-outline)] bg-[var(--tz-button)] hover:bg-[var(--tz-hover)]">
+            <button type="button" title="Закрыть (Esc)" aria-label="Закрыть студию UML" onClick={onClose} className="h-7 w-7 inline-flex items-center justify-center rounded border border-[var(--tz-outline)] bg-[var(--tz-button)] hover:bg-[var(--tz-hover)]">
               <X className="w-4 h-4" />
             </button>
           )}
@@ -668,11 +689,25 @@ export const UmlWorkbenchModal: React.FC<UmlWorkbenchModalProps> = ({
           {negativeDemos.map((d) => <option key={d.id} value={d.id}>{d.titleRu}</option>)}
         </select>
         <div className="ml-auto flex items-center gap-1">
-          <button type="button" disabled={!canUndoUmlHistory(history)} onClick={() => { setHistory((p) => undoUmlHistory(p)); setRevision((r) => r + 1); }} title="Отменить (Ctrl+Z)" className="h-6 px-1.5 inline-flex items-center rounded border border-[var(--tz-outline)] bg-[var(--tz-button)] disabled:opacity-40"><Undo2 className="w-3 h-3" /></button>
-          <button type="button" disabled={!canRedoUmlHistory(history)} onClick={() => { setHistory((p) => redoUmlHistory(p)); setRevision((r) => r + 1); }} title="Повторить (Ctrl+Shift+Z)" className="h-6 px-1.5 inline-flex items-center rounded border border-[var(--tz-outline)] bg-[var(--tz-button)] disabled:opacity-40"><Redo2 className="w-3 h-3" /></button>
-          <button type="button" onClick={() => setSoftWrap((w) => !w)} title="Перенос строк" className={`h-6 px-1.5 inline-flex items-center rounded border ${softWrap ? 'border-[var(--tz-accent)] bg-[var(--tz-accent)]/15' : 'border-[var(--tz-outline)] bg-[var(--tz-button)]'}`}><WrapText className="w-3 h-3" /></button>
+          <button type="button" disabled={!canUndoUmlHistory(history)} onClick={() => { setHistory((p) => undoUmlHistory(p)); setRevision((r) => r + 1); }} title={canUndoUmlHistory(history) ? 'Отменить правку UML (Ctrl+Z)' : 'Нет правок для отмены'} className="h-6 px-1.5 inline-flex items-center rounded border border-[var(--tz-outline)] bg-[var(--tz-button)] disabled:opacity-40"><Undo2 className="w-3 h-3" /></button>
+          <button type="button" disabled={!canRedoUmlHistory(history)} onClick={() => { setHistory((p) => redoUmlHistory(p)); setRevision((r) => r + 1); }} title={canRedoUmlHistory(history) ? 'Повторить правку UML (Ctrl+Shift+Z)' : 'Нет отменённых правок для повтора'} className="h-6 px-1.5 inline-flex items-center rounded border border-[var(--tz-outline)] bg-[var(--tz-button)] disabled:opacity-40"><Redo2 className="w-3 h-3" /></button>
+          <button type="button" onClick={() => setSoftWrap((w) => !w)} title="Переключить перенос длинных строк" className={`h-6 px-1.5 inline-flex items-center rounded border ${softWrap ? 'border-[var(--tz-accent)] bg-[var(--tz-accent)]/15' : 'border-[var(--tz-outline)] bg-[var(--tz-button)]'}`}><WrapText className="w-3 h-3" /></button>
         </div>
       </div>
+
+      {isDirty && pendingPreset && (
+        <div
+          role="alert"
+          data-testid="uml-preset-dirty-guard"
+          className="shrink-0 px-3 py-1.5 border-b border-[var(--tz-warn-border)] bg-[var(--tz-warn-bg)] text-[var(--tz-warn)] text-[11px] flex flex-wrap items-center justify-between gap-2"
+        >
+          <span>В UML-файле есть несохранённые правки. Заменить их шаблоном «{pendingPreset.titleRu}»?</span>
+          <div className="flex items-center gap-1.5">
+            <button type="button" onClick={() => setPendingPreset(null)} className="h-6 px-2 rounded border border-[var(--tz-outline)] bg-[var(--tz-button)] text-[var(--tz-text)]">Отмена</button>
+            <button type="button" onClick={() => applyPresetNow(pendingPreset)} className="h-6 px-2 rounded border border-[var(--tz-warn-border)] bg-amber-600 text-white font-medium">Заменить</button>
+          </div>
+        </div>
+      )}
 
       <div className="flex-1 min-h-0 flex overflow-hidden">
         <section className="w-[36%] min-w-[280px] flex flex-col border-r border-[var(--tz-outline)] min-h-0">
@@ -705,7 +740,19 @@ export const UmlWorkbenchModal: React.FC<UmlWorkbenchModalProps> = ({
                   onExport={(fmt) => void handleExport(fmt)}
                 />
               ) : (
-                <button type="button" disabled={!builtSvgMarkup || isStale} onClick={handleDownloadPlantUmlSvg} className="h-6 px-1.5 inline-flex items-center gap-1 rounded border border-[var(--tz-outline)] bg-[var(--tz-button)] disabled:opacity-40 text-[10px] font-mono">
+                <button
+                  type="button"
+                  disabled={!builtSvgMarkup || isStale}
+                  title={
+                    !builtSvgMarkup
+                      ? 'Сначала соберите диаграмму PlantUML'
+                      : isStale
+                        ? 'Код изменён — пересоберите диаграмму перед экспортом SVG'
+                        : 'Сохранить актуальную диаграмму PlantUML в SVG'
+                  }
+                  onClick={handleDownloadPlantUmlSvg}
+                  className="h-6 px-1.5 inline-flex items-center gap-1 rounded border border-[var(--tz-outline)] bg-[var(--tz-button)] disabled:opacity-40 text-[10px] font-mono"
+                >
                   <Download className="w-2.5 h-2.5" />SVG
                 </button>
               )}
@@ -759,7 +806,7 @@ export const UmlWorkbenchModal: React.FC<UmlWorkbenchModalProps> = ({
                 </div>
                 {selectedElement && (
                   <div className="p-2 rounded border border-[var(--tz-outline)]/70 bg-[var(--tz-inset)] space-y-2">
-                    <div className="text-[10px] font-semibold text-[var(--tz-muted)]">Атомарное переименование (ME-L3)</div>
+                    <div className="text-[10px] font-semibold text-[var(--tz-muted)]">Переименование элемента</div>
                     <div className="flex gap-1">
                       <input type="text" value={renameTarget} onChange={(e) => setRenameTarget(e.target.value)} aria-label="Новое имя элемента UML" className="flex-1 min-w-0 h-7 px-2 rounded border border-[var(--tz-outline)] bg-[var(--tz-window)] font-mono text-[11px]" />
                       <button type="button" onClick={() => applyPatchFeedback(renameUmlElementInSource(source, format, selectedElement.name, renameTarget), renameTarget.trim())} className="h-7 px-2 rounded border border-[var(--tz-accent)] bg-[var(--tz-accent)]/15 text-[11px] hover:bg-[var(--tz-accent)]/25">Применить</button>
@@ -839,7 +886,7 @@ export const UmlWorkbenchModal: React.FC<UmlWorkbenchModalProps> = ({
 
   if (embedMode === 'inline') return content;
   return (
-    <div role="dialog" aria-modal="true" aria-label="Мастерская UML 2.5" data-testid="uml-workbench-modal" className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3">
+    <div role="dialog" aria-modal="true" aria-label="Студия UML 2.5" data-testid="uml-workbench-modal" className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3">
       <div ref={modalPanelRef} tabIndex={-1} className="outline-none">{content}</div>
     </div>
   );

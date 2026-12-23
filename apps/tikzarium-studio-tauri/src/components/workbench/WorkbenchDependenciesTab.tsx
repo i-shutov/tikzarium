@@ -56,11 +56,20 @@ export const WorkbenchDependenciesTab: React.FC<WorkbenchDependenciesTabProps> =
           type="button"
           data-testid={refreshButtonTestId}
           disabled={depChecking || localDeps.length === 0 || !inTauri}
+          title={
+            !inTauri
+              ? 'Проверка SHA-256 файлов доступна только в настольном приложении'
+              : localDeps.length === 0
+                ? 'В документе нет локальных зависимостей'
+                : depChecking
+                  ? 'Выполняется проверка файлов…'
+                  : 'Проверить контрольные суммы (SHA-256) локальных зависимостей'
+          }
           onClick={onRefresh}
           className="h-6 px-2 inline-flex items-center gap-1 rounded border border-[var(--tz-outline)] bg-[var(--tz-panel)] hover:bg-[var(--tz-hover)] disabled:opacity-40 text-[10px]"
         >
           <RefreshCw className={`w-3 h-3 ${depChecking ? 'animate-spin' : ''}`} />
-          <span>SHA-256</span>
+          <span>Проверить файлы</span>
         </button>
       </div>
 
@@ -99,6 +108,24 @@ export const WorkbenchDependenciesTab: React.FC<WorkbenchDependenciesTabProps> =
                     : inTauri
                       ? '—'
                       : 'WEB');
+            const statusTextRu =
+              statusLabel === 'FRESH'
+                ? 'Актуален'
+                : statusLabel === 'STALE'
+                  ? 'Изменён'
+                  : statusLabel === 'UNBUILT'
+                    ? 'Не собирался'
+                    : statusLabel === 'MISSING'
+                      ? 'Не найден'
+                      : statusLabel === 'UNSAFE_PATH'
+                        ? 'Небезопасный путь'
+                        : statusLabel === 'OVER_LIMIT'
+                          ? 'Лимит превышен'
+                          : statusLabel === 'NO_BASE_DIR'
+                            ? 'Файл не сохранён'
+                            : statusLabel === 'WEB'
+                              ? 'Только в десктопе'
+                              : statusLabel;
             return (
               <div
                 key={dep.key}
@@ -108,18 +135,19 @@ export const WorkbenchDependenciesTab: React.FC<WorkbenchDependenciesTabProps> =
                   <span className="font-mono text-[10px] truncate">{dep.displayPath}</span>
                   <button
                     type="button"
+                    title={`Перейти к строке ${dep.line}`}
                     onClick={() => onJumpToLine(dep.line, dep.rawTarget)}
                     className="font-mono text-[10px] text-[var(--tz-link)] hover:underline"
                   >
-                    L{dep.line}
+                    стр. {dep.line}
                   </button>
                 </div>
                 <div className="flex items-center justify-between text-[10px]">
                   <span className="font-mono text-[var(--tz-muted)]">{dep.kindLabel}</span>
                   <span
-                    className={`px-1.5 py-0.5 rounded border font-mono text-[10.5px] ${dependencyBadgeClass(statusLabel)}`}
+                    className={`px-1.5 py-0.5 rounded border text-[10.5px] ${dependencyBadgeClass(statusLabel)}`}
                   >
-                    {statusLabel}
+                    {statusTextRu}
                   </span>
                 </div>
                 {row?.sha256 && (

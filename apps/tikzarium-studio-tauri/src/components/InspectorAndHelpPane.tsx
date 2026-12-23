@@ -648,6 +648,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
           type="button"
           role="tab"
           data-testid="inspector-tab-object"
+          title="Параметры и стили выбранного объекта или группы"
           aria-selected={activeTab === 'object'}
           onClick={() => setActiveTab('object')}
           className={`px-1.5 py-1.5 border-r border-[var(--tz-outline)] truncate transition-colors ${
@@ -666,6 +667,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
           type="button"
           role="tab"
           data-testid="inspector-tab-layers-objects"
+          title="Дерево объектов рисунка, слои, подложка PDF и фоновый скан"
           aria-selected={activeTab === 'layers-objects'}
           onClick={() => setActiveTab('layers-objects')}
           className={`px-1.5 py-1.5 border-r border-[var(--tz-outline)] truncate font-mono tabular-nums transition-colors inline-flex items-center justify-center gap-1 ${
@@ -682,6 +684,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
           type="button"
           role="tab"
           data-testid="inspector-tab-diag"
+          title="Диагностика сборки TeX, ошибки и контекстная справка F1"
           aria-selected={activeTab === 'diagnostics-f1'}
           onClick={() => setActiveTab('diagnostics-f1')}
           className={`px-1.5 py-1.5 truncate font-mono tabular-nums transition-colors ${
@@ -694,8 +697,8 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
         >
           {actionableDiagCount > 0 ? `Ошибки (${actionableDiagCount})` : (
             <>
-              <span className="hidden 2xl:inline">F1 · Аудит</span>
-              <span className="2xl:hidden">F1</span>
+              <span className="hidden 2xl:inline">Ошибки · F1</span>
+              <span className="2xl:hidden">Ошибки/F1</span>
             </>
           )}
         </button>
@@ -755,7 +758,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                         className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-err-bg)] text-[var(--tz-err)] border border-[var(--tz-outline)] text-[10.5px]"
                       >
                         <Trash2 className="w-2.5 h-2.5" />
-                        <span>Удал.</span>
+                        <span>Удалить</span>
                       </button>
                     )}
                   </div>
@@ -1105,6 +1108,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
             <div className="grid grid-cols-3 gap-1 text-[11px] font-mono tabular-nums">
               <button
                 type="button"
+                title="Повернуть выделенные объекты на −45° (против часовой стрелки)"
                 onClick={() =>
                   onRotatePrimitives(
                     selectedPrimitives.map((p) => p.id),
@@ -1117,6 +1121,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
               </button>
               <button
                 type="button"
+                title="Повернуть выделенные объекты на +45° (по часовой стрелке)"
                 onClick={() =>
                   onRotatePrimitives(
                     selectedPrimitives.map((p) => p.id),
@@ -1129,6 +1134,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
               </button>
               <button
                 type="button"
+                title="Размножить выделение циклическим массивом \\foreach"
                 onClick={onOpenForeachModal}
                 className="px-2 py-1 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[var(--tz-link)] border border-[var(--tz-outline)] whitespace-nowrap"
               >
@@ -1136,6 +1142,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
               </button>
               <button
                 type="button"
+                title="Отразить выделенные объекты по горизонтали (ось X)"
                 onClick={() =>
                   onMirrorPrimitives(
                     selectedPrimitives.map((p) => p.id),
@@ -1148,6 +1155,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
               </button>
               <button
                 type="button"
+                title="Отразить выделенные объекты по вертикали (ось Y)"
                 onClick={() =>
                   onMirrorPrimitives(
                     selectedPrimitives.map((p) => p.id),
@@ -1160,6 +1168,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
               </button>
               <button
                 type="button"
+                title="Масштабировать выделенные объекты на +25%"
                 onClick={() =>
                   onScalePrimitives(
                     selectedPrimitives.map((p) => p.id),
@@ -1176,6 +1185,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
           <button
             type="button"
             data-testid="inspector-construct-geometry-btn"
+            title="Построить точку пересечения или перпендикуляр для выделенных отрезков"
             onClick={onConstructGeometry}
             className="w-full px-2.5 py-1.5 text-xs font-medium rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[var(--tz-link)] border border-[var(--tz-accent)]/60 whitespace-nowrap"
           >
@@ -1186,6 +1196,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
             {onQuickFilletSelected && (
               <button
                 type="button"
+                title="Скруглить угол между выбранными линиями"
                 onClick={onQuickFilletSelected}
                 className="px-2 py-1 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[var(--tz-text)] border border-[var(--tz-outline)] whitespace-nowrap"
               >
@@ -1195,6 +1206,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
             {onQuickFillBetweenSelected && (
               <button
                 type="button"
+                title="Заполнить область между двумя выбранными кривыми или путями"
                 onClick={onQuickFillBetweenSelected}
                 className="px-2 py-1 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[var(--tz-text)] border border-[var(--tz-outline)] whitespace-nowrap"
               >
@@ -1206,10 +1218,11 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
           {copiedStylePassport && onApplyCopiedStyleToIds && (
             <button
               type="button"
+              title="Применить скопированный стиль линии и заливки ко всем выделенным объектам"
               onClick={() => onApplyCopiedStyleToIds(selectedPrimitives.map((p) => p.id))}
               className="w-full px-2.5 py-1 text-[11px] font-medium rounded bg-[var(--tz-info-bg)] hover:bg-[var(--tz-hover)] text-[var(--tz-info)] border border-[var(--tz-info-border)] whitespace-nowrap"
             >
-              Вставить стиль от #{copiedStylePassport.sourcePrimitiveId}
+              Применить стиль #{copiedStylePassport.sourcePrimitiveId}
             </button>
           )}
 
@@ -1220,6 +1233,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                 <button
                   type="button"
                   data-testid="inspector-group-selected-btn"
+                  title="Объединить выделенные объекты в одну группу (Ctrl+Shift+G)"
                   onClick={onGroupSelected}
                   className="px-2 py-1 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[var(--tz-link)] border border-[var(--tz-accent)]/50 whitespace-nowrap font-medium"
                 >
@@ -1230,6 +1244,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                 <button
                   type="button"
                   data-testid="inspector-ungroup-selected-btn"
+                  title="Разгруппировать выделенные объекты (Ctrl+Shift+Alt+G)"
                   onClick={onUngroupSelected}
                   className="px-2 py-1 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[var(--tz-muted)] border border-[var(--tz-outline)] whitespace-nowrap"
                 >
@@ -1242,14 +1257,16 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
           <div className="flex items-center gap-1.5">
             <button
               type="button"
+              title="Сохранить выделенные объекты как переиспользуемую заготовку"
               onClick={onOpenSaveSnippetModal}
               className="flex-1 inline-flex items-center justify-center gap-1 px-2.5 py-1.5 text-xs font-medium rounded bg-[var(--tz-accent)] text-white hover:opacity-95 whitespace-nowrap"
             >
               <BookmarkPlus className="w-3.5 h-3.5" />
-              <span>В сниппеты</span>
+              <span>В заготовки</span>
             </button>
             <button
               type="button"
+              title="Удалить все выделенные объекты (Del)"
               onClick={onDeleteSelectedPrimitives}
               className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium rounded bg-[var(--tz-err-bg)] hover:bg-[var(--tz-hover)] text-[var(--tz-err)] border border-[var(--tz-err-border)] whitespace-nowrap"
             >
@@ -1354,7 +1371,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                                 onClick={() => onOpenExtensionWorkshop(ext.id)}
                                 className="px-1.5 py-0.5 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[var(--tz-text)] border border-[var(--tz-outline)] text-[10px] whitespace-nowrap"
                               >
-                                Мастерская
+                                Генератор
                               </button>
                             )}
                             {onOpenManualAnchor && (
@@ -1659,7 +1676,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                   data-testid="inspector-autostep-btn"
                   onClick={() => setAutoApplySteps((v) => !v)}
                   aria-pressed={autoApplySteps}
-                  title="Мгновенно записывать шаги кнопок −/+ и стилей в .tex"
+                  title="Мгновенно записывать шаги кнопок −/+ и стилей прямо в код .tex"
                   className={`inline-flex items-center gap-1 px-1.5 py-0.5 text-[10.5px] rounded border transition-colors ${
                     autoApplySteps
                       ? 'bg-[var(--tz-active)] text-[var(--tz-text)] border-[var(--tz-accent)]'
@@ -1667,7 +1684,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                   }`}
                 >
                   <Zap className="w-2.5 h-2.5" />
-                  <span>Автошаг</span>
+                  <span>Сразу в код</span>
                 </button>
               )}
 
@@ -1719,7 +1736,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                 className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[var(--tz-text)] border border-[var(--tz-outline)] whitespace-nowrap"
               >
                 <Copy className="w-2.5 h-2.5" />
-                <span>Копия</span>
+                <span>Дублировать</span>
               </button>
               {onSampleStyleFromPrimitive && (
                 <button
@@ -1735,20 +1752,20 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                 <button
                   type="button"
                   onClick={() => onApplyCopiedStyleToIds([selectedPrimitive.id])}
-                  title={`Применить стиль от #${copiedStylePassport.sourcePrimitiveId}`}
+                  title={`Применить скопированный стиль от объекта #${copiedStylePassport.sourcePrimitiveId}`}
                   className="px-1.5 py-0.5 rounded bg-[var(--tz-info-bg)] hover:bg-[var(--tz-hover)] text-[var(--tz-info)] border border-[var(--tz-info-border)] whitespace-nowrap"
                 >
-                  Вст. #{copiedStylePassport.sourcePrimitiveId}
+                  Стиль #{copiedStylePassport.sourcePrimitiveId}
                 </button>
               )}
               <button
                 type="button"
                 onClick={() => onDetachPrimitive(selectedPrimitive.id)}
-                title="Снять маркер % tikzarium:n1: и оставить чистую ручную команду TikZ"
+                title="Убрать метку привязки к холсту и оставить чистую команду TikZ для ручной правки"
                 className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[var(--tz-muted)] hover:text-[var(--tz-text)] border border-[var(--tz-outline)] whitespace-nowrap"
               >
                 <Unlink className="w-2.5 h-2.5" />
-                <span>В TikZ</span>
+                <span>Отвязать</span>
               </button>
               <button
                 type="button"
@@ -1758,7 +1775,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                 className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-err-bg)] text-[var(--tz-err)] border border-[var(--tz-outline)] whitespace-nowrap"
               >
                 <Trash2 className="w-2.5 h-2.5" />
-                <span>Удал.</span>
+                <span>Удалить</span>
               </button>
             </div>
           )}
@@ -2024,6 +2041,15 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                 type="submit"
                 data-testid="inspector-apply-btn"
                 disabled={hasErrors || Boolean(selectedPrimitive && !isDirtyDraft)}
+                title={
+                  hasErrors
+                    ? 'Исправьте ошибки в полях выше, чтобы применить изменения'
+                    : selectedPrimitive && !isDirtyDraft
+                      ? 'Изменения не внесены — измените параметр, чтобы обновить код'
+                      : selectedPrimitive
+                        ? 'Записать изменённые параметры в исходный код .tex'
+                        : 'Вставить новый примитив в исходный код .tex'
+                }
                 className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded bg-[var(--tz-accent)] text-white hover:opacity-95 disabled:opacity-45 disabled:cursor-not-allowed transition-opacity whitespace-nowrap"
               >
                 <Check className="w-3.5 h-3.5" />
@@ -2669,11 +2695,11 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                 );
                 const layerTargetLabelRu =
                   selectedLayerTarget === 'pdf'
-                    ? 'Калька PDF 1:1'
+                    ? 'PDF-подложка 1:1'
                     : selectedLayerTarget === 'vector'
                       ? 'Векторный чертёж'
                       : selectedLayerTarget === 'reference'
-                        ? 'Калька-скан (PNG)'
+                        ? 'Фоновый скан (PNG)'
                         : 'Сетка листа';
 
                 const applyActiveLayerOpacityPct = (pct: number) => {
@@ -2762,6 +2788,11 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                             vectorVisible: !compositeLayers.vectorVisible,
                           });
                         }}
+                        title={
+                          compositeLayers.vectorVisible
+                            ? 'Скрыть интерактивный векторный чертёж'
+                            : 'Показать интерактивный векторный чертёж'
+                        }
                         aria-label="Показать или скрыть интерактивный векторный чертёж"
                         className={`p-1 rounded border ${
                           compositeLayers.vectorVisible
@@ -2816,6 +2847,11 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                               <button
                                 type="button"
                                 onClick={() => onToggleLockLayer?.(layer.id)}
+                                title={
+                                  isLocked
+                                    ? `Разблокировать подслой ${layer.shortRu}`
+                                    : `Заблокировать подслой ${layer.shortRu}`
+                                }
                                 aria-label={`Заблокировать подслой ${layer.shortRu}`}
                                 className={
                                   isLocked
@@ -2832,6 +2868,11 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                               <button
                                 type="button"
                                 onClick={() => onToggleHideLayer?.(layer.id)}
+                                title={
+                                  isHidden
+                                    ? `Показать подслой ${layer.shortRu}`
+                                    : `Скрыть подслой ${layer.shortRu}`
+                                }
                                 aria-label={`Скрыть подслой ${layer.shortRu}`}
                                 className={
                                   isHidden
@@ -2873,7 +2914,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                         if (!pdfUnderlay?.hasPdf) return;
                         onTogglePdfUnderlay?.();
                       }}
-                      aria-label="Показать или скрыть живую PDF-кальку 1:1"
+                      aria-label="Показать или скрыть живую PDF-подложку 1:1"
                       className={`p-1 rounded border ${
                         !pdfUnderlay?.hasPdf
                           ? 'text-[var(--tz-muted)] border-transparent opacity-40 cursor-not-allowed'
@@ -2890,7 +2931,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                     </button>
                     <div className="min-w-0">
                       <div className="text-[11.5px] font-medium text-[var(--tz-text)] truncate">
-                        Калька PDF 1:1 (Рендер)
+                        PDF-подложка 1:1 (Рендер)
                       </div>
                       <div className="text-[10px] text-[var(--tz-muted)] font-mono tabular-nums truncate">
                         {pdfUnderlay?.loading
@@ -2943,7 +2984,14 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                             referenceVisible: !compositeLayers.referenceVisible,
                           });
                         }}
-                        aria-label="Показать или скрыть растровую кальку-эталон"
+                        title={
+                          !referenceImageUrl
+                            ? 'Фоновый скан не загружен — прикрепите PNG/JPG для сравнения'
+                            : compositeLayers.referenceVisible
+                              ? 'Скрыть фоновый скан'
+                              : 'Показать фоновый скан'
+                        }
+                        aria-label="Показать или скрыть фоновый скан"
                         className={`p-1 rounded border disabled:opacity-35 ${
                           referenceImageUrl && compositeLayers.referenceVisible
                             ? 'text-[var(--tz-text)] border-[var(--tz-outline)] bg-[var(--tz-panel)]'
@@ -2958,7 +3006,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                       </button>
                       <div className="min-w-0">
                         <div className="text-[11.5px] font-medium text-[var(--tz-text)] truncate">
-                          Калька-скан (PNG / Эталон)
+                          Фоновый скан (PNG / Эталон)
                         </div>
                         <div className="text-[10px] text-[var(--tz-muted)] truncate">
                           {referenceImageUrl ? 'Загружено изображение для обводки' : 'Нет загруженного скана'}
@@ -3049,6 +3097,11 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                           gridVisible: !compositeLayers.gridVisible,
                         });
                       }}
+                      title={
+                        compositeLayers.gridVisible
+                          ? 'Скрыть координатную сетку'
+                          : 'Показать координатную сетку'
+                      }
                       aria-label="Показать или скрыть координатную сетку"
                       className={`p-1 rounded border ${
                         compositeLayers.gridVisible
@@ -3129,7 +3182,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                     onClick={onOpenFigureExplorer}
                     className="px-2 py-0.5 rounded border border-[var(--tz-outline)] bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[10.5px] font-medium text-[var(--tz-link)] whitespace-nowrap shrink-0"
                   >
-                    Навигатор 88/142
+                    Примеры фигур
                   </button>
                 )}
               </div>
@@ -3324,7 +3377,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
 
               {diagnostics.length === 0 ? (
                 <p className="text-xs text-[var(--tz-muted)]">
-                  Синтаксических конфликтов преамбулы и примитивов не обнаружено.
+                  Ошибок и предупреждений не найдено. Если PDF ещё не собирался — нажмите «Собрать PDF» (Ctrl+Enter).
                 </p>
               ) : (
                 <div className="flex flex-col gap-2">
@@ -3494,7 +3547,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                     >
                       <span className="inline-flex items-center gap-1.5">
                         <BookOpen className="w-3.5 h-3.5" />
-                        <span>Прямая точка в оригинальном PDF-мануале</span>
+                        <span>Открыть в PDF-мануале</span>
                       </span>
                       <span className="font-mono tabular-nums text-[10px] text-[var(--tz-muted)]">
                         {(() => {
@@ -3547,7 +3600,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                     >
                       <span className="inline-flex items-center gap-1.5">
                         <BookOpen className="w-3.5 h-3.5" />
-                        <span>Прямая точка в оригинальном PDF-мануале</span>
+                        <span>Открыть в PDF-мануале</span>
                       </span>
                       <span className="font-mono tabular-nums text-[10px] text-[var(--tz-muted)]">
                         {(() => {

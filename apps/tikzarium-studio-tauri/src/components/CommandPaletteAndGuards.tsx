@@ -115,6 +115,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
           <button
             type="button"
             onClick={onClose}
+            title="Закрыть палитру команд (Esc)"
             aria-label="Закрыть палитру команд"
             className="text-[var(--tz-muted)] hover:text-[var(--tz-text)]"
           >

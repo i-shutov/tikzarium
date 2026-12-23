@@ -304,8 +304,8 @@ export const ConnectionsAuditView: React.FC<ConnectionsAuditViewProps> = ({
           <div>
             <h1 className="text-xl font-semibold text-[var(--tz-text)]">
               {devtoolsEnabled
-                ? 'Проверка всех подключений (Doctor · Репозиторий · Преамбула · Безопасность)'
-                : 'Окружение TeX (Doctor)'}
+                ? 'Проверка всех подключений (Проверка TeX · Репозиторий · Преамбула · Безопасность)'
+                : 'Проверка TeX и доступных движков'}
             </h1>
             <p className="text-sm text-[var(--tz-muted)] mt-1 max-w-3xl">
               {devtoolsEnabled ? (
@@ -364,6 +364,11 @@ export const ConnectionsAuditView: React.FC<ConnectionsAuditViewProps> = ({
               type="button"
               onClick={onRefresh}
               disabled={loading}
+              title={
+                loading
+                  ? 'Выполняется проверка установленных движков и пакетов…'
+                  : 'Повторить проверку установленных движков и пакетов'
+              }
               className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-medium rounded bg-[var(--tz-accent)] text-white hover:opacity-95 disabled:opacity-50 whitespace-nowrap shrink-0"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />

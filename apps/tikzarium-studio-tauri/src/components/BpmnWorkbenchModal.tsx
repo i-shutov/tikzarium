@@ -302,8 +302,14 @@ export const BpmnWorkbenchModal: React.FC<BpmnWorkbenchModalProps> = ({
     });
   }, []);
 
+  const [savedXml, setSavedXml] = useState<string>(() => xml);
+  const [pendingPreset, setPendingPreset] = useState<BpmnPresetSpec | null>(null);
+  const isDirty = xml !== savedXml;
+
   const handleExportXml = useCallback(() => {
     downloadBlob(xml, filename, 'application/xml;charset=utf-8');
+    setSavedXml(xml);
+    setPendingPreset(null);
     const msg = `Экспортирован ${filename} (${xml.length} симв.).`;
     setStatusMessage(msg);
     onNotify?.(msg);
@@ -353,11 +359,13 @@ export const BpmnWorkbenchModal: React.FC<BpmnWorkbenchModalProps> = ({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [open, handleUndo, handleRedo, handleExportXml]);
 
-  const handleLoadPreset = useCallback((preset: BpmnPresetSpec) => {
+  const applyPresetNow = useCallback((preset: BpmnPresetSpec) => {
     revisionRef.current += 1;
     setPresetId(preset.id);
     setFilename(preset.suggestedFilename);
     setHistory(createBpmnHistory(preset.xml, `Шаблон «${preset.labelRu}»`));
+    setSavedXml(preset.xml);
+    setPendingPreset(null);
     const parsed = parseBpmnDocument(preset.xml);
     setSelectedId(parsed.nodes[0]?.id ?? parsed.participants[0]?.id ?? null);
     setConnectMode(null);
@@ -367,6 +375,17 @@ export const BpmnWorkbenchModal: React.FC<BpmnWorkbenchModalProps> = ({
     setDockTab(preset.expectedInvalid ? 'validation' : 'inspector');
     setStatusMessage(`Загружен шаблон «${preset.labelRu}».`);
   }, []);
+
+  const handleLoadPreset = useCallback(
+    (preset: BpmnPresetSpec) => {
+      if (xml !== savedXml) {
+        setPendingPreset(preset);
+        return;
+      }
+      applyPresetNow(preset);
+    },
+    [applyPresetNow, savedXml, xml]
+  );
 
   const handleEditorChange = useCallback((nextLf: string, caretOffset: number) => {
     const nextXml = xml.includes('\r\n') ? nextLf.replace(/\r?\n/g, '\r\n') : nextLf;
@@ -621,9 +640,9 @@ export const BpmnWorkbenchModal: React.FC<BpmnWorkbenchModalProps> = ({
       {/* Header */}
       <div className="shrink-0 flex flex-wrap items-center gap-2 px-3 py-2 border-b border-[var(--tz-outline)] bg-[var(--tz-panel)]">
         <GitBranch className="w-4 h-4 text-[var(--tz-link)] shrink-0" />
-        <span className="font-semibold text-[13px]">BPMN 2.0 Студия</span>
+        <span className="font-semibold text-[13px]">BPMN 2.0 Студия{isDirty ? ' ●' : ''}</span>
         <span className="px-2 py-0.5 rounded text-[10px] font-medium border border-[var(--tz-outline)] bg-[var(--tz-inset)] text-[var(--tz-muted)]">
-          НЕ BPMN execution engine · OMG BPMN 2.0 XML + BPMNDI
+          Редактор схем BPMN 2.0 (XML + диаграмма)
         </span>
         {model.extensionElementsCount > 0 && (
           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-medium border border-[var(--tz-syn-opt)] text-[var(--tz-syn-opt)] bg-[var(--tz-inset)]">
@@ -639,25 +658,45 @@ export const BpmnWorkbenchModal: React.FC<BpmnWorkbenchModalProps> = ({
           >
             {BPMN_PRESETS.map((p) => <option key={p.id} value={p.id}>{p.labelRu}</option>)}
           </select>
-          <button type="button" onClick={handleUndo} disabled={!canUndoBpmnHistory(history)} title="Отменить (Ctrl+Z)" className={ICON_BTN_CLS}><Undo2 className="w-3.5 h-3.5" /></button>
-          <button type="button" onClick={handleRedo} disabled={!canRedoBpmnHistory(history)} title="Повторить (Ctrl+Shift+Z)" className={ICON_BTN_CLS}><Redo2 className="w-3.5 h-3.5" /></button>
-          <button type="button" onClick={handleExportXml} className={BTN_CLS}><Download className="w-3 h-3" />.bpmn</button>
-          <button type="button" onClick={handleExportSvg} className={BTN_CLS}><Download className="w-3 h-3" />.svg</button>
+          <button type="button" onClick={handleUndo} disabled={!canUndoBpmnHistory(history)} title={canUndoBpmnHistory(history) ? 'Отменить правку BPMN (Ctrl+Z)' : 'Нет правок для отмены'} className={ICON_BTN_CLS}><Undo2 className="w-3.5 h-3.5" /></button>
+          <button type="button" onClick={handleRedo} disabled={!canRedoBpmnHistory(history)} title={canRedoBpmnHistory(history) ? 'Повторить правку BPMN (Ctrl+Shift+Z)' : 'Нет отменённых правок для повтора'} className={ICON_BTN_CLS}><Redo2 className="w-3.5 h-3.5" /></button>
+          <button type="button" onClick={handleExportXml} title="Сохранить схему BPMN 2.0 XML (.bpmn, Ctrl+S)" className={BTN_CLS}><Download className="w-3 h-3" />.bpmn</button>
+          <button type="button" onClick={handleExportSvg} title="Экспортировать векторный SVG-снимок схемы" className={BTN_CLS}><Download className="w-3 h-3" />.svg</button>
           <button
             type="button"
             onClick={handleNativeExportPdf}
             disabled={exportingNative || !isTauriRuntime()}
-            title={isTauriRuntime() ? 'Проверить через Rust и собрать PDF/PNG через XeLaTeX' : 'Доступно только в Tauri v2'}
+            title={
+              exportingNative
+                ? 'Выполняется проверка и сборка PDF…'
+                : isTauriRuntime()
+                  ? 'Проверить схему и собрать PDF/PNG через XeLaTeX (Ctrl+Enter)'
+                  : 'Экспорт PDF доступен только в настольном приложении'
+            }
             className="h-7 px-2.5 inline-flex items-center gap-1 rounded text-[11px] font-medium border border-[var(--tz-accent)] bg-[var(--tz-accent)] text-white hover:opacity-90 disabled:opacity-45"
           >
             <Play className="w-3 h-3" />{exportingNative ? 'Сборка…' : 'XeLaTeX PDF'}
           </button>
-          <button type="button" onClick={onOpenDoctor} title="Диагностика окружения" className={ICON_BTN_CLS}><Stethoscope className="w-3.5 h-3.5" /></button>
+          <button type="button" onClick={onOpenDoctor} title="Проверка TeX и доступных движков" className={ICON_BTN_CLS}><Stethoscope className="w-3.5 h-3.5" /></button>
           {!isInline && (
-            <button type="button" onClick={onClose} aria-label="Закрыть BPMN 2.0 Студию" className={ICON_BTN_CLS}><X className="w-3.5 h-3.5" /></button>
+            <button type="button" onClick={onClose} title="Закрыть (Esc)" aria-label="Закрыть BPMN 2.0 Студию" className={ICON_BTN_CLS}><X className="w-3.5 h-3.5" /></button>
           )}
         </div>
       </div>
+
+      {isDirty && pendingPreset && (
+        <div
+          role="alert"
+          data-testid="bpmn-preset-dirty-guard"
+          className="shrink-0 px-3 py-1.5 border-b border-[var(--tz-warn-border)] bg-[var(--tz-warn-bg)] text-[var(--tz-warn)] text-[11px] flex flex-wrap items-center justify-between gap-2"
+        >
+          <span>В схеме BPMN есть несохранённые правки. Заменить их шаблоном «{pendingPreset.labelRu}»?</span>
+          <div className="flex items-center gap-1.5">
+            <button type="button" onClick={() => setPendingPreset(null)} className="h-6 px-2 rounded border border-[var(--tz-outline)] bg-[var(--tz-button)] text-[var(--tz-text)]">Отмена</button>
+            <button type="button" onClick={() => applyPresetNow(pendingPreset)} className="h-6 px-2 rounded border border-[var(--tz-warn-border)] bg-amber-600 text-white font-medium">Заменить</button>
+          </div>
+        </div>
+      )}
 
       {/* Palette & Connect Toolbar */}
       <div className="shrink-0 flex flex-wrap items-center gap-1.5 px-3 py-1.5 border-b border-[var(--tz-outline)] bg-[var(--tz-inset)] text-[11px]">
@@ -676,7 +715,7 @@ export const BpmnWorkbenchModal: React.FC<BpmnWorkbenchModalProps> = ({
             className={`h-6 px-2 inline-flex items-center gap-1 rounded border ${connectMode === mode ? 'border-[var(--tz-accent)] bg-[var(--tz-active)] font-medium' : 'border-[var(--tz-outline)] bg-[var(--tz-button)] hover:bg-[var(--tz-hover)]'}`}
           >
             {mode === 'sequence' ? <ArrowRight className="w-3 h-3" /> : <Link2 className="w-3 h-3" />}
-            {mode === 'sequence' ? 'sequenceFlow' : 'messageFlow'}
+            {mode === 'sequence' ? 'Поток управления' : 'Поток сообщений'}
           </button>
         ))}
         {connectMode && (
@@ -842,7 +881,7 @@ export const BpmnWorkbenchModal: React.FC<BpmnWorkbenchModalProps> = ({
                     </div>
 
                     <div className="space-y-1">
-                      <label className="block font-medium text-[var(--tz-muted)]">Название (@name)</label>
+                      <label className="block font-medium text-[var(--tz-muted)]">Название</label>
                       <div className="flex gap-1.5">
                         <input type="text" value={draftName} onChange={(ev) => setDraftName(ev.target.value)} onKeyDown={(ev) => { if (ev.key === 'Enter' && !isImeComposingEvent(ev)) handleApplyName(); }} className="flex-1 min-w-0 h-7 px-2 rounded border border-[var(--tz-outline)] bg-[var(--tz-window)] text-[var(--tz-text)]" />
                         <button type="button" onClick={handleApplyName} className={BTN_CLS}>OK</button>
@@ -852,7 +891,7 @@ export const BpmnWorkbenchModal: React.FC<BpmnWorkbenchModalProps> = ({
                     {(selectedNode || selectedParticipant || selectedShape) && (
                       <div className="space-y-1.5">
                         <div className="flex items-center justify-between">
-                          <span className="font-medium text-[var(--tz-muted)]">Геометрия dc:Bounds</span>
+                          <span className="font-medium text-[var(--tz-muted)]">Положение и размер</span>
                           <button type="button" onClick={handleApplyBounds} className="text-[10px] text-[var(--tz-link)] hover:underline">Применить</button>
                         </div>
                         <div className="grid grid-cols-2 gap-1.5">

@@ -129,16 +129,17 @@ export const CourseSamplesModal: React.FC<CourseSamplesModalProps> = ({
           <div className="min-w-0">
             <h2 className="text-sm font-semibold flex items-center gap-2">
               <FileCode2 className="w-4 h-4 text-[var(--tz-link)] shrink-0" />
-              <span>Образцы TikZ из курсов (минимальное покрывающее множество)</span>
+              <span>Примеры TikZ из учебных курсов</span>
             </h2>
             <p className="text-[11px] text-[var(--tz-muted)] truncate mt-0.5">
-              Уникальный набор образцов, покрывающий 100% выразительных средств, пакетов и библиотек из 5 курсов.
-              {catalog?.available ? ` Найдено: ${catalog.totalCount} образцов.` : ''}
+              Подборка примеров, охватывающая основные пакеты, библиотеки и графики из 5 курсов.
+              {catalog?.available ? ` Найдено: ${catalog.totalCount}.` : ''}
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
+            title="Закрыть окно примеров (Esc)"
             aria-label="Закрыть окно образцов курсов"
             className="p-1.5 rounded hover:bg-[var(--tz-hover)] text-[var(--tz-muted)] hover:text-[var(--tz-text)] shrink-0"
           >
@@ -198,8 +199,8 @@ export const CourseSamplesModal: React.FC<CourseSamplesModalProps> = ({
                 <p className="text-[var(--tz-muted)]">
                   {catalog?.errorRu ??
                     (isTauriRuntime()
-                      ? 'Каталог fixtures/courses-tikz/registry.json не найден.'
-                      : 'Откройте настольное приложение Tauri v2 для доступа к локальному корпусу.')}
+                      ? 'Встроенная коллекция примеров не найдена рядом с приложением.'
+                      : 'Откройте настольное приложение для доступа к локальным примерам из курсов.')}
                 </p>
               </div>
             )}
@@ -243,7 +244,7 @@ export const CourseSamplesModal: React.FC<CourseSamplesModalProps> = ({
                       {s.compileStatus === 'PASS' && (
                         <span className="inline-flex items-center gap-0.5 text-[var(--tz-ok)]">
                           <CheckCircle2 className="w-3 h-3" />
-                          PASS
+                          Проверено
                         </span>
                       )}
                     </div>
@@ -284,7 +285,7 @@ export const CourseSamplesModal: React.FC<CourseSamplesModalProps> = ({
                         : 'bg-[var(--tz-button)] border-[var(--tz-outline)] text-[var(--tz-muted)]'
                     }`}
                   >
-                    Сборка: {selected.compileStatus}
+                    Сборка: {selected.compileStatus === 'PASS' ? 'ОК' : selected.compileStatus}
                   </span>
                 </div>
 
@@ -371,6 +372,11 @@ export const CourseSamplesModal: React.FC<CourseSamplesModalProps> = ({
                     type="button"
                     data-testid="open-selected-course-sample-btn"
                     disabled={opening}
+                    title={
+                      opening
+                        ? 'Открывается рабочая копия примера…'
+                        : 'Открыть выбранный пример как отдельную рабочую копию'
+                    }
                     onClick={async () => {
                       if (opening) return;
                       const seq = ++openSeqRef.current;

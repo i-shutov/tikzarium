@@ -23,12 +23,14 @@ export const WorkbenchCodeEditor: React.FC<WorkbenchCodeEditorProps> = ({
   onChange,
   onCaretMove,
 }) => {
+  const fontPx = fontSizePt;
+  const lineHeightPx = Math.round(fontSizePt * 1.45);
   return (
     <div className="flex-1 min-h-0 flex bg-[var(--tz-inset)] overflow-hidden">
       <div
         ref={gutterRef}
-        className="w-10 shrink-0 select-none overflow-hidden py-2 pr-1.5 text-right font-mono text-[11px] leading-[1.45] text-[var(--tz-muted)] border-r border-[var(--tz-outline)]/60 bg-[var(--tz-panel)]/60"
-        style={{ fontSize: `${Math.max(10, fontSizePt - 1)}pt` }}
+        className="w-10 shrink-0 select-none overflow-hidden py-2 pr-1.5 text-right font-mono tabular-nums text-[var(--tz-muted)] border-r border-[var(--tz-outline)]/60 bg-[var(--tz-panel)]/60"
+        style={{ fontSize: `${fontPx}px`, lineHeight: `${lineHeightPx}px` }}
       >
         {lineNumbers.map((ln) => (
           <div key={ln}>{ln}</div>
@@ -52,8 +54,8 @@ export const WorkbenchCodeEditor: React.FC<WorkbenchCodeEditorProps> = ({
         onKeyUp={(ev) => {
           onCaretMove(ev.currentTarget.selectionStart ?? 0, ev.currentTarget.value);
         }}
-        className="flex-1 min-w-0 p-2 bg-transparent text-[var(--tz-text)] font-mono outline-none resize-none leading-[1.45]"
-        style={{ fontSize: `${fontSizePt}pt` }}
+        className="flex-1 min-w-0 p-2 bg-transparent text-[var(--tz-text)] font-mono outline-none resize-none"
+        style={{ fontSize: `${fontPx}px`, lineHeight: `${lineHeightPx}px` }}
       />
     </div>
   );

@@ -870,7 +870,7 @@ export const StudioWorkshopsHubModal: React.FC<StudioWorkshopsHubModalProps> = (
           <div className="flex items-center gap-2 min-w-0">
             <Package className="w-4 h-4 text-[var(--tz-link)] shrink-0" />
             <h2 className="text-sm font-semibold truncate">
-              Мастерские, шаблоны и пакеты TikZ / PGFPlots
+              Генераторы, шаблоны и пакеты TikZ / PGFPlots
             </h2>
           </div>
           <div className="flex items-center gap-2 shrink-0">
@@ -1008,7 +1008,7 @@ export const StudioWorkshopsHubModal: React.FC<StudioWorkshopsHubModalProps> = (
                     {searchResults.workshops.length > 0 && (
                       <div className="space-y-1.5">
                         <div className="text-[11px] font-semibold text-[var(--tz-muted)]">
-                          Интерактивные мастерские ({searchResults.workshops.length})
+                          Интерактивные генераторы ({searchResults.workshops.length})
                         </div>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
                           {searchResults.workshops.map((item) => (

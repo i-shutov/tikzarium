@@ -58,6 +58,7 @@ import {
 } from '../domain/atomicFigureProfile';
 import type { AtomicFigureProfileId } from '../domain/atomicFigureProfile';
 import { computeFixedRowVirtualWindow } from './editor/TexEditorVirtualWindow';
+import { isImeComposingEvent } from './StudioModalShell';
 
 interface TexSourceEditorProps {
   filename: string;
@@ -92,6 +93,8 @@ interface TexSourceEditorProps {
   onToggleCompactDockCollapsed?: () => void;
   totalObjectCount?: number;
   lineJumpRequest?: { line: number; nonce: number } | null;
+  onUndo?: () => void;
+  onRedo?: () => void;
 }
 
 const FONT_SIZE_CLASSES: Record<12 | 14 | 16 | 18 | 20 | 24, string> = {
@@ -159,6 +162,8 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
   onToggleCompactDockCollapsed,
   totalObjectCount,
   lineJumpRequest,
+  onUndo,
+  onRedo,
 }) => {
   // Preamble pane refs (Top window in E01 Two-Pane Splitter)
   const preambleTextareaRef = useRef<HTMLTextAreaElement | null>(null);
@@ -961,7 +966,7 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
     }
     const next = toggleLineCommentsInSource(source, startLn, endLn);
     if (next !== source) {
-      onChangeSource(next, `Переключение комментария % на стр. ${startLn}–${endLn} (P73)`);
+      onChangeSource(next, `Переключение комментария % на стр. ${startLn}–${endLn}`);
     }
   };
 
@@ -971,7 +976,7 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
       setNavNotice('В буфере не найдено многострочных таблиц с разделителем &.');
       return;
     }
-    onChangeSource(res.nextSource, `Выравнивание колонок & (${res.alignedRowsCount} стр. · P73)`);
+    onChangeSource(res.nextSource, `Выравнивание колонок & (${res.alignedRowsCount} стр.)`);
     setNavNotice(`Выровнены колонки & в ${res.alignedRowsCount} строках таблицы/матрицы.`);
   };
 
@@ -1070,7 +1075,29 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
     pane: 'preamble' | 'body'
   ) => {
     if (hoverInfo) setHoverInfo(null);
+    if (isImeComposingEvent(e.nativeEvent)) return;
     const mod = e.ctrlKey || e.metaKey;
+
+    if (mod && !e.altKey && matchesPhysicalKey(e, 'KeyZ', 'z')) {
+      if (e.shiftKey && onRedo) {
+        e.preventDefault();
+        if (acMenu) setAcMenu(null);
+        onRedo();
+        return;
+      }
+      if (!e.shiftKey && onUndo) {
+        e.preventDefault();
+        if (acMenu) setAcMenu(null);
+        onUndo();
+        return;
+      }
+    }
+    if (mod && !e.altKey && !e.shiftKey && matchesPhysicalKey(e, 'KeyY', 'y') && onRedo) {
+      e.preventDefault();
+      if (acMenu) setAcMenu(null);
+      onRedo();
+      return;
+    }
 
     if (e.shiftKey && e.altKey && matchesPhysicalKey(e, 'KeyF', 'f')) {
       e.preventDefault();
@@ -1118,7 +1145,7 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
       if (moved.nextSource !== source) {
         onChangeSource(
           moved.nextSource,
-          `Перемещение строки ${activeLine} → ${moved.nextLineNumber} (P73)`
+          `Перемещение строки ${activeLine} → ${moved.nextLineNumber}`
         );
         jumpToPhysicalLine(moved.nextLineNumber);
       }
@@ -1923,6 +1950,7 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
                 </span>
                 <button
                   type="button"
+                  title="Уменьшить число (Shift+клик — шаг ×10)"
                   aria-label={`Уменьшить число ${activeNumericToken.rawToken}`}
                   onClick={(e) => handleScrubActiveNumber(-1, e.shiftKey)}
                   className="px-1.5 py-0.5 hover:bg-[var(--tz-hover)] text-[var(--tz-text)] border-r border-[var(--tz-outline)]"
@@ -1934,6 +1962,7 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
                 </span>
                 <button
                   type="button"
+                  title="Увеличить число (Shift+клик — шаг ×10)"
                   aria-label={`Увеличить число ${activeNumericToken.rawToken}`}
                   onClick={(e) => handleScrubActiveNumber(1, e.shiftKey)}
                   className="px-1.5 py-0.5 hover:bg-[var(--tz-hover)] text-[var(--tz-text)] border-l border-[var(--tz-outline)]"
@@ -1969,7 +1998,7 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
               type="button"
               data-testid="editor-autoformat-btn"
               onClick={handleQuickFormatCode}
-              title="AST-безопасное автоформатирование кода LaTeX/TikZ без потери % tikzarium:n1: (Shift+Alt+F)"
+              title="Безопасное автоформатирование кода LaTeX/TikZ (Shift+Alt+F)"
               className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-medium rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[var(--tz-text)] border border-[var(--tz-outline)] whitespace-nowrap shrink-0"
             >
               <WandSparkles className="w-3 h-3 text-[var(--tz-link)]" />
@@ -1988,13 +2017,13 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
               }}
               aria-expanded={searchBarOpen}
               title="Поиск, замена и переход к строке (Ctrl+F / Ctrl+H / Ctrl+G)"
-              className={`inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-medium rounded border transition-colors whitespace-nowrap shrink-0 ${
+              className={`inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-medium rounded border transition-colors whitespace-nowrap shrink-0 min-w-fit ${
                 searchBarOpen
                   ? 'bg-[var(--tz-active)] text-[var(--tz-text)] border-[var(--tz-accent)]'
                   : 'bg-[var(--tz-button)] text-[var(--tz-muted)] hover:text-[var(--tz-text)] border-[var(--tz-outline)]'
               }`}
             >
-              <Search className="w-3 h-3" />
+              <Search className="w-3 h-3 shrink-0" />
               <span>Поиск</span>
             </button>
 
@@ -2335,6 +2364,13 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
                       type="button"
                       onClick={handleReplaceSingle}
                       disabled={!findQuery || matchCount === 0}
+                      title={
+                        !findQuery
+                          ? 'Введите текст для поиска'
+                          : matchCount === 0
+                            ? 'Совпадения не найдены'
+                            : 'Заменить текущее совпадение'
+                      }
                       className="px-2 py-1 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] disabled:opacity-45 text-[var(--tz-text)] border border-[var(--tz-outline)] whitespace-nowrap shrink-0"
                     >
                       Заменить
@@ -2478,7 +2514,7 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
                   className="mb-1.5 px-2 py-1 rounded bg-[var(--tz-panel)] border border-[var(--tz-outline)] flex items-center justify-between gap-2 text-[10.5px] font-sans text-[var(--tz-muted)] tabular-nums"
                 >
                   <span>
-                    Окно виртуализации (U-G3): стр. {bodyBaseLineNumber + effectiveWindowStart}–
+                    Показаны строки: стр. {bodyBaseLineNumber + effectiveWindowStart}–
                     {bodyBaseLineNumber + effectiveWindowStart + visibleBodySlice.length - 1} из{' '}
                     {lines.length}
                   </span>
@@ -2486,6 +2522,11 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
                     <button
                       type="button"
                       disabled={effectiveWindowStart <= 0}
+                      title={
+                        effectiveWindowStart <= 0
+                          ? 'Вы в начале документа'
+                          : 'Показать предыдущие 120 строк'
+                      }
                       onClick={() =>
                         setVirtualWindowStart((s) => Math.max(0, s - 120))
                       }
@@ -2496,6 +2537,11 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
                     <button
                       type="button"
                       disabled={effectiveWindowStart + VIRTUAL_WINDOW_SIZE >= bodyLines.length}
+                      title={
+                        effectiveWindowStart + VIRTUAL_WINDOW_SIZE >= bodyLines.length
+                          ? 'Вы в конце документа'
+                          : 'Показать следующие 120 строк'
+                      }
                       onClick={() =>
                         setVirtualWindowStart((s) =>
                           Math.min(bodyLines.length - VIRTUAL_WINDOW_SIZE, s + 120)
@@ -2856,7 +2902,14 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
               </span>
             </button>
           ) : (
-            <span className="truncate whitespace-nowrap">Shift+Alt+F</span>
+            <button
+              type="button"
+              onClick={handleQuickFormatCode}
+              title="Автоформатирование кода LaTeX/TikZ (Shift+Alt+F)"
+              className="truncate whitespace-nowrap hover:text-[var(--tz-text)] transition-colors"
+            >
+              Формат: Shift+Alt+F
+            </button>
           )}
         </div>
       </div>

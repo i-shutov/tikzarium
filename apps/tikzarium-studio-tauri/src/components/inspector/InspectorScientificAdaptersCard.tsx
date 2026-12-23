@@ -57,7 +57,7 @@ export const InspectorScientificAdaptersCard: React.FC<
         <div className="flex flex-wrap gap-1 text-[10px] font-mono">
           {selectedPackageObject.props?.hasRelativeCoords && (
             <span className="px-1.5 py-0.5 rounded border border-amber-500/40 bg-amber-500/10 text-[var(--tz-warn)]">
-              ++ относительные координаты (SC-PATH-004 защищены)
+              ++ относительные координаты (защищены от перезаписи)
             </span>
           )}
           {selectedPackageObject.props?.enclosingScopeTransform && (
@@ -123,7 +123,7 @@ export const InspectorScientificAdaptersCard: React.FC<
                 onPatchPackageObject(selectedPackageObject.objectId, { split: e.target.checked })
               }
             />
-            <span>Разделять сегменты (split, SC-GEO-005)</span>
+            <span>Разделять сегменты (split)</span>
           </label>
           <label className="flex flex-col gap-0.5 xl:col-span-2">
             <span className="text-[var(--tz-muted)]">Стиль сегмента 0 (every segment no 0/.style)</span>
@@ -414,7 +414,7 @@ export const InspectorScientificAdaptersCard: React.FC<
         axisSeriesLiterals.length > 0 && (
           <div className="flex flex-col gap-2 pt-1 border-t border-[var(--tz-outline)]">
             <div className="text-[10.5px] font-semibold text-[var(--tz-muted)]">
-              Серии \addplot (SC-PLOT-006, формулы не меняются)
+              Серии \addplot (формулы не меняются)
             </div>
             {axisSeriesLiterals.map((ser) => (
               <div
@@ -555,7 +555,7 @@ export const InspectorMathAndForeachCard: React.FC<InspectorMathAndForeachCardPr
       {declaredFns.length > 0 && (
         <div className="flex flex-col gap-1.5">
           <div className="font-semibold text-[var(--tz-text)]">
-            Функции PGF Math (SC-MATH-002/003)
+            Функции PGF Math
           </div>
           {declaredFns.map((fn) => {
             const calls = scanDeclaredFunctionCalls(source, fn.name, fn.arity);
@@ -603,7 +603,7 @@ export const InspectorMathAndForeachCard: React.FC<InspectorMathAndForeachCardPr
                       ) : (
                         <span
                           key={`${call.callIndex}-a-${arg.index}`}
-                          title="Выражение PGF Math (OPAQUE — не перезаписывается числом)"
+                          title="Выражение PGF Math (только в коде — не перезаписывается числом)"
                           className="px-1.5 py-0.5 rounded border border-dashed border-[var(--tz-outline)] font-mono text-[10px] text-[var(--tz-muted)]"
                         >
                           {arg.raw}
@@ -621,7 +621,7 @@ export const InspectorMathAndForeachCard: React.FC<InspectorMathAndForeachCardPr
       {foreachLoops.length > 0 && (
         <div className="flex flex-col gap-1.5">
           <div className="font-semibold text-[var(--tz-text)]">
-            Циклы \foreach (SC-MATH-004, без разворачивания)
+            Циклы \foreach (без разворачивания)
           </div>
           {foreachLoops.slice(0, 4).map((lp) => (
             <div

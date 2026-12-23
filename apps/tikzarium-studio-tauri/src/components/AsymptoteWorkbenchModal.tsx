@@ -1339,7 +1339,7 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
       }
       role={embedMode === 'inline' ? 'region' : 'dialog'}
       aria-modal={embedMode === 'inline' ? undefined : true}
-      aria-label="Мастерская Asymptote (.asy)"
+      aria-label="Генератор Asymptote (.asy)"
       data-testid="asymptote-workbench-modal"
     >
       <div
@@ -1353,7 +1353,7 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
         <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 border-b border-[var(--tz-outline)] bg-[var(--tz-panel)] text-xs">
           <div className="flex items-center gap-2 min-w-0">
             <span className="font-bold text-sm whitespace-nowrap">
-              Мастерская Asymptote (.asy)
+              Генератор Asymptote (.asy)
             </span>
             <span
               className="px-1.5 py-0.5 rounded bg-[var(--tz-panel)] border border-[var(--tz-outline)] font-mono truncate max-w-[180px]"
@@ -1634,23 +1634,25 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
               <WrapText className="w-3.5 h-3.5" />
             </button>
 
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label="Закрыть мастерскую Asymptote"
-              title="Закрыть (Esc)"
-              className="h-7 w-7 inline-flex items-center justify-center rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] border border-[var(--tz-outline)]"
-            >
-              <X className="w-4 h-4" />
-            </button>
+            {embedMode !== 'inline' && (
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label="Закрыть мастерскую Asymptote"
+                title="Закрыть (Esc)"
+                className="h-7 w-7 inline-flex items-center justify-center rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] border border-[var(--tz-outline)]"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            )}
           </div>
         </div>
 
         {/* Honest trust & license banner */}
-        <div className="flex items-center justify-between gap-2 px-3 py-1 border-b border-[var(--tz-outline)] bg-[var(--tz-warn-bg)] text-[11px] text-[var(--tz-warn)]">
-          <div className="flex items-center gap-1.5 min-w-0">
-            <ShieldAlert className="w-3.5 h-3.5 shrink-0 text-[var(--tz-warn)]" />
-            <span className="truncate">
+        <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-1 border-b border-[var(--tz-outline)] bg-[var(--tz-warn-bg)] text-[11px] text-[var(--tz-warn)]">
+          <div className="flex items-start gap-1.5 min-w-0">
+            <ShieldAlert className="w-3.5 h-3.5 shrink-0 text-[var(--tz-warn)] mt-0.5" />
+            <span className="leading-snug whitespace-normal">
               Внешний процесс Asymptote (GPL-3+) · флаги{' '}
               <code className="font-mono">-safe -noglobalread -noglobalwrite</code> ·{' '}
               <strong>не является песочницей ОС</strong> · запускайте только доверенные файлы{' '}
@@ -1762,6 +1764,7 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
                   <button
                     type="button"
                     onClick={() => jumpToFindMatch(-1)}
+                    title="Предыдущее совпадение"
                     aria-label="Предыдущее совпадение"
                     className="h-6 w-6 inline-flex items-center justify-center rounded border border-[var(--tz-outline)] bg-[var(--tz-button)]"
                   >
@@ -1770,6 +1773,7 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
                   <button
                     type="button"
                     onClick={() => jumpToFindMatch(1)}
+                    title="Следующее совпадение"
                     aria-label="Следующее совпадение"
                     className="h-6 w-6 inline-flex items-center justify-center rounded border border-[var(--tz-outline)] bg-[var(--tz-button)]"
                   >
@@ -1778,6 +1782,7 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
                   <button
                     type="button"
                     onClick={() => setSearchMode(null)}
+                    title="Закрыть поиск (Esc)"
                     aria-label="Закрыть поиск"
                     className="h-6 w-6 inline-flex items-center justify-center rounded hover:bg-[var(--tz-hover)]"
                   >
@@ -1813,6 +1818,7 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
                   <button
                     type="button"
                     onClick={() => setSearchMode(null)}
+                    title="Закрыть переход к строке (Esc)"
                     aria-label="Закрыть переход к строке"
                     className="h-6 w-6 inline-flex items-center justify-center rounded hover:bg-[var(--tz-hover)] ml-auto"
                   >

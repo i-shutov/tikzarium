@@ -35,6 +35,25 @@ export const InspectorDataDependenciesCard: React.FC<InspectorDataDependenciesCa
           ? 'text-[var(--tz-err)] border-[var(--tz-err-border)] bg-[var(--tz-err-bg)]'
           : 'text-[var(--tz-muted)] border-[var(--tz-outline)] bg-[var(--tz-inset)]';
 
+  const badgeLabelFor = (status?: TauriDataDependencyStatusDto['status']) => {
+    switch (status) {
+      case 'FRESH':
+        return 'Актуален';
+      case 'STALE':
+        return 'Изменён';
+      case 'UNBUILT':
+        return 'Не собирался';
+      case 'MISSING':
+        return 'Не найден';
+      case 'UNSAFE_PATH':
+        return 'Небезопасный путь';
+      case 'TOO_LARGE':
+        return 'Лимит превышен';
+      default:
+        return status ?? '—';
+    }
+  };
+
   return (
     <div
       data-testid="inspector-data-audit"
@@ -48,10 +67,15 @@ export const InspectorDataDependenciesCard: React.FC<InspectorDataDependenciesCa
           <button
             type="button"
             disabled={dataDependencyLoading}
+            title={
+              dataDependencyLoading
+                ? 'Выполняется проверка контрольных сумм файлов данных…'
+                : 'Перепроверить контрольные суммы (SHA-256) файлов данных'
+            }
             onClick={onRefreshDataDependencies}
             className="px-2 py-0.5 rounded text-[10px] font-medium border border-[var(--tz-outline)] bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[var(--tz-text)] disabled:opacity-50"
           >
-            {dataDependencyLoading ? 'Проверка…' : 'Обновить SHA-256'}
+            {dataDependencyLoading ? 'Проверка…' : 'Проверить файлы'}
           </button>
         )}
       </div>
@@ -77,11 +101,12 @@ export const InspectorDataDependenciesCard: React.FC<InspectorDataDependenciesCa
                     title={statusItem.detailRu}
                     className={`px-1 py-0 rounded border text-[10.5px] font-semibold ${badgeClassFor(statusItem.status)}`}
                   >
-                    {statusItem.status}
+                    {badgeLabelFor(statusItem.status)}
                   </span>
                 )}
                 <button
                   type="button"
+                  title={`Перейти к строке ${entry.lineNumber} в редакторе`}
                   onClick={() => onJumpToLine(entry.lineNumber)}
                   className="text-[10px] text-[var(--tz-link)] hover:underline"
                 >
@@ -114,7 +139,7 @@ export const InspectorDataDependenciesCard: React.FC<InspectorDataDependenciesCa
               title={statusItem.detailRu}
               className={`px-1 py-0 rounded border text-[10.5px] font-semibold shrink-0 ${badgeClassFor(statusItem.status)}`}
             >
-              {statusItem.status}
+              {badgeLabelFor(statusItem.status)}
             </span>
           </div>
           {(statusItem.sha256 || statusItem.bytes !== null) && (

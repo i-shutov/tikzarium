@@ -2218,7 +2218,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
               type="button"
               data-testid="canvas-mode-sketch-btn"
               onClick={() => onChangeCanvasMode('sketch')}
-              title="Интерактивный холст с живой 1:1 PDF-калькой под сеткой"
+              title="Интерактивный холст с живой 1:1 PDF-подложкой под сеткой"
               className={`px-1.5 py-0.5 text-[11px] font-medium rounded-sm transition-colors whitespace-nowrap shrink-0 ${
                 canvasMode === 'sketch' || canvasMode === 'onion'
                   ? 'bg-[var(--tz-active)] text-[var(--tz-text)]'
@@ -2238,7 +2238,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                   : 'text-[var(--tz-muted)] hover:text-[var(--tz-text)]'
               }`}
             >
-              <span>Сплит</span>
+              <span>Холст + PDF</span>
             </button>
             <button
               type="button"
@@ -2293,7 +2293,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
             </div>
           )}
 
-          {/* Honest Tracing Paper (Калька) Control — ONLY in sketch / onion */}
+          {/* Honest PDF Underlay (PDF-подложка) Control — ONLY in sketch / onion */}
           {pdfUnderlay && (canvasMode === 'sketch' || canvasMode === 'onion') && (() => {
             const isAbsent = pdfState.status === 'absent';
             const isStale = pdfState.status === 'stale';
@@ -2328,10 +2328,10 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                   }}
                   title={
                     isAbsent
-                      ? 'Сначала соберите PDF'
+                      ? 'Сначала соберите PDF (Ctrl+Enter) — подложка накладывает готовый PDF 1:1 под сетку холста'
                       : isStale && isEnabled
-                        ? 'Подложка PDF отстаёт от кода — пересоберите документ'
-                        : 'Включить или скрыть кальку рендера PDF 1:1 под сеткой (как слой в Photoshop)'
+                        ? 'Подложка PDF отстаёт от кода — пересоберите документ (Ctrl+Enter)'
+                        : 'Показать или скрыть PDF-подложку 1:1 под сеткой холста для сверки формул и подписей'
                   }
                   className={`inline-flex items-center gap-1 px-1 py-0.5 rounded transition-colors whitespace-nowrap ${
                     isAbsent
@@ -2354,12 +2354,12 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                   )}
                   <span>
                     {isAbsent
-                      ? 'Калька'
+                      ? 'PDF-подложка'
                       : pdfUnderlay.loading
-                        ? 'Калька…'
+                        ? 'Подложка…'
                         : isStale && isEnabled
-                          ? 'Калька (старый PDF)'
-                          : 'Калька'}
+                          ? 'PDF-подложка (старый)'
+                          : 'PDF-подложка'}
                   </span>
                 </button>
 
@@ -2371,8 +2371,8 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                     onClick={() => setPdfUnderlayPopoverOpen((v) => !v)}
                     title={
                       isRefMode
-                        ? `Настроить прозрачность кальки-скана (${pct}%)`
-                        : `Настроить прозрачность PDF-кальки (${pct}%)`
+                        ? `Настроить прозрачность фонового скана (${pct}%)`
+                        : `Настроить прозрачность PDF-подложки (${pct}%)`
                     }
                     className="inline-flex items-center gap-0.5 px-1 py-0.5 rounded hover:bg-[var(--tz-hover)] font-mono tabular-nums text-[10px] whitespace-nowrap"
                   >
@@ -2399,7 +2399,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-[11px] font-medium">
-                        {isRefMode ? 'Прозрачность кальки-скана' : 'Прозрачность PDF-кальки'}
+                        {isRefMode ? 'Прозрачность фонового скана' : 'Прозрачность PDF-подложки'}
                       </span>
                       <span className="font-mono tabular-nums text-[11px] font-semibold">
                         {pct}%
@@ -2470,6 +2470,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
               <select
                 aria-label="Тип координатной сетки холста"
                 data-testid="canvas-grid-mode-select"
+                title="Тип координатной сетки: Декартова, полярная (r·θ) или изометрическая (30°)"
                 value={gridMode}
                 onChange={(e) => setGridMode(e.target.value as CanvasGridMode)}
                 className="px-1 py-0.5 rounded bg-[var(--tz-button)] text-[var(--tz-text)] border border-[var(--tz-outline)] text-[10.5px] font-medium"
@@ -2664,7 +2665,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                       <div className="flex items-center justify-between gap-2">
                         <span className="text-[var(--tz-muted)]">Прозрачность PDF:</span>
                         <select
-                          aria-label="Прозрачность слоя PDF в режиме Калька"
+                          aria-label="Прозрачность слоя PDF-подложки"
                           value={String(onionOpacity)}
                           onChange={(e) => setOnionOpacity(Number(e.target.value) as 0.3 | 0.55 | 0.8)}
                           className="px-1.5 py-0.5 rounded bg-[var(--tz-inset)] text-[var(--tz-text)] border border-[var(--tz-outline)] font-mono text-[11px]"
@@ -2727,7 +2728,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                   }`}
                 >
                   <PackageSchematicIcon familyId={famId} className="w-3.5 h-3.5 shrink-0" />
-                  <span className={isFamActive ? 'inline' : 'hidden 2xl:inline'}>{meta.shortRu}</span>
+                  <span className={isFamActive ? 'inline' : 'hidden xl:inline'}>{meta.shortRu}</span>
                 </button>
               );
             })}
@@ -2950,7 +2951,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
               type="button"
               data-testid="rail-profile-workshop-btn"
               onClick={onOpenProfileWorkshop}
-              aria-label={`Мастерская профиля: ${activeProfileSpec.quickWorkshopLabelRu}`}
+              aria-label={`Генератор профиля: ${activeProfileSpec.quickWorkshopLabelRu}`}
               title={`Открыть генератор текущего профиля «${activeProfileSpec.shortLabelRu}»: ${activeProfileSpec.quickWorkshopLabelRu}`}
               className="w-8 h-7 flex items-center justify-center rounded border border-[var(--tz-accent)]/50 bg-[var(--tz-accent)]/15 hover:bg-[var(--tz-accent)]/25 text-[var(--tz-link)] text-[10px] font-mono font-bold shrink-0"
             >
@@ -3132,6 +3133,11 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                   <button
                     type="button"
                     disabled={polyDraftPts.length < 3}
+                    title={
+                      polyDraftPts.length < 3
+                        ? 'Для замкнутого многоугольника нужно минимум 3 вершины'
+                        : 'Замкнуть контур в многоугольник (-- cycle)'
+                    }
                     onClick={() => {
                       onCreatePolygonFromGesture(polyDraftPts, true);
                       setPolyDraftPts([]);
@@ -3143,6 +3149,11 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                   <button
                     type="button"
                     disabled={polyDraftPts.length < 2}
+                    title={
+                      polyDraftPts.length < 2
+                        ? 'Для ломаной нужно минимум 2 вершины'
+                        : 'Сохранить открытую ломаную линию'
+                    }
                     onClick={() => {
                       onCreatePolygonFromGesture(polyDraftPts, false);
                       setPolyDraftPts([]);
