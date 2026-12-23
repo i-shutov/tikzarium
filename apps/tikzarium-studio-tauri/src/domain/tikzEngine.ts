@@ -1,5 +1,10 @@
 import { PRIMITIVE_TOOLS, TIKZ_LIBRARIES, EXTENSION_MANIFESTS } from './catalog';
 import type { SpecimenDocument, ToolId } from './catalog';
+import {
+  evaluateTikzExprToCm,
+  formatTikzCoordComponent,
+  isSafeSymbolicTikzDimension,
+} from './tikzSemanticEngine';
 
 export const OWNERSHIP_MARKER = ' % tikzarium:n1:';
 
@@ -431,6 +436,9 @@ export function validateParameterLiteral(toolId: ToolId, paramId: string, rawVal
   }
 
   if (param.kind === 'dimension') {
+    if (isSafeSymbolicTikzDimension(rawValue)) {
+      return { valid: true };
+    }
     if (/[\\{}\[\]%$]/.test(rawValue)) {
       return { valid: false, reasonRu: 'Инъекция команд или скобок TeX в размерности запрещена.' };
     }
@@ -520,6 +528,15 @@ export const ALLOWED_FILL_COLORS = [
 export const ALLOWED_NODE_ANCHORS = [
   '',
   'center',
+  'north',
+  'south',
+  'east',
+  'west',
+  'north east',
+  'north west',
+  'south east',
+  'south west',
+  'base',
   'above',
   'below',
   'left',
@@ -551,6 +568,18 @@ export const ALLOWED_LAYER_IDS = ['', 'bg', 'main', 'annotations'] as const;
 export const ALLOWED_BEAMER_SPECS = ['', '1-', '2-', '3-', '4-', '1-2', '2-3', '3-4'] as const;
 
 const SAFE_NODE_ID_RE = /^[A-Za-z][A-Za-z0-9_-]{0,23}$/;
+const SAFE_NODE_REF_RE = /^[A-Za-z][A-Za-z0-9_-]{0,23}(?:\.(?:center|north|south|east|west|north east|north west|south east|south west|base|\d{1,3}))?$/;
+const NODE_ANCHOR_PREFIX_SET = new Set([
+  'north',
+  'south',
+  'east',
+  'west',
+  'north east',
+  'north west',
+  'south east',
+  'south west',
+  'base',
+]);
 const SAFE_CALLOUT_LABEL_RE = /^[^%\r\n]{0,64}$/;
 const SAFE_GROUP_ID_RE = /^[A-Za-z0-9_-]{1,24}$/;
 const SAFE_CUSTOM_STYLE_RE = /^[A-Za-z][A-Za-z0-9_-]{0,24}$/;
@@ -608,11 +637,11 @@ export function validateToolDraft(toolId: ToolId, values: Record<string, string>
   if (values.node_id && !SAFE_NODE_ID_RE.test(values.node_id)) {
     errors.node_id = 'Имя узла: латиница, цифры, _ или - (начиная с буквы).';
   }
-  if (values.from_node && !SAFE_NODE_ID_RE.test(values.from_node)) {
-    errors.from_node = 'Некорректное имя начального узла.';
+  if (values.from_node && !SAFE_NODE_REF_RE.test(values.from_node)) {
+    errors.from_node = 'Некорректное имя начального узла или якоря (например, L1 или L1.east).';
   }
-  if (values.to_node && !SAFE_NODE_ID_RE.test(values.to_node)) {
-    errors.to_node = 'Некорректное имя конечного узла.';
+  if (values.to_node && !SAFE_NODE_REF_RE.test(values.to_node)) {
+    errors.to_node = 'Некорректное имя конечного узла или якоря (например, L2 или L2.west).';
   }
   if (values.routing && !(ALLOWED_ROUTING_MODES as readonly string[]).includes(values.routing)) {
     errors.routing = 'Недопустимый режим трассировки.';
@@ -665,6 +694,26 @@ export function validateToolDraft(toolId: ToolId, values: Record<string, string>
   if (values.custom_style && !SAFE_CUSTOM_STYLE_RE.test(values.custom_style)) {
     errors.custom_style = 'Имя пользовательского стиля \\tikzset должно быть латинским идентификатором.';
   }
+  if (values.name_path && !/^[A-Za-z][A-Za-z0-9_-]{0,23}$/.test(values.name_path)) {
+    errors.name_path = 'Имя пути (name path) должно быть латинским идентификатором.';
+  }
+  if (values.at_ref && !/^[A-Za-z][A-Za-z0-9_.-]*(?:\s*(?:\|-|-\|)\s*[A-Za-z][A-Za-z0-9_.-]*)?$/.test(values.at_ref.trim())) {
+    errors.at_ref = 'Некорректная ссылка на точку/якорь TikZ (пример: O, L1.east, A |- B).';
+  }
+  if (values.relative_of) {
+    const relMatch =
+      /^(?:right|left|above|below|above right|below right|above left|below left)(?:=([^,]+?))?\s+of\s+[A-Za-z][A-Za-z0-9_.-]*$/.exec(
+        values.relative_of.trim()
+      );
+    const distOk =
+      relMatch &&
+      (!relMatch[1] ||
+        parseDimensionToCm(relMatch[1].trim()) !== null ||
+        isSafeSymbolicTikzDimension(relMatch[1].trim()));
+    if (!relMatch || !distOk) {
+      errors.relative_of = 'Некорректное позиционирование positioning (пример: right=0.8cm of N1).';
+    }
+  }
   return errors;
 }
 
@@ -672,7 +721,7 @@ function formatSecondEndpoint(values: Record<string, string>): string {
   if (values.to_node) return `(${values.to_node})`;
   const mode = values.coord_mode || 'cartesian';
   if (mode === 'cartesian' || values.from_node) {
-    return `(${values.end_x},${values.end_y})`;
+    return `(${formatTikzCoordComponent(values.end_x)},${formatTikzCoordComponent(values.end_y)})`;
   }
   const sx = parseDimensionToCm(values.start_x) ?? 0;
   const sy = parseDimensionToCm(values.start_y) ?? 0;
@@ -709,6 +758,7 @@ function buildDecorationOptionStrings(values: Record<string, string>): string[] 
 
 function buildDrawOptionsBracket(baseOpts: string[], values: Record<string, string>, allowFill: boolean): string {
   const opts = [...baseOpts];
+  if (values.name_path) opts.push(`name path=${values.name_path}`);
   if (values.custom_style) opts.push(values.custom_style);
   if (values.stroke_width) opts.push(values.stroke_width);
   if (values.line_style && values.line_style !== 'solid') opts.push(values.line_style);
@@ -755,7 +805,9 @@ export function generateTikzCommand(toolId: ToolId, values: Record<string, strin
       }
       const baseOpts = values.callout === 'dim' ? ['|<->|'] : [];
       const optStr = buildDrawOptionsBracket(baseOpts, values, false);
-      const startRef = values.from_node ? `(${values.from_node})` : `(${values.start_x},${values.start_y})`;
+      const startRef = values.from_node
+        ? `(${values.from_node})`
+        : `(${formatTikzCoordComponent(values.start_x)},${formatTikzCoordComponent(values.start_y)})`;
       const endRef = formatSecondEndpoint(values);
       const conn = values.routing && values.routing !== '--' ? values.routing : '--';
       if (
@@ -779,7 +831,9 @@ export function generateTikzCommand(toolId: ToolId, values: Record<string, strin
     case 'arrow': {
       const arrowSpec = values.callout === 'dim' ? `{Bar[]}-{Bar[]},<->` : `-{${values.tip}}`;
       const optStr = buildDrawOptionsBracket([arrowSpec], values, false);
-      const startRef = values.from_node ? `(${values.from_node})` : `(${values.start_x},${values.start_y})`;
+      const startRef = values.from_node
+        ? `(${values.from_node})`
+        : `(${formatTikzCoordComponent(values.start_x)},${formatTikzCoordComponent(values.start_y)})`;
       const endRef = formatSecondEndpoint(values);
       const conn = values.routing && values.routing !== '--' ? values.routing : '--';
       if (values.callout === 'dim') {
@@ -795,16 +849,26 @@ export function generateTikzCommand(toolId: ToolId, values: Record<string, strin
     }
     case 'rectangle': {
       const optStr = buildDrawOptionsBracket([], values, true);
-      return `${beamerPrefix}\\draw${optStr} (${values.start_x},${values.start_y}) rectangle (${values.end_x},${values.end_y});`;
+      return `${beamerPrefix}\\draw${optStr} (${formatTikzCoordComponent(values.start_x)},${formatTikzCoordComponent(values.start_y)}) rectangle (${formatTikzCoordComponent(values.end_x)},${formatTikzCoordComponent(values.end_y)});`;
     }
     case 'circle': {
       const optStr = buildDrawOptionsBracket([], values, true);
-      return `${beamerPrefix}\\draw${optStr} (${values.center_x},${values.center_y}) circle [radius=${values.radius}];`;
+      const centerExpr = values.at_ref
+        ? `(${values.at_ref.trim()})`
+        : `(${formatTikzCoordComponent(values.center_x)},${formatTikzCoordComponent(values.center_y)})`;
+      return `${beamerPrefix}\\draw${optStr} ${centerExpr} circle [radius=${formatTikzCoordComponent(values.radius)}];`;
     }
     case 'node': {
       const nodeOpts: string[] = [];
       if (values.custom_style) nodeOpts.push(values.custom_style);
-      if (values.anchor && values.anchor !== 'center') nodeOpts.push(values.anchor);
+      if (values.relative_of) nodeOpts.push(values.relative_of.trim());
+      if (values.anchor && values.anchor !== 'center') {
+        nodeOpts.push(
+          NODE_ANCHOR_PREFIX_SET.has(values.anchor)
+            ? `anchor=${values.anchor}`
+            : values.anchor
+        );
+      }
       if (values.rotate_deg && Number(values.rotate_deg) !== 0) nodeOpts.push(`rotate=${values.rotate_deg}`);
       if (values.stroke_color && values.stroke_color !== 'black') nodeOpts.push(`text=${values.stroke_color}`);
       if (values.fill_color && values.fill_color !== 'none') {
@@ -818,11 +882,17 @@ export function generateTikzCommand(toolId: ToolId, values: Record<string, strin
       const optStr = nodeOpts.length > 0 ? `[${nodeOpts.join(',')}]` : '';
       const idStr = values.node_id ? ` (${values.node_id})` : '';
       const body = values.mode === 'math' ? `$${values.content}$` : values.content;
-      return `${beamerPrefix}\\node${optStr}${idStr} at (${values.x},${values.y}) {${body}};`;
+      if (values.relative_of) {
+        return `${beamerPrefix}\\node${optStr}${idStr} {${body}};`;
+      }
+      const posExpr = values.at_ref
+        ? `(${values.at_ref.trim()})`
+        : `(${formatTikzCoordComponent(values.x)},${formatTikzCoordComponent(values.y)})`;
+      return `${beamerPrefix}\\node${optStr}${idStr} at ${posExpr} {${body}};`;
     }
     case 'cubic': {
       const optStr = buildDrawOptionsBracket([], values, false);
-      return `${beamerPrefix}\\draw${optStr} (${values.start_x},${values.start_y}) .. controls (${values.control1_x},${values.control1_y}) and (${values.control2_x},${values.control2_y}) .. (${values.end_x},${values.end_y});`;
+      return `${beamerPrefix}\\draw${optStr} (${formatTikzCoordComponent(values.start_x)},${formatTikzCoordComponent(values.start_y)}) .. controls (${formatTikzCoordComponent(values.control1_x)},${formatTikzCoordComponent(values.control1_y)}) and (${formatTikzCoordComponent(values.control2_x)},${formatTikzCoordComponent(values.control2_y)}) .. (${formatTikzCoordComponent(values.end_x)},${formatTikzCoordComponent(values.end_y)});`;
     }
   }
 }
@@ -972,6 +1042,16 @@ export function parseDimensionToCm(raw: string | undefined): number | null {
     default:
       return null;
   }
+}
+
+export function parseDimensionWithVarsToCm(
+  raw: string | undefined,
+  vars: Record<string, number>
+): number | null {
+  if (!raw) return null;
+  const direct = parseDimensionToCm(raw);
+  if (direct !== null) return direct;
+  return evaluateTikzExprToCm(raw, vars, 1);
 }
 
 export function snapCoordinateCm(valueCm: number, gridStepCm: number): number {

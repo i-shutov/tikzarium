@@ -85,6 +85,12 @@ import {
   InspectorScientificAdaptersCard,
 } from './inspector/InspectorScientificAdaptersCard';
 import { InspectorDataDependenciesCard } from './inspector/InspectorDataDependenciesCard';
+import { InspectorTikzSemanticsCard } from './inspector/InspectorTikzSemanticsCard';
+import {
+  bindPrimitiveParamToVariable,
+  evaluateTikzExprToCm,
+  extractTikzVariables,
+} from '../domain/tikzSemanticEngine';
 import type {
   PackageObjectSemanticPatch,
   PgfplotsAxisEnv,
@@ -616,6 +622,11 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
     [source]
   );
 
+  const tikzVars = useMemo(
+    () => (source ? extractTikzVariables(source).values : {}),
+    [source]
+  );
+
   const figureTree = useMemo(
     () => (source ? buildFigureStructureTree(source, ownedPrimitives, packageObjects) : []),
     [ownedPrimitives, packageObjects, source]
@@ -707,6 +718,15 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
       <div className="flex-1 min-h-0 overflow-y-auto flex flex-col">
         {activeTab === 'object' && (
           <>
+            {source && onApplyDirectSourcePatch && (
+              <InspectorTikzSemanticsCard
+                source={source}
+                ownedPrimitives={ownedPrimitives}
+                selectedPrimitive={selectedPrimitive}
+                selectedPrimitives={selectedPrimitives}
+                onApplyDirectSourcePatch={onApplyDirectSourcePatch}
+              />
+            )}
             {/* Package-Semantic Clean Object Inspector (NO % tikzarium:n1: comments) */}
             {selectedPackageObject && onPatchPackageObject && (
               <div
@@ -1803,24 +1823,63 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
               const isFullWidth = param.kind === 'text' || param.kind === 'choice';
 
               if (param.kind === 'dimension') {
-                const { numPart, unitPart } = splitDimensionValue(val, param.units[0] ?? 'cm');
+                const isSymbolic = val.includes('\\');
+                const evalCm = isSymbolic ? evaluateTikzExprToCm(val, tikzVars, 1) : null;
+                const { numPart, unitPart } = isSymbolic
+                  ? { numPart: val, unitPart: 'cm' }
+                  : splitDimensionValue(val, param.units[0] ?? 'cm');
                 return (
                   <div key={param.id} className="flex flex-col gap-1 min-w-0">
-                    <label
-                      htmlFor={`param-${param.id}`}
-                      title={`Параметр TikZ: ${param.id}`}
-                      className="text-[11px] font-medium text-[var(--tz-text)] truncate"
-                    >
-                      {param.labelRu}
-                    </label>
+                    <div className="flex items-center justify-between gap-1 min-w-0">
+                      <label
+                        htmlFor={`param-${param.id}`}
+                        title={`Параметр TikZ: ${param.id} (можно ввести число или переменную, например \\R или 2*\\R)`}
+                        className="text-[11px] font-medium text-[var(--tz-text)] truncate"
+                      >
+                        {param.labelRu}
+                      </label>
+                      {isSymbolic && evalCm !== null && (
+                        <span className="text-[11px] tabular-nums text-[var(--tz-link)] shrink-0">
+                          = {evalCm.toFixed(2)} см
+                        </span>
+                      )}
+                      {!isSymbolic && selectedPrimitive && source && onApplyDirectSourcePatch && (
+                        <button
+                          type="button"
+                          title={`Вынести ${param.labelRu} в переменную \\pgfmathsetmacro`}
+                          onClick={() => {
+                            const suggested =
+                              param.id === 'radius'
+                                ? 'R'
+                                : `p${selectedPrimitive.id}${param.id.replace(/[^A-Za-z]/g, '').slice(0, 4)}`;
+                            const res = bindPrimitiveParamToVariable(
+                              source,
+                              selectedPrimitive.id,
+                              param.id,
+                              suggested
+                            );
+                            if (res.ok) onApplyDirectSourcePatch(res.nextSource, res.summaryRu);
+                          }}
+                          className="px-1 rounded text-[11px] text-[var(--tz-link)] hover:bg-[var(--tz-hover)] shrink-0"
+                        >
+                          ƒ
+                        </button>
+                      )}
+                    </div>
                     <div className="flex items-center min-w-0">
                       <button
                         type="button"
+                        disabled={isSymbolic}
+                        title={
+                          isSymbolic
+                            ? 'Значение задано переменной TikZ — меняйте её в блоке «Переменные и геометрия TikZ» выше'
+                            : `Уменьшить ${param.labelRu}`
+                        }
                         onClick={(e) =>
                           applyStepToParam(param.id, val, -1, e.shiftKey, Boolean(param.positive))
                         }
                         aria-label={`Уменьшить ${param.labelRu}`}
-                        className="shrink-0 px-1.5 py-1 text-xs rounded-l bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[var(--tz-text)] border border-r-0 border-[var(--tz-outline)]"
+                        className="shrink-0 px-1.5 py-1 text-xs rounded-l bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] disabled:opacity-40 disabled:cursor-not-allowed text-[var(--tz-text)] border border-r-0 border-[var(--tz-outline)]"
                       >
                         <Minus className="w-2.5 h-2.5" />
                       </button>
@@ -1829,7 +1888,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                         type="text"
                         value={numPart}
                         onKeyDown={(e) => {
-                          if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+                          if (!isSymbolic && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
                             e.preventDefault();
                             applyStepToParam(
                               param.id,
@@ -1849,27 +1908,39 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                           }
                         }}
                         className={`w-full min-w-[2.5rem] flex-1 px-1.5 py-1 text-xs tabular-nums text-center bg-[var(--tz-window)] text-[var(--tz-text)] border ${
-                          err ? 'border-rose-500' : 'border-[var(--tz-outline)]'
-                        }`}
+                          isSymbolic ? 'font-mono text-[var(--tz-link)]' : ''
+                        } ${err ? 'border-rose-500' : 'border-[var(--tz-outline)]'}`}
                       />
                       <button
                         type="button"
+                        disabled={isSymbolic}
+                        title={
+                          isSymbolic
+                            ? 'Значение задано переменной TikZ — меняйте её в блоке «Переменные и геометрия TikZ» выше'
+                            : `Увеличить ${param.labelRu}`
+                        }
                         onClick={(e) =>
                           applyStepToParam(param.id, val, 1, e.shiftKey, Boolean(param.positive))
                         }
                         aria-label={`Увеличить ${param.labelRu}`}
-                        className="shrink-0 px-1.5 py-1 text-xs bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[var(--tz-text)] border border-l-0 border-[var(--tz-outline)]"
+                        className="shrink-0 px-1.5 py-1 text-xs bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] disabled:opacity-40 disabled:cursor-not-allowed text-[var(--tz-text)] border border-l-0 border-[var(--tz-outline)]"
                       >
                         <Plus className="w-2.5 h-2.5" />
                       </button>
                       <select
+                        disabled={isSymbolic}
+                        title={
+                          isSymbolic
+                            ? 'Значение задано переменной TikZ — меняйте её в блоке «Переменные и геометрия TikZ» выше'
+                            : undefined
+                        }
                         aria-label={`Единица измерения для ${param.labelRu}`}
                         value={unitPart}
                         onChange={(e) => {
                           const nextUnit = e.target.value;
                           setDraftValues((prev) => ({ ...prev, [param.id]: `${numPart}${nextUnit}` }));
                         }}
-                        className="shrink-0 px-1 py-1 text-[11px] rounded-r bg-[var(--tz-button)] text-[var(--tz-text)] border border-l-0 border-[var(--tz-outline)]"
+                        className="shrink-0 px-1 py-1 text-[11px] rounded-r bg-[var(--tz-button)] disabled:opacity-40 disabled:cursor-not-allowed text-[var(--tz-text)] border border-l-0 border-[var(--tz-outline)]"
                       >
                         {param.units.map((u) => (
                           <option key={u} value={u}>

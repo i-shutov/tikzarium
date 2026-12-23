@@ -59,6 +59,10 @@ import {
 import type { AtomicFigureProfileId } from '../domain/atomicFigureProfile';
 import { computeFixedRowVirtualWindow } from './editor/TexEditorVirtualWindow';
 import { isImeComposingEvent } from './StudioModalShell';
+import {
+  autoConnectMissingTikzDependencies,
+  detectMissingTikzLibrariesAndPackages,
+} from '../domain/tikzSemanticEngine';
 
 interface TexSourceEditorProps {
   filename: string;
@@ -1396,6 +1400,11 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
     );
   };
 
+  const missingTikzDeps = useMemo(
+    () => detectMissingTikzLibrariesAndPackages(source),
+    [source]
+  );
+
   return (
     <section
       aria-label="Редактируемый исходный код TeX/TikZ (Преамбула и Код рисунка)"
@@ -1937,6 +1946,28 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
         data-testid="tex-figure-body-pane"
         className="flex-1 min-h-0 flex flex-col bg-[var(--tz-window)]"
       >
+        {missingTikzDeps.length > 0 && (
+          <div
+            data-testid="editor-missing-tikz-deps-bar"
+            className="shrink-0 flex items-center justify-between gap-2 px-2.5 py-1 border-b border-[var(--tz-warn-border)] bg-[var(--tz-warn-bg)] text-[var(--tz-warn)] text-[11px]"
+          >
+            <span className="truncate">
+              Используются без подключения: <strong>{missingTikzDeps.map((d) => d.name).join(', ')}</strong>
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                const res = autoConnectMissingTikzDependencies(source);
+                if (res.ok && res.nextSource !== source) {
+                  onChangeSource(res.nextSource, res.summaryRu);
+                }
+              }}
+              className="tz-btn h-6 border-[var(--tz-warn-border)] bg-[var(--tz-panel)] text-[var(--tz-warn)] shrink-0"
+            >
+              Подключить в преамбулу
+            </button>
+          </div>
+        )}
         <div className="h-8 flex items-center justify-between gap-1.5 px-2 bg-[var(--tz-window)] border-b border-[var(--tz-outline)] relative shrink-0 overflow-visible">
           <div className="flex items-center gap-1 min-w-0 flex-1 overflow-x-auto pr-1.5">
             {activeNumericToken && (

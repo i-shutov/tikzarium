@@ -36,6 +36,23 @@ import type {
 import { canExportCurrentPdf } from './nativeBuildGate';
 import type { PdfStatusKind } from './nativeBuildGate';
 import { TAURI_V2_IPC_CATALOG } from './tauriNativeBridge';
+import { parseOwnedPrimitives } from './tikzEngine';
+import {
+  applyTikzOrthogonalAlignment,
+  applyTikzRelativePositioning,
+  autoConnectMissingTikzDependencies,
+  bindPrimitiveParamToVariable,
+  constructTikzAnglePic,
+  constructTikzRelationalIntersection,
+  constructTikzRelationalMidpoint,
+  constructTikzRelationalPerpendicular,
+  detectMissingTikzLibrariesAndPackages,
+  extractNamedTikzAnchors,
+  extractTikzVariables,
+  insertTikzParametricArc,
+  upsertTikzVariable,
+} from './tikzSemanticEngine';
+import type { RelativeDirection } from './tikzSemanticEngine';
 
 export type StudioDomainId = 'tex' | 'asy' | 'typ' | 'uml' | 'bpmn';
 
@@ -74,6 +91,19 @@ export const MULTI_DOMAIN_OPERATIONS = [
   'courses.summary',
   'doctor.contract',
   'export.check_freshness',
+  'tikz.variables.list',
+  'tikz.variables.upsert',
+  'tikz.variables.bind_param',
+  'tikz.anchors.list',
+  'tikz.position.relative',
+  'tikz.position.orthogonal',
+  'tikz.geometry.intersect',
+  'tikz.geometry.perpendicular',
+  'tikz.geometry.midpoint',
+  'tikz.geometry.angle_pic',
+  'tikz.geometry.arc',
+  'tikz.preamble.detect_missing',
+  'tikz.preamble.connect_missing',
 ] as const;
 
 export type MultiDomainOperationName = (typeof MULTI_DOMAIN_OPERATIONS)[number];
@@ -346,15 +376,20 @@ export function executeMultiDomainOperation(
     }
 
     case 'uml.add_member': {
-      const memberKind = params.kind === 'operation' ? 'operation' : 'attribute';
-      const rawVis = String(params.visibility ?? '+');
-      const visibility: '+' | '-' | '#' = rawVis === '-' || rawVis === '#' ? rawVis : '+';
+      const rawKind = params.kind === undefined ? 'attribute' : String(params.kind);
+      if (rawKind !== 'attribute' && rawKind !== 'operation') {
+        return { ok: false, error: `Недопустимый тип члена класса UML '${rawKind}'.` };
+      }
+      const rawVis = params.visibility === undefined ? '+' : String(params.visibility);
+      if (rawVis !== '+' && rawVis !== '-' && rawVis !== '#') {
+        return { ok: false, error: `Недопустимая видимость UML '${rawVis}'.` };
+      }
       const res = insertUmlMemberInClass(
         state.umlSource,
         state.umlFormat,
         String(params.elementId ?? ''),
-        memberKind,
-        visibility,
+        rawKind,
+        rawVis,
         String(params.signature ?? '')
       );
       if (!res.ok) return { ok: false, error: res.errorRu ?? 'Не удалось добавить член класса UML.' };
@@ -545,6 +580,159 @@ export function executeMultiDomainOperation(
         String(params.currentSource ?? '')
       );
       return { ok: true, result: status };
+    }
+
+    case 'tikz.variables.list': {
+      const src = typeof params.source === 'string' ? params.source : '';
+      return { ok: true, result: extractTikzVariables(src) };
+    }
+
+    case 'tikz.variables.upsert': {
+      const src = typeof params.source === 'string' ? params.source : '';
+      const res = upsertTikzVariable(
+        src,
+        String(params.name ?? ''),
+        String(params.expr ?? ''),
+        typeof params.commentRu === 'string' ? params.commentRu : 'Параметр TikZ'
+      );
+      return res.ok ? { ok: true, result: res } : { ok: false, error: res.errorRu ?? 'Ошибка upsert переменной.' };
+    }
+
+    case 'tikz.variables.bind_param': {
+      const src = typeof params.source === 'string' ? params.source : '';
+      const res = bindPrimitiveParamToVariable(
+        src,
+        Number(params.primitiveId),
+        String(params.paramId ?? ''),
+        String(params.varName ?? ''),
+        typeof params.initialExpr === 'string' ? params.initialExpr : undefined
+      );
+      return res.ok ? { ok: true, result: res } : { ok: false, error: res.errorRu ?? 'Ошибка привязки переменной.' };
+    }
+
+    case 'tikz.anchors.list': {
+      const src = typeof params.source === 'string' ? params.source : '';
+      const { values } = extractTikzVariables(src);
+      return {
+        ok: true,
+        result: { anchors: extractNamedTikzAnchors(src, parseOwnedPrimitives(src), values) },
+      };
+    }
+
+    case 'tikz.position.relative': {
+      const src = typeof params.source === 'string' ? params.source : '';
+      const targetIds = Array.isArray(params.targetIds)
+        ? params.targetIds.map(Number).filter(Number.isFinite)
+        : [];
+      const dir = String(params.direction ?? 'right') as RelativeDirection;
+      const allowedDirs: readonly RelativeDirection[] = [
+        'right',
+        'left',
+        'above',
+        'below',
+        'above right',
+        'below right',
+      ];
+      if (!allowedDirs.includes(dir)) {
+        return { ok: false, error: `Недопустимое направление positioning '${dir}'.` };
+      }
+      const res = applyTikzRelativePositioning(
+        src,
+        targetIds,
+        Number(params.anchorPrimitiveId),
+        dir,
+        typeof params.distanceExpr === 'string' ? params.distanceExpr : '0.8cm'
+      );
+      return res.ok ? { ok: true, result: res } : { ok: false, error: res.errorRu ?? 'Ошибка positioning.' };
+    }
+
+    case 'tikz.position.orthogonal': {
+      const src = typeof params.source === 'string' ? params.source : '';
+      const rawMode = params.mode === undefined ? '|-' : String(params.mode);
+      if (rawMode !== '|-' && rawMode !== '-|') {
+        return { ok: false, error: `Недопустимый режим ортогонального выравнивания '${rawMode}'.` };
+      }
+      const res = applyTikzOrthogonalAlignment(
+        src,
+        Number(params.targetId),
+        String(params.refA ?? ''),
+        String(params.refB ?? ''),
+        rawMode
+      );
+      return res.ok ? { ok: true, result: res } : { ok: false, error: res.errorRu ?? 'Ошибка ортогонального выравнивания.' };
+    }
+
+    case 'tikz.geometry.intersect': {
+      const src = typeof params.source === 'string' ? params.source : '';
+      const res = constructTikzRelationalIntersection(
+        src,
+        Number(params.primIdA),
+        Number(params.primIdB),
+        typeof params.labelPrefix === 'string' ? params.labelPrefix : 'I'
+      );
+      return res.ok ? { ok: true, result: res } : { ok: false, error: res.errorRu ?? 'Ошибка пересечения.' };
+    }
+
+    case 'tikz.geometry.perpendicular': {
+      const src = typeof params.source === 'string' ? params.source : '';
+      const pointRef =
+        typeof params.point === 'number' || typeof params.point === 'string'
+          ? params.point
+          : Number(params.pointId);
+      const res = constructTikzRelationalPerpendicular(
+        src,
+        pointRef,
+        Number(params.segPrimId),
+        typeof params.footName === 'string' ? params.footName : 'H1'
+      );
+      return res.ok ? { ok: true, result: res } : { ok: false, error: res.errorRu ?? 'Ошибка перпендикуляра.' };
+    }
+
+    case 'tikz.geometry.midpoint': {
+      const src = typeof params.source === 'string' ? params.source : '';
+      const res = constructTikzRelationalMidpoint(
+        src,
+        String(params.refA ?? ''),
+        String(params.refB ?? ''),
+        typeof params.ratioExpr === 'string' ? params.ratioExpr : '0.5',
+        typeof params.coordName === 'string' ? params.coordName : 'M1'
+      );
+      return res.ok ? { ok: true, result: res } : { ok: false, error: res.errorRu ?? 'Ошибка середины.' };
+    }
+
+    case 'tikz.geometry.angle_pic': {
+      const src = typeof params.source === 'string' ? params.source : '';
+      const res = constructTikzAnglePic(
+        src,
+        String(params.rayA ?? ''),
+        String(params.vertexO ?? ''),
+        String(params.rayB ?? ''),
+        typeof params.labelTex === 'string' ? params.labelTex : '\\alpha',
+        typeof params.radiusExpr === 'string' ? params.radiusExpr : '0.65cm'
+      );
+      return res.ok ? { ok: true, result: res } : { ok: false, error: res.errorRu ?? 'Ошибка дуги угла.' };
+    }
+
+    case 'tikz.geometry.arc': {
+      const src = typeof params.source === 'string' ? params.source : '';
+      const res = insertTikzParametricArc(
+        src,
+        String(params.centerRef ?? '0,0'),
+        typeof params.startDegExpr === 'string' ? params.startDegExpr : '0',
+        typeof params.endDegExpr === 'string' ? params.endDegExpr : '60',
+        typeof params.radiusExpr === 'string' ? params.radiusExpr : '1.0cm'
+      );
+      return res.ok ? { ok: true, result: res } : { ok: false, error: res.errorRu ?? 'Ошибка дуги arc.' };
+    }
+
+    case 'tikz.preamble.detect_missing': {
+      const src = typeof params.source === 'string' ? params.source : '';
+      return { ok: true, result: { missing: detectMissingTikzLibrariesAndPackages(src) } };
+    }
+
+    case 'tikz.preamble.connect_missing': {
+      const src = typeof params.source === 'string' ? params.source : '';
+      return { ok: true, result: autoConnectMissingTikzDependencies(src) };
     }
   }
 }

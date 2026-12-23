@@ -5106,6 +5106,7 @@ export default function App() {
 
           const canvasStageNode = (
             <CanvasStage
+              source={source}
               activeTool={activeTool}
               onSelectTool={setActiveTool}
               canvasMode={canvasMode}

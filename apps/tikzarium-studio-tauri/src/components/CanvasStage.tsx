@@ -55,10 +55,15 @@ import {
   ALLOWED_NODE_ANCHORS,
   computeGestureDraftPreview,
   parseDimensionToCm,
+  parseDimensionWithVarsToCm,
   parsePolyPointsList,
   snapCoordinateCm,
   translateOwnedPrimitiveCm,
 } from '../domain/tikzEngine';
+import {
+  extractNamedTikzAnchors,
+  extractTikzVariables,
+} from '../domain/tikzSemanticEngine';
 import type { OwnedPrimitive } from '../domain/tikzEngine';
 import {
   applyHandleDragToValues,
@@ -244,6 +249,7 @@ interface CanvasStageProps {
   onTogglePdfUnderlay?: () => void;
   onChangePdfUnderlayOpacity?: (opacity: number) => void;
   onDownloadRenderedPdf?: () => void;
+  source?: string;
   onStageBoundsChange?: (bounds: {
     minXCm: number;
     maxXCm: number;
@@ -337,6 +343,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
   onTogglePdfUnderlay,
   onChangePdfUnderlayOpacity,
   onDownloadRenderedPdf,
+  source = '',
   onStageBoundsChange,
   compositeLayers = {
     vectorVisible: true,
@@ -357,6 +364,31 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
   const pdfSvgRef = useRef<SVGSVGElement | null>(null);
   const viewPopoverContainerRef = useRef<HTMLDivElement | null>(null);
   const underlayPopoverContainerRef = useRef<HTMLDivElement | null>(null);
+  const tikzVars = useMemo(() => extractTikzVariables(source).values, [source]);
+  const namedTikzAnchors = useMemo(
+    () => extractNamedTikzAnchors(source, ownedPrimitives, tikzVars).filter((a) => a.kind !== 'anchor'),
+    [source, ownedPrimitives, tikzVars]
+  );
+  const anchorByName = useMemo(() => {
+    const map = new Map<string, { xCm: number; yCm: number }>();
+    for (const a of namedTikzAnchors) map.set(a.name, { xCm: a.xCm, yCm: a.yCm });
+    return map;
+  }, [namedTikzAnchors]);
+  const resolveRefPointCm = (refRaw: string | undefined): { xCm: number; yCm: number } | null => {
+    if (!refRaw) return null;
+    const t = refRaw.trim();
+    const ortho = /^([A-Za-z][A-Za-z0-9_.-]*)\s*(\|-|-\|)\s*([A-Za-z][A-Za-z0-9_.-]*)$/.exec(t);
+    if (ortho) {
+      const a = anchorByName.get(ortho[1].split('.')[0]);
+      const b = anchorByName.get(ortho[3].split('.')[0]);
+      if (a && b) {
+        return ortho[2] === '|-' ? { xCm: a.xCm, yCm: b.yCm } : { xCm: b.xCm, yCm: a.yCm };
+      }
+    }
+    return anchorByName.get(t.split('.')[0]) ?? null;
+  };
+  const dimCm = (raw: string | undefined, fallback: number): number =>
+    parseDimensionWithVarsToCm(raw, tikzVars) ?? fallback;
   const [cursorCm, setCursorCm] = useState<{
     x: number;
     y: number;
@@ -1360,10 +1392,10 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
         );
       }
       case 'rectangle': {
-        const ax = cmToSvgX(parseDimensionToCm(v.start_x) ?? 0.8);
-        const ay = cmToSvgY(parseDimensionToCm(v.start_y) ?? 0.6);
-        const bx = cmToSvgX(parseDimensionToCm(v.end_x) ?? 3.0);
-        const by = cmToSvgY(parseDimensionToCm(v.end_y) ?? 2.0);
+        const ax = cmToSvgX(dimCm(v.start_x, 0.8));
+        const ay = cmToSvgY(dimCm(v.start_y, 0.6));
+        const bx = cmToSvgX(dimCm(v.end_x, 3.0));
+        const by = cmToSvgY(dimCm(v.end_y, 2.0));
         const rx = Math.min(ax, bx);
         const ry = Math.min(ay, by);
         const rw = Math.max(2, Math.abs(bx - ax));
@@ -1390,9 +1422,10 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
         );
       }
       case 'circle': {
-        const cx = cmToSvgX(parseDimensionToCm(v.center_x) ?? 2.0);
-        const cy = cmToSvgY(parseDimensionToCm(v.center_y) ?? 1.5);
-        const r = Math.max(3, (parseDimensionToCm(v.radius) ?? 0.6) * PX_PER_CM);
+        const refPt = resolveRefPointCm(v.at_ref);
+        const cx = cmToSvgX(refPt ? refPt.xCm : dimCm(v.center_x, 2.0));
+        const cy = cmToSvgY(refPt ? refPt.yCm : dimCm(v.center_y, 1.5));
+        const r = Math.max(3, dimCm(v.radius, 0.6) * PX_PER_CM);
         return (
           <g key={item.id} {...shapeInteractionProps}>
             <circle
@@ -1431,8 +1464,10 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
         );
       }
       case 'node': {
-        const baseNx = cmToSvgX(parseDimensionToCm(v.x) ?? 2.4);
-        const baseNy = cmToSvgY(parseDimensionToCm(v.y) ?? 2.0);
+        const relPt = v.node_id && v.relative_of ? anchorByName.get(v.node_id) : undefined;
+        const refPt = relPt ?? resolveRefPointCm(v.at_ref);
+        const baseNx = cmToSvgX(refPt ? refPt.xCm : dimCm(v.x, 2.4));
+        const baseNy = cmToSvgY(refPt ? refPt.yCm : dimCm(v.y, 2.0));
         const anchorOffsetY =
           v.anchor === 'above' || v.anchor === 'above left' || v.anchor === 'above right'
             ? -13
@@ -3426,6 +3461,36 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                     {livePrimitives.map((item) =>
                       renderPrimitiveSvg(item, livePrimitives, true, '#0f172a')
                     )}
+                    {namedTikzAnchors.map((anc) => {
+                      const ax = cmToSvgX(anc.xCm);
+                      const ay = cmToSvgY(anc.yCm);
+                      return (
+                        <g
+                          key={`tikz-anchor-${anc.name}`}
+                          data-testid={`canvas-tikz-anchor-${anc.name}`}
+                          className="pointer-events-none"
+                        >
+                          <circle
+                            cx={ax}
+                            cy={ay}
+                            r={2.8}
+                            fill="#0284c7"
+                            fillOpacity={0.2}
+                            stroke="#0284c7"
+                            strokeWidth={1}
+                          />
+                          <text
+                            x={ax + 5}
+                            y={ay - 4}
+                            fontSize={10.5}
+                            fontFamily="var(--font-sans)"
+                            fill="#0369a1"
+                          >
+                            {anc.name}
+                          </text>
+                        </g>
+                      );
+                    })}
                     {renderInteractiveHandlesSvg()}
                   </g>
                 )}

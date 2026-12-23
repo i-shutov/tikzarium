@@ -715,7 +715,7 @@ export function getTexAutocompleteSuggestions(
     return null;
   }
 
-  // Extract author \newcommand{\foo} macros from the current document
+  // Extract author \newcommand{\foo} macros and \pgfmathsetmacro variables from the current document
   const customItems: AutocompleteSuggestion[] = [];
   const macroRe = /\\newcommand\{\\([A-Za-z@]+)\}(?:\[(\d+)\])?/g;
   let m: RegExpExecArray | null;
@@ -731,8 +731,60 @@ export function getTexAutocompleteSuggestions(
       detailRu: `Авторский макрос (${argc} арг.)`,
     });
   }
+  const pgfVarRe = /\\pgfmathsetmacro\s*\{\s*\\([A-Za-z][A-Za-z0-9]*)\s*\}\s*\{([^}]*)\}/g;
+  while ((m = pgfVarRe.exec(source)) !== null) {
+    const name = `\\${m[1]}`;
+    if (customItems.some((c) => c.trigger === name)) continue;
+    customItems.push({
+      id: `ac-var-${m[1]}`,
+      trigger: name,
+      insertText: name,
+      categoryRu: 'Переменная TikZ',
+      detailRu: `= ${m[2].trim()}`,
+    });
+  }
+  const coordRe = /\\coordinate\s*(?:\[[^\]]*\])?\s*\(([A-Za-z][A-Za-z0-9_-]*)\)/g;
+  while ((m = coordRe.exec(source)) !== null) {
+    customItems.push({
+      id: `ac-coord-${m[1]}`,
+      trigger: `(${m[1]})`,
+      insertText: `(${m[1]})`,
+      categoryRu: 'Точка TikZ',
+      detailRu: `Именованная координата (${m[1]})`,
+    });
+  }
+  const idiomItems: AutocompleteSuggestion[] = [
+    {
+      id: 'ac-idiom-intersections',
+      trigger: '\\path[name intersections',
+      insertText: '\\path[name intersections={of=p1 and p2, name=I, total=\\t}];',
+      categoryRu: 'Геометрия TikZ',
+      detailRu: 'Пересечение путей (intersections)',
+    },
+    {
+      id: 'ac-idiom-calc-mid',
+      trigger: '\\coordinate (M)',
+      insertText: '\\coordinate (M) at ($(A)!0.5!(B)$);',
+      categoryRu: 'Геометрия TikZ',
+      detailRu: 'Середина отрезка (calc)',
+    },
+    {
+      id: 'ac-idiom-calc-perp',
+      trigger: '\\coordinate (H)',
+      insertText: '\\coordinate (H) at ($(A)!(P)!(B)$);',
+      categoryRu: 'Геометрия TikZ',
+      detailRu: 'Основание перпендикуляра (calc)',
+    },
+    {
+      id: 'ac-idiom-pic-angle',
+      trigger: '\\pic angle',
+      insertText: '\\pic["$\\alpha$", draw, ->, angle radius=0.6cm] {angle = A--O--B};',
+      categoryRu: 'Геометрия TikZ',
+      detailRu: 'Дуга угла (angles + quotes)',
+    },
+  ];
 
-  const all = [...customItems, ...BUILTIN_AUTOCOMPLETE_ITEMS];
+  const all = [...customItems, ...idiomItems, ...BUILTIN_AUTOCOMPLETE_ITEMS];
   const needle = prefix.toLowerCase();
   const filtered = prefix.startsWith('\\')
     ? all.filter((item) => item.trigger.toLowerCase().includes(needle))

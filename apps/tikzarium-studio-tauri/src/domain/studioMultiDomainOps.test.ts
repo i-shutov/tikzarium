@@ -68,6 +68,14 @@ test('StudioControlEngine exposes all multi-domain ARCH-API-01 operations withou
   assert.equal(badXxe.ok, true);
   const blockedSvg = call('bpmn.export_svg');
   assert.equal(blockedSvg.ok, false);
+
+  const upVar = call('tikz.variables.upsert', {
+    source: '\\begin{tikzpicture}\n\\end{tikzpicture}\n',
+    name: 'R',
+    expr: '0.90',
+  });
+  assert.equal(upVar.ok, true);
+  assert.ok(String((upVar.result as { nextSource: string }).nextSource).includes('\\pgfmathsetmacro{\\R}{0.90}'));
 });
 
 test('isLiveAutomationEnabled is strictly opt-in and createLiveStudioAutomationApi drives bindings', () => {
