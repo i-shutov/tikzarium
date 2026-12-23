@@ -1,12 +1,14 @@
 # Навигатор документации TikZarium Studio (`INDEX_RU`)
 
-Актуализировано: **`2026-12-23`** (`main` = **`v1.1.0`**, тег `v1.1.0`, сборка `857740b` / Run `51329715002`; далее на `develop` — Волна D `ARCH-API-01`).
+Актуализировано: **`2026-12-23`** (`main` = **`v1.1.0`**, тег `v1.1.0`; на `develop` утверждено **`ТЗ v3.2`** и мастер-план `TS-0…TS-8` полной нативной семантики PGF/TikZ 3.1.10–3.1.12).
 
 ---
 
 ## 1. Действующие нормативные документы (`v1.1.0`)
 
-- [PRODUCT_SPEC.md](PRODUCT_SPEC.md) — **ТЗ v3.0 (отфазированная редакция `Ф0`–`Ф9`)**: приоритет `SCIENCE_FIRST_DATA_LAST`, 13 инвариантов (вкл. `ARCH-API-01`), шкалы `ME-L*`/`SCI-L*`/`AI-S*` и критерии входа/выхода по каждой фазе.
+- [PRODUCT_SPEC.md](PRODUCT_SPEC.md) — **ТЗ v3.2 (отфазированная редакция `Ф0`–`Ф9` + Full Native TikZ Semantics `TS-0…TS-8`)**: приоритет `SCIENCE_FIRST_DATA_LAST`, 13 инвариантов (вкл. `ARCH-API-01`), шкалы `ME-L*`/`SCI-L*`/`AI-S*` и критерии входа/выхода по каждой фазе.
+- [TIKZ_FULL_SEMANTICS_SPEC_RU.md](TIKZ_FULL_SEMANTICS_SPEC_RU.md) — **нормативная спецификация полного нативного семантического ядра PGF/TikZ 3.1.10–3.1.12** (8 уровней, граница `OPAQUE`, `Tier 1`/`Tier 2`, отказ от `n1`, полный реестр `ARCH-API-01`).
+- [2026-12-23_TIKZ_FULL_SEMANTICS_MASTER_PLAN_RU.md](../plans/2026-12-23_TIKZ_FULL_SEMANTICS_MASTER_PLAN_RU.md) — **мастер-план реализации волн `TS-0…TS-8`** и [глубинный аудит](../insights/2026-12-23_TIKZ_SEMANTICS_DEEP_AUDIT_RU.md).
 - [ARCHITECTURE.md](ARCHITECTURE.md) — фактическая архитектура `Tauri v2 + Rust` (`tikzarium-core`, `tikzarium-extensions`, `tikzarium-cli`, `src-tauri` `22` IPC, Poppler-only без Ghostscript, Vite code-splitting).
 - [ROADMAP.md](ROADMAP.md) — единый roadmap (`ST-SCI → ST-UML → ST-BPMN → ST-ENG → ST-CHEMBIO → ST-ANIM → ST-OTHER → ST-DATA`).
 - [INSIGHTS_AND_PLANS_RU.md](INSIGHTS_AND_PLANS_RU.md) — автогенерируемая сводка архитектурных инсайтов, эргономического ТЗ и волн реализации (источник: `apps/tikzarium-studio-tauri/src/domain/insightsAndPlans.ts`).

@@ -1,5 +1,11 @@
 # Architecture — TikZarium Multi-Engine Scientific Studio
 
+### Активная эволюция `ST-SCI` (`ТЗ v3.2`, волны `TS-0…TS-8` — Full Native TikZ Semantic Engine)
+Утверждена решением владельца **`2026-12-23`**: [TIKZ_FULL_SEMANTICS_SPEC_RU.md](TIKZ_FULL_SEMANTICS_SPEC_RU.md) · [2026-12-23_TIKZ_FULL_SEMANTICS_MASTER_PLAN_RU.md](../plans/2026-12-23_TIKZ_FULL_SEMANTICS_MASTER_PLAN_RU.md) · [2026-12-23_TIKZ_SEMANTICS_DEEP_AUDIT_RU.md](../insights/2026-12-23_TIKZ_SEMANTICS_DEEP_AUDIT_RU.md). Ключевые столпы:
+- **Неинвазивная `Tier 2` PGF-телеметрия** (`crates/tikzarium-core/src/pdf_geom.rs` + `pgf_telemetry.rs`, `_tz_driver.tex` в temp `out_dir`, поток `.log` `\wlog` stream `-1`) для посадки PDF-подложки 1:1 (`< 0.05 мм`), реальных боксов формул TeX и `AXIS` transforms (`pgfplots`).
+- **Двухрантаймный `Clean-TikZ CST`** (`crates/tikzarium-extensions/src/tikz_cst/` + `src/domain/tikz-cst/`, единый контракт `tests/tikz-cst-patch-contract-v1.json`, `MultiSpanCheckedPatch`), полный отказ от записи `% tikzarium:n1:<hex>` и режимов `canvas-n1`/`hybrid`.
+- **Двухуровневая геометрия** (`Tier 1` `< 2 ms` инкрементальный `SceneDependencyDag` при 60fps drag + `Tier 2` PGF-якоря) и `100% ARCH-API-01` паритет во всех 8 уровнях PGF/TikZ 3.1.10–3.1.12.
+
 ## Implemented Tauri v2 + Rust architecture — 2026-12-21 (`v1.0.1` main / `v1.1.0` develop)
 
 This section describes the **actual implemented codebase** on `develop` (superseding the November 2026 target-architecture notes below for current structure while preserving all safety, provenance, and domain-boundary invariants).
