@@ -46,6 +46,7 @@ pub const CONTROL_OPS: &[&str] = &[
     "tikz.geom.intersect",
     "tikz.matrix.inspect",
     "tikz.graph.inspect",
+    "tikz.pkg.scan",
     "deps.inspect",
     "bpmn.validate",
     "bpmn.export_svg",
@@ -485,6 +486,14 @@ pub fn dispatch_control_line(line: &str) -> Value {
                 Some(spec) => ok_resp(id, serde_json::to_value(spec).unwrap_or(Value::Null)),
                 None => err_resp(id, "Statement is not a supported TikZ graph."),
             }
+        }
+        "tikz.pkg.scan" => {
+            let Ok(source) = req_str(p, "source") else {
+                return err_resp(id, "Required string param: source.");
+            };
+            let summary =
+                tikzarium_extensions::tikz_cst::scan_scientific_package_constructs(source);
+            ok_resp(id, serde_json::to_value(summary).unwrap_or(Value::Null))
         }
         other => err_resp(id, format!("Unknown control operation: '{other}'.")),
     }

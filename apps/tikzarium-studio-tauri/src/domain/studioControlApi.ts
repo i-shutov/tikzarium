@@ -855,8 +855,12 @@ export class StudioControlEngine {
         if (!spec) throw new Error(`Неизвестный пакет расширения: ${extensionId}`);
         const presetId =
           typeof req.preset === 'string' ? req.preset : spec.presets[0].id;
-        const outputMode: ExtensionOutputMode =
-          req.mode === 'native-tex' || req.mode === 'canvas-n1' ? req.mode : 'hybrid';
+        if (req.mode !== undefined && req.mode !== 'native-tex') {
+          throw new Error(
+            `Режим '${String(req.mode)}' удалён в волне TS-7: поддерживается только 'native-tex' (чистый LaTeX без legacy n1).`
+          );
+        }
+        const outputMode: ExtensionOutputMode = 'native-tex';
         const params =
           req.params && typeof req.params === 'object' && !Array.isArray(req.params)
             ? (req.params as Record<string, string>)
@@ -873,7 +877,7 @@ export class StudioControlEngine {
           mode: outputMode,
           preamble_lines: bundle.preamblePreviewLines,
           native_tex_lines: bundle.nativeTexLines,
-          canvas_primitive_count: bundle.canvasPrimitives.length,
+          canvas_primitive_count: 0,
           manual_anchor_id: resolveManualAnchorForExtension(extensionId).id,
         };
       }
@@ -884,8 +888,12 @@ export class StudioControlEngine {
         if (!spec) throw new Error(`Неизвестный пакет расширения: ${extensionId}`);
         const presetId =
           typeof req.preset === 'string' ? req.preset : spec.presets[0].id;
-        const outputMode: ExtensionOutputMode =
-          req.mode === 'native-tex' || req.mode === 'canvas-n1' ? req.mode : 'hybrid';
+        if (req.mode !== undefined && req.mode !== 'native-tex') {
+          throw new Error(
+            `Режим '${String(req.mode)}' удалён в волне TS-7: поддерживается только 'native-tex' (чистый LaTeX без legacy n1).`
+          );
+        }
+        const outputMode: ExtensionOutputMode = 'native-tex';
         const params =
           req.params && typeof req.params === 'object' && !Array.isArray(req.params)
             ? (req.params as Record<string, string>)
@@ -901,9 +909,6 @@ export class StudioControlEngine {
         if (!res.ok) throw new Error(res.summaryRu);
         this.commitSourceTransaction(res.nextSource);
         this.activeManualAnchorId = resolveManualAnchorForExtension(extensionId).id;
-        if (res.insertedIds.length > 0) {
-          this.selectedId = res.insertedIds[0];
-        }
         return {
           ...this.snapshot(),
           inserted_ids: res.insertedIds,
@@ -1363,7 +1368,7 @@ export const AGENT_JSONL_PRESETS: {
       'Переключает профиль преамбулы, вставляет резонансный RLC-контур через конструктор расширений и открывает точную координату в circuitikzmanual.pdf.',
     jsonl: [
       '{"op":"preamble.profile.apply","profile":"circuits-control"}',
-      '{"op":"extension.insert","extension":"circuitikz","preset":"ctikz-rlc","mode":"hybrid"}',
+      '{"op":"extension.insert","extension":"circuitikz","preset":"ctikz-rlc","mode":"native-tex"}',
       '{"op":"manual.open_anchor","anchor_id":"ext.circuitikz.bipoles"}',
     ].join('\n'),
   },

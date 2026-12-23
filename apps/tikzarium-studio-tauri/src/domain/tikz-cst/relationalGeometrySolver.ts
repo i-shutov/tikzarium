@@ -2258,6 +2258,40 @@ export function detectQuotesBabelWarning(source: string): QuotesBabelWarning {
         continue;
       }
     }
+    if (
+      firstPicQuoteLine === 0 &&
+      source.charCodeAt(p) === 112 /* 'p' */ &&
+      (p === 0 || !isAsciiLetter(source.charCodeAt(p - 1))) &&
+      startsWithAt(source, p, len, 'pic') &&
+      (p + 3 >= len || !isAsciiLetter(source.charCodeAt(p + 3)))
+    ) {
+      const cur = skipWsAndComments(source, p + 3, len);
+      if (cur < len && source.charCodeAt(cur) === CC_LBRACKET) {
+        const close = findMatchingBracket(source, cur, len);
+        if (close !== -1) {
+          let bDepth = 0;
+          for (let k = cur + 1; k < close - 1; k++) {
+            const kc = source.charCodeAt(k);
+            if (kc === CC_PERCENT) {
+              k = skipLineComment(source, k, close - 1);
+              continue;
+            }
+            if (kc === CC_BACKSLASH && k + 1 < close - 1) {
+              k++;
+              continue;
+            }
+            if (kc === CC_LBRACE) bDepth++;
+            else if (kc === CC_RBRACE && bDepth > 0) bDepth--;
+            else if (bDepth === 0 && kc === CC_DQUOTE) {
+              firstPicQuoteLine = offsetToLine(lineStarts, k);
+              break;
+            }
+          }
+          p = close;
+          continue;
+        }
+      }
+    }
     p++;
   }
 

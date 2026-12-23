@@ -711,3 +711,18 @@ test('ARCH-API-01 TS-5 node and geometry ops succeed cleanly through executeMult
   });
   assert.equal(perp.ok, true);
 });
+
+test('detectQuotesBabelWarning detects bare pic["..."] inside \\draw path operations', () => {
+  const barePicDoc = [
+    '\\documentclass{article}',
+    '\\usepackage[russian]{babel}',
+    '\\usepackage{tikz}',
+    '\\usetikzlibrary{angles, quotes}',
+    '\\begin{document}',
+    '\\begin{tikzpicture}',
+    '  \\draw pic[draw, "$\\theta$"] {angle = A--B--C};',
+    '\\end{tikzpicture}',
+    '\\end{document}',
+  ].join('\n');
+  assert.deepEqual(detectQuotesBabelWarning(barePicDoc), { missing: true, lineNumber: 7 });
+});

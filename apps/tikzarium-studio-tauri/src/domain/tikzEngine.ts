@@ -9,6 +9,7 @@ import {
   detectGraphdrawingLuaLatexRequirement,
   detectMatrixBeamerAmpersandConflict,
   detectQuotesBabelWarning,
+  detectTkzElementsLuaGuard,
   findTransformCanvasWarnings,
   parseCleanPrimitivesFromCst,
   reconcileLegacyN1WithTeX,
@@ -2342,6 +2343,20 @@ export function analyzeTexDiagnostics(
       hintRu:
         'Библиотека graphdrawing требует движок LuaLaTeX (автоматическая подмена движка запрещена; переключите движок вручную в панели сборки).',
     });
+  }
+
+  const tkzLua = detectTkzElementsLuaGuard(source);
+  if (tkzLua.requiresLuaLatex && tkzLua.matches.length > 0) {
+    for (const m of tkzLua.matches) {
+      diagnostics.push({
+        severity: 'warning',
+        lineNumber: m.lineNumber,
+        code: 'PGF-TKZELEMENTS-LUA',
+        messageRu: m.reasonRu,
+        hintRu:
+          'Пакет tkz-elements и прямой Lua-код (AI88 #65/#86) требуют движок LuaLaTeX (автоматическая подмена движка запрещена).',
+      });
+    }
   }
 
   return diagnostics;

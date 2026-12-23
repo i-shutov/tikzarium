@@ -9,6 +9,7 @@ pub mod ctm;
 pub mod layouts;
 pub mod lexer;
 pub mod model;
+pub mod packages;
 pub mod parser;
 pub mod patch_planner;
 pub mod path_graph;
@@ -29,6 +30,16 @@ pub use layouts::{
     parse_tikz_tree, plan_patch_matrix_cell,
 };
 pub use model::*;
+pub use packages::{
+    ChemfigCall, ChemfigTag, ChemistrySummary, CircuitikzBipole, CircuitikzMultipole,
+    CircuitikzSummary, DimlineSpec, DimlineSummary, ForestNode, ForestSummary, ForestTree,
+    MAX_FOREST_DEPTH, MAX_SCAN_ITEMS, ModiagramCommand, OpticsElement, OpticsSummary,
+    PgfplotsAxisBlock, PgfplotsSummary, QuantikzBlock, QuantikzDirective, QuantikzSummary,
+    ScientificPackageSummary, StanliCommand, StanliSummary, TdplotCamera, TdplotSummary,
+    TikzCdArrow, TikzCdBlock, TikzCdSummary, TkzEuclideCommand, TkzEuclideSummary,
+    circuitikz_pin_anchors, map_axis_cs_to_sheet_cm, map_rel_axis_cs_to_sheet_cm,
+    project_tdplot_3d, scan_scientific_package_constructs,
+};
 pub use parser::{find_statement_by_id, parse_tikz_cst};
 pub use patch_planner::{
     CstPatchEdit, CstPatchPlan, classify_token_editability, plan_clean_legacy_n1, plan_span_replace,

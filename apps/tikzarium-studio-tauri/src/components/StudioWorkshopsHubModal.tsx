@@ -64,7 +64,6 @@ import {
 } from '../domain/tikzExtensionsSuite';
 import type {
   CanvasPrimitiveSeed,
-  ExtensionOutputMode,
   TikzExtensionId,
 } from '../domain/tikzExtensionsSuite';
 import {
@@ -382,7 +381,6 @@ export const StudioWorkshopsHubModal: React.FC<StudioWorkshopsHubModalProps> = (
   const [selectedExtId, setSelectedExtId] = useState<TikzExtensionId>(safeInitialExtId);
   const [selectedPresetByExt, setSelectedPresetByExt] = useState<Record<string, string>>({});
   const [extParamsByExt, setExtParamsByExt] = useState<Record<string, Record<string, string>>>({});
-  const [extOutputMode, setExtOutputMode] = useState<ExtensionOutputMode>('native-tex');
   const [extOrigin, setExtOrigin] = useState({ x: '1.00', y: '0.90' });
 
   const preambleInspection = useMemo(() => inspectPreambleConnections(source), [source]);
@@ -463,12 +461,12 @@ export const StudioWorkshopsHubModal: React.FC<StudioWorkshopsHubModalProps> = (
       buildTikzExtensionBundle({
         extensionId: activeExtSpec.id,
         presetId: activePresetId,
-        outputMode: extOutputMode,
+        outputMode: 'native-tex',
         originXCm: Number(extOrigin.x) || 1.0,
         originYCm: Number(extOrigin.y) || 0.9,
         params: activeExtParams,
       }),
-    [activeExtParams, activeExtSpec.id, activePresetId, extOrigin.x, extOrigin.y, extOutputMode]
+    [activeExtParams, activeExtSpec.id, activePresetId, extOrigin.x, extOrigin.y]
   );
 
   const activeProfileSpec = useMemo(
@@ -740,7 +738,7 @@ export const StudioWorkshopsHubModal: React.FC<StudioWorkshopsHubModalProps> = (
     const res = insertTikzExtensionIntoSource(source, {
       extensionId: activeExtSpec.id,
       presetId: activePresetId,
-      outputMode: extOutputMode,
+      outputMode: 'native-tex',
       originXCm: Number(extOrigin.x) || 1.0,
       originYCm: Number(extOrigin.y) || 0.9,
       params: activeExtParams,
@@ -1334,20 +1332,15 @@ export const StudioWorkshopsHubModal: React.FC<StudioWorkshopsHubModalProps> = (
 
                         {/* Clean Footer Toolbar */}
                         <div className="px-4 py-2.5 bg-[var(--tz-window)] border-t border-[var(--tz-outline)] flex flex-wrap items-center justify-between gap-2 shrink-0 text-xs">
-                          <label className="inline-flex items-center gap-2 text-[11px] text-[var(--tz-muted)]">
-                            <span>Режим вставки</span>
-                            <select
-                              data-testid="ext-output-mode-select"
-                              aria-label="Режим вставки"
-                              value={extOutputMode}
-                              onChange={(e) => setExtOutputMode(e.target.value as ExtensionOutputMode)}
-                              className="px-2 py-1 rounded bg-[var(--tz-button)] border border-[var(--tz-outline)] text-[var(--tz-text)] text-xs"
-                            >
-                              <option value="native-tex">Чистый LaTeX пакета</option>
-                              <option value="hybrid">Гибрид: пакет + холст</option>
-                              <option value="canvas-n1">Только управляемые объекты холста</option>
-                            </select>
-                          </label>
+                          <span
+                            data-testid="ext-output-mode-badge"
+                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] text-[11px] text-[var(--tz-muted)]"
+                          >
+                            <span>Режим вставки:</span>
+                            <span className="font-medium text-[var(--tz-text)]">
+                              Чистый LaTeX пакета (CST)
+                            </span>
+                          </span>
 
                           <div className="flex items-center gap-2">
                             <button

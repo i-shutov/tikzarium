@@ -70,18 +70,36 @@ import {
   planInsertFitNode,
   planInsertMatrixCol,
   planInsertMatrixRow,
+  planInsertOpticsElement,
+  planInsertOrPatchDimline,
   planInsertPerpendicularFoot,
   planInsertPositionedNode,
+  planInsertStanliElement,
+  planAddChemfigChemmove,
+  planConnectCircuitikzPins,
+  planConstructTkzEuclide,
   planMoveStatementToLayer,
+  planPatchForestNode,
   planPatchMatrixCell,
   planPatchMultipartNode,
   planPatchPathSegmentCoord,
+  planPatchPgfplotsAxis,
+  planPatchQuantikzCell,
+  planPatchTikzCdArrow,
   planPatchTikzMathVar,
+  planSetTdplotCamera,
   planUpsertTikzStyle,
   planWrapStatementsInScope,
   resolveTikzCoord,
+  scanAllScientificPackages,
 } from './tikz-cst';
 import type {
+  CircuitikzRouting,
+  OpticsElementKind,
+  StanliElementKind,
+  StanliInsertArgs,
+  TkzEuclideConstructArgs,
+  TkzEuclideConstructKind,
   InsertAnglePicSpec,
   InsertFitNodeSpec,
   InsertPerpendicularFootSpec,
@@ -199,6 +217,18 @@ export const MULTI_DOMAIN_OPERATIONS = [
   'tikz.chain.append',
   'tikz.tree.add_child',
   'tikz.graph.inspect',
+  'tikz.pkg.scan',
+  'tikz.pkg.pgfplots.patch_axis',
+  'tikz.pkg.tkzeuclide.construct',
+  'tikz.pkg.circuitikz.connect_pins',
+  'tikz.pkg.tikzcd.patch_arrow',
+  'tikz.pkg.forest.patch_node',
+  'tikz.pkg.chemfig.add_chemmove',
+  'tikz.pkg.tdplot.set_camera',
+  'tikz.pkg.optics.insert',
+  'tikz.pkg.stanli.insert',
+  'tikz.pkg.dimline.insert',
+  'tikz.pkg.quantikz.patch_cell',
 ] as const;
 
 export type MultiDomainOperationName = (typeof MULTI_DOMAIN_OPERATIONS)[number];
@@ -1273,6 +1303,128 @@ export function executeMultiDomainOperation(
       return spec
         ? { ok: true, result: spec }
         : { ok: false, error: 'Оператор не является поддерживаемым \\graph.' };
+    }
+
+    case 'tikz.pkg.scan': {
+      const src = typeof params.source === 'string' ? params.source : '';
+      return { ok: true, result: scanAllScientificPackages(src) };
+    }
+
+    case 'tikz.pkg.pgfplots.patch_axis': {
+      const src = typeof params.source === 'string' ? params.source : '';
+      const axisIndex = Number(params.axisIndex ?? 0);
+      const key = typeof params.key === 'string' ? params.key : '';
+      const value = typeof params.value === 'string' ? params.value : '';
+      const expectedDigest =
+        typeof params.expectedDigest === 'string' ? params.expectedDigest : undefined;
+      const res = planPatchPgfplotsAxis(src, axisIndex, key, value, expectedDigest);
+      return res.ok ? { ok: true, result: res } : { ok: false, error: res.errorRu ?? 'Ошибка pgfplots.' };
+    }
+
+    case 'tikz.pkg.tkzeuclide.construct': {
+      const src = typeof params.source === 'string' ? params.source : '';
+      const kind = String(params.kind ?? '') as TkzEuclideConstructKind;
+      const args = (params.args ?? {}) as TkzEuclideConstructArgs;
+      const expectedDigest =
+        typeof params.expectedDigest === 'string' ? params.expectedDigest : undefined;
+      const res = planConstructTkzEuclide(src, kind, args, expectedDigest);
+      return res.ok ? { ok: true, result: res } : { ok: false, error: res.errorRu ?? 'Ошибка tkz-euclide.' };
+    }
+
+    case 'tikz.pkg.circuitikz.connect_pins': {
+      const src = typeof params.source === 'string' ? params.source : '';
+      const fromPin = typeof params.fromPin === 'string' ? params.fromPin : '';
+      const toPin = typeof params.toPin === 'string' ? params.toPin : '';
+      const routing = (typeof params.routing === 'string' ? params.routing : '|-') as CircuitikzRouting;
+      const expectedDigest =
+        typeof params.expectedDigest === 'string' ? params.expectedDigest : undefined;
+      const res = planConnectCircuitikzPins(src, fromPin, toPin, routing, undefined, expectedDigest);
+      return res.ok ? { ok: true, result: res } : { ok: false, error: res.errorRu ?? 'Ошибка circuitikz.' };
+    }
+
+    case 'tikz.pkg.tikzcd.patch_arrow': {
+      const src = typeof params.source === 'string' ? params.source : '';
+      const blockIndex = Number(params.blockIndex ?? 0);
+      const arrowIndex = Number(params.arrowIndex ?? 0);
+      const nextSpec = typeof params.nextSpec === 'string' ? params.nextSpec : '';
+      const expectedDigest =
+        typeof params.expectedDigest === 'string' ? params.expectedDigest : undefined;
+      const res = planPatchTikzCdArrow(src, blockIndex, arrowIndex, nextSpec, expectedDigest);
+      return res.ok ? { ok: true, result: res } : { ok: false, error: res.errorRu ?? 'Ошибка tikz-cd.' };
+    }
+
+    case 'tikz.pkg.forest.patch_node': {
+      const src = typeof params.source === 'string' ? params.source : '';
+      const nodeIndex = Number(params.nodeIndex ?? 0);
+      const nextLabel = typeof params.nextLabel === 'string' ? params.nextLabel : '';
+      const expectedDigest =
+        typeof params.expectedDigest === 'string' ? params.expectedDigest : undefined;
+      const res = planPatchForestNode(src, nodeIndex, nextLabel, expectedDigest);
+      return res.ok ? { ok: true, result: res } : { ok: false, error: res.errorRu ?? 'Ошибка forest.' };
+    }
+
+    case 'tikz.pkg.chemfig.add_chemmove': {
+      const src = typeof params.source === 'string' ? params.source : '';
+      const fromTag = typeof params.fromTag === 'string' ? params.fromTag : '';
+      const toTag = typeof params.toTag === 'string' ? params.toTag : '';
+      const expectedDigest =
+        typeof params.expectedDigest === 'string' ? params.expectedDigest : undefined;
+      const res = planAddChemfigChemmove(src, fromTag, toTag, undefined, expectedDigest);
+      return res.ok ? { ok: true, result: res } : { ok: false, error: res.errorRu ?? 'Ошибка chemfig.' };
+    }
+
+    case 'tikz.pkg.tdplot.set_camera': {
+      const src = typeof params.source === 'string' ? params.source : '';
+      const thetaDeg = Number(params.thetaDeg);
+      const phiDeg = Number(params.phiDeg);
+      const expectedDigest =
+        typeof params.expectedDigest === 'string' ? params.expectedDigest : undefined;
+      const res = planSetTdplotCamera(src, thetaDeg, phiDeg, expectedDigest);
+      return res.ok ? { ok: true, result: res } : { ok: false, error: res.errorRu ?? 'Ошибка tikz-3dplot.' };
+    }
+
+    case 'tikz.pkg.optics.insert': {
+      const src = typeof params.source === 'string' ? params.source : '';
+      const kind = String(params.kind ?? '') as OpticsElementKind;
+      const atCoord = typeof params.atCoord === 'string' ? params.atCoord : '(0,0)';
+      const name = typeof params.name === 'string' ? params.name : undefined;
+      const expectedDigest =
+        typeof params.expectedDigest === 'string' ? params.expectedDigest : undefined;
+      const res = planInsertOpticsElement(src, kind, atCoord, name, undefined, expectedDigest);
+      return res.ok ? { ok: true, result: res } : { ok: false, error: res.errorRu ?? 'Ошибка tikz-optics.' };
+    }
+
+    case 'tikz.pkg.stanli.insert': {
+      const src = typeof params.source === 'string' ? params.source : '';
+      const kind = String(params.kind ?? '') as StanliElementKind;
+      const args = (params.args ?? {}) as StanliInsertArgs;
+      const expectedDigest =
+        typeof params.expectedDigest === 'string' ? params.expectedDigest : undefined;
+      const res = planInsertStanliElement(src, kind, args, expectedDigest);
+      return res.ok ? { ok: true, result: res } : { ok: false, error: res.errorRu ?? 'Ошибка stanli.' };
+    }
+
+    case 'tikz.pkg.dimline.insert': {
+      const src = typeof params.source === 'string' ? params.source : '';
+      const pointA = typeof params.pointA === 'string' ? params.pointA : '';
+      const pointB = typeof params.pointB === 'string' ? params.pointB : '';
+      const labelTex = typeof params.labelTex === 'string' ? params.labelTex : '';
+      const expectedDigest =
+        typeof params.expectedDigest === 'string' ? params.expectedDigest : undefined;
+      const res = planInsertOrPatchDimline(src, pointA, pointB, labelTex, undefined, expectedDigest);
+      return res.ok ? { ok: true, result: res } : { ok: false, error: res.errorRu ?? 'Ошибка tikz-dimline.' };
+    }
+
+    case 'tikz.pkg.quantikz.patch_cell': {
+      const src = typeof params.source === 'string' ? params.source : '';
+      const blockIndex = Number(params.blockIndex ?? 0);
+      const row = Number(params.row ?? 0);
+      const col = Number(params.col ?? 0);
+      const nextTex = typeof params.nextTex === 'string' ? params.nextTex : '';
+      const expectedDigest =
+        typeof params.expectedDigest === 'string' ? params.expectedDigest : undefined;
+      const res = planPatchQuantikzCell(src, blockIndex, row, col, nextTex, expectedDigest);
+      return res.ok ? { ok: true, result: res } : { ok: false, error: res.errorRu ?? 'Ошибка quantikz.' };
     }
   }
 }

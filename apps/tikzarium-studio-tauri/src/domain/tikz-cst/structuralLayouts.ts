@@ -64,6 +64,8 @@ const CC_RBRACE = 125;
 
 export const MAX_TREE_DEPTH = 32;
 const MAX_GRAPH_DEPTH = 32;
+const MAX_GRAPH_GROUP_ITEMS = 128;
+const MAX_GRAPH_EDGES = 4096;
 const MAX_STYLE_SCAN_DEPTH = 12;
 
 const MATRIX_NODE_KEYS: ReadonlySet<string> = new Set([
@@ -960,12 +962,29 @@ export function planInsertMatrixRow(
   if (term !== undefined) {
     if (isMultiLine) {
       const eolPos = lineEndBeforeEol(source, term.end);
+      const safePos = Math.min(eolPos, spec.bodyEnd);
+      if (eolPos > spec.bodyEnd) {
+        return applyMultiSpanCheckedPatch(
+          source,
+          [
+            {
+              startOffset: term.end,
+              endOffset: term.end,
+              replacement: `${eol}${targetIndent}${rowText} \\\\`,
+              expectedText: '',
+              lineEndingPolicy: 'document',
+              descriptionRu: `Вставка строки матрицы после строки ${targetIdx + 1}`,
+            },
+          ],
+          expectedDigest
+        );
+      }
       return applyMultiSpanCheckedPatch(
         source,
         [
           {
-            startOffset: eolPos,
-            endOffset: eolPos,
+            startOffset: safePos,
+            endOffset: safePos,
             replacement: `${eol}${targetIndent}${rowText} \\\\`,
             expectedText: '',
             lineEndingPolicy: 'document',
@@ -995,7 +1014,8 @@ export function planInsertMatrixRow(
   const lastCell = targetRow[targetRow.length - 1];
   if (isMultiLine) {
     const eolPos = lineEndBeforeEol(source, lastCell.contentEnd);
-    if (eolPos === lastCell.contentEnd) {
+    const clampedEol = Math.min(eolPos, spec.bodyEnd);
+    if (eolPos > spec.bodyEnd || clampedEol === lastCell.contentEnd) {
       return applyMultiSpanCheckedPatch(
         source,
         [
@@ -1023,8 +1043,8 @@ export function planInsertMatrixRow(
           descriptionRu: `Добавление разделителя строк \\\\ после строки ${targetIdx + 1}`,
         },
         {
-          startOffset: eolPos,
-          endOffset: eolPos,
+          startOffset: clampedEol,
+          endOffset: clampedEol,
           replacement: `${eol}${targetIndent}${rowText}`,
           expectedText: '',
           lineEndingPolicy: 'document',
@@ -2347,17 +2367,18 @@ function expandGraphBlock(
   const allEntries: string[] = [];
   const allExits: string[] = [];
 
-  for (let s = 0; s < statements.length; s++) {
+  for (let s = 0; s < statements.length && s < MAX_GRAPH_GROUP_ITEMS; s++) {
     const seg = statements[s];
     if (isOnlyWsOrComments(src, seg.start, seg.end)) continue;
 
     const sub = expandGraphChain(src, seg.start, seg.end, depth, registerNode, edges);
-    for (let i = 0; i < sub.entries.length; i++) {
+    for (let i = 0; i < sub.entries.length && allEntries.length < MAX_GRAPH_GROUP_ITEMS; i++) {
       allEntries.push(sub.entries[i]);
     }
-    for (let i = 0; i < sub.exits.length; i++) {
+    for (let i = 0; i < sub.exits.length && allExits.length < MAX_GRAPH_GROUP_ITEMS; i++) {
       allExits.push(sub.exits[i]);
     }
+    if (edges.length >= MAX_GRAPH_EDGES) break;
   }
 
   return { entries: allEntries, exits: allExits };
@@ -2416,8 +2437,9 @@ function expandGraphChain(
         firstSub = currentSub;
       }
       if (prevSub !== null && pendingConn !== null) {
-        for (let u = 0; u < prevSub.exits.length; u++) {
+        outer: for (let u = 0; u < prevSub.exits.length; u++) {
           for (let v = 0; v < currentSub.entries.length; v++) {
+            if (edges.length >= MAX_GRAPH_EDGES) break outer;
             const edge: GraphEdgeSpec = {
               from: prevSub.exits[u],
               to: currentSub.entries[v],

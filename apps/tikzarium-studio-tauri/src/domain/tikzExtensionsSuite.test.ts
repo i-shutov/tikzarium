@@ -24,26 +24,28 @@ const BASE_STANDALONE_TEX = `\\documentclass[tikz,border=6pt]{standalone}
 \\end{document}
 `;
 
-test('TIKZ_EXTENSION_PACKAGES covers all 17 extension studios and generates error-free LaTeX + n1 primitives for every preset', () => {
+test('TIKZ_EXTENSION_PACKAGES covers all 17 extension studios and generates pure native-tex (zero n1) with zero errors for every preset', () => {
   assert.equal(TIKZ_EXTENSION_PACKAGES.length, 17);
 
   for (const pkg of TIKZ_EXTENSION_PACKAGES) {
     assert.ok(pkg.presets.length >= 2, `Expected >=2 presets for ${pkg.id}`);
 
     for (const preset of pkg.presets) {
-      const hybridRes = insertTikzExtensionIntoSource(BASE_STANDALONE_TEX, {
+      const nativeRes = insertTikzExtensionIntoSource(BASE_STANDALONE_TEX, {
         extensionId: pkg.id,
         presetId: preset.id,
-        outputMode: 'hybrid',
+        outputMode: 'native-tex',
       });
-      assert.equal(hybridRes.ok, true, `Failed hybrid insert for ${pkg.id}/${preset.id}`);
-      assert.ok(
-        hybridRes.insertedIds.length >= 3 &&
-          hybridRes.insertedIds.every((id) => Number.isInteger(id) && id > 0),
-        `Expected valid numeric canvas primitive IDs for ${pkg.id}/${preset.id}`
+      assert.equal(nativeRes.ok, true, `Failed native-tex insert for ${pkg.id}/${preset.id}`);
+      assert.deepEqual(nativeRes.insertedIds, []);
+      assert.equal(parseOwnedPrimitives(nativeRes.nextSource).length, 0);
+      assert.equal(
+        nativeRes.nextSource.includes('tikzarium:n1:'),
+        false,
+        `Unexpected legacy n1 marker for ${pkg.id}/${preset.id}`
       );
 
-      const diags = analyzeTexDiagnostics(hybridRes.nextSource);
+      const diags = analyzeTexDiagnostics(nativeRes.nextSource);
       const errors = diags.filter((d) => d.severity === 'error');
       assert.deepEqual(
         errors,
@@ -51,9 +53,9 @@ test('TIKZ_EXTENSION_PACKAGES covers all 17 extension studios and generates erro
         `Unexpected diagnostic errors for ${pkg.id}/${preset.id}: ${JSON.stringify(errors)}`
       );
 
-      // Formatter round-trip preserves all owned primitives and produces zero errors
-      const formatted = formatTikzDocumentSource(hybridRes.nextSource);
-      assert.equal(formatted.preservedOwnedCount, hybridRes.insertedIds.length);
+      // Formatter round-trip preserves pure clean-TeX without errors
+      const formatted = formatTikzDocumentSource(nativeRes.nextSource);
+      assert.equal(formatted.preservedOwnedCount, 0);
       const postFormatErrors = analyzeTexDiagnostics(formatted.nextSource).filter(
         (d) => d.severity === 'error'
       );
@@ -62,7 +64,7 @@ test('TIKZ_EXTENSION_PACKAGES covers all 17 extension studios and generates erro
   }
 });
 
-test('insertTikzExtensionIntoSource supports pure native-tex and pure canvas-n1 modes and preserves CRLF + preamble splitter invariant', () => {
+test('insertTikzExtensionIntoSource emits pure native-tex (legacy canvas-n1/hybrid retired) and preserves CRLF + preamble splitter invariant', () => {
   const crlfSource = BASE_STANDALONE_TEX.replace(/\n/g, '\r\n');
 
   const pureNative = insertTikzExtensionIntoSource(crlfSource, {
@@ -74,6 +76,7 @@ test('insertTikzExtensionIntoSource supports pure native-tex and pure canvas-n1 
   assert.equal(pureNative.ok, true);
   assert.equal(pureNative.insertedIds.length, 0);
   assert.equal(parseOwnedPrimitives(pureNative.nextSource).length, 0);
+  assert.equal(pureNative.nextSource.includes('tikzarium:n1:'), false);
   assert.ok(pureNative.nextSource.includes('\\usepackage{chemfig}'));
   assert.ok(pureNative.nextSource.includes('\\usepackage[version=4]{mhchem}'));
   assert.ok(pureNative.nextSource.includes('\\schemestart'));
@@ -85,23 +88,13 @@ test('insertTikzExtensionIntoSource supports pure native-tex and pure canvas-n1 
     joinPreambleAndBodyToSource(split.preambleText, split.bodyText, split.lineEnding),
     pureNative.nextSource
   );
-
-  const pureCanvas = insertTikzExtensionIntoSource(BASE_STANDALONE_TEX, {
-    extensionId: 'circuitikz',
-    presetId: 'ctikz-opamp',
-    outputMode: 'canvas-n1',
-  });
-  assert.equal(pureCanvas.ok, true);
-  assert.ok(pureCanvas.insertedIds.length > 0);
-  assert.ok(!pureCanvas.nextSource.includes('\\usepackage[european'));
-  assert.ok(!pureCanvas.nextSource.includes('\\node[op amp]'));
 });
 
 test('feynman-qed preset provides honest XeLaTeX compatibility warning while compiling with explicit vertex coordinates', () => {
   const bundle = buildTikzExtensionBundle({
     extensionId: 'quantikz',
     presetId: 'feynman-qed',
-    outputMode: 'hybrid',
+    outputMode: 'native-tex',
   });
   assert.ok(bundle.engineWarningRu && bundle.engineWarningRu.includes('LuaLaTeX'));
   assert.ok(bundle.nativeTexLines.some((l) => l.includes('\\vertex')));
@@ -146,7 +139,7 @@ test('detectActiveExtensionsInSource identifies loaded preamble packages and pur
   assert.ok(detectedIds.includes('pgfplots'));
 });
 
-test('Wave B2 companion packages (tikz-dimline, siunitx, physics, mathtools) support hybrid/native-tex insertion and detection', () => {
+test('Wave B2 companion packages (tikz-dimline, siunitx, physics, mathtools) support native-tex insertion and detection', () => {
   const cases: { extId: 'tikz-dimline' | 'siunitx' | 'physics' | 'mathtools'; presetId: string; expectPkg: string; expectToken: string }[] = [
     { extId: 'tikz-dimline', presetId: 'dimline-span', expectPkg: '\\usepackage{tikz-dimline}', expectToken: '\\dimline' },
     { extId: 'siunitx', presetId: 'siunitx-laser', expectPkg: '\\usepackage{siunitx}', expectToken: '\\qty{' },

@@ -16,6 +16,8 @@ export interface CanvasRelationalSnapOverlayProps {
 }
 
 interface SnapNodeItem {
+  picIdx: number;
+  stmtId: string;
   name: string;
   cx: number;
   cy: number;
@@ -49,51 +51,55 @@ export const CanvasRelationalSnapOverlay: React.FC<CanvasRelationalSnapOverlayPr
     try {
       const doc = parseTikzCst(source);
       const env = extractPgfMathEnvFromSource(source);
-      const stmts: TikzStatement[] = [];
-      for (const pic of doc.pictures) collectNodeStatements(pic.statements, stmts);
-
-      const resolvedCenters = new Map<string, { x: number; y: number }>();
       const out: SnapNodeItem[] = [];
 
-      for (let i = 0; i < stmts.length && out.length < 48; i++) {
-        const stmt = stmts[i];
-        if (stmt.legacyN1Span) continue;
-        const raw = source.slice(stmt.span.start, stmt.span.end);
-        const spec = parseCleanNodeSpec(raw, stmt.span.start);
-        if (!spec || !spec.name) continue;
-        if (!spec.atRaw && spec.fitTargets.length === 0 && !spec.positioning) continue;
+      for (let picIdx = 0; picIdx < doc.pictures.length && out.length < 48; picIdx++) {
+        const stmts: TikzStatement[] = [];
+        collectNodeStatements(doc.pictures[picIdx].statements, stmts);
+        const resolvedCenters = new Map<string, { x: number; y: number }>();
 
-        let cx: number | null = null;
-        let cy: number | null = null;
-        if (spec.atRaw) {
-          const coord = resolveTikzCoord(spec.atRaw, { env });
-          if (coord.ok) {
-            cx = coord.x;
-            cy = coord.y;
+        for (let i = 0; i < stmts.length && out.length < 48; i++) {
+          const stmt = stmts[i];
+          if (stmt.legacyN1Span) continue;
+          const raw = source.slice(stmt.span.start, stmt.span.end);
+          const spec = parseCleanNodeSpec(raw, stmt.span.start);
+          if (!spec || !spec.name) continue;
+          if (!spec.atRaw && spec.fitTargets.length === 0 && !spec.positioning) continue;
+
+          let cx: number | null = null;
+          let cy: number | null = null;
+          if (spec.atRaw) {
+            const coord = resolveTikzCoord(spec.atRaw, { env });
+            if (coord.ok) {
+              cx = coord.x;
+              cy = coord.y;
+            }
+          } else if (spec.positioning) {
+            const ref = resolvedCenters.get(spec.positioning.target);
+            if (ref) {
+              const d = spec.positioning.distanceCm || 1;
+              const dx = spec.positioning.distanceXCm ?? d;
+              const dir = spec.positioning.dir;
+              cx = ref.x + (dir.includes('right') ? dx : dir.includes('left') ? -dx : 0);
+              cy = ref.y + (dir.includes('above') ? d : dir.includes('below') ? -d : 0);
+            }
           }
-        } else if (spec.positioning) {
-          const ref = resolvedCenters.get(spec.positioning.target);
-          if (ref) {
-            const d = spec.positioning.distanceCm || 1;
-            const dx = spec.positioning.distanceXCm ?? d;
-            const dir = spec.positioning.dir;
-            cx = ref.x + (dir.includes('right') ? dx : dir.includes('left') ? -dx : 0);
-            cy = ref.y + (dir.includes('above') ? d : dir.includes('below') ? -d : 0);
-          }
+
+          if (cx === null || cy === null || !Number.isFinite(cx) || !Number.isFinite(cy)) continue;
+          resolvedCenters.set(spec.name, { x: cx, y: cy });
+
+          out.push({
+            picIdx,
+            stmtId: stmt.id,
+            name: spec.name,
+            cx,
+            cy,
+            halfW: 0.45,
+            halfH: 0.28,
+            isFit: spec.fitTargets.length > 0,
+            posTarget: spec.positioning?.target,
+          });
         }
-
-        if (cx === null || cy === null || !Number.isFinite(cx) || !Number.isFinite(cy)) continue;
-        resolvedCenters.set(spec.name, { x: cx, y: cy });
-
-        out.push({
-          name: spec.name,
-          cx,
-          cy,
-          halfW: 0.45,
-          halfH: 0.28,
-          isFit: spec.fitTargets.length > 0,
-          posTarget: spec.positioning?.target,
-        });
       }
       return out;
     } catch {
@@ -103,7 +109,7 @@ export const CanvasRelationalSnapOverlay: React.FC<CanvasRelationalSnapOverlayPr
 
   if (!enabled || nodes.length === 0) return null;
 
-  const centerMap = new Map(nodes.map((n) => [n.name, n]));
+  const centerByPicAndName = new Map(nodes.map((n) => [`${n.picIdx}:${n.name}`, n]));
 
   return (
     <g
@@ -116,7 +122,9 @@ export const CanvasRelationalSnapOverlay: React.FC<CanvasRelationalSnapOverlayPr
         const sy = cmToSvgY(node.cy);
         const hw = node.halfW * pxPerCm;
         const hh = node.halfH * pxPerCm;
-        const target = node.posTarget ? centerMap.get(node.posTarget) : undefined;
+        const target = node.posTarget
+          ? centerByPicAndName.get(`${node.picIdx}:${node.posTarget}`)
+          : undefined;
         const compass = [
           { k: 'north', x: sx, y: sy - hh },
           { k: 'south', x: sx, y: sy + hh },
@@ -124,7 +132,7 @@ export const CanvasRelationalSnapOverlay: React.FC<CanvasRelationalSnapOverlayPr
           { k: 'west', x: sx - hw, y: sy },
         ];
         return (
-          <g key={`rel-snap-${node.name}`}>
+          <g key={`rel-snap-${node.picIdx}-${node.stmtId}`}>
             {target && (
               <line
                 x1={cmToSvgX(target.cx)}

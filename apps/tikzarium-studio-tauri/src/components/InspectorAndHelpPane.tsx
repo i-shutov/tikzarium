@@ -90,6 +90,7 @@ import { InspectorStyleCascadeCard } from './inspector/InspectorStyleCascadeCard
 import { InspectorPathAndVisualsCard } from './inspector/InspectorPathAndVisualsCard';
 import { InspectorRelationalNodeCard } from './inspector/InspectorRelationalNodeCard';
 import { InspectorStructuralLayoutCard } from './inspector/InspectorStructuralLayoutCard';
+import { InspectorUnifiedScientificCard } from './inspector/InspectorUnifiedScientificCard';
 import {
   bindPrimitiveParamToVariable,
   evaluateTikzExprToCm,
@@ -744,6 +745,10 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                   onApplySourcePatch={onApplyDirectSourcePatch}
                 />
                 <InspectorStructuralLayoutCard
+                  source={source}
+                  onApplySourcePatch={onApplyDirectSourcePatch}
+                />
+                <InspectorUnifiedScientificCard
                   source={source}
                   onApplySourcePatch={onApplyDirectSourcePatch}
                 />

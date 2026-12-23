@@ -598,3 +598,28 @@ test('ARCH-API-01 TS-6 layout ops succeed cleanly through executeMultiDomainOper
     true
   );
 });
+
+test('review regression: planInsertMatrixRow clamps inside bodyEnd when closing brace shares last row line & graph caps edges', () => {
+  const sharedCloseWithTerm =
+    '\\begin{tikzpicture}\n  \\matrix (M) {\n    a & b \\\\\n    c & d \\\\};\n\\end{tikzpicture}\n';
+  const cst1 = parseTikzCst(sharedCloseWithTerm);
+  const r1 = planInsertMatrixRow(sharedCloseWithTerm, cst1.pictures[0].statements[0].id, ['e', 'f']);
+  assert.equal(r1.ok, true, r1.errorRu);
+  assert.ok(r1.nextSource.indexOf('e & f') < r1.nextSource.indexOf('};'));
+  assertExactUndo(sharedCloseWithTerm, r1);
+
+  const sharedCloseNoTerm =
+    '\\begin{tikzpicture}\n  \\matrix (M) {\n    a & b \\\\\n    c & d };\n\\end{tikzpicture}\n';
+  const cst2 = parseTikzCst(sharedCloseNoTerm);
+  const r2 = planInsertMatrixRow(sharedCloseNoTerm, cst2.pictures[0].statements[0].id, ['e', 'f']);
+  assert.equal(r2.ok, true, r2.errorRu);
+  assert.ok(r2.nextSource.indexOf('e & f') < r2.nextSource.indexOf('};'));
+  assertExactUndo(sharedCloseNoTerm, r2);
+
+  // Huge Cartesian graph must stay bounded by MAX_GRAPH_GROUP_ITEMS / MAX_GRAPH_EDGES
+  const left = Array.from({ length: 150 }, (_, i) => `a${i}`).join(', ');
+  const right = Array.from({ length: 150 }, (_, i) => `b${i}`).join(', ');
+  const g = parseGraphSpec(`\\graph { {${left}} -> {${right}} };`);
+  assert.ok(g);
+  assert.ok(g.edges.length <= 4096, `Expected bounded edges <= 4096, got ${g.edges.length}`);
+});

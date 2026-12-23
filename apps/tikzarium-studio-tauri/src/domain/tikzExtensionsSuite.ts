@@ -1,7 +1,6 @@
 import type { ToolId } from './catalog';
 import {
   inspectPreambleConnections,
-  insertOwnedPrimitiveIntoSource,
   proposeLibraryConnect,
 } from './tikzEngine';
 
@@ -31,7 +30,7 @@ export type ExtensionDomainGroup =
   | 'phys-chem'
   | 'math-cs';
 
-export type ExtensionOutputMode = 'hybrid' | 'native-tex' | 'canvas-n1';
+export type ExtensionOutputMode = 'native-tex';
 
 export interface ExtensionPreambleRequirement {
   pkg: string;
@@ -78,7 +77,7 @@ export interface TikzExtensionPackageSpec {
 export interface ExtensionBuildOptions {
   extensionId: TikzExtensionId;
   presetId: string;
-  outputMode: ExtensionOutputMode;
+  outputMode?: ExtensionOutputMode;
   originXCm?: number;
   originYCm?: number;
   params?: Record<string, string>;
@@ -2495,10 +2494,9 @@ export function ensureExtensionPreambleRequirements(
 }
 
 /**
- * Inserts a configured TikZ extension block into the atomic `.tex` document in one of 3 modes:
- * - 'hybrid': Preamble packages + idiomatic LaTeX block + interactive n1 canvas primitives
- * - 'native-tex': Preamble packages + pure LaTeX block only (zero % tikzarium:n1: lines)
- * - 'canvas-n1': Interactive n1 primitives only (zero external .sty package dependencies)
+ * Inserts a configured TikZ extension block into the atomic `.tex` document in canonical
+ * pure Clean-TikZ `'native-tex'` mode (zero `% tikzarium:n1:` comments).
+ * Legacy `'canvas-n1'` and `'hybrid'` modes were retired in Wave `TS-7`.
  */
 export function insertTikzExtensionIntoSource(
   source: string,
@@ -2520,71 +2518,38 @@ export function insertTikzExtensionIntoSource(
     };
   }
 
-  const bundle = buildTikzExtensionBundle(opts);
+  const bundle = buildTikzExtensionBundle({ ...opts, outputMode: 'native-tex' });
   const eol = source.includes('\r\n') ? '\r\n' : '\n';
   let cur = source;
-  let addedPreambleItems: string[] = [];
+  const preRes = ensureExtensionPreambleRequirements(
+    cur,
+    bundle.preambleRequirements,
+    bundle.tikzLibraries
+  );
+  cur = preRes.nextSource;
+  const addedPreambleItems = preRes.addedEntries;
 
-  if (opts.outputMode === 'hybrid' || opts.outputMode === 'native-tex') {
-    const preRes = ensureExtensionPreambleRequirements(
-      cur,
-      bundle.preambleRequirements,
-      bundle.tikzLibraries
-    );
-    cur = preRes.nextSource;
-    addedPreambleItems = preRes.addedEntries;
-
-    // Inject optional pre-tikzpicture definitions (e.g. lrbox saveboxes for modiagram)
-    // before the first \begin{tikzpicture}, and native body lines before \end{tikzpicture}.
-    const rawLines = cur.split(/\r?\n/);
-    if (bundle.preTikzpictureLines && bundle.preTikzpictureLines.length > 0) {
-      const beginIdx = rawLines.findIndex((line) => line.includes('\\begin{tikzpicture}'));
-      if (beginIdx !== -1) {
-        rawLines.splice(beginIdx, 0, ...bundle.preTikzpictureLines);
-      }
-    }
-    let closeIdx = -1;
-    for (let i = rawLines.length - 1; i >= 0; i--) {
-      if (rawLines[i].includes('\\end{tikzpicture}')) {
-        closeIdx = i;
-        break;
-      }
-    }
-    if (closeIdx !== -1) {
-      rawLines.splice(closeIdx, 0, ...bundle.nativeTexLines);
-      cur = rawLines.join(eol);
-    }
-  } else {
-    // Even in canvas-n1 mode, connect arrows.meta if arrow tips are emitted
-    const insp = inspectPreambleConnections(cur);
-    if (
-      insp.hasBeginDocument &&
-      bundle.canvasPrimitives.some((c) => c.tool === 'arrow') &&
-      !insp.tikzLibraries.some((l) => l.name === 'arrows.meta')
-    ) {
-      const plan = proposeLibraryConnect(cur, 'arrows.meta');
-      if (plan.ok) {
-        cur = plan.nextSource;
-        addedPreambleItems.push('arrows.meta');
-      }
+  // Inject optional pre-tikzpicture definitions (e.g. lrbox saveboxes for modiagram)
+  // before the first \begin{tikzpicture}, and native body lines before \end{tikzpicture}.
+  const rawLines = cur.split(/\r?\n/);
+  if (bundle.preTikzpictureLines && bundle.preTikzpictureLines.length > 0) {
+    const beginIdx = rawLines.findIndex((line) => line.includes('\\begin{tikzpicture}'));
+    if (beginIdx !== -1) {
+      rawLines.splice(beginIdx, 0, ...bundle.preTikzpictureLines);
     }
   }
-
-  const insertedIds: number[] = [];
-  if (opts.outputMode === 'hybrid' || opts.outputMode === 'canvas-n1') {
-    for (const seed of bundle.canvasPrimitives) {
-      const ins = insertOwnedPrimitiveIntoSource(cur, seed.tool, seed.values);
-      cur = ins.nextSource;
-      insertedIds.push(ins.newId);
+  let closeIdx = -1;
+  for (let i = rawLines.length - 1; i >= 0; i--) {
+    if (rawLines[i].includes('\\end{tikzpicture}')) {
+      closeIdx = i;
+      break;
     }
   }
+  if (closeIdx !== -1) {
+    rawLines.splice(closeIdx, 0, ...bundle.nativeTexLines);
+    cur = rawLines.join(eol);
+  }
 
-  const modeLabel =
-    opts.outputMode === 'hybrid'
-      ? 'код пакета + эскиз холста'
-      : opts.outputMode === 'native-tex'
-        ? 'чистый LaTeX пакета'
-        : 'примитивы холста';
   const preSuffix =
     addedPreambleItems.length > 0
       ? ` · в преамбулу подключено: [${addedPreambleItems.join(', ')}]`
@@ -2593,9 +2558,9 @@ export function insertTikzExtensionIntoSource(
   return {
     ok: true,
     nextSource: cur,
-    insertedIds,
+    insertedIds: [],
     addedPreambleItems,
-    summaryRu: `Пакет «${bundle.extensionSpec.shortBadgeRu}» (${bundle.presetSpec.titleRu}): вставлен (${modeLabel})${preSuffix}.`,
+    summaryRu: `Пакет «${bundle.extensionSpec.shortBadgeRu}» (${bundle.presetSpec.titleRu}): вставлен (чистый LaTeX пакета, CST)${preSuffix}.`,
   };
 }
 
