@@ -13,6 +13,7 @@ pub mod patch_planner;
 pub mod path_graph;
 pub mod pgfkeys;
 pub mod pgfmath;
+pub mod relational_geom;
 pub mod tikzmath;
 
 pub use coord_calc::{CoordEvalContext, ResolvedCoord, eval_path_let_bindings, resolve_tikz_coord};
@@ -37,6 +38,11 @@ pub use pgfkeys::{
 pub use pgfmath::{
     MAX_EXPR_DEPTH, PT_PER_CM, PT_PER_IN, PgfMathEnv, UserMathFn, eval_pgfmath,
     parse_macro_defs_from_source,
+};
+pub use relational_geom::{
+    CleanNodeSpec, Curve2D, MAX_INTERSECTION_HITS, MultipartPart, NodeLabelOrPin, PositioningSpec,
+    circle_through_radius, compute_fit_bounds, detect_quotes_babel_warning, intersect_curves,
+    parse_clean_node_spec, resolve_positioned_center,
 };
 pub use tikzmath::{
     MAX_FOR_STEPS, TikzMathBinding, TikzMathProgram, TikzMathVarKind, inspect_and_eval_tikzmath,

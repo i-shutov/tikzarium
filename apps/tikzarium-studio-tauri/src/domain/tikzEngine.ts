@@ -6,6 +6,7 @@ import {
   isSafeSymbolicTikzDimension,
 } from './tikzSemanticEngine';
 import {
+  detectQuotesBabelWarning,
   findTransformCanvasWarnings,
   parseCleanPrimitivesFromCst,
   reconcileLegacyN1WithTeX,
@@ -2298,6 +2299,20 @@ export function analyzeTexDiagnostics(
       messageRu:
         'Опция transform canvas={...} смещает холст мимо bounding box PGF — используйте shift/rotate в scope.',
       hintRu: 'Замените transform canvas на обычный ключ трансформации координат внутри \\begin{scope}[...].',
+    });
+  }
+
+  const quotesBabel = detectQuotesBabelWarning(source);
+  if (quotesBabel.missing) {
+    diagnostics.push({
+      severity: 'warning',
+      lineNumber: quotesBabel.lineNumber,
+      code: 'PGF-QUOTES-BABEL',
+      messageRu:
+        'Обнаружен синтаксис quotes с русским babel без \\usetikzlibrary{babel} — возможен конфликт кодов категорий активных символов.',
+      hintRu: 'Подключите библиотеку babel, чтобы TikZ безопасно экранировал активные кавычки и тире.',
+      quickFixId: 'connect-tikz-lib:babel',
+      quickFixLabelRu: 'Подключить \\usetikzlibrary{babel}',
     });
   }
 

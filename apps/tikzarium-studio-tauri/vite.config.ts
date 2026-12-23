@@ -34,9 +34,14 @@ export default defineConfig({
               priority: 22,
             },
             {
+              name: 'domain-tikz-cst-adv',
+              test: /src[\\/]domain[\\/]tikz-cst[\\/](relationalGeometrySolver|structuralLayouts|scientificPackageAdapters|pathActionGraph)/,
+              priority: 24,
+            },
+            {
               name: 'domain-tikz-cst',
               test: /src[\\/]domain[\\/]tikz-cst[\\/]/,
-              priority: 21,
+              priority: 23,
             },
             {
               name: 'domain-ledgers',

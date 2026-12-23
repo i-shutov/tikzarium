@@ -42,6 +42,8 @@ pub const CONTROL_OPS: &[&str] = &[
     "tikz.calc.resolve",
     "tikz.path.inspect",
     "tikz.plot.scan_general",
+    "tikz.node.inspect",
+    "tikz.geom.intersect",
     "deps.inspect",
     "bpmn.validate",
     "bpmn.export_svg",
@@ -433,6 +435,36 @@ pub fn dispatch_control_line(line: &str) -> Value {
                 },
             );
             ok_resp(id, json!({ "plots": plots }))
+        }
+        "tikz.node.inspect" => {
+            let Ok(statement) = req_str(p, "statement") else {
+                return err_resp(id, "Required string param: statement.");
+            };
+            match tikzarium_extensions::tikz_cst::parse_clean_node_spec(statement, 0, 1) {
+                Some(spec) => ok_resp(id, serde_json::to_value(spec).unwrap_or(Value::Null)),
+                None => err_resp(
+                    id,
+                    "Statement is not a supported TikZ node/coordinate/pic/matrix.",
+                ),
+            }
+        }
+        "tikz.geom.intersect" => {
+            let (Some(c1_val), Some(c2_val)) = (p.get("c1"), p.get("c2")) else {
+                return err_resp(id, "Required JSON params: c1, c2.");
+            };
+            let tol = p.get("tolCm").and_then(Value::as_f64).unwrap_or(1e-4);
+            let c1: tikzarium_extensions::tikz_cst::Curve2D =
+                match serde_json::from_value(c1_val.clone()) {
+                    Ok(c) => c,
+                    Err(err) => return err_resp(id, format!("Invalid curve c1: {err}")),
+                };
+            let c2: tikzarium_extensions::tikz_cst::Curve2D =
+                match serde_json::from_value(c2_val.clone()) {
+                    Ok(c) => c,
+                    Err(err) => return err_resp(id, format!("Invalid curve c2: {err}")),
+                };
+            let hits = tikzarium_extensions::tikz_cst::intersect_curves(&c1, &c2, tol);
+            ok_resp(id, json!({ "points": hits }))
         }
         other => err_resp(id, format!("Unknown control operation: '{other}'.")),
     }

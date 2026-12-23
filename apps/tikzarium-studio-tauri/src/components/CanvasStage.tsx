@@ -57,6 +57,7 @@ import {
   computePdfUnderlaySvgRect,
 } from './canvas/CanvasPdfUnderlayLayer';
 import { CanvasCleanSceneLayer } from './canvas/CanvasCleanSceneLayer';
+import { CanvasRelationalSnapOverlay } from './canvas/CanvasRelationalSnapOverlay';
 import {
   ALLOWED_NODE_ANCHORS,
   computeGestureDraftPreview,
@@ -3495,6 +3496,13 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                         </g>
                       );
                     })}
+                    <CanvasRelationalSnapOverlay
+                      source={source}
+                      enabled={smartSnapEnabled && compositeLayers.vectorVisible}
+                      cmToSvgX={cmToSvgX}
+                      cmToSvgY={cmToSvgY}
+                      pxPerCm={PX_PER_CM}
+                    />
                     {renderInteractiveHandlesSvg()}
                   </g>
                 )}

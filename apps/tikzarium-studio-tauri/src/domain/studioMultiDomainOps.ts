@@ -51,6 +51,7 @@ import {
   insertCleanPrimitiveIntoSource,
   inspectAndEvalTikzMath,
   inspectForeachStatement,
+  parseCleanNodeSpec,
   parsePathActionGraph,
   parseScenePrimitives,
   parseTikzCst,
@@ -58,8 +59,15 @@ import {
   patchPgfKeyInBracket,
   planAppendPathSegment,
   planCleanLegacyN1,
+  planConstructPathIntersections,
   planDeclarePgfLayer,
+  planInsertAnglePic,
+  planInsertCircleThrough,
+  planInsertFitNode,
+  planInsertPerpendicularFoot,
+  planInsertPositionedNode,
   planMoveStatementToLayer,
+  planPatchMultipartNode,
   planPatchPathSegmentCoord,
   planPatchTikzMathVar,
   planUpsertTikzStyle,
@@ -67,6 +75,10 @@ import {
   resolveTikzCoord,
 } from './tikz-cst';
 import type {
+  InsertAnglePicSpec,
+  InsertFitNodeSpec,
+  InsertPerpendicularFootSpec,
+  InsertPositionedNodeSpec,
   ArrowMetaSpec,
   CleanPrimitiveTool,
   DecorationSpec,
@@ -166,6 +178,14 @@ export const MULTI_DOMAIN_OPERATIONS = [
   'tikz.decoration.apply',
   'tikz.pattern_meta.apply',
   'tikz.spy.insert',
+  'tikz.node.inspect',
+  'tikz.node.insert_positioned',
+  'tikz.node.insert_fit',
+  'tikz.node.patch_multipart',
+  'tikz.geom.intersect_paths',
+  'tikz.geom.circle_through',
+  'tikz.geom.pic_angle',
+  'tikz.geom.perpendicular_foot',
 ] as const;
 
 export type MultiDomainOperationName = (typeof MULTI_DOMAIN_OPERATIONS)[number];
@@ -1085,6 +1105,86 @@ export function executeMultiDomainOperation(
       } catch (err) {
         return { ok: false, error: err instanceof Error ? err.message : 'Ошибка вставки \\spy.' };
       }
+    }
+
+    case 'tikz.node.inspect': {
+      const stmt = typeof params.statement === 'string' ? params.statement : '';
+      const spec = parseCleanNodeSpec(stmt, 0);
+      return spec
+        ? { ok: true, result: spec }
+        : { ok: false, error: 'Оператор не является поддерживаемым \\node/\\coordinate/\\pic.' };
+    }
+
+    case 'tikz.node.insert_positioned': {
+      const src = typeof params.source === 'string' ? params.source : '';
+      const expectedDigest =
+        typeof params.expectedDigest === 'string' ? params.expectedDigest : undefined;
+      const spec = params as unknown as InsertPositionedNodeSpec;
+      const res = planInsertPositionedNode(src, spec, expectedDigest);
+      return res.ok ? { ok: true, result: res } : { ok: false, error: res.errorRu ?? 'Ошибка positioning.' };
+    }
+
+    case 'tikz.node.insert_fit': {
+      const src = typeof params.source === 'string' ? params.source : '';
+      const expectedDigest =
+        typeof params.expectedDigest === 'string' ? params.expectedDigest : undefined;
+      const spec = params as unknown as InsertFitNodeSpec;
+      const res = planInsertFitNode(src, spec, expectedDigest);
+      return res.ok ? { ok: true, result: res } : { ok: false, error: res.errorRu ?? 'Ошибка fit.' };
+    }
+
+    case 'tikz.node.patch_multipart': {
+      const src = typeof params.source === 'string' ? params.source : '';
+      const statementId = typeof params.statementId === 'string' ? params.statementId : '';
+      const partName = typeof params.partName === 'string' ? params.partName : '';
+      const nextContent = typeof params.nextContent === 'string' ? params.nextContent : '';
+      const expectedDigest =
+        typeof params.expectedDigest === 'string' ? params.expectedDigest : undefined;
+      const res = planPatchMultipartNode(src, statementId, partName, nextContent, expectedDigest);
+      return res.ok ? { ok: true, result: res } : { ok: false, error: res.errorRu ?? 'Ошибка multipart.' };
+    }
+
+    case 'tikz.geom.intersect_paths': {
+      const src = typeof params.source === 'string' ? params.source : '';
+      const pathA = typeof params.pathA === 'string' ? params.pathA : '';
+      const pathB = typeof params.pathB === 'string' ? params.pathB : '';
+      const byNames = Array.isArray(params.byNames)
+        ? params.byNames.filter((x): x is string => typeof x === 'string')
+        : [];
+      const sortBy = typeof params.sortBy === 'string' ? params.sortBy : undefined;
+      const expectedDigest =
+        typeof params.expectedDigest === 'string' ? params.expectedDigest : undefined;
+      const res = planConstructPathIntersections(src, pathA, pathB, byNames, sortBy, expectedDigest);
+      return res.ok ? { ok: true, result: res } : { ok: false, error: res.errorRu ?? 'Ошибка intersections.' };
+    }
+
+    case 'tikz.geom.circle_through': {
+      const src = typeof params.source === 'string' ? params.source : '';
+      const centerCoord = typeof params.centerCoord === 'string' ? params.centerCoord : '';
+      const throughCoord = typeof params.throughCoord === 'string' ? params.throughCoord : '';
+      const name = typeof params.name === 'string' ? params.name : undefined;
+      const expectedDigest =
+        typeof params.expectedDigest === 'string' ? params.expectedDigest : undefined;
+      const res = planInsertCircleThrough(src, centerCoord, throughCoord, name, undefined, expectedDigest);
+      return res.ok ? { ok: true, result: res } : { ok: false, error: res.errorRu ?? 'Ошибка through.' };
+    }
+
+    case 'tikz.geom.pic_angle': {
+      const src = typeof params.source === 'string' ? params.source : '';
+      const expectedDigest =
+        typeof params.expectedDigest === 'string' ? params.expectedDigest : undefined;
+      const spec = params as unknown as InsertAnglePicSpec;
+      const res = planInsertAnglePic(src, spec, expectedDigest);
+      return res.ok ? { ok: true, result: res } : { ok: false, error: res.errorRu ?? 'Ошибка \\pic angle.' };
+    }
+
+    case 'tikz.geom.perpendicular_foot': {
+      const src = typeof params.source === 'string' ? params.source : '';
+      const expectedDigest =
+        typeof params.expectedDigest === 'string' ? params.expectedDigest : undefined;
+      const spec = params as unknown as InsertPerpendicularFootSpec;
+      const res = planInsertPerpendicularFoot(src, spec, expectedDigest);
+      return res.ok ? { ok: true, result: res } : { ok: false, error: res.errorRu ?? 'Ошибка перпендикуляра.' };
     }
   }
 }
