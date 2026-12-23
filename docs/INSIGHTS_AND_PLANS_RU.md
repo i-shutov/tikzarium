@@ -1,6 +1,6 @@
 # Техническое задание (ТЗ v3.0, отфазированное `Ф0`–`Ф9`), архитектурные инсайты и план развития TikZarium Studio (`INSIGHTS & PLANS`)
 
-> Автогенерируемый документ (источник: `apps/tikzarium-studio-tauri/src/domain/insightsAndPlans.ts`). Актуализировано **`2026-12-21`**: базовый релиз **`v1.0.1`** (`main`, Windows 11 Pro x64 `96 DPI`), активный цикл на `develop` (`22` IPC-команды `Tauri v2 + Rust`, без веб-сервера и без телеметрии: `Ф1C` + `Ф2 ST-UML` + `Ф3 ST-BPMN`). Полное нормативное ТЗ по фазам `Ф0`–`Ф9`: [PRODUCT_SPEC.md](PRODUCT_SPEC.md) · Навигатор: [INDEX_RU.md](INDEX_RU.md).
+> Автогенерируемый документ (источник: `apps/tikzarium-studio-tauri/src/domain/insightsAndPlans.ts`). Актуализировано **`2026-12-23`**: базовый релиз **`v1.0.1`** (`main`), подготовка **`v1.1.0` (Волна C)** на `develop` (`22` IPC-команды `Tauri v2 + Rust`, Poppler-only без Ghostscript, без веб-сервера и без телеметрии: `Ф1C` + Волны `E1–E4`/A/B + `Ф2 ST-UML` / `Ф3 ST-BPMN` `preview / HOSTED_GUI`). Полное нормативное ТЗ по фазам `Ф0`–`Ф9`: [PRODUCT_SPEC.md](PRODUCT_SPEC.md) · Навигатор: [INDEX_RU.md](INDEX_RU.md).
 
 ---
 
@@ -33,7 +33,7 @@
 
 ### INS-06. Принятое решение по стеку: Tauri v2 + Rust (при чистом ядре и замороженном egui-доноре)
 - **Наблюдаемая проблема**: Развилка `egui 0.33.3 + Rust` против `Tauri v2 + Rust` требовала выбора единой первичной оболочки без потери нативного Rust-ядра, безопасности исходников и воспроизводимости сборки.
-- **Архитектурное решение**: Решением владельца от `2026-11-17` основной оболочкой зафиксирован **`Tauri v2 + Rust`** (`apps/tikzarium-studio-tauri/`). Чистая бизнес-логика вынесена в крейты `crates/tikzarium-core`, `crates/tikzarium-extensions` и `crates/tikzarium-cli` без UI-зависимостей; Tauri-хост экспортирует **19 команд `#[tauri::command]`** (включая `XeLaTeX`/`LuaLaTeX`, `Asymptote`, `Typst/CeTZ`, публикационный SVG/PNG экспорт и SHA-256 инспекцию зависимостей). Предыдущий `egui`-код заморожен в теге `archive/egui-cp09-20261117` как научный донор.
+- **Архитектурное решение**: Решением владельца от `2026-11-17` основной оболочкой зафиксирован **`Tauri v2 + Rust`** (`apps/tikzarium-studio-tauri/`). Чистая бизнес-логика вынесена в крейты `crates/tikzarium-core`, `crates/tikzarium-extensions` и `crates/tikzarium-cli` без UI-зависимостей; Tauri-хост экспортирует **`22` команды `#[tauri::command]`** (включая `XeLaTeX`/`LuaLaTeX`, `Asymptote`, `Typst/CeTZ`, `PlantUML`, `BPMN 2.0 XML`, публикационный SVG/PNG экспорт Poppler-only без Ghostscript и SHA-256 инспекцию зависимостей). Предыдущий `egui`-код заморожен в теге `archive/egui-cp09-20261117` как научный донор.
 - **Измеримый эффект для пользователя**: Опубликованы релизы `v1.0.0` и `v1.0.1` на Windows 11 Pro x64 (`96 DPI`); обеспечены строгая модульная сборка Vite (`< 500 kB`, 0 предупреждений) и полностью оффлайн работа без веб-сервера и телеметрии.
 
 ### INS-07. Честная оффлайн-архитектура и строгая очередь SCIENCE_FIRST_DATA_LAST
@@ -114,13 +114,13 @@
   - Волна C1 (`Asymptote` `ME-L2/L3`, `10/10` на `asy 2.87`) и Волна C2 (`Typst / CeTZ` `ME-L2`, 19-я IPC `tz_render_typst`, `6/6` оффлайн smoke на `typst 0.15.1` + `@preview/cetz:0.5.3`).
   - Цикл рефакторинга (`1aa20a3..af7a169`): чистка мёртвых прототипов и `/api/*`, общий `process_util.rs`, разбиение `commands.rs` (9 модулей), `src/components/workbench/`, `StudioCommandPaletteActions.ts`, `shiny239` `17/17 = 0`.
 
-### PHASE-F1B: Фаза Ф1B (Волна D). Нативная приёмка Windows 11 и релиз `v1.1.0`
-- **Горизонт**: Следующий исполнимый этап (`win11-cloud`, `build 22631`)
+### PHASE-F1B: Фаза Ф1B (Волна C). Нативная приёмка Windows 11 и релиз `v1.1.0`
+- **Горизонт**: Подготовка релиза `2026-12-23` (`VM-15971F09-E44`, `96 DPI`)
 - **Статус**: **СЛЕДУЮЩИЙ ЭТАП (WIN11)**
 - **Ключевые результаты**:
-  - Exact-SHA сборка portable ZIP на Windows 11 Pro x64 (`W0/W1`): аудит `asy.exe`, `pdftocairo.exe`, `typst.exe`, локального `@preview/cetz:0.5.3`, `siunitx.sty` и прогон `20/20` корпуса курсов на MiKTeX (`--disable-installer`).
-  - Интерактивный `W3` smoke (IME, `CourseSamplesModal`, CSV-график с `extra_texinputs_dir`, экспорт SVG/PNG, мастерские `.asy`/`.typ`) и чистое развёртывание/откат `W4`.
-  - Релизное закрытие `v1.1.0`: `RELEASE_NOTES`/`KNOWN_ISSUES`, бамп 4 манифестов до `1.1.0`, exact-SHA CI, слияние `develop → main`, тег `v1.1.0`.
+  - Волны A (`1878634`) и B (`3701fce`) завершены (`shiny239` `20/20 = 0`, Playwright smoke + React Hooks AST linter, `ev.code` под `ЙЦУКЕН`, баннер `Administrator`, Poppler-only без Ghostscript, `100%` причин `disabled`, `PDF-подложка`/`Генераторы`).
+  - Exact-SHA сборка portable ZIP `v1.1.0` на Windows 11 Pro x64 (`W0/W4`): `asy.exe`, `pdftocairo.exe`/`pdftoppm.exe`, `typst.exe`, `@preview/cetz:0.5.3`, `siunitx.sty`; `96 DPI` `W3` PASS на `cc77001`, `120/192 DPI = BLOCKED_BY_RDP_SCALING`, японский/CJK IME исключён `2026-12-23`.
+  - Релизное закрытие `v1.1.0`: `RELEASE_NOTES_1_1_0_RU.md`, `KNOWN_ISSUES`, бамп 4 манифестов до `1.1.0`, прицельный 5-минутный Win11 smoke, merge `develop → main` и тег `v1.1.0`.
 
 ### PHASE-F1C: Фаза Ф1C. Консолидация `ST-SCI`, техдолг UI/ядра и пост-`1.0` платформы
 - **Горизонт**: Программные волны 1–2 выполнены; открыты пилот `T0–T8` и платформенный бэклог

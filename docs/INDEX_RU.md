@@ -1,13 +1,13 @@
 # Навигатор документации TikZarium Studio (`INDEX_RU`)
 
-Актуализировано: **`2026-12-21`** (`main` = `v1.0.1` @ `66b80eaf`, `develop` = `v1.1.0` / `ST-SCI`).
+Актуализировано: **`2026-12-23`** (`main` = `v1.0.1` @ `66b80eaf` / `934004a`, `develop` = **`v1.1.0` Wave C** / `ST-SCI`).
 
 ---
 
-## 1. Действующие нормативные документы (`v1.0.1` / `v1.1.0`)
+## 1. Действующие нормативные документы (`v1.1.0`)
 
-- [PRODUCT_SPEC.md](PRODUCT_SPEC.md) — **ТЗ v3.0 (отфазированная редакция `Ф0`–`Ф9`)**: приоритет `SCIENCE_FIRST_DATA_LAST`, 12 инвариантов, шкалы `ME-L*`/`SCI-L*`/`AI-S*` и критерии входа/выхода по каждой фазе.
-- [ARCHITECTURE.md](ARCHITECTURE.md) — фактическая архитектура `Tauri v2 + Rust` (`tikzarium-core`, `tikzarium-extensions`, `tikzarium-cli`, `src-tauri` 19 IPC, Vite code-splitting).
+- [PRODUCT_SPEC.md](PRODUCT_SPEC.md) — **ТЗ v3.0 (отфазированная редакция `Ф0`–`Ф9`)**: приоритет `SCIENCE_FIRST_DATA_LAST`, 13 инвариантов (вкл. `ARCH-API-01`), шкалы `ME-L*`/`SCI-L*`/`AI-S*` и критерии входа/выхода по каждой фазе.
+- [ARCHITECTURE.md](ARCHITECTURE.md) — фактическая архитектура `Tauri v2 + Rust` (`tikzarium-core`, `tikzarium-extensions`, `tikzarium-cli`, `src-tauri` `22` IPC, Poppler-only без Ghostscript, Vite code-splitting).
 - [ROADMAP.md](ROADMAP.md) — единый roadmap (`ST-SCI → ST-UML → ST-BPMN → ST-ENG → ST-CHEMBIO → ST-ANIM → ST-OTHER → ST-DATA`).
 - [INSIGHTS_AND_PLANS_RU.md](INSIGHTS_AND_PLANS_RU.md) — автогенерируемая сводка архитектурных инсайтов, эргономического ТЗ и волн реализации (источник: `apps/tikzarium-studio-tauri/src/domain/insightsAndPlans.ts`).
 - [REQUIREMENTS_AND_FE_LEDGER_RU.md](REQUIREMENTS_AND_FE_LEDGER_RU.md) — автогенерируемый единый реестр требований и FE (источник: `apps/tikzarium-studio-tauri/src/domain/requirementsLedger.ts`).
@@ -18,7 +18,9 @@
 
 ## 2. Научный корпус и аудиты `v1.1.0` (`ST-SCI`)
 
-- [2026-12-20_V1_1_0_LATEX_TIKZ_FIRST_DEVELOPMENT_PLAN_RU.md](../plans/2026-12-20_V1_1_0_LATEX_TIKZ_FIRST_DEVELOPMENT_PLAN_RU.md) — актуальный план `v1.1.0`.
+- [2026-12-23_POST_W3_UIX_ARCH_AND_V1_1_0_MASTER_PLAN_RU.md](../plans/2026-12-23_POST_W3_UIX_ARCH_AND_V1_1_0_MASTER_PLAN_RU.md) — актуальный мастер-план (Волны A–E).
+- [2026-12-23_WIN11_CC77001_ACCEPTANCE_AND_UIX_ARCH_AUDIT_RU.md](../insights/2026-12-23_WIN11_CC77001_ACCEPTANCE_AND_UIX_ARCH_AUDIT_RU.md) — приёмка `cc77001` (`96 DPI`) и сводный UIX/архитектурный аудит.
+- [2026-12-20_V1_1_0_LATEX_TIKZ_FIRST_DEVELOPMENT_PLAN_RU.md](../plans/2026-12-20_V1_1_0_LATEX_TIKZ_FIRST_DEVELOPMENT_PLAN_RU.md) — исторический план старта `v1.1.0`.
 - [COURSES_TIKZ_REGISTRY_RU.md](COURSES_TIKZ_REGISTRY_RU.md) — реестр `999 → 573 → 20` минимальных образцов из 5 курсов МГУ.
 - [COURSES_TIKZ_PACKAGES_AND_EXTENSIONS_RU.md](COURSES_TIKZ_PACKAGES_AND_EXTENSIONS_RU.md) — свод библиотек и пакетов расширений в реальных курсах.
 - [V1_1_0_ASYMPTOTE_PRIMARY_AUDIT_RU.md](V1_1_0_ASYMPTOTE_PRIMARY_AUDIT_RU.md) — primary-source аудит Asymptote.
@@ -35,10 +37,11 @@
   - [2026-12-19_V1_1_0_ASYMPTOTE_WORKBENCH_AND_TECH_DEBT_RU.md](../insights/2026-12-19_V1_1_0_ASYMPTOTE_WORKBENCH_AND_TECH_DEBT_RU.md)
   - [2026-12-19_V1_0_1_AUDIT_AND_WORKFLOW_INVENTORY_RU.md](../insights/2026-12-19_V1_0_1_AUDIT_AND_WORKFLOW_INVENTORY_RU.md)
 
-## 3. Релизы `v1.0.0` / `v1.0.1` и runbook'и Windows 11
+## 3. Релизы `v1.1.0` / `v1.0.1` / `v1.0.0` и runbook'и Windows 11
 
-- [RELEASE_NOTES_1_0_1_RU.md](RELEASE_NOTES_1_0_1_RU.md) и [RELEASE_NOTES_1_0_0_RU.md](RELEASE_NOTES_1_0_0_RU.md)
-- [KNOWN_ISSUES_WINDOWS_1_0_RU.md](KNOWN_ISSUES_WINDOWS_1_0_RU.md) — честные ограничения и пост-`1.0` бэклог (`120/192 DPI`, физический Win10 `W3`, Authenticode).
+- [RELEASE_NOTES_1_1_0_RU.md](RELEASE_NOTES_1_1_0_RU.md), [RELEASE_NOTES_1_0_1_RU.md](RELEASE_NOTES_1_0_1_RU.md) и [RELEASE_NOTES_1_0_0_RU.md](RELEASE_NOTES_1_0_0_RU.md)
+- [WIN11_V1_1_0_SMOKE_CHECKLIST_RU.md](WIN11_V1_1_0_SMOKE_CHECKLIST_RU.md) — прицельный 5-минутный чек-лист проверки Волн A/B на Windows 11.
+- [KNOWN_ISSUES_WINDOWS_1_0_RU.md](KNOWN_ISSUES_WINDOWS_1_0_RU.md) — честные ограничения и пост-`1.1` бэклог (`120/192 DPI = BLOCKED_BY_RDP_SCALING`, физический Win10 `W3`, Authenticode, исключение японского IME `2026-12-23`).
 - [WINDOWS_PREREQUISITES_RU.md](WINDOWS_PREREQUISITES_RU.md) — пререквизиты MiKTeX / LuaLaTeX / WebView2 / Poppler.
 - [WIN11_V1_0_1_SMOKE_CHECKLIST_RU.md](WIN11_V1_0_1_SMOKE_CHECKLIST_RU.md) — чеклист ручной проверки на Win11.
 - [WIN11_W3_TESTER_BRIEF_RU.md](WIN11_W3_TESTER_BRIEF_RU.md) и [WIN11_UI_ROAST_SCREENSHOT_BRIEF_RU.md](WIN11_UI_ROAST_SCREENSHOT_BRIEF_RU.md).

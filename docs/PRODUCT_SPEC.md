@@ -4,7 +4,7 @@
 
 - **Статус документа:** действующая нормативная спецификация продукта (`ТЗ v3.0`). Заменяет черновую текстовую постановку `2026-11-11`, сохраняя все её функциональные, научные, безопасностные и платформенные обязательства.
 - **Базовый релиз (`main`):** стабильные **`v1.0.0`** (`f3a5829abf9368dd99647dab1372369c02edef54`, `2026-12-10`) и **`v1.0.1`** (`66b80eaf34a0c5a79b8153583e37a301d2bccf14`, `2026-12-11`) — **TikZ/PGFPlots Scientific Studio** на **Tauri v2 + Rust**. Квалифицированная десктоп-платформа: **Windows 11 Pro x64 (`build 22631`, `96 DPI / 100%`)**.
-- **Активная линия разработки (`develop`):** цикл **`v1.1.0` (`ST-SCI`)**, проверенный чекпойнт **`cc77001`** (`shiny239` `19/19 = 0`, `20/20` корпус курсов МГУ, `14/14` аудит `UX-F01…F14`, Win11 Pro `build 26200` `96 DPI` `W3` + `v1.1.0`/`v1.2.0` smoke; `120/192 DPI = BLOCKED_BY_RDP_SCALING`; японский IME исключён решением владельца `2026-12-23`). Свежий аудит и мастер-план: [2026-12-23_WIN11_CC77001_ACCEPTANCE_AND_UIX_ARCH_AUDIT_RU.md](../insights/2026-12-23_WIN11_CC77001_ACCEPTANCE_AND_UIX_ARCH_AUDIT_RU.md) · [2026-12-23_POST_W3_UIX_ARCH_AND_V1_1_0_MASTER_PLAN_RU.md](../plans/2026-12-23_POST_W3_UIX_ARCH_AND_V1_1_0_MASTER_PLAN_RU.md). Версии манифестов остаются **`1.0.1`** до закрытия фазы **`Ф1B`**.
+- **Активная линия разработки (`develop`):** подготовка релиза **`v1.1.0` (`ST-SCI`, Волна C)** поверх завершённых Волн **A (`1878634`)** и **B (`3701fce`)** (`shiny239` **`20/20 = 0`**, **`22`** IPC-команды, Poppler-only без Ghostscript, `20/20` корпус курсов МГУ, `14/14` `UX-F01…F14`, Win11 Pro `build 26200` `96 DPI` `W3` PASS на `cc77001`; `120/192 DPI = NOT_RUN / BLOCKED_BY_RDP_SCALING`; японский / CJK IME исключён решением владельца `2026-12-23`). Манифесты на `develop` подняты до **`1.1.0`**; следующий шаг после `v1.1.0` — **Волна D (`ARCH-API-01`)**. Релизные заметки: [RELEASE_NOTES_1_1_0_RU.md](RELEASE_NOTES_1_1_0_RU.md) · Свежий аудит и мастер-план: [2026-12-23_WIN11_CC77001_ACCEPTANCE_AND_UIX_ARCH_AUDIT_RU.md](../insights/2026-12-23_WIN11_CC77001_ACCEPTANCE_AND_UIX_ARCH_AUDIT_RU.md) · [2026-12-23_POST_W3_UIX_ARCH_AND_V1_1_0_MASTER_PLAN_RU.md](../plans/2026-12-23_POST_W3_UIX_ARCH_AND_V1_1_0_MASTER_PLAN_RU.md).
 - **Навигатор и связанные источники истины:** [INDEX_RU.md](INDEX_RU.md) · [ARCHITECTURE.md](ARCHITECTURE.md) · [ROADMAP.md](ROADMAP.md) · [INSIGHTS_AND_PLANS_RU.md](INSIGHTS_AND_PLANS_RU.md) · [REQUIREMENTS_AND_FE_LEDGER_RU.md](REQUIREMENTS_AND_FE_LEDGER_RU.md) · [AGENTS.md](../AGENTS.md).
 
 ---
@@ -65,7 +65,7 @@ ST-SCI → ST-UML → ST-BPMN → ST-ENG → ST-CHEMBIO → ST-ANIM → ST-OTHER
 | --- | --- | --- | --- |
 | **`Ф0`** | `ST-SCI` / `v1.0.0` → `v1.0.1` (`main`) | Полная `TikZ/PGFPlots Scientific Studio` на `Tauri v2 + Rust`, `SCI142`, `AT4`, `UX-F01…F14`, Win11 `96 DPI` | **`INDEPENDENTLY_ACCEPTED`** (Win11 `96 DPI`) |
 | **`Ф1A`** | `ST-SCI` / `v1.1.0` (`develop`) | 5 курсов МГУ (`20/20`, `73/73`), `32+4` библиотек, `16` пакетов, `SVG/PNG`, `Asymptote` (`ME-L2/L3`), `Typst/CeTZ` (`ME-L2`), `Waves E1–E4` + `UX-WS-01`, рефакторинг | **`HOSTED_GUI`** (`develop @ cc77001`, `shiny239` `19/19 = 0`, `20/20 PASS`) |
-| **`Ф1B`** | `ST-SCI` / `v1.1.0` (Волна D / C) | Нативная приёмка `v1.1.0` на **Windows 11 Pro x64** (`W0/W1/W3/W4`, `96 DPI`, `asy`/`pdftocairo`/`typst`/`siunitx`, `20/20`) и релиз `v1.1.0` | **`IN_PROGRESS`** (`cc77001` `96 DPI` smoke проведён; `120/192 DPI = BLOCKED_BY_RDP_SCALING`; открыты Волны A–C мастер-плана) |
+| **`Ф1B`** | `ST-SCI` / `v1.1.0` (Волна C) | Нативная приёмка `v1.1.0` на **Windows 11 Pro x64** (`W0/W4`, `96 DPI`, Poppler-only, `asy`/`pdftocairo`/`typst`/`siunitx`, `20/20`) и релиз `v1.1.0` | **`IN_PROGRESS`** (Волны A `1878634` + B `3701fce` готовы, манифесты `1.1.0`; `cc77001` `96 DPI` `W3` PASS; `120/192 DPI = BLOCKED_BY_RDP_SCALING`; далее `W0/W4` exact-SHA и merge `develop → main`) |
 | **`Ф1C`** | `ST-SCI` консолидация и пост-`1.0` | **Волны 1–2 + хвост готовы** (`chem`/`elec`, `SC4–SC6`, Worker/100k/downsampler, `SourceTransactionStore`, `U-G5`, навигатор `88/142`, `LuaLaTeX #65/#68/#86`, `React.lazy`, встроенные вкладки `.asy`/`.typ`, 20-я IPC `SC-DATA-005`, протокол `T0–T8`, `MOD: 18/2/0`); открыты `T0–T8` (5 людей), `Penrose` (`BLOCKED`), `120/192 DPI`, Win10 `W3`, Authenticode | **`IN_PROGRESS`** (`Penrose`: **`BLOCKED`**) |
 | **`Ф2`** | `ST-UML` | 6 видов UML 2.5 (`pgf-umlcd` v0.3, `pgf-umlsd` v0.7, component/usecase/state/activity + `PlantUML SANDBOX`), 21-я IPC `tz_render_plantuml`, 2 манифеста (`11`), 7 негативных проверок, `ME-L3` `SourcePatch`+Undo, 14 `F1` | **`HOSTED_GUI`** *(ждёт нативного Win11/10 `W3`)* |
 | **`Ф3`** | `ST-BPMN` | Нативный zero-dep OMG BPMN 2.0 XML + BPMNDI (`bpmn.rs` + `bpmnStudio.ts`), 22-я IPC `tz_validate_and_export_bpmn`, XXE-отказ, `extensionElements`/CRLF, холст, SVG/TikZ/PDF, 12 `F1` *(не execution engine)* | **`HOSTED_GUI`** *(ждёт нативного Win11/10 `W3`)* |
@@ -189,13 +189,13 @@ ST-SCI → ST-UML → ST-BPMN → ST-ENG → ST-CHEMBIO → ST-ANIM → ST-OTHER
 
 ---
 
-## 8. Платформенная квалификация и честные статусы гейтов (`2026-12-21`)
+## 8. Платформенная квалификация и честные статусы гейтов (`2026-12-23`)
 
 | Платформа / гейт | Статус | Примечание и ограничения |
 | --- | --- | --- |
-| **Windows 11 Pro x64 (`build 22631`, `96 DPI / 100%`)** | **`PASS` для `v1.0.0`/`v1.0.1`** (`Ф0`); **`PLANNED` для `v1.1.0`** (`Ф1B`) | Актуальный основной десктоп-гейт (решение `2026-12-09/10`). Последний полный интерактивный `W3` (IME `か`) — на `a878b3ac`. |
-| **`shiny239` (Ubuntu 24.04 x86_64, WebKitGTK/Xvfb)** | **`HOSTED_GUI` PASS (`af7a169` / `3a45f395`)** | Ежедневный регрессионный контур (`17/17 = 0`, `20/20` корпус МГУ). **Не** заменяет нативную квалификацию Windows (`WebView2`, дробное DPI) или `Linux R4–R5`. |
-| **Windows `120 DPI (125%)` и `192 DPI (200%)`** | **`NOT_RUN` (пост-`1.0` бэклог)** | Никогда не заявляются как `PASS`. |
+| **Windows 11 Pro x64 (`build 26200` / `22631`, `96 DPI / 100%`)** | **`PASS` для `v1.0.0`/`v1.0.1` (`Ф0`) и `cc77001` `W3`; `W0/W4` `v1.1.0` в прогоне** | Актуальный основной десктоп-гейт (решения `2026-12-09/10`, `2026-12-23`). Японский/CJK IME исключён `2026-12-23` (исторический `v1.0.0` `a878b3ac` сохранён). |
+| **`shiny239` (Ubuntu 24.04 x86_64, WebKitGTK/Xvfb)** | **`HOSTED_GUI` PASS (`3701fce` / Wave C `v1.1.0`)** | Ежедневный регрессионный контур (`20/20 = 0`, Playwright smoke + React Hooks AST linter, `20/20` корпус МГУ). **Не** заменяет нативную квалификацию Windows (`WebView2`, дробное DPI) или `Linux R4–R5`. |
+| **Windows `120 DPI (125%)` и `192 DPI (200%)`** | **`NOT_RUN / BLOCKED_BY_RDP_SCALING`** | Недостижимы через стандартный RDP; никогда не заявляются как `PASS`. |
 | **Физический Windows 10 Pro x64 `W3`** | **`NOT_RUN` (пост-`1.0` бэклог)** | Исторические Win10 `AuditPortable`/`W4`/MiKTeX сохранены без переписывания. |
 | **Подпись кода Authenticode** | **`NOT_RUN` (пост-`1.0` бэклог)** | Portable ZIP распространяются без подписи. |
 | **Windows Server 2025 `W2b`** | **Снят с релизных ворот (`2026-12-08`)** | Архивные свидетельства сохранены неизменными. |

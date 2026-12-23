@@ -1,5 +1,22 @@
 # TikZarium Windows 1.0 — известные ограничения и непроверенные режимы
 
+## TikZarium Scientific Studio `v1.1.0` (`2026-12-23`, `ST-SCI`, Tauri v2 + Rust, Windows 11 Pro x64 `96 DPI`)
+
+Релизные заметки: [RELEASE_NOTES_1_1_0_RU.md](RELEASE_NOTES_1_1_0_RU.md) · Smoke-чек-лист Win11: [WIN11_V1_1_0_SMOKE_CHECKLIST_RU.md](WIN11_V1_1_0_SMOKE_CHECKLIST_RU.md) · Пререквизиты: [WINDOWS_PREREQUISITES_RU.md](WINDOWS_PREREQUISITES_RU.md).
+
+1. **Масштабирование Windows выше `96 DPI (100%)` (`120 DPI / 125%`, `192 DPI / 200%`) — `NOT_RUN / BLOCKED_BY_RDP_SCALING`:**
+   - Интерактивный `W3`-прогон на Windows 11 Pro x64 (`cc77001`, Run `51279119534`) выполнен и принят только при **`96 DPI (100%)`**. Режимы `120/192 DPI` недостижимы через стандартный RDP и никогда не заявляются как `PASS`.
+2. **Японский / CJK IME исключён из активных ворот `W3` (`2026-12-23`):**
+   - По явному решению владельца японский / CJK IME исключён из активных релизных проверок `W3`; историческое свидетельство `v1.0.0` (`a878b3ac`) сохранено неизменным.
+3. **Предварительные домены `UML` (`Ф2`) и `BPMN` (`Ф3`) — `preview / HOSTED_GUI`:**
+   - Скрыты по умолчанию за профилем `Научный TikZ` (`UX-WS-01`); проверены на `shiny239` (Linux/Xvfb/Playwright) и в дымовом прогоне `cc77001`, но **не** имеют полной нативной приёмки.
+4. **Ghostscript (`gs`) fallback полностью удалён — требуется Poppler (`pdftoppm` / `pdftocairo`):**
+   - При запуске на Windows каталог `POPPLER_BIN` должен быть доступен в `PATH` процесса; резервного вызова `gs` больше нет.
+5. **Повышенные привилегии `Administrator` и доверенные документы:**
+   - Запуск под учётной записью `Administrator` допустим только для доверенных документов (баннер отображается явно через `tz_runtime_info`, `-no-shell-escape` и `--disable-installer` принудительны, это **не** ОС-песочница).
+6. **Сохраняющийся пост-`1.1` бэклог:**
+   - Физический `W3` на **Windows 10 Pro x64**, подпись кода **Authenticode** (артефакт — неподписанный переносимый ZIP), пользовательский пилот **`T0–T8`** (`5` человек), нативный замер **`U-G3`** `10k/100k` `p95` на Windows 11 WebView2, кандидат **`Penrose`** (`BLOCKED`), а также нативные релизы `Linux R4–R5` и `macOS ARM M1/M4`.
+
 ## TikZarium Scientific Studio `v1.0.1` (`2026-12-11`, патч-релиз; актуализировано `2026-12-19`)
 
 Релизные заметки: [RELEASE_NOTES_1_0_1_RU.md](RELEASE_NOTES_1_0_1_RU.md) · [RELEASE_NOTES_1_0_0_RU.md](RELEASE_NOTES_1_0_0_RU.md) · Пререквизиты: [WINDOWS_PREREQUISITES_RU.md](WINDOWS_PREREQUISITES_RU.md).
