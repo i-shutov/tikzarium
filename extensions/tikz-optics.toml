@@ -1,0 +1,9 @@
+schema_version = 1
+id = "org.tikzarium.tikz-optics"
+display_name = "TikZ Optics Library (optics)"
+version = "0.1.0"
+category = "Physics and Optics"
+engine = "xelatex"
+requires_files = ["tikzlibraryoptics.code.tex"]
+visual_features = []
+notes = "Loaded via tikz library optics (tikzlibraryoptics.code.tex); no tikz-optics.sty in TeX Live or MiKTeX."

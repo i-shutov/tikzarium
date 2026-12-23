@@ -1,0 +1,9 @@
+schema_version = 1
+id = "org.tikzarium.stanli"
+display_name = "Structural Analysis Library (stanli)"
+version = "0.1.0"
+category = "Engineering"
+engine = "xelatex"
+requires_files = ["stanli.sty"]
+visual_features = []
+notes = "Metadata-only until a verified adapter exists."

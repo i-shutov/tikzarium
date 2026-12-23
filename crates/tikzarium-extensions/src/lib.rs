@@ -160,6 +160,34 @@ impl Registry {
                 "pgf-umlsd.toml",
                 include_str!("../../../extensions/pgf-umlsd.toml"),
             ),
+            (
+                "tikz-dimline.toml",
+                include_str!("../../../extensions/tikz-dimline.toml"),
+            ),
+            (
+                "tkz-euclide.toml",
+                include_str!("../../../extensions/tkz-euclide.toml"),
+            ),
+            (
+                "forest.toml",
+                include_str!("../../../extensions/forest.toml"),
+            ),
+            (
+                "tikz-3dplot.toml",
+                include_str!("../../../extensions/tikz-3dplot.toml"),
+            ),
+            (
+                "tikz-optics.toml",
+                include_str!("../../../extensions/tikz-optics.toml"),
+            ),
+            (
+                "stanli.toml",
+                include_str!("../../../extensions/stanli.toml"),
+            ),
+            (
+                "quantikz.toml",
+                include_str!("../../../extensions/quantikz.toml"),
+            ),
         ] {
             registry.add(path, source)?;
         }
@@ -407,7 +435,7 @@ visual_features = []
     #[test]
     fn bundled_registry_has_unique_valid_entries() {
         let registry = Registry::new().unwrap();
-        assert_eq!(registry.manifests.len(), 11);
+        assert_eq!(registry.manifests.len(), 18);
         assert!(registry.unique_ids());
         assert!(
             registry

@@ -1203,57 +1203,89 @@ function offsetToLine1(starts: number[], offset: number): number {
  * keeping exact character offsets and `\r`/`\n` line endings untouched.
  */
 function maskCommentsPreservingOffsets(source: string): string {
-  const chars = source.split('');
-  const blankSpan = (start: number, end: number) => {
+  const len = source.length;
+  const out: string[] = [];
+  let copyFrom = 0;
+
+  const pushMaskedSpan = (start: number, end: number) => {
+    if (start > copyFrom) out.push(source.slice(copyFrom, start));
+    let segStart = start;
     for (let k = start; k < end; k++) {
-      if (chars[k] !== '\n' && chars[k] !== '\r') {
-        chars[k] = ' ';
+      const code = source.charCodeAt(k);
+      if (code === 10 || code === 13) {
+        if (k > segStart) out.push(' '.repeat(k - segStart));
+        out.push(source[k]);
+        segStart = k + 1;
       }
     }
+    if (end > segStart) out.push(' '.repeat(end - segStart));
+    copyFrom = end;
   };
+
   let i = 0;
-  while (i < chars.length) {
-    if (chars[i] === '\\' && !isEscapedByBackslash(source, i)) {
-      // Mask \begin{verbatim}...\end{verbatim} and \begin{lstlisting}...\end{lstlisting}
-      const envMatch = /^\\begin\{(verbatim\*?|lstlisting)\}/.exec(source.slice(i));
-      if (envMatch) {
-        const endToken = `\\end{${envMatch[1]}}`;
-        const closePos = source.indexOf(endToken, i + envMatch[0].length);
-        const spanEnd = closePos === -1 ? source.length : closePos + endToken.length;
-        blankSpan(i, spanEnd);
-        i = spanEnd;
-        continue;
-      }
-      // Mask \verb*?<delim>...<delim> on the same line
-      if (
-        source.startsWith('\\verb', i) &&
-        i + 5 < source.length &&
-        !/[A-Za-z@]/.test(source[i + 5])
-      ) {
-        const delimIdx = source[i + 5] === '*' ? i + 6 : i + 5;
-        if (delimIdx < source.length && source[delimIdx] !== '\n' && source[delimIdx] !== '\r') {
-          const delim = source[delimIdx];
-          let j = delimIdx + 1;
-          while (j < source.length && source[j] !== delim && source[j] !== '\n' && source[j] !== '\r') {
-            j++;
-          }
-          const spanEnd = j < source.length && source[j] === delim ? j + 1 : j;
-          blankSpan(i, spanEnd);
+  while (i < len) {
+    const code = source.charCodeAt(i);
+    if (code === 92 && !isEscapedByBackslash(source, i)) {
+      // Mask \begin{verbatim*?}...\end{...} and \begin{lstlisting}...\end{lstlisting}
+      if (source.startsWith('\\begin{', i)) {
+        let envName: string | null = null;
+        if (source.startsWith('verbatim*}', i + 7)) envName = 'verbatim*';
+        else if (source.startsWith('verbatim}', i + 7)) envName = 'verbatim';
+        else if (source.startsWith('lstlisting}', i + 7)) envName = 'lstlisting';
+        if (envName) {
+          const openLen = 7 + envName.length + 1;
+          const endToken = `\\end{${envName}}`;
+          const closePos = source.indexOf(endToken, i + openLen);
+          const spanEnd = closePos === -1 ? len : closePos + endToken.length;
+          pushMaskedSpan(i, spanEnd);
           i = spanEnd;
           continue;
         }
       }
-    }
-    if (chars[i] === '%' && !isEscapedByBackslash(source, i)) {
-      while (i < chars.length && chars[i] !== '\n' && chars[i] !== '\r') {
-        chars[i] = ' ';
-        i++;
+      // Mask \verb*?<delim>...<delim> on the same line
+      if (
+        source.startsWith('\\verb', i) &&
+        i + 5 < len &&
+        !/[A-Za-z@]/.test(source[i + 5])
+      ) {
+        const delimIdx = source[i + 5] === '*' ? i + 6 : i + 5;
+        if (delimIdx < len) {
+          const dCode = source.charCodeAt(delimIdx);
+          if (dCode !== 10 && dCode !== 13) {
+            const delim = source[delimIdx];
+            let j = delimIdx + 1;
+            while (
+              j < len &&
+              source[j] !== delim &&
+              source.charCodeAt(j) !== 10 &&
+              source.charCodeAt(j) !== 13
+            ) {
+              j++;
+            }
+            const spanEnd = j < len && source[j] === delim ? j + 1 : j;
+            pushMaskedSpan(i, spanEnd);
+            i = spanEnd;
+            continue;
+          }
+        }
       }
+    }
+    if (code === 37 && !isEscapedByBackslash(source, i)) {
+      let end = i;
+      while (end < len) {
+        const c = source.charCodeAt(end);
+        if (c === 10 || c === 13) break;
+        end++;
+      }
+      pushMaskedSpan(i, end);
+      i = end;
       continue;
     }
     i++;
   }
-  return chars.join('');
+  if (copyFrom === 0) return source;
+  if (copyFrom < len) out.push(source.slice(copyFrom));
+  return out.join('');
 }
 
 interface ScannedStatementSpan {

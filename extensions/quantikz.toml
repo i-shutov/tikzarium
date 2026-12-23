@@ -1,0 +1,9 @@
+schema_version = 1
+id = "org.tikzarium.quantikz"
+display_name = "Quantum Circuits (quantikz)"
+version = "0.1.0"
+category = "Quantum Computing"
+engine = "xelatex"
+requires_files = ["quantikz.sty"]
+visual_features = []
+notes = "Metadata-only until a verified adapter exists."

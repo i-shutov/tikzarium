@@ -236,6 +236,41 @@ export interface PdfUnderlayRenderRequest {
   sourceDir?: string | null;
 }
 
+export interface PgfAnchorCm {
+  name: string;
+  xCm: number;
+  yCm: number;
+}
+
+export interface PgfNodeTelemetry {
+  picIdx: number;
+  name: string;
+  shape: string;
+  line: number;
+  cxCm: number;
+  cyCm: number;
+  minXCm: number;
+  minYCm: number;
+  maxXCm: number;
+  maxYCm: number;
+  anchors: PgfAnchorCm[];
+}
+
+export interface PgfAxisTelemetry {
+  picIdx: number;
+  axisIdx: number;
+  swXCm: number;
+  swYCm: number;
+  neXCm: number;
+  neYCm: number;
+  xmin: number | null;
+  xmax: number | null;
+  ymin: number | null;
+  ymax: number | null;
+  xmode: string;
+  ymode: string;
+}
+
 export interface PdfUnderlayRenderResponse {
   ok: boolean;
   revision: number;
@@ -249,6 +284,9 @@ export interface PdfUnderlayRenderResponse {
   renderMs: number;
   objectsRendered: number;
   hitboxes: PdfUnderlayHitbox[];
+  underlayBoundsCm?: [number, number, number, number] | null;
+  telemetryNodes?: PgfNodeTelemetry[];
+  telemetryAxes?: PgfAxisTelemetry[];
   diagnostics?: BuildDiagnosticItem[];
   dependenciesCount?: number;
   dependencyHashesVerified?: boolean;

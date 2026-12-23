@@ -52,6 +52,10 @@ import {
 } from './canvas/CanvasOverlayWidgets';
 import { CanvasRulersAndGridSvg } from './canvas/CanvasRulersAndGridSvg';
 import {
+  CanvasPdfUnderlayLayer,
+  computePdfUnderlaySvgRect,
+} from './canvas/CanvasPdfUnderlayLayer';
+import {
   ALLOWED_NODE_ANCHORS,
   computeGestureDraftPreview,
   parseDimensionToCm,
@@ -3375,20 +3379,18 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                   />
                 )}
 
-                {/* Z3: Live Server-Rendered PDF Underlay (1:1 Physical cm <-> PostScript pt Feedback Layer) */}
-                {pdfUnderlay?.enabled && pdfUnderlay.response?.pngDataUrl && (
-                  <image
-                    data-testid="canvas-real-pdf-underlay"
-                    href={pdfUnderlay.response.pngDataUrl}
-                    x={0}
-                    y={0}
-                    width={baseW}
-                    height={baseH}
-                    preserveAspectRatio="none"
-                    opacity={pdfUnderlay.opacity}
-                    className="pointer-events-none"
-                  />
-                )}
+                {/* Z3: Live Server-Rendered PDF Underlay (1:1 Physical cm <-> PGF Telemetry & /CropBox) */}
+                <CanvasPdfUnderlayLayer
+                  enabled={Boolean(pdfUnderlay?.enabled)}
+                  pngDataUrl={pdfUnderlay?.response?.pngDataUrl}
+                  opacity={pdfUnderlay?.opacity ?? 1}
+                  underlayBoundsCm={pdfUnderlay?.response?.underlayBoundsCm}
+                  stageMinXCm={stageBounds.minXCm}
+                  stageMaxYCm={stageBounds.maxYCm}
+                  baseW={baseW}
+                  baseH={baseH}
+                  pxPerCm={PX_PER_CM}
+                />
 
                 {/* P14: Onion-Skin Semi-Transparent Compiled PDF Overlay */}
                 {canvasMode === 'onion' && pdfState.lastGoodPrimitives.length > 0 && (
@@ -4290,17 +4292,28 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                     }`}
                   >
                     <CanvasPdfHatchDefs />
-                    {pdfUnderlay?.response?.pngDataUrl ? (
-                      <image
-                        data-testid="pdf-pane-real-raster"
-                        href={pdfUnderlay.response.pngDataUrl}
-                        x={0}
-                        y={0}
-                        width={baseW}
-                        height={baseH}
-                        preserveAspectRatio="none"
-                      />
-                    ) : (
+                    {pdfUnderlay?.response?.pngDataUrl ? (() => {
+                      const pdfRect = computePdfUnderlaySvgRect(
+                        pdfUnderlay.response.underlayBoundsCm,
+                        stageBounds.minXCm,
+                        stageBounds.maxYCm,
+                        baseW,
+                        baseH,
+                        PX_PER_CM
+                      );
+                      return (
+                        <image
+                          data-testid="pdf-pane-real-raster"
+                          data-calibrated={pdfRect.calibrated ? 'true' : 'false'}
+                          href={pdfUnderlay.response.pngDataUrl}
+                          x={pdfRect.x}
+                          y={pdfRect.y}
+                          width={pdfRect.width}
+                          height={pdfRect.height}
+                          preserveAspectRatio={pdfRect.calibrated ? 'xMidYMid meet' : 'none'}
+                        />
+                      );
+                    })() : (
                       <>
                         {pdfState.lastGoodPrimitives.map((item) =>
                           renderPrimitiveSvg(item, pdfState.lastGoodPrimitives, false, '#000000')

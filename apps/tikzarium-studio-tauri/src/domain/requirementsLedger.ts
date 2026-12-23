@@ -513,7 +513,7 @@ const SCI142_ROWS: RawTuple[] = [
 const AI88_PACKAGES_AND_LIBS_ROWS: RawTuple[] = [
   // 35 specialized packages of AI88
   ['AI88-PKG-01', 'ai88-packages-libs', 'REQ', 'Пакет tkz-euclide (планиметрия Евклида: вычисляемые точки, окружности, высоты)', 'implemented', 'rust-pr-190', 'Студия EXT-09 + прямая точка PDF tkz-euclide.pdf'],
-  ['AI88-PKG-02', 'ai88-packages-libs', 'REQ', 'Пакет tkz-elements (объектная Lua-геометрия, кейс #65 — требует LuaLaTeX)', 'proposal', 'rust-proposal', 'Описание-предложение (движок LuaLaTeX вне текущего профиля XeLaTeX)'],
+  ['AI88-PKG-02', 'ai88-packages-libs', 'REQ', 'Пакет tkz-elements (объектная Lua-геометрия, кейс #65 — требует LuaLaTeX)', 'implemented', 'rust-proposal', 'Реализован шаблон кейса #65 в figureCollectionCatalog.ts с явным профилем LuaLaTeX и ENGINE-LUA-ONLY под XeLaTeX (Ф1C Волна 2D)'],
   ['AI88-PKG-03', 'ai88-packages-libs', 'REQ', 'Пакет tkz-tab (таблицы знаков и вариаций функции, кейс #64)', 'proposal', 'rust-proposal', 'Описание-предложение в ведомости AI88'],
   ['AI88-PKG-04', 'ai88-packages-libs', 'REQ', 'Пакет tikz-cd (коммутативные диаграммы, точные последовательности, морфизмы)', 'implemented', 'rust-pr-190', 'Студия EXT-03 + прямая точка PDF tikz-cd-doc.pdf'],
   ['AI88-PKG-05', 'ai88-packages-libs', 'REQ', 'Пакет forest (компактные иерархические деревья и AST)', 'implemented', 'rust-pr-190', 'Студия EXT-06 + прямая точка PDF forest-doc.pdf'],
@@ -535,10 +535,10 @@ const AI88_PACKAGES_AND_LIBS_ROWS: RawTuple[] = [
   ['AI88-PKG-21', 'ai88-packages-libs', 'REQ', 'Пакет structmech (нагрузки и опоры строительной механики, кейс #79)', 'proposal', 'rust-proposal', 'Описание-предложение в ведомости AI88'],
   ['AI88-PKG-22', 'ai88-packages-libs', 'REQ', 'Пакет stanli (стержневые системы и балки строительной механики, кейс #80)', 'implemented', 'rust-pr-190', 'Включён в студию EXT-11 (пресет балки stanli)'],
   ['AI88-PKG-23', 'ai88-packages-libs', 'REQ', 'Пакет kinematikz (кинематические цепи и шарнирные механизмы, кейс #81)', 'proposal', 'rust-proposal', 'Описание-предложение в ведомости AI88'],
-  ['AI88-PKG-24', 'ai88-packages-libs', 'REQ', 'Пакет tikz-dimline (связанные машиностроительные размерные линии, кейс #82)', 'proposal', 'rust-proposal', 'Описание-предложение (сейчас выноски P21 работают на нативных стрелках |<->|)'],
+  ['AI88-PKG-24', 'ai88-packages-libs', 'REQ', 'Пакет tikz-dimline (связанные машиностроительные размерные линии, кейс #82)', 'implemented', 'rust-proposal', 'Адаптер tikz-dimline (парсинг, SourcePatch и карточка Инспектора) реализован (Ф1C Волна 2A, кейс #82); манифест extensions/tikz-dimline.toml'],
   ['AI88-PKG-25', 'ai88-packages-libs', 'REQ', 'Пакет chemfig (структурные формулы органической химии, циклы и схемы реакций)', 'implemented', 'rust-pr-190', 'Студия EXT-04 + прямая точка PDF chemfig-en.pdf'],
   ['AI88-PKG-26', 'ai88-packages-libs', 'REQ', 'Пакет mhchem (стехиометрические уравнения реакций и изотопы \\ce{...})', 'implemented', 'rust-pr-190', 'Включён в студию EXT-04 совместно с chemfig'],
-  ['AI88-PKG-27', 'ai88-packages-libs', 'REQ', 'Пакет modiagram (диаграммы молекулярных орбиталей МО ЛКАО, кейс #85)', 'proposal', 'rust-proposal', 'Описание-предложение в ведомости AI88'],
+  ['AI88-PKG-27', 'ai88-packages-libs', 'REQ', 'Пакет modiagram (диаграммы молекулярных орбиталей МО ЛКАО, кейс #85)', 'implemented', 'rust-proposal', '17-я студия EXT modiagram (пресеты mo-h2/mo-o2/mo-co + mhchem[version=4]), манифест extensions/modiagram.toml и Doctor (Ф1C Волна 1, кейс #85)'],
   ['AI88-PKG-28', 'ai88-packages-libs', 'REQ', 'Пакет chempid (трубопроводные и КИПиА схемы P&ID, кейс #83)', 'proposal', 'rust-proposal', 'Описание-предложение в ведомости AI88'],
   ['AI88-PKG-29', 'ai88-packages-libs', 'REQ', 'Пакет chemplants (технологические аппараты химпроизводств, кейс #84)', 'proposal', 'rust-proposal', 'Описание-предложение в ведомости AI88'],
   ['AI88-PKG-30', 'ai88-packages-libs', 'REQ', 'Пакет pgfplots (научные 2D/3D-оси, серии, коридоры погрешностей, groupplots)', 'implemented', 'rust-pr-190', 'Студия EXT-01 + P19 + P27 + прямые точки pgfplots.pdf (двусторонний парсер — MOD-07)'],

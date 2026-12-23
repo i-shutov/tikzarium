@@ -10,6 +10,8 @@ pub mod document;
 pub mod font_audit;
 pub mod fonts;
 pub mod one_figure_session;
+pub mod pdf_geom;
+pub mod pgf_telemetry;
 pub mod plantuml;
 pub mod preview;
 mod probe_process;
@@ -52,6 +54,14 @@ pub use fonts::{
 };
 pub use one_figure_session::{
     FigureBuildEpoch, FigurePreviewState, FigureSessionError, OneFigureSession,
+};
+pub use pdf_geom::{
+    PdfPageBoxBp, inspect_pdf_page_box, inspect_pdf_page_box_with_pdfinfo, parse_pdfinfo_page_box,
+};
+pub use pgf_telemetry::{
+    MAX_TELEMETRY_RECORDS, PDF_BP_PER_CM, PGF_TELEMETRY_PRELUDE_TEX, PgfAnchorCm, PgfAxisTelemetry,
+    PgfNodeTelemetry, PgfPictureTelemetry, PgfTelemetrySnapshot, SP_PER_BP, TEX_PT_PER_CM,
+    build_driver_tex, is_safe_tex_input_filename, parse_pgf_telemetry_from_log,
 };
 pub use plantuml::{
     MAX_PLANTUML_SOURCE_BYTES, MAX_PLANTUML_SVG_BYTES, PLANTUML_LICENSE_SUMMARY,

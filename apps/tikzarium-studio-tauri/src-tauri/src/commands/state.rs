@@ -94,6 +94,47 @@ pub struct PdfUnderlayHitboxDto {
 
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
+pub struct PgfAnchorCmDto {
+    pub name: String,
+    pub x_cm: f64,
+    pub y_cm: f64,
+}
+
+#[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PgfNodeTelemetryDto {
+    pub pic_idx: usize,
+    pub name: String,
+    pub shape: String,
+    pub line: usize,
+    pub cx_cm: f64,
+    pub cy_cm: f64,
+    pub min_x_cm: f64,
+    pub min_y_cm: f64,
+    pub max_x_cm: f64,
+    pub max_y_cm: f64,
+    pub anchors: Vec<PgfAnchorCmDto>,
+}
+
+#[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PgfAxisTelemetryDto {
+    pub pic_idx: usize,
+    pub axis_idx: usize,
+    pub sw_x_cm: f64,
+    pub sw_y_cm: f64,
+    pub ne_x_cm: f64,
+    pub ne_y_cm: f64,
+    pub xmin: Option<f64>,
+    pub xmax: Option<f64>,
+    pub ymin: Option<f64>,
+    pub ymax: Option<f64>,
+    pub xmode: String,
+    pub ymode: String,
+}
+
+#[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct PdfUnderlayRenderResponse {
     pub ok: bool,
     pub revision: u64,
@@ -104,9 +145,15 @@ pub struct PdfUnderlayRenderResponse {
     pub pdf_base64: Option<String>,
     pub page_width_pt: f64,
     pub page_height_pt: f64,
+    #[serde(default)]
+    pub underlay_bounds_cm: Option<[f64; 4]>,
     pub render_ms: u64,
     pub objects_rendered: usize,
     pub hitboxes: Vec<PdfUnderlayHitboxDto>,
+    #[serde(default)]
+    pub telemetry_nodes: Vec<PgfNodeTelemetryDto>,
+    #[serde(default)]
+    pub telemetry_axes: Vec<PgfAxisTelemetryDto>,
     pub diagnostics: Vec<BuildDiagnosticDto>,
     pub dependencies_count: usize,
     pub dependency_hashes_verified: bool,

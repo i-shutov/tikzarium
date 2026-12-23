@@ -650,7 +650,7 @@ test('multi-line \\draw without terminating semicolon still emits TIKZ-MISSING-S
 
 test('Wave B1: course TikZ/PGFPlots libraries, QuickFixes, msu-scientific template, and Russian hover', () => {
   // 1. Catalog completeness
-  assert.equal(TIKZ_LIBRARIES.length, 32);
+  assert.equal(TIKZ_LIBRARIES.length, 42);
   for (const name of ['decorations.markings', '3d', 'patterns.meta', 'shapes.arrows', 'shadings', 'babel']) {
     assert.equal(
       TIKZ_LIBRARIES.some((l) => l.name === name),

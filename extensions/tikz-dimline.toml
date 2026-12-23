@@ -1,0 +1,9 @@
+schema_version = 1
+id = "org.tikzarium.tikz-dimline"
+display_name = "TikZ Dimension Lines (tikz-dimline)"
+version = "0.1.0"
+category = "Engineering"
+engine = "xelatex"
+requires_files = ["tikz-dimline.sty"]
+visual_features = []
+notes = "Metadata-only until a verified adapter exists."

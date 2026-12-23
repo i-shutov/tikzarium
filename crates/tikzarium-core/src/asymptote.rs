@@ -325,53 +325,11 @@ fn format_failure_details(
         })
 }
 
-fn parse_pdf_box_size_pt(pdf: &[u8], key: &[u8]) -> Option<(f64, f64)> {
-    let mut search_from = 0usize;
-    while search_from < pdf.len() {
-        let rel = pdf[search_from..]
-            .windows(key.len())
-            .position(|w| w == key)?;
-        let after_key = search_from + rel + key.len();
-        search_from = after_key;
-        let rest = &pdf[after_key..];
-        let mut idx = 0usize;
-        while idx < rest.len() && rest[idx].is_ascii_whitespace() {
-            idx += 1;
-        }
-        if idx >= rest.len() || rest[idx] != b'[' {
-            continue;
-        }
-        let content_start = idx + 1;
-        let Some(close_rel) = rest[content_start..].iter().position(|&b| b == b']') else {
-            continue;
-        };
-        let slice = &rest[content_start..content_start + close_rel];
-        let Ok(text) = std::str::from_utf8(slice) else {
-            continue;
-        };
-        let nums: Vec<f64> = text
-            .split_ascii_whitespace()
-            .filter_map(|tok| tok.parse::<f64>().ok())
-            .collect();
-        if nums.len() == 4 && nums.iter().all(|v| v.is_finite()) {
-            let width = (nums[2] - nums[0]).abs();
-            let height = (nums[3] - nums[1]).abs();
-            if width.is_finite() && height.is_finite() && width > 0.0 && height > 0.0 {
-                return Some((width, height));
-            }
-        }
-    }
-    None
-}
-
 /// Pure byte scanner extracting `(width_pt, height_pt)` from `/CropBox` (if present)
 /// or `/MediaBox` of a single-page PDF produced by Asymptote/TeX.
 #[must_use]
 pub fn inspect_pdf_page_geometry(pdf: &[u8]) -> Option<(f64, f64)> {
-    if !pdf.starts_with(b"%PDF-") {
-        return None;
-    }
-    parse_pdf_box_size_pt(pdf, b"/CropBox").or_else(|| parse_pdf_box_size_pt(pdf, b"/MediaBox"))
+    crate::pdf_geom::inspect_pdf_page_geometry(pdf)
 }
 
 #[derive(Debug, Error)]

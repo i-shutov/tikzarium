@@ -1,22 +1,126 @@
 //! Автообвязка фрагментов TikZ/PGFPlots, маппинг строк диагностики и `tz_render_pdf_underlay`.
 
 use super::{
-    BuildDiagnosticDto, PdfUnderlayRenderRequest, PdfUnderlayRenderResponse, StudioTauriState,
+    BuildDiagnosticDto, PdfUnderlayHitboxDto, PdfUnderlayRenderRequest, PdfUnderlayRenderResponse,
+    PgfAnchorCmDto, PgfAxisTelemetryDto, PgfNodeTelemetryDto, StudioTauriState,
     rasterize_pdf_page_at_dpi,
 };
 use crate::patch_engine::sha256_hex;
 use base64::{Engine as _, engine::general_purpose::STANDARD as BASE64};
 use std::{
-    fs,
-    path::Path,
+    fs::{self, File},
+    io::Read,
+    path::{Path, PathBuf},
     sync::Arc,
     time::{Duration, Instant},
 };
 use tauri::State;
 use tikzarium_core::{
-    BuildDiagnostic, BuildError, BuildOptions, BuildRequest, BuildService, Severity, TexEngineKind,
-    TexEnvironment,
+    BuildDiagnostic, BuildError, BuildOptions, BuildRequest, BuildService,
+    PGF_TELEMETRY_PRELUDE_TEX, PgfNodeTelemetry, PgfTelemetrySnapshot, Severity, TexEngineKind,
+    TexEnvironment, build_driver_tex, inspect_pdf_page_box, inspect_pdf_page_box_with_pdfinfo,
+    parse_pgf_telemetry_from_log,
 };
+
+const TELEMETRY_PRELUDE_NAME: &str = "_tz_pgf_telemetry.tex";
+const TELEMETRY_DRIVER_NAME: &str = "_tz_driver.tex";
+const TELEMETRY_LOG_NAME: &str = "telemetry.log";
+const MAX_TELEMETRY_LOG_BYTES: u64 = 16 * 1024 * 1024;
+
+pub(super) fn texinputs_dir_encodable(dir: &Path) -> bool {
+    if !dir.is_dir() {
+        return false;
+    }
+    let canon = dir.canonicalize().unwrap_or_else(|_| dir.to_path_buf());
+    let raw = canon.to_string_lossy();
+    #[cfg(windows)]
+    let dir_str = raw
+        .strip_prefix(r"\\?\UNC\")
+        .map(|unc| format!(r"\\{unc}"))
+        .or_else(|| raw.strip_prefix(r"\\?\").map(str::to_owned))
+        .unwrap_or_else(|| raw.into_owned());
+    #[cfg(not(windows))]
+    let dir_str = raw.into_owned();
+    #[cfg(windows)]
+    let sep = ';';
+    #[cfg(not(windows))]
+    let sep = ':';
+    !dir_str.is_empty()
+        && !dir_str.contains(sep)
+        && !dir_str.contains('\0')
+        && !dir_str.contains("//")
+}
+
+pub(super) fn prepare_telemetry_driver(
+    work_dir: &Path,
+    compile_source: &Path,
+    compile_from_saved: bool,
+    existing_extra_texinputs_dir: Option<&Path>,
+) -> Option<(PathBuf, Option<PathBuf>)> {
+    let target_filename = compile_source.file_name()?.to_str()?;
+    if target_filename == TELEMETRY_PRELUDE_NAME || target_filename == TELEMETRY_DRIVER_NAME {
+        return None;
+    }
+    let driver_extra_dir = if compile_from_saved {
+        let saved_dir = compile_source.parent()?.canonicalize().ok()?;
+        if !texinputs_dir_encodable(&saved_dir) {
+            return None;
+        }
+        Some(saved_dir)
+    } else {
+        existing_extra_texinputs_dir.map(Path::to_path_buf)
+    };
+    let driver_src = build_driver_tex(TELEMETRY_PRELUDE_NAME, target_filename)?;
+    let prelude_path = work_dir.join(TELEMETRY_PRELUDE_NAME);
+    let driver_path = work_dir.join(TELEMETRY_DRIVER_NAME);
+    fs::write(&prelude_path, PGF_TELEMETRY_PRELUDE_TEX.as_bytes()).ok()?;
+    fs::write(&driver_path, driver_src.as_bytes()).ok()?;
+    Some((driver_path, driver_extra_dir))
+}
+
+pub(super) fn read_telemetry_log_bounded(path: &Path) -> Option<String> {
+    let file = File::open(path).ok()?;
+    let mut bytes = Vec::new();
+    file.take(MAX_TELEMETRY_LOG_BYTES + 1)
+        .read_to_end(&mut bytes)
+        .ok()?;
+    if bytes.len() as u64 > MAX_TELEMETRY_LOG_BYTES {
+        return None;
+    }
+    Some(String::from_utf8_lossy(&bytes).into_owned())
+}
+
+pub(super) fn error_references_telemetry_prelude(err: &BuildError) -> bool {
+    err.diagnostics().iter().any(|d| {
+        d.severity == Severity::Error
+            && d.source
+                .as_deref()
+                .and_then(Path::file_name)
+                .and_then(|n| n.to_str())
+                .is_some_and(|n| n == TELEMETRY_PRELUDE_NAME)
+    })
+}
+
+pub(super) fn telemetry_nodes_to_hitboxes(nodes: &[PgfNodeTelemetry]) -> Vec<PdfUnderlayHitboxDto> {
+    nodes
+        .iter()
+        .filter(|n| (n.max_x_cm - n.min_x_cm) > 1e-4 && (n.max_y_cm - n.min_y_cm) > 1e-4)
+        .map(|n| PdfUnderlayHitboxDto {
+            object_id: format!("pgf:{}:{}", n.pic_idx, n.name),
+            line_number: n.line,
+            package_owner: "tikz-pgf".to_owned(),
+            label_ru: if n.shape.is_empty() {
+                format!("Узел {}", n.name)
+            } else {
+                format!("Узел {} ({})", n.name, n.shape)
+            },
+            min_x_cm: n.min_x_cm,
+            min_y_cm: n.min_y_cm,
+            max_x_cm: n.max_x_cm,
+            max_y_cm: n.max_y_cm,
+        })
+        .collect()
+}
 
 pub(super) fn parse_tex_engine_kind(raw: Option<&str>) -> Result<TexEngineKind, String> {
     match raw {
@@ -490,9 +594,12 @@ pub(super) fn render_failure_response(
         pdf_base64: None,
         page_width_pt: meta.page_width_pt,
         page_height_pt: meta.page_height_pt,
+        underlay_bounds_cm: None,
         render_ms: meta.render_ms,
         objects_rendered: 0,
         hitboxes: Vec::new(),
+        telemetry_nodes: Vec::new(),
+        telemetry_axes: Vec::new(),
         diagnostics,
         dependencies_count: 0,
         dependency_hashes_verified: false,
@@ -661,21 +768,65 @@ pub async fn tz_render_pdf_underlay(
             }
         };
 
-        let build_req = BuildRequest {
-            source: compile_source,
-            xelatex: engine_bin,
-            pdf_renderer: env.pdf_renderer.clone(),
-            options: BuildOptions {
-                timeout: Duration::from_secs(45),
-                rasterize_first_page: false,
-                log_path: None,
-                project_root,
-                engine: engine_kind,
-                extra_texinputs_dir,
+        let telemetry_log_path = work_dir.path().join(TELEMETRY_LOG_NAME);
+        let driver_plan = prepare_telemetry_driver(
+            work_dir.path(),
+            &compile_source,
+            compile_from_saved,
+            extra_texinputs_dir.as_deref(),
+        );
+        let mut used_driver = driver_plan.is_some();
+        let build_req = match driver_plan {
+            Some((driver_path, driver_extra_dir)) => BuildRequest {
+                source: driver_path,
+                xelatex: engine_bin.clone(),
+                pdf_renderer: env.pdf_renderer.clone(),
+                options: BuildOptions {
+                    timeout: Duration::from_secs(45),
+                    rasterize_first_page: false,
+                    log_path: Some(telemetry_log_path.clone()),
+                    project_root: None,
+                    engine: engine_kind,
+                    extra_texinputs_dir: driver_extra_dir,
+                },
+            },
+            None => BuildRequest {
+                source: compile_source.clone(),
+                xelatex: engine_bin.clone(),
+                pdf_renderer: env.pdf_renderer.clone(),
+                options: BuildOptions {
+                    timeout: Duration::from_secs(45),
+                    rasterize_first_page: false,
+                    log_path: None,
+                    project_root: project_root.clone(),
+                    engine: engine_kind,
+                    extra_texinputs_dir: extra_texinputs_dir.clone(),
+                },
             },
         };
 
-        match build_service.run(&build_req) {
+        let build_result = match build_service.run(&build_req) {
+            Err(ref err) if used_driver && error_references_telemetry_prelude(err) => {
+                used_driver = false;
+                let fallback_req = BuildRequest {
+                    source: compile_source,
+                    xelatex: engine_bin,
+                    pdf_renderer: env.pdf_renderer.clone(),
+                    options: BuildOptions {
+                        timeout: Duration::from_secs(45),
+                        rasterize_first_page: false,
+                        log_path: None,
+                        project_root,
+                        engine: engine_kind,
+                        extra_texinputs_dir,
+                    },
+                };
+                build_service.run(&fallback_req)
+            }
+            other => other,
+        };
+
+        match build_result {
             Ok(artifact) => {
                 let pdf_path = work_dir.path().join("figure.pdf");
                 let _ = fs::write(&pdf_path, &artifact.pdf);
@@ -689,8 +840,66 @@ pub async fn tz_render_pdf_underlay(
                     injected_begin_line,
                     wrapper_path.as_deref(),
                 );
+                let page_box = inspect_pdf_page_box(&artifact.pdf).or_else(|| {
+                    inspect_pdf_page_box_with_pdfinfo(&pdf_path, env.pdf_renderer.as_deref())
+                });
+                let (out_width_pt, out_height_pt) =
+                    page_box.map_or((width_pt, height_pt), |b| (b.width_bp, b.height_bp));
+                let telemetry = if used_driver {
+                    read_telemetry_log_bounded(&telemetry_log_path)
+                        .map(|log| parse_pgf_telemetry_from_log(&log, page_box))
+                        .unwrap_or_default()
+                } else {
+                    PgfTelemetrySnapshot::default()
+                };
+                let hitboxes = telemetry_nodes_to_hitboxes(&telemetry.nodes);
+                let objects_rendered = telemetry.nodes.len().max(1);
+                let telemetry_nodes: Vec<PgfNodeTelemetryDto> = telemetry
+                    .nodes
+                    .into_iter()
+                    .map(|n| PgfNodeTelemetryDto {
+                        pic_idx: n.pic_idx,
+                        name: n.name,
+                        shape: n.shape,
+                        line: n.line,
+                        cx_cm: n.cx_cm,
+                        cy_cm: n.cy_cm,
+                        min_x_cm: n.min_x_cm,
+                        min_y_cm: n.min_y_cm,
+                        max_x_cm: n.max_x_cm,
+                        max_y_cm: n.max_y_cm,
+                        anchors: n
+                            .anchors
+                            .into_iter()
+                            .map(|a| PgfAnchorCmDto {
+                                name: a.name,
+                                x_cm: a.x_cm,
+                                y_cm: a.y_cm,
+                            })
+                            .collect(),
+                    })
+                    .collect();
+                let telemetry_axes: Vec<PgfAxisTelemetryDto> = telemetry
+                    .axes
+                    .into_iter()
+                    .map(|ax| PgfAxisTelemetryDto {
+                        pic_idx: ax.pic_idx,
+                        axis_idx: ax.axis_idx,
+                        sw_x_cm: ax.sw_x_cm,
+                        sw_y_cm: ax.sw_y_cm,
+                        ne_x_cm: ax.ne_x_cm,
+                        ne_y_cm: ax.ne_y_cm,
+                        xmin: ax.xmin,
+                        xmax: ax.xmax,
+                        ymin: ax.ymin,
+                        ymax: ax.ymax,
+                        xmode: ax.xmode,
+                        ymode: ax.ymode,
+                    })
+                    .collect();
                 let dependencies_count = artifact.dependencies.len();
                 let dependency_hashes_verified = compile_from_saved
+                    && !used_driver
                     && artifact.project_dependencies.recorder_complete()
                     && artifact.project_dependencies.build_inputs_verified();
                 let engine_ver = env
@@ -708,11 +917,14 @@ pub async fn tz_render_pdf_underlay(
                     ),
                     png_data_url,
                     pdf_base64: Some(BASE64.encode(&artifact.pdf)),
-                    page_width_pt: width_pt,
-                    page_height_pt: height_pt,
+                    page_width_pt: out_width_pt,
+                    page_height_pt: out_height_pt,
+                    underlay_bounds_cm: telemetry.underlay_bounds_cm,
                     render_ms: artifact.elapsed.as_millis() as u64,
-                    objects_rendered: 1,
-                    hitboxes: Vec::new(),
+                    objects_rendered,
+                    hitboxes,
+                    telemetry_nodes,
+                    telemetry_axes,
                     diagnostics,
                     dependencies_count,
                     dependency_hashes_verified,
@@ -772,4 +984,277 @@ pub async fn tz_render_pdf_underlay(
     .map_err(|e| format!("spawn_blocking error: {e}"))?;
 
     Ok(blocking_out)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn prepare_telemetry_driver_handles_saved_unicode_spaces_and_fallbacks() {
+        let work_dir = tempfile::tempdir().unwrap();
+        let saved_parent = tempfile::tempdir().unwrap();
+        let unicode_dir = saved_parent.path().join("Тест Пробел");
+        fs::create_dir_all(&unicode_dir).unwrap();
+        let saved_file = unicode_dir.join("Фигура 1.tex");
+        fs::write(&saved_file, "% ok\n").unwrap();
+
+        let (driver_path, extra_dir) =
+            prepare_telemetry_driver(work_dir.path(), &saved_file, true, None)
+                .expect("unicode+space saved file should produce telemetry driver");
+        assert!(driver_path.is_file());
+        assert!(work_dir.path().join(TELEMETRY_PRELUDE_NAME).is_file());
+        assert_eq!(extra_dir, Some(unicode_dir.canonicalize().unwrap()));
+        let driver_txt = fs::read_to_string(&driver_path).unwrap();
+        assert_eq!(
+            driver_txt,
+            format!("\\input{{{TELEMETRY_PRELUDE_NAME}}}%\n\\input{{Фигура 1.tex}}%\n")
+        );
+
+        let reserved = work_dir.path().join(TELEMETRY_DRIVER_NAME);
+        fs::write(&reserved, "% reserved\n").unwrap();
+        assert!(prepare_telemetry_driver(work_dir.path(), &reserved, false, None).is_none());
+
+        let unsafe_name = saved_parent.path().join("bad%name.tex");
+        fs::write(&unsafe_name, "% bad\n").unwrap();
+        assert!(prepare_telemetry_driver(work_dir.path(), &unsafe_name, true, None).is_none());
+    }
+
+    #[test]
+    fn telemetry_nodes_to_hitboxes_filters_zero_area_and_formats_ids() {
+        let nodes = vec![
+            PgfNodeTelemetry {
+                pic_idx: 0,
+                name: "rectA".to_owned(),
+                shape: "rectangle".to_owned(),
+                line: 14,
+                cx_cm: 1.0,
+                cy_cm: 2.0,
+                min_x_cm: 0.0,
+                min_y_cm: 1.5,
+                max_x_cm: 2.0,
+                max_y_cm: 2.5,
+                anchors: Vec::new(),
+            },
+            PgfNodeTelemetry {
+                pic_idx: 0,
+                name: "ptOnly".to_owned(),
+                shape: "coordinate".to_owned(),
+                line: 15,
+                cx_cm: 3.0,
+                cy_cm: 3.0,
+                min_x_cm: 3.0,
+                min_y_cm: 3.0,
+                max_x_cm: 3.0,
+                max_y_cm: 3.0,
+                anchors: Vec::new(),
+            },
+        ];
+        let hitboxes = telemetry_nodes_to_hitboxes(&nodes);
+        assert_eq!(hitboxes.len(), 1);
+        assert_eq!(hitboxes[0].object_id, "pgf:0:rectA");
+        assert_eq!(hitboxes[0].line_number, 14);
+        assert_eq!(hitboxes[0].package_owner, "tikz-pgf");
+        assert!(hitboxes[0].label_ru.contains("rectA"));
+        assert!(hitboxes[0].label_ru.contains("rectangle"));
+    }
+
+    #[test]
+    fn error_references_telemetry_prelude_only_matches_prelude_diagnostics() {
+        let prelude_err = BuildError::TeXFailure {
+            engine: "XeLaTeX",
+            code: Some(1),
+            details: "boom".to_owned(),
+            log_excerpt: String::new(),
+            diagnostics: vec![BuildDiagnostic {
+                source: Some(PathBuf::from(format!("./{TELEMETRY_PRELUDE_NAME}"))),
+                line: Some(12),
+                severity: Severity::Error,
+                message: "Undefined control sequence.".to_owned(),
+            }],
+        };
+        assert!(error_references_telemetry_prelude(&prelude_err));
+
+        let user_err = BuildError::TeXFailure {
+            engine: "XeLaTeX",
+            code: Some(1),
+            details: "user err".to_owned(),
+            log_excerpt: format!("(./{TELEMETRY_PRELUDE_NAME})\n(./figure.tex:5: Undefined)"),
+            diagnostics: vec![BuildDiagnostic {
+                source: Some(PathBuf::from("./figure.tex")),
+                line: Some(5),
+                severity: Severity::Error,
+                message: "Undefined control sequence.".to_owned(),
+            }],
+        };
+        assert!(!error_references_telemetry_prelude(&user_err));
+    }
+
+    #[test]
+    fn real_xelatex_telemetry_driver_extracts_nodes_bounds_and_axes_when_present() {
+        let env = TexEnvironment::discover();
+        let Some(xelatex) = env.engine_executable(TexEngineKind::XeLaTeX) else {
+            return;
+        };
+
+        let src = [
+            "\\documentclass[tikz,border=6pt]{standalone}",
+            "\\begin{document}",
+            "\\begin{tikzpicture}",
+            "\\node[draw,minimum width=2cm,minimum height=1cm] (nodeA) at (0,0) {A};",
+            "\\begin{scope}[shift={(1cm,2cm)}]",
+            "\\node[draw,circle,minimum size=1cm] (nodeB) at (3,-1) {B};",
+            "\\end{scope}",
+            "\\draw[->] (nodeA) -- (nodeB);",
+            "\\end{tikzpicture}",
+            "\\end{document}",
+            "",
+        ]
+        .join("\n");
+
+        let work_dir = tempfile::tempdir().unwrap();
+        let fig_path = work_dir.path().join("figure.tex");
+        fs::write(&fig_path, src.as_bytes()).unwrap();
+        let svc = BuildService::new();
+
+        let pure_art = svc
+            .run(&BuildRequest {
+                source: fig_path.clone(),
+                xelatex: xelatex.clone(),
+                pdf_renderer: None,
+                options: BuildOptions {
+                    timeout: Duration::from_secs(30),
+                    rasterize_first_page: false,
+                    log_path: None,
+                    project_root: None,
+                    engine: TexEngineKind::XeLaTeX,
+                    extra_texinputs_dir: None,
+                },
+            })
+            .expect("pure xelatex build should succeed");
+        let pure_pdf = work_dir.path().join("pure.pdf");
+        fs::write(&pure_pdf, &pure_art.pdf).unwrap();
+        let pure_box = inspect_pdf_page_box(&pure_art.pdf)
+            .or_else(|| inspect_pdf_page_box_with_pdfinfo(&pure_pdf, env.pdf_renderer.as_deref()))
+            .expect("pure PDF box");
+
+        let (driver_path, _) = prepare_telemetry_driver(work_dir.path(), &fig_path, false, None)
+            .expect("driver should be prepared");
+        let log_path = work_dir.path().join(TELEMETRY_LOG_NAME);
+        let tel_art = svc
+            .run(&BuildRequest {
+                source: driver_path,
+                xelatex: xelatex.clone(),
+                pdf_renderer: None,
+                options: BuildOptions {
+                    timeout: Duration::from_secs(30),
+                    rasterize_first_page: false,
+                    log_path: Some(log_path.clone()),
+                    project_root: None,
+                    engine: TexEngineKind::XeLaTeX,
+                    extra_texinputs_dir: None,
+                },
+            })
+            .expect("telemetry driver build should succeed");
+        let tel_pdf = work_dir.path().join("tel.pdf");
+        fs::write(&tel_pdf, &tel_art.pdf).unwrap();
+        let tel_box = inspect_pdf_page_box(&tel_art.pdf)
+            .or_else(|| inspect_pdf_page_box_with_pdfinfo(&tel_pdf, env.pdf_renderer.as_deref()))
+            .expect("telemetry PDF box");
+        assert!(
+            (tel_box.width_bp - pure_box.width_bp).abs() < 1e-3,
+            "telemetry must not alter PDF width: pure={} vs tel={}",
+            pure_box.width_bp,
+            tel_box.width_bp
+        );
+        assert!(
+            (tel_box.height_bp - pure_box.height_bp).abs() < 1e-3,
+            "telemetry must not alter PDF height: pure={} vs tel={}",
+            pure_box.height_bp,
+            tel_box.height_bp
+        );
+
+        let log = read_telemetry_log_bounded(&log_path).expect("telemetry log readable");
+        let snap = parse_pgf_telemetry_from_log(&log, Some(tel_box));
+        assert!(
+            snap.underlay_bounds_cm.is_some(),
+            "expected underlay_bounds_cm from page 1 ORIGIN + page box"
+        );
+        assert!(snap.nodes.iter().any(|n| n.name == "nodeA"));
+        let nb = snap
+            .nodes
+            .iter()
+            .find(|n| n.name == "nodeB")
+            .expect("nodeB telemetry");
+        assert!(
+            (nb.cx_cm - 4.0).abs() < 0.02 && (nb.cy_cm - 1.0).abs() < 0.02,
+            "nodeB in shifted scope must report global (4,1) cm, got ({}, {})",
+            nb.cx_cm,
+            nb.cy_cm
+        );
+        let bounds = snap.underlay_bounds_cm.unwrap();
+        let pic = &snap.pictures[0];
+        let border_cm = 6.0 / tikzarium_core::TEX_PT_PER_CM;
+        assert!(
+            ((pic.min_x_cm - bounds[0]) - border_cm).abs() < 0.005
+                && ((pic.min_y_cm - bounds[1]) - border_cm).abs() < 0.005,
+            "underlay_bounds_cm must match 6pt standalone border within 0.05 mm: pic=({}, {}) bounds={:?} border_cm={}",
+            pic.min_x_cm,
+            pic.min_y_cm,
+            bounds,
+            border_cm
+        );
+        let hitboxes = telemetry_nodes_to_hitboxes(&snap.nodes);
+        assert!(hitboxes.iter().any(|h| h.object_id == "pgf:0:nodeA"));
+        assert!(hitboxes.iter().any(|h| h.object_id == "pgf:0:nodeB"));
+
+        let has_pgfplots = std::process::Command::new("kpsewhich")
+            .arg("pgfplots.sty")
+            .output()
+            .map(|o| o.status.success() && !o.stdout.is_empty())
+            .unwrap_or(false);
+        if has_pgfplots {
+            let ax_src = [
+                "\\documentclass[tikz,border=6pt]{standalone}",
+                "\\usepackage{pgfplots}",
+                "\\pgfplotsset{compat=1.18}",
+                "\\begin{document}",
+                "\\begin{tikzpicture}",
+                "\\begin{axis}[xmin=0,xmax=4,ymin=-1,ymax=2]",
+                "\\addplot[domain=0:4]{sin(deg(x))};",
+                "\\end{axis}",
+                "\\end{tikzpicture}",
+                "\\end{document}",
+                "",
+            ]
+            .join("\n");
+            let ax_dir = tempfile::tempdir().unwrap();
+            let ax_fig = ax_dir.path().join("figure.tex");
+            fs::write(&ax_fig, ax_src.as_bytes()).unwrap();
+            let (ax_driver, _) = prepare_telemetry_driver(ax_dir.path(), &ax_fig, false, None)
+                .expect("axis driver should be prepared");
+            let ax_log_path = ax_dir.path().join(TELEMETRY_LOG_NAME);
+            let ax_art = svc
+                .run(&BuildRequest {
+                    source: ax_driver,
+                    xelatex,
+                    pdf_renderer: None,
+                    options: BuildOptions {
+                        timeout: Duration::from_secs(30),
+                        rasterize_first_page: false,
+                        log_path: Some(ax_log_path.clone()),
+                        project_root: None,
+                        engine: TexEngineKind::XeLaTeX,
+                        extra_texinputs_dir: None,
+                    },
+                })
+                .expect("pgfplots telemetry build should succeed");
+            let ax_box = inspect_pdf_page_box(&ax_art.pdf);
+            let ax_log = read_telemetry_log_bounded(&ax_log_path).expect("axis log readable");
+            let ax_snap = parse_pgf_telemetry_from_log(&ax_log, ax_box);
+            assert_eq!(ax_snap.axes.len(), 1);
+            assert_eq!(ax_snap.axes[0].xmin, Some(0.0));
+            assert_eq!(ax_snap.axes[0].xmax, Some(4.0));
+        }
+    }
 }
