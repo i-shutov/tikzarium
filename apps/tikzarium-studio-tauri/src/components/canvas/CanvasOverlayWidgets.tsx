@@ -124,6 +124,102 @@ export const CanvasPdfHatchDefs: React.FC = () => (
   </defs>
 );
 
+import { extractPgfLayersAndClips, parseTikzCoordLiteralToCm } from '../../domain/tikz-cst';
+
+export interface ParsedClipSvgDef {
+  id: string;
+  kind: 'rect' | 'circle';
+  xCm: number;
+  yCm: number;
+  wCm: number;
+  hCm: number;
+  rCm: number;
+}
+
+/**
+ * Extracts literal rectangle/circle `\clip` definitions for SVG `<clipPath>` rendering (SC-GEO-007).
+ */
+export function extractLiteralClipSvgDefs(source: string): ParsedClipSvgDef[] {
+  const { clipStatements } = extractPgfLayersAndClips(source);
+  const out: ParsedClipSvgDef[] = [];
+  for (let i = 0; i < clipStatements.length; i++) {
+    const raw = clipStatements[i].rawCommand;
+    const rectMatch =
+      /\(\s*([^,()]+)\s*,\s*([^,()]+)\s*\)\s*rectangle\s*\(\s*([^,()]+)\s*,\s*([^,()]+)\s*\)/.exec(
+        raw
+      );
+    if (rectMatch) {
+      const x1 = parseTikzCoordLiteralToCm(rectMatch[1]);
+      const y1 = parseTikzCoordLiteralToCm(rectMatch[2]);
+      const x2 = parseTikzCoordLiteralToCm(rectMatch[3]);
+      const y2 = parseTikzCoordLiteralToCm(rectMatch[4]);
+      if (x1 !== null && y1 !== null && x2 !== null && y2 !== null) {
+        out.push({
+          id: `tz-clip-${clipStatements[i].statementId}`,
+          kind: 'rect',
+          xCm: Math.min(x1, x2),
+          yCm: Math.min(y1, y2),
+          wCm: Math.abs(x2 - x1),
+          hCm: Math.abs(y2 - y1),
+          rCm: 0,
+        });
+      }
+      continue;
+    }
+    const circMatch =
+      /\(\s*([^,()]+)\s*,\s*([^,()]+)\s*\)\s*circle\s*(?:\[\s*radius\s*=\s*([^\]]+)\s*\]|\(\s*([^)]+)\s*\))/.exec(
+        raw
+      );
+    if (circMatch) {
+      const cx = parseTikzCoordLiteralToCm(circMatch[1]);
+      const cy = parseTikzCoordLiteralToCm(circMatch[2]);
+      const r = parseTikzCoordLiteralToCm(circMatch[3] ?? circMatch[4]);
+      if (cx !== null && cy !== null && r !== null && r > 0) {
+        out.push({
+          id: `tz-clip-${clipStatements[i].statementId}`,
+          kind: 'circle',
+          xCm: cx,
+          yCm: cy,
+          wCm: r * 2,
+          hCm: r * 2,
+          rCm: r,
+        });
+      }
+    }
+  }
+  return out;
+}
+
+export const CanvasScopedClipsDefs: React.FC<{
+  source: string;
+  cmToSvgX: (cm: number) => number;
+  cmToSvgY: (cm: number) => number;
+  pxPerCm: number;
+}> = ({ source, cmToSvgX, cmToSvgY, pxPerCm }) => {
+  const defs = extractLiteralClipSvgDefs(source);
+  if (defs.length === 0) return null;
+  return (
+    <defs>
+      {defs.map((d) =>
+        d.kind === 'rect' ? (
+          <clipPath key={d.id} id={d.id}>
+            <rect
+              x={cmToSvgX(d.xCm)}
+              y={cmToSvgY(d.yCm + d.hCm)}
+              width={d.wCm * pxPerCm}
+              height={d.hCm * pxPerCm}
+            />
+          </clipPath>
+        ) : (
+          <clipPath key={d.id} id={d.id}>
+            <circle cx={cmToSvgX(d.xCm)} cy={cmToSvgY(d.yCm)} r={d.rCm * pxPerCm} />
+          </clipPath>
+        )
+      )}
+    </defs>
+  );
+};
+
 export const CanvasSyncTexFooter: React.FC<{ builtAt: string | null }> = ({ builtAt }) => (
   <div className="mt-2 pt-2 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 font-mono tabular-nums">
     <span className="inline-flex items-center gap-1">

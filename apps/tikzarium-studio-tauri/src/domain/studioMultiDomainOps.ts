@@ -38,6 +38,22 @@ import type { PdfStatusKind } from './nativeBuildGate';
 import { TAURI_V2_IPC_CATALOG } from './tauriNativeBridge';
 import { parseOwnedPrimitives } from './tikzEngine';
 import {
+  applyMultiSpanCheckedPatch,
+  buildStyleCascadeFromSource,
+  extractPgfLayersAndClips,
+  insertCleanPrimitiveIntoSource,
+  parseScenePrimitives,
+  parseTikzCst,
+  patchCleanPrimitiveInSource,
+  patchPgfKeyInBracket,
+  planCleanLegacyN1,
+  planDeclarePgfLayer,
+  planMoveStatementToLayer,
+  planUpsertTikzStyle,
+  planWrapStatementsInScope,
+} from './tikz-cst';
+import type { CleanPrimitiveTool, MultiSpanPatchItem } from './tikz-cst';
+import {
   applyTikzOrthogonalAlignment,
   applyTikzRelativePositioning,
   autoConnectMissingTikzDependencies,
@@ -104,6 +120,18 @@ export const MULTI_DOMAIN_OPERATIONS = [
   'tikz.geometry.arc',
   'tikz.preamble.detect_missing',
   'tikz.preamble.connect_missing',
+  'tikz.cst.parse',
+  'tikz.cst.patch',
+  'tikz.clean_legacy_n1',
+  'tikz.clean.list',
+  'tikz.clean.insert',
+  'tikz.clean.patch',
+  'tikz.style.list',
+  'tikz.style.upsert',
+  'tikz.style.patch_key',
+  'tikz.scope.wrap',
+  'tikz.layer.declare',
+  'tikz.layer.move_statement',
 ] as const;
 
 export type MultiDomainOperationName = (typeof MULTI_DOMAIN_OPERATIONS)[number];
@@ -733,6 +761,149 @@ export function executeMultiDomainOperation(
     case 'tikz.preamble.connect_missing': {
       const src = typeof params.source === 'string' ? params.source : '';
       return { ok: true, result: autoConnectMissingTikzDependencies(src) };
+    }
+
+    case 'tikz.cst.parse': {
+      const src = typeof params.source === 'string' ? params.source : '';
+      const rev = typeof params.revision === 'number' && Number.isFinite(params.revision) ? Math.max(0, Math.floor(params.revision)) : 0;
+      const doc = parseTikzCst(src, rev);
+      return { ok: true, result: doc };
+    }
+
+    case 'tikz.cst.patch': {
+      const src = typeof params.source === 'string' ? params.source : '';
+      const rawItems = Array.isArray(params.items) ? (params.items as MultiSpanPatchItem[]) : [];
+      const expectedDigest = typeof params.expectedDigest === 'string' ? params.expectedDigest : undefined;
+      const res = applyMultiSpanCheckedPatch(src, rawItems, expectedDigest);
+      return res.ok
+        ? { ok: true, result: res }
+        : { ok: false, error: res.errorRu ?? 'Ошибка мульти-патча CST.' };
+    }
+
+    case 'tikz.clean_legacy_n1': {
+      const src = typeof params.source === 'string' ? params.source : '';
+      const items = planCleanLegacyN1(src);
+      if (items.length === 0) {
+        return { ok: true, result: { ok: true, nextSource: src, removedCount: 0, items: [] } };
+      }
+      const res = applyMultiSpanCheckedPatch(src, items);
+      return res.ok
+        ? { ok: true, result: { ...res, removedCount: items.length, items } }
+        : { ok: false, error: res.errorRu ?? 'Ошибка очистки устаревших маркеров n1.' };
+    }
+
+    case 'tikz.clean.list': {
+      const src = typeof params.source === 'string' ? params.source : '';
+      return { ok: true, result: { primitives: parseScenePrimitives(src) } };
+    }
+
+    case 'tikz.clean.insert': {
+      const src = typeof params.source === 'string' ? params.source : '';
+      const tool = String(params.tool ?? '') as CleanPrimitiveTool;
+      if (!['line', 'arrow', 'rectangle', 'circle', 'node', 'cubic'].includes(tool)) {
+        return { ok: false, error: `Недопустимый чистый примитив '${tool}'.` };
+      }
+      const values =
+        params.values && typeof params.values === 'object'
+          ? (params.values as Record<string, string>)
+          : {};
+      return { ok: true, result: insertCleanPrimitiveIntoSource(src, tool, values) };
+    }
+
+    case 'tikz.clean.patch': {
+      const src = typeof params.source === 'string' ? params.source : '';
+      const statementId = typeof params.statementId === 'string' ? params.statementId : '';
+      const values =
+        params.values && typeof params.values === 'object'
+          ? (params.values as Record<string, string>)
+          : {};
+      const expectedDigest =
+        typeof params.expectedDigest === 'string' ? params.expectedDigest : undefined;
+      const res = patchCleanPrimitiveInSource(src, statementId, values, expectedDigest);
+      return res.ok
+        ? { ok: true, result: res }
+        : { ok: false, error: res.errorRu ?? 'Ошибка чистой CST-правки.' };
+    }
+
+    case 'tikz.style.list': {
+      const src = typeof params.source === 'string' ? params.source : '';
+      const cascade = buildStyleCascadeFromSource(src);
+      const layers = extractPgfLayersAndClips(src);
+      return {
+        ok: true,
+        result: {
+          styles: cascade.styles,
+          everyHooks: {
+            everyPicture: cascade.everyPicture,
+            everyScope: cascade.everyScope,
+            everyPath: cascade.everyPath,
+            everyNode: cascade.everyNode,
+            everyLabel: cascade.everyLabel,
+            everyPin: cascade.everyPin,
+          },
+          declaredLayers: layers.declaredLayers,
+          layerOrder: layers.layerOrder,
+          clipCount: layers.clipStatements.length,
+        },
+      };
+    }
+
+    case 'tikz.style.upsert': {
+      const src = typeof params.source === 'string' ? params.source : '';
+      const styleName = typeof params.styleName === 'string' ? params.styleName : '';
+      const bodyRaw = typeof params.bodyRaw === 'string' ? params.bodyRaw : '';
+      const argDefault = typeof params.argDefault === 'string' ? params.argDefault : undefined;
+      const res = planUpsertTikzStyle(src, styleName, bodyRaw, argDefault);
+      return res.ok
+        ? { ok: true, result: res }
+        : { ok: false, error: res.errorRu ?? 'Ошибка обновления стиля \\tikzset.' };
+    }
+
+    case 'tikz.style.patch_key': {
+      const bracketSrc = typeof params.bracketSrc === 'string' ? params.bracketSrc : '';
+      const key = typeof params.key === 'string' ? params.key : '';
+      const newValue =
+        params.newValue === null ? null : typeof params.newValue === 'string' ? params.newValue : '';
+      if (!key) {
+        return { ok: false, error: "Обязательный параметр 'key'." };
+      }
+      return {
+        ok: true,
+        result: { bracketSrc: patchPgfKeyInBracket(bracketSrc, key, newValue) },
+      };
+    }
+
+    case 'tikz.scope.wrap': {
+      const src = typeof params.source === 'string' ? params.source : '';
+      const startOffset = Number(params.startOffset);
+      const endOffset = Number(params.endOffset);
+      const optionsRaw = typeof params.optionsRaw === 'string' ? params.optionsRaw : '';
+      if (!Number.isFinite(startOffset) || !Number.isFinite(endOffset)) {
+        return { ok: false, error: 'Требуются числовые startOffset и endOffset.' };
+      }
+      const res = planWrapStatementsInScope(src, startOffset, endOffset, optionsRaw);
+      return res.ok
+        ? { ok: true, result: res }
+        : { ok: false, error: res.errorRu ?? 'Ошибка обёртки в \\begin{scope}.' };
+    }
+
+    case 'tikz.layer.declare': {
+      const src = typeof params.source === 'string' ? params.source : '';
+      const layerName = typeof params.layerName === 'string' ? params.layerName : '';
+      const res = planDeclarePgfLayer(src, layerName);
+      return res.ok
+        ? { ok: true, result: res }
+        : { ok: false, error: res.errorRu ?? 'Ошибка объявления слоя pgfonlayer.' };
+    }
+
+    case 'tikz.layer.move_statement': {
+      const src = typeof params.source === 'string' ? params.source : '';
+      const statementId = typeof params.statementId === 'string' ? params.statementId : '';
+      const layerName = typeof params.layerName === 'string' ? params.layerName : '';
+      const res = planMoveStatementToLayer(src, statementId, layerName);
+      return res.ok
+        ? { ok: true, result: res }
+        : { ok: false, error: res.errorRu ?? 'Ошибка переноса оператора в pgfonlayer.' };
     }
   }
 }

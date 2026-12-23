@@ -44,6 +44,7 @@ import { PRIMITIVE_TOOLS } from '../domain/catalog';
 import type { ToolId } from '../domain/catalog';
 import {
   CanvasPdfHatchDefs,
+  CanvasScopedClipsDefs,
   CanvasSyncTexFooter,
   resolveDashArray,
   resolveFillColorRgba,
@@ -4292,6 +4293,14 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                     }`}
                   >
                     <CanvasPdfHatchDefs />
+                    {source && (
+                      <CanvasScopedClipsDefs
+                        source={source}
+                        cmToSvgX={(cm) => (cm - stageBounds.minXCm) * PX_PER_CM}
+                        cmToSvgY={(cm) => (stageBounds.maxYCm - cm) * PX_PER_CM}
+                        pxPerCm={PX_PER_CM}
+                      />
+                    )}
                     {pdfUnderlay?.response?.pngDataUrl ? (() => {
                       const pdfRect = computePdfUnderlaySvgRect(
                         pdfUnderlay.response.underlayBoundsCm,

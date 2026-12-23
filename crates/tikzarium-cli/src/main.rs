@@ -17,7 +17,7 @@ use tikzarium_core::{
 
 fn usage() {
     eprintln!(
-        "Usage: tikzarium-cli doctor [--json] | help [--all|query|exact-id] | build <source.tex|source.asy|source.typ|source.uml|source.bpmn> <output.pdf|output.svg|output.tex> [--log <logfile.log>] [--tex <xelatex|lualatex|none>] [--engine <xelatex|lualatex>] [--json] | export <input.pdf> <output.svg|output.png> [--format svg|png] [--dpi <72..600>] [--json] | scan <source.tex> [--revision <u64>] [--json] | patch <source.tex> --instance <idx> --key <key> --expected-old <val> --replacement <val> [--out <dest.tex> | --in-place] [--revision <u64>] [--json] | deps <source.tex> [--base-dir <dir>] [--json] | control"
+        "Usage: tikzarium-cli doctor [--json] | help [--all|query|exact-id] | build <source.tex|source.asy|source.typ|source.uml|source.bpmn> <output.pdf|output.svg|output.tex> [--log <logfile.log>] [--tex <xelatex|lualatex|none>] [--engine <xelatex|lualatex>] [--json] | export <input.pdf> <output.svg|output.png> [--format svg|png] [--dpi <72..600>] [--json] | scan <source.tex> [--cst] [--revision <u64>] [--json] | patch <source.tex> (--clean-legacy-n1 | --instance <idx> --key <key> --expected-old <val> --replacement <val>) [--out <dest.tex> | --in-place] [--revision <u64>] [--json] | deps <source.tex> [--base-dir <dir>] [--json] | control"
     );
 }
 

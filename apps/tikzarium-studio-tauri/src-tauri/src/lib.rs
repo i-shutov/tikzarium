@@ -35,6 +35,8 @@ pub fn run() {
             commands::tz_inspect_data_dependencies,
             commands::tz_render_plantuml,
             commands::tz_validate_and_export_bpmn,
+            commands::tz_parse_tikz_cst,
+            commands::tz_plan_tikz_constraint_patch,
         ])
         .run(tauri::generate_context!())
         .expect("ошибка запуска нативного окна TikZarium Studio (Tauri v2)");

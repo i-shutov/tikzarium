@@ -7,6 +7,7 @@
 import { analyzeTexDiagnostics, tokenizeTexLine } from './tikzEngine';
 import type { TexDiagnostic } from './tikzEngine';
 import { computeSourceDigest } from './sourceDigest';
+import { parseTikzCst } from './tikz-cst';
 
 export type TexTokenSpan = ReturnType<typeof tokenizeTexLine>[number];
 
@@ -97,10 +98,19 @@ export interface TexAnalysisWorkerRequest {
   revision: number;
   digest: string;
   activeEngine?: 'xelatex' | 'lualatex';
+  includeCstSummary?: boolean;
   tokenizeWindow?: {
     startIdx: number;
     endIdx: number;
   };
+}
+
+export interface TexAnalysisCstSummary {
+  pictureCount: number;
+  statementCount: number;
+  opaqueCount: number;
+  refusedCount: number;
+  legacyN1Count: number;
 }
 
 export interface TexAnalysisWorkerResponse {
@@ -108,6 +118,7 @@ export interface TexAnalysisWorkerResponse {
   revision: number;
   digest: string;
   diagnostics: TexDiagnostic[];
+  cstSummary?: TexAnalysisCstSummary;
   tokenizedLines?: TexTokenSpan[][];
   elapsedMs: number;
 }
@@ -117,6 +128,26 @@ export function runTexAnalysisPayload(
 ): TexAnalysisWorkerResponse {
   const t0 = typeof performance !== 'undefined' ? performance.now() : Date.now();
   const diagnostics = analyzeTexDiagnostics(req.source, req.activeEngine ?? 'xelatex');
+
+  let cstSummary: TexAnalysisCstSummary | undefined;
+  if (req.includeCstSummary) {
+    const doc = parseTikzCst(req.source, req.revision);
+    let statementCount = 0;
+    const countStmts = (list: readonly { children: readonly unknown[] }[]) => {
+      for (const s of list) {
+        statementCount++;
+        if (s.children.length > 0) countStmts(s.children as { children: readonly unknown[] }[]);
+      }
+    };
+    for (const pic of doc.pictures) countStmts(pic.statements);
+    cstSummary = {
+      pictureCount: doc.pictures.length,
+      statementCount,
+      opaqueCount: doc.opaqueCount,
+      refusedCount: doc.refusedCount,
+      legacyN1Count: doc.legacyN1Count,
+    };
+  }
 
   let tokenizedLines: TexTokenSpan[][] | undefined;
   if (req.tokenizeWindow) {
@@ -134,6 +165,7 @@ export function runTexAnalysisPayload(
     revision: req.revision,
     digest: req.digest,
     diagnostics,
+    cstSummary,
     tokenizedLines,
     elapsedMs: +(t1 - t0).toFixed(2),
   };
@@ -207,6 +239,7 @@ export function requestTexAnalysisFromWorker(params: {
   source: string;
   revision: number;
   activeEngine?: 'xelatex' | 'lualatex';
+  includeCstSummary?: boolean;
   tokenizeWindow?: { startIdx: number; endIdx: number };
 }): Promise<TexAnalysisWorkerResponse> {
   const req: TexAnalysisWorkerRequest = {
@@ -215,6 +248,7 @@ export function requestTexAnalysisFromWorker(params: {
     revision: params.revision,
     digest: computeSourceDigest(params.source),
     activeEngine: params.activeEngine,
+    includeCstSummary: params.includeCstSummary,
     tokenizeWindow: params.tokenizeWindow,
   };
   const worker = getOrCreateWorker();

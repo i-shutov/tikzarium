@@ -5,6 +5,11 @@ import {
   formatTikzCoordComponent,
   isSafeSymbolicTikzDimension,
 } from './tikzSemanticEngine';
+import {
+  findTransformCanvasWarnings,
+  parseCleanPrimitivesFromCst,
+  reconcileLegacyN1WithTeX,
+} from './tikz-cst';
 
 export const OWNERSHIP_MARKER = ' % tikzarium:n1:';
 
@@ -897,15 +902,74 @@ export function generateTikzCommand(toolId: ToolId, values: Record<string, strin
   }
 }
 
-export function generateOwnedLine(id: number, toolId: ToolId, values: Record<string, string>, indent = '  '): string {
+export function generateOwnedLine(
+  id: number,
+  toolId: ToolId,
+  values: Record<string, string>,
+  indent = '  ',
+  opts?: { emitLegacyN1?: boolean }
+): string {
   const cmd = generateTikzCommand(toolId, values);
-  const hex = encodeOwnershipHex({
-    schema: 1,
-    id,
-    tool: toolId,
-    draft: { values: { ...values } },
-  });
-  return `${indent}${cmd}${OWNERSHIP_MARKER}${hex}`;
+  if (opts?.emitLegacyN1 !== false) {
+    const hex = encodeOwnershipHex({
+      schema: 1,
+      id,
+      tool: toolId,
+      draft: { values: { ...values } },
+    });
+    return `${indent}${cmd}${OWNERSHIP_MARKER}${hex}`;
+  }
+  return `${indent}${cmd}`;
+}
+
+const LEGACY_N1_DIM_KEYS = new Set([
+  'start_x',
+  'start_y',
+  'end_x',
+  'end_y',
+  'center_x',
+  'center_y',
+  'radius',
+  'x',
+  'y',
+  'control1_x',
+  'control1_y',
+  'control2_x',
+  'control2_y',
+]);
+
+function normalizeLegacyReconciledValues(
+  toolId: ToolId,
+  legacyValues: Record<string, string>,
+  reconciled: Record<string, string>
+): Record<string, string> {
+  const candidate: Record<string, string> = { ...reconciled };
+  for (const key of LEGACY_N1_DIM_KEYS) {
+    const nextVal = candidate[key];
+    const prevVal = legacyValues[key];
+    if (
+      typeof nextVal === 'string' &&
+      /^[+-]?\d+(?:\.\d+)?$/.test(nextVal.trim()) &&
+      typeof prevVal === 'string' &&
+      /[a-zA-Z]+$/.test(prevVal.trim())
+    ) {
+      candidate[key] = `${nextVal.trim()}cm`;
+    }
+  }
+  const fullErrs = validateToolDraft(toolId, candidate);
+  if (Object.keys(fullErrs).length === 0) {
+    return candidate;
+  }
+  // Key-by-key fallback so valid TeX edits win without corrupting patch generation on macros/unitless tokens.
+  const safe: Record<string, string> = { ...legacyValues };
+  for (const [key, val] of Object.entries(candidate)) {
+    if (val === legacyValues[key]) continue;
+    const trial = { ...safe, [key]: val };
+    if (!validateToolDraft(toolId, trial)[key]) {
+      safe[key] = val;
+    }
+  }
+  return safe;
 }
 
 export function parseOwnedPrimitives(source: string): OwnedPrimitive[] {
@@ -934,10 +998,17 @@ export function parseOwnedPrimitives(source: string): OwnedPrimitive[] {
         const hex = line.slice(markerIdx + OWNERSHIP_MARKER.length).trim();
         const payload = decodeOwnershipHex(hex);
         if (payload) {
+          // Eliminate split-brain: real TeX tokens on the line override stale n1 hex fields when valid.
+          const rawReconciled = reconcileLegacyN1WithTeX(before, payload.tool, payload.draft.values);
+          const reconciled = normalizeLegacyReconciledValues(
+            payload.tool,
+            payload.draft.values,
+            rawReconciled
+          );
           result.push({
             id: payload.id,
             tool: payload.tool,
-            values: payload.draft.values,
+            values: reconciled,
             lineNumber: lineNum,
             lineStartOffset: offset,
             lineEndOffset: cleanEnd,
@@ -2216,6 +2287,17 @@ export function analyzeTexDiagnostics(
       code: 'TEX-BRACE-EOF',
       messageRu: 'Несбалансированные фигурные скобки { } в исходнике (незакрытый блок).',
       hintRu: `Проверьте закрывающую скобку «}» для блока, начатого в строке ${lastUnclosedBraceLine}.`,
+    });
+  }
+
+  for (const warn of findTransformCanvasWarnings(source)) {
+    diagnostics.push({
+      severity: 'warning',
+      lineNumber: warn.lineNumber,
+      code: 'PGF-TRANSFORM-CANVAS',
+      messageRu:
+        'Опция transform canvas={...} смещает холст мимо bounding box PGF — используйте shift/rotate в scope.',
+      hintRu: 'Замените transform canvas на обычный ключ трансформации координат внутри \\begin{scope}[...].',
     });
   }
 

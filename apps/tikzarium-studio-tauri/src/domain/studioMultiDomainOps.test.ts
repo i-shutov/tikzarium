@@ -53,7 +53,7 @@ test('StudioControlEngine exposes all multi-domain ARCH-API-01 operations withou
   const docContract = call('doctor.contract');
   assert.equal(docContract.ok, true);
   assert.equal((docContract.result as { ghostscriptFallback: boolean }).ghostscriptFallback, false);
-  assert.equal((docContract.result as { ipcCommandsCount: number }).ipcCommandsCount, 22);
+  assert.equal((docContract.result as { ipcCommandsCount: number }).ipcCommandsCount, 24);
 
   const badCustom = call('toolset.set_custom', { enabledDomains: ['invalid-domain'] });
   assert.equal(badCustom.ok, false);

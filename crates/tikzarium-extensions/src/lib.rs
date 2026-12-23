@@ -14,6 +14,7 @@ pub mod project_imports;
 pub mod scientific_resources;
 pub mod scientific_scan;
 pub mod source_assist;
+pub mod tikz_cst;
 
 use serde::Deserialize;
 use std::{

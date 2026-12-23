@@ -255,28 +255,17 @@ pub fn is_safe_tex_input_filename(name: &str) -> bool {
     if name.is_empty() || name.len() > 240 {
         return false;
     }
-    let mut brace_depth = 0i32;
     for ch in name.chars() {
         if ch.is_control()
             || matches!(
                 ch,
-                '%' | '#' | '\\' | '"' | '\0' | '\r' | '\n' | '$' | '&' | '^' | '~'
+                '%' | '#' | '\\' | '"' | '\0' | '\r' | '\n' | '$' | '&' | '^' | '~' | '{' | '}'
             )
         {
             return false;
         }
-        match ch {
-            '{' => brace_depth += 1,
-            '}' => {
-                brace_depth -= 1;
-                if brace_depth < 0 {
-                    return false;
-                }
-            }
-            _ => {}
-        }
     }
-    brace_depth == 0
+    true
 }
 
 /// Build the 2-line TeX driver loading the telemetry prelude followed by the target file.
@@ -399,9 +388,10 @@ fn compute_underlay_bounds_cm(
         .find(|p| p.page == Some(1) && p.origin_x_sp.is_some() && p.origin_y_sp.is_some())?;
     let ox_sp = pic.origin_x_sp?;
     let oy_sp = pic.origin_y_sp?;
-    // `TZP:O` records the PDF page position (in scaled points) of TikZ coordinate `(0, 0)`.
-    let sheet_min_x_cm = -(ox_sp / SP_PER_BP) / PDF_BP_PER_CM;
-    let sheet_min_y_cm = -(oy_sp / SP_PER_BP) / PDF_BP_PER_CM;
+    // `TZP:O` records the PDF page position (in scaled points) from page origin (0,0),
+    // so subtract `/CropBox` lower-left origin `(pb.llx, pb.lly)` before scaling to cm.
+    let sheet_min_x_cm = (pb.llx - ox_sp / SP_PER_BP) / PDF_BP_PER_CM;
+    let sheet_min_y_cm = (pb.lly - oy_sp / SP_PER_BP) / PDF_BP_PER_CM;
     let sheet_max_x_cm = sheet_min_x_cm + pb.width_bp / PDF_BP_PER_CM;
     let sheet_max_y_cm = sheet_min_y_cm + pb.height_bp / PDF_BP_PER_CM;
     let bounds = [

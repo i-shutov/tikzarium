@@ -1,0 +1,409 @@
+[
+  {
+    "id": "cst-simple-draw",
+    "kind": "cst-parse",
+    "source": "\\begin{tikzpicture}\n  \\draw (0,0) -- (2,1);\n\\end{tikzpicture}\n",
+    "expectedPictureCount": 1,
+    "expectedOpaqueCount": 0,
+    "expectedRefusedCount": 0,
+    "expectedLegacyN1Count": 0,
+    "expectedStatementKinds": ["path"]
+  },
+  {
+    "id": "cst-multiline-draw-inline-node",
+    "kind": "cst-parse",
+    "source": "\\begin{tikzpicture}\n  \\draw[thick,->]\n    (0,0) -- node[midway,above]{$v$}\n    (3,0);\n\\end{tikzpicture}\n",
+    "expectedPictureCount": 1,
+    "expectedOpaqueCount": 0,
+    "expectedRefusedCount": 0,
+    "expectedLegacyN1Count": 0,
+    "expectedStatementKinds": ["path"]
+  },
+  {
+    "id": "cst-crlf-preservation",
+    "kind": "cst-parse",
+    "source": "\\begin{tikzpicture}\r\n  \\draw (0,0) -- (1,1);\r\n  \\node (A) at (1,1) {ok};\r\n\\end{tikzpicture}\r\n",
+    "expectedPictureCount": 1,
+    "expectedOpaqueCount": 0,
+    "expectedRefusedCount": 0,
+    "expectedLegacyN1Count": 0,
+    "expectedStatementKinds": ["path", "node"]
+  },
+  {
+    "id": "cst-cyrillic-emoji-utf16",
+    "kind": "cst-parse",
+    "source": "\\begin{tikzpicture}\n  \\node (L) at (0,0) {α²+β² 🚀};\n  \\draw (0,0) -- (1,0);\n\\end{tikzpicture}\n",
+    "expectedPictureCount": 1,
+    "expectedOpaqueCount": 0,
+    "expectedRefusedCount": 0,
+    "expectedLegacyN1Count": 0,
+    "expectedStatementKinds": ["node", "path"]
+  },
+  {
+    "id": "cst-scope-shift",
+    "kind": "cst-parse",
+    "source": "\\begin{tikzpicture}\n  \\begin{scope}[shift={(1,2)},rotate=30]\n    \\draw (0,0) -- (1,0);\n  \\end{scope}\n\\end{tikzpicture}\n",
+    "expectedPictureCount": 1,
+    "expectedOpaqueCount": 0,
+    "expectedRefusedCount": 0,
+    "expectedLegacyN1Count": 0,
+    "expectedStatementKinds": ["scope"]
+  },
+  {
+    "id": "cst-pgfonlayer",
+    "kind": "cst-parse",
+    "source": "\\begin{tikzpicture}\n  \\begin{pgfonlayer}{background}\n    \\fill[gray!10] (0,0) rectangle (2,2);\n  \\end{pgfonlayer}\n\\end{tikzpicture}\n",
+    "expectedPictureCount": 1,
+    "expectedOpaqueCount": 0,
+    "expectedRefusedCount": 0,
+    "expectedLegacyN1Count": 0,
+    "expectedStatementKinds": ["layer"]
+  },
+  {
+    "id": "cst-foreach-block",
+    "kind": "cst-parse",
+    "source": "\\begin{tikzpicture}\n  \\foreach \\x in {0,1,2} { \\draw (\\x,0) -- (\\x,1); }\n\\end{tikzpicture}\n",
+    "expectedPictureCount": 1,
+    "expectedOpaqueCount": 0,
+    "expectedRefusedCount": 0,
+    "expectedLegacyN1Count": 0,
+    "expectedStatementKinds": ["foreach"]
+  },
+  {
+    "id": "cst-tikzmath-block",
+    "kind": "cst-parse",
+    "source": "\\begin{tikzpicture}\n  \\tikzmath{ \\R = 1.5; \\L = 2*\\R; }\n  \\draw (0,0) circle [radius=\\R];\n\\end{tikzpicture}\n",
+    "expectedPictureCount": 1,
+    "expectedOpaqueCount": 0,
+    "expectedRefusedCount": 0,
+    "expectedLegacyN1Count": 0,
+    "expectedStatementKinds": ["tikzmath", "path"]
+  },
+  {
+    "id": "cst-axis-block",
+    "kind": "cst-parse",
+    "source": "\\begin{tikzpicture}\n  \\begin{axis}[xlabel=$x$, ylabel=$y$]\n    \\addplot[blue] {x^2};\n  \\end{axis}\n\\end{tikzpicture}\n",
+    "expectedPictureCount": 1,
+    "expectedOpaqueCount": 0,
+    "expectedRefusedCount": 0,
+    "expectedLegacyN1Count": 0,
+    "expectedStatementKinds": ["axis"]
+  },
+  {
+    "id": "cst-class-b-newcommand-and-input",
+    "kind": "cst-parse",
+    "source": "\\newcommand{\\myvec}[1]{\\mathbf{#1}}\n\\begin{tikzpicture}\n  \\input{part.tex}\n  \\draw (0,0) -- (1,1);\n\\end{tikzpicture}\n",
+    "expectedPictureCount": 1,
+    "expectedOpaqueCount": 2,
+    "expectedRefusedCount": 0,
+    "expectedLegacyN1Count": 0,
+    "expectedStatementKinds": ["opaque", "path"]
+  },
+  {
+    "id": "cst-class-b-ifnum-isolated",
+    "kind": "cst-parse",
+    "source": "\\begin{tikzpicture}\n  \\ifnum1=1 \\draw (0,0) -- (1,0); \\fi\n  \\draw (0,1) -- (1,1);\n\\end{tikzpicture}\n",
+    "expectedPictureCount": 1,
+    "expectedOpaqueCount": 1,
+    "expectedRefusedCount": 0,
+    "expectedLegacyN1Count": 0,
+    "expectedStatementKinds": ["opaque", "path"]
+  },
+  {
+    "id": "cst-verbatim-masks-class-c",
+    "kind": "cst-parse",
+    "source": "\\begin{tikzpicture}\n  \\begin{verbatim}\n\\directlua{tex.print(1)}\n\\end{verbatim}\n  \\draw (0,0) -- (1,1);\n\\end{tikzpicture}\n",
+    "expectedPictureCount": 1,
+    "expectedOpaqueCount": 1,
+    "expectedRefusedCount": 0,
+    "expectedLegacyN1Count": 0,
+    "expectedStatementKinds": ["opaque", "path"]
+  },
+  {
+    "id": "cst-class-c-catcode-isolated",
+    "kind": "cst-parse",
+    "source": "\\begin{tikzpicture}\n  \\catcode`\\@=11\n  \\draw (0,0) -- (1,1);\n\\end{tikzpicture}\n",
+    "expectedPictureCount": 1,
+    "expectedOpaqueCount": 0,
+    "expectedRefusedCount": 1,
+    "expectedLegacyN1Count": 0,
+    "expectedStatementKinds": ["refused", "path"]
+  },
+  {
+    "id": "cst-class-c-write18-isolated",
+    "kind": "cst-parse",
+    "source": "\\begin{tikzpicture}\n  \\write18{echo hi}\n  \\draw (0,0) -- (1,1);\n\\end{tikzpicture}\n",
+    "expectedPictureCount": 1,
+    "expectedOpaqueCount": 0,
+    "expectedRefusedCount": 1,
+    "expectedLegacyN1Count": 0,
+    "expectedStatementKinds": ["refused", "path"]
+  },
+  {
+    "id": "cst-class-c-directlua-isolated",
+    "kind": "cst-parse",
+    "source": "\\begin{tikzpicture}\n  \\directlua{tex.print(1)}\n  \\node at (0,0) {ok};\n\\end{tikzpicture}\n",
+    "expectedPictureCount": 1,
+    "expectedOpaqueCount": 0,
+    "expectedRefusedCount": 1,
+    "expectedLegacyN1Count": 0,
+    "expectedStatementKinds": ["refused", "node"]
+  },
+  {
+    "id": "cst-class-c-pgfextra-isolated",
+    "kind": "cst-parse",
+    "source": "\\begin{tikzpicture}\n  \\draw (0,0) \\pgfextra{\\def\\a{1}} -- (1,1);\n  \\draw (0,1) -- (1,0);\n\\end{tikzpicture}\n",
+    "expectedPictureCount": 1,
+    "expectedOpaqueCount": 0,
+    "expectedRefusedCount": 1,
+    "expectedLegacyN1Count": 0,
+    "expectedStatementKinds": ["refused", "path"]
+  },
+  {
+    "id": "cst-class-c-expandafter-and-csname",
+    "kind": "cst-parse",
+    "source": "\\begin{tikzpicture}\n  \\expandafter\\draw\\csname foo\\endcsname;\n  \\draw (0,0) -- (1,0);\n\\end{tikzpicture}\n",
+    "expectedPictureCount": 1,
+    "expectedOpaqueCount": 0,
+    "expectedRefusedCount": 1,
+    "expectedLegacyN1Count": 0,
+    "expectedStatementKinds": ["refused", "path"]
+  },
+  {
+    "id": "cst-escaped-percent-vs-comment",
+    "kind": "cst-parse",
+    "source": "\\begin{tikzpicture}\n  \\node at (0,0) {100\\%}; % \\write18{ignored}\n  \\draw (0,0) -- (1,1);\n\\end{tikzpicture}\n",
+    "expectedPictureCount": 1,
+    "expectedOpaqueCount": 0,
+    "expectedRefusedCount": 0,
+    "expectedLegacyN1Count": 0,
+    "expectedStatementKinds": ["node", "path"]
+  },
+  {
+    "id": "cst-verb-masks-class-c",
+    "kind": "cst-parse",
+    "source": "\\begin{tikzpicture}\n  \\verb|\\write18|\n  \\draw (0,0) -- (1,1);\n\\end{tikzpicture}\n",
+    "expectedPictureCount": 1,
+    "expectedOpaqueCount": 1,
+    "expectedRefusedCount": 0,
+    "expectedLegacyN1Count": 0,
+    "expectedStatementKinds": ["opaque", "path"]
+  },
+  {
+    "id": "cst-legacy-n1-verified",
+    "kind": "cst-parse",
+    "source": "\\begin{tikzpicture}\n  \\draw (0,0) -- (1,1); % tikzarium:n1:7b22736368656d61223a312c226964223a312c22746f6f6c223a226c696e65222c226472616674223a7b2276616c756573223a7b7d7d7d\n\\end{tikzpicture}\n",
+    "expectedPictureCount": 1,
+    "expectedOpaqueCount": 0,
+    "expectedRefusedCount": 0,
+    "expectedLegacyN1Count": 1,
+    "expectedStatementKinds": ["path"]
+  },
+  {
+    "id": "cst-legacy-n1-fake-ignored",
+    "kind": "cst-parse",
+    "source": "\\begin{tikzpicture}\n  \\draw (0,0) -- (1,1); % tikzarium:n1:not-valid-hex\n\\end{tikzpicture}\n",
+    "expectedPictureCount": 1,
+    "expectedOpaqueCount": 0,
+    "expectedRefusedCount": 0,
+    "expectedLegacyN1Count": 0,
+    "expectedStatementKinds": ["path"]
+  },
+  {
+    "id": "cst-nested-layer-scope",
+    "kind": "cst-parse",
+    "source": "\\begin{tikzpicture}\n  \\begin{pgfonlayer}{main}\n    \\begin{scope}[scale=2]\n      \\draw (0,0) -- (1,1);\n    \\end{scope}\n  \\end{pgfonlayer}\n\\end{tikzpicture}\n",
+    "expectedPictureCount": 1,
+    "expectedOpaqueCount": 0,
+    "expectedRefusedCount": 0,
+    "expectedLegacyN1Count": 0,
+    "expectedStatementKinds": ["layer"]
+  },
+  {
+    "id": "clean-n1-crlf-preserve-comments",
+    "kind": "clean-n1",
+    "source": "% Пользовательский комментарий 🚀\r\n\\begin{tikzpicture}\r\n  \\draw (0,0) -- (1,1); % tikzarium:n1:7b22736368656d61223a312c226964223a312c22746f6f6c223a226c696e65222c226472616674223a7b2276616c756573223a7b7d7d7d\r\n\\end{tikzpicture}\r\n",
+    "expectedLegacyN1Count": 1,
+    "accepted": true,
+    "expectedNextSource": "% Пользовательский комментарий 🚀\r\n\\begin{tikzpicture}\r\n  \\draw (0,0) -- (1,1);\r\n\\end{tikzpicture}\r\n"
+  },
+  {
+    "id": "clean-n1-multiple-skip-fake-and-verbatim",
+    "kind": "clean-n1",
+    "source": "\\begin{tikzpicture}\n  \\draw (0,0) -- (1,0); % tikzarium:n1:7b22736368656d61223a312c226964223a312c22746f6f6c223a226c696e65222c226472616674223a7b2276616c756573223a7b7d7d7d\n  \\draw (0,1) -- (1,1); % tikzarium:n1:7b22736368656d61223a312c226964223a322c22746f6f6c223a226c696e65222c226472616674223a7b2276616c756573223a7b7d7d7d\n  \\draw (0,2) -- (1,2); % user note\n  \\draw (0,3) -- (1,3); % tikzarium:n1:deadbeef\n  \\begin{verbatim}\n  \\draw (0,4) -- (1,4); % tikzarium:n1:7b22736368656d61223a312c226964223a312c22746f6f6c223a226c696e65222c226472616674223a7b2276616c756573223a7b7d7d7d\n  \\end{verbatim}\n\\end{tikzpicture}\n",
+    "expectedLegacyN1Count": 2,
+    "accepted": true,
+    "expectedNextSource": "\\begin{tikzpicture}\n  \\draw (0,0) -- (1,0);\n  \\draw (0,1) -- (1,1);\n  \\draw (0,2) -- (1,2); % user note\n  \\draw (0,3) -- (1,3); % tikzarium:n1:deadbeef\n  \\begin{verbatim}\n  \\draw (0,4) -- (1,4); % tikzarium:n1:7b22736368656d61223a312c226964223a312c22746f6f6c223a226c696e65222c226472616674223a7b2276616c756573223a7b7d7d7d\n  \\end{verbatim}\n\\end{tikzpicture}\n"
+  },
+  {
+    "id": "editability-free-literal",
+    "kind": "editability",
+    "token": "2.40cm",
+    "expectedEditability": "free-literal"
+  },
+  {
+    "id": "editability-parametric-var",
+    "kind": "editability",
+    "token": "\\R",
+    "expectedEditability": "parametric-var"
+  },
+  {
+    "id": "editability-relational-positioning",
+    "kind": "editability",
+    "token": "right=1.2cm of A",
+    "expectedEditability": "relational-offset"
+  },
+  {
+    "id": "editability-relational-calc",
+    "kind": "editability",
+    "token": "($(A)!0.35!90:(B)$)",
+    "expectedEditability": "relational-offset"
+  },
+  {
+    "id": "editability-derived-perp",
+    "kind": "editability",
+    "token": "(A |- B)",
+    "expectedEditability": "derived-zero-dof"
+  },
+  {
+    "id": "editability-derived-intersection",
+    "kind": "editability",
+    "token": "intersection-1",
+    "expectedEditability": "derived-zero-dof"
+  },
+  {
+    "id": "multi-patch-disjoint-lf",
+    "kind": "multi-patch",
+    "source": "\\draw (0,0) -- (1,1);\n\\draw (2,2) -- (3,3);\n",
+    "patches": [
+      {
+        "startOffset": 15,
+        "endOffset": 20,
+        "replacement": "(4cm,5cm)",
+        "expectedText": "(1,1)",
+        "descriptionRu": "Замена первой конечной точки"
+      },
+      {
+        "startOffset": 28,
+        "endOffset": 33,
+        "replacement": "(6cm,7cm)",
+        "expectedText": "(2,2)",
+        "descriptionRu": "Замена второй начальной точки"
+      }
+    ],
+    "expectedDigest": null,
+    "accepted": true,
+    "expectedNextSource": "\\draw (0,0) -- (4cm,5cm);\n\\draw (6cm,7cm) -- (3,3);\n"
+  },
+  {
+    "id": "multi-patch-disjoint-crlf-unicode",
+    "kind": "multi-patch",
+    "source": "% Тест 🚀\r\n\\draw (0,0) -- (1,1);\r\n\\node {α};\r\n",
+    "patches": [
+      {
+        "startOffset": 27,
+        "endOffset": 30,
+        "replacement": "2,3",
+        "expectedText": "1,1",
+        "descriptionRu": "Сдвиг координаты после CRLF и эмодзи"
+      },
+      {
+        "startOffset": 41,
+        "endOffset": 42,
+        "replacement": "β²",
+        "expectedText": "α",
+        "descriptionRu": "Обновление греческой метки"
+      }
+    ],
+    "expectedDigest": null,
+    "accepted": true,
+    "expectedNextSource": "% Тест 🚀\r\n\\draw (0,0) -- (2,3);\r\n\\node {β²};\r\n"
+  },
+  {
+    "id": "multi-patch-reject-overlap",
+    "kind": "multi-patch",
+    "source": "abcdef",
+    "patches": [
+      {
+        "startOffset": 0,
+        "endOffset": 4,
+        "replacement": "X",
+        "descriptionRu": "Первый перекрывающийся диапазон"
+      },
+      {
+        "startOffset": 3,
+        "endOffset": 6,
+        "replacement": "Y",
+        "descriptionRu": "Второй перекрывающийся диапазон"
+      }
+    ],
+    "expectedDigest": null,
+    "accepted": false,
+    "expectedNextSource": "abcdef"
+  },
+  {
+    "id": "multi-patch-reject-stale-digest",
+    "kind": "multi-patch",
+    "source": "\\draw (0,0) -- (1,1);",
+    "patches": [
+      {
+        "startOffset": 0,
+        "endOffset": 5,
+        "replacement": "\\path",
+        "descriptionRu": "Патч устаревшей ревизии"
+      }
+    ],
+    "expectedDigest": "0000000000000000000000000000000000000000000000000000000000000000",
+    "accepted": false,
+    "expectedNextSource": "\\draw (0,0) -- (1,1);"
+  },
+  {
+    "id": "multi-patch-reject-crlf-split",
+    "kind": "multi-patch",
+    "source": "a\r\nb",
+    "patches": [
+      {
+        "startOffset": 2,
+        "endOffset": 2,
+        "replacement": "X",
+        "descriptionRu": "Запрет разрыва CRLF"
+      }
+    ],
+    "expectedDigest": null,
+    "accepted": false,
+    "expectedNextSource": "a\r\nb"
+  },
+  {
+    "id": "multi-patch-reject-surrogate-split",
+    "kind": "multi-patch",
+    "source": "a🚀b",
+    "patches": [
+      {
+        "startOffset": 2,
+        "endOffset": 2,
+        "replacement": "X",
+        "descriptionRu": "Запрет разрыва суррогатной пары UTF-16"
+      }
+    ],
+    "expectedDigest": null,
+    "accepted": false,
+    "expectedNextSource": "a🚀b"
+  },
+  {
+    "id": "multi-patch-reject-expected-text-mismatch",
+    "kind": "multi-patch",
+    "source": "\\draw (0,0) -- (1,1);",
+    "patches": [
+      {
+        "startOffset": 7,
+        "endOffset": 10,
+        "replacement": "2,2",
+        "expectedText": "9,9",
+        "descriptionRu": "Отказ при несовпадении expectedText"
+      }
+    ],
+    "expectedDigest": null,
+    "accepted": false,
+    "expectedNextSource": "\\draw (0,0) -- (1,1);"
+  }
+]

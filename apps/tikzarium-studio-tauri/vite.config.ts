@@ -34,6 +34,11 @@ export default defineConfig({
               priority: 22,
             },
             {
+              name: 'domain-tikz-cst',
+              test: /src[\\/]domain[\\/]tikz-cst[\\/]/,
+              priority: 21,
+            },
+            {
               name: 'domain-ledgers',
               test: /src[\\/]domain[\\/](requirementsLedger|insightsAndPlans|workspaceAndEngineeringStageBundle|scientificNotationsAndAuditBundle)/,
               priority: 20,

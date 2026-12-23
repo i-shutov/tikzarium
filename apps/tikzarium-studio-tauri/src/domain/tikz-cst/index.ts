@@ -1,0 +1,115 @@
+/**
+ * Barrel exports for the Span-Preserving Clean-TikZ CST mirror (TS-1).
+ */
+
+export {
+  LEGACY_N1_MARKER,
+  MAX_CST_NODES,
+  MAX_CST_SOURCE_CHARS,
+  MAX_GROUP_DEPTH,
+} from './model';
+export type {
+  CharSpan,
+  DecidabilityClass,
+  EditabilityMode,
+  PreambleItem,
+  PreambleItemKind,
+  TikzCstDocument,
+  TikzPictureBlock,
+  TikzStatement,
+  TikzStatementKind,
+} from './model';
+
+export {
+  CLASS_C_TOKENS,
+  computeLineStarts,
+  decodeLegacyN1Hex,
+  detectClassCToken,
+  detectLegacyN1Span,
+  detectLineEnding,
+  extractNodeNameAndAt,
+  findMatchingBrace,
+  findMatchingBracket,
+  findMatchingEnvEnd,
+  findMatchingParen,
+  findStatementEnd,
+  hasInlineNodeInPath,
+  isEscapedAt,
+  isVerbatimEnvName,
+  makeCharSpan,
+  matchBeginOrEndEnv,
+  offsetToLine,
+  readControlWord,
+  skipLineComment,
+  skipWsAndComments,
+  trySkipVerb,
+  trySkipVerbatimEnv,
+} from './lexer';
+export type { DecodedLegacyN1Payload, ExtractedNodeMeta, LegacyN1Hit } from './lexer';
+
+export {
+  classifyTokenEditability,
+  findStatementById,
+  isClassCTokenName,
+  parseTikzCst,
+  planCleanLegacyN1,
+} from './parser';
+
+export { applyMultiSpanCheckedPatch } from './multiSpanPatch';
+export type { MultiSpanPatchItem, MultiSpanPatchResult } from './multiSpanPatch';
+
+export {
+  generateCleanTikzPrimitive,
+  insertCleanPrimitiveIntoSource,
+  parseCleanPrimitivesFromCst,
+  parseScenePrimitives,
+  parseTikzCoordLiteralToCm,
+  patchCleanPrimitiveInSource,
+  reconcileLegacyN1WithTeX,
+} from './cleanPrimitiveBridge';
+export type { CleanParsedPrimitive, CleanPrimitiveTool } from './cleanPrimitiveBridge';
+
+export {
+  buildStyleCascadeFromSource,
+  extractPgfLayersAndClips,
+  parsePgfKeysAst,
+  patchPgfKeyInBracket,
+  planDeclarePgfLayer,
+  planMoveStatementToLayer,
+  planUpsertTikzStyle,
+  planWrapStatementsInScope,
+  resolveStatementStyle,
+  stripOuterBraces,
+} from './pgfkeysCascade';
+export type {
+  ClipStatementInfo,
+  PgfKeyEntry,
+  PgfKeyHandler,
+  PgfLayerBlock,
+  PgfLayersAndClipsResult,
+  PropertyProvenance,
+  ResolvedStyleMap,
+  StyleCascade,
+  StyleProvenanceSource,
+  TikzStyleDefinition,
+} from './pgfkeysCascade';
+
+export {
+  DEFAULT_BASIS_3D,
+  IDENTITY_AFFINE,
+  affineDeterminant,
+  affineToSvgTransform,
+  applyAffinePoint,
+  computeScopeCtmStack,
+  findTransformCanvasWarnings,
+  invertAffine,
+  invertWorldDeltaToLocalCm,
+  multiplyAffine,
+  parseScopeCtmDelta,
+} from './ctmTransform';
+export type {
+  Affine2D,
+  Basis3D,
+  CtmState,
+  TransformCanvasWarning,
+} from './ctmTransform';

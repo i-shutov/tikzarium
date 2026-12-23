@@ -238,6 +238,7 @@ pub fn inspect_pdf_page_box_with_pdfinfo(
         .arg("-l")
         .arg("1")
         .arg("-box")
+        .arg("--")
         .arg(pdf_path)
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
@@ -322,10 +323,7 @@ mod tests {
             inspect_pdf_page_box(b"%PDF-1.4\n/MediaBox [0 0 0 100]\n"),
             None
         );
-        assert_eq!(
-            inspect_pdf_page_box(b"%PDF-1.4\n/MediaBox [1 2 3]\n"),
-            None
-        );
+        assert_eq!(inspect_pdf_page_box(b"%PDF-1.4\n/MediaBox [1 2 3]\n"), None);
         assert_eq!(
             inspect_pdf_page_box(b"%PDF-1.4\n/MediaBox [0 0 NaN 100]\n"),
             None

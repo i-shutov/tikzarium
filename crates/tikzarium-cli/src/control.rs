@@ -31,6 +31,12 @@ pub const CONTROL_OPS: &[&str] = &[
     "help.search",
     "scientific.scan",
     "scientific.patch",
+    "tikz.cst.parse",
+    "tikz.cst.patch",
+    "tikz.clean_legacy_n1",
+    "tikz.style.list",
+    "tikz.style.patch_key",
+    "tikz.layer.list",
     "deps.inspect",
     "bpmn.validate",
     "bpmn.export_svg",
@@ -261,6 +267,109 @@ pub fn dispatch_control_line(line: &str) -> Value {
                 Ok(report) => ok_resp(id, serde_json::to_value(report).unwrap_or(Value::Null)),
                 Err((_, msg)) => err_resp(id, msg),
             }
+        }
+        "tikz.cst.parse" => {
+            let Ok(source) = req_str(p, "source") else {
+                return err_resp(id, "Required string param: source.");
+            };
+            let revision = p.get("revision").and_then(Value::as_u64).unwrap_or(0);
+            match tikzarium_extensions::tikz_cst::parse_tikz_cst(source, revision) {
+                Ok(doc) => ok_resp(id, serde_json::to_value(doc).unwrap_or(Value::Null)),
+                Err(err) => err_resp(id, err.to_string()),
+            }
+        }
+        "tikz.cst.patch" => {
+            let (Ok(source), Ok(expected_sha), Ok(replacement)) = (
+                req_str(p, "source"),
+                req_str(p, "expectedSha256"),
+                req_str(p, "replacement"),
+            ) else {
+                return err_resp(
+                    id,
+                    "Required string params: source, expectedSha256, replacement.",
+                );
+            };
+            let revision = p.get("revision").and_then(Value::as_u64).unwrap_or(0);
+            let Some(start) = p.get("startByte").and_then(Value::as_u64) else {
+                return err_resp(id, "Required integer param: startByte.");
+            };
+            let Some(end) = p.get("endByte").and_then(Value::as_u64) else {
+                return err_resp(id, "Required integer param: endByte.");
+            };
+            let desc = p
+                .get("descriptionRu")
+                .and_then(Value::as_str)
+                .unwrap_or("Правка диапазона чистого TikZ");
+            let plan = tikzarium_extensions::tikz_cst::plan_span_replace(
+                source,
+                revision,
+                expected_sha,
+                start as usize,
+                end as usize,
+                replacement,
+                desc,
+            );
+            ok_resp(id, serde_json::to_value(plan).unwrap_or(Value::Null))
+        }
+        "tikz.clean_legacy_n1" => {
+            let Ok(source) = req_str(p, "source") else {
+                return err_resp(id, "Required string param: source.");
+            };
+            let revision = p.get("revision").and_then(Value::as_u64).unwrap_or(0);
+            let plan = tikzarium_extensions::tikz_cst::plan_clean_legacy_n1(source, revision);
+            ok_resp(id, serde_json::to_value(plan).unwrap_or(Value::Null))
+        }
+        "tikz.style.list" => {
+            let Ok(source) = req_str(p, "source") else {
+                return err_resp(id, "Required string param: source.");
+            };
+            let revision = p.get("revision").and_then(Value::as_u64).unwrap_or(0);
+            let Ok(doc) = tikzarium_extensions::tikz_cst::parse_tikz_cst(source, revision) else {
+                return err_resp(id, "Failed to parse TikZ CST.");
+            };
+            let cascade =
+                tikzarium_extensions::tikz_cst::TikzStyleCascade::from_document(&doc, source);
+            let layers = tikzarium_extensions::tikz_cst::detect_pgflayers_and_clips(&doc, source);
+            let warnings =
+                tikzarium_extensions::tikz_cst::detect_transform_canvas_warnings(&doc, source);
+            let every_hooks: Vec<(
+                &str,
+                Option<&tikzarium_extensions::tikz_cst::StyleDefinition>,
+            )> = tikzarium_extensions::tikz_cst::EVERY_HOOKS
+                .iter()
+                .map(|&h| (h, cascade.styles.get(h)))
+                .collect();
+            ok_resp(
+                id,
+                json!({
+                    "styles": cascade.styles,
+                    "every_hooks": every_hooks,
+                    "declared_layers": layers.declared_layers,
+                    "layer_order": layers.layer_order,
+                    "clip_count": layers.scoped_clips.len(),
+                    "transform_canvas_warnings": warnings,
+                }),
+            )
+        }
+        "tikz.style.patch_key" => {
+            let (Ok(bracket_src), Ok(key)) = (req_str(p, "bracketSrc"), req_str(p, "key")) else {
+                return err_resp(id, "Required string params: bracketSrc, key.");
+            };
+            let new_val = p.get("newValue").and_then(Value::as_str);
+            let next =
+                tikzarium_extensions::tikz_cst::patch_pgf_key_in_bracket(bracket_src, key, new_val);
+            ok_resp(id, json!({ "bracketSrc": next }))
+        }
+        "tikz.layer.list" => {
+            let Ok(source) = req_str(p, "source") else {
+                return err_resp(id, "Required string param: source.");
+            };
+            let revision = p.get("revision").and_then(Value::as_u64).unwrap_or(0);
+            let Ok(doc) = tikzarium_extensions::tikz_cst::parse_tikz_cst(source, revision) else {
+                return err_resp(id, "Failed to parse TikZ CST.");
+            };
+            let layers = tikzarium_extensions::tikz_cst::detect_pgflayers_and_clips(&doc, source);
+            ok_resp(id, serde_json::to_value(layers).unwrap_or(Value::Null))
         }
         other => err_resp(id, format!("Unknown control operation: '{other}'.")),
     }

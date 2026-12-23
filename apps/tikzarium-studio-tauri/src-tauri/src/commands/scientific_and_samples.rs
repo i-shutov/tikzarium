@@ -240,3 +240,106 @@ pub fn tz_plan_scientific_literal_edit(
         &req.replacement,
     )
 }
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ParseTikzCstResponseDto {
+    pub ok: bool,
+    pub document: Option<tikzarium_extensions::tikz_cst::TikzCstDocument>,
+    pub error_ru: Option<String>,
+}
+
+/// Lossless multi-line Clean-TikZ CST parser (`ARCH-API-01`, `TS-1`).
+#[tauri::command]
+pub fn tz_parse_tikz_cst(source: String, revision: u64) -> ParseTikzCstResponseDto {
+    match tikzarium_extensions::tikz_cst::parse_tikz_cst(&source, revision) {
+        Ok(doc) => ParseTikzCstResponseDto {
+            ok: true,
+            document: Some(doc),
+            error_ru: None,
+        },
+        Err(err) => ParseTikzCstResponseDto {
+            ok: false,
+            document: None,
+            error_ru: Some(err.to_string()),
+        },
+    }
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PlanTikzConstraintPatchRequest {
+    pub source: String,
+    pub revision: u64,
+    pub expected_sha256: String,
+    pub mode: String,
+    #[serde(default)]
+    pub start_byte: Option<usize>,
+    #[serde(default)]
+    pub end_byte: Option<usize>,
+    #[serde(default)]
+    pub replacement: Option<String>,
+    #[serde(default)]
+    pub description_ru: Option<String>,
+}
+
+/// Plans either a byte-checked span replacement or a full legacy `% tikzarium:n1:` cleanup.
+#[tauri::command]
+pub fn tz_plan_tikz_constraint_patch(
+    req: PlanTikzConstraintPatchRequest,
+) -> tikzarium_extensions::tikz_cst::CstPatchPlan {
+    match req.mode.as_str() {
+        "clean_legacy_n1" => {
+            let live_sha = crate::patch_engine::sha256_hex(&req.source);
+            if !req.expected_sha256.is_empty() && req.expected_sha256 != live_sha {
+                return tikzarium_extensions::tikz_cst::CstPatchPlan {
+                    ok: false,
+                    source_revision: req.revision,
+                    before_sha256: live_sha,
+                    edits: Vec::new(),
+                    refusal_ru: Some(
+                        "Отклонён план очистки устаревшей ревизии исходника (несовпадение SHA-256)."
+                            .to_owned(),
+                    ),
+                };
+            }
+            tikzarium_extensions::tikz_cst::plan_clean_legacy_n1(&req.source, req.revision)
+        }
+        "span_replace" => {
+            let (Some(start), Some(end), Some(repl)) =
+                (req.start_byte, req.end_byte, req.replacement.as_deref())
+            else {
+                return tikzarium_extensions::tikz_cst::CstPatchPlan {
+                    ok: false,
+                    source_revision: req.revision,
+                    before_sha256: crate::patch_engine::sha256_hex(&req.source),
+                    edits: Vec::new(),
+                    refusal_ru: Some(
+                        "Для режима 'span_replace' требуются startByte, endByte и replacement."
+                            .to_owned(),
+                    ),
+                };
+            };
+            tikzarium_extensions::tikz_cst::plan_span_replace(
+                &req.source,
+                req.revision,
+                &req.expected_sha256,
+                start,
+                end,
+                repl,
+                req.description_ru
+                    .as_deref()
+                    .unwrap_or("Правка диапазона чистого TikZ"),
+            )
+        }
+        other => tikzarium_extensions::tikz_cst::CstPatchPlan {
+            ok: false,
+            source_revision: req.revision,
+            before_sha256: crate::patch_engine::sha256_hex(&req.source),
+            edits: Vec::new(),
+            refusal_ru: Some(format!(
+                "Неизвестный режим патчера CST '{other}'. Допустимы 'clean_legacy_n1' и 'span_replace'."
+            )),
+        },
+    }
+}

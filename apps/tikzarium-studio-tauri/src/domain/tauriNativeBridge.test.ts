@@ -26,8 +26,8 @@ test('Adaptive EngineAdapter selects web-express-gs-xelatex when __TAURI_INTERNA
   assert.equal(isTauriRuntime({}), false);
   const webAdapter = createAdaptiveEngineAdapter('', {});
   assert.equal(webAdapter.adapterId, 'web-express-gs-xelatex');
-  assert.equal(TAURI_V2_IPC_CATALOG.length, 22);
-  assert.equal(new Set(TAURI_V2_IPC_CATALOG.map((c) => c.command)).size, 22);
+  assert.equal(TAURI_V2_IPC_CATALOG.length, 24);
+  assert.equal(new Set(TAURI_V2_IPC_CATALOG.map((c) => c.command)).size, 24);
 });
 
 test('Adaptive EngineAdapter routes renderPdfUnderlay, doctor, save, and file watcher via Tauri v2 IPC', async () => {

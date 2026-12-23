@@ -351,6 +351,20 @@ export const TAURI_V2_IPC_CATALOG: readonly TauriIpcCommandSpec[] = [
     purposeRu: 'Нативная zero-dep валидация OMG BPMN 2.0 XML + BPMNDI и экспорт в SVG / standalone TikZ (preview / HOSTED_GUI).',
     securityInvariantRu: 'Строгий XXE/DOCTYPE-отказ, сохранность extensionElements/комментариев/CRLF и аудит безопасности SVG.',
   },
+  {
+    command: 'tz_parse_tikz_cst',
+    rustHandler: 'commands::tz_parse_tikz_cst',
+    upstreamCrateBinding: 'tikzarium_extensions::tikz_cst::parse_tikz_cst',
+    purposeRu: 'Многострочный span-preserving разбор чистого TikZ в CST с изоляцией OpaqueSpanNode (Класс B) и отказом RefusedControlNode (Класс C).',
+    securityInvariantRu: 'Только чтение без макрораскрытия и запуска TeX; ограничение 12 МиБ и глубина скобок 96.',
+  },
+  {
+    command: 'tz_plan_tikz_constraint_patch',
+    rustHandler: 'commands::tz_plan_tikz_constraint_patch',
+    upstreamCrateBinding: 'tikzarium_extensions::tikz_cst::{plan_span_replace, plan_clean_legacy_n1}',
+    purposeRu: 'Планирование минимального ревизионно-проверенного патча чистого TikZ или безопасная очистка устаревших % tikzarium:n1:.',
+    securityInvariantRu: 'Проверка SHA-256 ревизии, границ UTF-8 и CRLF; никогда не повреждает соседний код или комментарии автора.',
+  },
 ] as const;
 
 function resolveGlobalTauriInternals(

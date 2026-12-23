@@ -86,6 +86,7 @@ import {
 } from './inspector/InspectorScientificAdaptersCard';
 import { InspectorDataDependenciesCard } from './inspector/InspectorDataDependenciesCard';
 import { InspectorTikzSemanticsCard } from './inspector/InspectorTikzSemanticsCard';
+import { InspectorStyleCascadeCard } from './inspector/InspectorStyleCascadeCard';
 import {
   bindPrimitiveParamToVariable,
   evaluateTikzExprToCm,
@@ -719,13 +720,19 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
         {activeTab === 'object' && (
           <>
             {source && onApplyDirectSourcePatch && (
-              <InspectorTikzSemanticsCard
-                source={source}
-                ownedPrimitives={ownedPrimitives}
-                selectedPrimitive={selectedPrimitive}
-                selectedPrimitives={selectedPrimitives}
-                onApplyDirectSourcePatch={onApplyDirectSourcePatch}
-              />
+              <>
+                <InspectorTikzSemanticsCard
+                  source={source}
+                  ownedPrimitives={ownedPrimitives}
+                  selectedPrimitive={selectedPrimitive}
+                  selectedPrimitives={selectedPrimitives}
+                  onApplyDirectSourcePatch={onApplyDirectSourcePatch}
+                />
+                <InspectorStyleCascadeCard
+                  source={source}
+                  onApplySourcePatch={onApplyDirectSourcePatch}
+                />
+              </>
             )}
             {/* Package-Semantic Clean Object Inspector (NO % tikzarium:n1: comments) */}
             {selectedPackageObject && onPatchPackageObject && (

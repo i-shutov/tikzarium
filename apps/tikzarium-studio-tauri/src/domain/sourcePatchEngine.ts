@@ -293,6 +293,12 @@ export interface PdfUnderlayRenderResponse {
   errorRu?: string;
 }
 
+export {
+  applyMultiSpanCheckedPatch,
+  type MultiSpanPatchItem,
+  type MultiSpanPatchResult,
+} from './tikz-cst/multiSpanPatch';
+
 export interface EngineAdapter {
   readonly adapterId: 'web-express-gs-xelatex' | 'rust-tauri-v2-ipc' | 'rust-native-bridge';
   applyPatch(

@@ -1134,8 +1134,9 @@ pub fn run_export_cmd(args: &[String]) -> i32 {
 
 pub fn run_scan_cmd(args: &[String]) -> i32 {
     let json = has_flag(args, "--json");
+    let use_cst = has_flag(args, "--cst");
     if args.len() < 3 {
-        eprintln!("Expected: scan <source.tex> [--revision <u64>] [--json]");
+        eprintln!("Expected: scan <source.tex> [--cst] [--revision <u64>] [--json]");
         return 1;
     }
     let source_path = PathBuf::from(&args[2]);
@@ -1160,6 +1161,35 @@ pub fn run_scan_cmd(args: &[String]) -> i32 {
             return 4;
         }
     };
+    if use_cst {
+        return match tikzarium_extensions::tikz_cst::parse_tikz_cst(&text, rev) {
+            Ok(doc) => {
+                if json {
+                    print_json(&serde_json::json!({ "ok": true, "document": doc }));
+                } else {
+                    println!(
+                        "CST {}: {} pictures, {} preamble, {} opaque, {} refused, {} legacy-n1 (sha256={})",
+                        source_path.display(),
+                        doc.pictures.len(),
+                        doc.preamble.len(),
+                        doc.opaque_count,
+                        doc.refused_count,
+                        doc.legacy_n1_count,
+                        doc.source_sha256
+                    );
+                }
+                0
+            }
+            Err(err) => {
+                if json {
+                    print_json(&serde_json::json!({ "ok": false, "error": err.to_string() }));
+                } else {
+                    eprintln!("CST parse failed: {err}");
+                }
+                3
+            }
+        };
+    }
     let report = scan_tex_source(&text, rev);
     if json {
         print_json(&report);
@@ -1199,14 +1229,114 @@ pub fn run_scan_cmd(args: &[String]) -> i32 {
 pub fn run_patch_cmd(args: &[String]) -> i32 {
     let json = has_flag(args, "--json");
     let in_place = has_flag(args, "--in-place");
+    let clean_legacy_n1 = has_flag(args, "--clean-legacy-n1");
     if args.len() < 3 {
         eprintln!(
-            "Expected: patch <source.tex> --instance <idx> --key <key> --expected-old <val> --replacement <val> [--out <dest.tex> | --in-place] [--revision <u64>] [--json]"
+            "Expected: patch <source.tex> (--clean-legacy-n1 | --instance <idx> --key <key> --expected-old <val> --replacement <val>) [--out <dest.tex> | --in-place] [--revision <u64>] [--json]"
         );
         return 1;
     }
     let source_path = PathBuf::from(&args[2]);
     let opts = &args[3..];
+    if clean_legacy_n1 {
+        let revision = match take_flag_value(opts, "--revision") {
+            Ok(Some(raw)) => match raw.parse::<u64>() {
+                Ok(v) => v,
+                Err(_) => {
+                    eprintln!("Invalid --revision: {raw}");
+                    return 1;
+                }
+            },
+            Ok(None) => 0,
+            Err(e) => {
+                eprintln!("{e}");
+                return 1;
+            }
+        };
+        let out_path = match take_flag_value(opts, "--out") {
+            Ok(v) => v.map(PathBuf::from),
+            Err(e) => {
+                eprintln!("{e}");
+                return 1;
+            }
+        };
+        if in_place && out_path.is_some() {
+            eprintln!("Use either --in-place or --out, not both.");
+            return 1;
+        }
+        let text = match fs::read_to_string(&source_path) {
+            Ok(t) => t,
+            Err(e) => {
+                eprintln!("Cannot read {}: {e}", source_path.display());
+                return 4;
+            }
+        };
+        let plan = tikzarium_extensions::tikz_cst::plan_clean_legacy_n1(&text, revision);
+        if !plan.ok {
+            if json {
+                print_json(&plan);
+            } else {
+                eprintln!("{}", plan.refusal_ru.as_deref().unwrap_or("Refused"));
+            }
+            return 3;
+        }
+        let mut patched = text.clone();
+        let mut edits_desc = plan.edits.clone();
+        edits_desc.sort_by_key(|e| std::cmp::Reverse((e.start_byte, e.end_byte)));
+        for edit in &edits_desc {
+            if edit.end_byte <= patched.len()
+                && patched.is_char_boundary(edit.start_byte)
+                && patched.is_char_boundary(edit.end_byte)
+                && &patched[edit.start_byte..edit.end_byte] == edit.expected_old.as_str()
+            {
+                patched.replace_range(edit.start_byte..edit.end_byte, &edit.replacement);
+            } else {
+                eprintln!("Legacy n1 cleanup edit out of sync.");
+                return 3;
+            }
+        }
+        let mut wrote_path = None;
+        if !edits_desc.is_empty() {
+            if in_place {
+                if let Err(e) = check_safe_inplace_target(&source_path, &["tex", "tikz"]) {
+                    eprintln!("{e}");
+                    return 4;
+                }
+                if let Err(e) = atomic_write_bytes(&source_path, patched.as_bytes()) {
+                    eprintln!("Cannot write cleaned file in place: {e}");
+                    return 4;
+                }
+                wrote_path = Some(source_path.display().to_string());
+            } else if let Some(ref dest) = out_path {
+                if let Err(e) = check_safe_output_path(&source_path, dest, &["tex", "tikz"]) {
+                    eprintln!("{e}");
+                    return 4;
+                }
+                if let Err(e) = atomic_write_bytes(dest, patched.as_bytes()) {
+                    eprintln!("Cannot write cleaned file: {e}");
+                    return 4;
+                }
+                wrote_path = Some(dest.display().to_string());
+            }
+        }
+        let after_sha = sha256_bytes_hex(patched.as_bytes());
+        if json {
+            print_json(&serde_json::json!({
+                "ok": true,
+                "removedCount": edits_desc.len(),
+                "beforeSha256": plan.before_sha256,
+                "afterSha256": after_sha,
+                "wrotePath": wrote_path,
+            }));
+        } else {
+            println!(
+                "Cleaned {} legacy n1 markers ({})",
+                edits_desc.len(),
+                wrote_path.as_deref().unwrap_or("dry-run")
+            );
+        }
+        return 0;
+    }
     let parse_req = |flag: &str| -> Result<&str, i32> {
         match take_flag_value(opts, flag) {
             Ok(Some(v)) => Ok(v),
