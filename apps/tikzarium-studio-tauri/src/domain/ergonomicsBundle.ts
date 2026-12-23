@@ -17,6 +17,7 @@ import {
   translateOwnedPrimitiveCm,
 } from './tikzEngine';
 import type { OwnedPrimitive, TexDiagnostic } from './tikzEngine';
+import { planFixMatrixBeamerAmpersand } from './tikz-cst';
 
 // ============================================================================
 // P01: Interactive On-Canvas Resize & Bezier Control Handles
@@ -1097,6 +1098,17 @@ export function applyDiagnosticQuickFix(
       ok: plan.ok,
       nextSource: plan.nextSource,
       summaryRu: 'Подключена библиотека \\usetikzlibrary{arrows.meta}',
+    };
+  }
+
+  if (diag.quickFixId === 'fix-matrix-ampersand') {
+    const plan = planFixMatrixBeamerAmpersand(source, diag.lineNumber);
+    return {
+      ok: plan.ok,
+      nextSource: plan.ok ? plan.nextSource : source,
+      summaryRu: plan.ok
+        ? 'Добавлена опция ampersand replacement=\\& и заменены разделители ячеек матрицы'
+        : plan.errorRu ?? 'Не удалось исправить \\matrix для Beamer',
     };
   }
 

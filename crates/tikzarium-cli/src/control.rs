@@ -44,6 +44,8 @@ pub const CONTROL_OPS: &[&str] = &[
     "tikz.plot.scan_general",
     "tikz.node.inspect",
     "tikz.geom.intersect",
+    "tikz.matrix.inspect",
+    "tikz.graph.inspect",
     "deps.inspect",
     "bpmn.validate",
     "bpmn.export_svg",
@@ -465,6 +467,24 @@ pub fn dispatch_control_line(line: &str) -> Value {
                 };
             let hits = tikzarium_extensions::tikz_cst::intersect_curves(&c1, &c2, tol);
             ok_resp(id, json!({ "points": hits }))
+        }
+        "tikz.matrix.inspect" => {
+            let Ok(statement) = req_str(p, "statement") else {
+                return err_resp(id, "Required string param: statement.");
+            };
+            match tikzarium_extensions::tikz_cst::parse_matrix_spec(statement, 0, 1) {
+                Some(spec) => ok_resp(id, serde_json::to_value(spec).unwrap_or(Value::Null)),
+                None => err_resp(id, "Statement is not a supported TikZ matrix."),
+            }
+        }
+        "tikz.graph.inspect" => {
+            let Ok(statement) = req_str(p, "statement") else {
+                return err_resp(id, "Required string param: statement.");
+            };
+            match tikzarium_extensions::tikz_cst::parse_graph_spec(statement, 0) {
+                Some(spec) => ok_resp(id, serde_json::to_value(spec).unwrap_or(Value::Null)),
+                None => err_resp(id, "Statement is not a supported TikZ graph."),
+            }
         }
         other => err_resp(id, format!("Unknown control operation: '{other}'.")),
     }

@@ -6,6 +6,7 @@
 
 pub mod coord_calc;
 pub mod ctm;
+pub mod layouts;
 pub mod lexer;
 pub mod model;
 pub mod parser;
@@ -20,6 +21,12 @@ pub use coord_calc::{CoordEvalContext, ResolvedCoord, eval_path_let_bindings, re
 pub use ctm::{
     Affine2D, Basis3D, CtmDelta, CtmState, detect_transform_canvas_warnings,
     invert_world_delta_to_local, parse_scope_ctm_delta, parse_tex_length_cm,
+};
+pub use layouts::{
+    ChainNodeSpec, ChainSpec, GraphEdgeSpec, GraphSpec, MAX_TREE_DEPTH, MatrixCellSpec, MatrixSpec,
+    TreeNodeSpec, detect_graphdrawing_lualatex_requirement,
+    detect_matrix_beamer_ampersand_conflict, inspect_chains, parse_graph_spec, parse_matrix_spec,
+    parse_tikz_tree, plan_patch_matrix_cell,
 };
 pub use model::*;
 pub use parser::{find_statement_by_id, parse_tikz_cst};

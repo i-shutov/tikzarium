@@ -52,21 +52,28 @@ import {
   inspectAndEvalTikzMath,
   inspectForeachStatement,
   parseCleanNodeSpec,
+  parseGraphSpec,
+  parseMatrixSpec,
   parsePathActionGraph,
   parseScenePrimitives,
   parseTikzCst,
   patchCleanPrimitiveInSource,
   patchPgfKeyInBracket,
+  planAppendChainNode,
   planAppendPathSegment,
+  planAppendTreeChild,
   planCleanLegacyN1,
   planConstructPathIntersections,
   planDeclarePgfLayer,
   planInsertAnglePic,
   planInsertCircleThrough,
   planInsertFitNode,
+  planInsertMatrixCol,
+  planInsertMatrixRow,
   planInsertPerpendicularFoot,
   planInsertPositionedNode,
   planMoveStatementToLayer,
+  planPatchMatrixCell,
   planPatchMultipartNode,
   planPatchPathSegmentCoord,
   planPatchTikzMathVar,
@@ -186,6 +193,12 @@ export const MULTI_DOMAIN_OPERATIONS = [
   'tikz.geom.circle_through',
   'tikz.geom.pic_angle',
   'tikz.geom.perpendicular_foot',
+  'tikz.matrix.inspect',
+  'tikz.matrix.patch_cell',
+  'tikz.matrix.insert_row_col',
+  'tikz.chain.append',
+  'tikz.tree.add_child',
+  'tikz.graph.inspect',
 ] as const;
 
 export type MultiDomainOperationName = (typeof MULTI_DOMAIN_OPERATIONS)[number];
@@ -1185,6 +1198,81 @@ export function executeMultiDomainOperation(
       const spec = params as unknown as InsertPerpendicularFootSpec;
       const res = planInsertPerpendicularFoot(src, spec, expectedDigest);
       return res.ok ? { ok: true, result: res } : { ok: false, error: res.errorRu ?? 'Ошибка перпендикуляра.' };
+    }
+
+    case 'tikz.matrix.inspect': {
+      const stmt = typeof params.statement === 'string' ? params.statement : '';
+      const spec = parseMatrixSpec(stmt, 0);
+      return spec
+        ? { ok: true, result: spec }
+        : { ok: false, error: 'Оператор не является поддерживаемой \\matrix.' };
+    }
+
+    case 'tikz.matrix.patch_cell': {
+      const src = typeof params.source === 'string' ? params.source : '';
+      const statementId = typeof params.statementId === 'string' ? params.statementId : '';
+      const row = Number(params.row);
+      const col = Number(params.col);
+      const newContent = typeof params.newContent === 'string' ? params.newContent : '';
+      const expectedDigest =
+        typeof params.expectedDigest === 'string' ? params.expectedDigest : undefined;
+      if (!Number.isInteger(row) || !Number.isInteger(col) || row < 0 || col < 0) {
+        return { ok: false, error: 'Требуются неотрицательные целые row и col.' };
+      }
+      const res = planPatchMatrixCell(src, statementId, row, col, newContent, expectedDigest);
+      return res.ok ? { ok: true, result: res } : { ok: false, error: res.errorRu ?? 'Ошибка патча ячейки.' };
+    }
+
+    case 'tikz.matrix.insert_row_col': {
+      const src = typeof params.source === 'string' ? params.source : '';
+      const statementId = typeof params.statementId === 'string' ? params.statementId : '';
+      const axis = params.axis === 'col' ? 'col' : 'row';
+      const cells = Array.isArray(params.cells)
+        ? params.cells.filter((x): x is string => typeof x === 'string')
+        : [];
+      const afterIndex =
+        typeof params.afterIndex === 'number' && Number.isInteger(params.afterIndex)
+          ? params.afterIndex
+          : undefined;
+      const expectedDigest =
+        typeof params.expectedDigest === 'string' ? params.expectedDigest : undefined;
+      const res =
+        axis === 'col'
+          ? planInsertMatrixCol(src, statementId, cells, afterIndex, expectedDigest)
+          : planInsertMatrixRow(src, statementId, cells, afterIndex, expectedDigest);
+      return res.ok ? { ok: true, result: res } : { ok: false, error: res.errorRu ?? 'Ошибка вставки строки/столбца.' };
+    }
+
+    case 'tikz.chain.append': {
+      const src = typeof params.source === 'string' ? params.source : '';
+      const chainName = typeof params.chainName === 'string' ? params.chainName : '';
+      const labelTex = typeof params.labelTex === 'string' ? params.labelTex : '';
+      const nodeName = typeof params.nodeName === 'string' ? params.nodeName : undefined;
+      const join = typeof params.join === 'boolean' ? params.join : true;
+      const expectedDigest =
+        typeof params.expectedDigest === 'string' ? params.expectedDigest : undefined;
+      const res = planAppendChainNode(src, chainName, labelTex, { nodeName, join }, expectedDigest);
+      return res.ok ? { ok: true, result: res } : { ok: false, error: res.errorRu ?? 'Ошибка добавления в цепочку.' };
+    }
+
+    case 'tikz.tree.add_child': {
+      const src = typeof params.source === 'string' ? params.source : '';
+      const statementId = typeof params.statementId === 'string' ? params.statementId : '';
+      const labelTex = typeof params.labelTex === 'string' ? params.labelTex : '';
+      const childOpts = typeof params.childOpts === 'string' ? params.childOpts : undefined;
+      const nodeOpts = typeof params.nodeOpts === 'string' ? params.nodeOpts : undefined;
+      const expectedDigest =
+        typeof params.expectedDigest === 'string' ? params.expectedDigest : undefined;
+      const res = planAppendTreeChild(src, statementId, labelTex, { childOpts, nodeOpts }, expectedDigest);
+      return res.ok ? { ok: true, result: res } : { ok: false, error: res.errorRu ?? 'Ошибка добавления ветви.' };
+    }
+
+    case 'tikz.graph.inspect': {
+      const stmt = typeof params.statement === 'string' ? params.statement : '';
+      const spec = parseGraphSpec(stmt, 0);
+      return spec
+        ? { ok: true, result: spec }
+        : { ok: false, error: 'Оператор не является поддерживаемым \\graph.' };
     }
   }
 }

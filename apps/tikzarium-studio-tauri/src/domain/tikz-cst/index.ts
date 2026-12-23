@@ -252,3 +252,29 @@ export type {
   QuotesBabelWarning,
   Size2D,
 } from './relationalGeometrySolver';
+
+export {
+  MAX_TREE_DEPTH,
+  detectGraphdrawingLuaLatexRequirement,
+  detectMatrixBeamerAmpersandConflict,
+  inspectChains,
+  parseGraphSpec,
+  parseMatrixSpec,
+  parseTikzTree,
+  planAppendChainNode,
+  planAppendTreeChild,
+  planFixMatrixBeamerAmpersand,
+  planInsertMatrixCol,
+  planInsertMatrixRow,
+  planPatchMatrixCell,
+} from './structuralLayouts';
+export type {
+  ChainNodeSpec,
+  ChainSpec,
+  GraphEdgeSpec,
+  GraphSpec,
+  GraphdrawingLuaGuardResult,
+  MatrixCellSpec,
+  MatrixSpec,
+  TreeNodeSpec,
+} from './structuralLayouts';

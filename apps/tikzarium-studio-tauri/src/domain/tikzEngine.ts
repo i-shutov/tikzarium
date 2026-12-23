@@ -6,6 +6,8 @@ import {
   isSafeSymbolicTikzDimension,
 } from './tikzSemanticEngine';
 import {
+  detectGraphdrawingLuaLatexRequirement,
+  detectMatrixBeamerAmpersandConflict,
   detectQuotesBabelWarning,
   findTransformCanvasWarnings,
   parseCleanPrimitivesFromCst,
@@ -86,6 +88,7 @@ export type QuickFixKind =
   | 'close-math-dollar'
   | 'add-fontspec-cyrillic'
   | 'fix-italic-unit'
+  | 'fix-matrix-ampersand'
   | `connect-tikz-lib:${string}`
   | `connect-pgfplots-lib:${string}`
   | `connect-ext-pkg:${string}`;
@@ -2313,6 +2316,31 @@ export function analyzeTexDiagnostics(
       hintRu: 'Подключите библиотеку babel, чтобы TikZ безопасно экранировал активные кавычки и тире.',
       quickFixId: 'connect-tikz-lib:babel',
       quickFixLabelRu: 'Подключить \\usetikzlibrary{babel}',
+    });
+  }
+
+  for (const conflict of detectMatrixBeamerAmpersandConflict(source)) {
+    diagnostics.push({
+      severity: 'warning',
+      lineNumber: conflict.lineNumber,
+      code: 'PGF-MATRIX-BEAMER-AMP',
+      messageRu: conflict.messageRu,
+      hintRu:
+        'В Beamer (не-fragile фреймы) добавьте ampersand replacement=\\& и замените разделители & на \\& внутри \\matrix.',
+      quickFixId: 'fix-matrix-ampersand',
+      quickFixLabelRu: 'Исправить ampersand replacement=\\&',
+    });
+  }
+
+  const gdGuard = detectGraphdrawingLuaLatexRequirement(source);
+  if (gdGuard) {
+    diagnostics.push({
+      severity: 'warning',
+      lineNumber: gdGuard.lineNumber,
+      code: 'PGF-GRAPHDRAWING-LUA',
+      messageRu: gdGuard.reasonRu,
+      hintRu:
+        'Библиотека graphdrawing требует движок LuaLaTeX (автоматическая подмена движка запрещена; переключите движок вручную в панели сборки).',
     });
   }
 
