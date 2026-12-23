@@ -70,9 +70,9 @@ function renderManualVectorPreview(kind: ManualDiagramPreviewKind): React.ReactN
             </marker>
           </defs>
           <line x1="18" y1="24" x2="150" y2="24" stroke="#1d4ed8" strokeWidth="2" markerEnd="url(#m-stealth)" />
-          <text x="160" y="28" fontSize="10" fontFamily="monospace" fill="#1e293b">Stealth[length=3mm]</text>
+          <text x="160" y="28" fontSize="10" fontFamily="var(--font-mono)" fill="#1e293b">Stealth[length=3mm]</text>
           <line x1="18" y1="54" x2="150" y2="54" stroke="#0f172a" strokeWidth="1.8" markerEnd="url(#m-latex)" />
-          <text x="160" y="58" fontSize="10" fontFamily="monospace" fill="#475569">Latex[open]</text>
+          <text x="160" y="58" fontSize="10" fontFamily="var(--font-mono)" fill="#475569">Latex[open]</text>
         </svg>
       );
     case 'circuitikz':
@@ -111,7 +111,7 @@ function renderManualVectorPreview(kind: ManualDiagramPreviewKind): React.ReactN
           />
           <circle cx="70" cy="41" r="14" fill="none" stroke="#1d4ed8" strokeDasharray="3 2" strokeWidth="1.4" />
           <line x1="96" y1="28" x2="128" y2="16" stroke="#0f172a" strokeWidth="1.8" />
-          <text x="132" y="20" fontSize="11" fontFamily="sans-serif" fill="#1d4ed8">OH</text>
+          <text x="132" y="20" fontSize="11" fontFamily="var(--font-sans)" fill="#1d4ed8">OH</text>
         </svg>
       );
     default:

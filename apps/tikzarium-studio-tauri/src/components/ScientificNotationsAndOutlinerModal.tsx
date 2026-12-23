@@ -1251,7 +1251,7 @@ export const ScientificNotationsAndOutlinerModal: React.FC<
                               fontSize={run.script === 'normal' ? 14.5 : 10.2}
                               fontStyle={run.upright ? 'normal' : 'italic'}
                               fontWeight={run.bold ? '700' : undefined}
-                              fontFamily={run.upright ? 'IBM Plex Sans, sans-serif' : 'Georgia, serif'}
+                              fontFamily={run.upright ? 'var(--font-sans)' : 'Georgia, serif'}
                             >
                               {run.text}
                             </tspan>

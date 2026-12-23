@@ -172,9 +172,13 @@ export function isBenignShellEscapeWarning(message: string): boolean {
   return lower.includes('package shellesc warning:') && lower.includes('shell escape disabled');
 }
 
-/** Detects the generic trailing TeX summary line emitted alongside a real compiler error. */
+/** Detects the generic trailing TeX summary line emitted alongside a real compiler error (handles 79-col LuaLaTeX wraps). */
 export function isRedundantFatalErrorSummary(message: string): boolean {
-  return message.toLowerCase().includes('fatal error occurred, no output pdf file produced');
+  const lower = message.toLowerCase();
+  return (
+    lower.includes('==> fatal error occurred') ||
+    lower.includes('fatal error occurred, no output pdf')
+  );
 }
 
 /** Counts actionable error diagnostics (falling back to total if none have severity === 'error'). */

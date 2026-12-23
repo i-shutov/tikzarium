@@ -27,14 +27,12 @@ function Get-W3Spec {
             'dpi-96.png',
             'dpi-120.png',
             'dpi-192.png',
-            'ime-composition.png',
             'tools-and-f1.png'
         )
         mandatory_files = @(
             'dpi-96.png',
             'dpi-120.png',
             'dpi-192.png',
-            'ime-composition.png',
             'tools-and-f1.png',
             'exported.pdf',
             'saved-source.tex',
@@ -45,7 +43,6 @@ function Get-W3Spec {
             'dpi_96_confirmed',
             'dpi_120_confirmed',
             'dpi_192_confirmed',
-            'ime_composition_confirmed',
             'route_open_edit_undo_save_build_f1_export_reopen_confirmed',
             'six_tools_confirmed'
         )
@@ -626,6 +623,16 @@ function Invoke-W3PrepareWorkspace {
         }
     }
 
+    # Copy minimal courses-tikz corpus into w3-rdp\fixtures\courses-tikz so portable app discovers samples regardless of cwd.
+    $srcCorpusDir = Join-Path $WorkspacePath 'fixtures\courses-tikz'
+    if (Test-Path -LiteralPath (Join-Path $srcCorpusDir 'registry.json') -PathType Leaf) {
+        $dstCorpusDir = Join-Path $fixturesDir 'courses-tikz'
+        if (Test-Path -LiteralPath $dstCorpusDir) {
+            Remove-Item -LiteralPath $dstCorpusDir -Recurse -Force
+        }
+        Copy-Item -LiteralPath $srcCorpusDir -Destination $dstCorpusDir -Recurse -Force
+    }
+
     New-Item -ItemType Directory -Path $evidenceDir -Force | Out-Null
     $dpiInfo = Get-SystemDpiInfo
 
@@ -636,11 +643,10 @@ function Invoke-W3PrepareWorkspace {
         dpi_96_confirmed = $false
         dpi_120_confirmed = $false
         dpi_192_confirmed = $false
-        ime_composition_confirmed = $false
         route_open_edit_undo_save_build_f1_export_reopen_confirmed = $false
         six_tools_confirmed = $false
         operator = ''
-        notes = ''
+        notes = 'Japanese/CJK IME excluded by owner decision 2026-12-23'
     }
     Write-Utf8NoBomJson -Path $checklistPath -Data $checklistTemplate
 
@@ -665,12 +671,13 @@ function Invoke-W3PrepareWorkspace {
 
 Убедитесь, что шрифты редактора, панель инструментов, инспектор, предпросмотр PDF и диалоги не обрезаются и не расплываются.
 
-## 2. Проверка реального ввода IME (композиция)
+## 2. Проверка ввода кириллицы / латиницы и отката Undo
+
+Японский / CJK IME исключён из обязательных ворот `W3` решением владельца (`2026-12-23`).
 
 1. Откройте `__FIXTURES_DIR__\windows-cyrillic.tex` в приложении.
-2. Включите системный IME (например, японский/китайский IME или dead-keys раскладку) и введите текст в режиме активной композиции (до подтверждения кандидата).
-3. Сделайте скриншот с видимым окном/подчёркиванием композиции IME и сохраните его как:
-   `__EVIDENCE_DIR__\ime-composition.png`
+2. Поставьте курсор в комментарий или `node`, введите кириллический и латинский фрагмент (например, `Точка test`) и проверьте отсутствие дублирования символов и перескоков курсора.
+3. Нажмите `Ctrl+Z` (`Undo`) и убедитесь, что правка корректно откатилась.
 
 ## 3. Полный интерактивный маршрут и 6 инструментов
 
@@ -909,8 +916,8 @@ function Invoke-W3SelfTest {
             throw "SelfTest failed: unexpected DPI mapping for $($entry.dpi)"
         }
     }
-    if ($spec.mandatory_files.Count -ne 8) {
-        throw 'SelfTest failed: expected 8 mandatory evidence filenames'
+    if ($spec.mandatory_files.Count -ne 7) {
+        throw 'SelfTest failed: expected 7 mandatory evidence filenames (Japanese IME excluded 2026-12-23)'
     }
 
     $cyrillicWord = ([char[]]@(0x0422, 0x043E, 0x0447, 0x043A, 0x0430)) -join ''

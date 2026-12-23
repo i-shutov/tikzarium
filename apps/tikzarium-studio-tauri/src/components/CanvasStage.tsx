@@ -1346,7 +1346,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                   y={(y1 + y2) / 2 + ny * 1.3 - 3}
                   textAnchor="middle"
                   fontSize={10.5}
-                  fontFamily="JetBrains Mono, monospace"
+                  fontFamily="var(--font-mono)"
                   fill={stroke}
                 >
                   {calloutCleanText}
@@ -1473,7 +1473,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
               fill={stroke}
               fontSize={13.5}
               fontStyle={v.mode === 'math' ? 'italic' : 'normal'}
-              fontFamily={v.mode === 'math' ? 'Georgia, serif' : 'IBM Plex Sans, sans-serif'}
+              fontFamily={v.mode === 'math' ? 'Georgia, serif' : 'var(--font-sans)'}
             >
               {mathRuns.map((run, rIdx) => {
                 const prevScript = rIdx > 0 ? mathRuns[rIdx - 1].script : 'normal';
@@ -1488,7 +1488,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                     fontSize={run.script === 'normal' ? 13.5 : 9.6}
                     fontStyle={isUpright ? 'normal' : 'italic'}
                     fontWeight={run.bold ? '700' : undefined}
-                    fontFamily={isUpright ? 'IBM Plex Sans, sans-serif' : 'Georgia, serif'}
+                    fontFamily={isUpright ? 'var(--font-sans)' : 'Georgia, serif'}
                   >
                     {run.text}
                   </tspan>
@@ -1500,7 +1500,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                 x={nx + 44}
                 y={ny - 8}
                 fontSize={8.5}
-                fontFamily="JetBrains Mono, monospace"
+                fontFamily="var(--font-mono)"
                 fill="#0284c7"
               >
                 ({v.node_id})
@@ -1625,7 +1625,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
             return (
               <g key={`gx-${i}`}>
                 <line x1={x} y1={y1} x2={x} y2={y2} stroke="#06b6d4" strokeWidth={1.2} strokeDasharray="4 2" />
-                <text x={x + 4} y={Math.min(y1, y2) + 10} fontSize={9} fontFamily="JetBrains Mono, monospace" fill="#0891b2">
+                <text x={x + 4} y={Math.min(y1, y2) + 10} fontSize={9} fontFamily="var(--font-mono)" fill="#0891b2">
                   {g.labelRu}
                 </text>
               </g>
@@ -1637,7 +1637,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
           return (
             <g key={`gy-${i}`}>
               <line x1={x1} y1={y} x2={x2} y2={y} stroke="#06b6d4" strokeWidth={1.2} strokeDasharray="4 2" />
-              <text x={Math.min(x1, x2) + 4} y={y - 4} fontSize={9} fontFamily="JetBrains Mono, monospace" fill="#0891b2">
+              <text x={Math.min(x1, x2) + 4} y={y - 4} fontSize={9} fontFamily="var(--font-mono)" fill="#0891b2">
                 {g.labelRu}
               </text>
             </g>
@@ -1682,7 +1682,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
               y={my}
               textAnchor="middle"
               fontSize={10.5}
-              fontFamily="JetBrains Mono, monospace"
+              fontFamily="var(--font-mono)"
               fill="#0369a1"
             >
               {draftPreview.metricsLabelRu}
@@ -1720,7 +1720,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
               y={Math.max(vbY + 14, ry - 6)}
               textAnchor="middle"
               fontSize={10.5}
-              fontFamily="JetBrains Mono, monospace"
+              fontFamily="var(--font-mono)"
               fill="#0369a1"
             >
               {draftPreview.metricsLabelRu}
@@ -1754,7 +1754,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
               y={Math.max(vbY + 14, cy - r - 6)}
               textAnchor="middle"
               fontSize={10.5}
-              fontFamily="JetBrains Mono, monospace"
+              fontFamily="var(--font-mono)"
               fill="#0369a1"
             >
               {draftPreview.metricsLabelRu}
@@ -1787,7 +1787,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
               y={Math.max(vbY + 14, Math.min(c1y, c2y) - 8)}
               textAnchor="middle"
               fontSize={10.5}
-              fontFamily="JetBrains Mono, monospace"
+              fontFamily="var(--font-mono)"
               fill="#0369a1"
             >
               {draftPreview.metricsLabelRu}
@@ -1828,7 +1828,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
               y={Math.max(vbY + 14, ny - 19)}
               textAnchor="middle"
               fontSize={10}
-              fontFamily="JetBrains Mono, monospace"
+              fontFamily="var(--font-mono)"
               fill="#0369a1"
             >
               {draftPreview.metricsLabelRu}
@@ -1895,7 +1895,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
           y={Math.max(vbY + 14, Math.min(y1, y2) - 8)}
           textAnchor="middle"
           fontSize={10}
-          fontFamily="JetBrains Mono, monospace"
+          fontFamily="var(--font-mono)"
           fill="#0369a1"
         >
           {`${spec.familyLabelRu}: ${spec.shortLabelRu}`}
@@ -1988,7 +1988,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
             x={rx + 5}
             y={ry + 12}
             fontSize={9.5}
-            fontFamily="JetBrains Mono, monospace"
+            fontFamily="var(--font-mono)"
             fill="#0284c7"
           >
             {`pgfplots·${obj.axisEnv ?? 'axis'} (${obj.axisSeries?.length ?? 0} сер.)`}
@@ -2071,7 +2071,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
             strokeDasharray={obj.strokeColor ? undefined : '4 2'}
           />
           {!underPdf && (
-            <text x={x1} y={firstBaselineY} textAnchor="middle" fontSize={10.5} fontFamily="JetBrains Mono, monospace" fill="#0f172a">
+            <text x={x1} y={firstBaselineY} textAnchor="middle" fontSize={10.5} fontFamily="var(--font-mono)" fill="#0f172a">
               {rawLines.map((lineText, lineIdx) => (
                 <tspan key={lineIdx} x={x1} dy={lineIdx === 0 ? 0 : lineStep}>
                   {lineText || '\u00a0'}
@@ -2098,7 +2098,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
             strokeDasharray="4 2"
           />
           {!underPdf && (
-            <text x={x1} y={y1 + 4} textAnchor="middle" fontSize={10.5} fontFamily="JetBrains Mono, monospace" fill="#0f172a">
+            <text x={x1} y={y1 + 4} textAnchor="middle" fontSize={10.5} fontFamily="var(--font-mono)" fill="#0f172a">
               {obj.chemFormula ?? obj.labelLatex?.replace(/\$/g, '') ?? obj.kind}
             </text>
           )}
@@ -2134,7 +2134,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
             y={my - 8}
             textAnchor="middle"
             fontSize={10}
-            fontFamily="JetBrains Mono, monospace"
+            fontFamily="var(--font-mono)"
             fill="#0284c7"
           >
             {`${obj.circuitKind ? `${obj.circuitKind}:` : ''}${(obj.labelLatex ?? '').replace(/\$/g, '')}`}
@@ -3510,7 +3510,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                       return (
                         <g key={idx}>
                           <circle cx={px} cy={py} r={4} fill="rgba(16, 185, 129, 0.25)" stroke="#059669" strokeWidth={1.4} />
-                          <text x={px + 6} y={py - 4} fontSize={9} fontFamily="JetBrains Mono, monospace" fill="#047857">
+                          <text x={px + 6} y={py - 4} fontSize={9} fontFamily="var(--font-mono)" fill="#047857">
                             #{idx + 1}
                           </text>
                         </g>
@@ -3567,7 +3567,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                             y={Math.max(vbY + 19, (y1 + y2) / 2 - 13)}
                             textAnchor="middle"
                             fontSize={10}
-                            fontFamily="JetBrains Mono, monospace"
+                            fontFamily="var(--font-mono)"
                             fill="#f8fafc"
                           >
                             {`L=${dist.toFixed(2)}см · Δ(${dx.toFixed(2)},${dy.toFixed(2)}) · ${deg}°`}
@@ -3600,7 +3600,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                             y={18}
                             textAnchor="middle"
                             fontSize={9.5}
-                            fontFamily="JetBrains Mono, monospace"
+                            fontFamily="var(--font-mono)"
                             fill="#92400e"
                           >
                             {`Полоса ${activeJournalGauge.shortLabelRu} (${activeJournalGauge.widthCm}см)`}
@@ -3685,7 +3685,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                             y={geom.labelY + 3}
                             textAnchor="middle"
                             fontSize={9.5}
-                            fontFamily="IBM Plex Sans, sans-serif"
+                            fontFamily="var(--font-sans)"
                             fill="#f8fafc"
                             className="pointer-events-none font-medium"
                           >
@@ -3716,7 +3716,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                         y={contextMenu.svgY + 3.5}
                         textAnchor="middle"
                         fontSize={9.5}
-                        fontFamily="JetBrains Mono, monospace"
+                        fontFamily="var(--font-mono)"
                         fill="#ffffff"
                         className="pointer-events-none"
                       >

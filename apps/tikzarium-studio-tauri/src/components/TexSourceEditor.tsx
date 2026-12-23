@@ -96,6 +96,7 @@ interface TexSourceEditorProps {
   compactDockCollapsed?: boolean;
   onToggleCompactDockCollapsed?: () => void;
   totalObjectCount?: number;
+  lineJumpRequest?: { line: number; nonce: number } | null;
 }
 
 const FONT_SIZE_CLASSES: Record<12 | 14 | 16 | 18 | 20 | 24, string> = {
@@ -162,6 +163,7 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
   compactDockCollapsed = false,
   onToggleCompactDockCollapsed,
   totalObjectCount,
+  lineJumpRequest,
 }) => {
   // Preamble pane refs (Top window in E01 Two-Pane Splitter)
   const preambleTextareaRef = useRef<HTMLTextAreaElement | null>(null);
@@ -869,6 +871,12 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
         ta.scrollTop = Math.max(0, (targetLine - 3) * rowPx);
         if (targetCol <= 8 || selectEndOff === undefined) {
           ta.scrollLeft = 0;
+          requestAnimationFrame(() => {
+            if (preambleTextareaRef.current === ta) {
+              ta.scrollLeft = 0;
+              syncPreambleScroll();
+            }
+          });
         }
         syncPreambleScroll();
         return true;
@@ -886,6 +894,12 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
       ta.scrollTop = Math.max(0, (localRow - 4) * rowPx);
       if (targetCol <= 8 || selectEndOff === undefined) {
         ta.scrollLeft = 0;
+        requestAnimationFrame(() => {
+          if (bodyTextareaRef.current === ta) {
+            ta.scrollLeft = 0;
+            syncBodyScroll();
+          }
+        });
       }
       syncBodyScroll();
       return true;
@@ -916,6 +930,12 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
     focusGlobalOffset(charOffset, clamped);
     setNavNotice(`Переход к физической строке ${clamped}`);
   };
+
+  useEffect(() => {
+    if (!lineJumpRequest) return;
+    jumpToPhysicalLine(lineJumpRequest.line);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lineJumpRequest]);
 
   const handleQuickFormatCode = () => {
     const res = formatTikzDocumentSource(source, { indentSpaces });

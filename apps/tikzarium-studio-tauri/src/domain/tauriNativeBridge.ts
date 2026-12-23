@@ -97,6 +97,7 @@ export interface TauriSavedDocument {
   dirty: boolean;
   sha256Short: string;
   sha256?: string;
+  copiedResources?: string[];
 }
 
 export interface TauriManualPageRaster {
@@ -461,7 +462,12 @@ export async function tauriSaveTexDocument(
   existingPath: string | null,
   defaultFilename: string,
   explicitGlobal?: Record<string, unknown>,
-  options?: { docId?: string; expectedBaselineSha256?: string | null }
+  options?: {
+    docId?: string;
+    expectedBaselineSha256?: string | null;
+    copyResourcesFromDir?: string | null;
+    relativeResources?: string[];
+  }
 ): Promise<TauriSavedDocument | null> {
   let targetPath = existingPath;
   if (!targetPath) {
@@ -487,6 +493,12 @@ export async function tauriSaveTexDocument(
       ...(options?.docId ? { docId: options.docId } : {}),
       ...(options?.expectedBaselineSha256
         ? { expectedBaselineSha256: options.expectedBaselineSha256 }
+        : {}),
+      ...(options?.copyResourcesFromDir
+        ? { copyResourcesFromDir: options.copyResourcesFromDir }
+        : {}),
+      ...(options?.relativeResources && options.relativeResources.length > 0
+        ? { relativeResources: options.relativeResources }
         : {}),
     },
     explicitGlobal

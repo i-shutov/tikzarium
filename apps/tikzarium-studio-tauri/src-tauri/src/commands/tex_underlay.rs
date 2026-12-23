@@ -27,9 +27,9 @@ pub(super) fn parse_tex_engine_kind(raw: Option<&str>) -> Result<TexEngineKind, 
 }
 
 pub(super) fn is_redundant_fatal_error_summary(message: &str) -> bool {
-    message
-        .to_ascii_lowercase()
-        .contains("fatal error occurred, no output pdf file produced")
+    let lower = message.to_ascii_lowercase();
+    lower.contains("==> fatal error occurred")
+        || lower.contains("fatal error occurred, no output pdf")
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -542,6 +542,7 @@ pub async fn tz_render_pdf_underlay(
 
     let source_clone = req.source.clone();
     let source_path_clone = req.source_path.clone();
+    let source_dir_clone = req.source_dir.clone();
     let digest_clone = source_digest.clone();
 
     let blocking_out = tauri::async_runtime::spawn_blocking(move || {
@@ -634,7 +635,17 @@ pub async fn tz_render_pdf_underlay(
                     })
                     .and_then(|path| path.canonicalize().ok())
                     .and_then(|canon| canon.parent().map(Path::to_path_buf))
-                    .filter(|dir| dir.is_dir());
+                    .filter(|dir| dir.is_dir())
+                    .or_else(|| {
+                        source_dir_clone
+                            .as_deref()
+                            .map(str::trim)
+                            .filter(|s| !s.is_empty())
+                            .map(Path::new)
+                            .filter(|dir| dir.is_dir())
+                            .and_then(|dir| dir.canonicalize().ok())
+                            .filter(|dir| dir.is_dir())
+                    });
                 (tex_path, None, canonical_wrapper, extra_dir)
             }
         };

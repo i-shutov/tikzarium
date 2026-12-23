@@ -2623,7 +2623,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
 
             {diagnostics.length > 0 && (
               <div className="px-3 py-2 border-b border-[var(--tz-outline)] bg-amber-500/10 flex items-center justify-between gap-2 text-[11px]">
-                <span className="text-[var(--tz-warn)] font-medium font-mono tabular-nums">
+                <span className="text-[var(--tz-warn)] font-medium tabular-nums">
                   Диагностика TeX: {diagnostics.length} замечаний
                 </span>
                 <button
@@ -2633,6 +2633,18 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                 >
                   Открыть проверку →
                 </button>
+              </div>
+            )}
+
+            {(dataAuditEntries.length > 0 || dataDependencyStatuses.length > 0) && (
+              <div className="border-b border-[var(--tz-outline)]">
+                <InspectorDataDependenciesCard
+                  dataAuditEntries={dataAuditEntries}
+                  dataDependencyStatuses={dataDependencyStatuses}
+                  dataDependencyLoading={dataDependencyLoading}
+                  onRefreshDataDependencies={onRefreshDataDependencies}
+                  onJumpToLine={onJumpToLine}
+                />
               </div>
             )}
           </>

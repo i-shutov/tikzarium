@@ -69,9 +69,13 @@ pub(super) fn find_courses_corpus_dir() -> Option<PathBuf> {
     }
     for root in roots {
         for ancestor in root.ancestors().take(7) {
-            let candidate = ancestor.join("fixtures").join("courses-tikz");
-            if candidate.join("registry.json").is_file() {
-                return Some(candidate);
+            let direct = ancestor.join("fixtures").join("courses-tikz");
+            if direct.join("registry.json").is_file() {
+                return Some(direct);
+            }
+            let kit = ancestor.join("kit").join("fixtures").join("courses-tikz");
+            if kit.join("registry.json").is_file() {
+                return Some(kit);
             }
         }
     }

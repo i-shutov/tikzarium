@@ -251,18 +251,18 @@ const StructureSvgPreview: React.FC<{
           return (
             <g key={el.id} onClick={() => onSelectElement(el)} style={{ cursor: 'pointer' }}>
               <rect x={x} y={y} width={w} height={h} rx={rx} fill="var(--tz-window)" stroke={selected ? 'var(--tz-accent)' : 'var(--tz-outline)'} strokeWidth={selected ? 2.2 : 1.2} strokeDasharray={el.kind === 'node' ? '5 3' : undefined} />
-              <text x={x + w / 2} y={y + 15} textAnchor="middle" fontSize="10.5" fill="var(--tz-muted)" fontFamily="monospace">{stereo}</text>
+              <text x={x + w / 2} y={y + 15} textAnchor="middle" fontSize="10.5" fill="var(--tz-muted)" fontFamily="var(--font-mono)">{stereo}</text>
               <text x={x + w / 2} y={y + 32} textAnchor="middle" fontSize="12" fontWeight="600" fill="var(--tz-text)">{title}</text>
               {memberLines.length > 0 && (
                 <>
                   <line x1={x + 8} y1={y + 39} x2={x + w - 8} y2={y + 39} stroke="var(--tz-outline)" strokeWidth="0.8" />
                   {memberLines.map((line, idx) => (
-                    <text key={`${el.id}-m-${idx}`} x={x + 12} y={y + 54 + idx * 15} fontSize="10.5" fill="var(--tz-text)" fontFamily="monospace">
+                    <text key={`${el.id}-m-${idx}`} x={x + 12} y={y + 54 + idx * 15} fontSize="10.5" fill="var(--tz-text)" fontFamily="var(--font-mono)">
                       {line}
                     </text>
                   ))}
                   {hasMore && (
-                    <text x={x + 12} y={y + 54 + memberLines.length * 15} fontSize="10.5" fill="var(--tz-muted)" fontFamily="monospace">
+                    <text x={x + 12} y={y + 54 + memberLines.length * 15} fontSize="10.5" fill="var(--tz-muted)" fontFamily="var(--font-mono)">
                       … (+{el.members.length - memberLines.length})
                     </text>
                   )}
@@ -278,7 +278,7 @@ const StructureSvgPreview: React.FC<{
           return (
             <g key={`lbl-${rel.id}`} style={{ pointerEvents: 'none' }}>
               <rect x={mx - pillW / 2} y={my - 11} width={pillW} height={16} rx="4" fill="var(--tz-window)" stroke="var(--tz-outline)" strokeWidth="0.8" />
-              <text x={mx} y={my + 1} textAnchor="middle" fontSize="10.5" fill="var(--tz-text)" fontFamily="monospace">
+              <text x={mx} y={my + 1} textAnchor="middle" fontSize="10.5" fill="var(--tz-text)" fontFamily="var(--font-mono)">
                 {label}
               </text>
             </g>

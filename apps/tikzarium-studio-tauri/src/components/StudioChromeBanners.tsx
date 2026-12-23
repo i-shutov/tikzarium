@@ -124,7 +124,7 @@ export const StudioStatusBar: React.FC<StudioStatusBarProps> = ({
 }) => (
   <footer
     data-testid="app-status-bar"
-    className="h-7 shrink-0 px-3 border-t border-[var(--tz-outline)] bg-[var(--tz-window)] flex items-center justify-between gap-3 text-[11px] text-[var(--tz-muted)] font-mono tabular-nums whitespace-nowrap"
+    className="h-7 shrink-0 px-3 border-t border-[var(--tz-outline)] bg-[var(--tz-window)] flex items-center justify-between gap-3 text-[11.5px] text-[var(--tz-muted)] tabular-nums whitespace-nowrap"
   >
     <div className="flex items-center gap-2 min-w-0">
       <button

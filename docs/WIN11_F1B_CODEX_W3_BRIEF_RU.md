@@ -1,13 +1,12 @@
 # Задание локальному Codex (Computer Use): интерактивная приёмка `Ф1B` / `W3` на `VM-15971F09-E44`
 
 **Версия стенда:** Windows 11 Pro x64 (`VM-15971F09-E44`, `178.171.122.151`, `build 26200`) · активный интерактивный сеанс RDP (`Session 2`, `rdp-tcp#0`, `Admin`, `96 DPI / 100%`).  
-**Базовые критерии `W3`:** [WIN11_W3_TESTER_BRIEF_RU.md](WIN11_W3_TESTER_BRIEF_RU.md) (блоки A–E, включая `ime-composition.png` с Microsoft Japanese IME `あ` → `か`, 6 прямых инструментов, `F1`, `windows-cyrillic.tex`, `surface-gaussian.tex`, `XeLaTeX`/`LuaLaTeX`, `Doctor lualatex.fmt OK`, `CollectEvidence`).  
+**Базовые критерии `W3`:** [WIN11_W3_TESTER_BRIEF_RU.md](WIN11_W3_TESTER_BRIEF_RU.md) (блоки A–E: кириллица/латиница + `Undo`, 6 прямых инструментов, `F1`, `windows-cyrillic.tex`, `surface-gaussian.tex`, `XeLaTeX`/`LuaLaTeX`, `Doctor lualatex.fmt OK`, `CollectEvidence`; японский IME исключён решением владельца `2026-12-23`).  
 **Среда и движки:**
 - `POPPLER_BIN=C:\DevTools\Poppler\current\Library\bin` (`pdftoppm`, `pdftocairo`, `pdfinfo`, `pdffonts`, `pdftotext` — подхватывается студией и скриптами ворот автоматически без изменения `Machine PATH`; при ручном запуске PowerShell допускается `$env:PATH = "$env:POPPLER_BIN;$env:PATH"`).
-- `MiKTeX 25.12` (`--disable-installer`, `-no-shell-escape`, `lualatex.fmt` собран).
-- `miktex-asy 2.88` (`C:\DevTools\MiKTeX\install\miktex\bin\x64\asy.exe`).
+- `MiKTeX 26.5` (`--disable-installer`, `-no-shell-escape`, `lualatex.fmt` собран, 7 пакетов Oberdiek установлены).
+- `Asymptote 3.16` (`TIKZARIUM_ASY=C:\DevTools\Asymptote\current\asy.exe`, `ASYMPTOTE_DIR=C:\DevTools\Asymptote\current`).
 - `typst 0.15.1` (`C:\DevTools\PortableCLI\typst.exe`) + оффлайн-кэш `@preview/cetz:0.5.3` и `@preview/oxifmt:1.0.0` в `%LOCALAPPDATA%\typst\packages\preview\`.
-- Клавиатура `ja` (`Microsoft Japanese IME`, `{0411:...}`) установлена без Display Language Pack.
 
 > **Жёсткие запреты (`AGENTS.md #8–9`):**
 > - Не менять реестр Windows, UAC, `Machine PATH`, настройки MiKTeX (`--disable-installer` должен сохраняться), firewall, службы `actions.runner.*` и `FlowBridge`.
@@ -22,7 +21,7 @@
 
 Выполните полностью Блоки **A → B → C → D (D.1, D.2, D.3) → E** из `WIN11_W3_TESTER_BRIEF_RU.md` (с актуальным `SourceSha` из `w3-rdp\w3-operator-checklist.json`):
 1. `dpi-96.png` (проверьте 4 темы `Light`/`Paper`/`Dark`/`Midnight`, отсутствие клиппинга шапки).
-2. `ime-composition.png`: переключите раскладку на `JPN / Microsoft IME` → режим **`あ` (Hiragana)**, наберите `k` / `kanji` в комментарии или `node`, снимите скриншот **во время открытой подчёркнутой композиции / окна кандидатов**, нажмите `Enter`, проверьте отсутствие дублирования и откат `Ctrl+Z`.
+2. Ввод кириллицы и латиницы + `Ctrl+Z` (`Undo`): японский/CJK IME исключён из обязательных ворот `W3` решением владельца (`2026-12-23`). Проверьте, что при обычной печати кириллицы (`Точка`) и латиницы в редакторе нет дублирования символов, курсор не перескакивает, а `Ctrl+Z` корректно откатывает правку.
 3. `windows-cyrillic.tex`: Open → Edit → Undo (`Ctrl+Z`) → Save (`evidence\saved-source.tex`) → Build (`XeLaTeX`) → 6 инструментов (`line`, `arrow`, `rectangle`, `circle`, `node`, `cubic`) + `F1` (`evidence\tools-and-f1.png`) → Export (`evidence\exported.pdf`) → Reopen.
 4. `surface-gaussian.tex`: `XeLaTeX` + `LuaLaTeX` (без всплывающего окна консоли), ошибка на строке 7 (`Ошибка (1)` → `К строке 7`, ведущий `\` не обрезан), `Ctrl+F`/`Ctrl+H`/`Ctrl+G` с вкладки `Преамбула`, `D.3.5` Undo полей `PGFPlots` (`width 10cm/11cm`, `height 6cm/7cm` → 2× `Ctrl+Z`), `D.3.6` `Doctor` (`lualatex.fmt OK`, `windows (x86_64)`).
 5. Заполните `evidence\w3-operator-checklist.json` строго по факту и запустите:
@@ -40,7 +39,7 @@
 2. **Образцы курсов МГУ (`CourseSamplesModal`):** откройте модалку образцов, выберите образец с внешней зависимостью (CSV/DAT), откройте как рабочую копию (исходный эталон не меняется), проверьте отображение SHA-256 зависимости в Инспекторе → **`02-course-samples.png`**.
 3. **Публикационный экспорт SVG / PNG 300 DPI:** из актуально собранного PDF выполните экспорт векторного `SVG` (`pdftocairo`) и `PNG 300 DPI` (`pdftoppm`) → **`03-export.svg`**, **`03-export-300dpi.png`**.
 4. **Настройка наборов (`⚙ Наборы`):** откройте `WorkspaceToolsetPopover`, переключитесь на пресет «Все инструменты» → убедитесь, что появились вкладки `Asy`, `Typst`, `UML`, `BPMN` → **`04-toolsets-popover.png`**.
-5. **Asymptote (`miktex-asy 2.88`):** перейдите во вкладку `Asy`, соберите живой пресет в PDF → проверьте рендер, отсутствие всплывающей консоли и диагностики → **`05-asymptote-build.png`**.
+5. **Asymptote (`3.16` через `TIKZARIUM_ASY`):** перейдите во вкладку `Asy`, соберите живой пресет в PDF → проверьте рендер, отсутствие всплывающей консоли и диагностики → **`05-asymptote-build.png`**.
 6. **Typst / CeTZ (`typst 0.15.1` + оффлайн `@preview/cetz:0.5.3`):** перейдите во вкладку `Typst`, выберите CeTZ-пресет, выполните оффлайн-сборку в PDF → проверьте рендер → **`06-typst-cetz-build.png`**.
 7. **UML (`Ф2`, `pgf-umlcd`):** перейдите во вкладку `UML`, проверьте предпросмотр диаграммы классов (без перекрытия подписей связей) и обратимое редактирование `ME-L3` + `Ctrl+Z` → **`07-uml-workbench.png`**.
 8. **BPMN (`Ф3` + глобальный `Ctrl+K`):** перейдите во вкладку `BPMN`, проверьте аккуратную обрезку стрелок у границ фигур, затем нажмите **`Ctrl+K`** прямо внутри BPMN (палитра команд должна открываться поверх) → **`08-bpmn-and-ctrlk.png`**.

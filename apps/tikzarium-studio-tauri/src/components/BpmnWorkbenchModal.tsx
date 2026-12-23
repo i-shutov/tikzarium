@@ -567,13 +567,6 @@ export const BpmnWorkbenchModal: React.FC<BpmnWorkbenchModalProps> = ({
     setDrag(null);
   }, []);
 
-  if (!open) return null;
-
-  const activeF1 = BPMN_F1_CATALOG.find((e) => e.id === selectedF1Id) ?? BPMN_F1_CATALOG[0];
-  const svgStyle: React.CSSProperties =
-    zoomMode === 'fit'
-      ? { width: '100%', height: '100%', maxHeight: '100%' }
-      : { width: `${Math.round((layout.w * Number(zoomMode)) / 100)}px`, height: `${Math.round((layout.h * Number(zoomMode)) / 100)}px` };
   const shapeKindById = useMemo(() => {
     const map = new Map<string, BpmnShapeKind>();
     for (const n of model.nodes) {
@@ -584,6 +577,14 @@ export const BpmnWorkbenchModal: React.FC<BpmnWorkbenchModalProps> = ({
     }
     return map;
   }, [model.nodes]);
+
+  if (!open) return null;
+
+  const activeF1 = BPMN_F1_CATALOG.find((e) => e.id === selectedF1Id) ?? BPMN_F1_CATALOG[0];
+  const svgStyle: React.CSSProperties =
+    zoomMode === 'fit'
+      ? { width: '100%', height: '100%', maxHeight: '100%' }
+      : { width: `${Math.round((layout.w * Number(zoomMode)) / 100)}px`, height: `${Math.round((layout.h * Number(zoomMode)) / 100)}px` };
 
   const sortedNodes = model.nodes.slice().sort((a, b) => (a.tag === 'subProcess' ? 0 : 1) - (b.tag === 'subProcess' ? 0 : 1));
   const selectedEntity = selectedNode ?? selectedFlow ?? selectedParticipant ?? selectedLane;

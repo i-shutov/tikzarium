@@ -521,6 +521,14 @@ export default function App() {
   const [dataDepItems, setDataDepItems] = useState<TauriDataDependencyStatusDto[]>([]);
   const [dataDepLoading, setDataDepLoading] = useState<boolean>(false);
   const dataDepSeqRef = useRef<number>(0);
+  const lineJumpSeqRef = useRef<number>(0);
+  const [lineJumpRequest, setLineJumpRequest] = useState<{ line: number; nonce: number } | null>(null);
+  const requestJumpToLine = useCallback((line: number) => {
+    const safeLine = Math.max(1, line);
+    setActiveLine(safeLine);
+    lineJumpSeqRef.current += 1;
+    setLineJumpRequest({ line: safeLine, nonce: lineJumpSeqRef.current });
+  }, []);
   const [saveModalOpen, setSaveModalOpen] = useState<boolean>(false);
   const [newTemplateModalOpen, setNewTemplateModalOpen] = useState<boolean>(false);
   const [initialTemplateId, setInitialTemplateId] = useState<DocumentTemplateId>('diagram');
@@ -910,7 +918,9 @@ export default function App() {
       setDataDepLoading(false);
       return;
     }
-    const baseDir = nativeFilePath ? nativeFilePath.replace(/[\\/][^\\/]+$/, '') : null;
+    const baseDir = nativeFilePath
+      ? nativeFilePath.replace(/[\\/][^\\/]+$/, '')
+      : (activeSpecimenMeta.resourceBaseDir ?? null);
     setDataDepLoading(true);
     try {
       const resp = await tauriInspectDataDependencies({
@@ -930,7 +940,21 @@ export default function App() {
         setDataDepLoading(false);
       }
     }
-  }, [activeSpecimenMeta.dataDependencies, builtDataDepHashes, nativeFilePath, source]);
+  }, [activeSpecimenMeta.dataDependencies, activeSpecimenMeta.resourceBaseDir, builtDataDepHashes, nativeFilePath, source]);
+
+  // Automatically inspect SHA-256 of external data dependencies when opening/switching a document.
+  useEffect(() => {
+    if (!isTauriRuntime()) return;
+    const hasDeps =
+      activeSpecimenMeta.dataDependencies.length > 0 ||
+      inspectDataFileDependencies(source, activeSpecimenMeta.dataDependencies).length > 0;
+    if (!hasDeps) {
+      setDataDepItems([]);
+      return;
+    }
+    void handleRefreshDataDependencies();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [specimenId, nativeFilePath, activeSpecimenMeta.resourceBaseDir]);
 
   // P20 + P49 + MOD-12: Persist workspace settings (legacy v1 + WorkspacePreferencesV2)
   useEffect(() => {
@@ -1234,7 +1258,9 @@ export default function App() {
         const buildDepPaths = Array.from(
           new Set(inspectDataFileDependencies(targetSource, activeSpecimenMeta.dataDependencies).map((e) => e.path))
         ).filter((p) => p.trim().length > 0);
-        const buildBaseDir = nativeFilePath ? nativeFilePath.replace(/[\\/][^\\/]+$/, '') : null;
+        const buildBaseDir = nativeFilePath
+          ? nativeFilePath.replace(/[\\/][^\\/]+$/, '')
+          : (activeSpecimenMeta.resourceBaseDir ?? null);
         let preBuildHashes: Record<string, string> | null = {};
         let preBuildItems: TauriDataDependencyStatusDto[] = [];
         if (buildDepPaths.length > 0 && buildBaseDir && isTauriRuntime()) {
@@ -1265,6 +1291,7 @@ export default function App() {
           dpi: 144,
           engine: activeEngine,
           sourcePath: nativeFilePath,
+          sourceDir: buildBaseDir,
         };
         const result = await engineAdapter.renderPdfUnderlay(buildReq);
         if (!current()) return;
@@ -1359,7 +1386,7 @@ export default function App() {
         if (current()) setPdfUnderlayLoading(false);
       }
     },
-    [activeSpecimenMeta.dataDependencies, engineAdapter, filename, nativeFilePath, stageBoundsCm.minXCm, stageBoundsCm.maxXCm, stageBoundsCm.minYCm, stageBoundsCm.maxYCm, texEngine]
+    [activeSpecimenMeta.dataDependencies, activeSpecimenMeta.resourceBaseDir, engineAdapter, filename, nativeFilePath, stageBoundsCm.minXCm, stageBoundsCm.maxXCm, stageBoundsCm.minYCm, stageBoundsCm.maxYCm, texEngine]
   );
 
   // P15: Debounced Live Auto-Build on idle (900ms) when enabled
@@ -1781,7 +1808,7 @@ export default function App() {
         loadDocumentObject(childDoc);
         setNativeFilePath(opened.path);
         setSavedDirectory(opened.path.replace(/[\\/][^\\/]+$/, ''));
-        setActiveLine(Math.max(1, lineNumber));
+        requestJumpToLine(Math.max(1, lineNumber));
         setToastBanner(`Открыт дочерний файл ${opened.filename} (строка ${Math.max(1, lineNumber)}).`);
       } catch (err) {
         setToastBanner(
@@ -3438,12 +3465,29 @@ export default function App() {
         }
       }
       try {
+        const relResources = Array.from(
+          new Set([
+            ...activeSpecimenMeta.dataDependencies,
+            ...inspectDataFileDependencies(buildSrc, activeSpecimenMeta.dataDependencies).map(
+              (e) => e.path
+            ),
+          ])
+        ).filter((p) => p.trim().length > 0);
+        const copyFromDir =
+          forceSaveAs && nativeFilePath
+            ? nativeFilePath.replace(/[\\/][^\\/]+$/, '')
+            : !nativeFilePath && activeSpecimenMeta.resourceBaseDir
+              ? activeSpecimenMeta.resourceBaseDir
+              : null;
         const outcome = await saveThenContinue(
           buildSrc,
           () =>
             tauriSaveTexDocument(buildSrc, forceSaveAs ? null : nativeFilePath, filename, undefined, {
               docId: activeDocId,
               expectedBaselineSha256: forceSaveAs ? null : baselineSha,
+              ...(copyFromDir && relResources.length > 0
+                ? { copyResourcesFromDir: copyFromDir, relativeResources: relResources }
+                : {}),
             }),
           () =>
             epoch === documentEpochRef.current &&
@@ -3467,6 +3511,7 @@ export default function App() {
                         filename: savedFilename,
                         titleRu: `${savedFilename} (диск ОС)`,
                         subtitleRu: `Сохранён на диск ОС: ${saved.path}`,
+                        resourceBaseDir: undefined,
                         source: buildSrc,
                       }
                     : d
@@ -3479,6 +3524,7 @@ export default function App() {
                       ...base,
                       filename: savedFilename,
                       subtitleRu: `Сохранён на диск ОС: ${saved.path}`,
+                      resourceBaseDir: undefined,
                       source: buildSrc,
                     },
                     ...prev,
@@ -3493,8 +3539,13 @@ export default function App() {
               txStateRef.current = next;
               return next;
             });
+            const copiedList = saved.copiedResources ?? [];
             if (!triggerBuildAfter) {
-              setToastBanner(`Сохранён файл ${savedFilename}.`);
+              setToastBanner(
+                copiedList.length > 0
+                  ? `Сохранён файл ${savedFilename} (скопированы зависимости: ${copiedList.join(', ')}).`
+                  : `Сохранён файл ${savedFilename}.`
+              );
             }
           },
           () =>
@@ -3523,6 +3574,8 @@ export default function App() {
     },
     [
       allDocuments,
+      activeSpecimenMeta.dataDependencies,
+      activeSpecimenMeta.resourceBaseDir,
       executeBuildCycle,
       filename,
       formatOnSave,
@@ -3858,9 +3911,9 @@ export default function App() {
     if (firstActiveErr) {
       if (layoutFocus === 'focus-canvas') setLayoutFocus('tri-pane');
       if (canvasMode === 'split') setSplitCodeCollapsed(false);
-      setActiveLine(firstActiveErr.lineNumber);
+      requestJumpToLine(firstActiveErr.lineNumber);
     }
-  }, [canvasMode, diagnostics, layoutFocus]);
+  }, [canvasMode, diagnostics, layoutFocus, requestJumpToLine]);
 
   const commandPaletteActions: CommandPaletteAction[] = useMemo(
     () =>
@@ -5079,6 +5132,7 @@ export default function App() {
               onSelectFigureProfile={handleSelectFigureProfile}
               onOpenManualAnchor={(anchorId) => handleOpenManualAnchor(anchorId, 'reader')}
               onCaretAnchorChange={setCaretManualAnchorId}
+              lineJumpRequest={lineJumpRequest}
             />
           );
 
@@ -5116,7 +5170,7 @@ export default function App() {
               onJumpToLine={(ln) => {
                 if (layoutFocus === 'focus-canvas') setLayoutFocus('tri-pane');
                 if (isHorizontalSplitDock) setSplitCodeCollapsed(false);
-                setActiveLine(ln);
+                requestJumpToLine(ln);
               }}
               onApplyQuickFix={handleApplyQuickFix}
               onQuickConnectLibrary={(libName) => {
@@ -5861,7 +5915,7 @@ export default function App() {
             onJumpToLineFromTable={(ln) => {
               setActiveTab('studio');
               if (layoutFocus === 'focus-canvas') setLayoutFocus('tri-pane');
-              setActiveLine(ln);
+              requestJumpToLine(ln);
               setSearchBarOpen(true);
             }}
             onDeletePrimitiveFromTable={handleDeletePrimitive}
@@ -6040,6 +6094,7 @@ export default function App() {
                   subtitleRu: `Рабочая копия образца курса: ${sample.sourceFile} · ${sample.category}`,
                   lineEnding: opened.lineEnding,
                   dataDependencies: sample.dataDependencies,
+                  resourceBaseDir: sample.absPath.replace(/[\\/][^\\/]+$/, ''),
                   source: opened.source,
                 };
                 delete externalChangesByDocRef.current[nextDocId];

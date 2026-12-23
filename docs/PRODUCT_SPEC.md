@@ -99,7 +99,7 @@ ST-SCI → ST-UML → ST-BPMN → ST-ENG → ST-CHEMBIO → ST-ANIM → ST-OTHER
 - **Входной гейт:** чистый `develop` (`>= af7a169`) с зелёным `shiny239` `17/17 = 0` и `20/20` корпусом курсов.
 - **Объём:**
   1. `W0/W1` на **`win11-cloud` (`build 22631`, `96 DPI / 100%`)**: exact-SHA сборка portable ZIP (`MANIFEST.sha256`), проверка доступности/версий `asy.exe`, `pdftocairo.exe`, `pdftoppm.exe`, `typst.exe` (и локального кэша `@preview/cetz:0.5.3`), `siunitx.sty`, прогон `20/20` корпуса курсов на MiKTeX (`--disable-installer`).
-  2. `W3` интерактивный smoke: реальный IME + `Undo`, 6 инструментов + `F1`/`Shift+F1`, `CourseSamplesModal` (рабочая копия защищает эталон), CSV-график с `extra_texinputs_dir`, экспорт `PDF`/`SVG`/`PNG 300|600 DPI`, мастерские `Asymptote` и `Typst/CeTZ`, `Doctor` `optionalPackages` и `lualatex.fmt`.
+  2. `W3` интерактивный smoke: ввод кириллицы/латиницы + `Undo` *(японский / CJK IME исключён решением владельца `2026-12-23`; исторический `v1.0.0` отчёт `a878b3ac` сохранён)*, 6 инструментов + `F1`/`Shift+F1`, `CourseSamplesModal` (рабочая копия защищает эталон), CSV-график с `extra_texinputs_dir`, экспорт `PDF`/`SVG`/`PNG 300|600 DPI`, мастерские `Asymptote` и `Typst/CeTZ`, `Doctor` `optionalPackages` и `lualatex.fmt`.
   3. `W4`: чистое развёртывание, удаление и откат portable-пакета.
   4. Релизное закрытие `v1.1.0`: обновление `RELEASE_NOTES`/`KNOWN_ISSUES`, бамп версий 4 манифестов до `1.1.0`, exact-SHA CI, слияние `develop → main`, тег `v1.1.0`.
 - **Выходной DoD:** все гейты `W0/W1/W3/W4` подтверждены оригинальными артефактами exact-SHA на Windows 11 `96 DPI`; открытые пост-`1.0` ограничения (`120/192 DPI`, Win10 `W3`, `Authenticode`) честно указаны в `KNOWN_ISSUES`.

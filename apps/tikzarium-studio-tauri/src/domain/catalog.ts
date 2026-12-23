@@ -84,6 +84,7 @@ export interface SpecimenDocument {
   subtitleRu: string;
   lineEnding: 'LF' | 'CRLF';
   dataDependencies: string[];
+  resourceBaseDir?: string;
   source: string;
 }
 

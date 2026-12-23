@@ -172,6 +172,104 @@ fn map_diagnostics_deduplicates_trailing_fatal_summary_when_specific_error_exist
     }];
     let mapped_solo = map_diagnostics_with_offset(&solo_fatal, 0, None, None);
     assert_eq!(mapped_solo.len(), 1);
+
+    // LuaLaTeX 79-column wrapped summary ("...file produc") must also be deduplicated.
+    let wrapped_lua = vec![
+        BuildDiagnostic {
+            source: Some(PathBuf::from("surface-error-test.tex")),
+            line: Some(7),
+            severity: Severity::Error,
+            message: "Undefined control sequence.".to_owned(),
+        },
+        BuildDiagnostic {
+            source: Some(PathBuf::from("surface-error-test.tex")),
+            line: Some(7),
+            severity: Severity::Error,
+            message: "==> Fatal error occurred, no output PDF file produc".to_owned(),
+        },
+    ];
+    let mapped_lua = map_diagnostics_with_offset(&wrapped_lua, 0, None, None);
+    assert_eq!(mapped_lua.len(), 1);
+    assert_eq!(mapped_lua[0].message, "Undefined control sequence.");
+}
+
+#[test]
+fn copy_safe_relative_resources_copies_valid_and_rejects_traversal() {
+    let src_root = tempfile::tempdir().unwrap();
+    let dst_root = tempfile::tempdir().unwrap();
+    let data_dir = src_root.path().join("data");
+    fs::create_dir_all(&data_dir).unwrap();
+    let dat_file = data_dir.join("rabi_time.dat");
+    fs::write(&dat_file, b"t p\n0 1\n1 0.5\n").unwrap();
+
+    let copied = copy_safe_relative_resources(
+        src_root.path(),
+        dst_root.path(),
+        &[
+            "data/rabi_time.dat".to_owned(),
+            "../secret.txt".to_owned(),
+            "/etc/passwd".to_owned(),
+            "-flag.dat".to_owned(),
+            "data/missing.dat".to_owned(),
+        ],
+    );
+    assert_eq!(copied, vec!["data/rabi_time.dat".to_owned()]);
+    assert_eq!(
+        fs::read(dst_root.path().join("data").join("rabi_time.dat")).unwrap(),
+        b"t p\n0 1\n1 0.5\n"
+    );
+
+    // Must not overwrite existing destination file.
+    fs::write(
+        dst_root.path().join("data").join("rabi_time.dat"),
+        b"custom",
+    )
+    .unwrap();
+    let second = copy_safe_relative_resources(
+        src_root.path(),
+        dst_root.path(),
+        &["data/rabi_time.dat".to_owned()],
+    );
+    assert!(second.is_empty());
+    assert_eq!(
+        fs::read(dst_root.path().join("data").join("rabi_time.dat")).unwrap(),
+        b"custom"
+    );
+
+    // Duplicates must be deduplicated and oversized files must be skipped.
+    let big_file = data_dir.join("big.dat");
+    fs::File::create(&big_file)
+        .unwrap()
+        .set_len(MAX_COPIED_RESOURCE_BYTES + 1)
+        .unwrap();
+    let dup_src = data_dir.join("small.dat");
+    fs::write(&dup_src, b"ok").unwrap();
+    let dedup = copy_safe_relative_resources(
+        src_root.path(),
+        dst_root.path(),
+        &[
+            "data/small.dat".to_owned(),
+            "data/small.dat".to_owned(),
+            "data/big.dat".to_owned(),
+        ],
+    );
+    assert_eq!(dedup, vec!["data/small.dat".to_owned()]);
+    assert!(!dst_root.path().join("data").join("big.dat").exists());
+
+    // Symlinked destination parent directory must never escape dst_root.
+    #[cfg(unix)]
+    {
+        let escape_dir = tempfile::tempdir().unwrap();
+        let sym_dst = tempfile::tempdir().unwrap();
+        std::os::unix::fs::symlink(escape_dir.path(), sym_dst.path().join("data")).unwrap();
+        let sym_copied = copy_safe_relative_resources(
+            src_root.path(),
+            sym_dst.path(),
+            &["data/rabi_time.dat".to_owned()],
+        );
+        assert!(sym_copied.is_empty());
+        assert!(!escape_dir.path().join("rabi_time.dat").exists());
+    }
 }
 
 #[test]

@@ -65,6 +65,8 @@ pub struct PdfUnderlayRenderRequest {
     pub engine: Option<String>,
     #[serde(default)]
     pub source_path: Option<String>,
+    #[serde(default)]
+    pub source_dir: Option<String>,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -224,6 +226,7 @@ pub struct SavedDocumentDto {
     pub dirty: bool,
     pub sha256: String,
     pub sha256_short: String,
+    pub copied_resources: Vec<String>,
 }
 
 #[derive(Clone, Debug, Serialize)]

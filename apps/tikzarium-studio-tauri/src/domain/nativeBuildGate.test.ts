@@ -149,6 +149,12 @@ test('mapBuildDiagnosticsToTexDiagnostics suppresses redundant LuaLaTeX fatal su
         message: 'Undefined control sequence.',
       },
       {
+        file: './surface-gaussian.tex',
+        line: 7,
+        severity: 'error',
+        message: ' ==> Fatal error occurred, no output PDF file produc',
+      },
+      {
         file: null,
         line: null,
         severity: 'error',

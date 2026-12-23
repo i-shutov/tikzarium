@@ -233,6 +233,7 @@ export interface PdfUnderlayRenderRequest {
   dpi?: number;
   engine?: TexEngineId;
   sourcePath?: string | null;
+  sourceDir?: string | null;
 }
 
 export interface PdfUnderlayRenderResponse {

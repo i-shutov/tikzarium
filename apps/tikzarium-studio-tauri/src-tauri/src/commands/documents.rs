@@ -79,12 +79,164 @@ pub fn tz_open_document(
     })
 }
 
+pub(super) const MAX_COPIED_RESOURCE_BYTES: u64 = 10 * 1024 * 1024;
+const MAX_COPIED_RESOURCE_COUNT: usize = 64;
+const MAX_TOTAL_COPIED_RESOURCE_BYTES: u64 = 32 * 1024 * 1024;
+
+pub(super) fn copy_safe_relative_resources(
+    src_dir: &Path,
+    dst_parent: &Path,
+    relative_resources: &[String],
+) -> Vec<String> {
+    use std::collections::HashSet;
+    use std::io::{Read as _, Write as _};
+
+    let Ok(canon_src_dir) = src_dir.canonicalize() else {
+        return Vec::new();
+    };
+    if !canon_src_dir.is_dir() {
+        return Vec::new();
+    }
+    let Ok(canon_dst_parent) = dst_parent.canonicalize() else {
+        return Vec::new();
+    };
+    if canon_src_dir == canon_dst_parent {
+        return Vec::new();
+    }
+
+    let mut seen = HashSet::new();
+    let mut copied = Vec::new();
+    let mut total_copied_bytes = 0u64;
+
+    for raw_rel in relative_resources {
+        if copied.len() >= MAX_COPIED_RESOURCE_COUNT {
+            break;
+        }
+        let trimmed = raw_rel.trim();
+        if trimmed.is_empty() || trimmed.starts_with('-') {
+            continue;
+        }
+        let normalized_key = trimmed.replace('\\', "/");
+        if !seen.insert(normalized_key.clone()) {
+            continue;
+        }
+        let rel = Path::new(trimmed);
+        if rel.is_absolute()
+            || !rel
+                .components()
+                .all(|c| matches!(c, std::path::Component::Normal(_)))
+        {
+            continue;
+        }
+        let Some(file_name) = rel.file_name() else {
+            continue;
+        };
+
+        // Reject symlinks on every existing source intermediate component and the leaf file.
+        let mut src_walk = canon_src_dir.clone();
+        let mut unsafe_src = false;
+        for comp in rel.components() {
+            src_walk.push(comp);
+            match fs::symlink_metadata(&src_walk) {
+                Ok(meta) if meta.file_type().is_symlink() => {
+                    unsafe_src = true;
+                    break;
+                }
+                Ok(_) => {}
+                Err(_) => {
+                    unsafe_src = true;
+                    break;
+                }
+            }
+        }
+        if unsafe_src {
+            continue;
+        }
+        let Ok(canon_src_file) = src_walk.canonicalize() else {
+            continue;
+        };
+        if !canon_src_file.starts_with(&canon_src_dir) {
+            continue;
+        }
+        let Ok(src_file) = fs::File::open(&canon_src_file) else {
+            continue;
+        };
+        let Ok(src_meta) = src_file.metadata() else {
+            continue;
+        };
+        if !src_meta.is_file() || src_meta.len() > MAX_COPIED_RESOURCE_BYTES {
+            continue;
+        }
+
+        // Reject existing symlinks on every intermediate destination directory before create_dir_all.
+        let mut dst_dir_walk = canon_dst_parent.clone();
+        let mut unsafe_dst = false;
+        if let Some(parent_rel) = rel.parent() {
+            for comp in parent_rel.components() {
+                dst_dir_walk.push(comp);
+                if let Ok(meta) = fs::symlink_metadata(&dst_dir_walk)
+                    && (meta.file_type().is_symlink() || !meta.is_dir())
+                {
+                    unsafe_dst = true;
+                    break;
+                }
+            }
+        }
+        if unsafe_dst {
+            continue;
+        }
+        if fs::create_dir_all(&dst_dir_walk).is_err() {
+            continue;
+        }
+        let Ok(canon_dst_dir) = dst_dir_walk.canonicalize() else {
+            continue;
+        };
+        if !canon_dst_dir.starts_with(&canon_dst_parent) {
+            continue;
+        }
+        let dst_path = canon_dst_dir.join(file_name);
+        if dst_path.exists() || fs::symlink_metadata(&dst_path).is_ok() {
+            continue;
+        }
+
+        // Bounded read from the already-opened file handle prevents TOCTOU unbounded allocation.
+        let mut data = Vec::new();
+        if src_file
+            .take(MAX_COPIED_RESOURCE_BYTES + 1)
+            .read_to_end(&mut data)
+            .is_err()
+        {
+            continue;
+        }
+        let file_len = data.len() as u64;
+        if file_len > MAX_COPIED_RESOURCE_BYTES
+            || total_copied_bytes.saturating_add(file_len) > MAX_TOTAL_COPIED_RESOURCE_BYTES
+        {
+            continue;
+        }
+        let Ok(mut tmp) = tempfile::NamedTempFile::new_in(&canon_dst_dir) else {
+            continue;
+        };
+        if tmp.write_all(&data).is_err() || tmp.flush().is_err() {
+            continue;
+        }
+        if tmp.persist_noclobber(&dst_path).is_ok() {
+            total_copied_bytes = total_copied_bytes.saturating_add(file_len);
+            copied.push(normalized_key);
+        }
+    }
+    copied
+}
+
+#[allow(clippy::too_many_arguments)]
 #[tauri::command]
 pub fn tz_save_document(
     path: String,
     source: String,
     doc_id: Option<String>,
     expected_baseline_sha256: Option<String>,
+    copy_resources_from_dir: Option<String>,
+    relative_resources: Option<Vec<String>>,
     app: AppHandle,
     state: State<'_, StudioTauriState>,
 ) -> Result<SavedDocumentDto, String> {
@@ -101,6 +253,20 @@ pub fn tz_save_document(
         expected_baseline_sha256.as_deref(),
     )?;
 
+    let copied_resources = match (
+        copy_resources_from_dir
+            .as_deref()
+            .map(str::trim)
+            .filter(|s| !s.is_empty()),
+        relative_resources.as_deref(),
+        target.parent().filter(|p| !p.as_os_str().is_empty()),
+    ) {
+        (Some(src_dir), Some(rels), Some(dst_parent)) if !rels.is_empty() => {
+            copy_safe_relative_resources(Path::new(src_dir), dst_parent, rels)
+        }
+        _ => Vec::new(),
+    };
+
     let saved_filename = target
         .file_name()
         .and_then(|n| n.to_str())
@@ -114,6 +280,7 @@ pub fn tz_save_document(
         dirty: saved.dirty,
         sha256: saved.sha256,
         sha256_short: saved.sha256_short,
+        copied_resources,
     })
 }
 
