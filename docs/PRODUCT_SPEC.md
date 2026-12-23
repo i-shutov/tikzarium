@@ -1,17 +1,17 @@
 # TikZarium Studio — продуктовая спецификация (ТЗ v3.0, отфазированная редакция)
 
-## Паспорт редакции (`2026-12-21`)
+## Паспорт редакции (`2026-12-23`)
 
 - **Статус документа:** действующая нормативная спецификация продукта (`ТЗ v3.0`). Заменяет черновую текстовую постановку `2026-11-11`, сохраняя все её функциональные, научные, безопасностные и платформенные обязательства.
 - **Базовый релиз (`main`):** стабильные **`v1.0.0`** (`f3a5829abf9368dd99647dab1372369c02edef54`, `2026-12-10`) и **`v1.0.1`** (`66b80eaf34a0c5a79b8153583e37a301d2bccf14`, `2026-12-11`) — **TikZ/PGFPlots Scientific Studio** на **Tauri v2 + Rust**. Квалифицированная десктоп-платформа: **Windows 11 Pro x64 (`build 22631`, `96 DPI / 100%`)**.
-- **Активная линия разработки (`develop`):** цикл **`v1.1.0` (`ST-SCI`)**, базовый проверенный чекпойнт `af7a169` (`shiny239` `17/17 = 0`, `20/20` корпус курсов МГУ, `14/14` аудит `UX-F01…F14`). Версии манифестов остаются **`1.0.1`** до закрытия фазы **`Ф1B`**.
+- **Активная линия разработки (`develop`):** цикл **`v1.1.0` (`ST-SCI`)**, проверенный чекпойнт **`cc77001`** (`shiny239` `19/19 = 0`, `20/20` корпус курсов МГУ, `14/14` аудит `UX-F01…F14`, Win11 Pro `build 26200` `96 DPI` `W3` + `v1.1.0`/`v1.2.0` smoke; `120/192 DPI = BLOCKED_BY_RDP_SCALING`; японский IME исключён решением владельца `2026-12-23`). Свежий аудит и мастер-план: [2026-12-23_WIN11_CC77001_ACCEPTANCE_AND_UIX_ARCH_AUDIT_RU.md](../insights/2026-12-23_WIN11_CC77001_ACCEPTANCE_AND_UIX_ARCH_AUDIT_RU.md) · [2026-12-23_POST_W3_UIX_ARCH_AND_V1_1_0_MASTER_PLAN_RU.md](../plans/2026-12-23_POST_W3_UIX_ARCH_AND_V1_1_0_MASTER_PLAN_RU.md). Версии манифестов остаются **`1.0.1`** до закрытия фазы **`Ф1B`**.
 - **Навигатор и связанные источники истины:** [INDEX_RU.md](INDEX_RU.md) · [ARCHITECTURE.md](ARCHITECTURE.md) · [ROADMAP.md](ROADMAP.md) · [INSIGHTS_AND_PLANS_RU.md](INSIGHTS_AND_PLANS_RU.md) · [REQUIREMENTS_AND_FE_LEDGER_RU.md](REQUIREMENTS_AND_FE_LEDGER_RU.md) · [AGENTS.md](../AGENTS.md).
 
 ---
 
 ## 1. Назначение продукта, стек и порядок `SCIENCE_FIRST_DATA_LAST`
 
-**TikZarium Multi-Engine Scientific Studio** — локальная оффлайн-среда научной и технической графики. Первичная десктоп-оболочка (решение владельца от `2026-11-17`): **`Tauri v2 + Rust`** (`apps/tikzarium-studio-tauri/`, React 19 / TypeScript / Vite + `19` типизированных IPC-команд `#[tauri::command]`) поверх чистых GUI-независимых Rust-крейтов `crates/tikzarium-core`, `crates/tikzarium-extensions` и `crates/tikzarium-cli`. Предыдущий интерфейс `egui` заморожен в теге `archive/egui-cp09-20261117` и крейте `crates/tikzarium-app` как научный донор без новой разработки GUI.
+**TikZarium Multi-Engine Scientific Studio** — локальная оффлайн-среда научной и технической графики. Первичная десктоп-оболочка (решение владельца от `2026-11-17`): **`Tauri v2 + Rust`** (`apps/tikzarium-studio-tauri/`, React 19 / TypeScript / Vite + `22` типизированных IPC-команд `#[tauri::command]`) поверх чистых GUI-независимых Rust-крейтов `crates/tikzarium-core`, `crates/tikzarium-extensions` и `crates/tikzarium-cli`. Предыдущий интерфейс `egui` заморожен в теге `archive/egui-cp09-20261117` и крейте `crates/tikzarium-app` как научный донор без новой разработки GUI.
 
 **Обязательный порядок предметных поставок (решение владельца `2026-11-11`):**
 
@@ -61,11 +61,11 @@ ST-SCI → ST-UML → ST-BPMN → ST-ENG → ST-CHEMBIO → ST-ANIM → ST-OTHER
 
 ## 4. Сводная таблица фазирования ТЗ (`Ф0` … `Ф9`)
 
-| Фаза | Домен / выпуск | Содержание в одной строке | Статус на `2026-12-21` |
+| Фаза | Домен / выпуск | Содержание в одной строке | Статус на `2026-12-23` |
 | --- | --- | --- | --- |
 | **`Ф0`** | `ST-SCI` / `v1.0.0` → `v1.0.1` (`main`) | Полная `TikZ/PGFPlots Scientific Studio` на `Tauri v2 + Rust`, `SCI142`, `AT4`, `UX-F01…F14`, Win11 `96 DPI` | **`INDEPENDENTLY_ACCEPTED`** (Win11 `96 DPI`) |
-| **`Ф1A`** | `ST-SCI` / `v1.1.0` (`develop`) | 5 курсов МГУ (`20/20`, `73/73`), `32+4` библиотек, `16` пакетов, `SVG/PNG`, `Asymptote` (`ME-L2/L3`), `Typst/CeTZ` (`ME-L2`), рефакторинг | **`HOSTED_GUI`** (`shiny239` `17/17 = 0`, `20/20 PASS`) |
-| **`Ф1B`** | `ST-SCI` / `v1.1.0` (Волна D) | Нативная приёмка `v1.1.0` на **Windows 11 Pro x64** (`W0/W1/W3/W4`, `96 DPI`, `asy`/`pdftocairo`/`typst`/`siunitx`, `20/20`) и релиз `v1.1.0` | **`PLANNED`** *(следующий шаг)* |
+| **`Ф1A`** | `ST-SCI` / `v1.1.0` (`develop`) | 5 курсов МГУ (`20/20`, `73/73`), `32+4` библиотек, `16` пакетов, `SVG/PNG`, `Asymptote` (`ME-L2/L3`), `Typst/CeTZ` (`ME-L2`), `Waves E1–E4` + `UX-WS-01`, рефакторинг | **`HOSTED_GUI`** (`develop @ cc77001`, `shiny239` `19/19 = 0`, `20/20 PASS`) |
+| **`Ф1B`** | `ST-SCI` / `v1.1.0` (Волна D / C) | Нативная приёмка `v1.1.0` на **Windows 11 Pro x64** (`W0/W1/W3/W4`, `96 DPI`, `asy`/`pdftocairo`/`typst`/`siunitx`, `20/20`) и релиз `v1.1.0` | **`IN_PROGRESS`** (`cc77001` `96 DPI` smoke проведён; `120/192 DPI = BLOCKED_BY_RDP_SCALING`; открыты Волны A–C мастер-плана) |
 | **`Ф1C`** | `ST-SCI` консолидация и пост-`1.0` | **Волны 1–2 + хвост готовы** (`chem`/`elec`, `SC4–SC6`, Worker/100k/downsampler, `SourceTransactionStore`, `U-G5`, навигатор `88/142`, `LuaLaTeX #65/#68/#86`, `React.lazy`, встроенные вкладки `.asy`/`.typ`, 20-я IPC `SC-DATA-005`, протокол `T0–T8`, `MOD: 18/2/0`); открыты `T0–T8` (5 людей), `Penrose` (`BLOCKED`), `120/192 DPI`, Win10 `W3`, Authenticode | **`IN_PROGRESS`** (`Penrose`: **`BLOCKED`**) |
 | **`Ф2`** | `ST-UML` | 6 видов UML 2.5 (`pgf-umlcd` v0.3, `pgf-umlsd` v0.7, component/usecase/state/activity + `PlantUML SANDBOX`), 21-я IPC `tz_render_plantuml`, 2 манифеста (`11`), 7 негативных проверок, `ME-L3` `SourcePatch`+Undo, 14 `F1` | **`HOSTED_GUI`** *(ждёт нативного Win11/10 `W3`)* |
 | **`Ф3`** | `ST-BPMN` | Нативный zero-dep OMG BPMN 2.0 XML + BPMNDI (`bpmn.rs` + `bpmnStudio.ts`), 22-я IPC `tz_validate_and_export_bpmn`, XXE-отказ, `extensionElements`/CRLF, холст, SVG/TikZ/PDF, 12 `F1` *(не execution engine)* | **`HOSTED_GUI`** *(ждёт нативного Win11/10 `W3`)* |

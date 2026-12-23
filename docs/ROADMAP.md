@@ -1,6 +1,13 @@
 # TikZarium Studio — единый roadmap: научная графика первой, данные последними
 
-## Current release & QA update — 2026-12-21 (`LaTeX/TikZ` #1 + Waves A/B/C1/C2 merged on `develop`; `v1.0.1` released)
+## Current release & QA update — 2026-12-23 (`cc77001` Win11 `96 DPI` W3 + UIX/Arch audit)
+
+- **Active master plan & consolidated audit:** [2026-12-23_POST_W3_UIX_ARCH_AND_V1_1_0_MASTER_PLAN_RU.md](../plans/2026-12-23_POST_W3_UIX_ARCH_AND_V1_1_0_MASTER_PLAN_RU.md) · [2026-12-23_WIN11_CC77001_ACCEPTANCE_AND_UIX_ARCH_AUDIT_RU.md](../insights/2026-12-23_WIN11_CC77001_ACCEPTANCE_AND_UIX_ARCH_AUDIT_RU.md).
+- **Latest verified checkpoint (`develop @ cc77001`):** `shiny239` **`19/19 = 0`**, `22` IPC-команды `#[tauri::command]`, `Waves E1–E4` + `UX-WS-01` **DONE** (`dd65528`), `Ф2 ST-UML` и `Ф3 ST-BPMN` в статусе **`HOSTED_GUI`**, все 5 дефектов из `5946b5e` (включая `P0` BPMN React #300 и шрифты Windows 11 `Cascadia Mono` / `Segoe UI Variable Text` + ClearType) закрыты и подтверждены на `VM-15971F09-E44` (`build 26200`, `96 DPI`, Run `51279119534`).
+- **Scope updates (`2026-12-23`):** японский / CJK IME исключён из активных ворот `W3` решением владельца (историческое свидетельство `v1.0.0` `a878b3ac` сохранено); `120 / 192 DPI` честно остаются **`NOT_RUN / BLOCKED_BY_RDP_SCALING`** (недостижимы через RDP).
+- **Next step:** Волны **A** (`P0`: `ev.code` под русскую раскладку `ЙЦУКЕН`, баннер elevated `Administrator`, `require_safe_external_document_child`, React Rules-of-Hooks / Playwright в CI) → **B** (`P1`: 6 визуальных правок, тултипы `>= 90%`, `disabled = 100%`, чистый русский копирайтинг, консистентность 5 режимов) → **C** (релиз `v1.1.0`) → **D** (реальный `ARCH-API-01` и общий каркас верстаков) → **E** (`MOD-03`, `U-G3`, `T0–T8`, не-RDP `120/192 DPI`, затем `Ф4 ST-ENG`).
+
+## Historical release & QA update — 2026-12-21 (`LaTeX/TikZ` #1 + Waves A/B/C1/C2 merged on `develop`; `v1.0.1` released)
 
 - **Active spec & plan (`ТЗ v3.0`, phases `Ф0–Ф9`, Priority #1 = LaTeX/TikZ + PGFPlots):** [PRODUCT_SPEC.md](PRODUCT_SPEC.md) · [2026-12-20_V1_1_0_LATEX_TIKZ_FIRST_DEVELOPMENT_PLAN_RU.md](../plans/2026-12-20_V1_1_0_LATEX_TIKZ_FIRST_DEVELOPMENT_PLAN_RU.md) · [Реестр рисунков из 5 курсов](COURSES_TIKZ_REGISTRY_RU.md) · [Свод пакетов и расширений](COURSES_TIKZ_PACKAGES_AND_EXTENSIONS_RU.md) · [Индекс документации](INDEX_RU.md).
 - **Latest checkpoint (`Ф1A`, `develop` @ `af7a169`):** [2026-12-21_V1_1_0_REFACTORING_CLEANUP_AND_SYNC_RU.md](../insights/2026-12-21_V1_1_0_REFACTORING_CLEANUP_AND_SYNC_RU.md) — Фазы 1–4 рефакторинга/чистки/синхронизации, **`shiny239` `17/17 = 0`**, `305 + 43` Rust-тестов, `167/167` фронтенд-тестов, `20/20` корпус курсов МГУ, `14/14` `UX-F01…F14`.
