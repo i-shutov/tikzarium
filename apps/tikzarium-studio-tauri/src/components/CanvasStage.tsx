@@ -56,6 +56,7 @@ import {
   CanvasPdfUnderlayLayer,
   computePdfUnderlaySvgRect,
 } from './canvas/CanvasPdfUnderlayLayer';
+import { CanvasCleanSceneLayer } from './canvas/CanvasCleanSceneLayer';
 import {
   ALLOWED_NODE_ANCHORS,
   computeGestureDraftPreview,
@@ -4294,12 +4295,20 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                   >
                     <CanvasPdfHatchDefs />
                     {source && (
-                      <CanvasScopedClipsDefs
-                        source={source}
-                        cmToSvgX={(cm) => (cm - stageBounds.minXCm) * PX_PER_CM}
-                        cmToSvgY={(cm) => (stageBounds.maxYCm - cm) * PX_PER_CM}
-                        pxPerCm={PX_PER_CM}
-                      />
+                      <>
+                        <CanvasScopedClipsDefs
+                          source={source}
+                          cmToSvgX={(cm) => (cm - stageBounds.minXCm) * PX_PER_CM}
+                          cmToSvgY={(cm) => (stageBounds.maxYCm - cm) * PX_PER_CM}
+                          pxPerCm={PX_PER_CM}
+                        />
+                        <CanvasCleanSceneLayer
+                          source={source}
+                          cmToSvgX={(cm) => (cm - stageBounds.minXCm) * PX_PER_CM}
+                          cmToSvgY={(cm) => (stageBounds.maxYCm - cm) * PX_PER_CM}
+                          pxPerCm={PX_PER_CM}
+                        />
+                      </>
                     )}
                     {pdfUnderlay?.response?.pngDataUrl ? (() => {
                       const pdfRect = computePdfUnderlaySvgRect(

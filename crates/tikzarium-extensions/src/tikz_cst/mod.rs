@@ -10,6 +10,7 @@ pub mod lexer;
 pub mod model;
 pub mod parser;
 pub mod patch_planner;
+pub mod path_graph;
 pub mod pgfkeys;
 pub mod pgfmath;
 pub mod tikzmath;
@@ -23,6 +24,10 @@ pub use model::*;
 pub use parser::{find_statement_by_id, parse_tikz_cst};
 pub use patch_planner::{
     CstPatchEdit, CstPatchPlan, classify_token_editability, plan_clean_legacy_n1, plan_span_replace,
+};
+pub use path_graph::{
+    InlineDecorationKind, InlinePathDecoration, PathActionGraph, PathActionKind, PathSegment,
+    PathSegmentKind, parse_path_action_graph, plan_patch_path_segment_coord,
 };
 pub use pgfkeys::{
     EVERY_HOOKS, PgfKeyEntry, PgfKeyHandler, PgfLayerBlock, PgfLayersAndClips, PropertyProvenance,

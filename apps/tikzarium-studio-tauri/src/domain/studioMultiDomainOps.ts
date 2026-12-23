@@ -44,22 +44,36 @@ import {
   evalPgfMath,
   extractPgfLayersAndClips,
   extractPgfMathEnvFromSource,
+  formatArrowMetaSpec,
+  formatDecorationOption,
+  formatPatternMetaSpec,
+  formatSpyStatement,
   insertCleanPrimitiveIntoSource,
   inspectAndEvalTikzMath,
   inspectForeachStatement,
+  parsePathActionGraph,
   parseScenePrimitives,
   parseTikzCst,
   patchCleanPrimitiveInSource,
   patchPgfKeyInBracket,
+  planAppendPathSegment,
   planCleanLegacyN1,
   planDeclarePgfLayer,
   planMoveStatementToLayer,
+  planPatchPathSegmentCoord,
   planPatchTikzMathVar,
   planUpsertTikzStyle,
   planWrapStatementsInScope,
   resolveTikzCoord,
 } from './tikz-cst';
-import type { CleanPrimitiveTool, MultiSpanPatchItem } from './tikz-cst';
+import type {
+  ArrowMetaSpec,
+  CleanPrimitiveTool,
+  DecorationSpec,
+  MultiSpanPatchItem,
+  PatternMetaSpec,
+  SpySpec,
+} from './tikz-cst';
 import {
   applyTikzOrthogonalAlignment,
   applyTikzRelativePositioning,
@@ -145,6 +159,13 @@ export const MULTI_DOMAIN_OPERATIONS = [
   'tikz.calc.construct',
   'tikz.coord.convert_system',
   'tikz.foreach.inspect',
+  'tikz.path.inspect',
+  'tikz.path.append_segment',
+  'tikz.path.patch_segment',
+  'tikz.arrow_meta.format',
+  'tikz.decoration.apply',
+  'tikz.pattern_meta.apply',
+  'tikz.spy.insert',
 ] as const;
 
 export type MultiDomainOperationName = (typeof MULTI_DOMAIN_OPERATIONS)[number];
@@ -979,6 +1000,91 @@ export function executeMultiDomainOperation(
       const env = extractPgfMathEnvFromSource(src);
       const res = inspectForeachStatement(raw, env);
       return res.ok ? { ok: true, result: res } : { ok: false, error: res.error ?? 'Ошибка \\foreach.' };
+    }
+
+    case 'tikz.path.inspect': {
+      const stmtTex = typeof params.statement === 'string' ? params.statement : '';
+      const graph = parsePathActionGraph(stmtTex, 0);
+      return graph
+        ? { ok: true, result: graph }
+        : { ok: false, error: 'Оператор не является поддерживаемой командой пути TikZ.' };
+    }
+
+    case 'tikz.path.append_segment': {
+      const src = typeof params.source === 'string' ? params.source : '';
+      const statementId = typeof params.statementId === 'string' ? params.statementId : '';
+      const segmentTex = typeof params.segmentTex === 'string' ? params.segmentTex : '';
+      const expectedDigest =
+        typeof params.expectedDigest === 'string' ? params.expectedDigest : undefined;
+      const res = planAppendPathSegment(src, statementId, segmentTex, expectedDigest);
+      return res.ok ? { ok: true, result: res } : { ok: false, error: res.errorRu ?? 'Ошибка добавления сегмента.' };
+    }
+
+    case 'tikz.path.patch_segment': {
+      const src = typeof params.source === 'string' ? params.source : '';
+      const statementId = typeof params.statementId === 'string' ? params.statementId : '';
+      const segmentIndex = Number(params.segmentIndex);
+      const newCoord = typeof params.newCoord === 'string' ? params.newCoord : '';
+      const expectedDigest =
+        typeof params.expectedDigest === 'string' ? params.expectedDigest : undefined;
+      if (!Number.isInteger(segmentIndex) || segmentIndex < 0) {
+        return { ok: false, error: 'Требуется неотрицательный целый segmentIndex.' };
+      }
+      const res = planPatchPathSegmentCoord(src, statementId, segmentIndex, newCoord, expectedDigest);
+      return res.ok ? { ok: true, result: res } : { ok: false, error: res.errorRu ?? 'Ошибка патча сегмента.' };
+    }
+
+    case 'tikz.arrow_meta.format': {
+      try {
+        const spec = params as unknown as ArrowMetaSpec;
+        return { ok: true, result: { spec: formatArrowMetaSpec(spec), requiredLibrary: 'arrows.meta' } };
+      } catch (err) {
+        return { ok: false, error: err instanceof Error ? err.message : 'Ошибка arrows.meta.' };
+      }
+    }
+
+    case 'tikz.decoration.apply': {
+      try {
+        const spec = params as unknown as DecorationSpec;
+        return { ok: true, result: formatDecorationOption(spec) };
+      } catch (err) {
+        return { ok: false, error: err instanceof Error ? err.message : 'Ошибка decorations.' };
+      }
+    }
+
+    case 'tikz.pattern_meta.apply': {
+      try {
+        const spec = params as unknown as PatternMetaSpec;
+        return { ok: true, result: { option: formatPatternMetaSpec(spec), requiredLibrary: 'patterns.meta' } };
+      } catch (err) {
+        return { ok: false, error: err instanceof Error ? err.message : 'Ошибка patterns.meta.' };
+      }
+    }
+
+    case 'tikz.spy.insert': {
+      try {
+        const src = typeof params.source === 'string' ? params.source : '';
+        const spyLine = formatSpyStatement(params as unknown as SpySpec);
+        if (!src) {
+          return { ok: true, result: { statement: spyLine, requiredLibrary: 'spy' } };
+        }
+        const doc = parseTikzCst(src);
+        const lastPic = doc.pictures.length > 0 ? doc.pictures[doc.pictures.length - 1] : null;
+        if (!lastPic || !lastPic.closed) {
+          return { ok: false, error: 'Не найдена закрытая среда \\begin{tikzpicture}...\\end{tikzpicture}.' };
+        }
+        const eol = src.includes('\r\n') ? '\r\n' : '\n';
+        let lineStart = lastPic.bodySpan.end;
+        while (lineStart > 0 && src.charCodeAt(lineStart - 1) !== 10) lineStart--;
+        const prefixBeforeEnd = src.slice(lineStart, lastPic.bodySpan.end);
+        const onlyWsBeforeEnd = /^[ \t]*$/.test(prefixBeforeEnd);
+        const nextSource = onlyWsBeforeEnd
+          ? src.slice(0, lineStart) + `  ${spyLine}` + eol + src.slice(lineStart)
+          : src.slice(0, lastPic.bodySpan.end) + eol + `  ${spyLine}` + eol + src.slice(lastPic.bodySpan.end);
+        return { ok: true, result: { statement: spyLine, nextSource, requiredLibrary: 'spy' } };
+      } catch (err) {
+        return { ok: false, error: err instanceof Error ? err.message : 'Ошибка вставки \\spy.' };
+      }
     }
   }
 }

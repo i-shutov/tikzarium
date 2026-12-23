@@ -1116,7 +1116,7 @@ pub fn scan_scientific_source(
                     i = end;
                     continue;
                 }
-                ("begin", "verbatim" | "lstlisting" | "minted") => {
+                ("begin", "verbatim" | "verbatim*" | "lstlisting" | "minted") => {
                     let closing = format!("\\end{{{env}}}");
                     let rest = text.get(end..).ok_or(ScanRefusal::UnbalancedSource)?;
                     let delta = rest.find(&closing).ok_or(ScanRefusal::UnbalancedSource)?;
@@ -1763,6 +1763,514 @@ pub fn plan_literal_key_edit(request: LiteralEditRequest<'_>) -> Result<SourcePa
         replacement: request.replacement[prefix..new_end].to_owned(),
         source_revision: request.instance.source_target().revision,
     })
+}
+
+/// Data source mode for a generalized native TikZ `plot` operation (`SC-PLOT-008`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub enum GeneralNativePlotMode {
+    Expression,
+    Coordinates,
+    File,
+    Table,
+}
+
+/// Read-only descriptor for a clean native TikZ `plot` inside a balanced path command.
+///
+/// Exposed separately from [`ScientificKind::NativePlot`] so the closed `SV-040` single-formula
+/// editing contract in [`scan_scientific_source`] remains strictly unchanged.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct GeneralNativePlot {
+    pub range: Range<usize>,
+    pub draw_option_range: Option<Range<usize>>,
+    pub plot_option_range: Option<Range<usize>>,
+    pub body_range: Range<usize>,
+    pub mode: GeneralNativePlotMode,
+    pub variable: Option<String>,
+    pub domain: Option<String>,
+    pub samples: Option<u32>,
+    pub smooth: bool,
+    pub revision: u64,
+    pub source_sha256: [u8; 32],
+}
+
+fn contains_unsafe_plot_control(text: &str) -> bool {
+    if text.contains("^^") {
+        return true;
+    }
+    let bytes = text.as_bytes();
+    let mut i = 0;
+    while i < bytes.len() {
+        if bytes[i] == b'%' {
+            while i < bytes.len() && bytes[i] != b'\n' {
+                i += 1;
+            }
+            continue;
+        }
+        if bytes[i] == b'\\' {
+            let (word, end) = command_at(text, i);
+            if matches!(
+                word,
+                "catcode"
+                    | "csname"
+                    | "endcsname"
+                    | "write"
+                    | "immediate"
+                    | "openin"
+                    | "openout"
+                    | "read"
+                    | "special"
+                    | "ShellEscape"
+                    | "directlua"
+                    | "latelua"
+                    | "pgfextra"
+                    | "tikzexternalize"
+                    | "input"
+                    | "include"
+                    | "let"
+                    | "futurelet"
+                    | "noexpand"
+                    | "expandafter"
+            ) {
+                return true;
+            }
+            i = end;
+            continue;
+        }
+        i += 1;
+    }
+    false
+}
+
+fn paren_group_at(text: &str, pos: usize) -> Option<Group> {
+    let b = text.as_bytes();
+    if b.get(pos) != Some(&b'(') {
+        return None;
+    }
+    let mut stack = vec![b')'];
+    let mut i = pos + 1;
+    while i < b.len() {
+        match b[i] {
+            b'\\' => i += if i + 1 < b.len() { 2 } else { 1 },
+            b'%' => {
+                while i < b.len() && b[i] != b'\n' {
+                    i += 1;
+                }
+            }
+            b'{' | b'[' | b'(' => {
+                if stack.len() >= MAX_GROUP_DEPTH {
+                    return None;
+                }
+                stack.push(match b[i] {
+                    b'{' => b'}',
+                    b'[' => b']',
+                    _ => b')',
+                });
+                i += 1;
+            }
+            b'}' | b']' | b')' => {
+                if stack.pop()? != b[i] {
+                    return None;
+                }
+                if stack.is_empty() {
+                    return Some(Group {
+                        inside: pos + 1..i,
+                        next: i + 1,
+                    });
+                }
+                i += 1;
+            }
+            _ => i += 1,
+        }
+    }
+    None
+}
+
+fn is_keyword_at(text: &str, pos: usize, limit: usize, kw: &str) -> bool {
+    let Some(slice) = text.get(pos..limit) else {
+        return false;
+    };
+    if !slice.starts_with(kw) {
+        return false;
+    }
+    let bytes = text.as_bytes();
+    let prev_ok = pos == 0
+        || !(bytes[pos - 1].is_ascii_alphanumeric()
+            || bytes[pos - 1] == b'_'
+            || bytes[pos - 1] == b'\\');
+    let after = pos + kw.len();
+    let next_ok = after >= limit || !(bytes[after].is_ascii_alphanumeric() || bytes[after] == b'_');
+    prev_ok && next_ok
+}
+
+fn parse_general_plot_domain(value: &str) -> Option<String> {
+    let (a, b) = value.split_once(':')?;
+    let (a, b) = (a.trim(), b.trim());
+    if a.is_empty() || b.is_empty() {
+        return None;
+    }
+    if finite_decimal_literal(a) && finite_decimal_literal(b) {
+        let av = a.parse::<f64>().ok()?;
+        let bv = b.parse::<f64>().ok()?;
+        return (av < bv).then(|| value.to_owned());
+    }
+    let safe_math = |s: &str| {
+        !s.is_empty()
+            && s.len() <= 64
+            && s.bytes()
+                .all(|ch| ch.is_ascii_alphanumeric() || b".+-*/^() ".contains(&ch))
+    };
+    (safe_math(a) && safe_math(b)).then(|| value.to_owned())
+}
+
+type ParsedPlotOptions = (Option<String>, Option<u32>, Option<String>, bool);
+
+fn parse_general_plot_options(text: &str, content: Range<usize>) -> Option<ParsedPlotOptions> {
+    let raw = text.get(content.clone())?;
+    if contains_unsafe_plot_control(raw) {
+        return None;
+    }
+    let mut variable: Option<String> = None;
+    let mut samples: Option<u32> = None;
+    let mut domain: Option<String> = None;
+    let mut smooth = false;
+    let mut has_samples_at = false;
+
+    for segment in components(text, content).ok()? {
+        let b = text.as_bytes();
+        let mut p = segment.start;
+        let mut equals = None;
+        while p < segment.end {
+            match b[p] {
+                b'\\' => p += if p + 1 < segment.end { 2 } else { 1 },
+                b'%' => {
+                    while p < segment.end && b[p] != b'\n' {
+                        p += 1;
+                    }
+                }
+                b'{' | b'[' => {
+                    p = group_at(text, p)?.next;
+                }
+                b'=' => {
+                    equals = Some(p);
+                    break;
+                }
+                _ => p += 1,
+            }
+        }
+        let key_range =
+            option_token_range(text, segment.start..equals.unwrap_or(segment.end)).ok()?;
+        let key = text.get(key_range)?.trim();
+        if key.is_empty() {
+            continue;
+        }
+        if key.contains('%')
+            || key == ".cd"
+            || key.ends_with("/.cd")
+            || key.starts_with("execute at")
+            || key == "raw gnuplot"
+        {
+            return None;
+        }
+        match key {
+            "smooth" => {
+                if equals.is_some() || smooth {
+                    return None;
+                }
+                smooth = true;
+            }
+            "domain" => {
+                let eq = equals?;
+                if domain.is_some() {
+                    return None;
+                }
+                let val_range = option_token_range(text, eq + 1..segment.end).ok()?;
+                let val = text.get(val_range)?.trim();
+                domain = Some(parse_general_plot_domain(val)?);
+            }
+            "samples" => {
+                let eq = equals?;
+                if samples.is_some() || has_samples_at {
+                    return None;
+                }
+                let val_range = option_token_range(text, eq + 1..segment.end).ok()?;
+                let val = text.get(val_range)?.trim();
+                if !literal_is_safe("samples", val) {
+                    return None;
+                }
+                samples = Some(val.parse::<u32>().ok()?);
+            }
+            "samples at" => {
+                if samples.is_some() {
+                    return None;
+                }
+                has_samples_at = true;
+            }
+            "variable" => {
+                let eq = equals?;
+                if variable.is_some() {
+                    return None;
+                }
+                let val_range = option_token_range(text, eq + 1..segment.end).ok()?;
+                let val = text.get(val_range)?.trim();
+                let name = val.strip_prefix('\\')?;
+                if name.is_empty() || !name.bytes().all(|ch| ch.is_ascii_alphabetic()) {
+                    return None;
+                }
+                variable = Some(val.to_owned());
+            }
+            _ => {}
+        }
+    }
+
+    Some((variable, samples, domain, smooth))
+}
+
+fn match_general_plot_at(
+    view: SourceView<'_>,
+    stmt_start: usize,
+    draw_option_range: Option<Range<usize>>,
+    plot_pos: usize,
+    stmt_end: usize,
+    sha: [u8; 32],
+) -> Option<(GeneralNativePlot, usize)> {
+    let text = view.text;
+    let mut cur = whitespace_and_comments(text, plot_pos + 4);
+    let mut plot_option_range = None;
+    let mut variable = None;
+    let mut samples = None;
+    let mut domain = None;
+    let mut smooth = false;
+
+    if text.as_bytes().get(cur) == Some(&b'[') {
+        let group = group_at(text, cur)?;
+        if group.next > stmt_end {
+            return None;
+        }
+        let parsed = parse_general_plot_options(text, group.inside.clone())?;
+        plot_option_range = Some(group.inside);
+        variable = parsed.0;
+        samples = parsed.1;
+        domain = parsed.2;
+        smooth = parsed.3;
+        cur = whitespace_and_comments(text, group.next);
+    }
+
+    let body_start = cur;
+    let (mode, body_end) = if is_keyword_at(text, cur, stmt_end, "coordinates") {
+        let brace_pos = whitespace_and_comments(text, cur + "coordinates".len());
+        let group = group_at(text, brace_pos)?;
+        if text.as_bytes().get(brace_pos) != Some(&b'{') {
+            return None;
+        }
+        (GeneralNativePlotMode::Coordinates, group.next)
+    } else if is_keyword_at(text, cur, stmt_end, "file") {
+        let brace_pos = whitespace_and_comments(text, cur + "file".len());
+        let group = group_at(text, brace_pos)?;
+        if text.as_bytes().get(brace_pos) != Some(&b'{') {
+            return None;
+        }
+        (GeneralNativePlotMode::File, group.next)
+    } else if is_keyword_at(text, cur, stmt_end, "table") {
+        let mut tcur = whitespace_and_comments(text, cur + "table".len());
+        if text.as_bytes().get(tcur) == Some(&b'[') {
+            tcur = whitespace_and_comments(text, group_at(text, tcur)?.next);
+        }
+        let group = group_at(text, tcur)?;
+        if text.as_bytes().get(tcur) != Some(&b'{') {
+            return None;
+        }
+        (GeneralNativePlotMode::Table, group.next)
+    } else if is_keyword_at(text, cur, stmt_end, "function") {
+        let brace_pos = whitespace_and_comments(text, cur + "function".len());
+        let group = group_at(text, brace_pos)?;
+        if text.as_bytes().get(brace_pos) != Some(&b'{') {
+            return None;
+        }
+        (GeneralNativePlotMode::Expression, group.next)
+    } else if text.as_bytes().get(cur) == Some(&b'(') {
+        let group = paren_group_at(text, cur)?;
+        (GeneralNativePlotMode::Expression, group.next)
+    } else if text.as_bytes().get(cur) == Some(&b'{') {
+        let group = group_at(text, cur)?;
+        (GeneralNativePlotMode::Expression, group.next)
+    } else {
+        return None;
+    };
+
+    if body_end > stmt_end || contains_unsafe_plot_control(text.get(body_start..body_end)?) {
+        return None;
+    }
+
+    Some((
+        GeneralNativePlot {
+            range: stmt_start..stmt_end,
+            draw_option_range,
+            plot_option_range,
+            body_range: body_start..body_end,
+            mode,
+            variable,
+            domain,
+            samples,
+            smooth,
+            revision: view.revision,
+            source_sha256: sha,
+        },
+        body_end,
+    ))
+}
+
+/// Scan clean native TikZ `plot` operations across balanced path commands inside `tikzpicture`.
+///
+/// This additive `SC-PLOT-008` helper supports general `domain`, `samples`, `variable`, `smooth`,
+/// `expression` (`(...)`, `{...}`, `function {...}`), `coordinates {...}`, `file {...}`, and
+/// `table [...] {...}` forms while leaving [`scan_scientific_source`]'s strict `SV-040` contract
+/// untouched. Unsafe TeX controls, comments, `\verb`, verbatim environments, and macro definition
+/// bodies are excluded.
+#[must_use]
+pub fn scan_general_native_plots(view: SourceView<'_>) -> Vec<GeneralNativePlot> {
+    let text = view.text;
+    if text.len() > MAX_SCIENTIFIC_SOURCE_BYTES {
+        return Vec::new();
+    }
+    let b = text.as_bytes();
+    let sha = fingerprint(text);
+    let mut out = Vec::new();
+    let mut i = 0;
+    let mut picture_depth = 0usize;
+
+    while i < b.len() {
+        if b[i] == b'%' {
+            while i < b.len() && b[i] != b'\n' {
+                i += 1;
+            }
+            continue;
+        }
+        if b[i] != b'\\' {
+            i += 1;
+            continue;
+        }
+        let start = i;
+        let (word, next) = command_at(text, i);
+        i = next;
+
+        if word == "verb" || word == "lstinline" {
+            let Some(&delimiter) = b.get(i) else {
+                break;
+            };
+            i += 1;
+            while i < b.len() && b[i] != delimiter {
+                i += 1;
+            }
+            if i < b.len() {
+                i += 1;
+            }
+            continue;
+        }
+        if matches!(word, "def" | "gdef" | "edef" | "xdef") {
+            let Some(after) = skip_macro_body(text, next, 1) else {
+                break;
+            };
+            i = after;
+            continue;
+        }
+        if matches!(
+            word,
+            "newcommand" | "renewcommand" | "providecommand" | "DeclareRobustCommand"
+        ) {
+            let Some(after) = skip_newcommand_body(text, next) else {
+                break;
+            };
+            i = after;
+            continue;
+        }
+        if (word == "begin" || word == "end")
+            && let Some((env, end)) = environment_at(text, next)
+        {
+            match (word, env) {
+                ("begin", "tikzpicture") => {
+                    picture_depth += 1;
+                    i = end;
+                    continue;
+                }
+                ("end", "tikzpicture") => {
+                    picture_depth = picture_depth.saturating_sub(1);
+                    i = end;
+                    continue;
+                }
+                ("begin", "verbatim" | "verbatim*" | "lstlisting" | "minted") => {
+                    let closing = format!("\\end{{{env}}}");
+                    let Some(delta) = text.get(end..).and_then(|rest| rest.find(&closing)) else {
+                        break;
+                    };
+                    i = end + delta + closing.len();
+                    continue;
+                }
+                _ => {}
+            }
+        }
+        if picture_depth == 0 {
+            continue;
+        }
+        if !matches!(
+            word,
+            "draw" | "path" | "fill" | "filldraw" | "pattern" | "shade" | "shadedraw"
+        ) {
+            continue;
+        }
+        let Ok((draw_opts, after_opts)) = trailing_options(text, next) else {
+            continue;
+        };
+        let Some(finish) = command_semicolon(text, next) else {
+            continue;
+        };
+        if let Some(stmt_slice) = text.get(start..finish)
+            && contains_unsafe_plot_control(stmt_slice)
+        {
+            i = finish;
+            continue;
+        }
+
+        let mut scan = whitespace_and_comments(text, after_opts);
+        while scan < finish && out.len() < MAX_SCIENTIFIC_INSTANCES {
+            if b[scan] == b'%' {
+                while scan < finish && b[scan] != b'\n' {
+                    scan += 1;
+                }
+                continue;
+            }
+            if b[scan] == b'\\' {
+                let (_, after_cmd) = command_at(text, scan);
+                scan = after_cmd;
+                continue;
+            }
+            if matches!(b[scan], b'{' | b'[') {
+                let Some(group) = group_at(text, scan) else {
+                    break;
+                };
+                scan = group.next;
+                continue;
+            }
+            if b[scan] == b'(' {
+                let Some(group) = paren_group_at(text, scan) else {
+                    break;
+                };
+                scan = group.next;
+                continue;
+            }
+            if is_keyword_at(text, scan, finish, "plot")
+                && let Some((plot, after_body)) =
+                    match_general_plot_at(view, start, draw_opts.clone(), scan, finish, sha)
+            {
+                out.push(plot);
+                scan = after_body;
+                continue;
+            }
+            scan += 1;
+        }
+        i = finish;
+    }
+
+    out
 }
 
 #[cfg(test)]
@@ -2439,5 +2947,87 @@ mod native_plot_tests {
             scan_scientific_source(view(orphan_end)),
             Err(ScanRefusal::UnbalancedSource)
         );
+    }
+}
+
+#[cfg(test)]
+mod general_native_plot_tests {
+    use super::*;
+
+    fn view(text: &str) -> SourceView<'_> {
+        SourceView { text, revision: 42 }
+    }
+
+    #[test]
+    fn scans_expression_coordinates_file_and_table_plots() {
+        let doc = "\
+\\begin{tikzpicture}
+  \\draw[thick, red] plot[domain=-2:2, samples=80, variable=\\t, smooth] (\\t, {sin(\\t r)});
+  \\path[blue] (0,0) -- plot coordinates {(0,0) (1,2) (2,1)};
+  \\draw[dashed] plot[smooth] file {data/curve.dat};
+  \\draw plot table[x=a, y=b] {data/points.csv};
+  \\draw plot[domain=0:2*pi, samples=40] function {cos(x)};
+\\end{tikzpicture}
+";
+        let plots = scan_general_native_plots(view(doc));
+        assert_eq!(plots.len(), 5);
+
+        assert_eq!(plots[0].mode, GeneralNativePlotMode::Expression);
+        assert_eq!(plots[0].domain.as_deref(), Some("-2:2"));
+        assert_eq!(plots[0].samples, Some(80));
+        assert_eq!(plots[0].variable.as_deref(), Some("\\t"));
+        assert!(plots[0].smooth);
+        assert_eq!(
+            &doc[plots[0].draw_option_range.clone().unwrap()],
+            "thick, red"
+        );
+        assert_eq!(&doc[plots[0].body_range.clone()], "(\\t, {sin(\\t r)})");
+        assert_eq!(plots[0].revision, 42);
+
+        assert_eq!(plots[1].mode, GeneralNativePlotMode::Coordinates);
+        assert_eq!(
+            &doc[plots[1].body_range.clone()],
+            "coordinates {(0,0) (1,2) (2,1)}"
+        );
+
+        assert_eq!(plots[2].mode, GeneralNativePlotMode::File);
+        assert!(plots[2].smooth);
+        assert_eq!(&doc[plots[2].body_range.clone()], "file {data/curve.dat}");
+
+        assert_eq!(plots[3].mode, GeneralNativePlotMode::Table);
+        assert_eq!(
+            &doc[plots[3].body_range.clone()],
+            "table[x=a, y=b] {data/points.csv}"
+        );
+
+        assert_eq!(plots[4].mode, GeneralNativePlotMode::Expression);
+        assert_eq!(plots[4].domain.as_deref(), Some("0:2*pi"));
+        assert_eq!(plots[4].samples, Some(40));
+    }
+
+    #[test]
+    fn rejects_unsafe_ambiguous_or_non_code_plot_occurrences() {
+        let doc = "\
+% \\draw plot[domain=0:1, samples=10] (\\x, {\\x});
+\\newcommand{\\fake}{\\draw plot[domain=0:1, samples=10] (\\x, {\\x});}
+\\begin{verbatim}
+\\draw plot[domain=0:1, samples=10] (\\x, {\\x});
+\\end{verbatim}
+\\begin{tikzpicture}
+  \\draw (0,0) node {plot coordinates {(0,0)}};
+  \\draw plot[domain=2:-2, samples=10] (\\x, {\\x});
+  \\draw plot[samples=10, samples=20] (\\x, {\\x});
+  \\draw plot[samples=10, samples at={0,1}] (\\x, {\\x});
+  \\draw plot[samples=5000] (\\x, {\\x});
+  \\draw plot[execute at begin plot={\\relax}] (\\x, {\\x});
+  \\draw plot[/.cd] (\\x, {\\x});
+  \\draw plot[domain=0:1] (\\x, {\\write18{id}});
+  \\draw plot[domain=0:1, samples=12] (\\x, {\\x^2});
+\\end{tikzpicture}
+";
+        let plots = scan_general_native_plots(view(doc));
+        assert_eq!(plots.len(), 1);
+        assert_eq!(plots[0].samples, Some(12));
+        assert_eq!(plots[0].domain.as_deref(), Some("0:1"));
     }
 }

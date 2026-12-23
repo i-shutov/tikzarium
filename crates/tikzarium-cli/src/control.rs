@@ -40,6 +40,8 @@ pub const CONTROL_OPS: &[&str] = &[
     "tikz.math.eval",
     "tikz.tikzmath.inspect",
     "tikz.calc.resolve",
+    "tikz.path.inspect",
+    "tikz.plot.scan_general",
     "deps.inspect",
     "bpmn.validate",
     "bpmn.export_svg",
@@ -409,6 +411,28 @@ pub fn dispatch_control_line(line: &str) -> Value {
                 Ok(res) => ok_resp(id, serde_json::to_value(res).unwrap_or(Value::Null)),
                 Err(msg) => err_resp(id, msg),
             }
+        }
+        "tikz.path.inspect" => {
+            let Ok(statement) = req_str(p, "statement") else {
+                return err_resp(id, "Required string param: statement.");
+            };
+            match tikzarium_extensions::tikz_cst::parse_path_action_graph(statement, 0, 1) {
+                Some(graph) => ok_resp(id, serde_json::to_value(graph).unwrap_or(Value::Null)),
+                None => err_resp(id, "Statement is not a supported TikZ path command."),
+            }
+        }
+        "tikz.plot.scan_general" => {
+            let Ok(source) = req_str(p, "source") else {
+                return err_resp(id, "Required string param: source.");
+            };
+            let revision = p.get("revision").and_then(Value::as_u64).unwrap_or(0);
+            let plots = tikzarium_extensions::scientific_scan::scan_general_native_plots(
+                tikzarium_extensions::scientific_scan::SourceView {
+                    text: source,
+                    revision,
+                },
+            );
+            ok_resp(id, json!({ "plots": plots }))
         }
         other => err_resp(id, format!("Unknown control operation: '{other}'.")),
     }

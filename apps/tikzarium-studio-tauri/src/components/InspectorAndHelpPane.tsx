@@ -87,6 +87,7 @@ import {
 import { InspectorDataDependenciesCard } from './inspector/InspectorDataDependenciesCard';
 import { InspectorTikzSemanticsCard } from './inspector/InspectorTikzSemanticsCard';
 import { InspectorStyleCascadeCard } from './inspector/InspectorStyleCascadeCard';
+import { InspectorPathAndVisualsCard } from './inspector/InspectorPathAndVisualsCard';
 import {
   bindPrimitiveParamToVariable,
   evaluateTikzExprToCm,
@@ -729,6 +730,10 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                   onApplyDirectSourcePatch={onApplyDirectSourcePatch}
                 />
                 <InspectorStyleCascadeCard
+                  source={source}
+                  onApplySourcePatch={onApplyDirectSourcePatch}
+                />
+                <InspectorPathAndVisualsCard
                   source={source}
                   onApplySourcePatch={onApplyDirectSourcePatch}
                 />
