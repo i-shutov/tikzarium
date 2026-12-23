@@ -6,6 +6,7 @@ use super::{
 };
 use crate::patch_engine::{CheckedSourcePatchResult, SourcePatchSpan, apply_checked_source_patch};
 use notify::{RecursiveMode, Watcher};
+use serde::Deserialize;
 use std::{
     fs,
     path::{Path, PathBuf},
@@ -228,18 +229,31 @@ pub(super) fn copy_safe_relative_resources(
     copied
 }
 
-#[allow(clippy::too_many_arguments)]
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SaveDocumentRequest {
+    pub path: String,
+    pub source: String,
+    pub doc_id: Option<String>,
+    pub expected_baseline_sha256: Option<String>,
+    pub copy_resources_from_dir: Option<String>,
+    pub relative_resources: Option<Vec<String>>,
+}
+
 #[tauri::command]
 pub fn tz_save_document(
-    path: String,
-    source: String,
-    doc_id: Option<String>,
-    expected_baseline_sha256: Option<String>,
-    copy_resources_from_dir: Option<String>,
-    relative_resources: Option<Vec<String>>,
+    req: SaveDocumentRequest,
     app: AppHandle,
     state: State<'_, StudioTauriState>,
 ) -> Result<SavedDocumentDto, String> {
+    let SaveDocumentRequest {
+        path,
+        source,
+        doc_id,
+        expected_baseline_sha256,
+        copy_resources_from_dir,
+        relative_resources,
+    } = req;
     let target = PathBuf::from(&path);
     let mut guard = state
         .inner

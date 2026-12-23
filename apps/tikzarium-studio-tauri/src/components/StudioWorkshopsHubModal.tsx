@@ -994,7 +994,7 @@ export const StudioWorkshopsHubModal: React.FC<StudioWorkshopsHubModalProps> = (
                                 <span className="font-mono font-semibold text-[var(--tz-link)]">
                                   {pkg.shortBadgeRu}
                                 </span>
-                                <span className="text-[10px] px-1.5 py-0.5 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] text-[var(--tz-muted)]">
+                                <span className="text-[11px] px-1.5 py-0.5 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] text-[var(--tz-muted)]">
                                   {capabilityBadgeRu(VISUAL_CAPABLE_PACKAGES.has(pkg.packageName))}
                                 </span>
                               </div>
@@ -1048,10 +1048,10 @@ export const StudioWorkshopsHubModal: React.FC<StudioWorkshopsHubModalProps> = (
                                   <div className="font-mono text-[11px] font-semibold text-[var(--tz-link)]">
                                     \usepackage&#123;{pkg.name}&#125;
                                   </div>
-                                  <div className="text-[10.5px] text-[var(--tz-muted)] truncate">{pkg.titleRu}</div>
+                                  <div className="text-[11px] text-[var(--tz-muted)] truncate">{pkg.titleRu}</div>
                                 </div>
                                 <span
-                                  className={`shrink-0 text-[10.5px] font-mono ${
+                                  className={`shrink-0 text-[11px] font-mono ${
                                     loaded ? 'text-[var(--tz-ok)]' : 'text-[var(--tz-muted)]'
                                   }`}
                                 >
@@ -1073,10 +1073,10 @@ export const StudioWorkshopsHubModal: React.FC<StudioWorkshopsHubModalProps> = (
                                   <div className="font-mono text-[11px] font-semibold text-[var(--tz-link)]">
                                     {lib.name}
                                   </div>
-                                  <div className="text-[10.5px] text-[var(--tz-muted)] truncate">{lib.titleRu}</div>
+                                  <div className="text-[11px] text-[var(--tz-muted)] truncate">{lib.titleRu}</div>
                                 </div>
                                 <span
-                                  className={`shrink-0 text-[10.5px] font-mono ${
+                                  className={`shrink-0 text-[11px] font-mono ${
                                     loaded ? 'text-[var(--tz-ok)]' : 'text-[var(--tz-muted)]'
                                   }`}
                                 >
@@ -1127,7 +1127,7 @@ export const StudioWorkshopsHubModal: React.FC<StudioWorkshopsHubModalProps> = (
                               {pkg.shortBadgeRu}
                             </span>
                             {isLoaded && (
-                              <span className="text-[10px] text-[var(--tz-ok)]" title="Подключён в преамбуле">
+                              <span className="text-[11px] text-[var(--tz-ok)]" title="Подключён в преамбуле">
                                 ●
                               </span>
                             )}
@@ -1163,7 +1163,7 @@ export const StudioWorkshopsHubModal: React.FC<StudioWorkshopsHubModalProps> = (
                                 <h3 className="text-[13px] font-semibold text-[var(--tz-text)]">
                                   {activeExtSpec.displayTitleRu}
                                 </h3>
-                                <span className="px-1.5 py-0.5 rounded border border-[var(--tz-outline)] bg-[var(--tz-inset)] text-[10.5px] text-[var(--tz-muted)]">
+                                <span className="px-1.5 py-0.5 rounded border border-[var(--tz-outline)] bg-[var(--tz-inset)] text-[11px] text-[var(--tz-muted)]">
                                   {capabilityBadgeRu(
                                     VISUAL_CAPABLE_PACKAGES.has(activeExtSpec.packageName)
                                   )}
@@ -1172,7 +1172,7 @@ export const StudioWorkshopsHubModal: React.FC<StudioWorkshopsHubModalProps> = (
                               <p className="text-[11.5px] text-[var(--tz-muted)] leading-snug">
                                 {activeExtSpec.summaryRu}
                               </p>
-                              <div className="text-[10.5px] font-mono text-[var(--tz-ok)]">
+                              <div className="text-[11px] font-mono text-[var(--tz-ok)]">
                                 XeLaTeX: {activeExtSpec.xelatexNoteRu}
                               </div>
                             </div>
@@ -1225,7 +1225,7 @@ export const StudioWorkshopsHubModal: React.FC<StudioWorkshopsHubModalProps> = (
                                     <div className="font-semibold text-[11.5px] text-[var(--tz-text)]">
                                       {pr.titleRu}
                                     </div>
-                                    <div className="text-[10.5px] text-[var(--tz-muted)] leading-snug mt-0.5">
+                                    <div className="text-[11px] text-[var(--tz-muted)] leading-snug mt-0.5">
                                       {pr.summaryRu}
                                     </div>
                                   </button>
@@ -1807,7 +1807,7 @@ export const StudioWorkshopsHubModal: React.FC<StudioWorkshopsHubModalProps> = (
                                   <span className="font-semibold text-[12.5px] text-[var(--tz-text)] leading-snug">
                                     {item.titleRu}
                                   </span>
-                                  <span className="text-[10.5px] font-mono text-[var(--tz-muted)] shrink-0">
+                                  <span className="text-[11px] font-mono text-[var(--tz-muted)] shrink-0">
                                     {(() => {
                                       const catMeta = visibleCatalogCategories.find((c) => c.id === item.category);
                                       const stageId = catMeta?.stage ?? 'ST-SCI';
@@ -2367,7 +2367,7 @@ export const StudioWorkshopsHubModal: React.FC<StudioWorkshopsHubModalProps> = (
                                   </div>
                                 </div>
                               </div>
-                              <span className="shrink-0 px-1.5 py-0.5 rounded border border-[var(--tz-outline)] bg-[var(--tz-inset)] text-[10px] text-[var(--tz-muted)] whitespace-nowrap">
+                              <span className="shrink-0 px-1.5 py-0.5 rounded border border-[var(--tz-outline)] bg-[var(--tz-inset)] text-[11px] text-[var(--tz-muted)] whitespace-nowrap">
                                 {capabilityBadgeRu(isVisual)}
                               </span>
                             </label>
@@ -2416,7 +2416,7 @@ export const StudioWorkshopsHubModal: React.FC<StudioWorkshopsHubModalProps> = (
                                   </div>
                                 </div>
                               </div>
-                              <span className="shrink-0 px-1.5 py-0.5 rounded border border-[var(--tz-outline)] bg-[var(--tz-inset)] text-[10px] text-[var(--tz-muted)] whitespace-nowrap">
+                              <span className="shrink-0 px-1.5 py-0.5 rounded border border-[var(--tz-outline)] bg-[var(--tz-inset)] text-[11px] text-[var(--tz-muted)] whitespace-nowrap">
                                 {capabilityBadgeRu(isVisual)}
                               </span>
                             </label>

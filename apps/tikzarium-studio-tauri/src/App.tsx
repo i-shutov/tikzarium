@@ -59,6 +59,12 @@ import {
   saveEframeStorage,
 } from './domain/ergonomicsBundle';
 import type { AlignmentMode, UserSnippetItem, ZOrderDirection } from './domain/ergonomicsBundle';
+import { applyWorkspaceToolsetPreset } from './domain/workspacePreferences';
+import {
+  createLiveStudioAutomationApi,
+  isLiveAutomationEnabled,
+} from './domain/liveStudioAutomationBridge';
+import type { LiveStudioBindings } from './domain/liveStudioAutomationBridge';
 import { CanvasStage } from './components/CanvasStage';
 import type { ActiveCanvasTool, CanvasMode } from './components/CanvasStage';
 import { TexSourceEditor } from './components/TexSourceEditor';
@@ -4040,6 +4046,72 @@ export default function App() {
     ]
   );
 
+  // Opt-in live automation bridge (ARCH-API-01): active only with --devtools,
+  // `?automation=1`, or pre-set `window.__TIKZARIUM_ENABLE_AUTOMATION__ === true`.
+  const liveBindingsRef = useRef<LiveStudioBindings | null>(null);
+  liveBindingsRef.current = {
+    getSnapshot: () => ({
+      activeTab,
+      domainMode: workspaceDomainMode,
+      specimenId,
+      filename,
+      revision: sourceRevision,
+      source,
+      isDirty: isDirtyDocument,
+      texEngine,
+      buildStatus,
+      pdfStatus,
+      diagnosticsCount: diagnostics.length,
+      theme,
+      fontSizePt,
+      softWrap,
+      toolsetPresetId: workspaceToolset.presetId,
+      enabledDomains: [...workspaceToolset.enabledDomains],
+    }),
+    switchDomain: (domain) => {
+      if (domain === 'asy') openAsymptoteWorkbench();
+      else if (domain === 'typ') openTypstWorkbench();
+      else if (domain === 'uml') openUmlWorkbench();
+      else if (domain === 'bpmn') openBpmnWorkbench();
+      else {
+        setWorkspaceDomainMode('tex');
+        setActiveTab('studio');
+      }
+    },
+    applyToolsetPreset: (preset) => {
+      setWorkspaceToolset(applyWorkspaceToolsetPreset(preset));
+    },
+    setTheme: (nextTheme) => {
+      setTheme(nextTheme);
+    },
+    setSource: (nextSource, labelRu) => {
+      pushSourceChange(nextSource, labelRu ?? 'Automation API');
+    },
+    undo: handleUndo,
+    redo: handleRedo,
+    gotoLine: (line) => {
+      requestJumpToLine(line);
+    },
+    openDoctor: () => {
+      setActiveTab('connections');
+    },
+    togglePalette: () => {
+      setCmdPaletteOpen((v) => !v);
+    },
+  };
+
+  useEffect(() => {
+    if (!isLiveAutomationEnabled(devtoolsEnabled)) return;
+    const win = window as unknown as Record<string, unknown>;
+    const api = createLiveStudioAutomationApi(() => liveBindingsRef.current!);
+    win.__TIKZARIUM_STUDIO_API__ = api;
+    return () => {
+      if (win.__TIKZARIUM_STUDIO_API__ === api) {
+        delete win.__TIKZARIUM_STUDIO_API__;
+      }
+    };
+  }, [devtoolsEnabled]);
+
   return (
     <div
       onDragOver={(e) => {
@@ -4120,7 +4192,7 @@ export default function App() {
                   className="w-full px-3 py-1.5 text-left flex items-center justify-between hover:bg-[var(--tz-hover)] text-[var(--tz-text)]"
                 >
                   <span>Новый документ…</span>
-                  <span className="font-mono text-[10px] text-[var(--tz-muted)]">Ctrl+N</span>
+                  <span className="text-[11px] text-[var(--tz-muted)]">Ctrl+N</span>
                 </button>
                 <button
                   type="button"
@@ -4143,7 +4215,7 @@ export default function App() {
                   className="w-full px-3 py-1.5 text-left flex items-center justify-between hover:bg-[var(--tz-hover)] text-[var(--tz-text)]"
                 >
                   <span>Сохранить .tex</span>
-                  <span className="font-mono text-[10px] text-[var(--tz-muted)]">Ctrl+S</span>
+                  <span className="text-[11px] text-[var(--tz-muted)]">Ctrl+S</span>
                 </button>
                 <button
                   type="button"
@@ -4182,7 +4254,7 @@ export default function App() {
                   }`}
                 >
                   <span>Рабочая студия</span>
-                  {activeTab === 'studio' && <span className="font-mono text-[10px]">активна</span>}
+                  {activeTab === 'studio' && <span className="text-[11px]">активна</span>}
                 </button>
                 <button
                   type="button"
@@ -4210,7 +4282,7 @@ export default function App() {
                 >
                   <span>Окружение TeX (Doctor)</span>
                   <span
-                    className={`font-mono text-[10px] ${
+                    className={`text-[11px] ${
                       toolchainReady ? 'text-[var(--tz-ok)]' : 'text-[var(--tz-warn)]'
                     }`}
                   >
@@ -4239,7 +4311,7 @@ export default function App() {
                   className="w-full px-3 py-1.5 text-left flex items-center justify-between hover:bg-[var(--tz-hover)] text-[var(--tz-text)]"
                 >
                   <span>Оригинальный PDF-мануал</span>
-                  <span className="font-mono text-[10px] text-[var(--tz-muted)]">Shift+F1</span>
+                  <span className="text-[11px] text-[var(--tz-muted)]">Shift+F1</span>
                 </button>
 
                 <div className="my-1 border-t border-[var(--tz-outline)]" />
@@ -4262,7 +4334,7 @@ export default function App() {
                 {devtoolsEnabled && (
                   <>
                     <div className="my-1 border-t border-[var(--tz-outline)]" />
-                    <div className="px-3 py-0.5 text-[10px] font-mono uppercase text-[var(--tz-warn)]">
+                    <div className="px-3 py-0.5 text-[11px] font-medium text-[var(--tz-warn)]">
                       DevTools
                     </div>
                     <button
@@ -4300,7 +4372,7 @@ export default function App() {
                       className="w-full px-3 py-1.5 text-left flex items-center justify-between hover:bg-[var(--tz-hover)] text-[var(--tz-text)]"
                     >
                       <span>Control API v2 &amp; GitHub</span>
-                      <span className="font-mono text-[10px] text-[var(--tz-link)]">JSONL</span>
+                      <span className="text-[11px] text-[var(--tz-link)]">JSONL</span>
                     </button>
                   </>
                 )}
@@ -4331,7 +4403,7 @@ export default function App() {
                 <ArrowLeft className="w-3.5 h-3.5" />
                 <span className="hidden sm:inline">К LaTeX / TikZ</span>
               </button>
-              <span className="px-2 py-0.5 rounded bg-[var(--tz-active)] border border-[var(--tz-accent)]/50 font-mono text-[11px] font-semibold text-[var(--tz-text)] whitespace-nowrap">
+              <span className="px-2 py-0.5 rounded bg-[var(--tz-active)] border border-[var(--tz-accent)]/50 text-[11px] font-semibold text-[var(--tz-text)] whitespace-nowrap">
                 {workspaceDomainMode === 'asy'
                   ? 'Asymptote · .asy'
                   : workspaceDomainMode === 'typ'
@@ -4566,7 +4638,7 @@ export default function App() {
             className="h-7 inline-flex items-center gap-1 px-1.5 xl:px-2 rounded bg-[var(--tz-inset)] hover:bg-[var(--tz-hover)] text-[var(--tz-text)] border border-[var(--tz-outline)] whitespace-nowrap shrink-0"
           >
             <Command className="w-3.5 h-3.5 text-[var(--tz-link)] shrink-0" />
-            <kbd className="hidden xl:inline text-[10px] font-mono text-[var(--tz-muted)]">
+            <kbd className="hidden xl:inline text-[11px] text-[var(--tz-muted)]">
               Ctrl+K
             </kbd>
           </button>
@@ -4582,7 +4654,7 @@ export default function App() {
                 )
               }
               title="QA Control API v2 & GitHub (DevTools)"
-              className="h-7 px-2 rounded bg-[var(--tz-warn-bg)] border border-[var(--tz-warn-border)] text-[var(--tz-warn)] font-mono text-[11px] shrink-0"
+              className="h-7 px-2 rounded bg-[var(--tz-warn-bg)] border border-[var(--tz-warn-border)] text-[var(--tz-warn)] text-[11px] font-medium shrink-0"
             >
               API
             </button>
@@ -4617,7 +4689,7 @@ export default function App() {
                 setBuildStatus('idle');
                 setBuildDiagnostics([]);
               }}
-              className="h-full pl-1.5 pr-5 bg-transparent text-[11px] font-mono border-0 focus:outline-none shrink-0"
+              className="h-full pl-2 pr-5 bg-transparent text-xs font-medium border-0 focus:outline-none shrink-0"
             >
               <option value="xelatex">XeLaTeX</option>
               <option value="lualatex">LuaLaTeX</option>
@@ -4844,7 +4916,7 @@ export default function App() {
                             setViewportFrameId(frame.id);
                             setOpenBarPopover(null);
                           }}
-                          className={`w-full px-3 py-1 text-left flex items-center justify-between hover:bg-[var(--tz-hover)] font-mono text-[11px] ${
+                          className={`w-full px-3 py-1 text-left flex items-center justify-between hover:bg-[var(--tz-hover)] tabular-nums text-[11px] ${
                             viewportFrameId === frame.id ? 'text-[var(--tz-link)] font-semibold' : ''
                           }`}
                         >
@@ -4948,60 +5020,68 @@ export default function App() {
         }
       >
         {activeTab === 'studio' && (
-          <Suspense fallback={null}>
+          <>
             {asymptoteModalMounted && (
-              <div className={workspaceDomainMode === 'asy' ? 'flex flex-1 min-h-0 flex-col' : 'hidden'}>
-                <AsymptoteWorkbenchModal
-                  open={workspaceDomainMode === 'asy'}
-                  embedMode="inline"
-                  onClose={() => setWorkspaceDomainMode('tex')}
-                  runtimeInfo={tauriRuntimeInfo}
-                  fontSizePt={fontSizePt}
-                  onOpenDoctor={() => setActiveTab('connections')}
-                  onNotify={(msg) => setToastBanner(msg)}
-                />
-              </div>
+              <Suspense fallback={null}>
+                <div className={workspaceDomainMode === 'asy' ? 'flex flex-1 min-h-0 flex-col' : 'hidden'}>
+                  <AsymptoteWorkbenchModal
+                    open={workspaceDomainMode === 'asy'}
+                    embedMode="inline"
+                    onClose={() => setWorkspaceDomainMode('tex')}
+                    runtimeInfo={tauriRuntimeInfo}
+                    fontSizePt={fontSizePt}
+                    onOpenDoctor={() => setActiveTab('connections')}
+                    onNotify={(msg) => setToastBanner(msg)}
+                  />
+                </div>
+              </Suspense>
             )}
             {typstModalMounted && (
-              <div className={workspaceDomainMode === 'typ' ? 'flex flex-1 min-h-0 flex-col' : 'hidden'}>
-                <TypstWorkbenchModal
-                  open={workspaceDomainMode === 'typ'}
-                  embedMode="inline"
-                  onClose={() => setWorkspaceDomainMode('tex')}
-                  runtimeInfo={tauriRuntimeInfo}
-                  fontSizePt={fontSizePt}
-                  onOpenDoctor={() => setActiveTab('connections')}
-                  onNotify={(msg) => setToastBanner(msg)}
-                />
-              </div>
+              <Suspense fallback={null}>
+                <div className={workspaceDomainMode === 'typ' ? 'flex flex-1 min-h-0 flex-col' : 'hidden'}>
+                  <TypstWorkbenchModal
+                    open={workspaceDomainMode === 'typ'}
+                    embedMode="inline"
+                    onClose={() => setWorkspaceDomainMode('tex')}
+                    runtimeInfo={tauriRuntimeInfo}
+                    fontSizePt={fontSizePt}
+                    onOpenDoctor={() => setActiveTab('connections')}
+                    onNotify={(msg) => setToastBanner(msg)}
+                  />
+                </div>
+              </Suspense>
             )}
             {umlMounted && (
-              <div className={workspaceDomainMode === 'uml' ? 'flex flex-1 min-h-0 flex-col' : 'hidden'}>
-                <UmlWorkbenchModal
-                  open={workspaceDomainMode === 'uml'}
-                  embedMode="inline"
-                  onClose={() => setWorkspaceDomainMode('tex')}
-                  runtimeInfo={tauriRuntimeInfo}
-                  fontSizePt={fontSizePt}
-                  onOpenDoctor={() => setActiveTab('connections')}
-                  onNotify={(msg) => setToastBanner(msg)}
-                />
-              </div>
+              <Suspense fallback={null}>
+                <div className={workspaceDomainMode === 'uml' ? 'flex flex-1 min-h-0 flex-col' : 'hidden'}>
+                  <UmlWorkbenchModal
+                    open={workspaceDomainMode === 'uml'}
+                    embedMode="inline"
+                    onClose={() => setWorkspaceDomainMode('tex')}
+                    runtimeInfo={tauriRuntimeInfo}
+                    fontSizePt={fontSizePt}
+                    onOpenDoctor={() => setActiveTab('connections')}
+                    onNotify={(msg) => setToastBanner(msg)}
+                  />
+                </div>
+              </Suspense>
             )}
             {bpmnMounted && (
-              <div className={workspaceDomainMode === 'bpmn' ? 'flex flex-1 min-h-0 flex-col' : 'hidden'}>
-                <BpmnWorkbenchModal
-                  open={workspaceDomainMode === 'bpmn'}
-                  embedMode="inline"
-                  onClose={() => setWorkspaceDomainMode('tex')}
-                  runtimeInfo={tauriRuntimeInfo}
-                  fontSizePt={fontSizePt}
-                  onOpenDoctor={() => setActiveTab('connections')}
-                  onNotify={(msg) => setToastBanner(msg)}
-                />
-              </div>
+              <Suspense fallback={null}>
+                <div className={workspaceDomainMode === 'bpmn' ? 'flex flex-1 min-h-0 flex-col' : 'hidden'}>
+                  <BpmnWorkbenchModal
+                    open={workspaceDomainMode === 'bpmn'}
+                    embedMode="inline"
+                    onClose={() => setWorkspaceDomainMode('tex')}
+                    runtimeInfo={tauriRuntimeInfo}
+                    fontSizePt={fontSizePt}
+                    onOpenDoctor={() => setActiveTab('connections')}
+                    onNotify={(msg) => setToastBanner(msg)}
+                  />
+                </div>
+              </Suspense>
             )}
-          </Suspense>
+          </>
         )}
 
         {activeTab === 'studio' && workspaceDomainMode === 'tex' && (() => {

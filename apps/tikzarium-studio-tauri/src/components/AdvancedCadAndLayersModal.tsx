@@ -381,7 +381,7 @@ export const AdvancedCadAndLayersModal: React.FC<AdvancedCadAndLayersModalProps>
                         className="p-2 rounded border border-[var(--tz-outline)] bg-[var(--tz-window)] hover:bg-[var(--tz-hover)] text-left flex flex-col gap-0.5"
                       >
                         <span className="font-medium text-[var(--tz-text)] truncate">{h.labelRu}</span>
-                        <span className="text-[10.5px] text-[var(--tz-muted)] truncate">{h.gostMaterialRu}</span>
+                        <span className="text-[11px] text-[var(--tz-muted)] truncate">{h.gostMaterialRu}</span>
                       </button>
                     ))}
                   </div>
@@ -515,7 +515,7 @@ export const AdvancedCadAndLayersModal: React.FC<AdvancedCadAndLayersModalProps>
                       );
                     }}
                   />
-                  <div className="text-[10.5px] text-[var(--tz-muted)]">
+                  <div className="text-[11px] text-[var(--tz-muted)]">
                     Движение ползунка мгновенно обновляет <code className="font-mono">\pgfmathsetmacro</code> и фигуру на холсте.
                   </div>
                 </div>
@@ -685,7 +685,7 @@ export const AdvancedCadAndLayersModal: React.FC<AdvancedCadAndLayersModalProps>
                     <span className="text-[var(--tz-err)] font-semibold">Репер 1 (левый низ)</span>
                     <div className="grid grid-cols-2 gap-1">
                       <label className="flex flex-col">
-                        <span className="text-[10px] text-[var(--tz-muted)]">Холст X (см)</span>
+                        <span className="text-[11px] text-[var(--tz-muted)]">Холст X (см)</span>
                         <input
                           type="number"
                           step={0.1}
@@ -703,7 +703,7 @@ export const AdvancedCadAndLayersModal: React.FC<AdvancedCadAndLayersModalProps>
                         />
                       </label>
                       <label className="flex flex-col">
-                        <span className="text-[10px] text-[var(--tz-muted)]">Холст Y (см)</span>
+                        <span className="text-[11px] text-[var(--tz-muted)]">Холст Y (см)</span>
                         <input
                           type="number"
                           step={0.1}
@@ -721,7 +721,7 @@ export const AdvancedCadAndLayersModal: React.FC<AdvancedCadAndLayersModalProps>
                         />
                       </label>
                       <label className="flex flex-col">
-                        <span className="text-[10px] text-[var(--tz-muted)]">Физ. X₁</span>
+                        <span className="text-[11px] text-[var(--tz-muted)]">Физ. X₁</span>
                         <input
                           type="number"
                           value={digitizerCalibration.ref1Phys.x}
@@ -738,7 +738,7 @@ export const AdvancedCadAndLayersModal: React.FC<AdvancedCadAndLayersModalProps>
                         />
                       </label>
                       <label className="flex flex-col">
-                        <span className="text-[10px] text-[var(--tz-muted)]">Физ. Y₁</span>
+                        <span className="text-[11px] text-[var(--tz-muted)]">Физ. Y₁</span>
                         <input
                           type="number"
                           step={0.1}
@@ -762,7 +762,7 @@ export const AdvancedCadAndLayersModal: React.FC<AdvancedCadAndLayersModalProps>
                     <span className="text-[var(--tz-info)] font-semibold">Репер 2 (правый верх)</span>
                     <div className="grid grid-cols-2 gap-1">
                       <label className="flex flex-col">
-                        <span className="text-[10px] text-[var(--tz-muted)]">Холст X (см)</span>
+                        <span className="text-[11px] text-[var(--tz-muted)]">Холст X (см)</span>
                         <input
                           type="number"
                           step={0.1}
@@ -780,7 +780,7 @@ export const AdvancedCadAndLayersModal: React.FC<AdvancedCadAndLayersModalProps>
                         />
                       </label>
                       <label className="flex flex-col">
-                        <span className="text-[10px] text-[var(--tz-muted)]">Холст Y (см)</span>
+                        <span className="text-[11px] text-[var(--tz-muted)]">Холст Y (см)</span>
                         <input
                           type="number"
                           step={0.1}
@@ -798,7 +798,7 @@ export const AdvancedCadAndLayersModal: React.FC<AdvancedCadAndLayersModalProps>
                         />
                       </label>
                       <label className="flex flex-col">
-                        <span className="text-[10px] text-[var(--tz-muted)]">Физ. X₂</span>
+                        <span className="text-[11px] text-[var(--tz-muted)]">Физ. X₂</span>
                         <input
                           type="number"
                           value={digitizerCalibration.ref2Phys.x}
@@ -815,7 +815,7 @@ export const AdvancedCadAndLayersModal: React.FC<AdvancedCadAndLayersModalProps>
                         />
                       </label>
                       <label className="flex flex-col">
-                        <span className="text-[10px] text-[var(--tz-muted)]">Физ. Y₂</span>
+                        <span className="text-[11px] text-[var(--tz-muted)]">Физ. Y₂</span>
                         <input
                           type="number"
                           step={0.1}
@@ -946,7 +946,7 @@ export const AdvancedCadAndLayersModal: React.FC<AdvancedCadAndLayersModalProps>
 
                 <div className="grid grid-cols-3 gap-2 font-mono">
                   <label className="flex flex-col gap-1">
-                    <span className="text-[10.5px] font-sans text-[var(--tz-muted)]">x_min</span>
+                    <span className="text-[11px] font-sans text-[var(--tz-muted)]">x_min</span>
                     <input
                       type="number"
                       step={0.5}
@@ -956,7 +956,7 @@ export const AdvancedCadAndLayersModal: React.FC<AdvancedCadAndLayersModalProps>
                     />
                   </label>
                   <label className="flex flex-col gap-1">
-                    <span className="text-[10.5px] font-sans text-[var(--tz-muted)]">x_max</span>
+                    <span className="text-[11px] font-sans text-[var(--tz-muted)]">x_max</span>
                     <input
                       type="number"
                       step={0.5}
@@ -966,7 +966,7 @@ export const AdvancedCadAndLayersModal: React.FC<AdvancedCadAndLayersModalProps>
                     />
                   </label>
                   <label className="flex flex-col gap-1">
-                    <span className="text-[10.5px] font-sans text-[var(--tz-muted)]">Узлов samples</span>
+                    <span className="text-[11px] font-sans text-[var(--tz-muted)]">Узлов samples</span>
                     <input
                       type="number"
                       min={10}
@@ -1000,7 +1000,7 @@ export const AdvancedCadAndLayersModal: React.FC<AdvancedCadAndLayersModalProps>
                     {sampledPreview.reasonRu}
                   </div>
                 ) : (
-                  <div className="p-2 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] font-mono text-[10.5px] text-[var(--tz-ok)] truncate">
+                  <div className="p-2 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] font-mono text-[11px] text-[var(--tz-ok)] truncate">
                     ОК · PGF в пределах листа ({sampledPreview.canvasPoints.length} точек контура)
                   </div>
                 )}
@@ -1051,7 +1051,7 @@ export const AdvancedCadAndLayersModal: React.FC<AdvancedCadAndLayersModalProps>
 
                   <div className="grid grid-cols-2 gap-2 font-mono">
                     <label className="flex flex-col gap-1">
-                      <span className="text-[10.5px] font-sans text-[var(--tz-muted)]">Столбцов сетки</span>
+                      <span className="text-[11px] font-sans text-[var(--tz-muted)]">Столбцов сетки</span>
                       <input
                         type="number"
                         min={2}
@@ -1062,7 +1062,7 @@ export const AdvancedCadAndLayersModal: React.FC<AdvancedCadAndLayersModalProps>
                       />
                     </label>
                     <label className="flex flex-col gap-1">
-                      <span className="text-[10.5px] font-sans text-[var(--tz-muted)]">Строк сетки</span>
+                      <span className="text-[11px] font-sans text-[var(--tz-muted)]">Строк сетки</span>
                       <input
                         type="number"
                         min={2}
@@ -1184,7 +1184,7 @@ export const AdvancedCadAndLayersModal: React.FC<AdvancedCadAndLayersModalProps>
                       <span>Копировать scope-код</span>
                     </button>
                   </div>
-                  <pre className="p-2.5 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] font-mono text-[10.5px] max-h-32 overflow-auto whitespace-pre">
+                  <pre className="p-2.5 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] font-mono text-[11px] max-h-32 overflow-auto whitespace-pre">
                     {scopedPreview}
                   </pre>
                 </div>

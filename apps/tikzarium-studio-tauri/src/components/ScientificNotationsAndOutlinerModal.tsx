@@ -426,7 +426,7 @@ export const ScientificNotationsAndOutlinerModal: React.FC<
                       </p>
                     </div>
                     <div className="flex items-center justify-between gap-2 pt-2 border-t border-[var(--tz-outline)]">
-                      <span className="text-[10.5px] font-mono text-[var(--tz-muted)] truncate">
+                      <span className="text-[11px] font-mono text-[var(--tz-muted)] truncate">
                         {preset.requiredLibraries.length > 0
                           ? `\\usetikzlibrary{${preset.requiredLibraries.join(',')}}`
                           : 'Базовый PGF/TikZ без пакетов'}
@@ -572,7 +572,7 @@ export const ScientificNotationsAndOutlinerModal: React.FC<
                     <text x={gizmo3d.ez.x + 4} y={gizmo3d.ez.y - 3} fontSize="11" fontFamily="Georgia, serif" fontStyle="italic" fill="#2563eb">z</text>
                     <text x={gizmo3d.rv.x + 5} y={gizmo3d.rv.y - 4} fontSize="11.5" fontFamily="Georgia, serif" fontStyle="italic" fontWeight="700" fill="#0f172a">r(θ,φ)</text>
                   </svg>
-                  <span className="text-[10.5px] font-mono text-slate-500 tabular-nums">
+                  <span className="text-[11px] font-mono text-slate-500 tabular-nums">
                     Аксонометрический базис · φ={azimuthDeg}° · θ={elevationDeg}°
                   </span>
                 </div>
@@ -668,7 +668,7 @@ export const ScientificNotationsAndOutlinerModal: React.FC<
                 </div>
                 <div className="grid grid-cols-3 gap-2">
                   <label className="flex flex-col gap-1">
-                    <span className="text-[10.5px] text-[var(--tz-muted)]">Уровень y₀ (см)</span>
+                    <span className="text-[11px] text-[var(--tz-muted)]">Уровень y₀ (см)</span>
                     <input
                       type="number"
                       step="0.1"
@@ -678,7 +678,7 @@ export const ScientificNotationsAndOutlinerModal: React.FC<
                     />
                   </label>
                   <label className="flex flex-col gap-1">
-                    <span className="text-[10.5px] text-[var(--tz-muted)]">Цвет области</span>
+                    <span className="text-[11px] text-[var(--tz-muted)]">Цвет области</span>
                     <select
                       value={fillBetweenColor}
                       onChange={(e) => setFillBetweenColor(e.target.value)}
@@ -692,7 +692,7 @@ export const ScientificNotationsAndOutlinerModal: React.FC<
                     </select>
                   </label>
                   <label className="flex flex-col gap-1">
-                    <span className="text-[10.5px] text-[var(--tz-muted)]">Штриховка ГОСТ</span>
+                    <span className="text-[11px] text-[var(--tz-muted)]">Штриховка ГОСТ</span>
                     <select
                       value={fillBetweenHatch}
                       onChange={(e) => setFillBetweenHatch(e.target.value)}
@@ -733,7 +733,7 @@ export const ScientificNotationsAndOutlinerModal: React.FC<
                 </div>
                 <div className="grid grid-cols-3 gap-2 font-mono tabular-nums">
                   <label className="flex flex-col gap-1">
-                    <span className="font-sans text-[10.5px] text-[var(--tz-muted)]">Линза X, Y (см)</span>
+                    <span className="font-sans text-[11px] text-[var(--tz-muted)]">Линза X, Y (см)</span>
                     <div className="flex gap-1">
                       <input
                         type="number"
@@ -754,7 +754,7 @@ export const ScientificNotationsAndOutlinerModal: React.FC<
                     </div>
                   </label>
                   <label className="flex flex-col gap-1">
-                    <span className="font-sans text-[10.5px] text-[var(--tz-muted)]">Выноска X, Y</span>
+                    <span className="font-sans text-[11px] text-[var(--tz-muted)]">Выноска X, Y</span>
                     <div className="flex gap-1">
                       <input
                         type="number"
@@ -775,7 +775,7 @@ export const ScientificNotationsAndOutlinerModal: React.FC<
                     </div>
                   </label>
                   <label className="flex flex-col gap-1">
-                    <span className="font-sans text-[10.5px] text-[var(--tz-muted)]">Кратность ×M / R</span>
+                    <span className="font-sans text-[11px] text-[var(--tz-muted)]">Кратность ×M / R</span>
                     <div className="flex gap-1">
                       <select
                         value={spyMag}
@@ -829,7 +829,7 @@ export const ScientificNotationsAndOutlinerModal: React.FC<
                 </div>
                 <div className="grid grid-cols-3 gap-2">
                   <label className="flex flex-col gap-1">
-                    <span className="text-[10.5px] text-[var(--tz-muted)]">Позиция №</span>
+                    <span className="text-[11px] text-[var(--tz-muted)]">Позиция №</span>
                     <input
                       type="number"
                       min={1}
@@ -839,7 +839,7 @@ export const ScientificNotationsAndOutlinerModal: React.FC<
                     />
                   </label>
                   <label className="col-span-2 flex flex-col gap-1">
-                    <span className="text-[10.5px] text-[var(--tz-muted)]">Наименование узла в подрисуночной подписи</span>
+                    <span className="text-[11px] text-[var(--tz-muted)]">Наименование узла в подрисуночной подписи</span>
                     <input
                       type="text"
                       value={posTitleRu}
@@ -851,7 +851,7 @@ export const ScientificNotationsAndOutlinerModal: React.FC<
                 </div>
                 <div className="grid grid-cols-2 gap-2 font-mono tabular-nums">
                   <div className="flex items-center gap-1">
-                    <span className="font-sans text-[10.5px] text-[var(--tz-muted)]">Точка:</span>
+                    <span className="font-sans text-[11px] text-[var(--tz-muted)]">Точка:</span>
                     <input
                       type="number"
                       step="0.2"
@@ -870,7 +870,7 @@ export const ScientificNotationsAndOutlinerModal: React.FC<
                     />
                   </div>
                   <div className="flex items-center gap-1">
-                    <span className="font-sans text-[10.5px] text-[var(--tz-muted)]">Полка:</span>
+                    <span className="font-sans text-[11px] text-[var(--tz-muted)]">Полка:</span>
                     <input
                       type="number"
                       step="0.2"
@@ -925,7 +925,7 @@ export const ScientificNotationsAndOutlinerModal: React.FC<
                     <span>В буфер</span>
                   </button>
                 </div>
-                <div className="px-2.5 py-1.5 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] font-mono text-[10.5px] text-[var(--tz-muted)] truncate">
+                <div className="px-2.5 py-1.5 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] font-mono text-[11px] text-[var(--tz-muted)] truncate">
                   {legendCaptionText || 'Экспликация пуста'}
                 </div>
               </div>
@@ -1032,7 +1032,7 @@ export const ScientificNotationsAndOutlinerModal: React.FC<
                               >
                                 #{row.id} {row.tool}
                               </button>
-                              <span className="text-[10px] text-[var(--tz-muted)] ml-1">с.{row.lineNumber}</span>
+                              <span className="text-[11px] text-[var(--tz-muted)] ml-1">с.{row.lineNumber}</span>
                             </td>
                             <td className="px-1.5 py-1">
                               <input

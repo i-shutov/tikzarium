@@ -294,7 +294,7 @@ export const ScientificCadModal: React.FC<ScientificCadModalProps> = ({
                             : 'bg-[var(--tz-panel)] border-[var(--tz-outline)] hover:bg-[var(--tz-hover)]'
                         }`}
                       >
-                        <div className="text-[10.5px] text-[var(--tz-muted)]">{st.domainRu}</div>
+                        <div className="text-[11px] text-[var(--tz-muted)]">{st.domainRu}</div>
                         <div className="font-semibold text-[var(--tz-text)]">{st.titleRu}</div>
                         <div className="text-[11px] text-[var(--tz-muted)] leading-snug">{st.summaryRu}</div>
                       </button>
@@ -368,7 +368,7 @@ export const ScientificCadModal: React.FC<ScientificCadModalProps> = ({
                   <h3 className="font-semibold text-[var(--tz-text)]">Угловая дуга с меткой ∠°</h3>
                   <div className="grid grid-cols-3 gap-2">
                     <label className="flex flex-col gap-1">
-                      <span className="text-[10.5px] text-[var(--tz-muted)]">Вершина X</span>
+                      <span className="text-[11px] text-[var(--tz-muted)]">Вершина X</span>
                       <input
                         type="text"
                         value={arcVx}
@@ -377,7 +377,7 @@ export const ScientificCadModal: React.FC<ScientificCadModalProps> = ({
                       />
                     </label>
                     <label className="flex flex-col gap-1">
-                      <span className="text-[10.5px] text-[var(--tz-muted)]">Вершина Y</span>
+                      <span className="text-[11px] text-[var(--tz-muted)]">Вершина Y</span>
                       <input
                         type="text"
                         value={arcVy}
@@ -386,7 +386,7 @@ export const ScientificCadModal: React.FC<ScientificCadModalProps> = ({
                       />
                     </label>
                     <label className="flex flex-col gap-1">
-                      <span className="text-[10.5px] text-[var(--tz-muted)]">Радиус (см)</span>
+                      <span className="text-[11px] text-[var(--tz-muted)]">Радиус (см)</span>
                       <input
                         type="text"
                         value={arcRadius}
@@ -395,7 +395,7 @@ export const ScientificCadModal: React.FC<ScientificCadModalProps> = ({
                       />
                     </label>
                     <label className="flex flex-col gap-1">
-                      <span className="text-[10.5px] text-[var(--tz-muted)]">Луч 1 (°)</span>
+                      <span className="text-[11px] text-[var(--tz-muted)]">Луч 1 (°)</span>
                       <input
                         type="text"
                         value={arcDeg1}
@@ -404,7 +404,7 @@ export const ScientificCadModal: React.FC<ScientificCadModalProps> = ({
                       />
                     </label>
                     <label className="flex flex-col gap-1">
-                      <span className="text-[10.5px] text-[var(--tz-muted)]">Луч 2 (°)</span>
+                      <span className="text-[11px] text-[var(--tz-muted)]">Луч 2 (°)</span>
                       <input
                         type="text"
                         value={arcDeg2}
@@ -413,7 +413,7 @@ export const ScientificCadModal: React.FC<ScientificCadModalProps> = ({
                       />
                     </label>
                     <label className="flex flex-col gap-1">
-                      <span className="text-[10.5px] text-[var(--tz-muted)]">Символ</span>
+                      <span className="text-[11px] text-[var(--tz-muted)]">Символ</span>
                       <input
                         type="text"
                         value={arcLabel}
@@ -799,7 +799,7 @@ export const ScientificCadModal: React.FC<ScientificCadModalProps> = ({
                         />
                         <div className="min-w-0">
                           <div className="text-[11px] font-medium truncate">{sw.labelRu}</div>
-                          <div className="text-[10px] font-mono text-[var(--tz-muted)]">
+                          <div className="text-[11px] font-mono text-[var(--tz-muted)]">
                             #{sw.hexNoHash} · {sw.recommendedDash}
                           </div>
                         </div>

@@ -1,5 +1,4 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { matchesPhysicalKey } from '../domain/keyboardShortcuts';
 import {
   AlertTriangle,
   BookOpen,
@@ -23,6 +22,8 @@ import {
   WrapText,
   X,
 } from 'lucide-react';
+import { WorkbenchInlineShell } from './workbench/WorkbenchInlineShell';
+import { useWorkbenchShortcuts } from './workbench/useWorkbenchShortcuts';
 import {
   ASYMPTOTE_F1_CATALOG,
   canRedoAsymptoteHistory,
@@ -1118,149 +1119,49 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
     if (gutterRef.current) gutterRef.current.scrollTop = el.scrollTop;
   }, [fontSizePt, gotoQuery]);
 
-  useEffect(() => {
-    if (!open) return;
-    const onKeyDown = (ev: KeyboardEvent) => {
-      if (isImeComposingEvent(ev)) return;
-      const target = ev.target;
-      const inEditor = target === textareaRef.current;
-      if (ev.key === 'Escape') {
-        if (embedMode === 'inline' && document.querySelector('[role="dialog"][aria-modal="true"]')) {
-          return;
-        }
-        ev.preventDefault();
-        ev.stopPropagation();
-        if (presetsOpen) {
-          setPresetsOpen(false);
-          return;
-        }
-        if (pendingPreset || pendingOpenConfirm) {
-          setPendingPreset(null);
-          setPendingOpenConfirm(false);
-          return;
-        }
-        if (searchMode !== null) {
-          setSearchMode(null);
-          textareaRef.current?.focus();
-          return;
-        }
-        // In inline workspace tab mode, Esc must never kick the user back to LaTeX/TikZ.
-        if (embedMode !== 'inline') {
-          onClose();
-        }
-        return;
-      }
-      if (
-        (ev.ctrlKey || ev.metaKey) &&
-        !ev.shiftKey &&
-        !ev.altKey &&
-        matchesPhysicalKey(ev, 'KeyO', 'o')
-      ) {
-        if (presetsOpen || pendingPreset || pendingOpenConfirm) return;
-        if (embedMode === 'inline' && document.querySelector('[role="dialog"][aria-modal="true"]')) {
-          return;
-        }
-        ev.preventDefault();
-        ev.stopPropagation();
-        requestOpenFile();
-        return;
-      }
-      if (ev.key === 'F1') {
-        ev.preventDefault();
-        ev.stopPropagation();
-        setSelectedF1Id(null);
-        setDrawerTab('f1');
-        setDrawerOpen(true);
-        return;
-      }
-      if ((ev.ctrlKey || ev.metaKey) && ev.key === 'Enter') {
-        ev.preventDefault();
-        ev.stopPropagation();
-        void handleBuild();
-        return;
-      }
-      if (
-        (ev.ctrlKey || ev.metaKey) &&
-        !ev.shiftKey &&
-        !ev.altKey &&
-        (ev.code === 'KeyS' || ev.key.toLowerCase() === 's')
-      ) {
-        ev.preventDefault();
-        ev.stopPropagation();
-        void handleSave();
-        return;
-      }
-      if (
-        (ev.ctrlKey || ev.metaKey) &&
-        !ev.shiftKey &&
-        !ev.altKey &&
-        (ev.code === 'KeyF' || ev.key.toLowerCase() === 'f')
-      ) {
-        ev.preventDefault();
-        ev.stopPropagation();
-        findConfirmedRef.current = false;
-        setFindIndex(0);
-        setSearchMode('find');
-        return;
-      }
-      if (
-        (ev.ctrlKey || ev.metaKey) &&
-        !ev.shiftKey &&
-        !ev.altKey &&
-        (ev.code === 'KeyG' || ev.key.toLowerCase() === 'g')
-      ) {
-        ev.preventDefault();
-        ev.stopPropagation();
-        setSearchMode('goto');
-        return;
-      }
-      if (
-        ev.altKey &&
-        !ev.ctrlKey &&
-        !ev.metaKey &&
-        !ev.shiftKey &&
-        (ev.code === 'KeyZ' || ev.key.toLowerCase() === 'z')
-      ) {
-        ev.preventDefault();
-        ev.stopPropagation();
-        setSoftWrap((prev) => !prev);
-        return;
-      }
-      const inSecondaryInput =
-        !inEditor &&
-        (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement);
-      if (!inSecondaryInput && (ev.ctrlKey || ev.metaKey) && !ev.altKey) {
-        const isZ = ev.code === 'KeyZ' || ev.key.toLowerCase() === 'z';
-        const isY = ev.code === 'KeyY' || ev.key.toLowerCase() === 'y';
-        if (isZ && !ev.shiftKey) {
-          ev.preventDefault();
-          ev.stopPropagation();
-          handleUndo();
-          return;
-        }
-        if ((isZ && ev.shiftKey) || (isY && !ev.shiftKey)) {
-          ev.preventDefault();
-          ev.stopPropagation();
-          handleRedo();
-        }
-      }
-    };
-    window.addEventListener('keydown', onKeyDown, true);
-    return () => window.removeEventListener('keydown', onKeyDown, true);
-  }, [
+  useWorkbenchShortcuts({
+    enabled: open,
     embedMode,
-    handleBuild,
-    handleRedo,
-    handleSave,
-    handleUndo,
+    capture: true,
+    allowUndoInEditor: true,
+    modalGuardOpen: Boolean(presetsOpen || pendingPreset || pendingOpenConfirm),
+    editorRef: textareaRef,
+    onEscapeOverlay: () => {
+      if (presetsOpen) {
+        setPresetsOpen(false);
+        return true;
+      }
+      if (pendingPreset || pendingOpenConfirm) {
+        setPendingPreset(null);
+        setPendingOpenConfirm(false);
+        return true;
+      }
+      if (searchMode !== null) {
+        setSearchMode(null);
+        textareaRef.current?.focus();
+        return true;
+      }
+      return false;
+    },
+    onOpen: requestOpenFile,
+    onHelp: () => {
+      setSelectedF1Id(null);
+      setDrawerTab('f1');
+      setDrawerOpen(true);
+    },
+    onBuild: () => void handleBuild(),
+    onSave: () => void handleSave(),
+    onFind: () => {
+      findConfirmedRef.current = false;
+      setFindIndex(0);
+      setSearchMode('find');
+    },
+    onGoto: () => setSearchMode('goto'),
+    onToggleWrap: () => setSoftWrap((prev) => !prev),
+    onUndo: handleUndo,
+    onRedo: handleRedo,
     onClose,
-    open,
-    pendingOpenConfirm,
-    pendingPreset,
-    presetsOpen,
-    requestOpenFile,
-    searchMode,
-  ]);
+  });
 
   const handleEditorKeyDown = (ev: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (isImeComposingEvent(ev)) return;
@@ -1313,11 +1214,17 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
   };
 
   const asyPresent = Boolean(runtimeInfo?.asymptotePresent);
+  const asyVerShort = runtimeInfo?.asymptoteVersion?.match(/(\d+(?:\.\d+)+)/)?.[1];
   const asyBadgeLabel = !runtimeInfo
-    ? 'Статус asy: неизвестен'
+    ? 'asy: ?'
     : asyPresent
-      ? runtimeInfo.asymptoteVersion || 'Asymptote найден'
-      : 'Asymptote не найден';
+      ? asyVerShort
+        ? `Asymptote ${asyVerShort}`
+        : 'Asymptote OK'
+      : 'asy не найден';
+  const asyBadgeTitle = runtimeInfo?.asymptoteVersion
+    ? `${runtimeInfo.asymptoteVersion} — нажмите для «Проверка TeX»`
+    : 'Открыть «Проверка TeX»';
 
   const previewImgStyle: React.CSSProperties =
     zoomMode === 'fit'
@@ -1325,328 +1232,284 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
       : { width: `${zoomMode}%`, maxWidth: 'none', height: 'auto' };
 
   return (
-    <div
-      ref={dialogRef}
-      tabIndex={-1}
-      className={
-        embedMode === 'inline'
-          ? open
-            ? 'flex-1 min-h-0 flex flex-col bg-[var(--tz-panel)] text-[var(--tz-text)] overflow-hidden'
-            : 'hidden'
-          : open
-            ? 'fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-3'
-            : 'hidden'
+    <WorkbenchInlineShell
+      embedMode={embedMode}
+      frameRef={dialogRef}
+      hidden={!open}
+      testId="asymptote-workbench-modal"
+      ariaLabel="Студия Asymptote (.asy)"
+      icon={<FileCode2 className="w-4 h-4" />}
+      titleRu="Студия Asymptote"
+      filename={filename}
+      filenameTitle={nativePath ?? filename}
+      isDirty={dirty}
+      lineEnding={lineEnding}
+      onClose={onClose}
+      statusBadge={
+        <button
+          type="button"
+          onClick={() => {
+            onClose();
+            onOpenDoctor();
+          }}
+          title={asyBadgeTitle}
+          className={`tz-badge hover:opacity-90 ${
+            asyPresent
+              ? 'border-[var(--tz-ok-border)] bg-[var(--tz-ok-bg)] text-[var(--tz-ok)]'
+              : 'border-[var(--tz-warn-border)] bg-[var(--tz-warn-bg)] text-[var(--tz-warn)]'
+          }`}
+        >
+          {asyPresent ? (
+            <CheckCircle2 className="w-3 h-3 shrink-0" />
+          ) : (
+            <AlertTriangle className="w-3 h-3 shrink-0" />
+          )}
+          <span>{asyBadgeLabel}</span>
+        </button>
       }
-      role={embedMode === 'inline' ? 'region' : 'dialog'}
-      aria-modal={embedMode === 'inline' ? undefined : true}
-      aria-label="Генератор Asymptote (.asy)"
-      data-testid="asymptote-workbench-modal"
-    >
-      <div
-        className={
-          embedMode === 'inline'
-            ? 'flex flex-col w-full h-full min-h-0 bg-[var(--tz-panel)] text-[var(--tz-text)] overflow-hidden'
-            : 'flex flex-col w-full max-w-6xl h-[90vh] rounded-lg border border-[var(--tz-outline)] bg-[var(--tz-panel)] text-[var(--tz-text)] shadow-2xl overflow-hidden'
-        }
-      >
-        {/* Header / Action Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 border-b border-[var(--tz-outline)] bg-[var(--tz-panel)] text-xs">
-          <div className="flex items-center gap-2 min-w-0">
-            <span className="font-bold text-sm whitespace-nowrap">
-              Генератор Asymptote (.asy)
-            </span>
-            <span
-              className="px-1.5 py-0.5 rounded bg-[var(--tz-panel)] border border-[var(--tz-outline)] font-mono truncate max-w-[180px]"
-              title={nativePath ?? filename}
-            >
-              {filename}
-              {dirty ? ' ●' : ''}
-            </span>
-            <span className="px-1.5 py-0.5 rounded bg-[var(--tz-panel)] border border-[var(--tz-outline)] font-mono text-[10px] text-[var(--tz-muted)]">
-              {lineEnding}
-            </span>
-            <button
-              type="button"
-              onClick={() => {
-                onClose();
-                onOpenDoctor();
-              }}
-              title="Открыть проверку окружения (Doctor)"
-              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded border text-[11px] font-medium whitespace-nowrap ${
-                asyPresent
-                  ? 'border-[var(--tz-ok-border)] bg-[var(--tz-ok-bg)] text-[var(--tz-ok)]'
-                  : 'border-[var(--tz-warn-border)] bg-[var(--tz-warn-bg)] text-[var(--tz-warn)]'
-              }`}
-            >
-              {asyPresent ? (
-                <CheckCircle2 className="w-3 h-3 shrink-0" />
-              ) : (
-                <AlertTriangle className="w-3 h-3 shrink-0" />
-              )}
-              <span>{asyBadgeLabel}</span>
-              <Stethoscope className="w-3 h-3 opacity-80 shrink-0" />
-            </button>
-          </div>
+      toolbarRight={
+        <>
+          <button
+            type="button"
+            data-testid="asymptote-undo-btn"
+            disabled={!canUndo}
+            onClick={handleUndo}
+            title={
+              canUndo
+                ? `Отменить: ${history.entries[history.index]?.labelRu ?? ''} (Ctrl+Z)`
+                : 'Нечего отменять (Ctrl+Z)'
+            }
+            aria-label="Отменить правку Asymptote"
+            className="tz-btn w-7 px-0"
+          >
+            <Undo2 className="w-3.5 h-3.5" />
+          </button>
+          <button
+            type="button"
+            data-testid="asymptote-redo-btn"
+            disabled={!canRedo}
+            onClick={handleRedo}
+            title={
+              canRedo
+                ? `Повторить: ${history.entries[history.index + 1]?.labelRu ?? ''} (Ctrl+Y)`
+                : 'Нечего повторять (Ctrl+Y)'
+            }
+            aria-label="Повторить правку Asymptote"
+            className="tz-btn w-7 px-0"
+          >
+            <Redo2 className="w-3.5 h-3.5" />
+          </button>
 
-          <div className="flex flex-wrap items-center gap-1 shrink-0">
-            <button
-              type="button"
-              data-testid="asymptote-undo-btn"
-              disabled={!canUndo}
-              onClick={handleUndo}
-              title={
-                canUndo
-                  ? `Отменить: ${history.entries[history.index]?.labelRu ?? ''} (Ctrl+Z)`
-                  : 'Нечего отменять (Ctrl+Z)'
-              }
-              aria-label="Отменить правку Asymptote"
-              className="h-7 w-7 inline-flex items-center justify-center rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] disabled:opacity-40 border border-[var(--tz-outline)]"
-            >
-              <Undo2 className="w-3.5 h-3.5" />
-            </button>
-            <button
-              type="button"
-              data-testid="asymptote-redo-btn"
-              disabled={!canRedo}
-              onClick={handleRedo}
-              title={
-                canRedo
-                  ? `Повторить: ${history.entries[history.index + 1]?.labelRu ?? ''} (Ctrl+Y)`
-                  : 'Нечего повторять (Ctrl+Y)'
-              }
-              aria-label="Повторить правку Asymptote"
-              className="h-7 w-7 inline-flex items-center justify-center rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] disabled:opacity-40 border border-[var(--tz-outline)]"
-            >
-              <Redo2 className="w-3.5 h-3.5" />
-            </button>
+          <select
+            aria-label="Бэкенд TeX для Asymptote"
+            data-testid="asymptote-tex-backend-select"
+            value={texBackend}
+            onChange={(ev) =>
+              handleBackendChange(ev.target.value as AsymptoteTexBackendId)
+            }
+            className="h-7 px-2 rounded-[5px] bg-[var(--tz-button)] border border-[var(--tz-outline)] text-[var(--tz-text)] text-xs"
+          >
+            {ASYMPTOTE_TEX_BACKENDS.map((item) => (
+              <option key={item.id} value={item.id} title={item.descriptionRu}>
+                {item.labelRu}
+              </option>
+            ))}
+          </select>
 
-            <label className="inline-flex items-center gap-1 text-[11px] text-[var(--tz-muted)] ml-1">
-              <span>-tex:</span>
-              <select
-                aria-label="Бэкенд TeX для Asymptote"
-                data-testid="asymptote-tex-backend-select"
-                value={texBackend}
-                onChange={(ev) =>
-                  handleBackendChange(ev.target.value as AsymptoteTexBackendId)
-                }
-                className="h-7 px-1.5 rounded bg-[var(--tz-panel)] border border-[var(--tz-outline)] text-[var(--tz-text)] text-xs"
+          <div ref={presetMenuRef} className="relative">
+            <button
+              type="button"
+              data-testid="asymptote-presets-btn"
+              aria-expanded={presetsOpen}
+              title={presetsOpen ? undefined : 'Открыть галерею шаблонов Asymptote'}
+              onClick={() => setPresetsOpen((v) => !v)}
+              className="tz-btn"
+            >
+              <span>Шаблоны ({ASYMPTOTE_PRESETS.length})</span>
+              <ChevronDown className="w-3 h-3" />
+            </button>
+            {presetsOpen && (
+              <div
+                data-testid="asymptote-presets-gallery"
+                className="absolute right-0 top-full mt-1 w-96 max-h-[28rem] z-50 rounded border border-[var(--tz-outline)] bg-[var(--tz-panel)] shadow-2xl flex flex-col overflow-hidden"
               >
-                {ASYMPTOTE_TEX_BACKENDS.map((item) => (
-                  <option key={item.id} value={item.id} title={item.descriptionRu}>
-                    {item.labelRu}
-                  </option>
-                ))}
-              </select>
-            </label>
-
-            <div ref={presetMenuRef} className="relative">
-              <button
-                type="button"
-                data-testid="asymptote-presets-btn"
-                aria-expanded={presetsOpen}
-                title={presetsOpen ? undefined : 'Открыть галерею шаблонов Asymptote'}
-                onClick={() => setPresetsOpen((v) => !v)}
-                className="h-7 inline-flex items-center gap-1 px-2 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] border border-[var(--tz-outline)]"
-              >
-                <span>Шаблоны ({ASYMPTOTE_PRESETS.length})</span>
-                <ChevronDown className="w-3 h-3" />
-              </button>
-              {presetsOpen && (
-                <div
-                  data-testid="asymptote-presets-gallery"
-                  className="absolute right-0 top-full mt-1 w-96 max-h-[28rem] z-50 rounded border border-[var(--tz-outline)] bg-[var(--tz-panel)] shadow-2xl flex flex-col overflow-hidden"
-                >
-                  <div className="px-2.5 py-2 border-b border-[var(--tz-outline)] bg-[var(--tz-inset)] flex flex-wrap gap-1">
-                    {ASYMPTOTE_PRESET_CATEGORIES.map((cat) => {
-                      const active = presetCategory === cat.id;
-                      const count =
-                        cat.id === 'all'
-                          ? ASYMPTOTE_PRESETS.length
-                          : ASYMPTOTE_PRESETS.filter((p) => p.category === cat.id).length;
-                      return (
-                        <button
-                          key={cat.id}
-                          type="button"
-                          data-testid={`asymptote-preset-cat-${cat.id}`}
-                          onClick={() => setPresetCategory(cat.id)}
-                          className={`px-2 py-0.5 rounded-full text-[10px] font-medium border transition-colors ${
-                            active
-                              ? 'border-[var(--tz-accent)] bg-[var(--tz-accent)]/20 text-[var(--tz-link)]'
-                              : 'border-[var(--tz-outline)] bg-[var(--tz-panel)] text-[var(--tz-muted)] hover:text-[var(--tz-text)]'
-                          }`}
-                        >
-                          {cat.labelRu} ({count})
-                        </button>
-                      );
-                    })}
-                  </div>
-                  <div className="flex-1 min-h-0 overflow-y-auto py-1">
-                    {filteredPresets.map((preset) => (
+                <div className="px-2.5 py-2 border-b border-[var(--tz-outline)] bg-[var(--tz-inset)] flex flex-wrap gap-1">
+                  {ASYMPTOTE_PRESET_CATEGORIES.map((cat) => {
+                    const active = presetCategory === cat.id;
+                    const count =
+                      cat.id === 'all'
+                        ? ASYMPTOTE_PRESETS.length
+                        : ASYMPTOTE_PRESETS.filter((p) => p.category === cat.id).length;
+                    return (
                       <button
-                        key={preset.id}
+                        key={cat.id}
                         type="button"
-                        data-testid={`asymptote-preset-${preset.id}`}
-                        onClick={() => requestPreset(preset)}
-                        className="w-full text-left px-3 py-2 hover:bg-[var(--tz-hover)] flex flex-col gap-0.5 border-b border-[var(--tz-outline)]/40 last:border-b-0"
+                        data-testid={`asymptote-preset-cat-${cat.id}`}
+                        onClick={() => setPresetCategory(cat.id)}
+                        className={`px-2 py-0.5 rounded-full text-[11px] font-medium border transition-colors ${
+                          active
+                            ? 'border-[var(--tz-accent)] bg-[var(--tz-active)] text-[var(--tz-text)]'
+                            : 'border-[var(--tz-outline)] bg-[var(--tz-panel)] text-[var(--tz-muted)] hover:text-[var(--tz-text)]'
+                        }`}
                       >
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="font-semibold text-xs truncate">{preset.labelRu}</span>
-                          <span className="shrink-0 text-[10.5px] font-mono px-1.5 py-0.5 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] text-[var(--tz-muted)]">
-                            -tex {preset.texBackend}
-                          </span>
-                        </div>
-                        <span className="text-[10px] text-[var(--tz-muted)]">
-                          {preset.categoryRu} · {preset.shortHintRu}
-                        </span>
+                        {cat.labelRu} ({count})
                       </button>
-                    ))}
-                  </div>
+                    );
+                  })}
                 </div>
-              )}
-            </div>
-
-            <button
-              type="button"
-              data-testid="asymptote-drawer-toggle-btn"
-              onClick={() => setDrawerOpen((v) => !v)}
-              title="Параметры ME-L3 и русская справка F1"
-              className={`h-7 inline-flex items-center gap-1 px-2 rounded border border-[var(--tz-outline)] ${
-                drawerOpen
-                  ? 'bg-[var(--tz-accent)]/20 text-[var(--tz-link)]'
-                  : 'bg-[var(--tz-button)] hover:bg-[var(--tz-hover)]'
-              }`}
-            >
-              <SlidersHorizontal className="w-3.5 h-3.5" />
-              <span>Параметры / F1</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setSearchMode((m) => (m === 'find' ? null : 'find'))}
-              title="Поиск по коду (Ctrl+F)"
-              aria-label="Поиск в Asymptote"
-              className={`h-7 w-7 inline-flex items-center justify-center rounded border border-[var(--tz-outline)] ${
-                searchMode === 'find'
-                  ? 'bg-[var(--tz-accent)]/20 text-[var(--tz-link)]'
-                  : 'bg-[var(--tz-button)] hover:bg-[var(--tz-hover)]'
-              }`}
-            >
-              <Search className="w-3.5 h-3.5" />
-            </button>
-
-            <button
-              type="button"
-              onClick={requestOpenFile}
-              title="Открыть .asy с диска"
-              className="h-7 inline-flex items-center gap-1 px-2 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] border border-[var(--tz-outline)]"
-            >
-              <FolderOpen className="w-3.5 h-3.5" />
-              <span>Открыть</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => void handleSave()}
-              title="Сохранить .asy (Ctrl+S)"
-              className="h-7 inline-flex items-center gap-1 px-2 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] border border-[var(--tz-outline)]"
-            >
-              <Save className="w-3.5 h-3.5" />
-              <span>Сохранить</span>
-            </button>
-
-            {building ? (
-              <button
-                type="button"
-                data-testid="asymptote-stop-btn"
-                onClick={() => void handleStopBuild()}
-                title="Остановить только сборку Asymptote"
-                className="h-7 inline-flex items-center gap-1 px-2.5 rounded bg-rose-600/85 hover:bg-rose-600 text-white font-semibold"
-              >
-                <Square className="w-3 h-3 fill-current" />
-                <span>Стоп</span>
-              </button>
-            ) : (
-              <button
-                type="button"
-                data-testid="asymptote-build-btn"
-                onClick={() => void handleBuild()}
-                title="Собрать PDF через внешний Asymptote (Ctrl+Enter)"
-                className="h-7 inline-flex items-center gap-1 px-2.5 rounded bg-[var(--tz-accent)] hover:opacity-90 text-white font-semibold"
-              >
-                <Play className="w-3 h-3 fill-current" />
-                <span>Собрать PDF</span>
-              </button>
-            )}
-
-            <button
-              type="button"
-              data-testid="asymptote-export-pdf-btn"
-              disabled={!exportCheck.allowed}
-              onClick={() => void handleExportPdf()}
-              title={exportCheck.reasonRu}
-              className="h-7 inline-flex items-center gap-1 px-2 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] disabled:opacity-45 border border-[var(--tz-outline)]"
-            >
-              <Download className="w-3.5 h-3.5" />
-              <span>PDF</span>
-            </button>
-            <button
-              type="button"
-              data-testid="asymptote-export-svg-btn"
-              disabled={!exportCheck.allowed || runtimeInfo?.pdftocairoPresent === false}
-              onClick={() => void handleExportSvg()}
-              title={
-                runtimeInfo?.pdftocairoPresent === false
-                  ? 'Poppler pdftocairo не найден в системе.'
-                  : exportCheck.allowed
-                    ? 'Экспортировать эталонный векторный SVG (pdftocairo).'
-                    : exportCheck.reasonRu
-              }
-              className="h-7 inline-flex items-center px-1.5 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] disabled:opacity-45 border border-[var(--tz-outline)] font-mono text-[11px]"
-            >
-              SVG
-            </button>
-            <button
-              type="button"
-              data-testid="asymptote-export-png-btn"
-              disabled={!exportCheck.allowed}
-              onClick={() => void handleExportPng()}
-              title={
-                exportCheck.allowed
-                  ? 'Экспортировать эталонный PNG 300 DPI (pdftoppm).'
-                  : exportCheck.reasonRu
-              }
-              className="h-7 inline-flex items-center px-1.5 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] disabled:opacity-45 border border-[var(--tz-outline)] font-mono text-[11px]"
-            >
-              PNG
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setSoftWrap((v) => !v)}
-              title="Перенос длинных строк (Alt+Z)"
-              aria-label="Перенос длинных строк Asymptote"
-              className={`h-7 w-7 inline-flex items-center justify-center rounded border border-[var(--tz-outline)] ${
-                softWrap
-                  ? 'bg-[var(--tz-accent)]/20 text-[var(--tz-link)]'
-                  : 'bg-[var(--tz-button)] hover:bg-[var(--tz-hover)]'
-              }`}
-            >
-              <WrapText className="w-3.5 h-3.5" />
-            </button>
-
-            {embedMode !== 'inline' && (
-              <button
-                type="button"
-                onClick={onClose}
-                aria-label="Закрыть мастерскую Asymptote"
-                title="Закрыть (Esc)"
-                className="h-7 w-7 inline-flex items-center justify-center rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] border border-[var(--tz-outline)]"
-              >
-                <X className="w-4 h-4" />
-              </button>
+                <div className="flex-1 min-h-0 overflow-y-auto py-1">
+                  {filteredPresets.map((preset) => (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      data-testid={`asymptote-preset-${preset.id}`}
+                      onClick={() => requestPreset(preset)}
+                      className="w-full text-left px-3 py-2 hover:bg-[var(--tz-hover)] flex flex-col gap-0.5 border-b border-[var(--tz-outline)]/40 last:border-b-0"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-semibold text-xs truncate">{preset.labelRu}</span>
+                        <span className="tz-badge shrink-0">
+                          -tex {preset.texBackend}
+                        </span>
+                      </div>
+                      <span className="text-[11px] text-[var(--tz-muted)]">
+                        {preset.categoryRu} · {preset.shortHintRu}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
             )}
           </div>
-        </div>
+
+          <button
+            type="button"
+            data-testid="asymptote-drawer-toggle-btn"
+            onClick={() => setDrawerOpen((v) => !v)}
+            title="Параметры ME-L3 и русская справка F1"
+            className={`tz-btn ${drawerOpen ? 'bg-[var(--tz-active)] border-[var(--tz-accent)]' : ''}`}
+          >
+            <SlidersHorizontal className="w-3.5 h-3.5" />
+            <span className="hidden xl:inline">Параметры / F1</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setSearchMode((m) => (m === 'find' ? null : 'find'))}
+            title="Поиск по коду (Ctrl+F)"
+            aria-label="Поиск в Asymptote"
+            className={`tz-btn w-7 px-0 ${searchMode === 'find' ? 'bg-[var(--tz-active)] border-[var(--tz-accent)]' : ''}`}
+          >
+            <Search className="w-3.5 h-3.5" />
+          </button>
+
+          <button
+            type="button"
+            onClick={requestOpenFile}
+            title="Открыть .asy с диска (Ctrl+O)"
+            className="tz-btn"
+          >
+            <FolderOpen className="w-3.5 h-3.5" />
+            <span className="hidden xl:inline">Открыть</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => void handleSave()}
+            title="Сохранить .asy (Ctrl+S)"
+            className="tz-btn"
+          >
+            <Save className="w-3.5 h-3.5" />
+            <span className="hidden xl:inline">Сохранить</span>
+          </button>
+
+          {building ? (
+            <button
+              type="button"
+              data-testid="asymptote-stop-btn"
+              onClick={() => void handleStopBuild()}
+              title="Остановить только сборку Asymptote"
+              className="tz-btn border-[var(--tz-err-border)] bg-[var(--tz-err-bg)] text-[var(--tz-err)] font-semibold"
+            >
+              <Square className="w-3 h-3 fill-current" />
+              <span>Стоп</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              data-testid="asymptote-build-btn"
+              onClick={() => void handleBuild()}
+              title="Собрать PDF через внешний Asymptote (Ctrl+Enter)"
+              className="tz-btn-primary"
+            >
+              <Play className="w-3 h-3 fill-current" />
+              <span>Собрать PDF</span>
+            </button>
+          )}
+
+          <button
+            type="button"
+            data-testid="asymptote-export-pdf-btn"
+            disabled={!exportCheck.allowed}
+            onClick={() => void handleExportPdf()}
+            title={exportCheck.reasonRu}
+            className="tz-btn"
+          >
+            <Download className="w-3.5 h-3.5" />
+            <span>PDF</span>
+          </button>
+          <button
+            type="button"
+            data-testid="asymptote-export-svg-btn"
+            disabled={!exportCheck.allowed || runtimeInfo?.pdftocairoPresent === false}
+            onClick={() => void handleExportSvg()}
+            title={
+              runtimeInfo?.pdftocairoPresent === false
+                ? 'Poppler pdftocairo не найден в системе.'
+                : exportCheck.allowed
+                  ? 'Экспортировать эталонный векторный SVG (pdftocairo).'
+                  : exportCheck.reasonRu
+            }
+            className="tz-btn"
+          >
+            SVG
+          </button>
+          <button
+            type="button"
+            data-testid="asymptote-export-png-btn"
+            disabled={!exportCheck.allowed}
+            onClick={() => void handleExportPng()}
+            title={
+              exportCheck.allowed
+                ? 'Экспортировать эталонный PNG 300 DPI (pdftoppm).'
+                : exportCheck.reasonRu
+            }
+            className="tz-btn"
+          >
+            PNG
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setSoftWrap((v) => !v)}
+            title="Перенос длинных строк (Alt+Z)"
+            aria-label="Перенос длинных строк Asymptote"
+            className={`tz-btn w-7 px-0 ${softWrap ? 'bg-[var(--tz-active)] border-[var(--tz-accent)]' : ''}`}
+          >
+            <WrapText className="w-3.5 h-3.5" />
+          </button>
+        </>
+      }
+      statusLeft={
+        <span>
+          Стр. {caretPos.line}, стлб. {caretPos.col} · {lineCount} строк
+        </span>
+      }
+      statusCenter={statusMessage ?? 'Готово.'}
+      statusRight={
+        <span>Ctrl+Enter сборка · Ctrl+S сохр. · Ctrl+/ комм. · Ctrl+Z/Y · Ctrl+F/G · F1</span>
+      }
+    >
 
         {/* Honest trust & license banner */}
         <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-1 border-b border-[var(--tz-outline)] bg-[var(--tz-warn-bg)] text-[11px] text-[var(--tz-warn)]">
@@ -1758,7 +1621,7 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
                     }}
                     className="flex-1 min-w-0 h-6 px-1.5 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] text-[var(--tz-text)] font-mono"
                   />
-                  <span className="font-mono text-[10px] text-[var(--tz-muted)] shrink-0">
+                  <span className="tabular-nums text-[11px] text-[var(--tz-muted)] shrink-0">
                     {matchOffsets.length > 0 ? `${effectiveFindIndex + 1} / ${matchOffsets.length}` : '0'}
                   </span>
                   <button
@@ -1875,7 +1738,7 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
                     Диагностики ({diagnostics.length})
                     {errorRu ? ' · ошибка сборки' : ''}
                   </span>
-                  <span className="font-mono">
+                  <span className="tabular-nums">
                     стр. {caretPos.line}, кол. {caretPos.col} · {lineCount} строк
                   </span>
                 </div>
@@ -1934,7 +1797,7 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
                   {physicalDimsLabel && (
                     <span
                       data-testid="asymptote-pdf-dims"
-                      className="px-1.5 py-0.5 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] font-mono text-[10px] text-[var(--tz-text)]"
+                      className="px-1.5 py-0.5 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] font-mono text-[11px] text-[var(--tz-text)]"
                     >
                       {physicalDimsLabel}
                     </span>
@@ -1951,13 +1814,13 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
                       key={z}
                       type="button"
                       onClick={() => setZoomMode(z)}
-                      className={`px-1.5 py-0.5 rounded border text-[10px] font-mono ${
+                      className={`px-1.5 py-0.5 rounded border text-[11px] font-mono ${
                         zoomMode === z
                           ? 'border-[var(--tz-accent)] bg-[var(--tz-accent)]/20 text-[var(--tz-link)]'
                           : 'border-[var(--tz-outline)] bg-[var(--tz-button)] hover:bg-[var(--tz-hover)]'
                       }`}
                     >
-                      {z === 'fit' ? 'Fit' : `${z}%`}
+                      {z === 'fit' ? 'Вписать' : `${z}%`}
                     </button>
                   ))}
                 </div>
@@ -2100,14 +1963,14 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
                   extraFooter={
                     stdlibAsyDeps.length > 0 ? (
                       <div className="space-y-1 pt-1 border-t border-[var(--tz-outline)]">
-                        <div className="text-[10px] text-[var(--tz-muted)]">
+                        <div className="text-[11px] text-[var(--tz-muted)]">
                           Стандартные модули Asymptote (stdlib):
                         </div>
                         <div className="flex flex-wrap gap-1">
                           {stdlibAsyDeps.map((dep) => (
                             <span
                               key={`std-${dep.kind}-${dep.resolvedPath}`}
-                              className="px-1.5 py-0.5 rounded border border-[var(--tz-outline)] bg-[var(--tz-panel)] font-mono text-[10px] text-[var(--tz-text)]"
+                              className="px-1.5 py-0.5 rounded border border-[var(--tz-outline)] bg-[var(--tz-panel)] font-mono text-[11px] text-[var(--tz-text)]"
                             >
                               {dep.resolvedPath}
                             </span>
@@ -2119,7 +1982,7 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
                 />
               ) : drawerTab === 'l3' ? (
                 <div className="flex-1 min-h-0 overflow-y-auto p-2.5 space-y-2">
-                  <div className="text-[10px] text-[var(--tz-muted)]">
+                  <div className="text-[11px] text-[var(--tz-muted)]">
                     Безопасные литеральные параметры (ревизионно-проверенный SourcePatch + 1 шаг Undo).
                   </div>
                   {l3Scan.literals.length === 0 && (
@@ -2138,7 +2001,7 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
                           <span className="font-semibold text-[11px] truncate">
                             {lit.labelRu}
                           </span>
-                          <span className="font-mono text-[10px] text-[var(--tz-muted)]">
+                          <span className="font-mono text-[11px] text-[var(--tz-muted)]">
                             L{lit.line}
                           </span>
                         </div>
@@ -2190,7 +2053,7 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
 
                   {l3Scan.opaqueNotices.length > 0 && (
                     <div className="pt-2 border-t border-[var(--tz-outline)] space-y-1.5">
-                      <div className="text-[10px] font-semibold uppercase tracking-wide text-[var(--tz-warn)]">
+                      <div className="text-[11px] font-semibold uppercase tracking-wide text-[var(--tz-warn)]">
                         OPAQUE (ручная правка)
                       </div>
                       {l3Scan.opaqueNotices.map((notice, idx) => (
@@ -2201,7 +2064,7 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
                           <div className="font-mono text-[var(--tz-warn)]">
                             L{notice.line}: {notice.construct}
                           </div>
-                          <div className="text-[10px] text-[var(--tz-warn)] opacity-90">
+                          <div className="text-[11px] text-[var(--tz-warn)] opacity-90">
                             {notice.reasonRu}
                           </div>
                         </div>
@@ -2212,13 +2075,13 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
               ) : drawerTab === 'diff' ? (
                 <div className="flex-1 min-h-0 flex flex-col p-2.5 gap-2 text-[11px]">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-mono text-[10px]">
+                    <span className="font-mono text-[11px]">
                       <span className="text-[var(--tz-ok)]">+{lineDiff.addedCount}</span>{' '}
                       <span className="text-[var(--tz-err)]">−{lineDiff.removedCount}</span>
                       {lineDiff.truncated ? ' (prefix/suffix)' : ''}
                     </span>
                     {externalConflict && (
-                      <div className="inline-flex rounded border border-[var(--tz-outline)] overflow-hidden text-[10px]">
+                      <div className="inline-flex rounded border border-[var(--tz-outline)] overflow-hidden text-[11px]">
                         <button
                           type="button"
                           onClick={() => setDiffMode('saved')}
@@ -2244,12 +2107,12 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
                       </div>
                     )}
                   </div>
-                  <div className="text-[10px] text-[var(--tz-muted)]">
+                  <div className="text-[11px] text-[var(--tz-muted)]">
                     {diffMode === 'disk' && externalConflict
                       ? 'Сравнение: Буфер ↔ Внешний диск'
                       : 'Сравнение: Сохранено ↔ Буфер'}
                   </div>
-                  <div className="flex-1 min-h-0 overflow-auto rounded border border-[var(--tz-outline)] bg-[var(--tz-panel)] font-mono text-[10px]">
+                  <div className="flex-1 min-h-0 overflow-auto rounded border border-[var(--tz-outline)] bg-[var(--tz-panel)] font-mono text-[11px]">
                     {lineDiff.addedCount === 0 && lineDiff.removedCount === 0 ? (
                       <div className="p-3 text-center text-[var(--tz-muted)] font-sans">
                         Отличий нет (построчное совпадение).
@@ -2289,7 +2152,7 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
                           key={entry.id}
                           type="button"
                           onClick={() => setSelectedF1Id(entry.id)}
-                          className={`px-1.5 py-0.5 rounded border font-mono text-[10px] ${
+                          className={`px-1.5 py-0.5 rounded border font-mono text-[11px] ${
                             isActive
                               ? 'border-[var(--tz-accent)] bg-[var(--tz-accent)]/20 text-[var(--tz-link)] font-semibold'
                               : isCursor
@@ -2309,11 +2172,11 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
                         <span className="font-mono font-bold text-xs text-[var(--tz-link)]">
                           {activeF1Entry.token}
                         </span>
-                        <span className="text-[10px] text-[var(--tz-muted)]">
+                        <span className="text-[11px] text-[var(--tz-muted)]">
                           {activeF1Entry.categoryRu}
                         </span>
                       </div>
-                      <pre className="p-1.5 rounded bg-[var(--tz-inset)] font-mono text-[10px] whitespace-pre-wrap break-words border border-[var(--tz-outline)]">
+                      <pre className="p-1.5 rounded bg-[var(--tz-inset)] font-mono text-[11px] whitespace-pre-wrap break-words border border-[var(--tz-outline)]">
                         {activeF1Entry.syntax}
                       </pre>
                       <div>
@@ -2342,10 +2205,10 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
                         <span className="text-[var(--tz-muted)]">Зависимости: </span>
                         {activeF1Entry.dependenciesRu}
                       </div>
-                      <div className="text-[10px] text-[var(--tz-muted)]">
+                      <div className="text-[11px] text-[var(--tz-muted)]">
                         Секция мануала: {activeF1Entry.manualSectionRu}
                       </div>
-                      <pre className="p-1.5 rounded bg-[var(--tz-inset)] font-mono text-[10px] whitespace-pre-wrap break-words border border-[var(--tz-outline)]">
+                      <pre className="p-1.5 rounded bg-[var(--tz-inset)] font-mono text-[11px] whitespace-pre-wrap break-words border border-[var(--tz-outline)]">
                         {activeF1Entry.example}
                       </pre>
                       <button
@@ -2362,15 +2225,6 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
             </aside>
           )}
         </div>
-
-        {/* Footer status line */}
-        <div className="flex items-center justify-between gap-2 px-3 py-1 border-t border-[var(--tz-outline)] bg-[var(--tz-panel)] text-[11px] text-[var(--tz-muted)]">
-          <span className="truncate">{statusMessage ?? 'Готово.'}</span>
-          <span className="font-mono shrink-0">
-            Ctrl+Enter сборка · Ctrl+S сохр. · Ctrl+/ комм. · Ctrl+Z/Y отмена · Ctrl+F/G поиск · F1 · Esc
-          </span>
-        </div>
-      </div>
-    </div>
+    </WorkbenchInlineShell>
   );
 };

@@ -166,11 +166,11 @@ export const LibrariesManagerView: React.FC<LibrariesManagerViewProps> = ({
             {activePreview.ok ? (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3 font-mono">
                 <div className="p-2 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)]">
-                  <div className="text-[10px] text-[var(--tz-muted)] mb-1">Было:</div>
+                  <div className="text-[11px] text-[var(--tz-muted)] mb-1">Было:</div>
                   <div className="text-[var(--tz-err)]">{activePreview.beforeLine}</div>
                 </div>
                 <div className="p-2 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)]">
-                  <div className="text-[10px] text-[var(--tz-muted)] mb-1">Станет:</div>
+                  <div className="text-[11px] text-[var(--tz-muted)] mb-1">Станет:</div>
                   <div className="text-[var(--tz-ok)]">{activePreview.afterLine}</div>
                 </div>
               </div>
@@ -697,7 +697,7 @@ export const UxAuditMatrixView: React.FC<UxAuditMatrixViewProps> = ({ onJumpToSo
                           </td>
                           <td className="py-2 px-3 text-[var(--tz-text)]">
                             <div>{row.titleRu}</div>
-                            <div className="text-[10px] text-[var(--tz-muted)] mt-0.5">
+                            <div className="text-[11px] text-[var(--tz-muted)] mt-0.5">
                               {LEDGER_GROUP_LABELS[row.group]}
                             </div>
                           </td>

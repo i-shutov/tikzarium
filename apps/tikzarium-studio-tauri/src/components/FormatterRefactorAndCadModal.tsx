@@ -394,7 +394,7 @@ export const FormatterRefactorAndCadModal: React.FC<FormatterRefactorAndCadModal
                       Каскадные отступы окружений, канонический порядок опций [...] и выравнивание %
                     </p>
                   </div>
-                  <kbd className="px-1.5 py-0.5 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] font-mono text-[10px] text-[var(--tz-muted)]">
+                  <kbd className="px-1.5 py-0.5 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] font-mono text-[11px] text-[var(--tz-muted)]">
                     Shift+Alt+F
                   </kbd>
                 </div>
@@ -1099,7 +1099,7 @@ export const FormatterRefactorAndCadModal: React.FC<FormatterRefactorAndCadModal
                   <span>Выравнивание чисел по точке (колонки S пакета siunitx)</span>
                 </label>
 
-                <pre className="p-2 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] font-mono text-[10.5px] max-h-28 overflow-auto">
+                <pre className="p-2 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] font-mono text-[11px] max-h-28 overflow-auto">
                   {booktabsPreview.latexBlock}
                 </pre>
 
@@ -1175,11 +1175,11 @@ export const FormatterRefactorAndCadModal: React.FC<FormatterRefactorAndCadModal
                   </label>
                 </div>
 
-                <div className="p-2 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] font-mono tabular-nums text-[10.5px] text-[var(--tz-muted)]">
+                <div className="p-2 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] font-mono tabular-nums text-[11px] text-[var(--tz-muted)]">
                   Встроено таблиц: {bundlePreview.embeddedCount} · Очищено маркеров: {bundlePreview.strippedOwnedCount} · Строк: {bundlePreview.bundledSource.split(/\r?\n/).length}
                 </div>
 
-                <pre className="p-2 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] font-mono text-[10.5px] max-h-28 overflow-auto">
+                <pre className="p-2 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] font-mono text-[11px] max-h-28 overflow-auto">
                   {bundlePreview.bundledSource.slice(0, 640)}
                 </pre>
 

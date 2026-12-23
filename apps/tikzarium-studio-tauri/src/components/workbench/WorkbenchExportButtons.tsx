@@ -29,7 +29,7 @@ export const WorkbenchExportButtons: React.FC<WorkbenchExportButtonsProps> = ({
           disabled={disabled}
           title={reasonRu}
           onClick={() => onExport(fmt)}
-          className="h-6 px-1.5 inline-flex items-center gap-0.5 rounded border border-[var(--tz-outline)] bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] disabled:opacity-40 text-[10px] font-mono"
+          className="h-6 px-1.5 inline-flex items-center gap-0.5 rounded border border-[var(--tz-outline)] bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] disabled:opacity-40 text-[11px] font-mono"
         >
           <Download className="w-2.5 h-2.5" />
           <span>{exportFormatLabel(fmt)}</span>

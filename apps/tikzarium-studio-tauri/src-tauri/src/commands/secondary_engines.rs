@@ -1,8 +1,8 @@
 //! Рендеринг вторичных научных профилей `ST-SCI`: Asymptote (`tz_render_asymptote`) и Typst / CeTZ (`tz_render_typst`).
 
 use super::{
-    AsymptoteRenderRequest, BuildDiagnosticDto, PdfUnderlayRenderResponse, StudioTauriState,
-    TypstRenderRequest, rasterize_pdf_page_at_dpi, render_failure_response,
+    AsymptoteRenderRequest, BuildDiagnosticDto, PdfUnderlayRenderResponse, RenderFailureMeta,
+    StudioTauriState, TypstRenderRequest, rasterize_pdf_page_at_dpi, render_failure_response,
 };
 use crate::patch_engine::sha256_hex;
 use base64::{Engine as _, engine::general_purpose::STANDARD as BASE64};
@@ -73,13 +73,15 @@ pub async fn tz_render_asymptote(
         Ok(backend) => backend,
         Err(other) => {
             return Ok(render_failure_response(
-                revision,
-                source_digest,
-                "asymptote".to_owned(),
-                format!("Неподдерживаемый TeX-бэкенд Asymptote: {other}"),
-                0.0,
-                0.0,
-                started.elapsed().as_millis() as u64,
+                RenderFailureMeta {
+                    revision,
+                    source_digest,
+                    engine: "asymptote".to_owned(),
+                    engine_label_ru: format!("Неподдерживаемый TeX-бэкенд Asymptote: {other}"),
+                    page_width_pt: 0.0,
+                    page_height_pt: 0.0,
+                    render_ms: started.elapsed().as_millis() as u64,
+                },
                 Vec::new(),
                 format!(
                     "Недопустимый TeX-бэкенд '{other}'. Допустимы только 'none', 'xelatex' и 'lualatex' (без скрытого отката)."
@@ -107,13 +109,15 @@ pub async fn tz_render_asymptote(
         let asy_env = AsymptoteEnvironment::discover();
         let Some(asy_bin) = asy_env.executable else {
             return render_failure_response(
-                revision,
-                digest_clone,
-                "asymptote".to_owned(),
-                "Внешний Asymptote (asy) не найден".to_owned(),
-                0.0,
-                0.0,
-                started.elapsed().as_millis() as u64,
+                RenderFailureMeta {
+                    revision,
+                    source_digest: digest_clone,
+                    engine: "asymptote".to_owned(),
+                    engine_label_ru: "Внешний Asymptote (asy) не найден".to_owned(),
+                    page_width_pt: 0.0,
+                    page_height_pt: 0.0,
+                    render_ms: started.elapsed().as_millis() as u64,
+                },
                 Vec::new(),
                 format!(
                     "Asymptote (asy) не установлен локально ({ASYMPTOTE_LICENSE_SUMMARY}). Тихая установка запрещена."
@@ -124,13 +128,15 @@ pub async fn tz_render_asymptote(
         let pdftoppm = find_poppler_executable("pdftoppm");
         let Ok(work_dir) = tempfile::tempdir() else {
             return render_failure_response(
-                revision,
-                digest_clone,
-                "asymptote".to_owned(),
-                "Ошибка создания временного каталога Asymptote".to_owned(),
-                0.0,
-                0.0,
-                started.elapsed().as_millis() as u64,
+                RenderFailureMeta {
+                    revision,
+                    source_digest: digest_clone,
+                    engine: "asymptote".to_owned(),
+                    engine_label_ru: "Ошибка создания временного каталога Asymptote".to_owned(),
+                    page_width_pt: 0.0,
+                    page_height_pt: 0.0,
+                    render_ms: started.elapsed().as_millis() as u64,
+                },
                 Vec::new(),
                 "Не удалось выделить временную директорию ОС.".to_owned(),
             );
@@ -164,13 +170,15 @@ pub async fn tz_render_asymptote(
                 let asy_path = work_dir.path().join("figure.asy");
                 if let Err(err) = fs::write(&asy_path, source_clone.as_bytes()) {
                     return render_failure_response(
-                        revision,
-                        digest_clone,
-                        "asymptote".to_owned(),
-                        "Ошибка записи figure.asy".to_owned(),
-                        0.0,
-                        0.0,
-                        started.elapsed().as_millis() as u64,
+                        RenderFailureMeta {
+                            revision,
+                            source_digest: digest_clone,
+                            engine: "asymptote".to_owned(),
+                            engine_label_ru: "Ошибка записи figure.asy".to_owned(),
+                            page_width_pt: 0.0,
+                            page_height_pt: 0.0,
+                            render_ms: started.elapsed().as_millis() as u64,
+                        },
                         Vec::new(),
                         err.to_string(),
                     );
@@ -253,13 +261,15 @@ pub async fn tz_render_asymptote(
                         .unwrap_or_else(|| err.to_string()),
                 };
                 render_failure_response(
-                    revision,
-                    digest_clone,
-                    "asymptote".to_owned(),
-                    format!("Ошибка компиляции Asymptote (-tex {})", tex_backend.as_str()),
-                    0.0,
-                    0.0,
-                    started.elapsed().as_millis() as u64,
+                    RenderFailureMeta {
+                        revision,
+                        source_digest: digest_clone,
+                        engine: "asymptote".to_owned(),
+                        engine_label_ru: format!("Ошибка компиляции Asymptote (-tex {})", tex_backend.as_str()),
+                        page_width_pt: 0.0,
+                        page_height_pt: 0.0,
+                        render_ms: started.elapsed().as_millis() as u64,
+                    },
                     diagnostics,
                     detail,
                 )
@@ -319,13 +329,15 @@ pub async fn tz_render_typst(
         let typst_env = TypstEnvironment::discover();
         let Some(typst_bin) = typst_env.executable else {
             return render_failure_response(
-                revision,
-                digest_clone,
-                "typst".to_owned(),
-                "Внешний Typst (typst) не найден".to_owned(),
-                0.0,
-                0.0,
-                started.elapsed().as_millis() as u64,
+                RenderFailureMeta {
+                    revision,
+                    source_digest: digest_clone,
+                    engine: "typst".to_owned(),
+                    engine_label_ru: "Внешний Typst (typst) не найден".to_owned(),
+                    page_width_pt: 0.0,
+                    page_height_pt: 0.0,
+                    render_ms: started.elapsed().as_millis() as u64,
+                },
                 Vec::new(),
                 format!(
                     "Typst CLI не установлен локально ({TYPST_LICENSE_SUMMARY}). Тихая автоустановка запрещена."
@@ -336,13 +348,15 @@ pub async fn tz_render_typst(
         let pdftoppm = find_poppler_executable("pdftoppm");
         let Ok(work_dir) = tempfile::tempdir() else {
             return render_failure_response(
-                revision,
-                digest_clone,
-                "typst".to_owned(),
-                "Ошибка создания временного каталога Typst".to_owned(),
-                0.0,
-                0.0,
-                started.elapsed().as_millis() as u64,
+                RenderFailureMeta {
+                    revision,
+                    source_digest: digest_clone,
+                    engine: "typst".to_owned(),
+                    engine_label_ru: "Ошибка создания временного каталога Typst".to_owned(),
+                    page_width_pt: 0.0,
+                    page_height_pt: 0.0,
+                    render_ms: started.elapsed().as_millis() as u64,
+                },
                 Vec::new(),
                 "Не удалось выделить временную директорию ОС.".to_owned(),
             );
@@ -451,13 +465,15 @@ pub async fn tz_render_typst(
                         .unwrap_or_else(|| err.to_string()),
                 };
                 render_failure_response(
-                    revision,
-                    digest_clone,
-                    "typst".to_owned(),
-                    "Ошибка компиляции Typst / CeTZ".to_owned(),
-                    0.0,
-                    0.0,
-                    started.elapsed().as_millis() as u64,
+                    RenderFailureMeta {
+                        revision,
+                        source_digest: digest_clone,
+                        engine: "typst".to_owned(),
+                        engine_label_ru: "Ошибка компиляции Typst / CeTZ".to_owned(),
+                        page_width_pt: 0.0,
+                        page_height_pt: 0.0,
+                        render_ms: started.elapsed().as_millis() as u64,
+                    },
                     diagnostics,
                     detail,
                 )

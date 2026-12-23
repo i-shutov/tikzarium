@@ -127,9 +127,10 @@ export const CanvasRulersAndGridSvg: React.FC<CanvasRulersAndGridSvgProps> = ({
           key={`x-${cm}`}
           x={cmToSvgX(cm) + 4}
           y={baseH - 5}
-          fontSize={9.5}
-          fontFamily="JetBrains Mono, monospace"
-          fill="#94a3b8"
+          fontSize={10.5}
+          fontFamily="var(--font-sans)"
+          style={{ fontVariantNumeric: 'tabular-nums' }}
+          fill="var(--tz-muted)"
           className="pointer-events-none"
         >
           {isLast ? `${cm} см` : String(cm)}
@@ -149,9 +150,10 @@ export const CanvasRulersAndGridSvg: React.FC<CanvasRulersAndGridSvgProps> = ({
             key={`y-${cm}`}
             x={4}
             y={cmToSvgY(cm) - 4}
-            fontSize={9.5}
-            fontFamily="JetBrains Mono, monospace"
-            fill="#94a3b8"
+            fontSize={10.5}
+            fontFamily="var(--font-sans)"
+            style={{ fontVariantNumeric: 'tabular-nums' }}
+            fill="var(--tz-muted)"
             className="pointer-events-none"
           >
             {isLast ? `${cm} см` : String(cm)}

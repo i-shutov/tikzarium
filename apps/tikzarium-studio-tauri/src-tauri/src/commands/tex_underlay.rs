@@ -465,29 +465,32 @@ pub(super) fn map_diagnostics_with_offset(
         .collect()
 }
 
-#[allow(clippy::too_many_arguments)]
+pub(super) struct RenderFailureMeta {
+    pub(super) revision: u64,
+    pub(super) source_digest: String,
+    pub(super) engine: String,
+    pub(super) engine_label_ru: String,
+    pub(super) page_width_pt: f64,
+    pub(super) page_height_pt: f64,
+    pub(super) render_ms: u64,
+}
+
 pub(super) fn render_failure_response(
-    revision: u64,
-    source_digest: String,
-    engine: String,
-    engine_label_ru: String,
-    page_width_pt: f64,
-    page_height_pt: f64,
-    render_ms: u64,
+    meta: RenderFailureMeta,
     diagnostics: Vec<BuildDiagnosticDto>,
     error_ru: String,
 ) -> PdfUnderlayRenderResponse {
     PdfUnderlayRenderResponse {
         ok: false,
-        revision,
-        source_digest,
-        engine,
-        engine_label_ru,
+        revision: meta.revision,
+        source_digest: meta.source_digest,
+        engine: meta.engine,
+        engine_label_ru: meta.engine_label_ru,
         png_data_url: None,
         pdf_base64: None,
-        page_width_pt,
-        page_height_pt,
-        render_ms,
+        page_width_pt: meta.page_width_pt,
+        page_height_pt: meta.page_height_pt,
+        render_ms: meta.render_ms,
         objects_rendered: 0,
         hitboxes: Vec::new(),
         diagnostics,
@@ -513,13 +516,15 @@ pub async fn tz_render_pdf_underlay(
         Ok(kind) => kind,
         Err(other) => {
             return Ok(render_failure_response(
-                revision,
-                source_digest,
-                other.clone(),
-                format!("Неизвестный профиль компилятора: {other}"),
-                width_pt,
-                height_pt,
-                started.elapsed().as_millis() as u64,
+                RenderFailureMeta {
+                    revision,
+                    source_digest,
+                    engine: other.clone(),
+                    engine_label_ru: format!("Неизвестный профиль компилятора: {other}"),
+                    page_width_pt: width_pt,
+                    page_height_pt: height_pt,
+                    render_ms: started.elapsed().as_millis() as u64,
+                },
                 Vec::new(),
                 format!(
                     "Неподдерживаемый движок '{other}'. Допустимы только 'xelatex' и 'lualatex' (без скрытого отката)."
@@ -550,13 +555,15 @@ pub async fn tz_render_pdf_underlay(
         let Some(engine_bin) = env.engine_executable(engine_kind) else {
             let name = engine_kind.display_name();
             return render_failure_response(
-                revision,
-                digest_clone,
-                engine_kind.as_str().to_owned(),
-                format!("Внешний {name} не найден"),
-                width_pt,
-                height_pt,
-                started.elapsed().as_millis() as u64,
+                RenderFailureMeta {
+                    revision,
+                    source_digest: digest_clone,
+                    engine: engine_kind.as_str().to_owned(),
+                    engine_label_ru: format!("Внешний {name} не найден"),
+                    page_width_pt: width_pt,
+                    page_height_pt: height_pt,
+                    render_ms: started.elapsed().as_millis() as u64,
+                },
                 Vec::new(),
                 format!(
                     "{name} не установлен локально (TikZarium соблюдает строгую офлайн-политику и не подменяет движок)."
@@ -566,13 +573,15 @@ pub async fn tz_render_pdf_underlay(
 
         let Ok(work_dir) = tempfile::tempdir() else {
             return render_failure_response(
-                revision,
-                digest_clone,
-                engine_kind.as_str().to_owned(),
-                "Ошибка создания временного каталога сборки".to_owned(),
-                width_pt,
-                height_pt,
-                started.elapsed().as_millis() as u64,
+                RenderFailureMeta {
+                    revision,
+                    source_digest: digest_clone,
+                    engine: engine_kind.as_str().to_owned(),
+                    engine_label_ru: "Ошибка создания временного каталога сборки".to_owned(),
+                    page_width_pt: width_pt,
+                    page_height_pt: height_pt,
+                    render_ms: started.elapsed().as_millis() as u64,
+                },
                 Vec::new(),
                 "Не удалось выделить временную директорию ОС.".to_owned(),
             );
@@ -609,13 +618,15 @@ pub async fn tz_render_pdf_underlay(
                 let tex_path = work_dir.path().join("figure.tex");
                 if let Err(err) = fs::write(&tex_path, prepared.source.as_bytes()) {
                     return render_failure_response(
-                        revision,
-                        digest_clone,
-                        engine_kind.as_str().to_owned(),
-                        "Ошибка записи figure.tex".to_owned(),
-                        width_pt,
-                        height_pt,
-                        started.elapsed().as_millis() as u64,
+                        RenderFailureMeta {
+                            revision,
+                            source_digest: digest_clone,
+                            engine: engine_kind.as_str().to_owned(),
+                            engine_label_ru: "Ошибка записи figure.tex".to_owned(),
+                            page_width_pt: width_pt,
+                            page_height_pt: height_pt,
+                            render_ms: started.elapsed().as_millis() as u64,
+                        },
                         Vec::new(),
                         err.to_string(),
                     );
@@ -742,13 +753,15 @@ pub async fn tz_render_pdf_underlay(
                     _ => first_diag.unwrap_or_else(|| build_err.to_string()),
                 };
                 render_failure_response(
-                    revision,
-                    digest_clone,
-                    engine_kind.as_str().to_owned(),
-                    format!("Ошибка компиляции {}", engine_kind.display_name()),
-                    width_pt,
-                    height_pt,
-                    started.elapsed().as_millis() as u64,
+                    RenderFailureMeta {
+                        revision,
+                        source_digest: digest_clone,
+                        engine: engine_kind.as_str().to_owned(),
+                        engine_label_ru: format!("Ошибка компиляции {}", engine_kind.display_name()),
+                        page_width_pt: width_pt,
+                        page_height_pt: height_pt,
+                        render_ms: started.elapsed().as_millis() as u64,
+                    },
                     diagnostics,
                     detail,
                 )

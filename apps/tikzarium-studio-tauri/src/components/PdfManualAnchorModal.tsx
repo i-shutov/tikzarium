@@ -419,14 +419,14 @@ export const PdfManualAnchorModal: React.FC<PdfManualAnchorModalProps> = ({
                           : 'hover:bg-[var(--tz-hover)]'
                       }`}
                     >
-                      <div className="flex items-center justify-between gap-1 text-[10px] font-mono tabular-nums text-[var(--tz-muted)]">
+                      <div className="flex items-center justify-between gap-1 text-[11px] font-mono tabular-nums text-[var(--tz-muted)]">
                         <span className="truncate text-[var(--tz-link)]">{docMeta.filename}</span>
                         <span className="shrink-0">{anchor.section} · стр. {anchor.page}</span>
                       </div>
                       <div className="mt-0.5 text-xs font-medium text-[var(--tz-text)] line-clamp-2">
                         {anchor.titleRu}
                       </div>
-                      <div className="mt-1 font-mono text-[10px] text-[var(--tz-muted)] truncate">
+                      <div className="mt-1 font-mono text-[11px] text-[var(--tz-muted)] truncate">
                         {anchor.matchedTokens.slice(0, 4).join(' · ')}
                       </div>
                     </button>
@@ -569,14 +569,14 @@ export const PdfManualAnchorModal: React.FC<PdfManualAnchorModalProps> = ({
                         <h3 className="font-serif text-sm font-bold text-slate-900">
                           {activeAnchor.chapterTitleEn}
                         </h3>
-                        <span className="shrink-0 font-mono text-[10px] text-blue-800">
+                        <span className="shrink-0 font-mono text-[11px] text-blue-800">
                           #{activeAnchor.namedDest}
                         </span>
                       </div>
 
                       {/* Target Declaration Box inside Normalized BBox (hairline border, zero thick left bar) */}
                       <div className="mt-3 rounded-sm border border-blue-300 bg-blue-50/75 p-2.5">
-                        <div className="flex items-center justify-between text-[10px] font-mono tabular-nums text-blue-900">
+                        <div className="flex items-center justify-between text-[11px] font-mono tabular-nums text-blue-900">
                           <span>Declaration ({activeAnchor.section})</span>
                           <span>
                             bbox=[{activeAnchor.bboxNorm.x0.toFixed(2)}, {activeAnchor.bboxNorm.y0.toFixed(2)} →{' '}
@@ -604,7 +604,7 @@ export const PdfManualAnchorModal: React.FC<PdfManualAnchorModalProps> = ({
                       </div>
                     </div>
 
-                    <div className="mt-4 flex items-center justify-between border-t border-slate-200 pt-2 font-mono text-[10px] text-slate-500">
+                    <div className="mt-4 flex items-center justify-between border-t border-slate-200 pt-2 font-mono text-[11px] text-slate-500">
                       <span>texdoc {activeDocMeta.texdocKey}</span>
                       <span>SHA-256: {activeDocMeta.sha256Short}</span>
                     </div>
@@ -832,7 +832,7 @@ export const PdfManualAnchorModal: React.FC<PdfManualAnchorModalProps> = ({
               {agentResponses && (
                 <div className="rounded border border-[var(--tz-outline)] bg-[var(--tz-inset)] p-2.5 space-y-1.5">
                   <div className="text-[11px] font-mono text-[var(--tz-link)]">{agentRunModeLabel}</div>
-                  <pre className="max-h-52 overflow-auto font-mono text-[10.5px] leading-relaxed text-[var(--tz-text)]">
+                  <pre className="max-h-52 overflow-auto font-mono text-[11px] leading-relaxed text-[var(--tz-text)]">
                     {agentResponses.map((r, i) => `#${i + 1} ${JSON.stringify(r)}`).join('\n\n')}
                   </pre>
                 </div>
@@ -842,7 +842,7 @@ export const PdfManualAnchorModal: React.FC<PdfManualAnchorModalProps> = ({
                 <div className="text-[11px] font-semibold text-[var(--tz-text)]">
                   Полный реестр операций API v2 (1:1 с кнопками и мастерскими GUI):
                 </div>
-                <div className="mt-1.5 font-mono text-[10.5px] leading-relaxed text-[var(--tz-muted)]">
+                <div className="mt-1.5 font-mono text-[11px] leading-relaxed text-[var(--tz-muted)]">
                   {ALL_CONTROL_OPERATIONS_V2.join(' · ')}
                 </div>
               </div>
@@ -901,12 +901,12 @@ export const PdfManualAnchorModal: React.FC<PdfManualAnchorModalProps> = ({
                       {UPSTREAM_TEST_COMPATIBILITY_MATRIX.map((row) => (
                         <tr key={row.testName}>
                           <td className="px-2.5 py-2 align-top">
-                            <div className="font-mono text-[10.5px] font-semibold text-[var(--tz-text)]">
+                            <div className="font-mono text-[11px] font-semibold text-[var(--tz-text)]">
                               {row.testName}
                             </div>
-                            <div className="font-mono text-[10px] text-[var(--tz-muted)]">{row.crateAndFile}</div>
+                            <div className="font-mono text-[11px] text-[var(--tz-muted)]">{row.crateAndFile}</div>
                           </td>
-                          <td className="px-2.5 py-2 align-top whitespace-nowrap font-mono text-[10.5px]">
+                          <td className="px-2.5 py-2 align-top whitespace-nowrap font-mono text-[11px]">
                             {row.impactStatus === 'pass-unchanged' && (
                               <span className="text-[var(--tz-ok)] font-medium">Без правок</span>
                             )}
@@ -955,13 +955,13 @@ export const PdfManualAnchorModal: React.FC<PdfManualAnchorModalProps> = ({
                           migrationArtifacts[selectedArtifactIdx].content
                         )
                       }
-                      className="flex items-center gap-1 rounded border border-[var(--tz-outline)] bg-[var(--tz-button)] px-2 py-0.5 text-[10px] text-[var(--tz-text)] hover:bg-[var(--tz-hover)]"
+                      className="flex items-center gap-1 rounded border border-[var(--tz-outline)] bg-[var(--tz-button)] px-2 py-0.5 text-[11px] text-[var(--tz-text)] hover:bg-[var(--tz-hover)]"
                     >
                       <Copy className="h-3 w-3" />
                       <span>Копировать</span>
                     </button>
                   </div>
-                  <pre className="mt-2 max-h-40 overflow-auto font-mono text-[10.5px] text-[var(--tz-text)]">
+                  <pre className="mt-2 max-h-40 overflow-auto font-mono text-[11px] text-[var(--tz-text)]">
                     {migrationArtifacts[selectedArtifactIdx]?.content}
                   </pre>
                 </div>

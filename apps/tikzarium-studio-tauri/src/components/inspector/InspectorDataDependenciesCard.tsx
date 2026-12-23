@@ -73,7 +73,7 @@ export const InspectorDataDependenciesCard: React.FC<InspectorDataDependenciesCa
                 : 'Перепроверить контрольные суммы (SHA-256) файлов данных'
             }
             onClick={onRefreshDataDependencies}
-            className="px-2 py-0.5 rounded text-[10px] font-medium border border-[var(--tz-outline)] bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[var(--tz-text)] disabled:opacity-50"
+            className="px-2 py-0.5 rounded text-[11px] font-medium border border-[var(--tz-outline)] bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[var(--tz-text)] disabled:opacity-50"
           >
             {dataDependencyLoading ? 'Проверка…' : 'Проверить файлы'}
           </button>
@@ -86,7 +86,7 @@ export const InspectorDataDependenciesCard: React.FC<InspectorDataDependenciesCa
             key={`${entry.path}-${idx}`}
             className="flex flex-col gap-0.5 py-1 border-t border-[var(--tz-outline)]/60 first:border-t-0"
           >
-            <div className="flex items-center justify-between gap-2 font-mono tabular-nums">
+            <div className="flex items-center justify-between gap-2 tabular-nums">
               <span
                 className={
                   entry.isRelativeSafe ? 'text-[var(--tz-ok)] truncate' : 'text-[var(--tz-err)] truncate'
@@ -99,7 +99,7 @@ export const InspectorDataDependenciesCard: React.FC<InspectorDataDependenciesCa
                 {statusItem && (
                   <span
                     title={statusItem.detailRu}
-                    className={`px-1 py-0 rounded border text-[10.5px] font-semibold ${badgeClassFor(statusItem.status)}`}
+                    className={`px-1 py-0 rounded border text-[11px] font-semibold ${badgeClassFor(statusItem.status)}`}
                   >
                     {badgeLabelFor(statusItem.status)}
                   </span>
@@ -108,7 +108,7 @@ export const InspectorDataDependenciesCard: React.FC<InspectorDataDependenciesCa
                   type="button"
                   title={`Перейти к строке ${entry.lineNumber} в редакторе`}
                   onClick={() => onJumpToLine(entry.lineNumber)}
-                  className="text-[10px] text-[var(--tz-link)] hover:underline"
+                  className="text-[11px] text-[var(--tz-link)] hover:underline"
                 >
                   стр.{entry.lineNumber}
                 </button>
@@ -116,7 +116,7 @@ export const InspectorDataDependenciesCard: React.FC<InspectorDataDependenciesCa
             </div>
             {statusItem && (statusItem.sha256 || statusItem.bytes !== null) && (
               <div
-                className="text-[10px] font-mono text-[var(--tz-muted)] truncate tabular-nums"
+                className="text-[11px] font-mono text-[var(--tz-muted)] truncate tabular-nums"
                 title={statusItem.sha256 ?? statusItem.detailRu}
               >
                 {statusItem.sha256 ? `sha256: ${statusItem.sha256.slice(0, 12)}…` : ''}
@@ -131,20 +131,20 @@ export const InspectorDataDependenciesCard: React.FC<InspectorDataDependenciesCa
           key={`unmatched-${statusItem.path}`}
           className="flex flex-col gap-0.5 py-1 border-t border-[var(--tz-outline)]/60"
         >
-          <div className="flex items-center justify-between gap-2 font-mono tabular-nums">
+          <div className="flex items-center justify-between gap-2 tabular-nums">
             <span className="text-[var(--tz-text)] truncate" title={statusItem.detailRu}>
               {statusItem.path}
             </span>
             <span
               title={statusItem.detailRu}
-              className={`px-1 py-0 rounded border text-[10.5px] font-semibold shrink-0 ${badgeClassFor(statusItem.status)}`}
+              className={`px-1 py-0 rounded border text-[11px] font-semibold shrink-0 ${badgeClassFor(statusItem.status)}`}
             >
               {badgeLabelFor(statusItem.status)}
             </span>
           </div>
           {(statusItem.sha256 || statusItem.bytes !== null) && (
             <div
-              className="text-[10px] font-mono text-[var(--tz-muted)] truncate tabular-nums"
+              className="text-[11px] font-mono text-[var(--tz-muted)] truncate tabular-nums"
               title={statusItem.sha256 ?? statusItem.detailRu}
             >
               {statusItem.sha256 ? `sha256: ${statusItem.sha256.slice(0, 12)}…` : ''}

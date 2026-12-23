@@ -4,7 +4,7 @@
 
 - **Released (`v1.1.0`):** стабильный релиз **`v1.1.0` (`ST-SCI`)** выпущен на `main` (точные бинарники `857740b3717646212b57aa76f68a4f9526adbc07`, `shiny239` **`20/20 = 0`**, `22` IPC, Win11 `W0` Run **`51329715002`**, `W4` PASS, прицельный Win11 `96 DPI` smoke `ae615f9b...` PASS). См. [RELEASE_NOTES_1_1_0_RU.md](RELEASE_NOTES_1_1_0_RU.md) · [2026-12-23_V1_1_0_WIN11_SMOKE_AND_RELEASE_GO_RU.md](../insights/2026-12-23_V1_1_0_WIN11_SMOKE_AND_RELEASE_GO_RU.md) · [2026-12-23_POST_W3_UIX_ARCH_AND_V1_1_0_MASTER_PLAN_RU.md](../plans/2026-12-23_POST_W3_UIX_ARCH_AND_V1_1_0_MASTER_PLAN_RU.md).
 - **Scope updates (`2026-12-23`):** Ghostscript fallback удалён (Poppler-only); японский / CJK IME исключён из активных ворот `W3` (исторический `v1.0.0` `a878b3ac` сохранён); `120 / 192 DPI` честно остаются **`NOT_RUN / BLOCKED_BY_RDP_SCALING`**; `Ф2 ST-UML` и `Ф3 ST-BPMN` остаются **`preview / HOSTED_GUI`** за профилем `UX-WS-01`.
-- **Next step:** **Волна D (`ARCH-API-01`)** — расширение `tikzarium-cli` и `StudioControlEngine` на все 5 доменов + общий каркас верстаков (`useWorkbenchDocument`, `useWorkbenchShortcuts`, `WorkbenchInlineShell`) → **Волна E** (`MOD-03`, `U-G3`, `T0–T8`, не-RDP `120/192 DPI`, затем `Ф4 ST-ENG`).
+- **Next step:** **Волна D (`ARCH-API-01`, общий каркас верстаков и типографика) — выполнена на `develop`** → **Волна E (семантика TikZ: переменные `\pgfmathsetmacro`, якоря/`positioning`, реляционная геометрия `intersections`/`calc`/`angles`/дуги и автоподключение пакетов)** → далее `MOD-03`, `U-G3`, `T0–T8`, не-RDP `120/192 DPI`, затем `Ф4 ST-ENG`.
 
 ## Historical release & QA update — 2026-12-23 (`cc77001` Win11 `96 DPI` W3 + UIX/Arch audit)
 

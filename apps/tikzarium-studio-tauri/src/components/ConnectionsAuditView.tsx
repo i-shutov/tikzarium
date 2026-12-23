@@ -400,7 +400,7 @@ export const ConnectionsAuditView: React.FC<ConnectionsAuditViewProps> = ({
                   <CheckCircle2 className="w-4 h-4 shrink-0" />
                   <span>{report ? 'Подключён' : 'Ожидание…'}</span>
                 </div>
-                <div className="text-xs font-mono tabular-nums text-[var(--tz-muted)]">
+                <div className="text-xs tabular-nums text-[var(--tz-muted)]">
                   {report ? `Порт ${report.backend.port} · ${report.durationMs} мс · ${report.backend.platform}` : '—'}
                 </div>
               </div>
@@ -424,7 +424,7 @@ export const ConnectionsAuditView: React.FC<ConnectionsAuditViewProps> = ({
                     {report?.github.reachable ? `HTTP ${report.github.httpStatus} OK` : 'Локальный слепок'}
                   </span>
                 </div>
-                <div className="text-xs font-mono tabular-nums text-[var(--tz-muted)] whitespace-nowrap">
+                <div className="text-xs tabular-nums text-[var(--tz-muted)] whitespace-nowrap">
                   {report
                     ? `SHA ${report.localRepo.headSha.slice(0, 8)} · ${report.github.latencyMs} мс · 4 крейта`
                     : 'i-shutov/tikzarium'}
@@ -477,7 +477,7 @@ export const ConnectionsAuditView: React.FC<ConnectionsAuditViewProps> = ({
               <CheckCircle2 className="w-4 h-4 shrink-0" />
               <span>Защита {passedGuards}/6 активна</span>
             </div>
-            <div className="text-xs font-mono tabular-nums text-[var(--tz-muted)]">
+            <div className="text-xs tabular-nums text-[var(--tz-muted)]">
               Пакеты: {preamble.packages.length} · Библиотеки: {preamble.tikzLibraries.length} · Объекты: {owned.length}
             </div>
           </div>
@@ -493,7 +493,7 @@ export const ConnectionsAuditView: React.FC<ConnectionsAuditViewProps> = ({
                 </h2>
                 <p className="text-xs text-[var(--tz-muted)] mt-0.5">{report.doctor.summary}</p>
               </div>
-              <div className="flex flex-wrap items-center gap-3 text-xs font-mono tabular-nums text-[var(--tz-muted)]">
+              <div className="flex flex-wrap items-center gap-3 text-xs tabular-nums text-[var(--tz-muted)]">
                 {report.backend.platform && (
                   <span className="px-2 py-0.5 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] text-[var(--tz-text)]">
                     {report.backend.platform}
@@ -636,7 +636,7 @@ export const ConnectionsAuditView: React.FC<ConnectionsAuditViewProps> = ({
                         <span>MISSING</span>
                       </span>
                     ) : (
-                      <span className="text-[10.5px] font-mono text-[var(--tz-muted)] shrink-0">
+                      <span className="text-[11px] font-mono text-[var(--tz-muted)] shrink-0">
                         NOT_CHECKED
                       </span>
                     )}
@@ -753,7 +753,7 @@ export const ConnectionsAuditView: React.FC<ConnectionsAuditViewProps> = ({
                 <div key={group.id} className="flex flex-col gap-1.5">
                   <div className="flex items-center justify-between text-[11px] font-medium text-[var(--tz-muted)] px-0.5">
                     <span className="text-[var(--tz-text)]">{group.label}</span>
-                    <span className="font-mono tabular-nums">
+                    <span className="tabular-nums">
                       {group.presentCount} / {group.items.length}
                     </span>
                   </div>
@@ -789,7 +789,7 @@ export const ConnectionsAuditView: React.FC<ConnectionsAuditViewProps> = ({
                               <span>UNVERIFIED</span>
                             </span>
                           ) : (
-                            <span className="text-[10.5px] font-mono text-[var(--tz-muted)] shrink-0">
+                            <span className="text-[11px] font-mono text-[var(--tz-muted)] shrink-0">
                               {pkg.status}
                             </span>
                           )}
@@ -970,7 +970,7 @@ export const ConnectionsAuditView: React.FC<ConnectionsAuditViewProps> = ({
 
               <div className="flex items-center justify-between py-1.5">
                 <span className="text-[var(--tz-muted)]">Объекты с метками студии</span>
-                <span className="font-mono tabular-nums text-[var(--tz-text)]">
+                <span className="tabular-nums text-[var(--tz-text)]">
                   {owned.length} шт. · все hex-схемы валидны
                 </span>
               </div>

@@ -151,7 +151,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
                     <span className="font-medium truncate">{item.labelRu}</span>
                   </div>
                   {item.shortcut && (
-                    <kbd className="px-1.5 py-0.5 text-[10px] font-mono rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] text-[var(--tz-muted)] shrink-0">
+                    <kbd className="px-1.5 py-0.5 text-[11px] font-mono rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] text-[var(--tz-muted)] shrink-0">
                       {item.shortcut}
                     </kbd>
                   )}

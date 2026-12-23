@@ -1,5 +1,4 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { matchesPhysicalKey } from '../domain/keyboardShortcuts';
 import {
   AlertTriangle,
   ArrowRight,
@@ -19,7 +18,6 @@ import {
   Trash2,
   Undo2,
   WrapText,
-  X,
 } from 'lucide-react';
 import {
   BPMN_F1_CATALOG,
@@ -53,6 +51,8 @@ import { isTauriRuntime, tauriValidateAndExportBpmn } from '../domain/tauriNativ
 import type { TauriBpmnValidateExportResponse, TauriRuntimeInfo } from '../domain/tauriNativeBridge';
 import { isImeComposingEvent, useModalFocusAndEscape } from './StudioModalShell';
 import { WorkbenchCodeEditor } from './workbench/WorkbenchCodeEditor';
+import { WorkbenchInlineShell } from './workbench/WorkbenchInlineShell';
+import { useWorkbenchShortcuts } from './workbench/useWorkbenchShortcuts';
 import { getLineColAtOffset, toLf } from './workbench/workbenchTypes';
 
 export interface BpmnWorkbenchModalProps {
@@ -322,42 +322,26 @@ export const BpmnWorkbenchModal: React.FC<BpmnWorkbenchModalProps> = ({
     exportingNativeRef.current = exportingNative;
   }, [exportingNative]);
 
-  useEffect(() => {
-    if (!open) return;
-    const onKeyDown = (ev: KeyboardEvent) => {
-      if (isImeComposingEvent(ev)) return;
-      if (ev.key === 'F1') {
-        ev.preventDefault();
-        setDockTab('f1');
-        return;
+  useWorkbenchShortcuts({
+    enabled: open,
+    embedMode,
+    capture: false,
+    modalGuardOpen: Boolean(pendingPreset),
+    onHelp: () => setDockTab('f1'),
+    onBuild: () => {
+      if (!exportingNativeRef.current) void nativeExportPdfRef.current();
+    },
+    onSave: handleExportXml,
+    onUndo: handleUndo,
+    onRedo: handleRedo,
+    onEscapeOverlay: () => {
+      if (pendingPreset) {
+        setPendingPreset(null);
+        return true;
       }
-      if (!(ev.ctrlKey || ev.metaKey)) return;
-      if (ev.key === 'Enter' && !ev.altKey && !ev.shiftKey) {
-        if (isInline && document.querySelector('[role="dialog"][aria-modal="true"]')) return;
-        if (exportingNativeRef.current) return;
-        ev.preventDefault();
-        void nativeExportPdfRef.current();
-        return;
-      }
-      if (matchesPhysicalKey(ev, 'KeyS', 's') && !ev.altKey && !ev.shiftKey) {
-        ev.preventDefault();
-        handleExportXml();
-        return;
-      }
-      const tag = (ev.target as HTMLElement | null)?.tagName;
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
-      if (matchesPhysicalKey(ev, 'KeyZ', 'z')) {
-        ev.preventDefault();
-        if (ev.shiftKey) handleRedo();
-        else handleUndo();
-      } else if (matchesPhysicalKey(ev, 'KeyY', 'y')) {
-        ev.preventDefault();
-        handleRedo();
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [open, handleUndo, handleRedo, handleExportXml]);
+      return false;
+    },
+  });
 
   const applyPresetNow = useCallback((preset: BpmnPresetSpec) => {
     revisionRef.current += 1;
@@ -626,42 +610,41 @@ export const BpmnWorkbenchModal: React.FC<BpmnWorkbenchModalProps> = ({
   const sortedNodes = model.nodes.slice().sort((a, b) => (a.tag === 'subProcess' ? 0 : 1) - (b.tag === 'subProcess' ? 0 : 1));
   const selectedEntity = selectedNode ?? selectedFlow ?? selectedParticipant ?? selectedLane;
 
-  const panelBody = (
-    <div
-      ref={containerRef}
-      tabIndex={-1}
-      data-testid="bpmn-workbench"
-      className={
-        isInline
-          ? 'w-full h-full min-h-0 flex flex-col bg-[var(--tz-window)] text-[var(--tz-text)] overflow-hidden'
-          : 'w-[96vw] max-w-[1520px] h-[92vh] flex flex-col rounded-md border border-[var(--tz-outline)] bg-[var(--tz-window)] text-[var(--tz-text)] shadow-2xl overflow-hidden'
-      }
-    >
-      {/* Header */}
-      <div className="shrink-0 flex flex-wrap items-center gap-2 px-3 py-2 border-b border-[var(--tz-outline)] bg-[var(--tz-panel)]">
-        <GitBranch className="w-4 h-4 text-[var(--tz-link)] shrink-0" />
-        <span className="font-semibold text-[13px]">BPMN 2.0 Студия{isDirty ? ' ●' : ''}</span>
-        <span className="px-2 py-0.5 rounded text-[10px] font-medium border border-[var(--tz-outline)] bg-[var(--tz-inset)] text-[var(--tz-muted)]">
-          Редактор схем BPMN 2.0 (XML + диаграмма)
-        </span>
-        {model.extensionElementsCount > 0 && (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-medium border border-[var(--tz-syn-opt)] text-[var(--tz-syn-opt)] bg-[var(--tz-inset)]">
-            <ShieldCheck className="w-3 h-3" /> ext: {model.extensionElementsCount} сохранены
+  return (
+    <WorkbenchInlineShell
+      embedMode={embedMode}
+      frameRef={containerRef}
+      testId="bpmn-workbench"
+      modalTestId="bpmn-workbench-modal"
+      ariaLabel="BPMN 2.0 Студия"
+      icon={<GitBranch className="w-4 h-4" />}
+      titleRu="Студия BPMN 2.0"
+      filename={filename}
+      isDirty={isDirty}
+      onClose={onClose}
+      statusBadge={
+        model.extensionElementsCount > 0 ? (
+          <span className="tz-badge border-[var(--tz-syn-opt)] text-[var(--tz-syn-opt)]">
+            <ShieldCheck className="w-3 h-3" /> ext: {model.extensionElementsCount}
           </span>
-        )}
-        <div className="ml-auto flex items-center gap-1.5 flex-wrap">
+        ) : (
+          <span className="tz-badge">XML + диаграмма</span>
+        )
+      }
+      toolbarRight={
+        <>
           <select
             aria-label="Выбор шаблона BPMN 2.0"
             value={presetId}
             onChange={(ev) => { const found = BPMN_PRESETS.find((p) => p.id === ev.target.value); if (found) handleLoadPreset(found); }}
-            className="h-7 px-2 pr-7 rounded text-[11px] border border-[var(--tz-outline)] bg-[var(--tz-button)] text-[var(--tz-text)]"
+            className="h-7 px-2 pr-7 rounded-[5px] text-xs border border-[var(--tz-outline)] bg-[var(--tz-button)] text-[var(--tz-text)]"
           >
             {BPMN_PRESETS.map((p) => <option key={p.id} value={p.id}>{p.labelRu}</option>)}
           </select>
-          <button type="button" onClick={handleUndo} disabled={!canUndoBpmnHistory(history)} title={canUndoBpmnHistory(history) ? 'Отменить правку BPMN (Ctrl+Z)' : 'Нет правок для отмены'} className={ICON_BTN_CLS}><Undo2 className="w-3.5 h-3.5" /></button>
-          <button type="button" onClick={handleRedo} disabled={!canRedoBpmnHistory(history)} title={canRedoBpmnHistory(history) ? 'Повторить правку BPMN (Ctrl+Shift+Z)' : 'Нет отменённых правок для повтора'} className={ICON_BTN_CLS}><Redo2 className="w-3.5 h-3.5" /></button>
-          <button type="button" onClick={handleExportXml} title="Сохранить схему BPMN 2.0 XML (.bpmn, Ctrl+S)" className={BTN_CLS}><Download className="w-3 h-3" />.bpmn</button>
-          <button type="button" onClick={handleExportSvg} title="Экспортировать векторный SVG-снимок схемы" className={BTN_CLS}><Download className="w-3 h-3" />.svg</button>
+          <button type="button" onClick={handleUndo} disabled={!canUndoBpmnHistory(history)} title={canUndoBpmnHistory(history) ? 'Отменить правку BPMN (Ctrl+Z)' : 'Нет правок для отмены'} className="tz-btn w-7 px-0"><Undo2 className="w-3.5 h-3.5" /></button>
+          <button type="button" onClick={handleRedo} disabled={!canRedoBpmnHistory(history)} title={canRedoBpmnHistory(history) ? 'Повторить правку BPMN (Ctrl+Shift+Z)' : 'Нет отменённых правок для повтора'} className="tz-btn w-7 px-0"><Redo2 className="w-3.5 h-3.5" /></button>
+          <button type="button" onClick={handleExportXml} title="Сохранить схему BPMN 2.0 XML (.bpmn, Ctrl+S)" className="tz-btn"><Download className="w-3 h-3" />.bpmn</button>
+          <button type="button" onClick={handleExportSvg} title="Экспортировать векторный SVG-снимок схемы" className="tz-btn"><Download className="w-3 h-3" />.svg</button>
           <button
             type="button"
             onClick={handleNativeExportPdf}
@@ -673,64 +656,70 @@ export const BpmnWorkbenchModal: React.FC<BpmnWorkbenchModalProps> = ({
                   ? 'Проверить схему и собрать PDF/PNG через XeLaTeX (Ctrl+Enter)'
                   : 'Экспорт PDF доступен только в настольном приложении'
             }
-            className="h-7 px-2.5 inline-flex items-center gap-1 rounded text-[11px] font-medium border border-[var(--tz-accent)] bg-[var(--tz-accent)] text-white hover:opacity-90 disabled:opacity-45"
+            className="tz-btn-primary"
           >
             <Play className="w-3 h-3" />{exportingNative ? 'Сборка…' : 'XeLaTeX PDF'}
           </button>
-          <button type="button" onClick={onOpenDoctor} title="Проверка TeX и доступных движков" className={ICON_BTN_CLS}><Stethoscope className="w-3.5 h-3.5" /></button>
-          {!isInline && (
-            <button type="button" onClick={onClose} title="Закрыть (Esc)" aria-label="Закрыть BPMN 2.0 Студию" className={ICON_BTN_CLS}><X className="w-3.5 h-3.5" /></button>
-          )}
-        </div>
-      </div>
-
-      {isDirty && pendingPreset && (
-        <div
-          role="alert"
-          data-testid="bpmn-preset-dirty-guard"
-          className="shrink-0 px-3 py-1.5 border-b border-[var(--tz-warn-border)] bg-[var(--tz-warn-bg)] text-[var(--tz-warn)] text-[11px] flex flex-wrap items-center justify-between gap-2"
-        >
-          <span>В схеме BPMN есть несохранённые правки. Заменить их шаблоном «{pendingPreset.labelRu}»?</span>
-          <div className="flex items-center gap-1.5">
-            <button type="button" onClick={() => setPendingPreset(null)} className="h-6 px-2 rounded border border-[var(--tz-outline)] bg-[var(--tz-button)] text-[var(--tz-text)]">Отмена</button>
-            <button type="button" onClick={() => applyPresetNow(pendingPreset)} className="h-6 px-2 rounded border border-[var(--tz-warn-border)] bg-amber-600 text-white font-medium">Заменить</button>
-          </div>
-        </div>
-      )}
-
-      {/* Palette & Connect Toolbar */}
-      <div className="shrink-0 flex flex-wrap items-center gap-1.5 px-3 py-1.5 border-b border-[var(--tz-outline)] bg-[var(--tz-inset)] text-[11px]">
-        <span className="text-[var(--tz-muted)] mr-1">Вставить:</span>
-        {PALETTE_NODES.map((item) => (
-          <button key={item.tag} type="button" onClick={() => handleInsertNode(item.tag, item.shortRu)} title={`Добавить <bpmn:${item.tag}>`} className="h-6 px-2 inline-flex items-center gap-1 rounded border border-[var(--tz-outline)] bg-[var(--tz-button)] hover:bg-[var(--tz-hover)]">
-            <Plus className="w-3 h-3 text-[var(--tz-link)]" />{item.shortRu}
-          </button>
-        ))}
-        <span className="mx-1 h-4 w-px bg-[var(--tz-outline)]" />
-        {(['sequence', 'message'] as const).map((mode) => (
-          <button
-            key={mode}
-            type="button"
-            onClick={() => { setConnectSourceId(null); setConnectMode((m) => (m === mode ? null : mode)); }}
-            className={`h-6 px-2 inline-flex items-center gap-1 rounded border ${connectMode === mode ? 'border-[var(--tz-accent)] bg-[var(--tz-active)] font-medium' : 'border-[var(--tz-outline)] bg-[var(--tz-button)] hover:bg-[var(--tz-hover)]'}`}
+          <button type="button" onClick={onOpenDoctor} title="Проверка TeX и доступных движков" className="tz-btn w-7 px-0"><Stethoscope className="w-3.5 h-3.5" /></button>
+        </>
+      }
+      notice={
+        isDirty && pendingPreset ? (
+          <div
+            role="alert"
+            data-testid="bpmn-preset-dirty-guard"
+            className="shrink-0 px-3 py-1.5 border-b border-[var(--tz-warn-border)] bg-[var(--tz-warn-bg)] text-[var(--tz-warn)] text-[11px] flex flex-wrap items-center justify-between gap-2"
           >
-            {mode === 'sequence' ? <ArrowRight className="w-3 h-3" /> : <Link2 className="w-3 h-3" />}
-            {mode === 'sequence' ? 'Поток управления' : 'Поток сообщений'}
-          </button>
-        ))}
-        {connectMode && (
-          <span className="text-[var(--tz-link)] font-medium ml-1">
-            {connectSourceId ? `Источник: ${connectSourceId} → выберите цель` : 'Выберите источник…'}
-          </span>
-        )}
-        <div className="ml-auto flex items-center gap-1">
-          {(['fit', '75', '100', '150'] as const).map((z) => (
-            <button key={z} type="button" onClick={() => setZoomMode(z)} className={`h-6 px-1.5 rounded text-[10px] border ${zoomMode === z ? 'border-[var(--tz-accent)] bg-[var(--tz-active)] font-medium' : 'border-[var(--tz-outline)] bg-[var(--tz-button)] hover:bg-[var(--tz-hover)]'}`}>
-              {z === 'fit' ? 'Вписать' : `${z}%`}
+            <span>В схеме BPMN есть несохранённые правки. Заменить их шаблоном «{pendingPreset.labelRu}»?</span>
+            <div className="flex items-center gap-1.5">
+              <button type="button" onClick={() => setPendingPreset(null)} className="tz-btn h-6">Отмена</button>
+              <button type="button" onClick={() => applyPresetNow(pendingPreset)} className="h-6 px-2 rounded-[5px] border border-[var(--tz-warn-border)] bg-amber-600 text-white font-medium">Заменить</button>
+            </div>
+          </div>
+        ) : undefined
+      }
+      subToolbar={
+        <div className="tz-subbar bg-[var(--tz-inset)] flex-wrap text-[11px]">
+          <span className="text-[var(--tz-muted)] mr-1">Вставить:</span>
+          {PALETTE_NODES.map((item) => (
+            <button key={item.tag} type="button" onClick={() => handleInsertNode(item.tag, item.shortRu)} title={`Добавить <bpmn:${item.tag}>`} className="h-6 px-2 inline-flex items-center gap-1 rounded-[5px] border border-[var(--tz-outline)] bg-[var(--tz-button)] hover:bg-[var(--tz-hover)]">
+              <Plus className="w-3 h-3 text-[var(--tz-link)]" />{item.shortRu}
             </button>
           ))}
+          <span className="mx-1 h-4 w-px bg-[var(--tz-outline)]" />
+          {(['sequence', 'message'] as const).map((mode) => (
+            <button
+              key={mode}
+              type="button"
+              onClick={() => { setConnectSourceId(null); setConnectMode((m) => (m === mode ? null : mode)); }}
+              className={`h-6 px-2 inline-flex items-center gap-1 rounded-[5px] border ${connectMode === mode ? 'border-[var(--tz-accent)] bg-[var(--tz-active)] font-medium' : 'border-[var(--tz-outline)] bg-[var(--tz-button)] hover:bg-[var(--tz-hover)]'}`}
+            >
+              {mode === 'sequence' ? <ArrowRight className="w-3 h-3" /> : <Link2 className="w-3 h-3" />}
+              {mode === 'sequence' ? 'Поток управления' : 'Поток сообщений'}
+            </button>
+          ))}
+          {connectMode && (
+            <span className="text-[var(--tz-link)] font-medium ml-1">
+              {connectSourceId ? `Источник: ${connectSourceId} → выберите цель` : 'Выберите источник…'}
+            </span>
+          )}
+          <div className="ml-auto flex items-center gap-1">
+            {(['fit', '75', '100', '150'] as const).map((z) => (
+              <button key={z} type="button" onClick={() => setZoomMode(z)} className={`h-6 px-1.5 rounded-[5px] text-[11px] border ${zoomMode === z ? 'border-[var(--tz-accent)] bg-[var(--tz-active)] font-medium' : 'border-[var(--tz-outline)] bg-[var(--tz-button)] hover:bg-[var(--tz-hover)]'}`}>
+                {z === 'fit' ? 'Вписать' : `${z}%`}
+              </button>
+            ))}
+          </div>
         </div>
-      </div>
+      }
+      statusLeft={
+        <span>
+          Узлы: {model.nodes.length} · Потоки: {model.flows.length} · Пулы: {model.participants.length} · Дорожки: {model.lanes.length} · XeLaTeX: {runtimeInfo?.xelatexPresent ? 'доступен' : isTauriRuntime() ? 'не найден' : 'web-preview'}
+        </span>
+      }
+      statusCenter={statusMessage ?? 'Готово. Перетащите фигуру или выберите элемент.'}
+      statusRight={<span>Ctrl+Enter PDF · Ctrl+S XML · Ctrl+Z/Y · F1</span>}
+    >
 
       {/* Main split workspace */}
       <div className="flex-1 min-h-0 flex overflow-hidden">
@@ -826,7 +815,7 @@ export const BpmnWorkbenchModal: React.FC<BpmnWorkbenchModalProps> = ({
               <FileCode2 className="w-3.5 h-3.5 text-[var(--tz-link)]" />
               <span className="font-mono">{filename}</span>
               <span className="text-[var(--tz-muted)]">{xml.includes('\r\n') ? 'CRLF' : 'LF'} · Стр {caretPos.line}:{caretPos.col}</span>
-              <button type="button" onClick={() => setSoftWrap((w) => !w)} className={`ml-auto h-5 px-1.5 inline-flex items-center gap-1 rounded border text-[10px] ${softWrap ? 'border-[var(--tz-accent)] bg-[var(--tz-active)]' : 'border-[var(--tz-outline)] bg-[var(--tz-button)]'}`}>
+              <button type="button" onClick={() => setSoftWrap((w) => !w)} className={`ml-auto h-5 px-1.5 inline-flex items-center gap-1 rounded border text-[11px] ${softWrap ? 'border-[var(--tz-accent)] bg-[var(--tz-active)]' : 'border-[var(--tz-outline)] bg-[var(--tz-button)]'}`}>
                 <WrapText className="w-3 h-3" />Перенос
               </button>
             </div>
@@ -846,7 +835,7 @@ export const BpmnWorkbenchModal: React.FC<BpmnWorkbenchModalProps> = ({
             ] as const).map(([id, label, icon]) => (
               <button key={id} type="button" onClick={() => setDockTab(id)} className={`py-2 px-1 flex items-center justify-center gap-1 border-b-2 ${dockTab === id ? 'border-[var(--tz-accent)] bg-[var(--tz-window)] font-medium' : 'border-transparent text-[var(--tz-muted)] hover:bg-[var(--tz-hover)]'}`}>
                 {icon}{label}
-                {id === 'validation' && errorCount > 0 && <span className="px-1 rounded bg-[var(--tz-syn-math)] text-white text-[10.5px] tabular-nums">{errorCount}</span>}
+                {id === 'validation' && errorCount > 0 && <span className="px-1 rounded bg-[var(--tz-syn-math)] text-white text-[11px] tabular-nums">{errorCount}</span>}
               </button>
             ))}
           </div>
@@ -864,17 +853,17 @@ export const BpmnWorkbenchModal: React.FC<BpmnWorkbenchModalProps> = ({
                     <div className="p-2 rounded border border-[var(--tz-outline)] bg-[var(--tz-window)] space-y-1">
                       <div className="flex items-center justify-between gap-2">
                         <span className="font-mono font-semibold truncate">{selectedId}</span>
-                        <span className="px-1.5 py-0.5 rounded bg-[var(--tz-inset)] text-[10px] text-[var(--tz-muted)]">
+                        <span className="px-1.5 py-0.5 rounded bg-[var(--tz-inset)] text-[11px] text-[var(--tz-muted)]">
                           {selectedNode?.tag ?? (selectedFlow ? (selectedFlow.isMessage ? 'messageFlow' : 'sequenceFlow') : selectedParticipant ? 'participant' : selectedLane ? 'lane' : 'element')}
                         </span>
                       </div>
                       {(selectedNode?.hasExtensionElements || selectedFlow?.hasExtensionElements) && (
-                        <div className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] border border-[var(--tz-syn-opt)] text-[var(--tz-syn-opt)] bg-[var(--tz-inset)]">
+                        <div className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[11px] border border-[var(--tz-syn-opt)] text-[var(--tz-syn-opt)] bg-[var(--tz-inset)]">
                           <ShieldCheck className="w-3 h-3" />extensionElements сохранены байт-в-байт
                         </div>
                       )}
                       {selectedEntity && (
-                        <button type="button" onClick={() => jumpToLine(selectedEntity.line)} className="text-[10px] text-[var(--tz-link)] hover:underline">
+                        <button type="button" onClick={() => jumpToLine(selectedEntity.line)} className="text-[11px] text-[var(--tz-link)] hover:underline">
                           Перейти к строке XML ({selectedEntity.line})
                         </button>
                       )}
@@ -892,7 +881,7 @@ export const BpmnWorkbenchModal: React.FC<BpmnWorkbenchModalProps> = ({
                       <div className="space-y-1.5">
                         <div className="flex items-center justify-between">
                           <span className="font-medium text-[var(--tz-muted)]">Положение и размер</span>
-                          <button type="button" onClick={handleApplyBounds} className="text-[10px] text-[var(--tz-link)] hover:underline">Применить</button>
+                          <button type="button" onClick={handleApplyBounds} className="text-[11px] text-[var(--tz-link)] hover:underline">Применить</button>
                         </div>
                         <div className="grid grid-cols-2 gap-1.5">
                           {(['x', 'y', 'w', 'h'] as const).map((k) => (
@@ -929,12 +918,12 @@ export const BpmnWorkbenchModal: React.FC<BpmnWorkbenchModalProps> = ({
                         {nativeResult.ok ? <CheckCircle2 className="w-3.5 h-3.5 text-[var(--tz-syn-opt)]" /> : <AlertTriangle className="w-3.5 h-3.5 text-[var(--tz-syn-math)]" />}
                         <span>Ответ Rust BPMN ({nativeResult.renderMs} мс)</span>
                         {isNativeStale && (
-                          <span data-testid="bpmn-native-stale-badge" className="px-1.5 py-0.5 rounded bg-[var(--tz-warn-bg)] border border-[var(--tz-warn-border)] text-[10.5px] text-[var(--tz-warn)]">
+                          <span data-testid="bpmn-native-stale-badge" className="px-1.5 py-0.5 rounded bg-[var(--tz-warn-bg)] border border-[var(--tz-warn-border)] text-[11px] text-[var(--tz-warn)]">
                             Устарело
                           </span>
                         )}
                       </div>
-                      <div className="text-[10px] text-[var(--tz-muted)] tabular-nums">
+                      <div className="text-[11px] text-[var(--tz-muted)] tabular-nums">
                         Узлы: {nativeResult.nodeCount} · Потоки: {nativeResult.flowCount} · Пулы: {nativeResult.participantCount} · ext: {nativeResult.extensionElementsCount}
                       </div>
                       {nativeResult.pdfBase64 && (
@@ -943,7 +932,7 @@ export const BpmnWorkbenchModal: React.FC<BpmnWorkbenchModalProps> = ({
                           disabled={isNativeStale || !nativeResult.ok}
                           title={isNativeStale ? 'XML изменён после последней сборки — пересоберите для актуального PDF.' : undefined}
                           onClick={() => downloadBase64(nativeResult.pdfBase64!, `${filename.replace(/\.bpmn$/i, '')}.pdf`, 'application/pdf')}
-                          className="h-6 px-2 rounded border border-[var(--tz-accent)] text-[var(--tz-link)] text-[10px] hover:bg-[var(--tz-hover)] disabled:opacity-40 disabled:cursor-not-allowed"
+                          className="h-6 px-2 rounded border border-[var(--tz-accent)] text-[var(--tz-link)] text-[11px] hover:bg-[var(--tz-hover)] disabled:opacity-40 disabled:cursor-not-allowed"
                         >
                           Скачать XeLaTeX PDF
                         </button>
@@ -969,8 +958,8 @@ export const BpmnWorkbenchModal: React.FC<BpmnWorkbenchModalProps> = ({
                   model.diagnostics.map((d: BpmnDiagnostic, idx) => (
                     <button key={`${d.code}-${d.elementId ?? 'doc'}-${idx}`} type="button" onClick={() => { if (d.elementId) setSelectedId(d.elementId); jumpToLine(d.line); }} className="w-full text-left p-2 rounded border border-[var(--tz-outline)] bg-[var(--tz-window)] hover:bg-[var(--tz-hover)] space-y-1">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="font-mono text-[10px] font-semibold" style={{ color: d.severity === 'error' ? 'var(--tz-syn-math)' : 'var(--tz-syn-num)' }}>{d.code}</span>
-                        <span className="text-[10px] text-[var(--tz-muted)] tabular-nums">стр. {d.line}</span>
+                        <span className="font-mono text-[11px] font-semibold" style={{ color: d.severity === 'error' ? 'var(--tz-syn-math)' : 'var(--tz-syn-num)' }}>{d.code}</span>
+                        <span className="text-[11px] text-[var(--tz-muted)] tabular-nums">стр. {d.line}</span>
                       </div>
                       <div className="leading-snug">{d.messageRu}</div>
                     </button>
@@ -985,37 +974,23 @@ export const BpmnWorkbenchModal: React.FC<BpmnWorkbenchModalProps> = ({
                   {BPMN_F1_CATALOG.map((card) => (
                     <button key={card.id} type="button" onClick={() => setSelectedF1Id(card.id)} className={`w-full text-left px-2 py-1.5 rounded border ${activeF1.id === card.id ? 'border-[var(--tz-accent)] bg-[var(--tz-active)] font-medium' : 'border-[var(--tz-outline)] bg-[var(--tz-window)] hover:bg-[var(--tz-hover)]'}`}>
                       <div className="truncate">{card.titleRu}</div>
-                      <div className="text-[10.5px] font-mono text-[var(--tz-muted)] truncate">{card.tagOrCode}</div>
+                      <div className="text-[11px] font-mono text-[var(--tz-muted)] truncate">{card.tagOrCode}</div>
                     </button>
                   ))}
                 </div>
                 <div className="p-2.5 rounded border border-[var(--tz-outline)] bg-[var(--tz-window)] space-y-1.5">
-                  <div className="text-[10px] text-[var(--tz-link)] font-medium flex items-center gap-1"><Diamond className="w-3 h-3" />{activeF1.categoryRu}</div>
-                  <div className="font-semibold text-[12px]">{activeF1.titleRu}</div>
-                  <div className="font-mono text-[10px] text-[var(--tz-muted)]">{activeF1.tagOrCode}</div>
+                  <div className="text-[11px] text-[var(--tz-link)] font-medium flex items-center gap-1"><Diamond className="w-3 h-3" />{activeF1.categoryRu}</div>
+                  <div className="font-semibold text-xs">{activeF1.titleRu}</div>
+                  <div className="font-mono text-[11px] text-[var(--tz-muted)]">{activeF1.tagOrCode}</div>
                   <div className="leading-snug">{activeF1.summaryRu}</div>
                   <div className="text-[var(--tz-muted)] leading-snug">{activeF1.rulesRu}</div>
-                  <pre className="p-1.5 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] font-mono text-[10px] whitespace-pre-wrap break-all">{activeF1.snippet}</pre>
+                  <pre className="p-1.5 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] font-mono text-[11px] whitespace-pre-wrap break-all">{activeF1.snippet}</pre>
                 </div>
               </div>
             )}
           </div>
         </div>
       </div>
-
-      {/* Footer */}
-      <div className="shrink-0 px-3 py-1 border-t border-[var(--tz-outline)] bg-[var(--tz-panel)] text-[10px] text-[var(--tz-muted)] flex items-center gap-3 tabular-nums">
-        <span>Узлы: {model.nodes.length} · Потоки: {model.flows.length} · Пулы: {model.participants.length} · Дорожки: {model.lanes.length}</span>
-        <span>XeLaTeX: {runtimeInfo?.xelatexPresent ? 'доступен' : isTauriRuntime() ? 'не найден' : 'web-preview'}</span>
-        <span className="ml-auto truncate text-[var(--tz-text)]">{statusMessage ?? 'Готово. Перетащите фигуру или выберите элемент.'}</span>
-      </div>
-    </div>
-  );
-
-  if (isInline) return panelBody;
-  return (
-    <div role="dialog" aria-modal="true" aria-label="BPMN 2.0 Студия" data-testid="bpmn-workbench-modal" className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3">
-      {panelBody}
-    </div>
+    </WorkbenchInlineShell>
   );
 };

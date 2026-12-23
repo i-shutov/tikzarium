@@ -225,14 +225,14 @@ export const CourseSamplesModal: React.FC<CourseSamplesModalProps> = ({
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-mono text-[11px] font-semibold truncate">{s.id}</span>
-                      <span className="text-[10px] px-1.5 py-0.5 rounded bg-[var(--tz-button)] border border-[var(--tz-outline)] shrink-0">
+                      <span className="text-[11px] px-1.5 py-0.5 rounded bg-[var(--tz-button)] border border-[var(--tz-outline)] shrink-0">
                         {s.category}
                       </span>
                     </div>
                     <div className="text-[11px] text-[var(--tz-muted)] truncate mt-0.5">
                       {s.sourceFile}
                     </div>
-                    <div className="flex items-center gap-2 mt-1 text-[10px] text-[var(--tz-muted)]">
+                    <div className="flex items-center gap-2 mt-1 text-[11px] text-[var(--tz-muted)]">
                       <span>{s.course}</span>
                       <span>• {s.lineCount} стр.</span>
                       {s.dataDependencies.length > 0 && (
@@ -257,7 +257,7 @@ export const CourseSamplesModal: React.FC<CourseSamplesModalProps> = ({
             {selected ? (
               <>
                 <div>
-                  <div className="text-[10px] uppercase tracking-wide text-[var(--tz-muted)]">
+                  <div className="text-[11px] uppercase tracking-wide text-[var(--tz-muted)]">
                     Выбранный образец
                   </div>
                   <div className="font-mono text-xs font-semibold break-all mt-0.5">
@@ -269,17 +269,17 @@ export const CourseSamplesModal: React.FC<CourseSamplesModalProps> = ({
                 </div>
 
                 <div className="flex flex-wrap gap-1.5">
-                  <span className="px-2 py-0.5 rounded bg-[var(--tz-button)] border border-[var(--tz-outline)] text-[10px]">
+                  <span className="px-2 py-0.5 rounded bg-[var(--tz-button)] border border-[var(--tz-outline)] text-[11px]">
                     {selected.course}
                   </span>
-                  <span className="px-2 py-0.5 rounded bg-[var(--tz-button)] border border-[var(--tz-outline)] text-[10px]">
+                  <span className="px-2 py-0.5 rounded bg-[var(--tz-button)] border border-[var(--tz-outline)] text-[11px]">
                     {selected.category}
                   </span>
-                  <span className="px-2 py-0.5 rounded bg-[var(--tz-button)] border border-[var(--tz-outline)] text-[10px]">
+                  <span className="px-2 py-0.5 rounded bg-[var(--tz-button)] border border-[var(--tz-outline)] text-[11px]">
                     {selected.bytes} Б
                   </span>
                   <span
-                    className={`px-2 py-0.5 rounded border text-[10px] ${
+                    className={`px-2 py-0.5 rounded border text-[11px] ${
                       selected.compileStatus === 'PASS'
                         ? 'bg-[var(--tz-ok-bg)] border-[var(--tz-ok-border)] text-[var(--tz-ok)]'
                         : 'bg-[var(--tz-button)] border-[var(--tz-outline)] text-[var(--tz-muted)]'
@@ -290,14 +290,14 @@ export const CourseSamplesModal: React.FC<CourseSamplesModalProps> = ({
                 </div>
 
                 <div>
-                  <div className="text-[10px] font-semibold uppercase tracking-wide text-[var(--tz-muted)] mb-1">
+                  <div className="text-[11px] font-semibold uppercase tracking-wide text-[var(--tz-muted)] mb-1">
                     Пакеты ({selected.packages.length})
                   </div>
                   <div className="flex flex-wrap gap-1">
                     {selected.packages.map((p) => (
                       <span
                         key={p}
-                        className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-[var(--tz-panel)] border border-[var(--tz-outline)]"
+                        className="font-mono text-[11px] px-1.5 py-0.5 rounded bg-[var(--tz-panel)] border border-[var(--tz-outline)]"
                       >
                         {p}
                       </span>
@@ -306,7 +306,7 @@ export const CourseSamplesModal: React.FC<CourseSamplesModalProps> = ({
                 </div>
 
                 <div>
-                  <div className="text-[10px] font-semibold uppercase tracking-wide text-[var(--tz-muted)] mb-1">
+                  <div className="text-[11px] font-semibold uppercase tracking-wide text-[var(--tz-muted)] mb-1">
                     Библиотеки TikZ ({selected.tikzLibraries.length})
                   </div>
                   <div className="flex flex-wrap gap-1">
@@ -314,7 +314,7 @@ export const CourseSamplesModal: React.FC<CourseSamplesModalProps> = ({
                       selected.tikzLibraries.map((lib) => (
                         <span
                           key={lib}
-                          className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-[var(--tz-accent)]/10 border border-[var(--tz-accent)]/40 text-[var(--tz-link)]"
+                          className="font-mono text-[11px] px-1.5 py-0.5 rounded bg-[var(--tz-accent)]/10 border border-[var(--tz-accent)]/40 text-[var(--tz-link)]"
                         >
                           {lib}
                         </span>
@@ -327,14 +327,14 @@ export const CourseSamplesModal: React.FC<CourseSamplesModalProps> = ({
 
                 {selected.pgfplotsLibraries.length > 0 && (
                   <div>
-                    <div className="text-[10px] font-semibold uppercase tracking-wide text-[var(--tz-muted)] mb-1">
+                    <div className="text-[11px] font-semibold uppercase tracking-wide text-[var(--tz-muted)] mb-1">
                       Библиотеки PGFPlots
                     </div>
                     <div className="flex flex-wrap gap-1">
                       {selected.pgfplotsLibraries.map((lib) => (
                         <span
                           key={lib}
-                          className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-[var(--tz-warn-bg)] border border-[var(--tz-warn-border)] text-[var(--tz-warn)]"
+                          className="font-mono text-[11px] px-1.5 py-0.5 rounded bg-[var(--tz-warn-bg)] border border-[var(--tz-warn-border)] text-[var(--tz-warn)]"
                         >
                           {lib}
                         </span>
@@ -345,10 +345,10 @@ export const CourseSamplesModal: React.FC<CourseSamplesModalProps> = ({
 
                 {selected.dataDependencies.length > 0 && (
                   <div>
-                    <div className="text-[10px] font-semibold uppercase tracking-wide text-[var(--tz-muted)] mb-1">
+                    <div className="text-[11px] font-semibold uppercase tracking-wide text-[var(--tz-muted)] mb-1">
                       Табличные зависимости ({selected.dataDependencies.length})
                     </div>
-                    <ul className="space-y-0.5 font-mono text-[10px] text-[var(--tz-muted)]">
+                    <ul className="space-y-0.5 font-mono text-[11px] text-[var(--tz-muted)]">
                       {selected.dataDependencies.map((dep) => (
                         <li key={dep} className="break-all">
                           • {dep}
@@ -396,7 +396,7 @@ export const CourseSamplesModal: React.FC<CourseSamplesModalProps> = ({
                     <FolderOpen className="w-4 h-4" />
                     <span>{opening ? 'Открытие…' : 'Открыть копию в редакторе'}</span>
                   </button>
-                  <p className="text-[10px] text-[var(--tz-muted)] mt-1.5">
+                  <p className="text-[11px] text-[var(--tz-muted)] mt-1.5">
                     Открывается как отдельная рабочая копия: «Сохранить» предложит выбрать новый путь и не перезапишет эталонный файл корпуса.
                   </p>
                 </div>

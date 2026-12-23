@@ -2268,7 +2268,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                 onClick={() => setSplitOrientation('horizontal')}
                 aria-pressed={splitOrientation === 'horizontal'}
                 title="Расположить Холст и PDF рядом (50/50 по горизонтали)"
-                className={`px-1.5 py-0.5 text-[10.5px] font-medium rounded-sm transition-colors whitespace-nowrap shrink-0 ${
+                className={`px-1.5 py-0.5 text-[11px] font-medium rounded-sm transition-colors whitespace-nowrap shrink-0 ${
                   splitOrientation === 'horizontal'
                     ? 'bg-[var(--tz-active)] text-[var(--tz-text)]'
                     : 'text-[var(--tz-muted)] hover:text-[var(--tz-text)]'
@@ -2282,7 +2282,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                 onClick={() => setSplitOrientation('vertical')}
                 aria-pressed={splitOrientation === 'vertical'}
                 title="Расположить Холст и PDF друг над другом"
-                className={`px-1.5 py-0.5 text-[10.5px] font-medium rounded-sm transition-colors whitespace-nowrap shrink-0 ${
+                className={`px-1.5 py-0.5 text-[11px] font-medium rounded-sm transition-colors whitespace-nowrap shrink-0 ${
                   splitOrientation === 'vertical'
                     ? 'bg-[var(--tz-active)] text-[var(--tz-text)]'
                     : 'text-[var(--tz-muted)] hover:text-[var(--tz-text)]'
@@ -2309,7 +2309,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
               <div
                 ref={underlayPopoverContainerRef}
                 data-testid="pdf-underlay-controls"
-                className={`relative inline-flex items-center gap-0.5 px-1 py-0.5 rounded border text-[10.5px] ${
+                className={`relative inline-flex items-center gap-0.5 px-1 py-0.5 rounded border text-[11px] ${
                   isStale && isEnabled
                     ? 'bg-[var(--tz-warn-bg)] border-[var(--tz-warn-border)] text-[var(--tz-warn)]'
                     : isEnabled
@@ -2374,7 +2374,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                         ? `Настроить прозрачность фонового скана (${pct}%)`
                         : `Настроить прозрачность PDF-подложки (${pct}%)`
                     }
-                    className="inline-flex items-center gap-0.5 px-1 py-0.5 rounded hover:bg-[var(--tz-hover)] font-mono tabular-nums text-[10px] whitespace-nowrap"
+                    className="inline-flex items-center gap-0.5 px-1 py-0.5 rounded hover:bg-[var(--tz-hover)] tabular-nums text-[11px] whitespace-nowrap"
                   >
                     <span>{pct}% ▾</span>
                   </button>
@@ -2401,7 +2401,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                       <span className="text-[11px] font-medium">
                         {isRefMode ? 'Прозрачность фонового скана' : 'Прозрачность PDF-подложки'}
                       </span>
-                      <span className="font-mono tabular-nums text-[11px] font-semibold">
+                      <span className="tabular-nums text-[11px] font-semibold">
                         {pct}%
                       </span>
                     </div>
@@ -2448,7 +2448,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                               onChangePdfUnderlayOpacity?.(next);
                             }
                           }}
-                          className={`flex-1 py-0.5 rounded border text-[10px] font-mono tabular-nums ${
+                          className={`flex-1 py-0.5 rounded border text-[11px] tabular-nums ${
                             Math.abs(pct - preset) <= 2
                               ? 'bg-[var(--tz-active)] border-[var(--tz-accent)] text-[var(--tz-text)]'
                               : 'bg-[var(--tz-inset)] border-[var(--tz-outline)] text-[var(--tz-muted)] hover:text-[var(--tz-text)]'
@@ -2473,7 +2473,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                 title="Тип координатной сетки: Декартова, полярная (r·θ) или изометрическая (30°)"
                 value={gridMode}
                 onChange={(e) => setGridMode(e.target.value as CanvasGridMode)}
-                className="px-1 py-0.5 rounded bg-[var(--tz-button)] text-[var(--tz-text)] border border-[var(--tz-outline)] text-[10.5px] font-medium"
+                className="px-1 py-0.5 rounded bg-[var(--tz-button)] text-[var(--tz-text)] border border-[var(--tz-outline)] text-[11px] font-medium"
               >
                 <option value="cartesian">Декарт</option>
                 <option value="polar">r·θ</option>
@@ -2501,7 +2501,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                   onClick={() => setShowVisualDiffOverlay((v) => !v)}
                   aria-pressed={showVisualDiffOverlay}
                   title="Показать призрачный слой изменённых или удалённых фигур предыдущей ревизии с точечным откатом"
-                  className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded border text-[10.5px] font-mono ${
+                  className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded border text-[11px] font-mono ${
                     showVisualDiffOverlay
                       ? 'bg-[var(--tz-err-bg)] text-[var(--tz-err)] border-[var(--tz-err-border)]'
                       : 'bg-[var(--tz-button)] text-[var(--tz-muted)] hover:text-[var(--tz-text)] border-[var(--tz-outline)]'
@@ -2521,7 +2521,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
             <>
               <span
                 data-testid="pdf-page-indicator"
-                className="px-1.5 py-0.5 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] font-mono tabular-nums text-[10.5px] text-[var(--tz-muted)] whitespace-nowrap"
+                className="px-1.5 py-0.5 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] tabular-nums text-[11px] text-[var(--tz-muted)] whitespace-nowrap"
               >
                 {activeBeamerSlide !== null ? `Кадр ${activeBeamerSlide}` : 'Стр. 1/1'}
               </span>
@@ -2530,7 +2530,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                 data-testid="pdf-zoom-select"
                 value={String(zoomPercent)}
                 onChange={(e) => setZoomPercent(Number(e.target.value))}
-                className="px-1.5 py-0.5 rounded bg-[var(--tz-button)] text-[var(--tz-text)] border border-[var(--tz-outline)] font-mono text-[10.5px]"
+                className="px-1.5 py-0.5 rounded bg-[var(--tz-button)] text-[var(--tz-text)] border border-[var(--tz-outline)] font-mono text-[11px]"
               >
                 {[50, 75, 100, 125, 150, 200].map((z) => (
                   <option key={z} value={z}>
@@ -2547,7 +2547,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                   onClick={handleFitView}
                   title="Вписать лист в окно и сбросить панораму"
                   aria-label="Вписать лист в окно"
-                  className="inline-flex items-center gap-0.5 px-1 py-0.5 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[var(--tz-text)] border border-[var(--tz-outline)] text-[10.5px] font-mono whitespace-nowrap"
+                  className="inline-flex items-center gap-0.5 px-1 py-0.5 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[var(--tz-text)] border border-[var(--tz-outline)] text-[11px] whitespace-nowrap"
                 >
                   <Maximize className="w-2.5 h-2.5" />
                   <span>100%</span>
@@ -2561,7 +2561,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                   aria-expanded={viewPopoverOpen}
                   onClick={() => setViewPopoverOpen((v) => !v)}
                   title={viewPopoverOpen ? undefined : 'Параметры листа, шага привязки, масштаба камеры, колонки журнала и цветопробы'}
-                  className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded border text-[10.5px] font-medium whitespace-nowrap ${
+                  className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded border text-[11px] font-medium whitespace-nowrap ${
                     viewPopoverOpen || activeJournalGauge.id !== 'none' || colorProofMode !== 'normal'
                       ? 'bg-[var(--tz-active)] text-[var(--tz-text)] border-[var(--tz-accent)]'
                       : 'bg-[var(--tz-button)] text-[var(--tz-muted)] hover:text-[var(--tz-text)] border-[var(--tz-outline)]'
@@ -2721,7 +2721,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                   aria-selected={isFamActive}
                   title={meta.tooltipRu}
                   onClick={() => setPkgFamilyId(isFamActive ? 'none' : famId)}
-                  className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-sm text-[10.5px] font-medium transition-colors whitespace-nowrap ${
+                  className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-sm text-[11px] font-medium transition-colors whitespace-nowrap ${
                     isFamActive
                       ? 'bg-[var(--tz-panel)] text-[var(--tz-link)] shadow-xs font-semibold'
                       : 'text-[var(--tz-muted)] hover:text-[var(--tz-text)]'
@@ -2738,7 +2738,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                 onClick={onOpenToolset}
                 title="Настроить видимые палитры пакетов («Наборы элементов»)"
                 aria-label="Настроить палитры пакетов"
-                className="px-1 py-0.5 rounded-sm text-[10.5px] text-[var(--tz-muted)] hover:text-[var(--tz-text)] hover:bg-[var(--tz-hover)]"
+                className="px-1 py-0.5 rounded-sm text-[11px] text-[var(--tz-muted)] hover:text-[var(--tz-text)] hover:bg-[var(--tz-hover)]"
               >
                 +
               </button>
@@ -2760,7 +2760,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                     aria-label={tool.titleRu}
                     title={`${tool.titleRu} — ${tool.conceptSummaryRu}`}
                     onClick={() => onSelectTool(active ? 'select' : tool.id)}
-                    className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded border text-[10.5px] font-mono font-semibold whitespace-nowrap shrink-0 transition-colors ${
+                    className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded border text-[11px] font-mono font-semibold whitespace-nowrap shrink-0 transition-colors ${
                       active
                         ? 'bg-[var(--tz-accent)] text-white border-[var(--tz-accent)]'
                         : 'bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[var(--tz-text)] border-[var(--tz-outline)]'
@@ -2953,7 +2953,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
               onClick={onOpenProfileWorkshop}
               aria-label={`Генератор профиля: ${activeProfileSpec.quickWorkshopLabelRu}`}
               title={`Открыть генератор текущего профиля «${activeProfileSpec.shortLabelRu}»: ${activeProfileSpec.quickWorkshopLabelRu}`}
-              className="w-8 h-7 flex items-center justify-center rounded border border-[var(--tz-accent)]/50 bg-[var(--tz-accent)]/15 hover:bg-[var(--tz-accent)]/25 text-[var(--tz-link)] text-[10px] font-mono font-bold shrink-0"
+              className="w-8 h-7 flex items-center justify-center rounded border border-[var(--tz-accent)]/50 bg-[var(--tz-accent)]/15 hover:bg-[var(--tz-accent)]/25 text-[var(--tz-link)] text-[11px] font-bold shrink-0"
             >
               +М
             </button>
@@ -2974,7 +2974,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                 ? `Скрыть неиспользуемые инструменты (оставить профиль «${activeProfileSpec.shortLabelRu}»)`
                 : 'Показать все дополнительные инструменты (Дуга, Полигон, Выноска, Линейка, Пипетка)'
             }
-            className={`w-8 h-5 flex items-center justify-center rounded text-[10px] font-mono shrink-0 ${
+            className={`w-8 h-5 flex items-center justify-center rounded text-[11px] font-mono shrink-0 ${
               showAllRailTools
                 ? 'bg-[var(--tz-active)] text-[var(--tz-text)]'
                 : 'text-[var(--tz-muted)] hover:text-[var(--tz-text)]'
@@ -3010,7 +3010,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                   <div className="flex items-center gap-1.5 text-[var(--tz-muted)] min-w-0 truncate">
                     <span className="font-medium text-[var(--tz-text)] shrink-0">Инструмент</span>
                     <span aria-hidden="true">·</span>
-                    <span className="truncate text-[11px] font-mono tabular-nums">
+                    <span className="truncate text-[11px] tabular-nums">
                       {handleDrag
                         ? `Правка ручки «${handleDrag.handleId}» у #${handleDrag.primitiveId}${handleDrag.snappedNodeId ? ` → привязка (${handleDrag.snappedNodeId})` : ''}`
                         : activeTool === 'arc3'
@@ -3095,7 +3095,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                           prev ? { ...prev, content: `${prev.content}${sym}` } : null
                         )
                       }
-                      className="px-1.5 py-0.5 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] border border-[var(--tz-outline)] font-mono text-[10.5px]"
+                      className="px-1.5 py-0.5 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] border border-[var(--tz-outline)] font-mono text-[11px]"
                     >
                       {sym}
                     </button>
@@ -3760,7 +3760,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                             !ctxPrim || ctxPrim.tool === 'line' || ctxPrim.tool === 'arrow';
                           return (
                             <>
-                              <div className="px-2 py-1 text-[10.5px] font-mono tabular-nums text-[var(--tz-muted)] border-b border-[var(--tz-outline)] flex items-center justify-between gap-2">
+                              <div className="px-2 py-1 text-[11px] tabular-nums text-[var(--tz-muted)] border-b border-[var(--tz-outline)] flex items-center justify-between gap-2">
                                 <span className="text-[var(--tz-text)] font-medium">Объект #{contextMenu.primitiveId}</span>
                                 {ctxPrim && (
                                   <span>Стр. {ctxPrim.lineNumber}</span>
@@ -3854,7 +3854,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                         })()
                       ) : (
                         <>
-                          <div className="px-2 py-1 text-[10px] font-mono tabular-nums text-[var(--tz-muted)] border-b border-[var(--tz-outline)]">
+                          <div className="px-2 py-1 text-[11px] tabular-nums text-[var(--tz-muted)] border-b border-[var(--tz-outline)]">
                             Точка ({contextMenu.clickCm.x.toFixed(2)}, {contextMenu.clickCm.y.toFixed(2)} см)
                           </div>
                           <button
@@ -3931,7 +3931,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                     type="button"
                     data-testid="toggle-poly-closed-btn"
                     onClick={() => onTogglePolyClosed(primarySelectedLive.id)}
-                    className="px-2 py-0.5 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] border border-[var(--tz-outline)] font-mono text-[10.5px]"
+                    className="px-2 py-0.5 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] border border-[var(--tz-outline)] font-mono text-[11px]"
                   >
                     {primarySelectedLive.values.poly_closed === 'cycle'
                       ? 'Разомкнуть контур'
@@ -3948,7 +3948,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                 className="px-2.5 py-1.5 border-t border-[var(--tz-accent)] bg-[var(--tz-inset)] flex flex-wrap items-center justify-between gap-1.5 text-[11px]"
               >
                 <span className="font-medium text-[var(--tz-text)]">
-                  Выбрано объектов: <strong className="font-mono tabular-nums">{selectedPrimitiveIds.length}</strong>
+                  Выбрано объектов: <strong className="tabular-nums">{selectedPrimitiveIds.length}</strong>
                 </span>
                 <div className="flex flex-wrap items-center gap-1">
                   {onGroupSelected && (
@@ -4035,9 +4035,9 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
             {/* Clean Single-Line CAD Telemetry Footer (Zero Layer/Tree Duplication) */}
             <div
               data-testid="canvas-layers-beamer-strip"
-              className="px-2.5 py-1 border-t border-[var(--tz-outline)] bg-[var(--tz-panel)] flex flex-wrap items-center justify-between gap-2 text-[10.5px] shrink-0"
+              className="px-2.5 py-1 border-t border-[var(--tz-outline)] bg-[var(--tz-panel)] flex flex-wrap items-center justify-between gap-2 text-[11px] shrink-0"
             >
-              <div className="flex flex-wrap items-center gap-2 font-mono tabular-nums text-[var(--tz-muted)]">
+              <div className="flex flex-wrap items-center gap-2 tabular-nums text-[var(--tz-muted)]">
                 <span className="text-[var(--tz-text)] font-medium">
                   {gridMode === 'polar' && cursorCm.polarRadiusCm !== undefined
                     ? `r=${cursorCm.polarRadiusCm.toFixed(2)} см · ∠${cursorCm.polarAngleDeg ?? 0}°`
@@ -4065,7 +4065,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                           type="button"
                           onClick={() => onChangeActiveBeamerSlide(s)}
                           aria-label={s === null ? 'Beamer: все кадры' : `Beamer: кадр ${s}`}
-                          className={`px-1 py-0.5 rounded border text-[10px] ${
+                          className={`px-1 py-0.5 rounded border text-[11px] ${
                             active
                               ? 'bg-[var(--tz-active)] text-[var(--tz-text)] border-[var(--tz-accent)] font-semibold'
                               : 'bg-[var(--tz-window)] text-[var(--tz-muted)] hover:text-[var(--tz-text)] border-[var(--tz-outline)]'

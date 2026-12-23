@@ -670,7 +670,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
           title="Дерево объектов рисунка, слои, подложка PDF и фоновый скан"
           aria-selected={activeTab === 'layers-objects'}
           onClick={() => setActiveTab('layers-objects')}
-          className={`px-1.5 py-1.5 border-r border-[var(--tz-outline)] truncate font-mono tabular-nums transition-colors inline-flex items-center justify-center gap-1 ${
+          className={`px-1.5 py-1.5 border-r border-[var(--tz-outline)] truncate tabular-nums transition-colors inline-flex items-center justify-center gap-1 ${
             activeTab === 'layers-objects'
               ? 'bg-[var(--tz-panel)] text-[var(--tz-text)] font-semibold border-b-2 border-b-[var(--tz-accent)]'
               : 'text-[var(--tz-muted)] hover:text-[var(--tz-text)] hover:bg-[var(--tz-hover)]'
@@ -687,7 +687,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
           title="Диагностика сборки TeX, ошибки и контекстная справка F1"
           aria-selected={activeTab === 'diagnostics-f1'}
           onClick={() => setActiveTab('diagnostics-f1')}
-          className={`px-1.5 py-1.5 truncate font-mono tabular-nums transition-colors ${
+          className={`px-1.5 py-1.5 truncate tabular-nums transition-colors ${
             activeTab === 'diagnostics-f1'
               ? 'bg-[var(--tz-panel)] text-[var(--tz-text)] font-semibold border-b-2 border-b-[var(--tz-accent)]'
               : actionableDiagCount > 0
@@ -729,7 +729,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                           {selectedPackageObject.packageOwner}
                         </span>
                       </h2>
-                      <p className="text-[11px] text-[var(--tz-muted)] font-mono tabular-nums">
+                      <p className="text-[11px] text-[var(--tz-muted)] tabular-nums">
                         <span>
                           {selectedPackageObject.startLine === selectedPackageObject.endLine
                             ? `Стр. ${selectedPackageObject.startLine}`
@@ -746,7 +746,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                     <button
                       type="button"
                       onClick={() => onJumpToLine(selectedPackageObject.startLine)}
-                      className="px-1.5 py-0.5 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[var(--tz-text)] border border-[var(--tz-outline)] text-[10.5px] font-mono tabular-nums"
+                      className="px-1.5 py-0.5 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[var(--tz-text)] border border-[var(--tz-outline)] text-[11px] tabular-nums"
                     >
                       Стр.{selectedPackageObject.startLine}
                     </button>
@@ -755,7 +755,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                         type="button"
                         onClick={() => onDeletePackageObject(selectedPackageObject.objectId)}
                         title="Удалить объект пакета из исходника .tex"
-                        className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-err-bg)] text-[var(--tz-err)] border border-[var(--tz-outline)] text-[10.5px]"
+                        className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-err-bg)] text-[var(--tz-err)] border border-[var(--tz-outline)] text-[11px]"
                       >
                         <Trash2 className="w-2.5 h-2.5" />
                         <span>Удалить</span>
@@ -851,7 +851,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                             widthCm: Number(e.target.value) || 4.2,
                           })
                         }
-                        className="w-full min-w-0 px-2 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] font-mono tabular-nums text-xs"
+                        className="w-full min-w-0 px-2 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] tabular-nums text-xs"
                       />
                     </label>
                     <label className="flex flex-col gap-0.5 min-w-0">
@@ -869,7 +869,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                             heightCm: Number(e.target.value) || 2.6,
                           })
                         }
-                        className="w-full min-w-0 px-2 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] font-mono tabular-nums text-xs"
+                        className="w-full min-w-0 px-2 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] tabular-nums text-xs"
                       />
                     </label>
                   </div>
@@ -1009,7 +1009,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                   </label>
                 )}
 
-                <div className="px-2 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] font-mono text-[10.5px] text-[var(--tz-muted)] truncate">
+                <div className="px-2 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] font-mono text-[11px] text-[var(--tz-muted)] truncate">
                   {selectedPackageObject.rawSnippet}
                 </div>
               </div>
@@ -1102,10 +1102,10 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
 
           {/* Group Geometric Transforms & Parametric \foreach */}
           <div className="pt-1.5 border-t border-[var(--tz-outline)] flex flex-col gap-1">
-            <span className="text-[10.5px] font-medium text-[var(--tz-muted)]">
+            <span className="text-[11px] font-medium text-[var(--tz-muted)]">
               Геометрия группы и массив:
             </span>
-            <div className="grid grid-cols-3 gap-1 text-[11px] font-mono tabular-nums">
+            <div className="grid grid-cols-3 gap-1 text-[11px] tabular-nums">
               <button
                 type="button"
                 title="Повернуть выделенные объекты на −45° (против часовой стрелки)"
@@ -1287,7 +1287,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
               >
                 {sciInstancesCount > 0 ? (
                   <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-[11px]">
-                    <span className="font-mono tabular-nums text-[var(--tz-muted)]">
+                    <span className="tabular-nums text-[var(--tz-muted)]">
                       Объектов на холсте:{' '}
                       <strong className="text-[var(--tz-text)]">{totalCanvasObjects}</strong>
                       {' · '}
@@ -1311,7 +1311,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                           Выберите объект на холсте или перейдите к списку объектов
                         </p>
                       </div>
-                      <span className="font-mono tabular-nums text-[11px] text-[var(--tz-muted)] shrink-0">
+                      <span className="tabular-nums text-[11px] text-[var(--tz-muted)] shrink-0">
                         Объектов:{' '}
                         <strong className="text-[var(--tz-text)]">{totalCanvasObjects}</strong>
                       </span>
@@ -1338,7 +1338,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                   data-testid="inspector-active-extensions-card"
                   className="rounded border border-[var(--tz-outline)] bg-[var(--tz-window)] p-2 flex flex-col gap-1.5"
                 >
-                  <div className="flex items-center justify-between gap-2 text-[10.5px]">
+                  <div className="flex items-center justify-between gap-2 text-[11px]">
                     <span className="font-semibold text-[var(--tz-text)]">
                       Пакеты расширений в рисунке ({activeExtensions.length})
                     </span>
@@ -1369,7 +1369,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                                 type="button"
                                 data-testid={`inspector-open-ext-workshop-${ext.id}`}
                                 onClick={() => onOpenExtensionWorkshop(ext.id)}
-                                className="px-1.5 py-0.5 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[var(--tz-text)] border border-[var(--tz-outline)] text-[10px] whitespace-nowrap"
+                                className="px-1.5 py-0.5 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[var(--tz-text)] border border-[var(--tz-outline)] text-[11px] whitespace-nowrap"
                               >
                                 Генератор
                               </button>
@@ -1380,7 +1380,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                                 data-testid={`inspector-open-ext-pdf-${ext.id}`}
                                 onClick={() => onOpenManualAnchor(extAnchor.id)}
                                 title={`Открыть оригинальный мануал пакета (${extAnchor.section}, стр. ${extAnchor.page})`}
-                                className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-[var(--tz-inset)] hover:bg-[var(--tz-hover)] text-[var(--tz-link)] border border-[var(--tz-outline)] font-mono tabular-nums text-[10px] whitespace-nowrap"
+                                className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-[var(--tz-inset)] hover:bg-[var(--tz-hover)] text-[var(--tz-link)] border border-[var(--tz-outline)] tabular-nums text-[11px] whitespace-nowrap"
                               >
                                 <BookOpen className="w-2.5 h-2.5" />
                                 <span>стр.{extAnchor.page}</span>
@@ -1395,7 +1395,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
               )}
 
               {connectedLibraries.length > 0 && (
-                <div className="flex items-center justify-between gap-2 text-[10.5px] text-[var(--tz-muted)]">
+                <div className="flex items-center justify-between gap-2 text-[11px] text-[var(--tz-muted)]">
                   <span>Библиотеки TikZ:</span>
                   <span className="font-mono text-[var(--tz-text)] truncate">
                     {connectedLibraries.join(', ')}
@@ -1433,13 +1433,13 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                       </span>
                     )}
                   </span>
-                  <span className="text-[10px] font-mono text-[var(--tz-muted)] shrink-0">
+                  <span className="text-[11px] font-mono text-[var(--tz-muted)] shrink-0">
                     {sciExpanded ? '−' : '+'}
                   </span>
                 </button>
 
                 {sciExpanded && !scientificScan.ok && (
-                  <div className="p-2 rounded border border-amber-500/40 bg-amber-500/10 text-[10.5px] text-[var(--tz-text)]">
+                  <div className="p-2 rounded border border-amber-500/40 bg-amber-500/10 text-[11px] text-[var(--tz-text)]">
                     <span className="font-mono font-semibold text-[var(--tz-warn)]">Только код:</span>{' '}
                     {scientificScan.refusalRu ?? 'Неподдерживаемая конструкция TeX.'}
                   </div>
@@ -1452,17 +1452,17 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                         key={`${inst.index}-${inst.utf16Start}`}
                         className="rounded border border-[var(--tz-outline)] bg-[var(--tz-window)] p-1.5 flex flex-col gap-1"
                       >
-                        <div className="flex items-center justify-between gap-1.5 text-[10.5px]">
+                        <div className="flex items-center justify-between gap-1.5 text-[11px]">
                           <div className="flex items-center gap-1 min-w-0">
                             <span className="font-medium text-[var(--tz-text)] truncate">
                               #{inst.index + 1} {inst.kindLabelRu}
                             </span>
                             {inst.confidence === 'opaque' ? (
-                              <span className="px-1.5 py-0 rounded text-[10.5px] bg-[var(--tz-warn-bg)] text-[var(--tz-warn)] border border-[var(--tz-warn-border)] shrink-0">
+                              <span className="px-1.5 py-0 rounded text-[11px] bg-[var(--tz-warn-bg)] text-[var(--tz-warn)] border border-[var(--tz-warn-border)] shrink-0">
                                 Только код (сложный макрос)
                               </span>
                             ) : (
-                              <span className="px-1.5 py-0 rounded text-[10.5px] bg-[var(--tz-inset)] text-[var(--tz-muted)] border border-[var(--tz-outline)] shrink-0">
+                              <span className="px-1.5 py-0 rounded text-[11px] bg-[var(--tz-inset)] text-[var(--tz-muted)] border border-[var(--tz-outline)] shrink-0">
                                 Код
                               </span>
                             )}
@@ -1470,7 +1470,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                           <button
                             type="button"
                             onClick={() => onJumpToLine(inst.lineStart)}
-                            className="px-1 py-0.5 rounded text-[10px] font-mono tabular-nums text-[var(--tz-muted)] hover:text-[var(--tz-text)] hover:bg-[var(--tz-button)] shrink-0"
+                            className="px-1 py-0.5 rounded text-[11px] tabular-nums text-[var(--tz-muted)] hover:text-[var(--tz-text)] hover:bg-[var(--tz-button)] shrink-0"
                           >
                             Стр.{inst.lineStart}
                           </button>
@@ -1491,7 +1491,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                                 <div
                                   key={prop.key}
                                   title={titleHint}
-                                  className="flex flex-wrap items-center gap-1 text-[10.5px]"
+                                  className="flex flex-wrap items-center gap-1 text-[11px]"
                                 >
                                   <span className="font-mono text-[var(--tz-muted)] min-w-[68px] truncate">
                                     {prop.key}
@@ -1537,14 +1537,14 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                                         );
                                       }
                                     }}
-                                    className="flex-1 min-w-0 px-1.5 py-0.5 rounded bg-[var(--tz-inset)] text-[var(--tz-text)] border border-[var(--tz-outline)] font-mono text-[10.5px] disabled:opacity-60 disabled:cursor-not-allowed"
+                                    className="flex-1 min-w-0 px-1.5 py-0.5 rounded bg-[var(--tz-inset)] text-[var(--tz-text)] border border-[var(--tz-outline)] font-mono text-[11px] disabled:opacity-60 disabled:cursor-not-allowed"
                                   />
                                   {justApplied ? (
-                                    <span className="text-[10px] text-[var(--tz-ok)] font-medium whitespace-nowrap shrink-0">
+                                    <span className="text-[11px] text-[var(--tz-ok)] font-medium whitespace-nowrap shrink-0">
                                       ✓ Применено
                                     </span>
                                   ) : dirtyProp && canEditSci ? (
-                                    <span className="text-[10px] font-mono text-[var(--tz-muted)] whitespace-nowrap shrink-0">
+                                    <span className="text-[11px] font-mono text-[var(--tz-muted)] whitespace-nowrap shrink-0">
                                       Enter/Tab
                                     </span>
                                   ) : null}
@@ -1560,17 +1560,17 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
 
                 {sciExpanded && scientificScan.resources.length > 0 && (
                   <div className="rounded border border-[var(--tz-outline)] bg-[var(--tz-window)] p-1.5 flex flex-col gap-1">
-                    <div className="text-[10px] font-semibold text-[var(--tz-muted)]">
+                    <div className="text-[11px] font-semibold text-[var(--tz-muted)]">
                       Внешние научные ресурсы ({scientificScan.resources.length})
                     </div>
                     {scientificScan.resources.map((res, rIdx) => (
                       <div
                         key={`${res.kind}-${res.line}-${rIdx}`}
-                        className="flex items-center justify-between gap-1 text-[10.5px]"
+                        className="flex items-center justify-between gap-1 text-[11px]"
                       >
                         <span className="truncate font-mono text-[var(--tz-text)]">
                           <span
-                            className={`mr-1 px-1 rounded text-[10.5px] ${
+                            className={`mr-1 px-1 rounded text-[11px] ${
                               res.status === 'unresolved_literal'
                                 ? 'bg-[var(--tz-info-bg)] text-[var(--tz-info)]'
                                 : 'bg-[var(--tz-warn-bg)] text-[var(--tz-warn)]'
@@ -1583,7 +1583,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                         <button
                           type="button"
                           onClick={() => onJumpToLine(res.line)}
-                          className="px-1 py-0.5 rounded text-[10px] font-mono tabular-nums text-[var(--tz-muted)] hover:text-[var(--tz-text)] hover:bg-[var(--tz-button)] shrink-0"
+                          className="px-1 py-0.5 rounded text-[11px] tabular-nums text-[var(--tz-muted)] hover:text-[var(--tz-text)] hover:bg-[var(--tz-button)] shrink-0"
                         >
                           Стр.{res.line}
                         </button>
@@ -1608,7 +1608,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                   ? '− Скрыть ввод по координатам'
                   : '+ Вставить примитив по точным координатам'}
               </span>
-              <span className="text-[10px] font-mono text-[var(--tz-muted)]">
+              <span className="text-[11px] font-mono text-[var(--tz-muted)]">
                 {toolSpec.shortLabelRu}
               </span>
             </button>
@@ -1677,7 +1677,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                   onClick={() => setAutoApplySteps((v) => !v)}
                   aria-pressed={autoApplySteps}
                   title="Мгновенно записывать шаги кнопок −/+ и стилей прямо в код .tex"
-                  className={`inline-flex items-center gap-1 px-1.5 py-0.5 text-[10.5px] rounded border transition-colors ${
+                  className={`inline-flex items-center gap-1 px-1.5 py-0.5 text-[11px] rounded border transition-colors ${
                     autoApplySteps
                       ? 'bg-[var(--tz-active)] text-[var(--tz-text)] border-[var(--tz-accent)]'
                       : 'bg-[var(--tz-button)] text-[var(--tz-muted)] border-[var(--tz-outline)]'
@@ -1693,7 +1693,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                   type="button"
                   onClick={() => onOpenManualAnchor(resolveManualAnchorForTool(effectiveToolId).id)}
                   title="Открыть точную секцию и страницу этого примитива в оригинальном PDF-мануале"
-                  className="inline-flex items-center gap-1 px-1.5 py-0.5 text-[10.5px] rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[var(--tz-link)] border border-[var(--tz-outline)] whitespace-nowrap"
+                  className="inline-flex items-center gap-1 px-1.5 py-0.5 text-[11px] rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[var(--tz-link)] border border-[var(--tz-outline)] whitespace-nowrap"
                 >
                   <BookOpen className="w-2.5 h-2.5" />
                   <span>PDF §{toolSpec.manualSection}</span>
@@ -1705,7 +1705,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                   type="button"
                   onClick={handleResetDraft}
                   title="Отменить несохранённые правки черновика"
-                  className="inline-flex items-center gap-1 px-1.5 py-0.5 text-[10.5px] rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[var(--tz-muted)] border border-[var(--tz-outline)] whitespace-nowrap"
+                  className="inline-flex items-center gap-1 px-1.5 py-0.5 text-[11px] rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[var(--tz-muted)] border border-[var(--tz-outline)] whitespace-nowrap"
                 >
                   <RotateCcw className="w-2.5 h-2.5" />
                   <span>Сброс</span>
@@ -1718,7 +1718,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
           {selectedPrimitive && (
             <div
               data-testid="inspector-object-actions-row"
-              className="mb-2.5 flex flex-wrap items-center gap-1 text-[10.5px]"
+              className="mb-2.5 flex flex-wrap items-center gap-1 text-[11px]"
             >
               <button
                 type="button"
@@ -1848,7 +1848,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                             setDraftValues((prev) => ({ ...prev, [param.id]: `${raw}${unitPart}` }));
                           }
                         }}
-                        className={`w-full min-w-[2.5rem] flex-1 px-1.5 py-1 text-xs font-mono tabular-nums text-center bg-[var(--tz-window)] text-[var(--tz-text)] border ${
+                        className={`w-full min-w-[2.5rem] flex-1 px-1.5 py-1 text-xs tabular-nums text-center bg-[var(--tz-window)] text-[var(--tz-text)] border ${
                           err ? 'border-rose-500' : 'border-[var(--tz-outline)]'
                         }`}
                       />
@@ -1869,7 +1869,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                           const nextUnit = e.target.value;
                           setDraftValues((prev) => ({ ...prev, [param.id]: `${numPart}${nextUnit}` }));
                         }}
-                        className="shrink-0 px-1 py-1 text-[11px] font-mono rounded-r bg-[var(--tz-button)] text-[var(--tz-text)] border border-l-0 border-[var(--tz-outline)]"
+                        className="shrink-0 px-1 py-1 text-[11px] rounded-r bg-[var(--tz-button)] text-[var(--tz-text)] border border-l-0 border-[var(--tz-outline)]"
                       >
                         {param.units.map((u) => (
                           <option key={u} value={u}>
@@ -1878,7 +1878,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                         ))}
                       </select>
                     </div>
-                    {err && <span className="text-[10px] text-[var(--tz-err)] leading-tight">{err}</span>}
+                    {err && <span className="text-[11px] text-[var(--tz-err)] leading-tight">{err}</span>}
                   </div>
                 );
               }
@@ -1897,7 +1897,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                       id={`param-${param.id}`}
                       value={val}
                       onChange={(e) => updateOptionalField(param.id, e.target.value)}
-                      className="w-full min-w-0 px-2 py-1 text-xs font-mono rounded bg-[var(--tz-window)] text-[var(--tz-text)] border border-[var(--tz-outline)]"
+                      className="w-full min-w-0 px-2 py-1 text-xs rounded bg-[var(--tz-window)] text-[var(--tz-text)] border border-[var(--tz-outline)]"
                     >
                       {param.allowedValues.map((opt) => (
                         <option key={opt} value={opt}>
@@ -1940,14 +1940,14 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                               content: `${prev.content ?? ''}${sym}`,
                             }))
                           }
-                          className="px-1.5 py-0.5 text-[10px] font-mono rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] border border-[var(--tz-outline)]"
+                          className="px-1.5 py-0.5 text-[11px] font-mono rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] border border-[var(--tz-outline)]"
                         >
                           {sym}
                         </button>
                       ))}
                     </div>
                   )}
-                  {err && <span className="text-[10px] text-[var(--tz-err)] leading-tight">{err}</span>}
+                  {err && <span className="text-[11px] text-[var(--tz-err)] leading-tight">{err}</span>}
                 </div>
               );
             })}
@@ -1957,7 +1957,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
           {effectiveToolId === 'node' && (
             <div className="mt-2 grid grid-cols-2 gap-2 pt-2 border-t border-[var(--tz-outline)]">
               <div className="flex flex-col gap-1">
-                <label className="text-[10.5px] font-medium text-[var(--tz-muted)]">
+                <label className="text-[11px] font-medium text-[var(--tz-muted)]">
                   Имя узла (напр. L1)
                 </label>
                 <input
@@ -1969,18 +1969,18 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                   className="px-2 py-1 text-xs font-mono rounded bg-[var(--tz-window)] border border-[var(--tz-outline)]"
                 />
                 {validationErrors.node_id && (
-                  <span className="text-[10px] text-[var(--tz-err)]">{validationErrors.node_id}</span>
+                  <span className="text-[11px] text-[var(--tz-err)]">{validationErrors.node_id}</span>
                 )}
               </div>
               <div className="flex flex-col gap-1">
-                <label className="text-[10.5px] font-medium text-[var(--tz-muted)]">
+                <label className="text-[11px] font-medium text-[var(--tz-muted)]">
                   Якорь подписи
                 </label>
                 <select
                   aria-label="Якорь узла TikZ"
                   value={draftValues.anchor ?? ''}
                   onChange={(e) => updateOptionalField('anchor', e.target.value)}
-                  className="px-2 py-1 text-xs font-mono rounded bg-[var(--tz-window)] border border-[var(--tz-outline)]"
+                  className="px-2 py-1 text-xs rounded bg-[var(--tz-window)] border border-[var(--tz-outline)]"
                 >
                   {ALLOWED_NODE_ANCHORS.map((anc) => (
                     <option key={anc || 'center-default'} value={anc}>
@@ -1996,14 +1996,14 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
           {(effectiveToolId === 'arrow' || effectiveToolId === 'line') && namedNodes.length > 0 && (
             <div className="mt-2 grid grid-cols-2 gap-2 pt-2 border-t border-[var(--tz-outline)]">
               <div className="flex flex-col gap-1">
-                <label className="text-[10.5px] font-medium text-[var(--tz-muted)]">
+                <label className="text-[11px] font-medium text-[var(--tz-muted)]">
                   От узла
                 </label>
                 <select
                   aria-label="Привязать начало к именованному узлу"
                   value={draftValues.from_node ?? ''}
                   onChange={(e) => updateOptionalField('from_node', e.target.value)}
-                  className="px-2 py-1 text-xs font-mono rounded bg-[var(--tz-window)] border border-[var(--tz-outline)]"
+                  className="px-2 py-1 text-xs rounded bg-[var(--tz-window)] border border-[var(--tz-outline)]"
                 >
                   <option value="">Координаты (x,y)</option>
                   {namedNodes.map((nn) => (
@@ -2014,14 +2014,14 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                 </select>
               </div>
               <div className="flex flex-col gap-1">
-                <label className="text-[10.5px] font-medium text-[var(--tz-muted)]">
+                <label className="text-[11px] font-medium text-[var(--tz-muted)]">
                   К узлу
                 </label>
                 <select
                   aria-label="Привязать конец к именованному узлу"
                   value={draftValues.to_node ?? ''}
                   onChange={(e) => updateOptionalField('to_node', e.target.value)}
-                  className="px-2 py-1 text-xs font-mono rounded bg-[var(--tz-window)] border border-[var(--tz-outline)]"
+                  className="px-2 py-1 text-xs rounded bg-[var(--tz-window)] border border-[var(--tz-outline)]"
                 >
                   <option value="">Координаты (x,y)</option>
                   {namedNodes.map((nn) => (
@@ -2075,7 +2075,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                 <button
                   type="button"
                   onClick={() => onOpenWorkshopsHub('preamble-diff')}
-                  className="text-[10.5px] text-[var(--tz-link)] hover:underline whitespace-nowrap"
+                  className="text-[11px] text-[var(--tz-link)] hover:underline whitespace-nowrap"
                 >
                   +\tikzset в преамбуле
                 </button>
@@ -2086,7 +2086,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
               {effectiveToolId !== 'node' && (
                 <>
                   <div className="flex flex-col gap-1">
-                    <span className="text-[10.5px] text-[var(--tz-muted)]">Толщина</span>
+                    <span className="text-[11px] text-[var(--tz-muted)]">Толщина</span>
                     <select
                       aria-label="Толщина штриха TikZ"
                       value={draftValues.stroke_width ?? ''}
@@ -2101,7 +2101,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                     </select>
                   </div>
                   <div className="flex flex-col gap-1">
-                    <span className="text-[10.5px] text-[var(--tz-muted)]">Пунктир</span>
+                    <span className="text-[11px] text-[var(--tz-muted)]">Пунктир</span>
                     <select
                       aria-label="Стиль линии TikZ"
                       value={draftValues.line_style ?? ''}
@@ -2119,7 +2119,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
               )}
 
               <div className="flex flex-col gap-1">
-                <span className="text-[10.5px] text-[var(--tz-muted)]">Цвет штриха</span>
+                <span className="text-[11px] text-[var(--tz-muted)]">Цвет штриха</span>
                 <select
                   aria-label="Цвет контура TikZ"
                   value={draftValues.stroke_color ?? ''}
@@ -2139,7 +2139,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                 effectiveToolId === 'node' ||
                 draftValues.poly_closed === 'cycle') && (
                 <div className="flex flex-col gap-1">
-                  <span className="text-[10.5px] text-[var(--tz-muted)]">Заливка</span>
+                  <span className="text-[11px] text-[var(--tz-muted)]">Заливка</span>
                   <select
                     aria-label="Цвет заливки TikZ"
                     value={draftValues.fill_color ?? ''}
@@ -2157,7 +2157,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
 
               {(effectiveToolId === 'rectangle' || draftValues.poly_points) && (
                 <div className="col-span-2 flex flex-col gap-1">
-                  <span className="text-[10.5px] text-[var(--tz-muted)]">
+                  <span className="text-[11px] text-[var(--tz-muted)]">
                     Скругление углов (rounded corners)
                   </span>
                   <select
@@ -2179,9 +2179,9 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                 effectiveToolId === 'circle' ||
                 draftValues.poly_closed === 'cycle') && (
                 <div className="col-span-2 flex flex-col gap-1">
-                  <div className="flex items-center justify-between gap-2 text-[10.5px]">
+                  <div className="flex items-center justify-between gap-2 text-[11px]">
                     <span className="text-[var(--tz-muted)]">Штриховка ГОСТ 2.306</span>
-                    <span className="font-mono text-[10px] text-[var(--tz-muted)]">
+                    <span className="font-mono text-[11px] text-[var(--tz-muted)]">
                       {connectedLibraries.includes('patterns')
                         ? 'patterns ✓'
                         : '+patterns в преамбулу'}
@@ -2208,9 +2208,9 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
               {(effectiveToolId === 'line' || effectiveToolId === 'arrow') &&
                 !draftValues.poly_points && (
                   <div className="col-span-2 flex flex-col gap-1">
-                    <div className="flex items-center justify-between gap-2 text-[10.5px]">
+                    <div className="flex items-center justify-between gap-2 text-[11px]">
                       <span className="text-[var(--tz-muted)]">Декорация пути (скобка / волна)</span>
-                      <span className="font-mono text-[10px] text-[var(--tz-muted)]">
+                      <span className="font-mono text-[11px] text-[var(--tz-muted)]">
                         {connectedLibraries.includes('decorations.pathreplacing') ||
                         connectedLibraries.includes('decorations.pathmorphing')
                           ? 'decorations ✓'
@@ -2247,7 +2247,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                 )}
 
               <div className="flex flex-col gap-1">
-                <span className="text-[10.5px] text-[var(--tz-muted)]">Стиль \tikzset</span>
+                <span className="text-[11px] text-[var(--tz-muted)]">Стиль \tikzset</span>
                 <select
                   data-testid="inspector-custom-tikz-style-select"
                   aria-label="Пользовательский стиль tikzset из преамбулы документа"
@@ -2271,13 +2271,13 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
               </div>
 
               <div className="flex flex-col gap-1">
-                <div className="flex items-center justify-between gap-1 text-[10.5px]">
+                <div className="flex items-center justify-between gap-1 text-[11px]">
                   <span className="text-[var(--tz-muted)]">Слой</span>
                   {onOpenLayersModal && (
                     <button
                       type="button"
                       onClick={onOpenLayersModal}
-                      className="text-[10px] text-[var(--tz-link)] hover:underline"
+                      className="text-[11px] text-[var(--tz-link)] hover:underline"
                     >
                       слои
                     </button>
@@ -2302,7 +2302,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
 
               {(isBeamerActive || Boolean(draftValues.beamer_spec)) && (
                 <div className="col-span-2 flex flex-col gap-1">
-                  <span className="text-[10.5px] text-[var(--tz-muted)]">Слайд Beamer</span>
+                  <span className="text-[11px] text-[var(--tz-muted)]">Слайд Beamer</span>
                   <select
                     aria-label="Оверлей слайда презентации Beamer"
                     value={draftValues.beamer_spec ?? ''}
@@ -2332,7 +2332,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
               <div className="mt-2 flex flex-col gap-2 text-[11px]">
                 <div className="grid grid-cols-2 gap-2">
                   <div className="flex flex-col gap-1">
-                    <span className="text-[10.5px] text-[var(--tz-muted)]">Трасса</span>
+                    <span className="text-[11px] text-[var(--tz-muted)]">Трасса</span>
                     <select
                       aria-label="Режим трассировки линии TikZ"
                       value={draftValues.routing ?? ''}
@@ -2353,7 +2353,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                     </select>
                   </div>
                   <div className="flex flex-col gap-1">
-                    <span className="text-[10.5px] text-[var(--tz-muted)]">Скругление угла</span>
+                    <span className="text-[11px] text-[var(--tz-muted)]">Скругление угла</span>
                     <select
                       aria-label="Скругление ортогонального изгиба TikZ"
                       value={draftValues.rounded_corners ?? ''}
@@ -2369,7 +2369,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                 </div>
 
                 <div className="flex flex-col gap-1">
-                  <span className="text-[10.5px] text-[var(--tz-muted)]">Запись 2-й точки в .tex</span>
+                  <span className="text-[11px] text-[var(--tz-muted)]">Запись 2-й точки в .tex</span>
                   <select
                     aria-label="Система координат конечной точки TikZ"
                     value={draftValues.coord_mode ?? ''}
@@ -2396,7 +2396,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                           ? notations.relative
                           : notations.cartesian;
                     return (
-                      <div className="px-2 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] font-mono text-[10px] text-[var(--tz-syn-cmd)] truncate">
+                      <div className="px-2 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] font-mono text-[11px] text-[var(--tz-syn-cmd)] truncate">
                         {previewText}
                       </div>
                     );
@@ -2405,12 +2405,12 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
 
                 <div className="pt-1 border-t border-[var(--tz-outline)] flex flex-col gap-1.5">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[10.5px] text-[var(--tz-muted)]">Размерная выноска ГОСТ |&lt;-&gt;|</span>
+                    <span className="text-[11px] text-[var(--tz-muted)]">Размерная выноска ГОСТ |&lt;-&gt;|</span>
                     {selectedPrimitive ? (
                       <button
                         type="button"
                         onClick={() => onToggleCallout(selectedPrimitive.id)}
-                        className={`px-2 py-0.5 rounded border text-[10.5px] font-mono whitespace-nowrap ${
+                        className={`px-2 py-0.5 rounded border text-[11px] font-mono whitespace-nowrap ${
                           draftValues.callout === 'dim'
                             ? 'bg-[var(--tz-active)] text-[var(--tz-text)] border-[var(--tz-accent)]'
                             : 'bg-[var(--tz-button)] text-[var(--tz-muted)] border-[var(--tz-outline)]'
@@ -2424,7 +2424,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                         onClick={() =>
                           updateOptionalField('callout', draftValues.callout === 'dim' ? '' : 'dim', false)
                         }
-                        className={`px-2 py-0.5 rounded border text-[10.5px] font-mono whitespace-nowrap ${
+                        className={`px-2 py-0.5 rounded border text-[11px] font-mono whitespace-nowrap ${
                           draftValues.callout === 'dim'
                             ? 'bg-[var(--tz-active)] text-[var(--tz-text)] border-[var(--tz-accent)]'
                             : 'bg-[var(--tz-button)] text-[var(--tz-muted)] border-[var(--tz-outline)]'
@@ -2445,7 +2445,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                     />
                   )}
                   {validationErrors.callout_label && (
-                    <span className="text-[10px] text-[var(--tz-err)]">{validationErrors.callout_label}</span>
+                    <span className="text-[11px] text-[var(--tz-err)]">{validationErrors.callout_label}</span>
                   )}
                 </div>
               </div>
@@ -2465,7 +2465,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
               <summary className="cursor-pointer text-[11px] font-medium text-[var(--tz-muted)] hover:text-[var(--tz-text)] select-none flex items-center justify-between gap-2">
                 <span>Трансформации, порядок Z и метрики</span>
                 {selectionGeometryMetrics && (
-                  <span className="font-mono tabular-nums text-[10px] text-[var(--tz-link)]">
+                  <span className="tabular-nums text-[11px] text-[var(--tz-link)]">
                     {selectionGeometryMetrics.hasClosedArea
                       ? `S=${selectionGeometryMetrics.areaCm2.toFixed(2)} см²`
                       : `L=${selectionGeometryMetrics.totalLengthCm.toFixed(2)} см`}
@@ -2476,7 +2476,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
               <div className="mt-2.5 flex flex-col gap-2.5">
                 {selectedPrimitive && selectedPrimitives.length < 2 && (
                   <>
-                    <div className="flex items-center justify-between gap-1 text-[10.5px] text-[var(--tz-muted)]">
+                    <div className="flex items-center justify-between gap-1 text-[11px] text-[var(--tz-muted)]">
                       <span>Порядок Z:</span>
                       <div className="inline-flex items-center gap-1">
                         <button
@@ -2520,9 +2520,9 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                       </div>
                     </div>
 
-                    <div className="flex flex-wrap items-center justify-between gap-1 text-[10.5px] text-[var(--tz-muted)]">
+                    <div className="flex flex-wrap items-center justify-between gap-1 text-[11px] text-[var(--tz-muted)]">
                       <span>Геометрия:</span>
-                      <div className="inline-flex flex-wrap items-center gap-1 font-mono tabular-nums">
+                      <div className="inline-flex flex-wrap items-center gap-1 tabular-nums">
                         {((effectiveToolId !== 'circle' && effectiveToolId !== 'node') ||
                           Boolean(draftValues.poly_points)) && (
                           <>
@@ -2588,13 +2588,13 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                           data-testid="inspector-insert-centroid-btn"
                           onClick={onInsertCentroidMarker}
                           title="Вставить перекрестие и метку центра масс C в чертёж"
-                          className="px-2 py-0.5 text-[10.5px] font-medium rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[var(--tz-link)] border border-[var(--tz-outline)] whitespace-nowrap"
+                          className="px-2 py-0.5 text-[11px] font-medium rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[var(--tz-link)] border border-[var(--tz-outline)] whitespace-nowrap"
                         >
                           +Центр масс C
                         </button>
                       )}
                     </div>
-                    <div className="grid grid-cols-2 gap-x-3 gap-y-1 text-[11px] font-mono tabular-nums">
+                    <div className="grid grid-cols-2 gap-x-3 gap-y-1 text-[11px] tabular-nums">
                       <div className="text-[var(--tz-muted)]">
                         Длина L:{' '}
                         <span className="text-[var(--tz-text)] font-medium">
@@ -2727,7 +2727,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                           {layerTargetLabelRu}
                         </strong>
                       </span>
-                      <span className="font-mono tabular-nums font-semibold text-[var(--tz-link)] shrink-0">
+                      <span className="tabular-nums font-semibold text-[var(--tz-link)] shrink-0">
                         {activeOpacityPct}%
                       </span>
                     </div>
@@ -2742,7 +2742,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                         onChange={(e) => applyActiveLayerOpacityPct(Number(e.target.value))}
                         className="flex-1 h-1.5 accent-[var(--tz-accent)] cursor-pointer"
                       />
-                      <div className="inline-flex items-center gap-0.5 font-mono tabular-nums text-[10px]">
+                      <div className="inline-flex items-center gap-0.5 tabular-nums text-[11px]">
                         {[35, 65, 100].map((preset) => (
                           <button
                             key={preset}
@@ -2810,7 +2810,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                         <div className="text-[11.5px] font-medium text-[var(--tz-text)] truncate">
                           Интерактивный чертёж
                         </div>
-                        <div className="text-[10px] text-[var(--tz-muted)] truncate">
+                        <div className="text-[11px] text-[var(--tz-muted)] truncate">
                           Ручки, пакеты и геометрия ({ownedPrimitives.length + packageObjects.length})
                         </div>
                       </div>
@@ -2822,11 +2822,11 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                           e.stopPropagation();
                           setShowCadSublayers((v) => !v);
                         }}
-                        className="px-1.5 py-0.5 rounded border border-[var(--tz-outline)] bg-[var(--tz-inset)] hover:bg-[var(--tz-hover)] text-[10px] text-[var(--tz-muted)] hover:text-[var(--tz-text)]"
+                        className="px-1.5 py-0.5 rounded border border-[var(--tz-outline)] bg-[var(--tz-inset)] hover:bg-[var(--tz-hover)] text-[11px] text-[var(--tz-muted)] hover:text-[var(--tz-text)]"
                       >
                         Подслои {showCadSublayers ? '▴' : '▾'}
                       </button>
-                      <span className="font-mono tabular-nums text-[10.5px] text-[var(--tz-muted)] w-8 text-right">
+                      <span className="tabular-nums text-[11px] text-[var(--tz-muted)] w-8 text-right">
                         {Math.round(compositeLayers.vectorOpacity * 100)}%
                       </span>
                     </div>
@@ -2840,7 +2840,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                         return (
                           <div
                             key={layer.id}
-                            className="flex items-center justify-between px-1.5 py-0.5 rounded border border-[var(--tz-outline)] bg-[var(--tz-window)] text-[10.5px]"
+                            className="flex items-center justify-between px-1.5 py-0.5 rounded border border-[var(--tz-outline)] bg-[var(--tz-window)] text-[11px]"
                           >
                             <span className="truncate text-[var(--tz-text)]">{layer.shortRu}</span>
                             <div className="inline-flex items-center gap-1 shrink-0">
@@ -2933,7 +2933,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                       <div className="text-[11.5px] font-medium text-[var(--tz-text)] truncate">
                         PDF-подложка 1:1 (Рендер)
                       </div>
-                      <div className="text-[10px] text-[var(--tz-muted)] font-mono tabular-nums truncate">
+                      <div className="text-[11px] text-[var(--tz-muted)] tabular-nums truncate">
                         {pdfUnderlay?.loading
                           ? 'Компиляция кадра…'
                           : pdfUnderlay?.engineLabelRu
@@ -2951,13 +2951,13 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                           onDownloadRenderedPdf();
                         }}
                         title="Сохранить актуальный PDF (.pdf)"
-                        className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded border border-[var(--tz-outline)] bg-[var(--tz-inset)] hover:bg-[var(--tz-hover)] text-[10px] font-mono text-[var(--tz-link)]"
+                        className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded border border-[var(--tz-outline)] bg-[var(--tz-inset)] hover:bg-[var(--tz-hover)] text-[11px] font-mono text-[var(--tz-link)]"
                       >
                         <Download className="w-2.5 h-2.5" />
                         <span>.pdf</span>
                       </button>
                     )}
-                    <span className="font-mono tabular-nums text-[10.5px] text-[var(--tz-muted)] w-8 text-right">
+                    <span className="tabular-nums text-[11px] text-[var(--tz-muted)] w-8 text-right">
                       {Math.round((pdfUnderlay?.opacity ?? 0.72) * 100)}%
                     </span>
                   </div>
@@ -3008,12 +3008,12 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                         <div className="text-[11.5px] font-medium text-[var(--tz-text)] truncate">
                           Фоновый скан (PNG / Эталон)
                         </div>
-                        <div className="text-[10px] text-[var(--tz-muted)] truncate">
+                        <div className="text-[11px] text-[var(--tz-muted)] truncate">
                           {referenceImageUrl ? 'Загружено изображение для обводки' : 'Нет загруженного скана'}
                         </div>
                       </div>
                     </div>
-                    <span className="font-mono tabular-nums text-[10.5px] text-[var(--tz-muted)] w-8 text-right shrink-0">
+                    <span className="tabular-nums text-[11px] text-[var(--tz-muted)] w-8 text-right shrink-0">
                       {Math.round(compositeLayers.referenceOpacity * 100)}%
                     </span>
                   </div>
@@ -3044,7 +3044,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                         e.stopPropagation();
                         referenceUploadInputRef.current?.click();
                       }}
-                      className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded border border-[var(--tz-outline)] bg-[var(--tz-inset)] hover:bg-[var(--tz-hover)] text-[10px] text-[var(--tz-text)]"
+                      className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded border border-[var(--tz-outline)] bg-[var(--tz-inset)] hover:bg-[var(--tz-hover)] text-[11px] text-[var(--tz-text)]"
                     >
                       <Upload className="w-2.5 h-2.5" />
                       <span>Файл PNG/JPG</span>
@@ -3057,7 +3057,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                           onLoadDemoReferenceScan();
                           onChangeCompositeLayers?.({ referenceVisible: true });
                         }}
-                        className="px-1.5 py-0.5 rounded border border-[var(--tz-outline)] bg-[var(--tz-inset)] hover:bg-[var(--tz-hover)] text-[10px] text-[var(--tz-link)]"
+                        className="px-1.5 py-0.5 rounded border border-[var(--tz-outline)] bg-[var(--tz-inset)] hover:bg-[var(--tz-hover)] text-[11px] text-[var(--tz-link)]"
                       >
                         Демо-скан
                       </button>
@@ -3069,7 +3069,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                           e.stopPropagation();
                           onClearReferenceImage();
                         }}
-                        className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded border border-[var(--tz-outline)] bg-[var(--tz-inset)] hover:bg-rose-500/15 text-[10px] text-[var(--tz-err)]"
+                        className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded border border-[var(--tz-outline)] bg-[var(--tz-inset)] hover:bg-rose-500/15 text-[11px] text-[var(--tz-err)]"
                       >
                         <ImageOff className="w-2.5 h-2.5" />
                         <span>Очистить</span>
@@ -3119,12 +3119,12 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                       <div className="text-[11.5px] font-medium text-[var(--tz-text)] truncate">
                         Координатная сетка (см)
                       </div>
-                      <div className="text-[10px] text-[var(--tz-muted)] truncate">
+                      <div className="text-[11px] text-[var(--tz-muted)] truncate">
                         Миллиметровка 1:1 и оси отсчёта
                       </div>
                     </div>
                   </div>
-                  <span className="font-mono tabular-nums text-[10.5px] text-[var(--tz-muted)] w-8 text-right shrink-0">
+                  <span className="tabular-nums text-[11px] text-[var(--tz-muted)] w-8 text-right shrink-0">
                     {Math.round(compositeLayers.gridOpacity * 100)}%
                   </span>
                 </div>
@@ -3145,7 +3145,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                     type="button"
                     onClick={onOpenOutlinerTable}
                     title="Открыть табличный реестр и групповую замену параметров"
-                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-[var(--tz-outline)] bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[10.5px] text-[var(--tz-link)] font-medium"
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-[var(--tz-outline)] bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[11px] text-[var(--tz-link)] font-medium"
                   >
                     <Table2 className="w-3 h-3" />
                     <span>Таблица</span>
@@ -3154,7 +3154,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
               </div>
 
               <div className="flex flex-wrap items-center justify-between gap-1.5">
-                <div className="grid grid-cols-4 gap-1 text-[10.5px] flex-1 min-w-[200px]">
+                <div className="grid grid-cols-4 gap-1 text-[11px] flex-1 min-w-[200px]">
                   {[
                     { id: 'all' as const, label: `Все (${packageObjects.length + ownedPrimitives.length})` },
                     { id: 'packages' as const, label: `Пакеты (${packageObjects.length})` },
@@ -3165,7 +3165,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                       key={flt.id}
                       type="button"
                       onClick={() => setTreeFilter(flt.id)}
-                      className={`px-1.5 py-0.5 rounded border font-mono tabular-nums truncate ${
+                      className={`px-1.5 py-0.5 rounded border tabular-nums truncate ${
                         treeFilter === flt.id
                           ? 'bg-[var(--tz-active)] text-[var(--tz-text)] border-[var(--tz-accent)] font-semibold'
                           : 'bg-[var(--tz-inset)] text-[var(--tz-muted)] hover:text-[var(--tz-text)] border-[var(--tz-outline)]'
@@ -3180,7 +3180,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                     type="button"
                     data-testid="inspector-open-figure-explorer-btn"
                     onClick={onOpenFigureExplorer}
-                    className="px-2 py-0.5 rounded border border-[var(--tz-outline)] bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[10.5px] font-medium text-[var(--tz-link)] whitespace-nowrap shrink-0"
+                    className="px-2 py-0.5 rounded border border-[var(--tz-outline)] bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[11px] font-medium text-[var(--tz-link)] whitespace-nowrap shrink-0"
                   >
                     Примеры фигур
                   </button>
@@ -3217,7 +3217,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                             {formatRecognizedPackageObjectLabelRu(pkg)}
                           </span>
                         </button>
-                        <div className="flex items-center gap-1 shrink-0 font-mono tabular-nums text-[10px]">
+                        <div className="flex items-center gap-1 shrink-0 tabular-nums text-[11px]">
                           <button
                             type="button"
                             onClick={() => onJumpToLine(pkg.startLine)}
@@ -3268,7 +3268,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                           }}
                           className="flex-1 min-w-0 flex items-center gap-2 text-left"
                         >
-                          <span className="font-mono tabular-nums text-[10px] text-[var(--tz-muted)] shrink-0">
+                          <span className="tabular-nums text-[11px] text-[var(--tz-muted)] shrink-0">
                             #{prim.id}
                           </span>
                           <span className="truncate">
@@ -3276,7 +3276,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                             {prim.values.node_id ? ` (${prim.values.node_id})` : ''}
                           </span>
                         </button>
-                        <div className="flex items-center gap-1 shrink-0 font-mono tabular-nums text-[10px]">
+                        <div className="flex items-center gap-1 shrink-0 tabular-nums text-[11px]">
                           <button
                             type="button"
                             onClick={() => onJumpToLine(prim.lineNumber)}
@@ -3331,12 +3331,12 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                         className={`w-full py-1 pr-2 ${indentCls} text-left flex items-center justify-between gap-2 text-[11px] hover:bg-[var(--tz-hover)]`}
                       >
                         <span className="truncate text-[var(--tz-text)]">
-                          <span className="font-mono text-[10px] text-[var(--tz-muted)] mr-1.5">
+                          <span className="font-mono text-[11px] text-[var(--tz-muted)] mr-1.5">
                             {node.packageBadge}
                           </span>
                           <span>{node.titleRu}</span>
                         </span>
-                        <span className="font-mono tabular-nums text-[10px] text-[var(--tz-muted)] shrink-0">
+                        <span className="tabular-nums text-[11px] text-[var(--tz-muted)] shrink-0">
                           :{node.lineNumber}
                         </span>
                       </button>
@@ -3390,7 +3390,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                     >
                       <div className="flex items-start justify-between gap-2">
                         <span
-                          className={`inline-flex items-center gap-1 font-medium font-mono tabular-nums ${
+                          className={`inline-flex items-center gap-1 font-medium tabular-nums ${
                             diag.severity === 'error' ? 'text-[var(--tz-err)]' : 'text-[var(--tz-warn)]'
                           }`}
                         >
@@ -3409,7 +3409,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                           <div className="flex items-center gap-1.5 shrink-0">
                             <span
                               data-testid="diag-external-file-badge"
-                              className="inline-flex items-center px-1.5 py-0.5 rounded border border-[var(--tz-warn-border)] bg-[var(--tz-warn-bg)] text-[10px] font-medium text-[var(--tz-warn)] whitespace-nowrap"
+                              className="inline-flex items-center px-1.5 py-0.5 rounded border border-[var(--tz-warn-border)] bg-[var(--tz-warn-bg)] text-[11px] font-medium text-[var(--tz-warn)] whitespace-nowrap"
                               title="Строка относится к дочернему файлу (переход в активный буфер заблокирован)"
                             >
                               Другой файл
@@ -3419,7 +3419,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                                 type="button"
                                 data-testid="diag-open-child-file-btn"
                                 onClick={() => onOpenDiagnosticChildFile(diag.file!, diag.lineNumber)}
-                                className="inline-flex items-center gap-1 text-[10.5px] font-medium text-[var(--tz-link)] hover:underline whitespace-nowrap"
+                                className="inline-flex items-center gap-1 text-[11px] font-medium text-[var(--tz-link)] hover:underline whitespace-nowrap"
                               >
                                 <span>Открыть файл</span>
                                 <ArrowRight className="w-3 h-3" />
@@ -3438,7 +3438,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                         ) : null}
                       </div>
                       {diag.isActiveBuffer === false && (
-                        <p className="text-[10.5px] text-[var(--tz-warn)]">
+                        <p className="text-[11px] text-[var(--tz-warn)]">
                           Строка относится к дочернему файлу (переход в активный буфер заблокирован).
                         </p>
                       )}
@@ -3462,7 +3462,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                             <button
                               type="button"
                               onClick={() => onOpenManualAnchor(diagAnchorId)}
-                              className="inline-flex items-center gap-1 px-2 py-1 text-[10.5px] font-mono rounded bg-[var(--tz-inset)] hover:bg-[var(--tz-hover)] text-[var(--tz-link)] border border-[var(--tz-outline)] whitespace-nowrap"
+                              className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-mono rounded bg-[var(--tz-inset)] hover:bg-[var(--tz-hover)] text-[var(--tz-link)] border border-[var(--tz-outline)] whitespace-nowrap"
                             >
                               <BookOpen className="w-3 h-3" />
                               <span>Правило в PDF</span>
@@ -3549,7 +3549,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                         <BookOpen className="w-3.5 h-3.5" />
                         <span>Открыть в PDF-мануале</span>
                       </span>
-                      <span className="font-mono tabular-nums text-[10px] text-[var(--tz-muted)]">
+                      <span className="tabular-nums text-[11px] text-[var(--tz-muted)]">
                         {(() => {
                           const targetAnchor = resolveManualAnchorForExtension(f1Extension.id);
                           const meta = resolveManualDocumentMeta(targetAnchor.docId);
@@ -3602,7 +3602,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                         <BookOpen className="w-3.5 h-3.5" />
                         <span>Открыть в PDF-мануале</span>
                       </span>
-                      <span className="font-mono tabular-nums text-[10px] text-[var(--tz-muted)]">
+                      <span className="tabular-nums text-[11px] text-[var(--tz-muted)]">
                         {(() => {
                           const targetAnchor = f1Tool
                             ? resolveManualAnchorForTool(f1Tool.id)
@@ -3627,7 +3627,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                       </pre>
                       <p>{f1Tool ? f1Tool.warningRu : f1Library?.warningRu}</p>
                       <p>{f1Tool ? f1Tool.interactionRu : f1Library?.interactionRu}</p>
-                      <div className="flex items-center justify-between pt-1 text-[10px]">
+                      <div className="flex items-center justify-between pt-1 text-[11px]">
                         <span>
                           Раздел PGF Manual: §{f1Tool ? f1Tool.manualSection : f1Library?.manualSection} · Движок: XeLaTeX
                         </span>

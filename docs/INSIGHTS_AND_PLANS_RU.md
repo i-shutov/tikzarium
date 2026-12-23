@@ -138,6 +138,15 @@
   - Ф3 (`ST-BPMN`, до инженерии): нативный zero-dep OMG BPMN 2.0 XML + BPMNDI (`bpmn.rs` + `bpmnStudio.ts`, отказ от `bpmn-js` из-за лицензии watermark и reserialization), 22-я IPC `tz_validate_and_export_bpmn`, XXE-отказ, сохранность `extensionElements` (`camunda:*`/`zeebe:*`)/комментариев/CRLF, интерактивный SVG-холст, экспорт audited SVG/TikZ/PDF и `12` карточек `F1` (НЕ execution engine).
   - Эргономика и настраиваемые наборы элементов (`UX-WS-01`, волны `E1–E4`): 6 пресетов (`sci-tikz` по умолчанию скрывает лишние домены `Asy/Typst/UML/BPMN` из тулбаров), поповер `⚙ Наборы`, WCAG 2.1 AA для всех 4 тем, компактный header `1024 px`, `Ctrl+K` во всех доменах, динамические размеры UML SVG и perimeter-clipping стрелок BPMN, клавиатурные сплиттеры.
 
+### WAVE-D: Волна D. Реальный `ARCH-API-01`, типизация IPC, единый каркас верстаков и типографика
+- **Горизонт**: Реализовано на `develop` после выпуска `v1.1.0` (`caa3b7f`)
+- **Статус**: **ГОТОВО НА `develop` (`HOSTED_GUI`)**
+- **Ключевые результаты**:
+  - `crates/tikzarium-cli`: подкоманды `doctor [--json]`, `build --engine xelatex|lualatex` (`.tex`/`.tikz`/`.asy`/`.typ`/`.uml`/`.bpmn`), `export`, `scan`, `patch`, `deps`, `control` (ограниченный `1 MiB` stdio JSONL-сервер); `11/11` unit + `5/5` integration (`doctor_unix.rs`), `clippy -D warnings = 0`.
+  - `StudioControlEngine`: `98` операций (`64` v1/v2 + `34` мультидоменных в `studioMultiDomainOps.ts`), жёсткая allowlist/bounds-валидация и XXE fail-closed; opt-in живой мост `window.__TIKZARIUM_STUDIO_API__` (`liveStudioAutomationBridge.ts`, безопасный `indexOf`/`slice` патч вместо `String.replace`).
+  - Типизированные IPC Request DTO в `src-tauri/src/commands/` (`SaveDocumentRequest`, `ExportPublicationGraphicRequest`, `PlanScientificLiteralEditRequest`, `RenderFailureMeta` — `0` `too_many_arguments`); `TAURI_V2_IPC_CATALOG` синхронизирован со всеми `22` зарегистрированными `#[tauri::command]`.
+  - Единый каркас верстаков (`WorkbenchInlineShell`, `useWorkbenchShortcuts`, `useWorkbenchDocument`) во всех 4 вторичных студиях (`Asymptote`, `Typst/CeTZ`, `UML 2.5`, `BPMN 2.0`) с индивидуальными `<Suspense>`, единым статус-баром и единой UI-типографикой (`var(--font-sans)` + `tabular-nums`, линейки без хардкода `JetBrains Mono`, `320` микрошрифтов подняты до `>= 11px`).
+
 ### PHASE-F4-F9: Фазы Ф4–Ф9. `ST-ENG` → `ST-CHEMBIO` → `ST-ANIM` → `ST-OTHER` → `ST-DATA` → консолидация
 - **Горизонт**: Последовательная очередь (`ST-DATA` строго последним)
 - **Статус**: **В ОЧЕРЕДИ ПРИОРИТЕТА**

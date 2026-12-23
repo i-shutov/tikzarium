@@ -103,7 +103,7 @@ export const WorkspaceDomainModeBar: React.FC<WorkspaceDomainModeBarProps> = ({
           >
             <Icon className="w-3.5 h-3.5 shrink-0" />
             <span>{tab.labelRu}</span>
-            <span className="font-mono text-[10px] opacity-80">{tab.badge}</span>
+            <span className="text-[11px] opacity-75">{tab.badge}</span>
           </button>
         );
       })}
@@ -114,7 +114,7 @@ export const WorkspaceDomainModeBar: React.FC<WorkspaceDomainModeBarProps> = ({
           data-testid="pin-temporary-domain-btn"
           onClick={() => onPinDomain(activeMode as OptionalDomainId)}
           title="Закрепить этот формат в панели вкладок"
-          className="h-6 px-2 rounded inline-flex items-center gap-1 border border-[var(--tz-info-border)] bg-[var(--tz-info-bg)] text-[var(--tz-info)] hover:bg-[var(--tz-hover)] text-[10.5px] whitespace-nowrap shrink-0"
+          className="h-6 px-2 rounded inline-flex items-center gap-1 border border-[var(--tz-info-border)] bg-[var(--tz-info-bg)] text-[var(--tz-info)] hover:bg-[var(--tz-hover)] text-[11px] whitespace-nowrap shrink-0"
         >
           <Pin className="w-3 h-3 shrink-0" />
           <span>Закрепить</span>

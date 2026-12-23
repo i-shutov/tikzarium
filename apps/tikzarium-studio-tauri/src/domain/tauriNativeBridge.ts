@@ -323,6 +323,34 @@ export const TAURI_V2_IPC_CATALOG: readonly TauriIpcCommandSpec[] = [
     purposeRu: 'Read-only аудит .csv/.dat зависимостей рисунка: расчёт SHA-256, размер и проверка свежести (FRESH / STALE / UNBUILT / MISSING).',
     securityInvariantRu: 'Канонизация base_dir и каждого файла, блокировка .., абсолютных путей, управляющих символов, выхода symlink и лимит 16 МиБ.',
   },
+  {
+    command: 'tz_render_typst',
+    rustHandler: 'commands::tz_render_typst',
+    upstreamCrateBinding: 'tikzarium_core::TypstBuildService::run + pdftoppm',
+    purposeRu: 'Внешняя оффлайн-компиляция .typ / CeTZ -> PDF и PNG с проверкой локального кэша @preview/cetz.',
+    securityInvariantRu: 'Только локальные пакеты без сети и автоустановки; прямой argv-вызов и отмена дерева процесса.',
+  },
+  {
+    command: 'tz_open_relative_project_file',
+    rustHandler: 'commands::tz_open_relative_project_file',
+    upstreamCrateBinding: 'std::fs::canonicalize + containment check',
+    purposeRu: 'Безопасное открытие относительного дочернего файла проекта (например, из \\input/\\include) для перехода по диагностике.',
+    securityInvariantRu: 'Строгая канонизация пути внутри каталога активного проекта, запрет .., абсолютных путей и symlink-выхода.',
+  },
+  {
+    command: 'tz_render_plantuml',
+    rustHandler: 'commands::tz_render_plantuml',
+    upstreamCrateBinding: 'tikzarium_core::PlantUmlBuildService::run + pdftoppm',
+    purposeRu: 'Внешняя компиляция диаграмм UML (PlantUML / TikZ-UML) -> PDF/PNG (preview / HOSTED_GUI).',
+    securityInvariantRu: 'Отключение сетевых/опасных директив (!includeurl/!pragma), без автоустановки и скрытых откатов.',
+  },
+  {
+    command: 'tz_validate_and_export_bpmn',
+    rustHandler: 'commands::tz_validate_and_export_bpmn',
+    upstreamCrateBinding: 'tikzarium_core::{parse_and_validate_bpmn_xml, render_bpmn_to_svg, export_bpmn_to_standalone_tikz}',
+    purposeRu: 'Нативная zero-dep валидация OMG BPMN 2.0 XML + BPMNDI и экспорт в SVG / standalone TikZ (preview / HOSTED_GUI).',
+    securityInvariantRu: 'Строгий XXE/DOCTYPE-отказ, сохранность extensionElements/комментариев/CRLF и аудит безопасности SVG.',
+  },
 ] as const;
 
 function resolveGlobalTauriInternals(
@@ -489,18 +517,20 @@ export async function tauriSaveTexDocument(
   return invokeTauriCommand<TauriSavedDocument>(
     'tz_save_document',
     {
-      path: targetPath,
-      source,
-      ...(options?.docId ? { docId: options.docId } : {}),
-      ...(options?.expectedBaselineSha256
-        ? { expectedBaselineSha256: options.expectedBaselineSha256 }
-        : {}),
-      ...(options?.copyResourcesFromDir
-        ? { copyResourcesFromDir: options.copyResourcesFromDir }
-        : {}),
-      ...(options?.relativeResources && options.relativeResources.length > 0
-        ? { relativeResources: options.relativeResources }
-        : {}),
+      req: {
+        path: targetPath,
+        source,
+        ...(options?.docId ? { docId: options.docId } : {}),
+        ...(options?.expectedBaselineSha256
+          ? { expectedBaselineSha256: options.expectedBaselineSha256 }
+          : {}),
+        ...(options?.copyResourcesFromDir
+          ? { copyResourcesFromDir: options.copyResourcesFromDir }
+          : {}),
+        ...(options?.relativeResources && options.relativeResources.length > 0
+          ? { relativeResources: options.relativeResources }
+          : {}),
+      },
     },
     explicitGlobal
   );
@@ -557,12 +587,14 @@ export async function tauriSaveAsymptoteDocument(
   return invokeTauriCommand<TauriSavedDocument>(
     'tz_save_document',
     {
-      path: targetPath,
-      source,
-      ...(options?.docId ? { docId: options.docId } : {}),
-      ...(options?.expectedBaselineSha256
-        ? { expectedBaselineSha256: options.expectedBaselineSha256 }
-        : {}),
+      req: {
+        path: targetPath,
+        source,
+        ...(options?.docId ? { docId: options.docId } : {}),
+        ...(options?.expectedBaselineSha256
+          ? { expectedBaselineSha256: options.expectedBaselineSha256 }
+          : {}),
+      },
     },
     explicitGlobal
   );
@@ -717,12 +749,14 @@ export async function tauriExportAuthoritativeSvg(
   return invokeTauriCommand<TauriExportGraphicResult>(
     'tz_export_publication_graphic',
     {
-      destinationPath: picked,
-      pdfBase64,
-      format: 'svg',
-      dpi: null,
-      expectedSourceSha256,
-      builtSourceSha256,
+      req: {
+        destinationPath: picked,
+        pdfBase64,
+        format: 'svg',
+        dpi: null,
+        expectedSourceSha256,
+        builtSourceSha256,
+      },
     },
     explicitGlobal
   );
@@ -755,12 +789,14 @@ export async function tauriExportAuthoritativePng(
   return invokeTauriCommand<TauriExportGraphicResult>(
     'tz_export_publication_graphic',
     {
-      destinationPath: picked,
-      pdfBase64,
-      format: 'png',
-      dpi,
-      expectedSourceSha256,
-      builtSourceSha256,
+      req: {
+        destinationPath: picked,
+        pdfBase64,
+        format: 'png',
+        dpi,
+        expectedSourceSha256,
+        builtSourceSha256,
+      },
     },
     explicitGlobal
   );
@@ -829,12 +865,14 @@ export async function tauriSaveTypstDocument(
   return invokeTauriCommand<TauriSavedDocument>(
     'tz_save_document',
     {
-      path: targetPath,
-      source,
-      ...(options?.docId ? { docId: options.docId } : {}),
-      ...(options?.expectedBaselineSha256
-        ? { expectedBaselineSha256: options.expectedBaselineSha256 }
-        : {}),
+      req: {
+        path: targetPath,
+        source,
+        ...(options?.docId ? { docId: options.docId } : {}),
+        ...(options?.expectedBaselineSha256
+          ? { expectedBaselineSha256: options.expectedBaselineSha256 }
+          : {}),
+      },
     },
     explicitGlobal
   );
@@ -1056,12 +1094,14 @@ export async function tauriPlanScientificLiteralEdit(
   return invokeTauriCommand<TauriScientificLiteralPatchResponse>(
     'tz_plan_scientific_literal_edit',
     {
-      source: request.source,
-      revision: request.revision,
-      instanceIndex: request.instanceIndex,
-      key: request.key,
-      expectedOld: request.expectedOld,
-      replacement: request.replacement,
+      req: {
+        source: request.source,
+        revision: request.revision,
+        instanceIndex: request.instanceIndex,
+        key: request.key,
+        expectedOld: request.expectedOld,
+        replacement: request.replacement,
+      },
     },
     explicitGlobal
   );

@@ -51,7 +51,7 @@ export const WorkbenchDependenciesTab: React.FC<WorkbenchDependenciesTabProps> =
   return (
     <div className="flex-1 min-h-0 overflow-y-auto p-2.5 space-y-2.5">
       <div className="flex items-center justify-between gap-2">
-        <span className="text-[10px] text-[var(--tz-muted)]">{summaryLabel}</span>
+        <span className="text-[11px] text-[var(--tz-muted)]">{summaryLabel}</span>
         <button
           type="button"
           data-testid={refreshButtonTestId}
@@ -66,7 +66,7 @@ export const WorkbenchDependenciesTab: React.FC<WorkbenchDependenciesTabProps> =
                   : 'Проверить контрольные суммы (SHA-256) локальных зависимостей'
           }
           onClick={onRefresh}
-          className="h-6 px-2 inline-flex items-center gap-1 rounded border border-[var(--tz-outline)] bg-[var(--tz-panel)] hover:bg-[var(--tz-hover)] disabled:opacity-40 text-[10px]"
+          className="h-6 px-2 inline-flex items-center gap-1 rounded border border-[var(--tz-outline)] bg-[var(--tz-panel)] hover:bg-[var(--tz-hover)] disabled:opacity-40 text-[11px]"
         >
           <RefreshCw className={`w-3 h-3 ${depChecking ? 'animate-spin' : ''}`} />
           <span>Проверить файлы</span>
@@ -74,19 +74,19 @@ export const WorkbenchDependenciesTab: React.FC<WorkbenchDependenciesTabProps> =
       </div>
 
       {depErrorRu && (
-        <div className="p-2 rounded border border-[var(--tz-err-border)] bg-[var(--tz-err-bg)] text-[var(--tz-err)] text-[10.5px]">
+        <div className="p-2 rounded border border-[var(--tz-err-border)] bg-[var(--tz-err-bg)] text-[var(--tz-err)] text-[11px]">
           {depErrorRu}
         </div>
       )}
 
       {localDepPaths.length > maxPaths && (
-        <div className="p-2 rounded border border-[var(--tz-err-border)] bg-[var(--tz-err-bg)] text-[var(--tz-err)] text-[10.5px]">
+        <div className="p-2 rounded border border-[var(--tz-err-border)] bg-[var(--tz-err-bg)] text-[var(--tz-err)] text-[11px]">
           Найдено {localDepPaths.length} локальных зависимостей (лимит: {maxPaths}). Экспорт заблокирован.
         </div>
       )}
 
       {localDeps.length > 0 && !nativePath && (
-        <div className="p-2 rounded border border-[var(--tz-warn-border)] bg-[var(--tz-warn-bg)] text-[var(--tz-warn)] text-[10.5px]">
+        <div className="p-2 rounded border border-[var(--tz-warn-border)] bg-[var(--tz-warn-bg)] text-[var(--tz-warn)] text-[11px]">
           {saveToCheckNotice}
         </div>
       )}
@@ -132,26 +132,26 @@ export const WorkbenchDependenciesTab: React.FC<WorkbenchDependenciesTabProps> =
                 className="p-2 rounded border border-[var(--tz-outline)] bg-[var(--tz-panel)] space-y-1"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-mono text-[10px] truncate">{dep.displayPath}</span>
+                  <span className="font-mono text-[11px] truncate">{dep.displayPath}</span>
                   <button
                     type="button"
                     title={`Перейти к строке ${dep.line}`}
                     onClick={() => onJumpToLine(dep.line, dep.rawTarget)}
-                    className="font-mono text-[10px] text-[var(--tz-link)] hover:underline"
+                    className="font-mono text-[11px] text-[var(--tz-link)] hover:underline"
                   >
                     стр. {dep.line}
                   </button>
                 </div>
-                <div className="flex items-center justify-between text-[10px]">
+                <div className="flex items-center justify-between text-[11px]">
                   <span className="font-mono text-[var(--tz-muted)]">{dep.kindLabel}</span>
                   <span
-                    className={`px-1.5 py-0.5 rounded border text-[10.5px] ${dependencyBadgeClass(statusLabel)}`}
+                    className={`px-1.5 py-0.5 rounded border text-[11px] ${dependencyBadgeClass(statusLabel)}`}
                   >
                     {statusTextRu}
                   </span>
                 </div>
                 {row?.sha256 && (
-                  <div className="text-[10.5px] font-mono text-[var(--tz-muted)] truncate">
+                  <div className="text-[11px] font-mono text-[var(--tz-muted)] truncate">
                     sha256:{row.sha256.slice(0, 12)}
                     {typeof row.bytes === 'number' ? ` · ${row.bytes} Б` : ''}
                   </div>

@@ -1,3 +1,5 @@
+mod commands_ext;
+mod control;
 mod help;
 
 use std::{
@@ -9,14 +11,13 @@ use std::{
 };
 use tikzarium_core::{
     AsymptoteBuildError, AsymptoteBuildRequest, AsymptoteBuildService, AsymptoteEnvironment,
-    AsymptoteTexBackend, BuildOptions, BuildRequest, BuildService, PackageProbe, TexDistribution,
-    TexEnvironment, TypstEnvironment, audit_font_log, discover_local_cetz_package,
-    discover_pdftocairo, inspect_xelatex,
+    AsymptoteTexBackend, PackageProbe, TexDistribution, TexEngineKind, TexEnvironment,
+    TypstEnvironment, discover_local_cetz_package, discover_pdftocairo, inspect_xelatex,
 };
 
 fn usage() {
     eprintln!(
-        "Usage: tikzarium-cli doctor | help [--all|query|exact-id] | build <source.tex|source.asy> <output.pdf> [--log <logfile.log>] [--tex <xelatex|lualatex|none>]"
+        "Usage: tikzarium-cli doctor [--json] | help [--all|query|exact-id] | build <source.tex|source.asy|source.typ|source.uml|source.bpmn> <output.pdf|output.svg|output.tex> [--log <logfile.log>] [--tex <xelatex|lualatex|none>] [--engine <xelatex|lualatex>] [--json] | export <input.pdf> <output.svg|output.png> [--format svg|png] [--dpi <72..600>] [--json] | scan <source.tex> [--revision <u64>] [--json] | patch <source.tex> --instance <idx> --key <key> --expected-old <val> --replacement <val> [--out <dest.tex> | --in-place] [--revision <u64>] [--json] | deps <source.tex> [--base-dir <dir>] [--json] | control"
     );
 }
 
@@ -26,22 +27,33 @@ struct ParsedBuildArgs {
     destination: PathBuf,
     log_path: Option<PathBuf>,
     asy_tex_backend: Option<AsymptoteTexBackend>,
+    tex_engine: TexEngineKind,
+    json: bool,
+}
+
+fn has_ext(path: &Path, exts: &[&str]) -> bool {
+    path.extension()
+        .and_then(|ext| ext.to_str())
+        .is_some_and(|ext| exts.iter().any(|e| ext.eq_ignore_ascii_case(e)))
 }
 
 fn is_asymptote_source(path: &Path) -> bool {
-    path.extension()
-        .and_then(|ext| ext.to_str())
-        .is_some_and(|ext| ext.eq_ignore_ascii_case("asy"))
+    has_ext(path, &["asy"])
 }
 
 fn parse_build_args(args: &[String]) -> Result<ParsedBuildArgs, String> {
     if args.len() < 4 {
-        return Err("Expected: build <source.tex|source.asy> <output.pdf>".to_owned());
+        return Err(
+            "Expected: build <source.tex|source.asy|source.typ|source.uml|source.bpmn> <output>"
+                .to_owned(),
+        );
     }
     let source = PathBuf::from(&args[2]);
     let destination = PathBuf::from(&args[3]);
     let mut log_path: Option<PathBuf> = None;
     let mut raw_tex: Option<String> = None;
+    let mut raw_engine: Option<String> = None;
+    let mut json = false;
     let mut i = 4usize;
     while i < args.len() {
         match args[i].as_str() {
@@ -73,6 +85,20 @@ fn parse_build_args(args: &[String]) -> Result<ParsedBuildArgs, String> {
                 raw_tex = Some(val.clone());
                 i += 2;
             }
+            "--engine" => {
+                let Some(val) = args.get(i + 1) else {
+                    return Err("Missing engine after --engine.".to_owned());
+                };
+                if raw_engine.is_some() {
+                    return Err("Duplicate --engine option.".to_owned());
+                }
+                raw_engine = Some(val.clone());
+                i += 2;
+            }
+            "--json" => {
+                json = true;
+                i += 1;
+            }
             other => {
                 return Err(format!("Unknown build option: {other}"));
             }
@@ -80,6 +106,11 @@ fn parse_build_args(args: &[String]) -> Result<ParsedBuildArgs, String> {
     }
 
     let asy_tex_backend = if is_asymptote_source(&source) {
+        if raw_engine.is_some() {
+            return Err(
+                "Option --engine is only supported for TeX (.tex/.tikz) inputs.".to_owned(),
+            );
+        }
         let spec = raw_tex.as_deref().unwrap_or("xelatex");
         Some(AsymptoteTexBackend::parse_explicit(spec).map_err(|bad| {
             format!("Unsupported Asymptote --tex backend '{bad}' (expected xelatex|lualatex|none).")
@@ -91,11 +122,27 @@ fn parse_build_args(args: &[String]) -> Result<ParsedBuildArgs, String> {
         None
     };
 
+    let tex_engine = match raw_engine.as_deref() {
+        None | Some("xelatex") => TexEngineKind::XeLaTeX,
+        Some("lualatex") => TexEngineKind::LuaLaTeX,
+        Some(other) => {
+            return Err(format!(
+                "Unsupported TeX --engine '{other}' (expected xelatex|lualatex)."
+            ));
+        }
+    };
+
+    if has_ext(&source, &["typ", "puml", "plantuml", "uml", "bpmn"]) && raw_engine.is_some() {
+        return Err("Option --engine is only supported for TeX (.tex/.tikz) inputs.".to_owned());
+    }
+
     Ok(ParsedBuildArgs {
         source,
         destination,
         log_path,
         asy_tex_backend,
+        tex_engine,
+        json,
     })
 }
 
@@ -108,6 +155,7 @@ fn write_log_file(path: &Path, content: &str) -> io::Result<()> {
     fs::write(path, content)
 }
 
+#[cfg(test)]
 fn safe_pdf_target(source: &Path, destination: &Path) -> bool {
     if !destination
         .extension()
@@ -163,6 +211,9 @@ fn main() -> ExitCode {
                     ExitCode::from(1)
                 }
             }
+        }
+        Some("doctor") if args.len() == 3 && args[2] == "--json" => {
+            ExitCode::from(commands_ext::handle_doctor_json() as u8)
         }
         Some("doctor") if args.len() == 2 => {
             let environment = TexEnvironment::discover();
@@ -358,9 +409,88 @@ fn main() -> ExitCode {
                 destination,
                 log_path,
                 asy_tex_backend,
+                tex_engine,
+                json,
             } = parsed;
-            if !safe_pdf_target(&source, &destination) {
-                eprintln!("Refusing output path: expected a .pdf that is not the input source.");
+
+            if has_ext(&source, &["typ"]) {
+                return match commands_ext::build_typst_file(&source, &destination) {
+                    Ok(report) => {
+                        if json {
+                            commands_ext::print_json(&report);
+                        } else {
+                            println!(
+                                "Built Typst PDF: {} bytes in {} ms",
+                                report.bytes, report.elapsed_ms
+                            );
+                        }
+                        ExitCode::SUCCESS
+                    }
+                    Err((code, msg)) => {
+                        if json {
+                            commands_ext::print_json(
+                                &serde_json::json!({ "ok": false, "error": msg }),
+                            );
+                        } else {
+                            eprintln!("{msg}");
+                        }
+                        ExitCode::from(code as u8)
+                    }
+                };
+            }
+
+            if has_ext(&source, &["puml", "plantuml", "uml"]) {
+                return match commands_ext::build_plantuml_file(&source, &destination) {
+                    Ok(report) => {
+                        if json {
+                            commands_ext::print_json(&report);
+                        } else {
+                            println!(
+                                "Built PlantUML SVG: {} bytes in {} ms",
+                                report.bytes, report.elapsed_ms
+                            );
+                        }
+                        ExitCode::SUCCESS
+                    }
+                    Err((code, msg)) => {
+                        if json {
+                            commands_ext::print_json(
+                                &serde_json::json!({ "ok": false, "error": msg }),
+                            );
+                        } else {
+                            eprintln!("{msg}");
+                        }
+                        ExitCode::from(code as u8)
+                    }
+                };
+            }
+
+            if has_ext(&source, &["bpmn"]) {
+                return match commands_ext::build_bpmn_file(&source, &destination) {
+                    Ok(report) => {
+                        if json {
+                            commands_ext::print_json(&report);
+                        } else {
+                            println!("Built BPMN ({}): {} bytes", report.engine, report.bytes);
+                        }
+                        ExitCode::SUCCESS
+                    }
+                    Err((code, msg)) => {
+                        if json {
+                            commands_ext::print_json(
+                                &serde_json::json!({ "ok": false, "error": msg }),
+                            );
+                        } else {
+                            eprintln!("{msg}");
+                        }
+                        ExitCode::from(code as u8)
+                    }
+                };
+            }
+
+            if let Err(msg) = commands_ext::check_safe_output_path(&source, &destination, &["pdf"])
+            {
+                eprintln!("{msg}");
                 return ExitCode::from(4);
             }
 
@@ -387,7 +517,7 @@ fn main() -> ExitCode {
                     return ExitCode::from(2);
                 }
                 let req = AsymptoteBuildRequest {
-                    source,
+                    source: source.clone(),
                     executable,
                     tex_backend,
                     project_root: None,
@@ -414,18 +544,34 @@ fn main() -> ExitCode {
                         };
                         match write_pdf(&destination, &artifact.pdf) {
                             Ok(()) => {
-                                let dims = match artifact.page_size_pt {
-                                    Some((w, h)) => format!("{w:.2}x{h:.2} pt"),
-                                    None => "unknown size".to_owned(),
-                                };
-                                println!(
-                                    "Built Asymptote PDF: {} bytes ({dims}) in {:?} (-tex {})",
-                                    artifact.pdf.len(),
-                                    artifact.elapsed,
-                                    tex_backend.as_str()
-                                );
-                                if log_written && let Some(log) = log_path {
-                                    println!("Persistent Asymptote log: {}", log.display());
+                                if json {
+                                    commands_ext::print_json(&commands_ext::BuildJsonReport {
+                                        ok: true,
+                                        engine: format!("asymptote-{}", tex_backend.as_str()),
+                                        source: source.display().to_string(),
+                                        output: destination.display().to_string(),
+                                        bytes: artifact.pdf.len(),
+                                        output_sha256: commands_ext::sha256_bytes_hex(
+                                            &artifact.pdf,
+                                        ),
+                                        dependencies_count: 0,
+                                        elapsed_ms: artifact.elapsed.as_millis(),
+                                        warnings: Vec::new(),
+                                    });
+                                } else {
+                                    let dims = match artifact.page_size_pt {
+                                        Some((w, h)) => format!("{w:.2}x{h:.2} pt"),
+                                        None => "unknown size".to_owned(),
+                                    };
+                                    println!(
+                                        "Built Asymptote PDF: {} bytes ({dims}) in {:?} (-tex {})",
+                                        artifact.pdf.len(),
+                                        artifact.elapsed,
+                                        tex_backend.as_str()
+                                    );
+                                    if log_written && let Some(log) = log_path {
+                                        println!("Persistent Asymptote log: {}", log.display());
+                                    }
                                 }
                                 ExitCode::SUCCESS
                             }
@@ -442,55 +588,59 @@ fn main() -> ExitCode {
                         {
                             eprintln!("Cannot write Asymptote log {}: {write_err}", log.display());
                         }
-                        eprintln!("Asymptote build failed: {error}");
+                        if json {
+                            commands_ext::print_json(
+                                &serde_json::json!({ "ok": false, "error": error.to_string() }),
+                            );
+                        } else {
+                            eprintln!("Asymptote build failed: {error}");
+                        }
                         ExitCode::from(3)
                     }
                 };
             }
 
-            let env = TexEnvironment::discover();
-            let Some(xelatex) = env.xelatex else {
-                report_missing_engine();
-                return ExitCode::from(2);
-            };
-            let req = BuildRequest {
-                source,
-                xelatex,
-                pdf_renderer: env.pdf_renderer,
-                options: BuildOptions {
-                    rasterize_first_page: false,
-                    log_path: log_path.clone(),
-                    ..BuildOptions::default()
-                },
-            };
-            match BuildService::new().run(&req) {
-                Ok(artifact) => match write_pdf(&destination, &artifact.pdf) {
-                    Ok(()) => {
+            match commands_ext::build_tex_with_engine(
+                &source,
+                &destination,
+                tex_engine,
+                log_path.as_deref(),
+            ) {
+                Ok(report) => {
+                    if json {
+                        commands_ext::print_json(&report);
+                    } else {
                         println!(
-                            "Built {} bytes in {:?}; {} dependencies",
-                            artifact.pdf.len(),
-                            artifact.elapsed,
-                            artifact.dependencies.len()
+                            "Built {} bytes in {} ms; {} dependencies ({})",
+                            report.bytes,
+                            report.elapsed_ms,
+                            report.dependencies_count,
+                            report.engine
                         );
-                        for issue in audit_font_log(&artifact.log).issues {
-                            eprintln!("Figure font {:?}: {}", issue.kind, issue.message);
+                        for w in &report.warnings {
+                            eprintln!("Figure font {w}");
                         }
                         if let Some(log) = log_path {
                             println!("Persistent TeX log: {}", log.display());
                         }
-                        ExitCode::SUCCESS
                     }
-                    Err(error) => {
-                        eprintln!("Cannot atomically publish PDF: {error}");
-                        ExitCode::from(4)
+                    ExitCode::SUCCESS
+                }
+                Err((code, msg)) => {
+                    if json {
+                        commands_ext::print_json(&serde_json::json!({ "ok": false, "error": msg }));
+                    } else {
+                        eprintln!("{msg}");
                     }
-                },
-                Err(error) => {
-                    eprintln!("Build failed: {error}");
-                    ExitCode::from(3)
+                    ExitCode::from(code as u8)
                 }
             }
         }
+        Some("export") => ExitCode::from(commands_ext::run_export_cmd(&args) as u8),
+        Some("scan") => ExitCode::from(commands_ext::run_scan_cmd(&args) as u8),
+        Some("patch") => ExitCode::from(commands_ext::run_patch_cmd(&args) as u8),
+        Some("deps") => ExitCode::from(commands_ext::run_deps_cmd(&args) as u8),
+        Some("control") if args.len() == 2 => ExitCode::from(control::run_control_loop() as u8),
         _ => {
             usage();
             ExitCode::from(1)
@@ -528,21 +678,24 @@ mod tests {
     }
 
     #[test]
-    fn parse_build_args_supports_tex_and_asymptote_with_strict_validation() {
+    fn parse_build_args_supports_tex_lualatex_and_secondary_engines() {
         let tex = parse_build_args(&s(&["tikzarium-cli", "build", "a.tex", "b.pdf"])).unwrap();
+        assert_eq!(tex.tex_engine, TexEngineKind::XeLaTeX);
         assert_eq!(tex.asy_tex_backend, None);
-        assert_eq!(tex.log_path, None);
+        assert!(!tex.json);
 
-        let tex_log = parse_build_args(&s(&[
+        let lua = parse_build_args(&s(&[
             "tikzarium-cli",
             "build",
             "a.tex",
             "b.pdf",
-            "--log",
-            "c.log",
+            "--engine",
+            "lualatex",
+            "--json",
         ]))
         .unwrap();
-        assert_eq!(tex_log.log_path, Some(PathBuf::from("c.log")));
+        assert_eq!(lua.tex_engine, TexEngineKind::LuaLaTeX);
+        assert!(lua.json);
 
         let asy_default =
             parse_build_args(&s(&["tikzarium-cli", "build", "a.asy", "b.pdf"])).unwrap();
@@ -565,6 +718,39 @@ mod tests {
         assert_eq!(asy_none.asy_tex_backend, Some(AsymptoteTexBackend::None));
         assert_eq!(asy_none.log_path, Some(PathBuf::from("out.log")));
 
+        assert!(
+            parse_build_args(&s(&[
+                "tikzarium-cli",
+                "build",
+                "a.tex",
+                "b.pdf",
+                "--engine",
+                "pdflatex"
+            ]))
+            .is_err()
+        );
+        assert!(
+            parse_build_args(&s(&[
+                "tikzarium-cli",
+                "build",
+                "a.asy",
+                "b.pdf",
+                "--engine",
+                "lualatex"
+            ]))
+            .is_err()
+        );
+        assert!(
+            parse_build_args(&s(&[
+                "tikzarium-cli",
+                "build",
+                "a.typ",
+                "b.pdf",
+                "--engine",
+                "lualatex"
+            ]))
+            .is_err()
+        );
         assert!(
             parse_build_args(&s(&[
                 "tikzarium-cli",
@@ -601,5 +787,132 @@ mod tests {
         assert!(
             parse_build_args(&s(&["tikzarium-cli", "build", "a.asy", "b.pdf", "--wat"])).is_err()
         );
+    }
+
+    #[test]
+    fn scan_and_patch_preserve_crlf_and_unrelated_bytes() {
+        let src = "\\documentclass{standalone}\r\n\\usepackage{pgfplots}\r\n\\begin{document}\r\n\\begin{tikzpicture}\r\n\\begin{axis}[xmin=0,xmax=10]\r\n\\addplot[samples=21]{x};\r\n\\end{axis}\r\n\\end{tikzpicture}\r\n\\end{document}\r\n";
+        let scanned = commands_ext::scan_tex_source(src, 3);
+        assert!(scanned.ok);
+        let addplot = scanned
+            .instances
+            .iter()
+            .find(|i| i.kind == "addplot")
+            .expect("expected addplot instance");
+        let (report, patched) =
+            commands_ext::apply_scientific_patch(src, 3, addplot.index, "samples", "21", "45")
+                .expect("expected patch ok");
+        assert!(report.ok);
+        assert!(patched.contains("\\addplot[samples=45]{x};"));
+        assert!(patched.contains("\r\n"));
+        assert_eq!(patched.matches("\r\n").count(), src.matches("\r\n").count());
+    }
+
+    #[test]
+    fn deps_reject_traversal_and_absolute_paths() {
+        let dir = tempfile::tempdir().unwrap();
+        let src = "\\input{../secret.tex}\n\\begin{tikzpicture}\n\\draw plot file {/etc/passwd};\n\\end{tikzpicture}\n";
+        let report = commands_ext::inspect_tex_dependencies(src, dir.path());
+        assert!(!report.ok);
+        assert_eq!(
+            report
+                .items
+                .iter()
+                .filter(|i| i.status == "rejected")
+                .count(),
+            2
+        );
+    }
+
+    #[test]
+    fn export_rejects_bad_header_and_dpi() {
+        let dir = tempfile::tempdir().unwrap();
+        let bad_pdf = dir.path().join("bad.pdf");
+        fs::write(&bad_pdf, b"<html>nope</html>").unwrap();
+        let out_svg = dir.path().join("out.svg");
+        let err =
+            commands_ext::export_pdf_graphic(&bad_pdf, &out_svg, Some("svg"), None).unwrap_err();
+        assert!(err.1.contains("%PDF-"));
+
+        let out_png = dir.path().join("out.png");
+        let dpi_err = commands_ext::export_pdf_graphic(&bad_pdf, &out_png, Some("png"), Some(900))
+            .unwrap_err();
+        assert!(dpi_err.1.contains("72..=600"));
+    }
+
+    #[test]
+    fn control_jsonl_roundtrip_covers_api_scan_patch_and_bpmn() {
+        let desc = control::dispatch_control_line(r#"{"id":1,"op":"api.describe","params":{}}"#);
+        assert_eq!(desc["ok"], true);
+        assert_eq!(desc["id"], 1);
+        assert!(desc["result"]["operations"].as_array().unwrap().len() >= 11);
+        // Oversized line (> 1 MiB) containing a smuggled command after `\n` must drain cleanly
+        // and execute the next real line only once.
+        let mut input = vec![b'{'; 1024 * 1024 + 16];
+        input.extend_from_slice(br#"{"op":"unknown"}"#);
+        input.push(b'\n');
+        input.extend_from_slice(br#"{"id":2,"op":"api.describe","params":{}}"#);
+        input.push(b'\n');
+        let mut out = Vec::new();
+        assert_eq!(control::run_control_loop_io(input.as_slice(), &mut out), 0);
+        let lines: Vec<serde_json::Value> = String::from_utf8(out)
+            .unwrap()
+            .lines()
+            .map(|l| serde_json::from_str(l).unwrap())
+            .collect();
+        assert_eq!(lines.len(), 2);
+        assert_eq!(lines[0]["ok"], false);
+        assert!(lines[0]["error"].as_str().unwrap().contains("1 MiB"));
+        assert_eq!(lines[1]["ok"], true);
+        assert_eq!(lines[1]["id"], 2);
+
+        let xml = r#"<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" id="D1">
+  <bpmn:process id="P1">
+    <bpmn:startEvent id="S1" name="Start"/>
+    <bpmn:userTask id="T1" name="Work"/>
+    <bpmn:endEvent id="E1" name="End"/>
+    <bpmn:sequenceFlow id="F1" sourceRef="S1" targetRef="T1"/>
+    <bpmn:sequenceFlow id="F2" sourceRef="T1" targetRef="E1"/>
+  </bpmn:process>
+</bpmn:definitions>"#;
+        let line = serde_json::json!({
+            "id": "b1",
+            "op": "bpmn.validate",
+            "params": { "xml": xml }
+        })
+        .to_string();
+        let val = control::dispatch_control_line(&line);
+        assert_eq!(val["ok"], true);
+        assert_eq!(val["result"]["ok"], true);
+        assert_eq!(val["result"]["node_count"], 3);
+
+        let svg_line = serde_json::json!({
+            "id": "b2",
+            "op": "bpmn.export_svg",
+            "params": { "xml": xml }
+        })
+        .to_string();
+        let svg_resp = control::dispatch_control_line(&svg_line);
+        assert_eq!(svg_resp["ok"], true);
+        assert!(svg_resp["result"]["svg"].as_str().unwrap().contains("<svg"));
+
+        let tikz_line = serde_json::json!({
+            "id": "b3",
+            "op": "bpmn.export_tikz",
+            "params": { "xml": xml }
+        })
+        .to_string();
+        let tikz_resp = control::dispatch_control_line(&tikz_line);
+        assert_eq!(tikz_resp["ok"], true);
+        assert!(
+            tikz_resp["result"]["tex"]
+                .as_str()
+                .unwrap()
+                .contains("\\begin{tikzpicture}")
+        );
+
+        let bad = control::dispatch_control_line(r#"{"op":"does.not.exist","params":{}}"#);
+        assert_eq!(bad["ok"], false);
     }
 }

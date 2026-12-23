@@ -172,6 +172,18 @@ export const EXECUTION_WAVES: ExecutionWaveItem[] = [
     ],
   },
   {
+    waveId: 'WAVE-D',
+    titleRu: 'Волна D. Реальный `ARCH-API-01`, типизация IPC, единый каркас верстаков и типографика',
+    horizonRu: 'Реализовано на `develop` после выпуска `v1.1.0` (`caa3b7f`)',
+    statusRu: 'ГОТОВО НА `develop` (`HOSTED_GUI`)',
+    deliverablesRu: [
+      '`crates/tikzarium-cli`: подкоманды `doctor [--json]`, `build --engine xelatex|lualatex` (`.tex`/`.tikz`/`.asy`/`.typ`/`.uml`/`.bpmn`), `export`, `scan`, `patch`, `deps`, `control` (ограниченный `1 MiB` stdio JSONL-сервер); `11/11` unit + `5/5` integration (`doctor_unix.rs`), `clippy -D warnings = 0`.',
+      '`StudioControlEngine`: `98` операций (`64` v1/v2 + `34` мультидоменных в `studioMultiDomainOps.ts`), жёсткая allowlist/bounds-валидация и XXE fail-closed; opt-in живой мост `window.__TIKZARIUM_STUDIO_API__` (`liveStudioAutomationBridge.ts`, безопасный `indexOf`/`slice` патч вместо `String.replace`).',
+      'Типизированные IPC Request DTO в `src-tauri/src/commands/` (`SaveDocumentRequest`, `ExportPublicationGraphicRequest`, `PlanScientificLiteralEditRequest`, `RenderFailureMeta` — `0` `too_many_arguments`); `TAURI_V2_IPC_CATALOG` синхронизирован со всеми `22` зарегистрированными `#[tauri::command]`.',
+      'Единый каркас верстаков (`WorkbenchInlineShell`, `useWorkbenchShortcuts`, `useWorkbenchDocument`) во всех 4 вторичных студиях (`Asymptote`, `Typst/CeTZ`, `UML 2.5`, `BPMN 2.0`) с индивидуальными `<Suspense>`, единым статус-баром и единой UI-типографикой (`var(--font-sans)` + `tabular-nums`, линейки без хардкода `JetBrains Mono`, `320` микрошрифтов подняты до `>= 11px`).',
+    ],
+  },
+  {
     waveId: 'PHASE-F4-F9',
     titleRu: 'Фазы Ф4–Ф9. `ST-ENG` → `ST-CHEMBIO` → `ST-ANIM` → `ST-OTHER` → `ST-DATA` → консолидация',
     horizonRu: 'Последовательная очередь (`ST-DATA` строго последним)',

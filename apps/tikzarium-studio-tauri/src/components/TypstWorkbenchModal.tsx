@@ -1,5 +1,4 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { matchesPhysicalKey } from '../domain/keyboardShortcuts';
 import {
   AlertTriangle,
   BookOpen,
@@ -15,7 +14,6 @@ import {
   Stethoscope,
   Undo2,
   WrapText,
-  X,
 } from 'lucide-react';
 import { computeSourceDigest } from '../domain/sourceDigest';
 import type { BuildDiagnosticItem } from '../domain/sourcePatchEngine';
@@ -39,6 +37,8 @@ import type {
 import { WorkbenchCodeEditor } from './workbench/WorkbenchCodeEditor';
 import { WorkbenchDependenciesTab } from './workbench/WorkbenchDependenciesTab';
 import { WorkbenchExportButtons } from './workbench/WorkbenchExportButtons';
+import { WorkbenchInlineShell } from './workbench/WorkbenchInlineShell';
+import { useWorkbenchShortcuts } from './workbench/useWorkbenchShortcuts';
 import {
   WORKBENCH_MAX_DEP_PATHS,
   defaultExportFilename,
@@ -47,7 +47,6 @@ import {
   toLf,
 } from './workbench/workbenchTypes';
 import type { WorkbenchZoomMode } from './workbench/workbenchTypes';
-import { isImeComposingEvent } from './StudioModalShell';
 import {
   TYPST_F1_CATALOG,
   TYPST_PRESET_CATEGORIES,
@@ -820,108 +819,56 @@ export const TypstWorkbenchModal: React.FC<TypstWorkbenchModalProps> = ({
     [caretOffset, restoreCaret]
   );
 
-  useEffect(() => {
-    if (!open) return;
-    const onKeyDown = (ev: KeyboardEvent) => {
-      if (isImeComposingEvent(ev)) return;
-      if (ev.key === 'Escape') {
-        ev.preventDefault();
-        if (presetsOpen) {
-          setPresetsOpen(false);
-          return;
-        }
-        if (pendingPreset || pendingOpenConfirm) {
-          setPendingPreset(null);
-          setPendingOpenConfirm(false);
-          return;
-        }
-        // In inline workspace tab mode, Esc must never kick the user back to LaTeX/TikZ.
-        if (embedMode !== 'inline') {
-          onClose();
-        }
-        return;
+  useWorkbenchShortcuts({
+    enabled: open,
+    embedMode,
+    capture: false,
+    allowUndoInEditor: true,
+    modalGuardOpen: Boolean(presetsOpen || pendingPreset || pendingOpenConfirm),
+    editorRef: textareaRef,
+    onEscapeOverlay: () => {
+      if (presetsOpen) {
+        setPresetsOpen(false);
+        return true;
       }
-      if (ev.key === 'F1') {
-        ev.preventDefault();
-        setDrawerOpen(true);
-        setDrawerTab('f1');
-        return;
+      if (pendingPreset || pendingOpenConfirm) {
+        setPendingPreset(null);
+        setPendingOpenConfirm(false);
+        return true;
       }
-      if ((ev.ctrlKey || ev.metaKey) && ev.key === 'Enter') {
-        ev.preventDefault();
-        void handleBuild();
-        return;
-      }
-      if (
-        (ev.ctrlKey || ev.metaKey) &&
-        !ev.shiftKey &&
-        !ev.altKey &&
-        matchesPhysicalKey(ev, 'KeyO', 'o')
-      ) {
-        if (presetsOpen || pendingPreset || pendingOpenConfirm) return;
-        if (embedMode === 'inline' && document.querySelector('[role="dialog"][aria-modal="true"]')) {
-          return;
-        }
-        ev.preventDefault();
-        if (dirty) setPendingOpenConfirm(true);
-        else void runOpenFile();
-        return;
-      }
-      if (
-        (ev.ctrlKey || ev.metaKey) &&
-        !ev.shiftKey &&
-        !ev.altKey &&
-        matchesPhysicalKey(ev, 'KeyS', 's')
-      ) {
-        ev.preventDefault();
-        void handleSave();
-        return;
-      }
-      if (
-        (ev.ctrlKey || ev.metaKey) &&
-        matchesPhysicalKey(ev, 'Slash', '/') &&
-        ev.target === textareaRef.current
-      ) {
-        ev.preventDefault();
-        const el = textareaRef.current;
-        if (!el) return;
-        const toggled = toggleTypstLineComments(
-          el.value,
-          el.selectionStart ?? 0,
-          el.selectionEnd ?? 0
-        );
-        setHistory((prev) =>
-          pushTypstHistory(prev, toggled.textLf, toggled.selEnd, 'Комментирование //')
-        );
-        requestAnimationFrame(() => {
-          if (!textareaRef.current) return;
-          textareaRef.current.focus();
-          textareaRef.current.setSelectionRange(toggled.selStart, toggled.selEnd);
-        });
-        return;
-      }
-      const target = ev.target as HTMLElement | null;
-      const inOtherField =
-        target instanceof HTMLInputElement ||
-        target instanceof HTMLSelectElement ||
-        Boolean(target?.isContentEditable);
-      if (!inOtherField && (ev.ctrlKey || ev.metaKey) && !ev.altKey) {
-        const isZ = ev.code === 'KeyZ' || ev.key.toLowerCase() === 'z';
-        const isY = ev.code === 'KeyY' || ev.key.toLowerCase() === 'y';
-        if (isZ && !ev.shiftKey) {
-          ev.preventDefault();
-          handleUndo();
-          return;
-        }
-        if ((isZ && ev.shiftKey) || (isY && !ev.shiftKey)) {
-          ev.preventDefault();
-          handleRedo();
-        }
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [dirty, embedMode, handleBuild, handleRedo, handleSave, handleUndo, onClose, open, pendingOpenConfirm, pendingPreset, presetsOpen, runOpenFile]);
+      return false;
+    },
+    onHelp: () => {
+      setDrawerOpen(true);
+      setDrawerTab('f1');
+    },
+    onBuild: () => void handleBuild(),
+    onOpen: () => {
+      if (dirty) setPendingOpenConfirm(true);
+      else void runOpenFile();
+    },
+    onSave: () => void handleSave(),
+    onCommentToggle: () => {
+      const el = textareaRef.current;
+      if (!el) return;
+      const toggled = toggleTypstLineComments(
+        el.value,
+        el.selectionStart ?? 0,
+        el.selectionEnd ?? 0
+      );
+      setHistory((prev) =>
+        pushTypstHistory(prev, toggled.textLf, toggled.selEnd, 'Комментирование //')
+      );
+      requestAnimationFrame(() => {
+        if (!textareaRef.current) return;
+        textareaRef.current.focus();
+        textareaRef.current.setSelectionRange(toggled.selStart, toggled.selEnd);
+      });
+    },
+    onUndo: handleUndo,
+    onRedo: handleRedo,
+    onClose,
+  });
 
   if (!open) return null;
 
@@ -930,285 +877,303 @@ export const TypstWorkbenchModal: React.FC<TypstWorkbenchModalProps> = ({
   const previewIsStale = hasPreview && !exportCheck.allowed;
   const typstMissing = inTauri && runtimeInfo?.typstPresent === false;
   const cetzMissing = inTauri && usesCetz && runtimeInfo?.typstCetzPresent === false;
+  const typstVerShort = runtimeInfo?.typstVersion?.match(/(\d+(?:\.\d+)+)/)?.[1];
+  const cetzVerShort = runtimeInfo?.typstCetzVersion?.match(/(\d+(?:\.\d+)+)/)?.[1];
+  const typstBadgeLabel = !runtimeInfo
+    ? 'typst: ?'
+    : runtimeInfo.typstPresent
+      ? typstVerShort
+        ? `Typst ${typstVerShort}${cetzVerShort ? ` · CeTZ ${cetzVerShort}` : ''}`
+        : 'Typst OK'
+      : 'typst не найден';
+  const typstBadgeTitle = runtimeInfo?.typstVersion
+    ? `${runtimeInfo.typstVersion}${runtimeInfo.typstCetzVersion ? ` · CeTZ ${runtimeInfo.typstCetzVersion}` : ''} — нажмите для «Проверка TeX»`
+    : 'Открыть «Проверка TeX»';
   const previewScaleStyle =
     zoomMode === 'fit'
       ? { maxWidth: '100%', maxHeight: '100%' }
       : { width: `${zoomMode}%`, maxWidth: 'none' };
 
   return (
-    <div
-      data-testid="typst-workbench-modal"
-      className={
-        embedMode === 'inline'
-          ? 'flex-1 min-h-0 flex flex-col bg-[var(--tz-panel)] text-[var(--tz-text)] overflow-hidden'
-          : 'fixed inset-0 z-50 bg-black/65 backdrop-blur-[2px] flex items-center justify-center p-3'
+    <WorkbenchInlineShell
+      embedMode={embedMode}
+      testId="typst-workbench-modal"
+      ariaLabel="Генератор Typst / CeTZ (.typ)"
+      icon={<FileCode2 className="w-4 h-4" />}
+      titleRu="Typst / CeTZ"
+      filename={filename}
+      filenameTitle={nativePath ?? filename}
+      isDirty={dirty}
+      lineEnding={lineEnding}
+      onClose={onClose}
+      statusBadge={
+        <button
+          type="button"
+          onClick={() => {
+            onClose();
+            onOpenDoctor();
+          }}
+          title={typstBadgeTitle}
+          className={`tz-badge hover:opacity-90 ${
+            runtimeInfo?.typstPresent
+              ? 'border-[var(--tz-ok-border)] bg-[var(--tz-ok-bg)] text-[var(--tz-ok)]'
+              : 'border-[var(--tz-warn-border)] bg-[var(--tz-warn-bg)] text-[var(--tz-warn)]'
+          }`}
+        >
+          {runtimeInfo?.typstPresent ? (
+            <CheckCircle2 className="w-3 h-3 shrink-0" />
+          ) : (
+            <AlertTriangle className="w-3 h-3 shrink-0" />
+          )}
+          <span>{typstBadgeLabel}</span>
+        </button>
       }
-    >
-      <div
-        role={embedMode === 'inline' ? 'region' : 'dialog'}
-        aria-modal={embedMode === 'inline' ? undefined : true}
-        aria-label="Генератор Typst / CeTZ (.typ)"
-        className={
-          embedMode === 'inline'
-            ? 'w-full h-full min-h-0 bg-[var(--tz-panel)] text-[var(--tz-text)] flex flex-col overflow-hidden'
-            : 'w-full h-full max-w-[1440px] max-h-[92vh] rounded-lg border border-[var(--tz-outline)] bg-[var(--tz-panel)] text-[var(--tz-text)] shadow-2xl flex flex-col overflow-hidden'
-        }
-      >
-        {/* Header */}
-        <div className="flex items-center justify-between gap-2 px-3 py-2 border-b border-[var(--tz-outline)] bg-[var(--tz-panel)]">
-          <div className="flex items-center gap-2 min-w-0">
-            <span className="px-1.5 py-0.5 rounded bg-[var(--tz-info-bg)] text-[var(--tz-info)] border border-[var(--tz-info-border)] font-mono text-[10px] font-bold">
-              Typst / CeTZ
-            </span>
-            <span className="font-mono text-xs font-semibold truncate">
-              {filename}
-              {dirty ? ' *' : ''}
-            </span>
-            <span className="text-[10px] text-[var(--tz-muted)] font-mono shrink-0">
-              {lineEnding} · стр. {caretPos.line}:{caretPos.col}
-            </span>
-            {runtimeInfo?.typstVersion && (
-              <span className="hidden md:inline text-[10px] text-[var(--tz-ok)] font-mono truncate">
-                {runtimeInfo.typstVersion}
-                {runtimeInfo.typstCetzVersion ? ` · CeTZ ${runtimeInfo.typstCetzVersion}` : ''}
-              </span>
-            )}
-          </div>
+      toolbarRight={
+        <>
+          <button
+            type="button"
+            onClick={() => (dirty ? setPendingOpenConfirm(true) : void runOpenFile())}
+            title="Открыть файл .typ с диска (Ctrl+O)"
+            className="tz-btn"
+          >
+            <FolderOpen className="w-3.5 h-3.5" />
+            <span>Открыть</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => void handleSave()}
+            title="Сохранить файл .typ на диск (Ctrl+S)"
+            className="tz-btn"
+          >
+            <Save className="w-3.5 h-3.5" />
+            <span>Сохранить</span>
+          </button>
+          <button
+            type="button"
+            disabled={!canUndoTypstHistory(history)}
+            onClick={handleUndo}
+            title={
+              canUndoTypstHistory(history)
+                ? 'Отменить правку Typst (Ctrl+Z)'
+                : 'Нет правок для отмены'
+            }
+            aria-label="Отменить правку Typst"
+            className="tz-btn w-7 px-0"
+          >
+            <Undo2 className="w-3.5 h-3.5" />
+          </button>
+          <button
+            type="button"
+            disabled={!canRedoTypstHistory(history)}
+            onClick={handleRedo}
+            title={
+              canRedoTypstHistory(history)
+                ? 'Повторить правку Typst (Ctrl+Y)'
+                : 'Нет отменённых правок для повтора'
+            }
+            aria-label="Повторить правку Typst"
+            className="tz-btn w-7 px-0"
+          >
+            <Redo2 className="w-3.5 h-3.5" />
+          </button>
 
-          <div className="flex items-center gap-1.5 flex-wrap justify-end text-xs">
+          <div ref={presetMenuRef} className="relative">
             <button
               type="button"
-              onClick={() => (dirty ? setPendingOpenConfirm(true) : void runOpenFile())}
-              title="Открыть файл .typ с диска (Ctrl+O)"
-              className="h-7 inline-flex items-center gap-1 px-2 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] border border-[var(--tz-outline)]"
+              data-testid="typst-presets-btn"
+              aria-expanded={presetsOpen}
+              title={presetsOpen ? undefined : 'Открыть галерею шаблонов Typst / CeTZ'}
+              onClick={() => setPresetsOpen((v) => !v)}
+              className="tz-btn"
             >
-              <FolderOpen className="w-3.5 h-3.5" />
-              <span>Открыть</span>
+              <span>Шаблоны ({TYPST_PRESETS.length})</span>
+              <ChevronDown className="w-3 h-3" />
             </button>
-            <button
-              type="button"
-              onClick={() => void handleSave()}
-              title="Сохранить файл .typ на диск (Ctrl+S)"
-              className="h-7 inline-flex items-center gap-1 px-2 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] border border-[var(--tz-outline)]"
-            >
-              <Save className="w-3.5 h-3.5" />
-              <span>Сохранить</span>
-            </button>
-            <button
-              type="button"
-              disabled={!canUndoTypstHistory(history)}
-              onClick={handleUndo}
-              title={canUndoTypstHistory(history) ? 'Отменить правку Typst (Ctrl+Z)' : 'Нет правок для отмены'}
-              aria-label="Отменить правку Typst"
-              className="h-7 w-7 inline-flex items-center justify-center rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] disabled:opacity-40 border border-[var(--tz-outline)]"
-            >
-              <Undo2 className="w-3.5 h-3.5" />
-            </button>
-            <button
-              type="button"
-              disabled={!canRedoTypstHistory(history)}
-              onClick={handleRedo}
-              title={canRedoTypstHistory(history) ? 'Повторить правку Typst (Ctrl+Y)' : 'Нет отменённых правок для повтора'}
-              aria-label="Повторить правку Typst"
-              className="h-7 w-7 inline-flex items-center justify-center rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] disabled:opacity-40 border border-[var(--tz-outline)]"
-            >
-              <Redo2 className="w-3.5 h-3.5" />
-            </button>
-
-            <div ref={presetMenuRef} className="relative">
-              <button
-                type="button"
-                data-testid="typst-presets-btn"
-                aria-expanded={presetsOpen}
-                title={presetsOpen ? undefined : 'Открыть галерею шаблонов Typst / CeTZ'}
-                onClick={() => setPresetsOpen((v) => !v)}
-                className="h-7 inline-flex items-center gap-1 px-2 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] border border-[var(--tz-outline)]"
+            {presetsOpen && (
+              <div
+                data-testid="typst-presets-gallery"
+                className="absolute right-0 top-full mt-1 w-96 max-h-[26rem] z-50 rounded border border-[var(--tz-outline)] bg-[var(--tz-panel)] shadow-2xl flex flex-col overflow-hidden"
               >
-                <span>Шаблоны ({TYPST_PRESETS.length})</span>
-                <ChevronDown className="w-3 h-3" />
-              </button>
-              {presetsOpen && (
-                <div
-                  data-testid="typst-presets-gallery"
-                  className="absolute right-0 top-full mt-1 w-96 max-h-[26rem] z-50 rounded border border-[var(--tz-outline)] bg-[var(--tz-panel)] shadow-2xl flex flex-col overflow-hidden"
-                >
-                  <div className="px-2.5 py-2 border-b border-[var(--tz-outline)] bg-[var(--tz-inset)] flex flex-wrap gap-1">
-                    {TYPST_PRESET_CATEGORIES.map((cat) => {
-                      const active = presetCategory === cat.id;
-                      const count =
-                        cat.id === 'all'
-                          ? TYPST_PRESETS.length
-                          : TYPST_PRESETS.filter((p) => p.category === cat.id).length;
-                      return (
-                        <button
-                          key={cat.id}
-                          type="button"
-                          onClick={() => setPresetCategory(cat.id)}
-                          className={`px-2 py-0.5 rounded-full text-[10px] border ${
-                            active
-                              ? 'border-[var(--tz-accent)] bg-[var(--tz-accent)]/20 text-[var(--tz-link)]'
-                              : 'border-[var(--tz-outline)] bg-[var(--tz-panel)] text-[var(--tz-muted)]'
-                          }`}
-                        >
-                          {cat.labelRu} ({count})
-                        </button>
-                      );
-                    })}
-                  </div>
-                  <div className="flex-1 min-h-0 overflow-y-auto py-1">
-                    {filteredPresets.map((preset) => (
+                <div className="px-2.5 py-2 border-b border-[var(--tz-outline)] bg-[var(--tz-inset)] flex flex-wrap gap-1">
+                  {TYPST_PRESET_CATEGORIES.map((cat) => {
+                    const active = presetCategory === cat.id;
+                    const count =
+                      cat.id === 'all'
+                        ? TYPST_PRESETS.length
+                        : TYPST_PRESETS.filter((p) => p.category === cat.id).length;
+                    return (
                       <button
-                        key={preset.id}
+                        key={cat.id}
                         type="button"
-                        data-testid={`typst-preset-${preset.id}`}
-                        onClick={() => requestPreset(preset)}
-                        className="w-full text-left px-3 py-2 hover:bg-[var(--tz-hover)] flex flex-col gap-0.5 border-b border-[var(--tz-outline)]/40 last:border-b-0"
+                        onClick={() => setPresetCategory(cat.id)}
+                        className={`px-2 py-0.5 rounded-full text-[11px] border ${
+                          active
+                            ? 'border-[var(--tz-accent)] bg-[var(--tz-accent)]/20 text-[var(--tz-link)]'
+                            : 'border-[var(--tz-outline)] bg-[var(--tz-panel)] text-[var(--tz-muted)]'
+                        }`}
                       >
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="font-semibold text-xs truncate">{preset.labelRu}</span>
-                          <span className="shrink-0 text-[10.5px] font-mono px-1.5 py-0.5 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] text-[var(--tz-muted)]">
-                            {preset.usesCetz ? '@preview/cetz' : 'pure typst'}
-                          </span>
-                        </div>
-                        <span className="text-[10px] text-[var(--tz-muted)]">
-                          {preset.categoryRu} · {preset.shortHintRu}
-                        </span>
+                        {cat.labelRu} ({count})
                       </button>
-                    ))}
-                  </div>
+                    );
+                  })}
                 </div>
-              )}
-            </div>
-
-            <button
-              type="button"
-              onClick={() => setDrawerOpen((v) => !v)}
-              className={`h-7 inline-flex items-center gap-1 px-2 rounded border border-[var(--tz-outline)] ${
-                drawerOpen
-                  ? 'bg-[var(--tz-accent)]/20 text-[var(--tz-link)]'
-                  : 'bg-[var(--tz-button)] hover:bg-[var(--tz-hover)]'
-              }`}
-            >
-              <FileCode2 className="w-3.5 h-3.5" />
-              <span>Файлы / F1</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setSoftWrap((v) => !v)}
-              title="Перенос строк"
-              aria-label="Перенос строк Typst"
-              className={`h-7 w-7 inline-flex items-center justify-center rounded border border-[var(--tz-outline)] ${
-                softWrap ? 'bg-[var(--tz-accent)]/20 text-[var(--tz-link)]' : 'bg-[var(--tz-button)]'
-              }`}
-            >
-              <WrapText className="w-3.5 h-3.5" />
-            </button>
-            {building ? (
-              <button
-                type="button"
-                onClick={() => void handleStopBuild()}
-                className="h-7 inline-flex items-center gap-1 px-2.5 rounded bg-rose-600 hover:bg-rose-500 text-white font-semibold"
-              >
-                <Square className="w-3 h-3" />
-                <span>Стоп</span>
-              </button>
-            ) : (
-              <button
-                type="button"
-                data-testid="typst-build-btn"
-                onClick={() => void handleBuild()}
-                className="h-7 inline-flex items-center gap-1 px-2.5 rounded bg-[var(--tz-accent)] hover:opacity-90 text-white font-semibold"
-              >
-                <Play className="w-3.5 h-3.5" />
-                <span>Собрать PDF</span>
-              </button>
-            )}
-            {embedMode !== 'inline' && (
-              <button
-                type="button"
-                onClick={onClose}
-                title="Закрыть (Esc)"
-                aria-label="Закрыть генератор Typst"
-                className="h-7 w-7 inline-flex items-center justify-center rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] border border-[var(--tz-outline)]"
-              >
-                <X className="w-4 h-4" />
-              </button>
+                <div className="flex-1 min-h-0 overflow-y-auto py-1">
+                  {filteredPresets.map((preset) => (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      data-testid={`typst-preset-${preset.id}`}
+                      onClick={() => requestPreset(preset)}
+                      className="w-full text-left px-3 py-2 hover:bg-[var(--tz-hover)] flex flex-col gap-0.5 border-b border-[var(--tz-outline)]/40 last:border-b-0"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-semibold text-xs truncate">{preset.labelRu}</span>
+                        <span className="shrink-0 tz-badge">
+                          {preset.usesCetz ? 'CeTZ' : 'Typst'}
+                        </span>
+                      </div>
+                      <span className="text-[11px] text-[var(--tz-muted)]">
+                        {preset.categoryRu} · {preset.shortHintRu}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
             )}
           </div>
-        </div>
 
-        {/* Missing Engine / CeTZ / Conflict / Confirm Banners */}
-        {(typstMissing || cetzMissing) && (
-          <div className="px-3 py-1.5 border-b border-[var(--tz-warn-border)] bg-[var(--tz-warn-bg)] text-[var(--tz-warn)] text-xs flex items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5">
-              <Stethoscope className="w-3.5 h-3.5 shrink-0" />
-              {typstMissing
-                ? 'Внешний Typst CLI не найден. Тихая автоустановка запрещена — установите typst локально и проверьте в разделе «Проверка TeX».'
-                : 'Локальный кэш @preview/cetz не обнаружен. Для оффлайн-рендера CeTZ предзагрузите пакет или выберите шаблон «Чистый Typst».'}
-            </span>
+          <button
+            type="button"
+            onClick={() => setDrawerOpen((v) => !v)}
+            className={`tz-btn ${
+              drawerOpen ? 'bg-[var(--tz-accent)]/20 text-[var(--tz-link)]' : ''
+            }`}
+          >
+            <FileCode2 className="w-3.5 h-3.5" />
+            <span>Файлы / F1</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setSoftWrap((v) => !v)}
+            title="Перенос строк (Alt+Z)"
+            aria-label="Перенос строк Typst"
+            className={`tz-btn w-7 px-0 ${
+              softWrap ? 'bg-[var(--tz-accent)]/20 text-[var(--tz-link)]' : ''
+            }`}
+          >
+            <WrapText className="w-3.5 h-3.5" />
+          </button>
+          {building ? (
             <button
               type="button"
-              onClick={() => {
-                onClose();
-                onOpenDoctor();
-              }}
-              className="px-2 py-0.5 rounded border border-amber-400/50 bg-amber-500/20 hover:bg-amber-500/30 font-semibold shrink-0"
+              onClick={() => void handleStopBuild()}
+              className="tz-btn bg-rose-600 hover:bg-rose-500 border-rose-500 text-white font-semibold"
             >
-              Открыть Доктор
+              <Square className="w-3 h-3" />
+              <span>Стоп</span>
             </button>
-          </div>
-        )}
-
-        {externalConflict && (
-          <div className="px-3 py-1.5 border-b border-[var(--tz-warn-border)] bg-[var(--tz-warn-bg)] text-[var(--tz-warn)] text-xs flex items-center justify-between gap-2">
-            <span>
-              Файл <strong>{externalConflict.filename}</strong> изменён вне студии ({externalConflict.externalEditor}).
-            </span>
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                onClick={handleAcceptExternalConflict}
-                className="px-2 py-0.5 rounded bg-amber-500/30 border border-amber-400/60 font-semibold"
-              >
-                Перезагрузить с диска
-              </button>
-              <button
-                type="button"
-                onClick={() => setExternalConflict(null)}
-                className="px-2 py-0.5 rounded border border-[var(--tz-outline)]"
-              >
-                Оставить буфер
-              </button>
-            </div>
-          </div>
-        )}
-
-        {(pendingPreset || pendingOpenConfirm) && (
-          <div className="px-3 py-1.5 border-b border-[var(--tz-err-border)] bg-[var(--tz-err-bg)] text-[var(--tz-err)] text-xs flex items-center justify-between gap-2">
-            <span>Есть несохранённые правки в {filename}. Заменить содержимое буфера?</span>
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                onClick={() =>
-                  pendingPreset ? applyPresetNow(pendingPreset) : void runOpenFile()
-                }
-                className="px-2 py-0.5 rounded bg-rose-600 text-white font-semibold"
-              >
-                Да, заменить
-              </button>
+          ) : (
+            <button
+              type="button"
+              data-testid="typst-build-btn"
+              onClick={() => void handleBuild()}
+              title="Собрать PDF (Ctrl+Enter)"
+              className="tz-btn-primary"
+            >
+              <Play className="w-3.5 h-3.5" />
+              <span>Собрать PDF</span>
+            </button>
+          )}
+        </>
+      }
+      notice={
+        <>
+          {(typstMissing || cetzMissing) && (
+            <div className="px-3 py-1.5 border-b border-[var(--tz-warn-border)] bg-[var(--tz-warn-bg)] text-[var(--tz-warn)] text-xs flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5">
+                <Stethoscope className="w-3.5 h-3.5 shrink-0" />
+                {typstMissing
+                  ? 'Внешний Typst CLI не найден. Тихая автоустановка запрещена — установите typst локально и проверьте в разделе «Проверка TeX».'
+                  : 'Локальный кэш @preview/cetz не обнаружен. Для оффлайн-рендера CeTZ предзагрузите пакет или выберите шаблон «Чистый Typst».'}
+              </span>
               <button
                 type="button"
                 onClick={() => {
-                  setPendingPreset(null);
-                  setPendingOpenConfirm(false);
+                  onClose();
+                  onOpenDoctor();
                 }}
-                className="px-2 py-0.5 rounded border border-[var(--tz-outline)]"
+                className="tz-btn border-[var(--tz-warn-border)] bg-[var(--tz-warn-bg)] text-[var(--tz-warn)] font-semibold shrink-0"
               >
-                Отмена
+                Проверка TeX
               </button>
             </div>
-          </div>
-        )}
+          )}
+
+          {externalConflict && (
+            <div className="px-3 py-1.5 border-b border-[var(--tz-warn-border)] bg-[var(--tz-warn-bg)] text-[var(--tz-warn)] text-xs flex items-center justify-between gap-2">
+              <span>
+                Файл <strong>{externalConflict.filename}</strong> изменён вне студии (
+                {externalConflict.externalEditor}).
+              </span>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={handleAcceptExternalConflict}
+                  className="tz-btn border-[var(--tz-warn-border)] bg-amber-500/25 font-semibold"
+                >
+                  Перезагрузить с диска
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setExternalConflict(null)}
+                  className="tz-btn"
+                >
+                  Оставить буфер
+                </button>
+              </div>
+            </div>
+          )}
+
+          {(pendingPreset || pendingOpenConfirm) && (
+            <div className="px-3 py-1.5 border-b border-[var(--tz-err-border)] bg-[var(--tz-err-bg)] text-[var(--tz-err)] text-xs flex items-center justify-between gap-2">
+              <span>Есть несохранённые правки в {filename}. Заменить содержимое буфера?</span>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() =>
+                    pendingPreset ? applyPresetNow(pendingPreset) : void runOpenFile()
+                  }
+                  className="tz-btn bg-rose-600 border-rose-500 text-white font-semibold"
+                >
+                  Да, заменить
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPendingPreset(null);
+                    setPendingOpenConfirm(false);
+                  }}
+                  className="tz-btn"
+                >
+                  Отмена
+                </button>
+              </div>
+            </div>
+          )}
+        </>
+      }
+      statusLeft={
+        <>
+          <span className="truncate">{statusMessage ?? 'Готово.'}</span>
+          <span className="tabular-nums text-[var(--tz-muted)] shrink-0">
+            · стр. {caretPos.line}:{caretPos.col}
+          </span>
+        </>
+      }
+      statusRight={
+        <span>Ctrl+Enter сборка · Ctrl+S сохр. · Ctrl+/ комм. · Ctrl+Z/Y · F1 · Esc</span>
+      }
+    >
 
         {/* Main Split Body */}
         <div className="flex-1 min-h-0 flex">
@@ -1256,7 +1221,7 @@ export const TypstWorkbenchModal: React.FC<TypstWorkbenchModalProps> = ({
                     }`}
                   >
                     <span className="truncate">{d.message}</span>
-                    <span className="font-mono text-[10px] shrink-0">
+                    <span className="font-mono text-[11px] shrink-0">
                       {d.file ? `${d.file.split(/[\\/]/).pop()}:` : ''}
                       {d.line ?? '?'}
                     </span>
@@ -1284,12 +1249,12 @@ export const TypstWorkbenchModal: React.FC<TypstWorkbenchModalProps> = ({
                   <span className="text-[var(--tz-muted)]">Нет сборки</span>
                 )}
                 {lastRenderMs !== null && (
-                  <span className="font-mono text-[10px] text-[var(--tz-muted)]">
+                  <span className="tabular-nums text-[11px] text-[var(--tz-muted)]">
                     {lastRenderMs} мс
                   </span>
                 )}
                 {physicalDimsLabel && (
-                  <span className="font-mono text-[10px] text-[var(--tz-muted)] hidden xl:inline">
+                  <span className="tabular-nums text-[11px] text-[var(--tz-muted)] hidden xl:inline">
                     {physicalDimsLabel}
                   </span>
                 )}
@@ -1300,7 +1265,7 @@ export const TypstWorkbenchModal: React.FC<TypstWorkbenchModalProps> = ({
                   aria-label="Масштаб предпросмотра Typst"
                   value={zoomMode}
                   onChange={(ev) => setZoomMode(ev.target.value as PreviewZoomMode)}
-                  className="h-6 px-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] text-[10px]"
+                  className="h-6 px-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] text-[11px]"
                 >
                   <option value="fit">Вписать</option>
                   <option value="75">75%</option>
@@ -1410,12 +1375,12 @@ export const TypstWorkbenchModal: React.FC<TypstWorkbenchModalProps> = ({
                   extraFooter={
                     packageDeps.length > 0 ? (
                       <div className="space-y-1 pt-1 border-t border-[var(--tz-outline)]">
-                        <div className="text-[10px] text-[var(--tz-muted)]">Пакеты Typst Universe:</div>
+                        <div className="text-[11px] text-[var(--tz-muted)]">Пакеты Typst Universe:</div>
                         <div className="flex flex-wrap gap-1">
                           {packageDeps.map((dep) => (
                             <span
                               key={`pkg-${dep.resolvedPath}`}
-                              className="px-1.5 py-0.5 rounded border border-[var(--tz-outline)] bg-[var(--tz-panel)] font-mono text-[10px]"
+                              className="px-1.5 py-0.5 rounded border border-[var(--tz-outline)] bg-[var(--tz-panel)] font-mono text-[11px]"
                             >
                               {dep.resolvedPath}
                             </span>
@@ -1435,7 +1400,7 @@ export const TypstWorkbenchModal: React.FC<TypstWorkbenchModalProps> = ({
                           key={entry.id}
                           type="button"
                           onClick={() => setSelectedF1Id(entry.id)}
-                          className={`px-1.5 py-0.5 rounded border font-mono text-[10px] ${
+                          className={`px-1.5 py-0.5 rounded border font-mono text-[11px] ${
                             isActive
                               ? 'border-[var(--tz-accent)] bg-[var(--tz-accent)]/20 text-[var(--tz-link)] font-semibold'
                               : 'border-[var(--tz-outline)] bg-[var(--tz-panel)] text-[var(--tz-muted)]'
@@ -1452,11 +1417,11 @@ export const TypstWorkbenchModal: React.FC<TypstWorkbenchModalProps> = ({
                         <span className="font-mono font-bold text-xs text-[var(--tz-link)]">
                           {activeF1Entry.token}
                         </span>
-                        <span className="text-[10px] text-[var(--tz-muted)]">
+                        <span className="text-[11px] text-[var(--tz-muted)]">
                           {activeF1Entry.categoryRu}
                         </span>
                       </div>
-                      <pre className="p-1.5 rounded bg-[var(--tz-inset)] font-mono text-[10px] whitespace-pre-wrap break-words border border-[var(--tz-outline)]">
+                      <pre className="p-1.5 rounded bg-[var(--tz-inset)] font-mono text-[11px] whitespace-pre-wrap break-words border border-[var(--tz-outline)]">
                         {activeF1Entry.syntax}
                       </pre>
                       <div>
@@ -1475,10 +1440,10 @@ export const TypstWorkbenchModal: React.FC<TypstWorkbenchModalProps> = ({
                         <span className="text-[var(--tz-muted)]">Ограничения: </span>
                         {activeF1Entry.limitationsRu}
                       </div>
-                      <div className="text-[10px] text-[var(--tz-muted)]">
+                      <div className="text-[11px] text-[var(--tz-muted)]">
                         {activeF1Entry.manualLocatorRu}
                       </div>
-                      <pre className="p-1.5 rounded bg-[var(--tz-inset)] font-mono text-[10px] whitespace-pre-wrap break-words border border-[var(--tz-outline)]">
+                      <pre className="p-1.5 rounded bg-[var(--tz-inset)] font-mono text-[11px] whitespace-pre-wrap break-words border border-[var(--tz-outline)]">
                         {activeF1Entry.example}
                       </pre>
                       <button
@@ -1495,15 +1460,6 @@ export const TypstWorkbenchModal: React.FC<TypstWorkbenchModalProps> = ({
             </aside>
           )}
         </div>
-
-        {/* Footer */}
-        <div className="flex items-center justify-between gap-2 px-3 py-1 border-t border-[var(--tz-outline)] bg-[var(--tz-panel)] text-[11px] text-[var(--tz-muted)]">
-          <span className="truncate">{statusMessage ?? 'Готово.'}</span>
-          <span className="font-mono shrink-0">
-            Ctrl+Enter сборка · Ctrl+S сохр. · Ctrl+/ комм. · Ctrl+Z/Y · F1 · Esc
-          </span>
-        </div>
-      </div>
-    </div>
+    </WorkbenchInlineShell>
   );
 };

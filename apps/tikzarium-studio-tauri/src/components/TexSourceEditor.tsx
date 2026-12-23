@@ -1276,11 +1276,11 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
               {hoverInfo.categoryRu}
             </span>
             <span aria-hidden="true">·</span>
-            <span className="font-mono tabular-nums">Стр. {hoverInfo.lineNumber}</span>
+            <span className="tabular-nums">Стр. {hoverInfo.lineNumber}</span>
             {hoverInfo.ownedId !== undefined && (
               <>
                 <span aria-hidden="true">·</span>
-                <span className="font-mono tabular-nums text-[var(--tz-ok)]">n1 #{hoverInfo.ownedId}</span>
+                <span className="tabular-nums text-[var(--tz-ok)]">n1 #{hoverInfo.ownedId}</span>
               </>
             )}
           </div>
@@ -1292,13 +1292,13 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
                   ev.stopPropagation();
                   onOpenManualAnchor(hoverInfo.manualAnchorId!);
                 }}
-                className="pointer-events-auto inline-flex items-center gap-1 rounded-sm border border-[var(--tz-accent)]/50 bg-[var(--tz-inset)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--tz-link)] hover:underline"
+                className="pointer-events-auto inline-flex items-center gap-1 rounded-sm border border-[var(--tz-accent)]/50 bg-[var(--tz-inset)] px-1.5 py-0.5 font-mono text-[11px] text-[var(--tz-link)] hover:underline"
               >
                 <BookOpen className="w-2.5 h-2.5" />
                 <span>{hoverInfo.manualRef}</span>
               </button>
             ) : (
-              <span className="font-mono text-[10.5px] text-[var(--tz-muted)]">{hoverInfo.manualRef}</span>
+              <span className="font-mono text-[11px] text-[var(--tz-muted)]">{hoverInfo.manualRef}</span>
             ))}
         </div>
 
@@ -1312,7 +1312,7 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
 
         {hoverInfo.arguments.length > 0 && (
           <div className="border-t border-[var(--tz-outline)] pt-1.5 mb-1.5 flex flex-col gap-1">
-            <div className="text-[10.5px] font-medium text-[var(--tz-muted)]">
+            <div className="text-[11px] font-medium text-[var(--tz-muted)]">
               Справка по аргументам примитива:
             </div>
             {hoverInfo.arguments.map((arg) => (
@@ -1321,14 +1321,14 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
                 className="grid grid-cols-12 gap-x-2 gap-y-0.5 py-0.5 border-b border-[var(--tz-outline)]/50 last:border-b-0 text-[11px]"
               >
                 <div className="col-span-5 font-mono text-[var(--tz-text)] truncate">{arg.name}</div>
-                <div className="col-span-7 text-right font-mono tabular-nums truncate">
+                <div className="col-span-7 text-right tabular-nums truncate">
                   {arg.currentValue ? (
                     <span className="text-[var(--tz-syn-num)]">{arg.currentValue}</span>
                   ) : (
                     <span className="text-[var(--tz-muted)]">{arg.typeRu}</span>
                   )}
                 </div>
-                <div className="col-span-12 text-[10.5px] text-[var(--tz-muted)] leading-tight">
+                <div className="col-span-12 text-[11px] text-[var(--tz-muted)] leading-tight">
                   <span className="font-mono">{arg.typeRu}</span>
                   <span aria-hidden="true"> · </span>
                   <span>{arg.constraintRu}</span>
@@ -1339,7 +1339,7 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
         )}
 
         <div
-          className={`text-[10.5px] pt-1 border-t border-[var(--tz-outline)] ${
+          className={`text-[11px] pt-1 border-t border-[var(--tz-outline)] ${
             hoverInfo.isError ? 'text-[var(--tz-err)] font-medium' : 'text-[var(--tz-muted)]'
           }`}
         >
@@ -1358,7 +1358,7 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
         data-testid="tex-autocomplete-popup"
         className="absolute left-3 right-3 sm:right-auto sm:w-[390px] bottom-3 z-40 rounded border border-[var(--tz-accent)] bg-[var(--tz-panel)] shadow-xl overflow-hidden text-xs"
       >
-        <div className="px-2.5 py-1 bg-[var(--tz-window)] border-b border-[var(--tz-outline)] flex items-center justify-between text-[10.5px] text-[var(--tz-muted)]">
+        <div className="px-2.5 py-1 bg-[var(--tz-window)] border-b border-[var(--tz-outline)] flex items-center justify-between text-[11px] text-[var(--tz-muted)]">
           <span>Автодополнение LaTeX / TikZ</span>
           <span className="font-mono">↑↓ · Enter / Tab · Esc</span>
         </div>
@@ -1385,7 +1385,7 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
                   <span className="font-mono font-medium text-[var(--tz-syn-cmd)] truncate">
                     {item.trigger}
                   </span>
-                  <span className="text-[10px] text-[var(--tz-muted)] shrink-0">{item.categoryRu}</span>
+                  <span className="text-[11px] text-[var(--tz-muted)] shrink-0">{item.categoryRu}</span>
                 </div>
                 <div className="text-[11px] truncate">{item.detailRu}</div>
               </button>
@@ -1430,7 +1430,7 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
           data-testid="editor-compact-dock-bar"
           className="flex items-center justify-between gap-2 px-2.5 py-1 bg-[var(--tz-panel)] border-b border-[var(--tz-outline)] shrink-0"
         >
-          <div className="flex items-center gap-2 min-w-0 text-[11px] font-mono tabular-nums">
+          <div className="flex items-center gap-2 min-w-0 text-[11px] tabular-nums">
             <span className="font-sans font-medium text-[var(--tz-text)] whitespace-nowrap">
               Код .tex
             </span>
@@ -1501,7 +1501,7 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
               }`}
             >
               <span>Преамбула</span>
-              <span className="font-mono tabular-nums text-[10px] opacity-80">
+              <span className="tabular-nums text-[11px] opacity-80">
                 ({packagePassport.packages.length + packagePassport.libraries.length})
               </span>
             </button>
@@ -1533,7 +1533,7 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
             aria-pressed={softWrap}
             onClick={onToggleSoftWrap}
             title="Перенос длинных строк (Softwrap · Alt+Z)"
-            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded border text-[10.5px] font-medium whitespace-nowrap transition-colors ${
+            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded border text-[11px] font-medium whitespace-nowrap transition-colors ${
               softWrap
                 ? 'bg-[var(--tz-active)] text-[var(--tz-text)] border-[var(--tz-accent)]'
                 : 'bg-[var(--tz-button)] text-[var(--tz-muted)] hover:text-[var(--tz-text)] border-[var(--tz-outline)]'
@@ -1542,7 +1542,7 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
             <WrapText className="w-3 h-3" />
             <span className="hidden 2xl:inline">Перенос</span>
           </button>
-          <span className="text-[10.5px] font-mono tabular-nums text-[var(--tz-muted)] whitespace-nowrap">
+          <span className="text-[11px] tabular-nums text-[var(--tz-muted)] whitespace-nowrap">
             Стр. {activeLine}/{lines.length}
           </span>
           {compactDock && onToggleCompactDockCollapsed && (
@@ -1551,7 +1551,7 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
               data-testid="editor-compact-dock-toggle-btn"
               onClick={onToggleCompactDockCollapsed}
               title="Свернуть панель кода .tex"
-              className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[var(--tz-muted)] hover:text-[var(--tz-text)] border border-[var(--tz-outline)] text-[10.5px] whitespace-nowrap"
+              className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[var(--tz-muted)] hover:text-[var(--tz-text)] border border-[var(--tz-outline)] text-[11px] whitespace-nowrap"
             >
               <ChevronDown className="w-3 h-3" />
               <span>Свернуть</span>
@@ -1570,10 +1570,10 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
         >
           <div
             data-testid="preamble-header-bar"
-            className="flex flex-wrap items-center justify-between gap-1.5 px-2 py-1 bg-[var(--tz-panel)] border-b border-[var(--tz-outline)] text-[10.5px] shrink-0"
+            className="flex flex-wrap items-center justify-between gap-1.5 px-2 py-1 bg-[var(--tz-panel)] border-b border-[var(--tz-outline)] text-[11px] shrink-0"
           >
             <div className="flex items-center gap-1.5 min-w-0">
-              <span className="text-[var(--tz-muted)] font-mono tabular-nums shrink-0">
+              <span className="text-[var(--tz-muted)] tabular-nums shrink-0">
                 Стр. 1–{splitDoc.preambleLineCount}
               </span>
 
@@ -1584,7 +1584,7 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
                   title="Профиль атомарного рисунка: адаптирует паспорт пакетов и палитру"
                   value={effectiveProfileId}
                   onChange={(e) => onSelectFigureProfile(e.target.value as AtomicFigureProfileId)}
-                  className="max-w-[140px] truncate px-1.5 py-0.5 rounded bg-[var(--tz-inset)] text-[var(--tz-link)] border border-[var(--tz-accent)]/40 text-[10.5px] font-medium shrink"
+                  className="max-w-[140px] truncate px-1.5 py-0.5 rounded bg-[var(--tz-inset)] text-[var(--tz-link)] border border-[var(--tz-accent)]/40 text-[11px] font-medium shrink"
                 >
                   {ATOMIC_FIGURE_PROFILES.map((prof) => (
                     <option key={prof.id} value={prof.id}>
@@ -1615,7 +1615,7 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
                     if (res.ok) onChangeSource(res.nextSource, res.summaryRu);
                   }
                 }}
-                className="px-1.5 py-0.5 rounded bg-[var(--tz-button)] text-[var(--tz-text)] border border-[var(--tz-outline)] text-[10.5px] shrink-0"
+                className="px-1.5 py-0.5 rounded bg-[var(--tz-button)] text-[var(--tz-text)] border border-[var(--tz-outline)] text-[11px] shrink-0"
               >
                 <option value="">+Пакет / библ.</option>
                 <optgroup label="Пакеты LaTeX (\usepackage)">
@@ -1649,7 +1649,7 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
                 data-testid="preamble-quick-tikzset-btn"
                 onClick={() => setQuickStyleOpen((v) => !v)}
                 title="Объявить пользовательский стиль \tikzset{name/.style={...}} в Преамбуле"
-                className={`inline-flex items-center px-1.5 py-0.5 rounded border font-mono text-[10px] whitespace-nowrap ${
+                className={`inline-flex items-center px-1.5 py-0.5 rounded border font-mono text-[11px] whitespace-nowrap ${
                   quickStyleOpen
                     ? 'bg-[var(--tz-active)] text-[var(--tz-text)] border-[var(--tz-accent)]'
                     : 'bg-[var(--tz-button)] text-[var(--tz-muted)] hover:text-[var(--tz-text)] border-[var(--tz-outline)]'
@@ -1680,7 +1680,7 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
                   }
                 }}
                 title="Объединить \usetikzlibrary и убрать неиспользуемые данным рисунком библиотеки"
-                className={`px-1.5 py-0.5 rounded border text-[10px] whitespace-nowrap ${
+                className={`px-1.5 py-0.5 rounded border text-[11px] whitespace-nowrap ${
                   packagePassport.unusedLibraries.length > 0
                     ? 'bg-amber-500/10 text-[var(--tz-warn)] border-amber-500/40 hover:bg-amber-500/20 font-medium'
                     : 'bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[var(--tz-muted)] hover:text-[var(--tz-text)] border-[var(--tz-outline)]'
@@ -1696,7 +1696,7 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
           {/* Interactive Atomic Figure Package & Library Passport Bar */}
           <div
             data-testid="preamble-package-passport"
-            className="flex flex-wrap items-center gap-1 px-2.5 py-1.5 bg-[var(--tz-window)] border-b border-[var(--tz-outline)] text-[10.5px] font-mono shrink-0"
+            className="flex flex-wrap items-center gap-1 px-2.5 py-1.5 bg-[var(--tz-window)] border-b border-[var(--tz-outline)] text-[11px] font-mono shrink-0"
           >
             <span className="text-[var(--tz-muted)] shrink-0">
               {packagePassport.docClass} ·
@@ -1943,9 +1943,9 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
               <div
                 data-testid="tex-number-scrubber"
                 title="Живой скруббер числа на текущей строке (Alt+Колесо в коде)"
-                className="inline-flex items-center rounded border border-[var(--tz-outline)] bg-[var(--tz-inset)] font-mono tabular-nums text-[11px] shrink-0"
+                className="inline-flex items-center rounded border border-[var(--tz-outline)] bg-[var(--tz-inset)] tabular-nums text-[11px] shrink-0"
               >
-                <span className="px-1.5 py-0.5 font-sans text-[10.5px] text-[var(--tz-muted)] border-r border-[var(--tz-outline)]">
+                <span className="px-1.5 py-0.5 font-sans text-[11px] text-[var(--tz-muted)] border-r border-[var(--tz-outline)]">
                   Значение:
                 </span>
                 <button
@@ -2042,7 +2042,7 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
               >
                 {compactMetaPreview ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
                 <span className="hidden xl:inline">Метки</span>
-                <span className="text-[10.5px] px-1 rounded bg-[var(--tz-inset)] text-[var(--tz-muted)]">
+                <span className="text-[11px] px-1 rounded bg-[var(--tz-inset)] text-[var(--tz-muted)]">
                   {compactMetaPreview ? 'свёрн.' : 'полн.'}
                 </span>
               </button>
@@ -2104,7 +2104,7 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
                       <ListTree className="w-3.5 h-3.5 text-[var(--tz-link)]" />
                       <span>Структура .tex</span>
                     </span>
-                    <span className="font-mono tabular-nums text-[var(--tz-muted)]">
+                    <span className="tabular-nums text-[var(--tz-muted)]">
                       {documentOutline.length}
                     </span>
                   </button>
@@ -2195,7 +2195,7 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
                 key={item.id}
                 type="button"
                 onClick={() => jumpToPhysicalLine(item.lineNumber)}
-                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded border font-mono tabular-nums transition-colors ${
+                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded border tabular-nums transition-colors ${
                   item.hasError
                     ? 'border-rose-500/60 bg-rose-500/15 text-[var(--tz-err)]'
                     : activeLine === item.lineNumber
@@ -2203,7 +2203,7 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
                       : 'border-[var(--tz-outline)] bg-[var(--tz-window)] text-[var(--tz-muted)] hover:text-[var(--tz-text)]'
                 }`}
               >
-                <span className="font-sans text-[10px] opacity-80">{item.badgeRu}:</span>
+                <span className="font-sans text-[11px] opacity-80">{item.badgeRu}:</span>
                 <span>{item.label}</span>
                 <span className="opacity-65">:{item.lineNumber}</span>
               </button>
@@ -2266,7 +2266,7 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
 
                   <span
                     data-testid="editor-search-match-count"
-                    className={`px-1.5 font-mono tabular-nums text-[11px] whitespace-nowrap shrink-0 ${
+                    className={`px-1.5 tabular-nums text-[11px] whitespace-nowrap shrink-0 ${
                       searchMatches.invalidRegex ? 'text-[var(--tz-err)]' : 'text-[var(--tz-muted)]'
                     }`}
                   >
@@ -2288,7 +2288,7 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
                     disabled={!findQuery || matchCount === 0}
                     title="Предыдущее совпадение (Shift+Enter)"
                     aria-label="Предыдущее совпадение"
-                    className="px-1.5 py-1 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] disabled:opacity-45 text-[var(--tz-text)] border border-[var(--tz-outline)] font-mono text-[11px] shrink-0"
+                    className="px-1.5 py-1 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] disabled:opacity-45 text-[var(--tz-text)] border border-[var(--tz-outline)] text-[11px] shrink-0"
                   >
                     ↑
                   </button>
@@ -2300,7 +2300,7 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
                     disabled={!findQuery || matchCount === 0}
                     title="Следующее совпадение (Enter)"
                     aria-label="Следующее совпадение"
-                    className="px-1.5 py-1 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] disabled:opacity-45 text-[var(--tz-text)] border border-[var(--tz-outline)] font-mono text-[11px] shrink-0"
+                    className="px-1.5 py-1 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] disabled:opacity-45 text-[var(--tz-text)] border border-[var(--tz-outline)] text-[11px] shrink-0"
                   >
                     ↓
                   </button>
@@ -2410,7 +2410,7 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
                     onChange={(e) => setGoToLineInput(e.target.value)}
                     placeholder={`1–${lines.length}`}
                     aria-label="Перейти к номеру физической строки"
-                    className="w-28 px-2 py-1 rounded bg-[var(--tz-window)] text-[var(--tz-text)] border border-[var(--tz-outline)] font-mono tabular-nums text-xs"
+                    className="w-28 px-2 py-1 rounded bg-[var(--tz-window)] text-[var(--tz-text)] border border-[var(--tz-outline)] tabular-nums text-xs"
                   />
                   <button
                     type="submit"
@@ -2511,7 +2511,7 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
               {isBodyVirtualized && (
                 <div
                   onClick={(ev) => ev.stopPropagation()}
-                  className="mb-1.5 px-2 py-1 rounded bg-[var(--tz-panel)] border border-[var(--tz-outline)] flex items-center justify-between gap-2 text-[10.5px] font-sans text-[var(--tz-muted)] tabular-nums"
+                  className="mb-1.5 px-2 py-1 rounded bg-[var(--tz-panel)] border border-[var(--tz-outline)] flex items-center justify-between gap-2 text-[11px] font-sans text-[var(--tz-muted)] tabular-nums"
                 >
                   <span>
                     Показаны строки: стр. {bodyBaseLineNumber + effectiveWindowStart}–
@@ -2587,7 +2587,7 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
                     <span className={softWrap ? 'whitespace-pre-wrap [overflow-wrap:anywhere]' : 'whitespace-pre'}>
                       {spans.length === 0 ? '\u200b' : renderHighlightedSpans(spans, ln, true)}
                       {markerIdx !== -1 && (
-                        <span className="ml-2 text-[10.5px] text-[var(--tz-syn-meta)] opacity-65">
+                        <span className="ml-2 text-[11px] text-[var(--tz-syn-meta)] opacity-65">
                           % [n1 #{ownedOnLine?.id ?? ''}]
                         </span>
                       )}
@@ -2600,7 +2600,7 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
                           onAdoptRawLine(ln);
                         }}
                         title="Привязать строку к интерактивному холсту"
-                        className={`px-1.5 py-0 leading-[14px] text-[10px] font-sans rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[var(--tz-muted)] hover:text-[var(--tz-text)] border border-[var(--tz-outline)] shrink-0 transition-opacity ${
+                        className={`px-1.5 py-0 leading-[14px] text-[11px] font-sans rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[var(--tz-muted)] hover:text-[var(--tz-text)] border border-[var(--tz-outline)] shrink-0 transition-opacity ${
                           ln === activeLine
                             ? 'opacity-100'
                             : 'opacity-0 group-hover:opacity-100 focus-visible:opacity-100'
@@ -2826,7 +2826,7 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
                 data-testid="caret-open-pdf-anchor-btn"
                 onClick={() => onOpenManualAnchor(caretHelp.manualAnchorId!)}
                 title="Открыть точную страницу и выделенную область команды в оригинальном PDF-мануале (Shift+F1)"
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-sm bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[var(--tz-link)] border border-[var(--tz-accent)]/45 font-mono tabular-nums text-[10px] whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-sm bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[var(--tz-link)] border border-[var(--tz-accent)]/45 tabular-nums text-[11px] whitespace-nowrap shrink-0"
               >
                 <BookOpen className="w-3 h-3" />
                 <span>
@@ -2837,14 +2837,14 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
           </>
         ) : (
           <>
-            <span className="text-[10.5px] text-[var(--tz-muted)] truncate">
+            <span className="text-[11px] text-[var(--tz-muted)] truncate">
               Поставьте курсор на команду TikZ или пакета расширения — появится сигнатура и прямая точка в PDF
             </span>
             {onOpenManualAnchor && (
               <button
                 type="button"
                 onClick={() => onOpenManualAnchor('pgf.env.tikzpicture')}
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-sm bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[var(--tz-link)] border border-[var(--tz-outline)] font-mono text-[10px] whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-sm bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[var(--tz-link)] border border-[var(--tz-outline)] font-mono text-[11px] whitespace-nowrap shrink-0"
               >
                 <BookOpen className="w-3 h-3" />
                 <span>PDF-мануал (Shift+F1)</span>
@@ -2858,7 +2858,7 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
       {!compactDock && (
       <div
         data-testid="editor-status-footer"
-        className="h-6 flex items-center justify-between gap-2 px-2.5 text-[10.5px] font-mono tabular-nums text-[var(--tz-muted)] bg-[var(--tz-panel)] border-t border-[var(--tz-outline)] shrink-0 whitespace-nowrap overflow-hidden"
+        className="h-6 flex items-center justify-between gap-2 px-2.5 text-[11px] tabular-nums text-[var(--tz-muted)] bg-[var(--tz-panel)] border-t border-[var(--tz-outline)] shrink-0 whitespace-nowrap overflow-hidden"
       >
         <div className="flex items-center gap-1.5 min-w-0 truncate">
           <span className="whitespace-nowrap">{lines.length} стр.</span>

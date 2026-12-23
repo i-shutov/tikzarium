@@ -98,7 +98,7 @@ export const WorkspaceToolsetPopover: React.FC<WorkspaceToolsetPopoverProps> = (
                 <span className="truncate">{preset.titleRu}</span>
                 {active && <Check className="w-3 h-3 text-[var(--tz-link)] shrink-0" />}
               </div>
-              <div className="text-[10.5px] font-normal text-[var(--tz-muted)] leading-snug mt-0.5 whitespace-normal">
+              <div className="text-[11px] font-normal text-[var(--tz-muted)] leading-snug mt-0.5 whitespace-normal">
                 {preset.descriptionRu}
               </div>
             </button>
@@ -112,7 +112,7 @@ export const WorkspaceToolsetPopover: React.FC<WorkspaceToolsetPopoverProps> = (
         <span className="text-[11px] font-semibold text-[var(--tz-muted)]">
           Форматы во вкладках
         </span>
-        <span className="text-[10.5px] font-mono text-[var(--tz-muted)]">
+        <span className="text-[11px] text-[var(--tz-muted)]">
           LaTeX / TikZ — база
         </span>
       </div>
@@ -137,7 +137,7 @@ export const WorkspaceToolsetPopover: React.FC<WorkspaceToolsetPopoverProps> = (
                 }
               />
               <span className="truncate">{opt.labelRu}</span>
-              <span className="ml-auto font-mono text-[10px] text-[var(--tz-muted)]">{opt.ext}</span>
+              <span className="ml-auto text-[11px] text-[var(--tz-muted)]">{opt.ext}</span>
             </label>
           );
         })}
@@ -149,7 +149,7 @@ export const WorkspaceToolsetPopover: React.FC<WorkspaceToolsetPopoverProps> = (
         <span className="font-semibold text-[var(--tz-muted)]">
           Палитры пакетов на холсте TikZ
         </span>
-        <label className="inline-flex items-center gap-1.5 cursor-pointer text-[10.5px] text-[var(--tz-muted)] hover:text-[var(--tz-text)] whitespace-nowrap">
+        <label className="inline-flex items-center gap-1.5 cursor-pointer text-[11px] text-[var(--tz-muted)] hover:text-[var(--tz-text)] whitespace-nowrap">
           <input
             type="checkbox"
             data-testid="toolset-show-canvas-bar"
@@ -227,7 +227,7 @@ export const WorkspaceToolsetPopover: React.FC<WorkspaceToolsetPopoverProps> = (
     </div>
 
     <div className="pt-2 border-t border-[var(--tz-outline)] flex items-center justify-between gap-2">
-      <span className="text-[10.5px] text-[var(--tz-muted)]">
+      <span className="text-[11px] text-[var(--tz-muted)]">
         Профиль:{' '}
         <strong className="text-[var(--tz-text)]">
           {WORKSPACE_TOOLSET_PRESETS.find((p) => p.id === toolset.presetId)?.titleRu ??

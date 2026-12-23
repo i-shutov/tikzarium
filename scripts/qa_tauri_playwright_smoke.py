@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Playwright interactive regression smoke for TikZarium Studio frontend (`dist/`).
+"""Playwright interactive regression smoke & visual capture for TikZarium Studio (`dist/`).
 
 Verifies:
 1. Windows 11 font stacks & ClearType CSS hygiene (Cascadia Mono, Segoe UI Variable Text,
@@ -10,6 +10,10 @@ Verifies:
    in both LaTeX/TikZ and BPMN modes.
 4. `Escape` inside inline Asymptote & Typst tabs never kicks back to LaTeX/TikZ.
 5. First and repeated jump to line 7 resets horizontal `scrollLeft` to 0.
+6. Opt-in live automation bridge (`?automation=1` -> `window.__TIKZARIUM_STUDIO_API__`)
+   controls domain switching, toolset presets, source patch + undo, and returns live snapshots.
+7. Optional `--screenshots-dir` captures 1360x820 PNGs across all 5 domains + popover
+   in both `light` and `midnight` themes for visual review.
 """
 import argparse
 import os
@@ -41,12 +45,17 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--app-dir", required=True, help="Path to apps/tikzarium-studio-tauri")
     parser.add_argument("--port", type=int, default=4179)
+    parser.add_argument("--screenshots-dir", default="", help="Optional dir for 1360x820 PNG visual review")
     args = parser.parse_args()
 
     app_dir = Path(args.app_dir).resolve()
     if not (app_dir / "dist" / "index.html").is_file():
         print(f"ERROR: dist/index.html missing under {app_dir}", file=sys.stderr)
         return 2
+
+    shots_dir: Path | None = Path(args.screenshots_dir).resolve() if args.screenshots_dir else None
+    if shots_dir is not None:
+        shots_dir.mkdir(parents=True, exist_ok=True)
 
     vite_bin = app_dir / "node_modules" / ".bin" / ("vite.cmd" if os.name == "nt" else "vite")
     cmd = (
@@ -69,8 +78,8 @@ def main() -> int:
             page = browser.new_page(viewport={"width": 1360, "height": 820})
             errors: list[str] = []
             page.on("pageerror", lambda e: errors.append(str(e)))
-            page.goto(url, wait_until="networkidle")
-            page.wait_for_timeout(400)
+            page.goto(url + "?automation=1", wait_until="networkidle")
+            page.wait_for_timeout(450)
 
             # 1. Fonts & ClearType CSS hygiene
             info = page.evaluate("""() => {
@@ -81,6 +90,7 @@ def main() -> int:
                 fontSans: cs.getPropertyValue('--font-sans').trim(),
                 bodyHasAntialiased: document.body.classList.contains('antialiased'),
                 footerHasFontMono: footer ? footer.classList.contains('font-mono') : null,
+                liveApiPresent: Boolean(window.__TIKZARIUM_STUDIO_API__),
               };
             }""")
             print("FONTS_INFO:", info)
@@ -88,6 +98,13 @@ def main() -> int:
             assert info["fontSans"].startswith(('"Segoe UI Variable Text"', "Segoe UI Variable Text")), info
             assert info["bodyHasAntialiased"] is False, info
             assert info["footerHasFontMono"] is False, info
+            assert info["liveApiPresent"] is True, "window.__TIKZARIUM_STUDIO_API__ missing with ?automation=1"
+
+            # Optional visual shots in Light theme
+            if shots_dir is not None:
+                page.evaluate("() => window.__TIKZARIUM_STUDIO_API__.execute('theme.set', { theme: 'light' })")
+                page.wait_for_timeout(200)
+                page.screenshot(path=str(shots_dir / "light-01-tex.png"))
 
             # 2. Russian ЙЦУКЕН Ctrl+K opens Command Palette in LaTeX/TikZ
             def dispatch_ru_ctrl_k():
@@ -109,19 +126,28 @@ def main() -> int:
             # 4. Enable all modules and switch Asy -> Typst -> UML -> BPMN
             page.locator('[data-testid="workspace-toolset-btn"]').click()
             page.locator('[data-testid="toolset-preset-all"]').click()
+            if shots_dir is not None:
+                page.wait_for_timeout(150)
+                page.screenshot(path=str(shots_dir / "light-02-popover.png"))
             page.keyboard.press("Escape")
             page.wait_for_timeout(120)
 
             # Asy inline Escape must NOT exit to LaTeX/TikZ
             page.locator('[data-testid="domain-mode-tab-asy"]').click()
-            page.wait_for_timeout(200)
+            page.locator('[data-testid="asymptote-source-editor"]').wait_for(state="visible", timeout=5000)
+            if shots_dir is not None:
+                page.wait_for_timeout(200)
+                page.screenshot(path=str(shots_dir / "light-03-asy.png"))
             page.keyboard.press("Escape")
             page.wait_for_timeout(150)
             assert page.locator('[data-testid="asymptote-source-editor"]').is_visible(), "Esc exited inline Asymptote!"
 
             # Typst inline Escape must NOT exit to LaTeX/TikZ
             page.locator('[data-testid="domain-mode-tab-typ"]').click()
-            page.wait_for_timeout(200)
+            page.locator('[data-testid="typst-workbench-modal"]').wait_for(state="visible", timeout=5000)
+            if shots_dir is not None:
+                page.wait_for_timeout(200)
+                page.screenshot(path=str(shots_dir / "light-04-typst.png"))
             page.keyboard.press("Escape")
             page.wait_for_timeout(150)
             assert page.locator('[data-testid="domain-mode-tab-typ"]').get_attribute("aria-pressed") == "true", "Esc exited inline Typst!"
@@ -129,20 +155,61 @@ def main() -> int:
             # UML & BPMN + RU Ctrl+K inside BPMN
             page.locator('[data-testid="domain-mode-tab-uml"]').click()
             page.locator('[data-testid="uml-workbench-panel"]').wait_for(state="visible", timeout=5000)
+            if shots_dir is not None:
+                page.wait_for_timeout(200)
+                page.screenshot(path=str(shots_dir / "light-05-uml.png"))
             page.locator('[data-testid="domain-mode-tab-bpmn"]').click()
             page.locator('[data-testid="bpmn-workbench"]').wait_for(state="visible", timeout=5000)
+            if shots_dir is not None:
+                page.wait_for_timeout(200)
+                page.screenshot(path=str(shots_dir / "light-06-bpmn.png"))
             dispatch_ru_ctrl_k()
             page.locator(palette_sel).wait_for(state="visible", timeout=5000)
             page.keyboard.press("Escape")
             page.locator(palette_sel).wait_for(state="hidden", timeout=5000)
 
-            # Switch back to sci-tikz while in BPMN, then click К LaTeX / TikZ
-            page.locator('[data-testid="workspace-toolset-btn"]').click()
-            page.locator('[data-testid="toolset-preset-sci-tikz"]').click()
-            page.keyboard.press("Escape")
-            page.wait_for_timeout(150)
-            page.get_by_role("button", name="К LaTeX / TikZ").click()
-            page.wait_for_timeout(300)
+            # Live API round-trip: theme switch to midnight + domain switch + source patch + undo
+            api_pre = page.evaluate("""() => {
+              const api = window.__TIKZARIUM_STUDIO_API__;
+              const r1 = api.execute('theme.set', { theme: 'midnight' });
+              const r2 = api.execute('domain.switch', { domain: 'tex' });
+              const r3 = api.execute('toolset.apply_preset', { preset: 'sci-tikz' });
+              const before = api.getSnapshot();
+              const r4 = api.execute('source.set', { source: before.source + '\\n% live-api-check' });
+              return { r1, r2, r3, r4, beforeRev: before.revision, beforeSource: before.source };
+            }""")
+            page.wait_for_timeout(200)
+            api_mid = page.evaluate("""() => {
+              const api = window.__TIKZARIUM_STUDIO_API__;
+              const afterSet = api.getSnapshot();
+              const r5 = api.execute('authoring.undo');
+              return { r5, afterSource: afterSet.source, afterRev: afterSet.revision };
+            }""")
+            page.wait_for_timeout(200)
+            api_post = page.evaluate("""() => window.__TIKZARIUM_STUDIO_API__.getSnapshot()""")
+            api_check = {
+              "r1": api_pre["r1"],
+              "r2": api_pre["r2"],
+              "r3": api_pre["r3"],
+              "r4": api_pre["r4"],
+              "r5": api_mid["r5"],
+              "changed": "% live-api-check" in api_mid["afterSource"],
+              "revDelta": api_mid["afterRev"] - api_pre["beforeRev"],
+              "reverted": "% live-api-check" not in api_post["source"],
+            }
+            print("LIVE_API_CHECK:", api_check)
+            assert api_check["r1"]["ok"] and api_check["r2"]["ok"] and api_check["r3"]["ok"]
+            assert api_check["r4"]["ok"] and api_check["r5"]["ok"] and api_check["changed"] and api_check["reverted"]
+            page.wait_for_timeout(250)
+            if shots_dir is not None:
+                page.screenshot(path=str(shots_dir / "midnight-01-tex.png"))
+                page.evaluate("() => window.__TIKZARIUM_STUDIO_API__.execute('toolset.apply_preset', { preset: 'all' })")
+                page.evaluate("() => window.__TIKZARIUM_STUDIO_API__.execute('domain.switch', { domain: 'bpmn' })")
+                page.wait_for_timeout(250)
+                page.screenshot(path=str(shots_dir / "midnight-02-bpmn.png"))
+                page.evaluate("() => window.__TIKZARIUM_STUDIO_API__.execute('domain.switch', { domain: 'tex' })")
+                page.evaluate("() => window.__TIKZARIUM_STUDIO_API__.execute('toolset.apply_preset', { preset: 'sci-tikz' })")
+                page.wait_for_timeout(200)
 
             root_len = page.evaluate("() => document.getElementById('root')?.innerHTML.length || 0")
             domain_bar_after = page.locator('[data-testid="workspace-domain-mode-bar"]').count()

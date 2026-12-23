@@ -187,7 +187,7 @@ export const FigureCollectionExplorerModal: React.FC<FigureCollectionExplorerMod
                       isActive ? 'bg-[var(--tz-active)]' : 'hover:bg-[var(--tz-hover)]'
                     }`}
                   >
-                    <div className="flex items-center justify-between gap-2 text-[10.5px] font-mono">
+                    <div className="flex items-center justify-between gap-2 text-[11px] font-mono">
                       <span className="font-semibold text-[var(--tz-link)] truncate">
                         {item.id}
                       </span>
@@ -205,7 +205,7 @@ export const FigureCollectionExplorerModal: React.FC<FigureCollectionExplorerMod
                     <div className="text-[11.5px] text-[var(--tz-text)] leading-snug line-clamp-2">
                       {item.titleRu}
                     </div>
-                    <div className="text-[10.5px] text-[var(--tz-muted)] truncate">
+                    <div className="text-[11px] text-[var(--tz-muted)] truncate">
                       {item.domainRu} · {item.packagesText}
                     </div>
                   </button>
@@ -234,7 +234,7 @@ export const FigureCollectionExplorerModal: React.FC<FigureCollectionExplorerMod
                         </code>
                       </div>
                     </div>
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-[var(--tz-outline)] bg-[var(--tz-panel)] font-mono text-[10.5px] shrink-0">
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-[var(--tz-outline)] bg-[var(--tz-panel)] font-mono text-[11px] shrink-0">
                       <Cpu className="w-3 h-3 text-[var(--tz-link)]" />
                       <span>
                         {selectedEntry.requiredEngine === 'lualatex' ? 'LuaLaTeX' : 'XeLaTeX'}

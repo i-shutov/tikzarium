@@ -77,6 +77,13 @@ import {
 } from './packageCanvasSemantics';
 import type { PackageObjectSemanticPatch, PackageToolId } from './packageCanvasSemantics';
 import {
+  MULTI_DOMAIN_OPERATIONS,
+  createDefaultMultiDomainState,
+  executeMultiDomainOperation,
+  isMultiDomainOperation,
+} from './studioMultiDomainOps';
+import type { MultiDomainState } from './studioMultiDomainOps';
+import {
   ARCHITECTURAL_INSIGHTS,
   EXECUTION_WAVES,
   buildInsightsAndPlansMarkdownRu,
@@ -195,6 +202,7 @@ export const ALL_CONTROL_OPERATIONS_V2 = [
   'package_canvas.move',
   'package_canvas.patch',
   'package_canvas.delete',
+  ...MULTI_DOMAIN_OPERATIONS,
 ] as const;
 
 export type ControlOperationName = (typeof ALL_CONTROL_OPERATIONS_V2)[number];
@@ -261,6 +269,7 @@ export class StudioControlEngine {
   private manualModalOpen = false;
   private workshopsModalOpen = false;
   private helpQuery = '';
+  private multiDomainState: MultiDomainState = createDefaultMultiDomainState();
 
   constructor(initialSource?: string, occupiedFiles?: Record<string, string>) {
     this.source = initialSource ?? buildSpecimenDocuments()[0].source;
@@ -1237,6 +1246,17 @@ export class StudioControlEngine {
       }
 
       default:
+        if (isMultiDomainOperation(op)) {
+          const params =
+            req.params && typeof req.params === 'object' && !Array.isArray(req.params)
+              ? (req.params as Record<string, unknown>)
+              : req;
+          const out = executeMultiDomainOperation(this.multiDomainState, op, params);
+          if (!out.ok) {
+            throw new Error(out.error);
+          }
+          return out.result;
+        }
         throw new Error(`unknown operation: ${op}`);
     }
   }

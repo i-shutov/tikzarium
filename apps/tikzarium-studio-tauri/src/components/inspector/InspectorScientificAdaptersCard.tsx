@@ -54,7 +54,7 @@ export const InspectorScientificAdaptersCard: React.FC<
     <>
       {(selectedPackageObject.props?.hasRelativeCoords ||
         selectedPackageObject.props?.enclosingScopeTransform) && (
-        <div className="flex flex-wrap gap-1 text-[10px] font-mono">
+        <div className="flex flex-wrap gap-1 text-[11px] font-mono">
           {selectedPackageObject.props?.hasRelativeCoords && (
             <span className="px-1.5 py-0.5 rounded border border-amber-500/40 bg-amber-500/10 text-[var(--tz-warn)]">
               ++ относительные координаты (защищены от перезаписи)
@@ -149,14 +149,14 @@ export const InspectorScientificAdaptersCard: React.FC<
                 ))}
               </datalist>
               <div className="xl:col-span-2 flex flex-wrap items-center gap-1 pt-0.5">
-                <span className="text-[10px] text-[var(--tz-muted)]">
+                <span className="text-[11px] text-[var(--tz-muted)]">
                   Именованные пути (name path):
                 </span>
                 {availableNamedPaths.map((np) => (
                   <span
                     key={`${np.name}-${np.lineNumber}`}
                     title={`${np.kind}, стр. ${np.lineNumber}${np.isGlobal ? ' (global)' : ''}`}
-                    className="px-1.5 py-0.5 rounded border border-[var(--tz-outline)] bg-[var(--tz-inset)] font-mono text-[10px] text-[var(--tz-text)]"
+                    className="px-1.5 py-0.5 rounded border border-[var(--tz-outline)] bg-[var(--tz-inset)] font-mono text-[11px] text-[var(--tz-text)]"
                   >
                     {np.name} <span className="text-[var(--tz-muted)]">:{np.lineNumber}</span>
                   </span>
@@ -169,7 +169,7 @@ export const InspectorScientificAdaptersCard: React.FC<
 
       {selectedPackageObject.kind === 'tikz-pic-angle' && (
         <div className="grid grid-cols-1 xl:grid-cols-2 gap-2 text-[11px]">
-          <div className="xl:col-span-2 px-2 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] font-mono text-[10.5px] text-[var(--tz-muted)]">
+          <div className="xl:col-span-2 px-2 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] font-mono text-[11px] text-[var(--tz-muted)]">
             {selectedPackageObject.props?.picKind ?? 'angle'}:{' '}
             {selectedPackageObject.props?.vA}--{selectedPackageObject.props?.vB}--
             {selectedPackageObject.props?.vC} (символьная тройка защищена)
@@ -227,7 +227,7 @@ export const InspectorScientificAdaptersCard: React.FC<
 
       {selectedPackageObject.kind === 'tikz-intersections' && (
         <div className="grid grid-cols-1 xl:grid-cols-2 gap-2 text-[11px]">
-          <div className="xl:col-span-2 px-2 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] text-[10.5px] text-[var(--tz-muted)]">
+          <div className="xl:col-span-2 px-2 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] text-[11px] text-[var(--tz-muted)]">
             Аналитический расчёт пересечений выполняет XeLaTeX (пиксели экрана не пишутся, SC-GEO-003).
           </div>
           <label className="flex flex-col gap-0.5">
@@ -413,13 +413,13 @@ export const InspectorScientificAdaptersCard: React.FC<
         onApplyDirectSourcePatch &&
         axisSeriesLiterals.length > 0 && (
           <div className="flex flex-col gap-2 pt-1 border-t border-[var(--tz-outline)]">
-            <div className="text-[10.5px] font-semibold text-[var(--tz-muted)]">
+            <div className="text-[11px] font-semibold text-[var(--tz-muted)]">
               Серии \addplot (формулы не меняются)
             </div>
             {axisSeriesLiterals.map((ser) => (
               <div
                 key={`${selectedPackageObject.objectId}-ser-${ser.seriesIndex}`}
-                className="p-2 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] flex flex-col gap-1.5 text-[10.5px]"
+                className="p-2 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] flex flex-col gap-1.5 text-[11px]"
               >
                 <div className="font-mono text-[var(--tz-muted)] truncate" title={ser.formulaPreview}>
                   #{ser.seriesIndex + 1} · стр. {ser.lineNumber}: {ser.formulaPreview}
@@ -564,13 +564,13 @@ export const InspectorMathAndForeachCard: React.FC<InspectorMathAndForeachCardPr
                 key={`${fn.name}-${fn.lineNumber}`}
                 className="p-2 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] flex flex-col gap-1"
               >
-                <div className="font-mono text-[10.5px]">
+                <div className="font-mono text-[11px]">
                   <span className="text-[var(--tz-link)]">{fn.name}/{fn.arity}</span>{' '}
                   <span className="text-[var(--tz-muted)]">стр. {fn.lineNumber}</span>
                 </div>
                 {calls.slice(0, 3).map((call) => (
                   <div key={`${fn.name}-c-${call.callIndex}`} className="flex flex-wrap gap-1 items-center">
-                    <span className="text-[10px] text-[var(--tz-muted)] font-mono">
+                    <span className="text-[11px] text-[var(--tz-muted)] font-mono">
                       стр.{call.lineNumber}:
                     </span>
                     {call.args.map((arg) =>
@@ -598,13 +598,13 @@ export const InspectorMathAndForeachCard: React.FC<InspectorMathAndForeachCardPr
                               );
                             }
                           }}
-                          className="w-14 px-1 py-0.5 rounded bg-[var(--tz-window)] border border-[var(--tz-outline)] font-mono text-[10px]"
+                          className="w-14 px-1 py-0.5 rounded bg-[var(--tz-window)] border border-[var(--tz-outline)] font-mono text-[11px]"
                         />
                       ) : (
                         <span
                           key={`${call.callIndex}-a-${arg.index}`}
                           title="Выражение PGF Math (только в коде — не перезаписывается числом)"
-                          className="px-1.5 py-0.5 rounded border border-dashed border-[var(--tz-outline)] font-mono text-[10px] text-[var(--tz-muted)]"
+                          className="px-1.5 py-0.5 rounded border border-dashed border-[var(--tz-outline)] font-mono text-[11px] text-[var(--tz-muted)]"
                         >
                           {arg.raw}
                         </span>
@@ -626,7 +626,7 @@ export const InspectorMathAndForeachCard: React.FC<InspectorMathAndForeachCardPr
           {foreachLoops.slice(0, 4).map((lp) => (
             <div
               key={`fe-${lp.lineNumber}`}
-              className="flex items-center gap-1 font-mono text-[10.5px] p-1.5 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)]"
+              className="flex items-center gap-1 font-mono text-[11px] p-1.5 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)]"
             >
               <span className="text-[var(--tz-link)]">{lp.variable}</span>
               <input
@@ -668,7 +668,7 @@ export const InspectorMathAndForeachCard: React.FC<InspectorMathAndForeachCardPr
                 }}
                 className="w-11 px-1 py-0.5 rounded bg-[var(--tz-window)] border border-[var(--tz-outline)]"
               />
-              <span className="text-[10px] text-[var(--tz-muted)] ml-auto">:{lp.lineNumber}</span>
+              <span className="text-[11px] text-[var(--tz-muted)] ml-auto">:{lp.lineNumber}</span>
             </div>
           ))}
         </div>

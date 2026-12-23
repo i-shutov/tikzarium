@@ -5,6 +5,7 @@ use super::{
     rasterize_pdf_page_at_dpi,
 };
 use base64::{Engine as _, engine::general_purpose::STANDARD as BASE64};
+use serde::Deserialize;
 use sha2::{Digest, Sha256};
 use std::{
     fs,
@@ -390,23 +391,29 @@ pub fn export_publication_graphic_bytes(
     })
 }
 
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ExportPublicationGraphicRequest {
+    pub pdf_base64: String,
+    pub destination_path: String,
+    pub format: String,
+    pub dpi: Option<u32>,
+    pub expected_source_sha256: String,
+    pub built_source_sha256: String,
+}
+
 #[tauri::command]
 pub async fn tz_export_publication_graphic(
-    pdf_base64: String,
-    destination_path: String,
-    format: String,
-    dpi: Option<u32>,
-    expected_source_sha256: String,
-    built_source_sha256: String,
+    req: ExportPublicationGraphicRequest,
 ) -> Result<ExportPublicationGraphicResultDto, String> {
     tauri::async_runtime::spawn_blocking(move || {
         export_publication_graphic_bytes(
-            &pdf_base64,
-            Path::new(&destination_path),
-            &format,
-            dpi,
-            &expected_source_sha256,
-            &built_source_sha256,
+            &req.pdf_base64,
+            Path::new(&req.destination_path),
+            &req.format,
+            req.dpi,
+            &req.expected_source_sha256,
+            &req.built_source_sha256,
         )
     })
     .await

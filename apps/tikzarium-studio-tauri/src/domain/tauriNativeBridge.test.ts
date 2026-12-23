@@ -26,7 +26,8 @@ test('Adaptive EngineAdapter selects web-express-gs-xelatex when __TAURI_INTERNA
   assert.equal(isTauriRuntime({}), false);
   const webAdapter = createAdaptiveEngineAdapter('', {});
   assert.equal(webAdapter.adapterId, 'web-express-gs-xelatex');
-  assert.equal(TAURI_V2_IPC_CATALOG.length, 18);
+  assert.equal(TAURI_V2_IPC_CATALOG.length, 22);
+  assert.equal(new Set(TAURI_V2_IPC_CATALOG.map((c) => c.command)).size, 22);
 });
 
 test('Adaptive EngineAdapter routes renderPdfUnderlay, doctor, save, and file watcher via Tauri v2 IPC', async () => {
@@ -78,10 +79,11 @@ test('Adaptive EngineAdapter routes renderPdfUnderlay, doctor, save, and file wa
           };
         }
         if (cmd === 'tz_save_document') {
+          const req = (args?.req ?? {}) as Record<string, unknown>;
           return {
             ok: true,
-            docId: typeof args?.docId === 'string' ? args.docId : undefined,
-            path: String(args?.path ?? ''),
+            docId: typeof req.docId === 'string' ? req.docId : undefined,
+            path: String(req.path ?? ''),
             dirty: false,
             sha256Short: '0123456789abcdef',
             sha256: '0123456789abcdef'.repeat(4),
@@ -135,10 +137,12 @@ test('Adaptive EngineAdapter routes renderPdfUnderlay, doctor, save, and file wa
   assert.equal(saved?.path, '/tmp/circuit_filter.tex');
   const saveCall = calls.find((c) => c.cmd === 'tz_save_document');
   assert.deepEqual(saveCall?.args, {
-    path: '/tmp/circuit_filter.tex',
-    source: '\\documentclass{standalone}',
-    docId: 'doc-1',
-    expectedBaselineSha256: 'b'.repeat(64),
+    req: {
+      path: '/tmp/circuit_filter.tex',
+      source: '\\documentclass{standalone}',
+      docId: 'doc-1',
+      expectedBaselineSha256: 'b'.repeat(64),
+    },
   });
 
   let receivedExternalFilename = '';
@@ -318,12 +322,14 @@ test('tauriScanScientificSource and tauriPlanScientificLiteralEdit use exact Tau
   assert.deepEqual(calls[1], {
     cmd: 'tz_plan_scientific_literal_edit',
     args: {
-      source: '\\addplot[samples=21]{x};',
-      revision: 12,
-      instanceIndex: 1,
-      key: 'samples',
-      expectedOld: '21',
-      replacement: '35',
+      req: {
+        source: '\\addplot[samples=21]{x};',
+        revision: 12,
+        instanceIndex: 1,
+        key: 'samples',
+        expectedOld: '21',
+        replacement: '35',
+      },
     },
   });
 });
@@ -384,10 +390,11 @@ test('tauriPickAndOpenAsymptoteFile and tauriSaveAsymptoteDocument use .asy dial
           };
         }
         if (cmd === 'tz_save_document') {
+          const req = (args?.req ?? {}) as Record<string, unknown>;
           return {
             ok: true,
-            docId: typeof args?.docId === 'string' ? args.docId : undefined,
-            path: String(args?.path ?? ''),
+            docId: typeof req.docId === 'string' ? req.docId : undefined,
+            path: String(req.path ?? ''),
             dirty: false,
             sha256Short: '0123456789abcdef',
             sha256: 'd'.repeat(64),
@@ -425,10 +432,12 @@ test('tauriPickAndOpenAsymptoteFile and tauriSaveAsymptoteDocument use .asy dial
   assert.deepEqual(calls[3], {
     cmd: 'tz_save_document',
     args: {
-      path: '/tmp/saved.asy',
-      source: 'size(4cm);',
-      docId: 'asy-1',
-      expectedBaselineSha256: 'c'.repeat(64),
+      req: {
+        path: '/tmp/saved.asy',
+        source: 'size(4cm);',
+        docId: 'asy-1',
+        expectedBaselineSha256: 'c'.repeat(64),
+      },
     },
   });
 
@@ -485,13 +494,14 @@ test('tauriExportAuthoritativeSvg and tauriExportAuthoritativePng fail closed an
             ? '/tmp/fig.svg'
             : '/tmp/fig.png';
         }
+        const req = (args?.req ?? {}) as Record<string, unknown>;
         return {
           ok: true,
-          path: String(args?.destinationPath ?? ''),
+          path: String(req.destinationPath ?? ''),
           bytes: 1234,
           artifactSha256: 'c'.repeat(64),
-          format: String(args?.format ?? ''),
-          dpi: args?.dpi ?? null,
+          format: String(req.format ?? ''),
+          dpi: req.dpi ?? null,
         };
       },
     },
@@ -502,12 +512,14 @@ test('tauriExportAuthoritativeSvg and tauriExportAuthoritativePng fail closed an
   assert.deepEqual(calls[1], {
     cmd: 'tz_export_publication_graphic',
     args: {
-      destinationPath: '/tmp/fig.svg',
-      pdfBase64: 'JVBERi0=',
-      format: 'svg',
-      dpi: null,
-      expectedSourceSha256: sha,
-      builtSourceSha256: sha,
+      req: {
+        destinationPath: '/tmp/fig.svg',
+        pdfBase64: 'JVBERi0=',
+        format: 'svg',
+        dpi: null,
+        expectedSourceSha256: sha,
+        builtSourceSha256: sha,
+      },
     },
   });
 
@@ -517,12 +529,14 @@ test('tauriExportAuthoritativeSvg and tauriExportAuthoritativePng fail closed an
   assert.deepEqual(calls[3], {
     cmd: 'tz_export_publication_graphic',
     args: {
-      destinationPath: '/tmp/fig.png',
-      pdfBase64: 'JVBERi0=',
-      format: 'png',
-      dpi: 600,
-      expectedSourceSha256: sha,
-      builtSourceSha256: sha,
+      req: {
+        destinationPath: '/tmp/fig.png',
+        pdfBase64: 'JVBERi0=',
+        format: 'png',
+        dpi: 600,
+        expectedSourceSha256: sha,
+        builtSourceSha256: sha,
+      },
     },
   });
 

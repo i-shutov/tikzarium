@@ -113,7 +113,7 @@ export const ViewportFrameBanner: React.FC<ViewportFrameBannerProps> = ({
               key={f.id}
               type="button"
               onClick={() => onChangeFrame(f.id)}
-              className={`px-1.5 py-0.5 rounded border font-mono text-[10.5px] ${
+              className={`px-1.5 py-0.5 rounded border font-mono text-[11px] ${
                 active
                   ? 'bg-[var(--tz-accent)] border-[var(--tz-accent)] text-white'
                   : 'bg-[var(--tz-button)] border-[var(--tz-outline)] text-[var(--tz-muted)] hover:text-[var(--tz-text)]'

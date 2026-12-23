@@ -216,21 +216,27 @@ pub fn tz_list_course_samples() -> CourseSamplesCatalogResponse {
     }
 }
 
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PlanScientificLiteralEditRequest {
+    pub source: String,
+    pub revision: u64,
+    pub instance_index: usize,
+    pub key: String,
+    pub expected_old: String,
+    pub replacement: String,
+}
+
 #[tauri::command]
 pub fn tz_plan_scientific_literal_edit(
-    source: String,
-    revision: u64,
-    instance_index: usize,
-    key: String,
-    expected_old: String,
-    replacement: String,
+    req: PlanScientificLiteralEditRequest,
 ) -> crate::scientific_bridge::ScientificLiteralPatchResponseDto {
     crate::scientific_bridge::plan_scientific_literal_edit_dto(
-        &source,
-        revision,
-        instance_index,
-        &key,
-        &expected_old,
-        &replacement,
+        &req.source,
+        req.revision,
+        req.instance_index,
+        &req.key,
+        &req.expected_old,
+        &req.replacement,
     )
 }

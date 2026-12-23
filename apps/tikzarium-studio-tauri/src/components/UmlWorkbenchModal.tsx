@@ -1,8 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { matchesPhysicalKey } from '../domain/keyboardShortcuts';
 import {
-  AlertTriangle, BookOpen, CheckCircle2, Download, Eye, Play, Plus, Redo2,
-  RefreshCw, ShieldAlert, Square, Stethoscope, Undo2, WrapText, X,
+  AlertTriangle, BookOpen, CheckCircle2, Download, Eye, GitBranch, Play, Plus, Redo2,
+  RefreshCw, ShieldAlert, Square, Stethoscope, Undo2, WrapText,
 } from 'lucide-react';
 import { computeSourceDigest } from '../domain/sourceDigest';
 import {
@@ -21,9 +20,11 @@ import type {
   UmlDiagramKind, UmlElement, UmlHistoryStack, UmlModel,
   UmlPresetSpec, UmlRelationKind, UmlSourceFormat,
 } from '../domain/umlStudio';
-import { isImeComposingEvent, useModalFocusAndEscape } from './StudioModalShell';
+import { useModalFocusAndEscape } from './StudioModalShell';
 import { WorkbenchCodeEditor } from './workbench/WorkbenchCodeEditor';
 import { WorkbenchExportButtons } from './workbench/WorkbenchExportButtons';
+import { WorkbenchInlineShell } from './workbench/WorkbenchInlineShell';
+import { useWorkbenchShortcuts } from './workbench/useWorkbenchShortcuts';
 import { getLineColAtOffset } from './workbench/workbenchTypes';
 import type { WorkbenchExportFormat } from './workbench/workbenchTypes';
 
@@ -41,8 +42,8 @@ type RightTab = 'inspector' | 'validation' | 'f1';
 type PreviewMode = 'structure' | 'compiled';
 
 const KIND_LABELS_RU: Record<UmlDiagramKind, string> = {
-  class: 'Class', sequence: 'Sequence', component: 'Component',
-  usecase: 'Use Case', state: 'State', activity: 'Activity',
+  class: 'Классы', sequence: 'Последовательность', component: 'Компоненты',
+  usecase: 'Прецеденты', state: 'Состояния', activity: 'Деятельность',
 };
 
 const RELATION_OPTIONS: Array<{ value: UmlRelationKind; labelRu: string }> = [
@@ -557,54 +558,34 @@ export const UmlWorkbenchModal: React.FC<UmlWorkbenchModalProps> = ({
     onNotify?.(`Сохранён исходник UML: ${targetName}`);
   }, [filename, format, onNotify, source]);
 
-  useEffect(() => {
-    if (!open) return;
-    const onWindowKeyDown = (ev: KeyboardEvent) => {
-      if (isImeComposingEvent(ev)) return;
-      if (ev.key === 'F1') {
-        ev.preventDefault();
-        setRightTab('f1');
-        return;
+  useWorkbenchShortcuts({
+    enabled: open,
+    embedMode,
+    capture: false,
+    modalGuardOpen: Boolean(pendingPreset),
+    onHelp: () => setRightTab('f1'),
+    onSave: handleDownloadSource,
+    onBuild: () => void handleCompile(),
+    onUndo: () =>
+      setHistory((prev) => {
+        const next = undoUmlHistory(prev);
+        if (next !== prev) setRevision((r) => r + 1);
+        return next;
+      }),
+    onRedo: () =>
+      setHistory((prev) => {
+        const next = redoUmlHistory(prev);
+        if (next !== prev) setRevision((r) => r + 1);
+        return next;
+      }),
+    onEscapeOverlay: () => {
+      if (pendingPreset) {
+        setPendingPreset(null);
+        return true;
       }
-      if (!(ev.ctrlKey || ev.metaKey)) return;
-      if (matchesPhysicalKey(ev, 'KeyS', 's') && !ev.altKey && !ev.shiftKey) {
-        ev.preventDefault();
-        handleDownloadSource();
-        return;
-      }
-      if (ev.key === 'Enter') {
-        ev.preventDefault();
-        void handleCompile();
-        return;
-      }
-      const target = ev.target as HTMLElement | null;
-      const tag = target?.tagName;
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target?.isContentEditable) {
-        return;
-      }
-      if (matchesPhysicalKey(ev, 'KeyZ', 'z')) {
-        ev.preventDefault();
-        setHistory((prev) => {
-          const next = ev.shiftKey ? redoUmlHistory(prev) : undoUmlHistory(prev);
-          if (next !== prev) setRevision((r) => r + 1);
-          return next;
-        });
-      } else if (matchesPhysicalKey(ev, 'KeyY', 'y')) {
-        ev.preventDefault();
-        setHistory((prev) => {
-          const next = redoUmlHistory(prev);
-          if (next !== prev) setRevision((r) => r + 1);
-          return next;
-        });
-      }
-    };
-    window.addEventListener('keydown', onWindowKeyDown);
-    return () => window.removeEventListener('keydown', onWindowKeyDown);
-  }, [open, handleCompile, handleDownloadSource]);
-
-  const handleKeyDown = useCallback((_ev: React.KeyboardEvent) => {
-    // Handled via window keydown listener so Ctrl+S / F1 / Ctrl+Enter work regardless of focus.
-  }, []);
+      return false;
+    },
+  });
 
   if (!open) return null;
 
@@ -613,101 +594,106 @@ export const UmlWorkbenchModal: React.FC<UmlWorkbenchModalProps> = ({
   const presetsForFormat = UML_PRESETS.filter((p) => p.format === format && !p.isNegativeDemo);
   const negativeDemos = UML_PRESETS.filter((p) => p.isNegativeDemo);
 
-  const content = (
-    <div
-      data-testid="uml-workbench-panel"
-      onKeyDown={handleKeyDown}
-      className={
-        embedMode === 'inline'
-          ? 'w-full h-full min-h-0 flex flex-col bg-[var(--tz-window)] text-[var(--tz-text)] overflow-hidden'
-          : 'w-[96vw] max-w-[1440px] h-[90vh] flex flex-col rounded border border-[var(--tz-outline)] bg-[var(--tz-window)] text-[var(--tz-text)] shadow-2xl overflow-hidden'
-      }
-    >
-      <header className="shrink-0 px-3 py-2 border-b border-[var(--tz-outline)] bg-[var(--tz-panel)] flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2 min-w-0">
-          <span className="text-xs font-semibold tracking-wide text-[var(--tz-text)]">Студия UML 2.5</span>
-          <span className="px-1.5 py-0.5 rounded text-[10px] font-mono border border-[var(--tz-outline)] bg-[var(--tz-inset)] text-[var(--tz-muted)]">
-            {filename}
-            {isDirty ? ' ●' : ''} · ред. {revision}
+  return (
+    <WorkbenchInlineShell
+      embedMode={embedMode}
+      frameRef={modalPanelRef}
+      testId="uml-workbench-panel"
+      modalTestId="uml-workbench-modal"
+      ariaLabel="Студия UML 2.5"
+      icon={<GitBranch className="w-4 h-4" />}
+      titleRu="Студия UML 2.5"
+      filename={`${filename} · ред. ${revision}`}
+      isDirty={isDirty}
+      onClose={onClose}
+      statusBadge={
+        errorCount > 0 ? (
+          <button type="button" onClick={() => setRightTab('validation')} className="tz-badge border-[var(--tz-err-border)] text-[var(--tz-err)] bg-[var(--tz-err-bg)] tabular-nums">
+            <AlertTriangle className="w-3 h-3" />{errorCount}
+          </button>
+        ) : (
+          <span className="tz-badge border-[var(--tz-ok-border)] text-[var(--tz-ok)] bg-[var(--tz-ok-bg)]">
+            <CheckCircle2 className="w-3 h-3" />UML OK
           </span>
-          {errorCount > 0 ? (
-            <button type="button" onClick={() => setRightTab('validation')} className="px-1.5 py-0.5 rounded text-[10px] inline-flex items-center gap-1 border border-[var(--tz-err-border)] text-[var(--tz-err)] bg-[var(--tz-err-bg)]">
-              <AlertTriangle className="w-3 h-3" />{errorCount}
-            </button>
-          ) : (
-            <span className="px-1.5 py-0.5 rounded text-[10px] inline-flex items-center gap-1 border border-[var(--tz-ok-border)] text-[var(--tz-ok)] bg-[var(--tz-ok-bg)]">
-              <CheckCircle2 className="w-3 h-3" />UML OK
-            </span>
-          )}
-        </div>
-        <div className="flex items-center gap-1">
-          <button type="button" data-testid="uml-format-tikz" onClick={() => switchFormatExplicit('tikz-uml')} className={`h-7 px-2 rounded text-[11px] border ${format === 'tikz-uml' ? 'border-[var(--tz-accent)] bg-[var(--tz-accent)]/15 text-[var(--tz-text)] font-medium' : 'border-[var(--tz-outline)] bg-[var(--tz-button)] text-[var(--tz-muted)] hover:bg-[var(--tz-hover)]'}`}>
-            TikZ/UML (.tex · XeLaTeX)
+        )
+      }
+      toolbarRight={
+        <>
+          <button type="button" data-testid="uml-format-tikz" onClick={() => switchFormatExplicit('tikz-uml')} className={`tz-btn ${format === 'tikz-uml' ? 'border-[var(--tz-accent)] bg-[var(--tz-active)] font-semibold' : 'text-[var(--tz-muted)]'}`}>
+            TikZ/UML (.tex)
           </button>
-          <button type="button" data-testid="uml-format-plantuml" onClick={() => switchFormatExplicit('plantuml')} className={`h-7 px-2 rounded text-[11px] border ${format === 'plantuml' ? 'border-[var(--tz-accent)] bg-[var(--tz-accent)]/15 text-[var(--tz-text)] font-medium' : 'border-[var(--tz-outline)] bg-[var(--tz-button)] text-[var(--tz-muted)] hover:bg-[var(--tz-hover)]'}`}>
-            PlantUML (изолировано)
+          <button type="button" data-testid="uml-format-plantuml" onClick={() => switchFormatExplicit('plantuml')} className={`tz-btn ${format === 'plantuml' ? 'border-[var(--tz-accent)] bg-[var(--tz-active)] font-semibold' : 'text-[var(--tz-muted)]'}`}>
+            PlantUML
           </button>
-        </div>
-        <div className="flex items-center gap-1.5">
           {!engineAvailable && (
-            <button type="button" onClick={onOpenDoctor} className="h-7 px-2 inline-flex items-center gap-1 rounded border border-[var(--tz-warn-border)] bg-[var(--tz-warn-bg)] text-[var(--tz-warn)] text-[11px]" title="Проверить установленные движки в Докторе среды">
-              <Stethoscope className="w-3.5 h-3.5" /><span>Доктор</span>
+            <button type="button" onClick={onOpenDoctor} className="tz-btn border-[var(--tz-warn-border)] bg-[var(--tz-warn-bg)] text-[var(--tz-warn)]" title="Проверить установленные движки в «Проверка TeX»">
+              <Stethoscope className="w-3.5 h-3.5" /><span>Проверка TeX</span>
             </button>
           )}
           {compiling ? (
-            <button type="button" onClick={() => void handleCancelBuild()} className="h-7 px-2.5 inline-flex items-center gap-1 rounded border border-[var(--tz-err-border)] bg-[var(--tz-err-bg)] text-[var(--tz-err)] text-[11px]">
+            <button type="button" onClick={() => void handleCancelBuild()} className="tz-btn border-[var(--tz-err-border)] bg-[var(--tz-err-bg)] text-[var(--tz-err)]">
               <Square className="w-3 h-3" /><span>Отмена</span>
             </button>
           ) : (
-            <button type="button" data-testid="uml-build-btn" onClick={() => void handleCompile()} className="h-7 px-2.5 inline-flex items-center gap-1 rounded border border-[var(--tz-accent)] bg-[var(--tz-accent)] text-white text-[11px] hover:opacity-90">
+            <button type="button" data-testid="uml-build-btn" onClick={() => void handleCompile()} className="tz-btn-primary">
               <Play className="w-3 h-3" /><span>Собрать</span>
             </button>
           )}
-          {embedMode === 'modal' && (
-            <button type="button" title="Закрыть (Esc)" aria-label="Закрыть студию UML" onClick={onClose} className="h-7 w-7 inline-flex items-center justify-center rounded border border-[var(--tz-outline)] bg-[var(--tz-button)] hover:bg-[var(--tz-hover)]">
-              <X className="w-4 h-4" />
+        </>
+      }
+      subToolbar={
+        <div className="tz-subbar bg-[var(--tz-inset)] flex-wrap text-[11px]">
+          <span className="text-[var(--tz-muted)] mr-1">Шаблон:</span>
+          {presetsForFormat.map((p) => (
+            <button key={p.id} type="button" onClick={() => loadPreset(p)} title={p.descriptionRu} className={`h-6 px-2 rounded-[5px] border ${activePresetId === p.id ? 'border-[var(--tz-accent)] bg-[var(--tz-active)] text-[var(--tz-text)] font-medium' : 'border-[var(--tz-outline)] bg-[var(--tz-panel)] text-[var(--tz-muted)] hover:text-[var(--tz-text)]'}`}>
+              {KIND_LABELS_RU[p.kind]}
             </button>
-          )}
-        </div>
-      </header>
-
-      <div className="shrink-0 px-3 py-1.5 border-b border-[var(--tz-outline)]/80 bg-[var(--tz-inset)] flex flex-wrap items-center gap-1.5 text-[11px]">
-        <span className="text-[var(--tz-muted)] mr-1">Шаблон:</span>
-        {presetsForFormat.map((p) => (
-          <button key={p.id} type="button" onClick={() => loadPreset(p)} title={p.descriptionRu} className={`h-6 px-2 rounded border ${activePresetId === p.id ? 'border-[var(--tz-accent)] bg-[var(--tz-accent)]/15 text-[var(--tz-text)]' : 'border-[var(--tz-outline)] bg-[var(--tz-panel)] text-[var(--tz-muted)] hover:text-[var(--tz-text)]'}`}>
-            {KIND_LABELS_RU[p.kind]}
-          </button>
-        ))}
-        <span className="text-[var(--tz-outline)] mx-1">|</span>
-        <select
-          aria-label="Негативные примеры валидации UML"
-          value={negativeDemos.some((d) => d.id === activePresetId) ? activePresetId : ''}
-          onChange={(ev) => { const hit = negativeDemos.find((d) => d.id === ev.target.value); if (hit) loadPreset(hit); }}
-          className="h-6 px-1.5 rounded border border-[var(--tz-outline)] bg-[var(--tz-panel)] text-[10px] text-[var(--tz-muted)]"
-        >
-          <option value="">Негативные тесты…</option>
-          {negativeDemos.map((d) => <option key={d.id} value={d.id}>{d.titleRu}</option>)}
-        </select>
-        <div className="ml-auto flex items-center gap-1">
-          <button type="button" disabled={!canUndoUmlHistory(history)} onClick={() => { setHistory((p) => undoUmlHistory(p)); setRevision((r) => r + 1); }} title={canUndoUmlHistory(history) ? 'Отменить правку UML (Ctrl+Z)' : 'Нет правок для отмены'} className="h-6 px-1.5 inline-flex items-center rounded border border-[var(--tz-outline)] bg-[var(--tz-button)] disabled:opacity-40"><Undo2 className="w-3 h-3" /></button>
-          <button type="button" disabled={!canRedoUmlHistory(history)} onClick={() => { setHistory((p) => redoUmlHistory(p)); setRevision((r) => r + 1); }} title={canRedoUmlHistory(history) ? 'Повторить правку UML (Ctrl+Shift+Z)' : 'Нет отменённых правок для повтора'} className="h-6 px-1.5 inline-flex items-center rounded border border-[var(--tz-outline)] bg-[var(--tz-button)] disabled:opacity-40"><Redo2 className="w-3 h-3" /></button>
-          <button type="button" onClick={() => setSoftWrap((w) => !w)} title="Переключить перенос длинных строк" className={`h-6 px-1.5 inline-flex items-center rounded border ${softWrap ? 'border-[var(--tz-accent)] bg-[var(--tz-accent)]/15' : 'border-[var(--tz-outline)] bg-[var(--tz-button)]'}`}><WrapText className="w-3 h-3" /></button>
-        </div>
-      </div>
-
-      {isDirty && pendingPreset && (
-        <div
-          role="alert"
-          data-testid="uml-preset-dirty-guard"
-          className="shrink-0 px-3 py-1.5 border-b border-[var(--tz-warn-border)] bg-[var(--tz-warn-bg)] text-[var(--tz-warn)] text-[11px] flex flex-wrap items-center justify-between gap-2"
-        >
-          <span>В UML-файле есть несохранённые правки. Заменить их шаблоном «{pendingPreset.titleRu}»?</span>
-          <div className="flex items-center gap-1.5">
-            <button type="button" onClick={() => setPendingPreset(null)} className="h-6 px-2 rounded border border-[var(--tz-outline)] bg-[var(--tz-button)] text-[var(--tz-text)]">Отмена</button>
-            <button type="button" onClick={() => applyPresetNow(pendingPreset)} className="h-6 px-2 rounded border border-[var(--tz-warn-border)] bg-amber-600 text-white font-medium">Заменить</button>
+          ))}
+          <span className="text-[var(--tz-outline)] mx-1">|</span>
+          <select
+            aria-label="Негативные примеры валидации UML"
+            value={negativeDemos.some((d) => d.id === activePresetId) ? activePresetId : ''}
+            onChange={(ev) => { const hit = negativeDemos.find((d) => d.id === ev.target.value); if (hit) loadPreset(hit); }}
+            className="h-6 px-1.5 rounded-[5px] border border-[var(--tz-outline)] bg-[var(--tz-panel)] text-[11px] text-[var(--tz-muted)]"
+          >
+            <option value="">Негативные тесты…</option>
+            {negativeDemos.map((d) => <option key={d.id} value={d.id}>{d.titleRu}</option>)}
+          </select>
+          <div className="ml-auto flex items-center gap-1">
+            <button type="button" disabled={!canUndoUmlHistory(history)} onClick={() => { setHistory((p) => undoUmlHistory(p)); setRevision((r) => r + 1); }} title={canUndoUmlHistory(history) ? 'Отменить правку UML (Ctrl+Z)' : 'Нет правок для отмены'} className="h-6 px-1.5 inline-flex items-center rounded-[5px] border border-[var(--tz-outline)] bg-[var(--tz-button)] disabled:opacity-40"><Undo2 className="w-3 h-3" /></button>
+            <button type="button" disabled={!canRedoUmlHistory(history)} onClick={() => { setHistory((p) => redoUmlHistory(p)); setRevision((r) => r + 1); }} title={canRedoUmlHistory(history) ? 'Повторить правку UML (Ctrl+Shift+Z)' : 'Нет отменённых правок для повтора'} className="h-6 px-1.5 inline-flex items-center rounded-[5px] border border-[var(--tz-outline)] bg-[var(--tz-button)] disabled:opacity-40"><Redo2 className="w-3 h-3" /></button>
+            <button type="button" onClick={() => setSoftWrap((w) => !w)} title="Переключить перенос длинных строк" className={`h-6 px-1.5 inline-flex items-center rounded-[5px] border ${softWrap ? 'border-[var(--tz-accent)] bg-[var(--tz-active)]' : 'border-[var(--tz-outline)] bg-[var(--tz-button)]'}`}><WrapText className="w-3 h-3" /></button>
           </div>
         </div>
-      )}
+      }
+      notice={
+        isDirty && pendingPreset ? (
+          <div
+            role="alert"
+            data-testid="uml-preset-dirty-guard"
+            className="shrink-0 px-3 py-1.5 border-b border-[var(--tz-warn-border)] bg-[var(--tz-warn-bg)] text-[var(--tz-warn)] text-[11px] flex flex-wrap items-center justify-between gap-2"
+          >
+            <span>В UML-файле есть несохранённые правки. Заменить их шаблоном «{pendingPreset.titleRu}»?</span>
+            <div className="flex items-center gap-1.5">
+              <button type="button" onClick={() => setPendingPreset(null)} className="tz-btn h-6">Отмена</button>
+              <button type="button" onClick={() => applyPresetNow(pendingPreset)} className="h-6 px-2 rounded-[5px] border border-[var(--tz-warn-border)] bg-amber-600 text-white font-medium">Заменить</button>
+            </div>
+          </div>
+        ) : undefined
+      }
+      statusLeft={
+        <span className="tabular-nums">
+          стр. {caretLineCol.line}:{caretLineCol.col} · Элементы: {model.elements.length} · Связи: {model.relations.length} · Ред. {revision}
+        </span>
+      }
+      statusCenter={
+        patchFeedback?.text ??
+        (engineLabelRu
+          ? `${engineLabelRu}${renderMs > 0 ? ` · ${renderMs} мс` : ' · Локально (offline)'}`
+          : undefined)
+      }
+      statusRight={<span>Ctrl+Enter сборка · Ctrl+S сохр. · Ctrl+Z/Y · F1</span>}
+    >
 
       <div className="flex-1 min-h-0 flex overflow-hidden">
         <section className="w-[36%] min-w-[280px] flex flex-col border-r border-[var(--tz-outline)] min-h-0">
@@ -718,14 +704,10 @@ export const UmlWorkbenchModal: React.FC<UmlWorkbenchModalProps> = ({
             onChange={(next, caret) => { commitSource(next, 'Правка кода'); setCaretLineCol(getLineColAtOffset(next, caret)); }}
             onCaretMove={(caret, val) => setCaretLineCol(getLineColAtOffset(val, caret))}
           />
-          <div className="shrink-0 px-2 py-1 border-t border-[var(--tz-outline)]/70 bg-[var(--tz-panel)] text-[10px] font-mono text-[var(--tz-muted)] flex items-center justify-between">
-            <span>Стр {caretLineCol.line}, Кол {caretLineCol.col}</span>
-            <span>{model.elements.length} эл. · {model.relations.length} связей</span>
-          </div>
         </section>
 
         <section className="flex-1 min-w-[300px] flex flex-col border-r border-[var(--tz-outline)] min-h-0 bg-[var(--tz-inset)]">
-          <div className="shrink-0 px-2 py-1 border-b border-[var(--tz-outline)]/70 bg-[var(--tz-panel)] flex items-center justify-between gap-2 text-[10px]">
+          <div className="shrink-0 px-2 py-1 border-b border-[var(--tz-outline)]/70 bg-[var(--tz-panel)] flex items-center justify-between gap-2 text-[11px]">
             <div className="flex items-center gap-1">
               <button type="button" onClick={() => setPreviewMode('structure')} className={`h-6 px-2 rounded border ${previewMode === 'structure' ? 'border-[var(--tz-accent)] bg-[var(--tz-accent)]/15 text-[var(--tz-text)]' : 'border-[var(--tz-outline)] text-[var(--tz-muted)]'}`}>Структура SVG</button>
               <button type="button" onClick={() => setPreviewMode('compiled')} className={`h-6 px-2 rounded border ${previewMode === 'compiled' ? 'border-[var(--tz-accent)] bg-[var(--tz-accent)]/15 text-[var(--tz-text)]' : 'border-[var(--tz-outline)] text-[var(--tz-muted)]'}`}>{format === 'tikz-uml' ? 'Эталон PDF/PNG' : 'PlantUML SVG'}</button>
@@ -751,7 +733,7 @@ export const UmlWorkbenchModal: React.FC<UmlWorkbenchModalProps> = ({
                         : 'Сохранить актуальную диаграмму PlantUML в SVG'
                   }
                   onClick={handleDownloadPlantUmlSvg}
-                  className="h-6 px-1.5 inline-flex items-center gap-1 rounded border border-[var(--tz-outline)] bg-[var(--tz-button)] disabled:opacity-40 text-[10px] font-mono"
+                  className="h-6 px-1.5 inline-flex items-center gap-1 rounded border border-[var(--tz-outline)] bg-[var(--tz-button)] disabled:opacity-40 text-[11px] font-mono"
                 >
                   <Download className="w-2.5 h-2.5" />SVG
                 </button>
@@ -777,11 +759,6 @@ export const UmlWorkbenchModal: React.FC<UmlWorkbenchModalProps> = ({
               {!compiling && !compileErrorRu && !builtPngUrl && !builtSvgUrl && <div className="text-xs text-[var(--tz-muted)] text-center">Нажмите «Собрать» (Ctrl+Enter) для получения эталонного рендера движка.</div>}
             </div>
           )}
-
-          <div className="shrink-0 px-2 py-1 border-t border-[var(--tz-outline)]/70 bg-[var(--tz-panel)] text-[10px] text-[var(--tz-muted)] flex items-center justify-between">
-            <span>Движок: {engineLabelRu}</span>
-            <span>{renderMs > 0 ? `${renderMs} мс` : 'Локально (offline)'}</span>
-          </div>
         </section>
 
         <aside className="w-[310px] shrink-0 flex flex-col min-h-0 bg-[var(--tz-panel)]">
@@ -794,19 +771,19 @@ export const UmlWorkbenchModal: React.FC<UmlWorkbenchModalProps> = ({
             {rightTab === 'inspector' && (
               <>
                 <div>
-                  <div className="text-[10px] uppercase tracking-wider text-[var(--tz-muted)] mb-1">Элементы ({model.elements.length})</div>
+                  <div className="text-[11px] uppercase tracking-wider text-[var(--tz-muted)] mb-1">Элементы ({model.elements.length})</div>
                   <div className="max-h-32 overflow-auto space-y-1">
                     {model.elements.map((el) => (
                       <button key={`${el.id}-${el.line}`} type="button" onClick={() => { setSelectedElementId(el.id); jumpToLine(el.line); }} className={`w-full text-left px-2 py-1 rounded border text-[11px] flex items-center justify-between ${selectedElement?.id === el.id ? 'border-[var(--tz-accent)] bg-[var(--tz-accent)]/15' : 'border-[var(--tz-outline)]/60 bg-[var(--tz-inset)]'}`}>
                         <span className="truncate font-mono">{el.name}</span>
-                        <span className="text-[10.5px] text-[var(--tz-muted)] ml-1 shrink-0">{el.kind} · L{el.line}</span>
+                        <span className="text-[11px] text-[var(--tz-muted)] ml-1 shrink-0">{el.kind} · L{el.line}</span>
                       </button>
                     ))}
                   </div>
                 </div>
                 {selectedElement && (
                   <div className="p-2 rounded border border-[var(--tz-outline)]/70 bg-[var(--tz-inset)] space-y-2">
-                    <div className="text-[10px] font-semibold text-[var(--tz-muted)]">Переименование элемента</div>
+                    <div className="text-[11px] font-semibold text-[var(--tz-muted)]">Переименование элемента</div>
                     <div className="flex gap-1">
                       <input type="text" value={renameTarget} onChange={(e) => setRenameTarget(e.target.value)} aria-label="Новое имя элемента UML" className="flex-1 min-w-0 h-7 px-2 rounded border border-[var(--tz-outline)] bg-[var(--tz-window)] font-mono text-[11px]" />
                       <button type="button" onClick={() => applyPatchFeedback(renameUmlElementInSource(source, format, selectedElement.name, renameTarget), renameTarget.trim())} className="h-7 px-2 rounded border border-[var(--tz-accent)] bg-[var(--tz-accent)]/15 text-[11px] hover:bg-[var(--tz-accent)]/25">Применить</button>
@@ -815,7 +792,7 @@ export const UmlWorkbenchModal: React.FC<UmlWorkbenchModalProps> = ({
                 )}
                 {selectedElement && (
                   <div className="p-2 rounded border border-[var(--tz-outline)]/70 bg-[var(--tz-inset)] space-y-2">
-                    <div className="text-[10px] font-semibold text-[var(--tz-muted)]">Добавить член в «{selectedElement.name}»</div>
+                    <div className="text-[11px] font-semibold text-[var(--tz-muted)]">Добавить член в «{selectedElement.name}»</div>
                     <div className="flex gap-1">
                       <select value={memberKind} onChange={(e) => setMemberKind(e.target.value as 'attribute' | 'operation')} aria-label="Тип члена класса" className="flex-1 h-7 px-1 rounded border border-[var(--tz-outline)] bg-[var(--tz-window)] text-[11px]">
                         <option value="attribute">Атрибут</option><option value="operation">Операция</option>
@@ -831,7 +808,7 @@ export const UmlWorkbenchModal: React.FC<UmlWorkbenchModalProps> = ({
                   </div>
                 )}
                 <div className="p-2 rounded border border-[var(--tz-outline)]/70 bg-[var(--tz-inset)] space-y-2">
-                  <div className="text-[10px] font-semibold text-[var(--tz-muted)]">Добавить отношение</div>
+                  <div className="text-[11px] font-semibold text-[var(--tz-muted)]">Добавить отношение</div>
                   <select value={relKind} onChange={(e) => setRelKind(e.target.value as UmlRelationKind)} aria-label="Тип отношения UML" className="w-full h-7 px-1.5 rounded border border-[var(--tz-outline)] bg-[var(--tz-window)] text-[11px]">
                     {RELATION_OPTIONS.map((opt) => <option key={opt.value} value={opt.value}>{opt.labelRu}</option>)}
                   </select>
@@ -859,7 +836,7 @@ export const UmlWorkbenchModal: React.FC<UmlWorkbenchModalProps> = ({
                   </div>
                 ) : diagnostics.map((d, idx) => (
                   <button key={`${d.code}-${d.line}-${idx}`} type="button" onClick={() => jumpToLine(d.line)} className="w-full text-left p-2 rounded border border-[var(--tz-err-border)] bg-[var(--tz-err-bg)] hover:opacity-90 space-y-1">
-                    <div className="flex items-center justify-between text-[10px] font-mono"><span className="font-semibold text-[var(--tz-err)]">{d.code}</span><span className="text-[var(--tz-muted)]">Стр {d.line}</span></div>
+                    <div className="flex items-center justify-between text-[11px]"><span className="font-mono font-semibold text-[var(--tz-err)]">{d.code}</span><span className="text-[var(--tz-muted)] tabular-nums">Стр. {d.line}</span></div>
                     <div className="text-[11px] text-[var(--tz-text)]">{d.messageRu}</div>
                   </button>
                 ))}
@@ -871,9 +848,9 @@ export const UmlWorkbenchModal: React.FC<UmlWorkbenchModalProps> = ({
                 {filteredF1.map((card) => (
                   <article key={card.id} className="p-2 rounded border border-[var(--tz-outline)]/70 bg-[var(--tz-inset)] space-y-1">
                     <div className="flex items-center gap-1.5 font-semibold text-[11px] text-[var(--tz-text)]"><BookOpen className="w-3 h-3 text-[var(--tz-link)] shrink-0" /><span>{card.titleRu}</span></div>
-                    <code className="block px-1.5 py-0.5 rounded bg-[var(--tz-panel)] text-[10.5px] font-mono text-[var(--tz-link)] break-all">{card.syntax}</code>
-                    <p className="text-[10.5px] text-[var(--tz-muted)]">{card.summaryRu}</p>
-                    <p className="text-[10px] text-[var(--tz-text)]/90">{card.detailsRu}</p>
+                    <code className="block px-1.5 py-0.5 rounded bg-[var(--tz-panel)] text-[11px] font-mono text-[var(--tz-link)] break-all">{card.syntax}</code>
+                    <p className="text-[11px] text-[var(--tz-muted)]">{card.summaryRu}</p>
+                    <p className="text-[11px] text-[var(--tz-text)]/90">{card.detailsRu}</p>
                   </article>
                 ))}
               </div>
@@ -881,13 +858,6 @@ export const UmlWorkbenchModal: React.FC<UmlWorkbenchModalProps> = ({
           </div>
         </aside>
       </div>
-    </div>
-  );
-
-  if (embedMode === 'inline') return content;
-  return (
-    <div role="dialog" aria-modal="true" aria-label="Студия UML 2.5" data-testid="uml-workbench-modal" className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3">
-      <div ref={modalPanelRef} tabIndex={-1} className="outline-none">{content}</div>
-    </div>
+    </WorkbenchInlineShell>
   );
 };
