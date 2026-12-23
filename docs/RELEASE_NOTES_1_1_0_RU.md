@@ -44,4 +44,18 @@
 2. **Японский / CJK IME исключён из активных ворот `W3`:** по явному решению владельца от **`2026-12-23`** японский и CJK IME не входят в активные релизные ворота `W3` (историческое свидетельство `v1.0.0` `a878b3ac` сохранено без изменений).
 3. **Пост-`v1.1.0` бэклог:** физический интерактивный `W3` на **Windows 10 Pro x64**, подпись кода **Authenticode** (артефакт — неподписанный переносимый ZIP), пользовательский пилот **`T0–T8`** (5 человек), нативный замер **`U-G3`** `10k/100k` `p95` на Windows 11 WebView2, исследовательский кандидат **`Penrose`** (`BLOCKED` до утверждения списка операций), а также нативные релизы `Linux R4–R5` и `macOS ARM M1/M4`.
 4. **Оффлайн-контур и `22` IPC-команды:** приложение работает строго локально без телеметрии, облака, обязательного аккаунта и без встроенных TeX/Poppler/шрифтов (см. [WINDOWS_PREREQUISITES_RU.md](WINDOWS_PREREQUISITES_RU.md)).
-5. **Точные контрольные суммы финальной сборки Windows 11 `W0`:** заполняются после завершения прогона `tauri-win11-runner-build.yml` для точного финального SHA ветки `develop` (перед слиянием `develop → main` и тегом `v1.1.0`).
+
+---
+
+## Проверенные артефакты и приёмка Windows 11 (`96 DPI`)
+
+- **Точный SHA собранных бинарников (`W0`):** `857740b3717646212b57aa76f68a4f9526adbc07` (финальный коммит тега `v1.1.0` добавляет только документацию с хэшами и итогами smoke без изменений кода, манифестов и lock-файлов).
+- **GitHub Actions Win11 `W0` Run:** **`51329715002`** — https://github.com/i-shutov/tikzarium/actions/runs/51329715002 (`15m16s`, все `12/12` шагов PASS, `Verify lockfiles untouched` PASS, артефакт `tauri-win11-runner-portable-51329715002-1`, `status: PASS_WINDOWS_PORTABLE_PACKAGE_NOT_PHYSICAL_WIN10`, `version: 1.1.0`, `members_verified: 6`).
+- **Контрольные суммы (SHA-256):**
+  - `Tikzarium-Studio-Tauri-windows-x86_64-portable.zip` (`4 504 728` B): `9659c94cb6f8acb871f6d6ffaa3188137a99540e5454809cf8724de77eb341ef`
+  - `tikzarium-studio-tauri.exe` (PE2): `046834296f125b9dd27b55481570b022f3641a110ca7bc7215c3fbf0c9db3dd8`
+  - `tikzarium-cli.exe` (PE3): `355b32c2292721db47e58da789b74ca1a8c5174838b6a0bf9d325c66acd1e3de`
+  - `MANIFEST.sha256`: `a6ded23232c098efcf5f01ee6717c31d4dc77b93ad65b9bfb8bd97b04c4e487d`
+- **`shiny239` full QA (`tikzarium-wavec-20261223`):** **`20/20 = 0`**, `FAILURES=0`, все 3 lock-файла неизменны (`sha256sum -c OK`).
+- **`W4` на `VM-15971F09-E44` (`w4-temp\Тест Пробел`):** `W4_MANIFEST_VERIFIED=5`, `W4_CLI_DOCTOR_RC=0`, `W4_REMOVED_CLEAN=True`; `CLI doctor` в `w3-rdp` (`POPPLER_BIN` в `PATH` сеанса) — **`CLI_DOCTOR_RC=0`** (Poppler `pdftoppm`/`pdftocairo`, без Ghostscript).
+- **Прицельный интерактивный smoke Win11 `96 DPI`:** `TikZarium_v1.1.0_857740b_smoke.zip` (`SHA-256: ae615f9b89f3492a11cbe19f8742e6836f6142e5ca01ece2ab1272884f1220d0`) — **PASS** (баннер `Administrator`, GUI `Проверка TeX` `rc=0` без Ghostscript, физический RU `Ctrl+K` + `Ctrl+Z` + `Ctrl+Enter`, `WorkspaceToolsetPopover`, единый `Cascadia Mono` в 5 редакторах, `Генераторы`/`PDF-подложка`, тост в правом нижнем углу и возврат `BPMN → LaTeX/TikZ`; синтезированные `Ctrl+F/H/G/S` не подтвердили дефект и не перепроверялись вручную). Подробности: [2026-12-23_V1_1_0_WIN11_SMOKE_AND_RELEASE_GO_RU.md](../insights/2026-12-23_V1_1_0_WIN11_SMOKE_AND_RELEASE_GO_RU.md).

@@ -1,6 +1,6 @@
 # Навигатор документации TikZarium Studio (`INDEX_RU`)
 
-Актуализировано: **`2026-12-23`** (`main` = `v1.0.1` @ `66b80eaf` / `934004a`, `develop` = **`v1.1.0` Wave C** / `ST-SCI`).
+Актуализировано: **`2026-12-23`** (`main` = **`v1.1.0`**, тег `v1.1.0`, сборка `857740b` / Run `51329715002`; далее на `develop` — Волна D `ARCH-API-01`).
 
 ---
 
@@ -18,6 +18,7 @@
 
 ## 2. Научный корпус и аудиты `v1.1.0` (`ST-SCI`)
 
+- [2026-12-23_V1_1_0_WIN11_SMOKE_AND_RELEASE_GO_RU.md](../insights/2026-12-23_V1_1_0_WIN11_SMOKE_AND_RELEASE_GO_RU.md) — финальные хэши `v1.1.0`, Win11 `W0` Run `51329715002`, `W4` и прицельный smoke (`GO`).
 - [2026-12-23_POST_W3_UIX_ARCH_AND_V1_1_0_MASTER_PLAN_RU.md](../plans/2026-12-23_POST_W3_UIX_ARCH_AND_V1_1_0_MASTER_PLAN_RU.md) — актуальный мастер-план (Волны A–E).
 - [2026-12-23_WIN11_CC77001_ACCEPTANCE_AND_UIX_ARCH_AUDIT_RU.md](../insights/2026-12-23_WIN11_CC77001_ACCEPTANCE_AND_UIX_ARCH_AUDIT_RU.md) — приёмка `cc77001` (`96 DPI`) и сводный UIX/архитектурный аудит.
 - [2026-12-20_V1_1_0_LATEX_TIKZ_FIRST_DEVELOPMENT_PLAN_RU.md](../plans/2026-12-20_V1_1_0_LATEX_TIKZ_FIRST_DEVELOPMENT_PLAN_RU.md) — исторический план старта `v1.1.0`.
