@@ -919,7 +919,7 @@ export function groupPrimitivesInSource(
       ok: false,
       nextSource: source,
       groupId: '',
-      summaryRu: 'Выделите минимум 2 объекта для объединения в группу (Ctrl+G).',
+      summaryRu: 'Выделите минимум 2 объекта для объединения в группу (Ctrl+Shift+G).',
     };
   }
   const all = parseOwnedPrimitives(source);
@@ -944,7 +944,7 @@ export function groupPrimitivesInSource(
     ok: updated >= 2,
     nextSource: curSource,
     groupId,
-    summaryRu: `Объекты (${updated} шт.) объединены в группу «${groupId}» (Ctrl+G · F04).`,
+    summaryRu: `Объекты (${updated} шт.) объединены в группу «${groupId}» (Ctrl+Shift+G).`,
   };
 }
 

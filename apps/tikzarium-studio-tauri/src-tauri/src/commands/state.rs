@@ -14,7 +14,8 @@ use tauri::State;
 use tikzarium_core::{
     AsymptoteBuildService, AsymptoteEnvironment, BuildService, PlantUmlBuildService,
     PlantUmlEnvironment, TexEngineKind, TexEnvironment, TypstBuildService, TypstEnvironment,
-    discover_local_cetz_package, discover_pdftocairo, discover_tex_engine, find_executable,
+    discover_local_cetz_package, discover_pdftocairo, discover_tex_engine,
+    external_document_privilege_notice, require_safe_external_document_child,
 };
 
 pub struct StudioSessionInner {
@@ -135,6 +136,7 @@ pub struct TauriRuntimeInfoDto {
     pub plantuml_present: bool,
     pub plantuml_version: Option<String>,
     pub devtools_enabled: bool,
+    pub privilege_notice_ru: Option<String>,
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -272,67 +274,63 @@ pub(super) fn rasterize_pdf_page_at_dpi(
     let clamped_dpi = dpi.clamp(96, 300);
     let temp = tempfile::tempdir().map_err(|e| format!("tempdir: {e}"))?;
 
-    if let Some(ppm_bin) = pdftoppm
-        && ppm_bin.is_file()
-    {
-        let out_prefix = temp.path().join("underlay");
-        let mut command = Command::new(ppm_bin);
-        apply_no_window(&mut command);
-        let status = command
-            .arg("-f")
-            .arg(page.to_string())
-            .arg("-l")
-            .arg(page.to_string())
-            .arg("-singlefile")
-            .arg("-r")
-            .arg(clamped_dpi.to_string())
-            .arg("-png")
-            .arg(pdf_path)
-            .arg(&out_prefix)
-            .stdin(Stdio::null())
-            .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .status()
-            .map_err(|e| format!("pdftoppm spawn: {e}"))?;
+    let Some(ppm_bin) = pdftoppm.filter(|p| p.is_file()) else {
+        return Err(
+            "Не найден локальный растеризатор PDF (требуется pdftoppm из Poppler).".to_owned(),
+        );
+    };
 
-        if status.success() {
-            let png_path = out_prefix.with_extension("png");
-            return fs::read(&png_path).map_err(|e| format!("read png: {e}"));
+    require_safe_external_document_child()
+        .map_err(|e| format!("Небезопасный контекст процесса для pdftoppm: {e}"))?;
+
+    let out_prefix = temp.path().join("underlay");
+    let mut command = Command::new(ppm_bin);
+    apply_no_window(&mut command);
+    let mut child = command
+        .arg("-f")
+        .arg(page.to_string())
+        .arg("-l")
+        .arg(page.to_string())
+        .arg("-singlefile")
+        .arg("-r")
+        .arg(clamped_dpi.to_string())
+        .arg("-png")
+        .arg(pdf_path)
+        .arg(&out_prefix)
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn()
+        .map_err(|e| format!("pdftoppm spawn: {e}"))?;
+
+    let timeout = std::time::Duration::from_secs(20);
+    let started = std::time::Instant::now();
+    let status = loop {
+        match child.try_wait() {
+            Ok(Some(st)) => break st,
+            Ok(None) => {
+                if started.elapsed() >= timeout {
+                    let _ = child.kill();
+                    let _ = child.wait();
+                    return Err("Превышено время ожидания pdftoppm (20 с).".to_owned());
+                }
+                std::thread::sleep(std::time::Duration::from_millis(25));
+            }
+            Err(e) => {
+                let _ = child.kill();
+                let _ = child.wait();
+                return Err(format!("pdftoppm wait: {e}"));
+            }
         }
+    };
+
+    if !status.success() {
+        return Err(format!(
+            "pdftoppm завершился с ошибкой ({status}) при растеризации PDF."
+        ));
     }
-
-    // Резервный локальный растеризатор Ghostscript (`gs -sDEVICE=pngalpha`), если `pdftoppm` не установлен
-    if let Some(gs_bin) = find_executable("gs") {
-        let png_path = temp.path().join("underlay_gs.png");
-        let mut command = Command::new(gs_bin);
-        apply_no_window(&mut command);
-        let status = command
-            .args([
-                "-q",
-                "-dNOPAUSE",
-                "-dBATCH",
-                "-dSAFER",
-                "-sDEVICE=pngalpha",
-                &format!("-r{clamped_dpi}"),
-                &format!("-dFirstPage={page}"),
-                &format!("-dLastPage={page}"),
-                "-dTextAlphaBits=4",
-                "-dGraphicsAlphaBits=4",
-                &format!("-sOutputFile={}", png_path.display()),
-            ])
-            .arg(pdf_path)
-            .stdin(Stdio::null())
-            .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .status()
-            .map_err(|e| format!("gs spawn: {e}"))?;
-
-        if status.success() {
-            return fs::read(&png_path).map_err(|e| format!("read gs png: {e}"));
-        }
-    }
-
-    Err("Не найден локальный растеризатор PDF (требуется pdftoppm из Poppler или gs).".to_owned())
+    let png_path = out_prefix.with_extension("png");
+    fs::read(&png_path).map_err(|e| format!("read png: {e}"))
 }
 
 pub(super) fn resolve_devtools_enabled_from<I, S>(args: I, env_val: Option<&str>) -> bool
@@ -385,6 +383,12 @@ pub fn tz_runtime_info() -> TauriRuntimeInfoDto {
     let pdftocairo = discover_pdftocairo(env.pdf_renderer.as_deref());
     let env_devtools = std::env::var("TIKZARIUM_DEVTOOLS").ok();
     let devtools_enabled = resolve_devtools_enabled_from(std::env::args(), env_devtools.as_deref());
+    let privilege_notice_ru = match external_document_privilege_notice() {
+        Ok(notice) => notice.map(str::to_owned),
+        Err(err) => Some(format!(
+            "⚠ Не удалось подтвердить безопасный контекст процесса Windows: {err}"
+        )),
+    };
     TauriRuntimeInfoDto {
         runtime: "tauri-v2-rust-native",
         tauri_version: "2.5",
@@ -406,6 +410,7 @@ pub fn tz_runtime_info() -> TauriRuntimeInfoDto {
         plantuml_present: plantuml.invocation.is_some() && plantuml.version.is_some(),
         plantuml_version: plantuml.version,
         devtools_enabled,
+        privilege_notice_ru,
     }
 }
 

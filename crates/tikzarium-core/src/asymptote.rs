@@ -142,7 +142,7 @@ fn parse_asymptote_version_output(combined: &str) -> Option<String> {
 /// Read-only `--version` probe verifying the executable actually identifies as Asymptote.
 pub fn inspect_asymptote_version(path: &Path) -> io::Result<String> {
     require_safe_external_document_child()?;
-    let output = run_probe(Command::new(path).arg("--version"), Duration::from_secs(5))?;
+    let output = run_probe(Command::new(path).arg("--version"), Duration::from_secs(12))?;
     if !output.status.success() {
         return Err(io::Error::other(format!(
             "Asymptote --version exited with {}",

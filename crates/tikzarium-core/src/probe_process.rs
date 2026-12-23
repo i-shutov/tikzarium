@@ -28,7 +28,7 @@ fn read_capped(file: &mut File) -> io::Result<Vec<u8>> {
     if bytes.len() as u64 > MAX_PROBE_OUTPUT {
         return Err(io::Error::new(
             io::ErrorKind::InvalidData,
-            "TeX discovery output exceeded 256 KiB",
+            "External tool discovery output exceeded 256 KiB",
         ));
     }
     Ok(bytes)
@@ -39,7 +39,7 @@ pub(crate) fn run_probe(command: &mut Command, timeout: Duration) -> io::Result<
     if timeout.is_zero() {
         return Err(io::Error::new(
             io::ErrorKind::TimedOut,
-            "TeX discovery deadline exhausted",
+            "External tool discovery deadline exhausted",
         ));
     }
     let mut stdout = tempfile::tempfile()?;
@@ -63,7 +63,7 @@ pub(crate) fn run_probe(command: &mut Command, timeout: Duration) -> io::Result<
         {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidData,
-                "TeX discovery output exceeded 256 KiB",
+                "External tool discovery output exceeded 256 KiB",
             ));
         }
         if let Some(status) = child.0.try_wait()? {
@@ -76,7 +76,7 @@ pub(crate) fn run_probe(command: &mut Command, timeout: Duration) -> io::Result<
         if started.elapsed() >= timeout {
             return Err(io::Error::new(
                 io::ErrorKind::TimedOut,
-                "TeX discovery child exceeded its deadline",
+                "External tool discovery child exceeded its deadline",
             ));
         }
         thread::sleep(Duration::from_millis(20).min(timeout.saturating_sub(started.elapsed())));

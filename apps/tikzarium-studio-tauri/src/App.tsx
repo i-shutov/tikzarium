@@ -70,10 +70,12 @@ import type {
 import { ConnectionsAuditView } from './components/ConnectionsAuditView';
 import type { BackendConnectionReport } from './components/ConnectionsAuditView';
 import {
+  ElevatedPrivilegeBanner,
   ExternalDiskConflictBanner,
   FloatingToastBanner,
   StudioStatusBar,
 } from './components/StudioChromeBanners';
+import { matchesPhysicalKey, resolvePhysicalLetter } from './domain/keyboardShortcuts';
 import {
   CommandPaletteModal,
   DirtyDocumentGuardModal,
@@ -1443,6 +1445,7 @@ export default function App() {
       setSelectedPrimitiveIds(firstId !== null ? [firstId] : []);
       setSelectedPackageObjectId(null);
       setActiveLine(initialOwned[0]?.lineNumber ?? 1);
+      setLineJumpRequest(null);
 
       // No source-analysis timer or sample document can stand in for a real build.
       setBuildStatus('idle');
@@ -3672,14 +3675,13 @@ export default function App() {
     setToastBanner(`Принята внешняя версия файла ${filename} с диска.`);
   }, [externalDiskChange, filename, nativeFilePath, pushSourceChange, specimenId]);
 
-  // Global desktop-grade keyboard shortcuts
+  // Global desktop-grade keyboard shortcuts (layout-independent via KeyboardEvent.code)
   useEffect(() => {
     const onKeyDown = (ev: KeyboardEvent) => {
       const mod = ev.ctrlKey || ev.metaKey;
-      const lower = ev.key.toLowerCase();
 
-      // Shell-level shortcuts MUST work across ALL 5 domain modes (ERGO-03).
-      if (mod && lower === 'k') {
+      // Shell-level shortcuts MUST work across ALL 5 domain modes (ERGO-03) and RU/EN layouts.
+      if (mod && matchesPhysicalKey(ev, 'KeyK', 'k')) {
         if (isImeComposingEvent(ev)) return;
         ev.preventDefault();
         setCmdPaletteOpen((open) => !open);
@@ -3688,26 +3690,37 @@ export default function App() {
 
       if (asymptoteModalOpen || typstModalOpen || workspaceDomainMode !== 'tex') return;
 
-      if (ev.shiftKey && ev.altKey && lower === 'f') {
+      if (ev.shiftKey && ev.altKey && matchesPhysicalKey(ev, 'KeyF', 'f')) {
         ev.preventDefault();
         handleRunAutoFormat();
         return;
       }
 
-      if (!mod && !ev.shiftKey && ev.altKey && lower === 'z') {
+      if (!mod && !ev.shiftKey && ev.altKey && matchesPhysicalKey(ev, 'KeyZ', 'z')) {
         if (ev.defaultPrevented) return;
         ev.preventDefault();
         setSoftWrap((v) => !v);
         return;
       }
 
-      if ((mod && !ev.shiftKey && !ev.altKey && lower === 'n') || (ev.altKey && !mod && lower === 'n')) {
+      if (
+        (mod && !ev.shiftKey && !ev.altKey && matchesPhysicalKey(ev, 'KeyN', 'n')) ||
+        (ev.altKey && !mod && matchesPhysicalKey(ev, 'KeyN', 'n'))
+      ) {
         ev.preventDefault();
         setNewTemplateModalOpen(true);
         return;
       }
 
-      if (mod && !ev.shiftKey && lower === 's') {
+      if (mod && !ev.shiftKey && !ev.altKey && matchesPhysicalKey(ev, 'KeyO', 'o')) {
+        if (isImeComposingEvent(ev)) return;
+        if (document.querySelector('[role="dialog"][aria-modal="true"]')) return;
+        ev.preventDefault();
+        void handleOpenOrPathDialogClick();
+        return;
+      }
+
+      if (mod && !ev.shiftKey && matchesPhysicalKey(ev, 'KeyS', 's')) {
         ev.preventDefault();
         void handleSaveDocumentOnly(false);
         return;
@@ -3719,11 +3732,23 @@ export default function App() {
         return;
       }
 
-      if (mod && (lower === 'f' || lower === 'h' || (lower === 'g' && !ev.shiftKey)) && activeTab === 'studio') {
+      if (
+        mod &&
+        (matchesPhysicalKey(ev, 'KeyF', 'f') ||
+          matchesPhysicalKey(ev, 'KeyH', 'h') ||
+          (matchesPhysicalKey(ev, 'KeyG', 'g') && !ev.shiftKey)) &&
+        activeTab === 'studio'
+      ) {
         ev.preventDefault();
         if (layoutFocus === 'focus-canvas') setLayoutFocus('tri-pane');
         if (canvasMode === 'split') setSplitCodeCollapsed(false);
-        setSearchMode(lower === 'h' ? 'replace' : lower === 'g' ? 'goto' : 'find');
+        setSearchMode(
+          matchesPhysicalKey(ev, 'KeyH', 'h')
+            ? 'replace'
+            : matchesPhysicalKey(ev, 'KeyG', 'g')
+              ? 'goto'
+              : 'find'
+        );
         setSearchBarOpen(true);
         return;
       }
@@ -3748,24 +3773,24 @@ export default function App() {
       const tag = (ev.target as HTMLElement | null)?.tagName;
       if (tag === 'TEXTAREA' || tag === 'INPUT' || tag === 'SELECT') return;
 
-      if (mod && ev.shiftKey && lower === 'c') {
+      if (mod && ev.shiftKey && matchesPhysicalKey(ev, 'KeyC', 'c')) {
         ev.preventDefault();
         void handleCopyRenderedCanvasToClipboard();
         return;
       }
 
-      if (mod && lower === 'z') {
+      if (mod && matchesPhysicalKey(ev, 'KeyZ', 'z')) {
         ev.preventDefault();
         if (ev.shiftKey) handleRedo();
         else handleUndo();
         return;
       }
-      if (mod && lower === 'y') {
+      if (mod && matchesPhysicalKey(ev, 'KeyY', 'y')) {
         ev.preventDefault();
         handleRedo();
         return;
       }
-      if (mod && lower === 'd' && selectedPrimitiveId !== null) {
+      if (mod && matchesPhysicalKey(ev, 'KeyD', 'd') && selectedPrimitiveId !== null) {
         ev.preventDefault();
         handleDuplicatePrimitive(selectedPrimitiveId);
         return;
@@ -3790,21 +3815,24 @@ export default function App() {
         }
       }
 
-      if ((mod && ev.shiftKey && lower === 't') || (ev.altKey && !mod && lower === 'm')) {
+      if (
+        (mod && ev.shiftKey && matchesPhysicalKey(ev, 'KeyT', 't')) ||
+        (ev.altKey && !mod && matchesPhysicalKey(ev, 'KeyM', 'm'))
+      ) {
         ev.preventDefault();
         setWorkshopsHubTab('extensions');
         setWorkshopsHubOpen((open) => !open);
         return;
       }
 
-      if (ev.altKey && !mod && lower === 't') {
+      if (ev.altKey && !mod && matchesPhysicalKey(ev, 'KeyT', 't')) {
         ev.preventDefault();
         setNotationsModalTab('outliner-table');
         setNotationsModalOpen(true);
         return;
       }
 
-      if (mod && ev.shiftKey && lower === 'g' && activeTab === 'studio') {
+      if (mod && ev.shiftKey && matchesPhysicalKey(ev, 'KeyG', 'g') && activeTab === 'studio') {
         ev.preventDefault();
         if (ev.altKey) {
           handleUngroupSelected();
@@ -3828,7 +3856,7 @@ export default function App() {
       }
 
       if (!mod && !ev.altKey) {
-        const key = ev.key.toUpperCase();
+        const key = resolvePhysicalLetter(ev);
         if (key === 'V') setActiveTool('select');
         else if (key === 'B') setActiveTool('marquee');
         else if (key === 'M') setActiveTool('measure');
@@ -3857,6 +3885,7 @@ export default function App() {
     handleDeleteSelectedPrimitives,
     handleDuplicatePrimitive,
     handleGroupSelected,
+    handleOpenOrPathDialogClick,
     handleRedo,
     handleRunAutoFormat,
     handleSaveAndBuildClick,
@@ -4841,6 +4870,11 @@ export default function App() {
         </div>
       </header>
 
+      {/* Persistent Windows Elevated Administrator Trust Notice (AGENTS.md #9) */}
+      {tauriRuntimeInfo?.privilegeNoticeRu && (
+        <ElevatedPrivilegeBanner notice={tauriRuntimeInfo.privilegeNoticeRu} />
+      )}
+
       {/* OS File Watcher External Conflict Banner */}
       {externalDiskChange && (
         <ExternalDiskConflictBanner
@@ -5473,6 +5507,7 @@ export default function App() {
               setActiveTab(t);
             }}
             devtoolsEnabled={devtoolsEnabled}
+            privilegeNoticeRu={tauriRuntimeInfo?.privilegeNoticeRu ?? null}
             onBackToStudio={() => setActiveTab('studio')}
           />
         )}
@@ -6145,7 +6180,7 @@ export default function App() {
             if (nextChild) {
               setNativeFilePath(nextChild.path);
               setSavedDirectory(nextChild.path.replace(/[\\/][^\\/]+$/, ''));
-              setActiveLine(nextChild.lineNumber);
+              requestJumpToLine(nextChild.lineNumber);
             }
             if (nextEngine) {
               setTexEngine(nextEngine);
@@ -6233,7 +6268,7 @@ export default function App() {
                   if (nextChild) {
                     setNativeFilePath(nextChild.path);
                     setSavedDirectory(nextChild.path.replace(/[\\/][^\\/]+$/, ''));
-                    setActiveLine(nextChild.lineNumber);
+                    requestJumpToLine(nextChild.lineNumber);
                   }
                   if (nextEngine) setTexEngine(nextEngine);
                 }

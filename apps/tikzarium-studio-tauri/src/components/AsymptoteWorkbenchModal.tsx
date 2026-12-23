@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { matchesPhysicalKey } from '../domain/keyboardShortcuts';
 import {
   AlertTriangle,
   BookOpen,
@@ -1124,6 +1125,9 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
       const target = ev.target;
       const inEditor = target === textareaRef.current;
       if (ev.key === 'Escape') {
+        if (embedMode === 'inline' && document.querySelector('[role="dialog"][aria-modal="true"]')) {
+          return;
+        }
         ev.preventDefault();
         ev.stopPropagation();
         if (presetsOpen) {
@@ -1140,7 +1144,25 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
           textareaRef.current?.focus();
           return;
         }
-        onClose();
+        // In inline workspace tab mode, Esc must never kick the user back to LaTeX/TikZ.
+        if (embedMode !== 'inline') {
+          onClose();
+        }
+        return;
+      }
+      if (
+        (ev.ctrlKey || ev.metaKey) &&
+        !ev.shiftKey &&
+        !ev.altKey &&
+        matchesPhysicalKey(ev, 'KeyO', 'o')
+      ) {
+        if (presetsOpen || pendingPreset || pendingOpenConfirm) return;
+        if (embedMode === 'inline' && document.querySelector('[role="dialog"][aria-modal="true"]')) {
+          return;
+        }
+        ev.preventDefault();
+        ev.stopPropagation();
+        requestOpenFile();
         return;
       }
       if (ev.key === 'F1') {
@@ -1226,6 +1248,7 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
     window.addEventListener('keydown', onKeyDown, true);
     return () => window.removeEventListener('keydown', onKeyDown, true);
   }, [
+    embedMode,
     handleBuild,
     handleRedo,
     handleSave,
@@ -1235,6 +1258,7 @@ export const AsymptoteWorkbenchModal: React.FC<AsymptoteWorkbenchModalProps> = (
     pendingOpenConfirm,
     pendingPreset,
     presetsOpen,
+    requestOpenFile,
     searchMode,
   ]);
 

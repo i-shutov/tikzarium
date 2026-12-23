@@ -166,6 +166,17 @@ if [ "$MODE" = "full" ] || [ "$MODE" = "frontend" ]; then
   run_step "frontend_test" "frontend-test.log" npm test
   run_step "frontend_lint" "frontend-lint.log" npm run lint
   run_step "frontend_build" "frontend-build.log" npm run build
+  FRONTEND_BUILD_RC=$LAST_STEP_RC
+  if [ "$FRONTEND_BUILD_RC" -eq 0 ] \
+    && [ -x /ext/ruser/sandbox/tools/py-playwright/bin/python ] \
+    && [ -f "$WS/scripts/qa_tauri_playwright_smoke.py" ]; then
+    run_playwright_smoke() {
+      export PLAYWRIGHT_BROWSERS_PATH="${PLAYWRIGHT_BROWSERS_PATH:-/ext/ruser/sandbox/cache/ms-playwright}"
+      /ext/ruser/sandbox/tools/py-playwright/bin/python "$WS/scripts/qa_tauri_playwright_smoke.py" \
+        --app-dir "$WS/apps/tikzarium-studio-tauri"
+    }
+    run_step "frontend_playwright_smoke" "frontend-playwright-smoke.log" run_playwright_smoke
+  fi
 elif [ "$MODE" = "tauri" ]; then
   if [ "$REUSE_DIST" -eq 1 ] && [ -f "$WS/apps/tikzarium-studio-tauri/dist/index.html" ]; then
     echo "REUSE_DIST: using existing $WS/apps/tikzarium-studio-tauri/dist/index.html"

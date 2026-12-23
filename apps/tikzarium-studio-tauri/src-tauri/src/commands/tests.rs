@@ -1115,3 +1115,16 @@ fn inspect_data_dependencies_checks_fresh_stale_missing_unsafe_and_no_base() {
         assert_eq!(broken_resp.items[0].status, "UNSAFE_PATH");
     }
 }
+
+#[test]
+fn rasterize_pdf_page_at_dpi_requires_pdftoppm_without_gs_fallback() {
+    let dir = tempfile::tempdir().unwrap();
+    let fake_pdf = dir.path().join("sample.pdf");
+    fs::write(&fake_pdf, b"%PDF-1.7\n").unwrap();
+    let err = rasterize_pdf_page_at_dpi(None, &fake_pdf, 1, 144).unwrap_err();
+    assert!(err.contains("pdftoppm"), "unexpected error: {err}");
+    assert!(
+        !err.to_ascii_lowercase().contains("gs"),
+        "must not mention gs fallback: {err}"
+    );
+}

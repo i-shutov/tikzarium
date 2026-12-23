@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { matchesPhysicalKey } from '../domain/keyboardShortcuts';
 import {
   AlertTriangle,
   BookOpen,
@@ -834,7 +835,10 @@ export const TypstWorkbenchModal: React.FC<TypstWorkbenchModalProps> = ({
           setPendingOpenConfirm(false);
           return;
         }
-        onClose();
+        // In inline workspace tab mode, Esc must never kick the user back to LaTeX/TikZ.
+        if (embedMode !== 'inline') {
+          onClose();
+        }
         return;
       }
       if (ev.key === 'F1') {
@@ -848,12 +852,36 @@ export const TypstWorkbenchModal: React.FC<TypstWorkbenchModalProps> = ({
         void handleBuild();
         return;
       }
-      if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 's') {
+      if (
+        (ev.ctrlKey || ev.metaKey) &&
+        !ev.shiftKey &&
+        !ev.altKey &&
+        matchesPhysicalKey(ev, 'KeyO', 'o')
+      ) {
+        if (presetsOpen || pendingPreset || pendingOpenConfirm) return;
+        if (embedMode === 'inline' && document.querySelector('[role="dialog"][aria-modal="true"]')) {
+          return;
+        }
+        ev.preventDefault();
+        if (dirty) setPendingOpenConfirm(true);
+        else void runOpenFile();
+        return;
+      }
+      if (
+        (ev.ctrlKey || ev.metaKey) &&
+        !ev.shiftKey &&
+        !ev.altKey &&
+        matchesPhysicalKey(ev, 'KeyS', 's')
+      ) {
         ev.preventDefault();
         void handleSave();
         return;
       }
-      if ((ev.ctrlKey || ev.metaKey) && ev.key === '/' && ev.target === textareaRef.current) {
+      if (
+        (ev.ctrlKey || ev.metaKey) &&
+        matchesPhysicalKey(ev, 'Slash', '/') &&
+        ev.target === textareaRef.current
+      ) {
         ev.preventDefault();
         const el = textareaRef.current;
         if (!el) return;
@@ -893,7 +921,7 @@ export const TypstWorkbenchModal: React.FC<TypstWorkbenchModalProps> = ({
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [handleBuild, handleRedo, handleSave, handleUndo, onClose, open, pendingOpenConfirm, pendingPreset, presetsOpen]);
+  }, [dirty, embedMode, handleBuild, handleRedo, handleSave, handleUndo, onClose, open, pendingOpenConfirm, pendingPreset, presetsOpen, runOpenFile]);
 
   if (!open) return null;
 

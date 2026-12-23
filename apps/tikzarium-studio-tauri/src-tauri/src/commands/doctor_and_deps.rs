@@ -80,6 +80,10 @@ pub(super) fn probe_lualatex_format(
         .unwrap_or_default()
         .to_owned();
 
+    if tikzarium_core::require_safe_external_document_child().is_err() {
+        return PackageProbe::Unavailable;
+    }
+
     for args in lualatex_fmt_probe_arg_sets(distribution, &tool_name) {
         let mut command = Command::new(&tool);
         command.args(&args).stdin(Stdio::null());
@@ -172,7 +176,10 @@ pub async fn tz_doctor_environment() -> Result<serde_json::Value, String> {
                     .pdf_renderer
                     .as_ref()
                     .map(|p| format!("Доступен по пути {}", p.display()))
-                    .unwrap_or_else(|| "Опциональный инструмент (резерв: Ghostscript gs)".to_owned()),
+                    .unwrap_or_else(|| {
+                        "Требуется для растеризации PDF (Poppler pdftoppm; резерв Ghostscript отключён)."
+                            .to_owned()
+                    }),
             },
             BinaryProbeDto {
                 id: "asymptote".to_owned(),

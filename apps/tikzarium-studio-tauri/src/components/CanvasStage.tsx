@@ -3945,7 +3945,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                       type="button"
                       data-testid="group-selected-btn"
                       onClick={onGroupSelected}
-                      title="Объединить выделенные объекты в единую группу (Ctrl+G)"
+                      title="Объединить выделенные объекты в единую группу (Ctrl+Shift+G)"
                       className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[var(--tz-accent)] text-white whitespace-nowrap"
                     >
                       <Link2 className="w-3 h-3" />
@@ -3957,7 +3957,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                       type="button"
                       data-testid="ungroup-selected-btn"
                       onClick={onUngroupSelected}
-                      title="Разгруппировать выбранные объекты (Ctrl+Shift+G)"
+                      title="Разгруппировать выбранные объекты (Ctrl+Shift+Alt+G)"
                       className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] border border-[var(--tz-outline)] whitespace-nowrap"
                     >
                       <Unlink className="w-3 h-3" />

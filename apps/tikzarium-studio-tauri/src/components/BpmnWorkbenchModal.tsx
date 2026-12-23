@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { matchesPhysicalKey } from '../domain/keyboardShortcuts';
 import {
   AlertTriangle,
   ArrowRight,
@@ -308,6 +309,13 @@ export const BpmnWorkbenchModal: React.FC<BpmnWorkbenchModalProps> = ({
     onNotify?.(msg);
   }, [filename, onNotify, xml]);
 
+  const nativeExportPdfRef = useRef<() => Promise<void>>(async () => {});
+  const exportingNativeRef = useRef(false);
+
+  useEffect(() => {
+    exportingNativeRef.current = exportingNative;
+  }, [exportingNative]);
+
   useEffect(() => {
     if (!open) return;
     const onKeyDown = (ev: KeyboardEvent) => {
@@ -318,19 +326,25 @@ export const BpmnWorkbenchModal: React.FC<BpmnWorkbenchModalProps> = ({
         return;
       }
       if (!(ev.ctrlKey || ev.metaKey)) return;
-      const lower = ev.key.toLowerCase();
-      if (lower === 's' && !ev.altKey && !ev.shiftKey) {
+      if (ev.key === 'Enter' && !ev.altKey && !ev.shiftKey) {
+        if (isInline && document.querySelector('[role="dialog"][aria-modal="true"]')) return;
+        if (exportingNativeRef.current) return;
+        ev.preventDefault();
+        void nativeExportPdfRef.current();
+        return;
+      }
+      if (matchesPhysicalKey(ev, 'KeyS', 's') && !ev.altKey && !ev.shiftKey) {
         ev.preventDefault();
         handleExportXml();
         return;
       }
       const tag = (ev.target as HTMLElement | null)?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
-      if (lower === 'z') {
+      if (matchesPhysicalKey(ev, 'KeyZ', 'z')) {
         ev.preventDefault();
         if (ev.shiftKey) handleRedo();
         else handleUndo();
-      } else if (lower === 'y') {
+      } else if (matchesPhysicalKey(ev, 'KeyY', 'y')) {
         ev.preventDefault();
         handleRedo();
       }
@@ -493,6 +507,10 @@ export const BpmnWorkbenchModal: React.FC<BpmnWorkbenchModalProps> = ({
       if (reqSeq === nativeReqSeqRef.current) setExportingNative(false);
     }
   }, [onNotify, xml]);
+
+  useEffect(() => {
+    nativeExportPdfRef.current = handleNativeExportPdf;
+  }, [handleNativeExportPdf]);
 
   const layout = useMemo(() => {
     const boundsMap = new Map<string, BpmnBounds>();

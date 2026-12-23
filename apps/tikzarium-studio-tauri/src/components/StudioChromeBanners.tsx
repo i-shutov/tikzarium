@@ -1,5 +1,21 @@
 import React from 'react';
-import { HardDrive, X } from 'lucide-react';
+import { HardDrive, ShieldAlert, X } from 'lucide-react';
+
+export interface ElevatedPrivilegeBannerProps {
+  notice: string;
+}
+
+/** Persistent honest warning when the Studio runs under elevated Windows Administrator rights. */
+export const ElevatedPrivilegeBanner: React.FC<ElevatedPrivilegeBannerProps> = ({ notice }) => (
+  <div
+    role="status"
+    data-testid="elevated-privilege-banner"
+    className="px-4 py-1 bg-[var(--tz-warn-bg)] border-b border-[var(--tz-warn-border)] text-[11px] flex items-center gap-2 text-[var(--tz-warn)] shrink-0"
+  >
+    <ShieldAlert className="w-3.5 h-3.5 shrink-0" />
+    <span className="leading-tight">{notice}</span>
+  </div>
+);
 
 export interface ExternalDiskConflictInfo {
   docId?: string;

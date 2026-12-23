@@ -29,7 +29,9 @@ pub async fn tz_render_manual_page(
     }
     tauri::async_runtime::spawn_blocking(move || {
         let env = TexEnvironment::discover();
-        let resolved_pdf = if let Some(kpse) = &env.kpsewhich {
+        let resolved_pdf = if let Some(kpse) = &env.kpsewhich
+            && tikzarium_core::require_safe_external_document_child().is_ok()
+        {
             let mut command = Command::new(kpse);
             apply_no_window(&mut command);
             command

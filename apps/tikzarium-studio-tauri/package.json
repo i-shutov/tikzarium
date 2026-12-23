@@ -9,7 +9,7 @@
     "build": "vite build",
     "preview": "vite preview --port 1420",
     "test": "tsx --test src/domain/*.test.ts",
-    "lint": "tsc --noEmit",
+    "lint": "tsc --noEmit && node scripts/check_react_hooks_rules.mjs",
     "tauri": "tauri",
     "tauri:dev": "tauri dev",
     "tauri:build": "tauri build"

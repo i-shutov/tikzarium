@@ -16,13 +16,8 @@ import {
   SlidersHorizontal,
   BookOpen,
 } from 'lucide-react';
-import {
-  tokenizeTexLine,
-  utf8ByteLength,
-  measureMetadataShare,
-  proposeLibraryConnect,
-  OWNERSHIP_MARKER,
-} from '../domain/tikzEngine';
+import { tokenizeTexLine, utf8ByteLength, measureMetadataShare, proposeLibraryConnect, OWNERSHIP_MARKER } from '../domain/tikzEngine';
+import { matchesPhysicalKey } from '../domain/keyboardShortcuts';
 import type { OwnedPrimitive, TexDiagnostic, TokenKind } from '../domain/tikzEngine';
 import { resolveCaretTexHelp, resolveTexCommandHover } from '../domain/texHoverHelp';
 import type { TexCommandHoverInfo } from '../domain/texHoverHelp';
@@ -1077,41 +1072,41 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
     if (hoverInfo) setHoverInfo(null);
     const mod = e.ctrlKey || e.metaKey;
 
-    if (e.shiftKey && e.altKey && e.key.toLowerCase() === 'f') {
+    if (e.shiftKey && e.altKey && matchesPhysicalKey(e, 'KeyF', 'f')) {
       e.preventDefault();
       handleQuickFormatCode();
       return;
     }
-    if (!mod && !e.shiftKey && e.altKey && e.key.toLowerCase() === 'p') {
+    if (!mod && !e.shiftKey && e.altKey && matchesPhysicalKey(e, 'KeyP', 'p')) {
       e.preventDefault();
       setActiveEditorTab((prev) => (prev === 'preamble' ? 'body' : 'preamble'));
       return;
     }
-    if (!mod && !e.shiftKey && e.altKey && e.key.toLowerCase() === 'z') {
+    if (!mod && !e.shiftKey && e.altKey && matchesPhysicalKey(e, 'KeyZ', 'z')) {
       e.preventDefault();
       e.stopPropagation();
       onToggleSoftWrap();
       return;
     }
-    if (mod && e.key.toLowerCase() === 'f') {
+    if (mod && matchesPhysicalKey(e, 'KeyF', 'f')) {
       e.preventDefault();
       setSearchModeUnified('find');
       onToggleSearchBar(true);
       return;
     }
-    if (mod && e.key.toLowerCase() === 'h') {
+    if (mod && matchesPhysicalKey(e, 'KeyH', 'h')) {
       e.preventDefault();
       setSearchModeUnified('replace');
       onToggleSearchBar(true);
       return;
     }
-    if (mod && e.key.toLowerCase() === 'g') {
+    if (mod && !e.shiftKey && matchesPhysicalKey(e, 'KeyG', 'g')) {
       e.preventDefault();
       setSearchModeUnified('goto');
       onToggleSearchBar(true);
       return;
     }
-    if (mod && e.key === '/') {
+    if (mod && matchesPhysicalKey(e, 'Slash', '/')) {
       e.preventDefault();
       handleToggleCommentsForSelection();
       return;
@@ -1129,7 +1124,7 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
       }
       return;
     }
-    if (e.altKey && e.key === ']' && matchingPair) {
+    if (e.altKey && matchesPhysicalKey(e, 'BracketRight', ']') && matchingPair) {
       e.preventDefault();
       jumpToOffset(
         matchingPair.jumpTargetOffset,
@@ -1380,16 +1375,15 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
       onKeyDown={(e) => {
         const mod = e.ctrlKey || e.metaKey;
         if (!mod) return;
-        const lower = e.key.toLowerCase();
-        if (lower === 'f') {
+        if (matchesPhysicalKey(e, 'KeyF', 'f')) {
           e.preventDefault();
           setSearchModeUnified('find');
           onToggleSearchBar(true);
-        } else if (lower === 'h') {
+        } else if (matchesPhysicalKey(e, 'KeyH', 'h')) {
           e.preventDefault();
           setSearchModeUnified('replace');
           onToggleSearchBar(true);
-        } else if (lower === 'g') {
+        } else if (!e.shiftKey && matchesPhysicalKey(e, 'KeyG', 'g')) {
           e.preventDefault();
           setSearchModeUnified('goto');
           onToggleSearchBar(true);

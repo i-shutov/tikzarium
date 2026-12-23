@@ -135,6 +135,7 @@ impl PlantUmlEnvironment {
 }
 
 pub fn inspect_plantuml_version(invocation: &PlantUmlInvocation) -> Option<String> {
+    crate::windows_tex_security::require_safe_external_document_child().ok()?;
     let mut cmd = match invocation {
         PlantUmlInvocation::Executable(bin) => {
             let mut c = Command::new(bin);
@@ -358,6 +359,7 @@ impl PlantUmlBuildService {
         req: &PlantUmlBuildRequest,
     ) -> Result<PlantUmlBuildArtifact, PlantUmlBuildError> {
         let started = Instant::now();
+        crate::windows_tex_security::require_safe_external_document_child()?;
         if req.source.len() > MAX_PLANTUML_SOURCE_BYTES {
             return Err(PlantUmlBuildError::SourceTooLarge(
                 MAX_PLANTUML_SOURCE_BYTES,

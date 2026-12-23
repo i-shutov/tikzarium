@@ -47,6 +47,7 @@ export interface TauriRuntimeInfo {
   plantumlPresent?: boolean;
   plantumlVersion?: string | null;
   devtoolsEnabled?: boolean;
+  privilegeNoticeRu?: string | null;
 }
 
 export interface TauriTypstRenderRequest {

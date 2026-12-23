@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { matchesPhysicalKey } from '../domain/keyboardShortcuts';
 import {
   AlertTriangle, BookOpen, CheckCircle2, Download, Eye, Play, Plus, Redo2,
   RefreshCw, ShieldAlert, Square, Stethoscope, Undo2, WrapText, X,
@@ -546,8 +547,7 @@ export const UmlWorkbenchModal: React.FC<UmlWorkbenchModalProps> = ({
         return;
       }
       if (!(ev.ctrlKey || ev.metaKey)) return;
-      const lower = ev.key.toLowerCase();
-      if (lower === 's' && !ev.altKey && !ev.shiftKey) {
+      if (matchesPhysicalKey(ev, 'KeyS', 's') && !ev.altKey && !ev.shiftKey) {
         ev.preventDefault();
         handleDownloadSource();
         return;
@@ -562,14 +562,14 @@ export const UmlWorkbenchModal: React.FC<UmlWorkbenchModalProps> = ({
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target?.isContentEditable) {
         return;
       }
-      if (lower === 'z') {
+      if (matchesPhysicalKey(ev, 'KeyZ', 'z')) {
         ev.preventDefault();
         setHistory((prev) => {
           const next = ev.shiftKey ? redoUmlHistory(prev) : undoUmlHistory(prev);
           if (next !== prev) setRevision((r) => r + 1);
           return next;
         });
-      } else if (lower === 'y') {
+      } else if (matchesPhysicalKey(ev, 'KeyY', 'y')) {
         ev.preventDefault();
         setHistory((prev) => {
           const next = redoUmlHistory(prev);

@@ -1223,7 +1223,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                   onClick={onGroupSelected}
                   className="px-2 py-1 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[var(--tz-link)] border border-[var(--tz-accent)]/50 whitespace-nowrap font-medium"
                 >
-                  В группу (Ctrl+G)
+                  В группу (Ctrl+Shift+G)
                 </button>
               )}
               {onUngroupSelected && selectedPrimitives.some((p) => Boolean(p.values.group_id)) && (

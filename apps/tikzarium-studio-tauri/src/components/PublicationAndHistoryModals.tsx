@@ -689,7 +689,7 @@ export const PublicationExportModal: React.FC<PublicationExportModalProps> = ({
                           if (onBuildPdfNow) {
                             onBuildPdfNow();
                           } else {
-                            onNotify('Запустите сборку PDF (F5) на панели инструментов студии.');
+                            onNotify('Запустите сборку PDF (Ctrl+Enter) на панели инструментов студии.');
                           }
                         }}
                         className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] border border-[var(--tz-outline)] text-[var(--tz-text)] whitespace-nowrap"

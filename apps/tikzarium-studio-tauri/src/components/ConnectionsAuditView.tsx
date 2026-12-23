@@ -190,6 +190,7 @@ interface ConnectionsAuditViewProps {
   dataDependencies: string[];
   onNavigateTab: (tab: 'studio' | 'libraries' | 'ux-audit') => void;
   devtoolsEnabled?: boolean;
+  privilegeNoticeRu?: string | null;
   onBackToStudio?: () => void;
 }
 
@@ -205,6 +206,7 @@ export const ConnectionsAuditView: React.FC<ConnectionsAuditViewProps> = ({
   dataDependencies,
   onNavigateTab,
   devtoolsEnabled = false,
+  privilegeNoticeRu = null,
   onBackToStudio,
 }) => {
   const [copiedLuaCmd, setCopiedLuaCmd] = useState(false);
@@ -287,6 +289,16 @@ export const ConnectionsAuditView: React.FC<ConnectionsAuditViewProps> = ({
   return (
     <div className="flex-1 min-h-0 overflow-y-auto bg-[var(--tz-inset)] p-6">
       <div className="max-w-6xl mx-auto flex flex-col gap-6">
+        {privilegeNoticeRu && (
+          <div
+            role="status"
+            data-testid="doctor-elevated-privilege-notice"
+            className="px-3.5 py-2 rounded border border-[var(--tz-warn-border)] bg-[var(--tz-warn-bg)] text-xs text-[var(--tz-warn)] flex items-start gap-2"
+          >
+            <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+            <span>{privilegeNoticeRu}</span>
+          </div>
+        )}
         {/* Top Controls & Navigation */}
         <div className="flex flex-wrap items-start justify-between gap-4 pb-4 border-b border-[var(--tz-outline)]">
           <div>
