@@ -4,13 +4,17 @@
 //! Parsing is strictly read-only and never reformats source bytes, comments, Unicode,
 //! or CRLF line endings.
 
+pub mod coord_calc;
 pub mod ctm;
 pub mod lexer;
 pub mod model;
 pub mod parser;
 pub mod patch_planner;
 pub mod pgfkeys;
+pub mod pgfmath;
+pub mod tikzmath;
 
+pub use coord_calc::{CoordEvalContext, ResolvedCoord, eval_path_let_bindings, resolve_tikz_coord};
 pub use ctm::{
     Affine2D, Basis3D, CtmDelta, CtmState, detect_transform_canvas_warnings,
     invert_world_delta_to_local, parse_scope_ctm_delta, parse_tex_length_cm,
@@ -24,6 +28,13 @@ pub use pgfkeys::{
     EVERY_HOOKS, PgfKeyEntry, PgfKeyHandler, PgfLayerBlock, PgfLayersAndClips, PropertyProvenance,
     ResolvedProperty, ScopedClip, StyleDefinition, TikzStyleCascade, detect_pgflayers_and_clips,
     parse_pgfkeys_ast, patch_pgf_key_in_bracket,
+};
+pub use pgfmath::{
+    MAX_EXPR_DEPTH, PT_PER_CM, PT_PER_IN, PgfMathEnv, UserMathFn, eval_pgfmath,
+    parse_macro_defs_from_source,
+};
+pub use tikzmath::{
+    MAX_FOR_STEPS, TikzMathBinding, TikzMathProgram, TikzMathVarKind, inspect_and_eval_tikzmath,
 };
 
 #[cfg(test)]

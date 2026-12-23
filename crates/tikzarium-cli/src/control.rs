@@ -37,6 +37,9 @@ pub const CONTROL_OPS: &[&str] = &[
     "tikz.style.list",
     "tikz.style.patch_key",
     "tikz.layer.list",
+    "tikz.math.eval",
+    "tikz.tikzmath.inspect",
+    "tikz.calc.resolve",
     "deps.inspect",
     "bpmn.validate",
     "bpmn.export_svg",
@@ -370,6 +373,42 @@ pub fn dispatch_control_line(line: &str) -> Value {
             };
             let layers = tikzarium_extensions::tikz_cst::detect_pgflayers_and_clips(&doc, source);
             ok_resp(id, serde_json::to_value(layers).unwrap_or(Value::Null))
+        }
+        "tikz.math.eval" => {
+            let Ok(expr) = req_str(p, "expr") else {
+                return err_resp(id, "Required string param: expr.");
+            };
+            let src = p.get("source").and_then(Value::as_str).unwrap_or("");
+            let env = tikzarium_extensions::tikz_cst::parse_macro_defs_from_source(src);
+            match tikzarium_extensions::tikz_cst::eval_pgfmath(expr, &env) {
+                Ok(value) => ok_resp(id, json!({ "expr": expr, "value": value })),
+                Err(msg) => err_resp(id, msg),
+            }
+        }
+        "tikz.tikzmath.inspect" => {
+            let Ok(block) = req_str(p, "block") else {
+                return err_resp(id, "Required string param: block.");
+            };
+            let src = p.get("source").and_then(Value::as_str).unwrap_or("");
+            let mut env = tikzarium_extensions::tikz_cst::parse_macro_defs_from_source(src);
+            let prog =
+                tikzarium_extensions::tikz_cst::inspect_and_eval_tikzmath(block, 0, 1, &mut env);
+            ok_resp(id, serde_json::to_value(prog).unwrap_or(Value::Null))
+        }
+        "tikz.calc.resolve" => {
+            let Ok(raw) = req_str(p, "coord") else {
+                return err_resp(id, "Required string param: coord.");
+            };
+            let src = p.get("source").and_then(Value::as_str).unwrap_or("");
+            let env = tikzarium_extensions::tikz_cst::parse_macro_defs_from_source(src);
+            let mut ctx = tikzarium_extensions::tikz_cst::CoordEvalContext {
+                env,
+                ..Default::default()
+            };
+            match tikzarium_extensions::tikz_cst::resolve_tikz_coord(raw, &mut ctx) {
+                Ok(res) => ok_resp(id, serde_json::to_value(res).unwrap_or(Value::Null)),
+                Err(msg) => err_resp(id, msg),
+            }
         }
         other => err_resp(id, format!("Unknown control operation: '{other}'.")),
     }

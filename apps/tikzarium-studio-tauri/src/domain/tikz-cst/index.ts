@@ -113,3 +113,69 @@ export type {
   CtmState,
   TransformCanvasWarning,
 } from './ctmTransform';
+
+export {
+  MAX_EXPR_DEPTH,
+  TEX_UNIT_TO_CM,
+  clonePgfMathEnv,
+  evalPgfMath,
+  extractPgfMathEnvFromSource,
+  normalizePgfVarName,
+  splitTopLevelCommas,
+} from './pgfMathEvaluator';
+export type {
+  PgfMathEnv,
+  PgfMathEvalResult,
+  PgfMathFunctionDef,
+} from './pgfMathEvaluator';
+
+export {
+  MAX_FOR_STEPS,
+  expandNumericOrItemList,
+  inspectAndEvalTikzMath,
+  planPatchTikzMathVar,
+} from './tikzMathInterpreter';
+export type {
+  TikzMathAssignment,
+  TikzMathEvalResult,
+  TikzMathFunctionDef,
+  TikzMathVarKind,
+} from './tikzMathInterpreter';
+
+export {
+  convertCoordSystem,
+  evalPathLetBindings,
+  resolveTikzCoord,
+} from './coordAndCalcSolver';
+export type {
+  ConvertCoordResult,
+  CoordEvalContext,
+  CoordSystemKind,
+  LetBindingsResult,
+  NodeAnchorInfo,
+  ResolvedCoord,
+} from './coordAndCalcSolver';
+
+export {
+  MAX_FOREACH_PREVIEW,
+  inspectForeachStatement,
+} from './foreachPreview';
+export type {
+  ForeachEvaluateSpec,
+  ForeachGhostEntry,
+  ForeachPreviewResult,
+  ForeachRememberSpec,
+} from './foreachPreview';
+
+export {
+  buildSceneDependencyDag,
+  classifyEditabilityMode,
+  recomputeFromNode,
+} from './dependencyDag';
+export type {
+  DagNode,
+  DagNodeKind,
+  DagRecomputeResult,
+  EditabilityClassifierInput,
+  SceneDependencyDag,
+} from './dependencyDag';

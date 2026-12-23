@@ -40,8 +40,13 @@ import { parseOwnedPrimitives } from './tikzEngine';
 import {
   applyMultiSpanCheckedPatch,
   buildStyleCascadeFromSource,
+  convertCoordSystem,
+  evalPgfMath,
   extractPgfLayersAndClips,
+  extractPgfMathEnvFromSource,
   insertCleanPrimitiveIntoSource,
+  inspectAndEvalTikzMath,
+  inspectForeachStatement,
   parseScenePrimitives,
   parseTikzCst,
   patchCleanPrimitiveInSource,
@@ -49,8 +54,10 @@ import {
   planCleanLegacyN1,
   planDeclarePgfLayer,
   planMoveStatementToLayer,
+  planPatchTikzMathVar,
   planUpsertTikzStyle,
   planWrapStatementsInScope,
+  resolveTikzCoord,
 } from './tikz-cst';
 import type { CleanPrimitiveTool, MultiSpanPatchItem } from './tikz-cst';
 import {
@@ -132,6 +139,12 @@ export const MULTI_DOMAIN_OPERATIONS = [
   'tikz.scope.wrap',
   'tikz.layer.declare',
   'tikz.layer.move_statement',
+  'tikz.math.eval',
+  'tikz.tikzmath.inspect',
+  'tikz.tikzmath.patch_var',
+  'tikz.calc.construct',
+  'tikz.coord.convert_system',
+  'tikz.foreach.inspect',
 ] as const;
 
 export type MultiDomainOperationName = (typeof MULTI_DOMAIN_OPERATIONS)[number];
@@ -904,6 +917,68 @@ export function executeMultiDomainOperation(
       return res.ok
         ? { ok: true, result: res }
         : { ok: false, error: res.errorRu ?? 'Ошибка переноса оператора в pgfonlayer.' };
+    }
+
+    case 'tikz.math.eval': {
+      const expr = typeof params.expr === 'string' ? params.expr : '';
+      const src = typeof params.source === 'string' ? params.source : '';
+      const env = extractPgfMathEnvFromSource(src);
+      const res = evalPgfMath(expr, env);
+      return res.ok
+        ? { ok: true, result: { value: res.value, expr } }
+        : { ok: false, error: res.error };
+    }
+
+    case 'tikz.tikzmath.inspect': {
+      const block = typeof params.block === 'string' ? params.block : '';
+      const src = typeof params.source === 'string' ? params.source : '';
+      const env = extractPgfMathEnvFromSource(src);
+      return { ok: true, result: inspectAndEvalTikzMath(block, 0, env) };
+    }
+
+    case 'tikz.tikzmath.patch_var': {
+      const src = typeof params.source === 'string' ? params.source : '';
+      const varName = typeof params.varName === 'string' ? params.varName : '';
+      const nextExpr = typeof params.nextExpr === 'string' ? params.nextExpr : '';
+      const expectedDigest =
+        typeof params.expectedDigest === 'string' ? params.expectedDigest : undefined;
+      const res = planPatchTikzMathVar(src, varName, nextExpr, expectedDigest);
+      return res.ok
+        ? { ok: true, result: res }
+        : { ok: false, error: res.errorRu ?? 'Ошибка патча переменной \\tikzmath.' };
+    }
+
+    case 'tikz.calc.construct': {
+      const raw = typeof params.expr === 'string' ? params.expr : '';
+      const src = typeof params.source === 'string' ? params.source : '';
+      const env = extractPgfMathEnvFromSource(src);
+      const nodes =
+        params.nodes && typeof params.nodes === 'object'
+          ? (params.nodes as Record<string, { x: number; y: number; width?: number; height?: number; radius?: number }>)
+          : undefined;
+      const res = resolveTikzCoord(raw, { env, nodes });
+      return res.ok ? { ok: true, result: res } : { ok: false, error: res.error };
+    }
+
+    case 'tikz.coord.convert_system': {
+      const raw = typeof params.coord === 'string' ? params.coord : '';
+      const targetStr = String(params.targetSystem ?? 'implicit');
+      if (!['implicit', 'canvas', 'polar', 'xyz'].includes(targetStr)) {
+        return { ok: false, error: `Неподдерживаемая целевая система '${targetStr}'.` };
+      }
+      const target = targetStr as 'implicit' | 'canvas' | 'polar' | 'xyz';
+      const src = typeof params.source === 'string' ? params.source : '';
+      const env = extractPgfMathEnvFromSource(src);
+      const res = convertCoordSystem(raw, target, { env });
+      return res.ok ? { ok: true, result: res } : { ok: false, error: res.error };
+    }
+
+    case 'tikz.foreach.inspect': {
+      const raw = typeof params.raw === 'string' ? params.raw : '';
+      const src = typeof params.source === 'string' ? params.source : '';
+      const env = extractPgfMathEnvFromSource(src);
+      const res = inspectForeachStatement(raw, env);
+      return res.ok ? { ok: true, result: res } : { ok: false, error: res.error ?? 'Ошибка \\foreach.' };
     }
   }
 }
