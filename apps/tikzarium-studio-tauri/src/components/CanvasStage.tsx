@@ -2551,6 +2551,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                   <button
                     type="button"
                     data-testid="canvas-underlay-inline-build-btn"
+                    disabled={Boolean(pdfUnderlay.loading)}
                     onClick={() => {
                       if (isAbsent && !pdfUnderlay.enabled) {
                         onTogglePdfUnderlay?.();
@@ -2562,7 +2563,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                         ? 'Собрать PDF прямо здесь для включения подложки 1:1 (Ctrl+Enter)'
                         : 'Обновить устаревшую PDF-подложку (Ctrl+Enter)'
                     }
-                    className={`inline-flex items-center gap-1 min-h-[28px] min-w-[28px] px-2 py-0.5 rounded border text-[11px] font-medium whitespace-nowrap transition-colors ${
+                    className={`inline-flex items-center gap-1 min-h-[28px] min-w-[28px] px-2 py-0.5 rounded border text-[11px] font-medium whitespace-nowrap transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
                       isStale
                         ? 'bg-[var(--tz-warn-bg)] border-[var(--tz-warn-border)] text-[var(--tz-warn)] hover:bg-[var(--tz-hover)]'
                         : 'bg-[var(--tz-accent)] border-transparent text-white hover:opacity-95'

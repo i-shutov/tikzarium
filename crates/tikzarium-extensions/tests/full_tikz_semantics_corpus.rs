@@ -80,8 +80,7 @@ fn ts8_sci142_full_semantics_scan_is_lossless_and_readonly() {
             for stmt in &pic.statements {
                 if matches!(stmt.kind, TikzStatementKind::PathStatement { .. })
                     && let Some(raw) = stmt.span.slice(&src)
-                    && parse_path_action_graph(raw, stmt.span.start, stmt.span.line_start)
-                        .is_some()
+                    && parse_path_action_graph(raw, stmt.span.start, stmt.span.line_start).is_some()
                 {
                     total_paths += 1;
                 }
@@ -144,8 +143,8 @@ fn ts8_courses_tikz_20_samples_full_semantics_scan_is_readonly() {
 
 #[test]
 fn ts8_ai88_csv_85_xe_3_lua_and_examples_parse_with_explicit_lua_guards() {
-    let csv_path =
-        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../roadmap/AI_TIKZ_SKILLS_2026-11-10_88_CASES.csv");
+    let csv_path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../roadmap/AI_TIKZ_SKILLS_2026-11-10_88_CASES.csv");
     let raw = fs::read_to_string(&csv_path).expect("AI88 CSV");
     let mut rows = 0usize;
     let mut xe = 0usize;
@@ -172,8 +171,8 @@ fn ts8_ai88_csv_85_xe_3_lua_and_examples_parse_with_explicit_lua_guards() {
     assert_eq!(lua_ids, vec!["65", "68", "86"]);
 
     // Parse all available AT4/AI88 example `.tex` files read-only.
-    let ex_dir =
-        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../roadmap/AI_TIKZ_SKILLS_2026-11-10/examples");
+    let ex_dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../roadmap/AI_TIKZ_SKILLS_2026-11-10/examples");
     let mut ex_files = Vec::new();
     collect_tex_files(&ex_dir, &mut ex_files);
     assert!(!ex_files.is_empty());

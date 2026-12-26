@@ -92,7 +92,9 @@ fn has_symlink_under_root(path: &Path, root: &Path) -> bool {
                 return true;
             }
         }
-        if fs::symlink_metadata(&current).is_ok_and(|meta| meta.file_type().is_symlink()) {
+        if current != root
+            && fs::symlink_metadata(&current).is_ok_and(|meta| meta.file_type().is_symlink())
+        {
             return true;
         }
     }
@@ -368,6 +370,14 @@ pub(super) fn error_references_telemetry_prelude(err: &BuildError) -> bool {
                 .and_then(|n| n.to_str())
                 .is_some_and(|n| n == TELEMETRY_PRELUDE_NAME)
     })
+}
+
+pub(super) fn error_references_dot_slash_missing(err: &BuildError) -> bool {
+    matches!(
+        err,
+        BuildError::TeXFailure { details, .. }
+            if details.contains("File `./") && details.contains("not found")
+    )
 }
 
 pub(super) fn remap_telemetry_node_lines(
@@ -1106,7 +1116,11 @@ pub async fn tz_render_pdf_underlay(
         };
 
         let build_result = match build_service.run(&build_req) {
-            Err(ref err) if used_driver && error_references_telemetry_prelude(err) => {
+            Err(ref err)
+                if used_driver
+                    && (error_references_telemetry_prelude(err)
+                        || error_references_dot_slash_missing(err)) =>
+            {
                 used_driver = false;
                 let fallback_req = BuildRequest {
                     source: compile_source.clone(),
@@ -1683,11 +1697,7 @@ mod tests {
         assert!(baseline.verify(&[source.clone(), internal_parent], true, work_dir.path()));
 
         let root_name = project.path().file_name().unwrap();
-        let escape_and_reenter = project
-            .path()
-            .join("..")
-            .join(root_name)
-            .join("curve.dat");
+        let escape_and_reenter = project.path().join("..").join(root_name).join("curve.dat");
         assert!(!baseline.verify(&[source, escape_and_reenter], true, work_dir.path()));
     }
 
@@ -1749,7 +1759,9 @@ mod tests {
         let project = tempfile::tempdir().unwrap();
         let work_dir = tempfile::tempdir().unwrap();
         let source = project.path().join("fig.tex");
-        let curve = project.path().join("curve.dat");
+        let sub_dir = project.path().join("sub");
+        fs::create_dir_all(&sub_dir).unwrap();
+        let curve = sub_dir.join("curve.dat");
         fs::write(&curve, "\\draw (0,0) -- (1,1);\n").unwrap();
         fs::write(
             &source,
@@ -1757,7 +1769,7 @@ mod tests {
                 "\\documentclass[tikz,border=6pt]{standalone}",
                 "\\begin{document}",
                 "\\begin{tikzpicture}",
-                "\\input{./curve.dat}",
+                "\\input{sub/curve.dat}",
                 "\\end{tikzpicture}",
                 "\\end{document}",
                 "",

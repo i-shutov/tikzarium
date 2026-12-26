@@ -768,7 +768,7 @@ PGF/TikZ поддерживает \textbf{10} координатных сист�
 
 \begin{itemize}
   \item \textbf{\code{BuildArtifact.recorded\_inputs}:} функция \code{parse\_fls\_with\_cwd\_preserving\_links} в \code{build.rs} сохраняет исходные неканонизированные пути \texttt{INPUT} из файла \texttt{.fls}.
-  \item \textbf{\code{ProjectBuildBaseline}:} снимок до запуска движка записывает потоковые хеши \code{SHA-256} всех файлов внутри \code{project\_root}.
+  \item \textbf{\code{SnapshotProjectBaseline::capture}:} снимок до запуска драйвера пишет хеши \code{SHA-256} файлов внутри \code{project\_root}. Прямой путь без драйвера берёт \code{ProjectBuildBaseline}.
   \item \textbf{\code{SnapshotProjectBaseline::verify}:} проверка в \code{tex\_underlay.rs} сверяет записанные пути \texttt{.fls} с базовым снимком и флагом полноты рекордера.
 \end{itemize}
 
@@ -794,7 +794,7 @@ PGF/TikZ поддерживает \textbf{10} координатных сист�
 
   \tikzset{errbox/.append style={minimum width=52mm, minimum height=9mm}}
 
-  \node[stepbox=tzNavy] (S1) at (15,18) {\textbf{1. Снимок до}\\\texttt{ProjectBuild}\\\texttt{Baseline} (\texttt{SHA-256}).};
+  \node[stepbox=tzNavy] (S1) at (15,18) {\textbf{1. Снимок до}\\\texttt{SnapshotProject}\\\texttt{Baseline::capture}.};
 
   \node[stepbox=tzBlue] (S2) at (51,18) {\textbf{2. Движок TeX}\\\texttt{-no-shell-escape}\\\texttt{-recorder} (\texttt{.fls}).};
 
@@ -1150,7 +1150,7 @@ UML и BPMN (preview) & 2 & \code{tz\_render\_plantuml}, \code{tz\_validate\_and
   \item \textbf{Домены \texttt{UML 2.5} и \texttt{BPMN 2.0}:} работают за флагом \code{UX-WS-01} со статусом \code{preview / HOSTED\_GUI}.
   \item \textbf{Ghostscript:} fallback на \texttt{gs} полностью удалён. Приложение требует утилиты \texttt{Poppler}.
   \item \textbf{Граница \texttt{shiny239}:} прогоны Linux / Xvfb / WebKitGTK / Playwright не заменяют нативную приёмку Windows~11 WebView2/DWM.
-  \item \textbf{Крупные UI-модули:} в очереди остаётся разбиение \code{App.tsx} (280~kB), \code{InspectorAndHelpPane.tsx} (195~kB), \code{CanvasStage.tsx} (194~kB) и \code{TexSourceEditor.tsx} (131~kB).
+  \item \textbf{Крупные UI-модули:} в очереди остаётся разбиение \code{App.tsx} (280~kB), \code{InspectorAndHelpPane.tsx} (195~kB), \code{CanvasStage.tsx} (208~kB) и \code{TexSourceEditor.tsx} (131~kB).
 \end{enumerate}
 \end{tzcallout}
 

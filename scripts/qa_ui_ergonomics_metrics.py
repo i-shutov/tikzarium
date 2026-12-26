@@ -378,12 +378,16 @@ def measure_viewport(page: Page, width: int, height: int, shots_dir: Path | None
         target_j1 = raw["quickBarRect"] or raw["inspectorFirstInputRect"]
         if target_j1:
             mv = fitts_move(rect_center(raw["canvasSvgRect"]), target_j1)
+            build_ref = raw["underlayInlineBuildRect"] or raw["buildBtnRect"]
+            seq_pts = [rect_center(raw["canvasSvgRect"]), rect_center(target_j1)]
+            if build_ref:
+                seq_pts.append(rect_center(build_ref))
             j1_metrics = {
                 "usesQuickBar": bool(raw["quickBarRect"]),
                 "clicks": 2,
                 "D_px": mv["distancePx"],
                 "D_diag": round(mv["distancePx"] / diag, 2),
-                "R_dir": 0,
+                "R_dir": count_direction_reversals(seq_pts),
                 "visualAngleDeg": mv["visualAngleDeg"],
                 "fittsIdBits": mv["idBits"],
                 "klmPredictedSec": round(KLM_MENTAL + mv["pointingSec"] + 2 * KLM_CLICK, 3),
