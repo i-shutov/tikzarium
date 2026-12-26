@@ -46,6 +46,7 @@ import {
 } from './domain/tikzEngine';
 import {
   applyMultiSpanCheckedPatch,
+  duplicateCleanPrimitiveInSource,
   insertCleanPrimitiveIntoSource,
   parseTikzCst,
   patchCleanPrimitiveInSource,
@@ -1744,6 +1745,42 @@ export default function App() {
     },
     [pushSourceChange, source]
   );
+
+  const handleDuplicateCleanPrimitive = useCallback(
+    (statementId: string) => {
+      const curSource = liveSourceRef.current.source;
+      const res = duplicateCleanPrimitiveInSource(curSource, statementId);
+      if (res.ok && res.nextSource !== curSource) {
+        pushSourceChange(res.nextSource, `Дублирование чистого TikZ (стр. ${res.insertedLine})`);
+        setActiveLine(res.insertedLine);
+        setToastBanner(`Создана копия команды TikZ (стр. ${res.insertedLine}).`);
+      } else if (!res.ok) {
+        setToastBanner(res.errorRu ?? 'Не удалось дублировать команду TikZ.');
+      }
+    },
+    [pushSourceChange]
+  );
+
+  const handleCopyCleanTikz = useCallback((statementId: string) => {
+    const curSource = liveSourceRef.current.source;
+    const matched = findMatchingCleanSelection(curSource, { statementId });
+    const stmt = matched.cstStatement;
+    const snippet = stmt
+      ? curSource.slice(stmt.span.start, stmt.span.end).trim()
+      : '';
+    if (!snippet) {
+      setToastBanner('Не удалось найти команду TikZ для копирования.');
+      return;
+    }
+    if (navigator.clipboard?.writeText) {
+      navigator.clipboard
+        .writeText(snippet)
+        .then(() => setToastBanner('Команда TikZ скопирована в буфер обмена.'))
+        .catch(() => setToastBanner('Не удалось записать команду TikZ в буфер обмена.'));
+    } else {
+      setToastBanner('Буфер обмена недоступен в этом контексте.');
+    }
+  }, []);
 
   const handleDeleteCstStatement = useCallback(
     (statementId: string, lineNumber: number) => {
@@ -5533,6 +5570,8 @@ export default function App() {
               selectedCstStatementId={effectiveCstStatementId}
               selectedCleanPrimitive={selectedPrimitive ? null : cleanSelection.cleanPrimitive}
               onPatchCleanPrimitive={handlePatchCleanPrimitive}
+              onDuplicateCleanPrimitive={handleDuplicateCleanPrimitive}
+              onCopyCleanTikz={handleCopyCleanTikz}
               onDeleteCstStatement={(stmtId) => {
                 const ln =
                   cleanSelection.cleanPrimitive?.statementId === stmtId

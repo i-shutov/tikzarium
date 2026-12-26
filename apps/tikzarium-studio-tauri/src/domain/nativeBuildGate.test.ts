@@ -9,6 +9,7 @@ import {
   saveThenContinue,
   formatBuildStatusBadge,
   isBenignShellEscapeWarning,
+  isDiagnosticInActiveBuffer,
   countActionableErrors,
   mapBuildDiagnosticsToTexDiagnostics,
 } from './nativeBuildGate';
@@ -297,4 +298,35 @@ test('mapBuildDiagnosticsToTexDiagnostics filters benign shellesc warnings and c
     1
   );
   assert.equal(countActionableErrors([{ severity: 'warning' }]), 1);
+});
+
+test('isDiagnosticInActiveBuffer normalizes Windows drive-letter case, backslashes, and verbatim prefix', () => {
+  assert.equal(
+    isDiagnosticInActiveBuffer(
+      'c:/Users/Admin/Documents/TikZarium-QA/Win11-Tauri-d45a782/w3-rdp/evidence/surface-scratch.tex',
+      'C:\\Users\\Admin\\Documents\\TikZarium-QA\\Win11-Tauri-d45a782\\w3-rdp\\evidence\\surface-scratch.tex',
+      'surface-scratch.tex'
+    ),
+    true
+  );
+  assert.equal(
+    isDiagnosticInActiveBuffer(
+      '\\\\?\\C:\\Users\\Admin\\surface-scratch.tex',
+      'c:/Users/Admin/surface-scratch.tex',
+      'surface-scratch.tex'
+    ),
+    true
+  );
+  assert.equal(
+    isDiagnosticInActiveBuffer(null, 'C:\\Users\\Admin\\surface-scratch.tex', 'surface-scratch.tex'),
+    true
+  );
+  assert.equal(
+    isDiagnosticInActiveBuffer(
+      'C:/Users/Admin/child.tex',
+      'C:\\Users\\Admin\\surface-scratch.tex',
+      'surface-scratch.tex'
+    ),
+    false
+  );
 });

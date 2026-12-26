@@ -40,6 +40,7 @@ export interface BpmnDiagnostic {
   code:
     | 'BPMN-SIZE-LIMIT'
     | 'BPMN-XXE-DOCTYPE'
+    | 'BPMN-XML-MALFORMED'
     | 'BPMN-DUPLICATE-ID'
     | 'BPMN-REF-BROKEN'
     | 'BPMN-SEQ-CROSS-POOL'
@@ -367,6 +368,10 @@ function isWs(ch: string): boolean {
   return ch === ' ' || ch === '\t' || ch === '\r' || ch === '\n';
 }
 
+function isValidXmlTagName(name: string): boolean {
+  return /^[A-Za-z_][A-Za-z0-9._:-]*$/.test(name);
+}
+
 function findTagClose(source: string, startAfterLt: number): number {
   let i = startAfterLt;
   let quote: '"' | "'" | null = null;
@@ -376,6 +381,8 @@ function findTagClose(source: string, startAfterLt: number): number {
       if (ch === quote) quote = null;
     } else if (ch === '"' || ch === "'") {
       quote = ch;
+    } else if (ch === '<') {
+      return -1;
     } else if (ch === '>') {
       return i;
     }
@@ -627,6 +634,9 @@ export function parseBpmnDocument(xml: string): BpmnDocumentModel {
   const processStack: BpmnProcess[] = [];
   const nodeStack: BpmnNode[] = [];
   const laneStack: BpmnLane[] = [];
+  const openTagStack: Array<{ tagRaw: string; line: number }> = [];
+  let rootDefinitionsCount = 0;
+  let rootClosed = false;
   let currentFlow: BpmnFlow | null = null;
   let currentShape: BpmnShape | null = null;
   let currentEdge: BpmnEdge | null = null;
@@ -637,12 +647,40 @@ export function parseBpmnDocument(xml: string): BpmnDocumentModel {
   let detectedDcPrefix: string | null = null;
   let detectedDiPrefix: string | null = null;
 
+  const pushMalformed = (errLine: number, msg: string) => {
+    model.diagnostics.push({
+      code: 'BPMN-XML-MALFORMED',
+      severity: 'error',
+      elementId: null,
+      line: errLine,
+      messageRu: msg,
+    });
+  };
+
   let i = 0;
   let currentLine = 1;
   let lineCursor = 0;
+  let haltedMalformed = false;
   while (i < xml.length) {
     const lt = xml.indexOf('<', i);
-    if (lt === -1) break;
+    if (lt === -1) {
+      if (openTagStack.length === 0 && xml.slice(i).trim().length > 0) {
+        pushMalformed(
+          lineNumberAt(xml, i),
+          'Посторонний текст после закрытия корневого элемента BPMN XML.'
+        );
+        haltedMalformed = true;
+      }
+      break;
+    }
+    if (openTagStack.length === 0 && xml.slice(i, lt).trim().length > 0) {
+      pushMalformed(
+        lineNumberAt(xml, i),
+        'Посторонний текст вне корневого элемента BPMN XML.'
+      );
+      haltedMalformed = true;
+      break;
+    }
     for (let k = lineCursor; k < lt; k++) {
       if (xml.charCodeAt(k) === 10) currentLine++;
     }
@@ -650,25 +688,46 @@ export function parseBpmnDocument(xml: string): BpmnDocumentModel {
 
     if (xml.startsWith('<!--', lt)) {
       const endComment = xml.indexOf('-->', lt + 4);
-      if (endComment === -1) break;
+      if (endComment === -1) {
+        pushMalformed(currentLine, 'Незакрытый XML-комментарий (<!-- ... -->).');
+        haltedMalformed = true;
+        break;
+      }
       i = endComment + 3;
       continue;
     }
     if (xml.startsWith('<?', lt)) {
       const endPi = xml.indexOf('?>', lt + 2);
-      if (endPi === -1) break;
+      if (endPi === -1) {
+        pushMalformed(currentLine, 'Незакрытая XML-инструкция обработки (<? ... ?>).');
+        haltedMalformed = true;
+        break;
+      }
       i = endPi + 2;
       continue;
     }
     if (xml.startsWith('<![CDATA[', lt)) {
+      if (openTagStack.length === 0) {
+        pushMalformed(currentLine, 'Секция CDATA запрещена вне корневого элемента BPMN XML.');
+        haltedMalformed = true;
+        break;
+      }
       const endCdata = xml.indexOf(']]>', lt + 9);
-      if (endCdata === -1) break;
+      if (endCdata === -1) {
+        pushMalformed(currentLine, 'Незакрытая секция CDATA (<![CDATA[ ... ]]>).');
+        haltedMalformed = true;
+        break;
+      }
       i = endCdata + 3;
       continue;
     }
 
     const gt = findTagClose(xml, lt + 1);
-    if (gt === -1) break;
+    if (gt === -1) {
+      pushMalformed(currentLine, 'Незакрытый или повреждённый XML-тег (отсутствует ">").');
+      haltedMalformed = true;
+      break;
+    }
     const tagTokenEnd = gt + 1;
     const line = currentLine;
 
@@ -679,7 +738,11 @@ export function parseBpmnDocument(xml: string): BpmnDocumentModel {
     while (innerEnd > innerStart && isWs(xml[innerEnd - 1])) innerEnd--;
     i = tagTokenEnd;
 
-    if (innerStart >= innerEnd) continue;
+    if (innerStart >= innerEnd) {
+      pushMalformed(line, 'Пустой XML-тег (<>).');
+      haltedMalformed = true;
+      break;
+    }
 
     // Closing tag
     if (xml[innerStart] === '/') {
@@ -688,6 +751,24 @@ export function parseBpmnDocument(xml: string): BpmnDocumentModel {
       let nameEnd = innerEnd;
       while (nameEnd > nameStart && isWs(xml[nameEnd - 1])) nameEnd--;
       const rawClose = xml.slice(nameStart, nameEnd);
+      if (!isValidXmlTagName(rawClose)) {
+        pushMalformed(line, `Некорректный закрывающий XML-тег '</${rawClose}>'.`);
+        haltedMalformed = true;
+        break;
+      }
+      const popped = openTagStack.pop();
+      if (!popped || popped.tagRaw !== rawClose) {
+        const expected = popped ? `</${popped.tagRaw}>` : 'отсутствует открывающий тег';
+        pushMalformed(
+          line,
+          `Несовпадение закрывающего XML-тега '</${rawClose}>' (ожидался '${expected}').`
+        );
+        haltedMalformed = true;
+        break;
+      }
+      if (openTagStack.length === 0 && localName(rawClose) === 'definitions') {
+        rootClosed = true;
+      }
       const tag = localName(rawClose);
 
       if (tag === 'extensionElements') {
@@ -753,9 +834,34 @@ export function parseBpmnDocument(xml: string): BpmnDocumentModel {
     let tagEnd = innerStart;
     while (tagEnd < bodyEnd && !isWs(xml[tagEnd])) tagEnd++;
     const tagRaw = xml.slice(innerStart, tagEnd);
+    if (!isValidXmlTagName(tagRaw)) {
+      pushMalformed(line, `Некорректное имя XML-тега '<${tagRaw}>'.`);
+      haltedMalformed = true;
+      break;
+    }
     const tag = localName(tagRaw);
     const prefix = tagPrefixOf(tagRaw);
     const attrs = parseAttributesWithSpans(xml, tagEnd, bodyEnd);
+
+    if (openTagStack.length === 0) {
+      if (rootClosed || tag !== 'definitions') {
+        pushMalformed(
+          line,
+          rootClosed
+            ? `Лишний XML-элемент '<${tagRaw}>' после закрытия корневого элемента definitions.`
+            : `Корневым элементом BPMN XML должен быть 'definitions', а не '<${tagRaw}>'.`
+        );
+        haltedMalformed = true;
+        break;
+      }
+      rootDefinitionsCount++;
+      if (selfClosing) {
+        rootClosed = true;
+      }
+    }
+    if (!selfClosing) {
+      openTagStack.push({ tagRaw, line });
+    }
 
     if (tag === 'extensionElements') {
       model.extensionElementsCount++;
@@ -857,6 +963,7 @@ export function parseBpmnDocument(xml: string): BpmnDocumentModel {
       if (closeLt !== -1) {
         const closeGt = findTagClose(xml, closeLt + 2);
         if (closeGt !== -1) {
+          const closeName = xml.slice(closeLt + 2, closeGt).trim();
           const refText = unescapeXml(xml.slice(i, closeLt).trim());
           const topLane = laneStack[laneStack.length - 1];
           if (refText) {
@@ -866,7 +973,17 @@ export function parseBpmnDocument(xml: string): BpmnDocumentModel {
               elementSpan: { start: lt, end: closeGt + 1 },
             });
           }
-          i = closeGt + 1;
+          if (closeName === tagRaw) {
+            openTagStack.pop();
+            i = closeGt + 1;
+          } else {
+            pushMalformed(
+              lineNumberAt(xml, closeLt),
+              `Несовпадение закрывающего XML-тега '</${closeName}>' (ожидался '</${tagRaw}>').`
+            );
+            haltedMalformed = true;
+            break;
+          }
         }
       }
     } else if (tag === 'timerEventDefinition') {
@@ -922,10 +1039,22 @@ export function parseBpmnDocument(xml: string): BpmnDocumentModel {
         if (!selfClosing) currentFlow = flow;
       }
     } else if (tag === 'conditionExpression' && !selfClosing && currentFlow) {
-      const closeLt = xml.indexOf('</', i);
+      let searchFrom = i;
+      const afterWs = xml.slice(i).search(/\S/);
+      if (afterWs !== -1 && xml.startsWith('<![CDATA[', i + afterWs)) {
+        const cdataEnd = xml.indexOf(']]>', i + afterWs + 9);
+        if (cdataEnd === -1) {
+          pushMalformed(line, 'Незакрытая секция CDATA внутри conditionExpression.');
+          haltedMalformed = true;
+          break;
+        }
+        searchFrom = cdataEnd + 3;
+      }
+      const closeLt = xml.indexOf('</', searchFrom);
       if (closeLt !== -1) {
         const closeGt = findTagClose(xml, closeLt + 2);
         if (closeGt !== -1) {
+          const closeName = xml.slice(closeLt + 2, closeGt).trim();
           const rawCond = xml.slice(i, closeLt);
           const trimmed = rawCond.trim();
           let condText: string;
@@ -940,7 +1069,17 @@ export function parseBpmnDocument(xml: string): BpmnDocumentModel {
             inner: { start: i, end: closeLt },
             tagRaw,
           };
-          i = closeGt + 1;
+          if (closeName === tagRaw) {
+            openTagStack.pop();
+            i = closeGt + 1;
+          } else {
+            pushMalformed(
+              lineNumberAt(xml, closeLt),
+              `Несовпадение закрывающего XML-тега '</${closeName}>' (ожидался '</${tagRaw}>').`
+            );
+            haltedMalformed = true;
+            break;
+          }
         }
       }
     } else if (tag === 'BPMNShape') {
@@ -997,6 +1136,15 @@ export function parseBpmnDocument(xml: string): BpmnDocumentModel {
       if (x !== null && y !== null) {
         currentEdge.waypoints.push({ x, y });
       }
+    }
+  }
+
+  if (!haltedMalformed) {
+    if (openTagStack.length > 0) {
+      const unclosed = openTagStack[openTagStack.length - 1];
+      pushMalformed(unclosed.line, `Незакрытый XML-элемент '<${unclosed.tagRaw}>'.`);
+    } else if (rootDefinitionsCount === 0) {
+      pushMalformed(1, 'Документ не содержит корневого элемента BPMN <definitions>.');
     }
   }
 

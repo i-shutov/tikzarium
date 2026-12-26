@@ -847,6 +847,7 @@ pub(super) fn map_diagnostics_with_offset(
                 && is_redundant_fatal_error_summary(&diag.message))
         })
         .map(|diag| {
+            let targets_wrapper = diag_targets_wrapper(diag.source.as_deref(), wrapper_path);
             let (mapped_line, in_wrapper) = map_diagnostic_line_and_note(
                 diag.source.as_deref(),
                 diag.line,
@@ -860,7 +861,11 @@ pub(super) fn map_diagnostics_with_offset(
                 diag.message.clone()
             };
             BuildDiagnosticDto {
-                file: diag.source.as_ref().map(|p| p.display().to_string()),
+                file: if targets_wrapper {
+                    None
+                } else {
+                    diag.source.as_ref().map(|p| p.display().to_string())
+                },
                 line: mapped_line,
                 severity: match diag.severity {
                     Severity::Error => "error",
@@ -1865,5 +1870,36 @@ mod tests {
             esc_art.project_dependencies.recorder_complete(),
             esc_work_dir.path(),
         ));
+    }
+
+    #[test]
+    fn map_diagnostics_clears_wrapper_file_and_keeps_external_child_file() {
+        let dir = tempfile::tempdir().unwrap();
+        let wrapper = dir.path().join("figure.tex");
+        fs::write(&wrapper, "\\documentclass{standalone}\n").unwrap();
+        let child = dir.path().join("child.tex");
+        fs::write(&child, "\\badcmd\n").unwrap();
+
+        let diags = vec![
+            BuildDiagnostic {
+                severity: Severity::Error,
+                message: "Undefined control sequence.".to_owned(),
+                source: Some(wrapper.clone()),
+                line: Some(15),
+            },
+            BuildDiagnostic {
+                severity: Severity::Error,
+                message: "Undefined control sequence.".to_owned(),
+                source: Some(child.clone()),
+                line: Some(4),
+            },
+        ];
+
+        let mapped = map_diagnostics_with_offset(&diags, 8, Some(9), Some(&wrapper));
+        assert_eq!(mapped.len(), 2);
+        assert_eq!(mapped[0].file, None);
+        assert_eq!(mapped[0].line, Some(6));
+        assert_eq!(mapped[1].file, Some(child.display().to_string()));
+        assert_eq!(mapped[1].line, Some(4));
     }
 }

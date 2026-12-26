@@ -5,6 +5,7 @@ import test from 'node:test';
 import {
   applyMultiSpanCheckedPatch,
   classifyTokenEditability,
+  duplicateCleanPrimitiveInSource,
   findStatementById,
   insertCleanPrimitiveIntoSource,
   parseCleanPrimitivesFromCst,
@@ -240,9 +241,60 @@ test('patchCleanPrimitiveInSource refuses inline nodes, comments, unknown option
   const inlinePrim = parseScenePrimitives(inlineSrc)[0];
   assert.equal(patchCleanPrimitiveInSource(inlineSrc, inlinePrim.statementId, { end_x: '4cm' }).ok, false);
 
-  const optSrc = '\\begin{tikzpicture}\n  \\draw[opacity=0.5] (0,0) -- (3,0);\n\\end{tikzpicture}\n';
+  const optSrc = '\\begin{tikzpicture}\n  \\draw[double distance=2pt] (0,0) -- (3,0);\n\\end{tikzpicture}\n';
   const optPrim = parseScenePrimitives(optSrc)[0];
   assert.equal(patchCleanPrimitiveInSource(optSrc, optPrim.statementId, { end_x: '4cm' }).ok, false);
+
+  // Supported clean style options (opacity, line join, arrow tip) round-trip cleanly without legacy n1
+  const styleSrc = '\\begin{tikzpicture}\n  \\draw[thick, line join=round, opacity=0.5] (0,0) -- (3,0);\n\\end{tikzpicture}\n';
+  const stylePrim = parseScenePrimitives(styleSrc)[0];
+  assert.equal(stylePrim.values.line_join, 'round');
+  assert.equal(stylePrim.values.opacity, '0.5');
+  const stylePatched = patchCleanPrimitiveInSource(styleSrc, stylePrim.statementId, {
+    tip: 'Stealth',
+    line_join: 'bevel',
+    opacity: '0.8',
+  });
+  assert.equal(stylePatched.ok, true);
+  assert.ok(stylePatched.nextSource.includes('-{Stealth}'));
+  assert.ok(stylePatched.nextSource.includes('line join=bevel'));
+  assert.ok(stylePatched.nextSource.includes('opacity=0.8'));
+  assert.ok(!stylePatched.nextSource.includes('tikzarium:n1:'));
+
+  // Reject non-decimal opacity literals and fail-closed on draw opacity=
+  assert.equal(
+    patchCleanPrimitiveInSource(styleSrc, stylePrim.statementId, { opacity: '0x0' }).ok,
+    false
+  );
+  const drawOpSrc = '\\begin{tikzpicture}\n  \\draw[draw opacity=0.5, fill=blue] (0,0) rectangle (2,2);\n\\end{tikzpicture}\n';
+  const drawOpPrim = parseScenePrimitives(drawOpSrc)[0];
+  assert.equal(
+    patchCleanPrimitiveInSource(drawOpSrc, drawOpPrim.statementId, { stroke_color: 'red' }).ok,
+    false
+  );
+
+  // Plain arrow shorthand `->` is preserved without requiring arrows.meta
+  const plainArrSrc = '\\begin{tikzpicture}\n  \\draw[thick,->] (0,0) -- (4,0);\n\\end{tikzpicture}\n';
+  const plainArrPrim = parseScenePrimitives(plainArrSrc)[0];
+  assert.equal(plainArrPrim.values.tip, '->');
+  const plainArrPatched = patchCleanPrimitiveInSource(plainArrSrc, plainArrPrim.statementId, {
+    stroke_color: 'red',
+  });
+  assert.equal(plainArrPatched.ok, true);
+  assert.ok(plainArrPatched.nextSource.includes('[->,thick,draw=red]'));
+  assert.ok(!plainArrPatched.nextSource.includes('Stealth'));
+
+  // duplicateCleanPrimitiveInSource emits pure Clean-TikZ shifted copy with unique node id
+  const dupLine = duplicateCleanPrimitiveInSource(plainArrSrc, plainArrPrim.statementId, 0.5, -0.25);
+  assert.equal(dupLine.ok, true);
+  assert.ok(dupLine.nextSource.includes('(0.50cm,-0.25cm) -- (4.50cm,-0.25cm)'));
+  assert.ok(!dupLine.nextSource.includes('tikzarium:n1:'));
+
+  const nodeSrc = '\\begin{tikzpicture}\n  \\node (A) at (1cm,2cm) {Hello};\n\\end{tikzpicture}\n';
+  const nodePrim = parseScenePrimitives(nodeSrc)[0];
+  const dupNode = duplicateCleanPrimitiveInSource(nodeSrc, nodePrim.statementId, 0.3, -0.3);
+  assert.equal(dupNode.ok, true);
+  assert.ok(dupNode.nextSource.includes('(A_copy) at (1.30cm,1.70cm) {Hello};'));
 
   assert.throws(() =>
     insertCleanPrimitiveIntoSource('\\begin{tikzpicture}\n\\end{tikzpicture}\n', 'node', {

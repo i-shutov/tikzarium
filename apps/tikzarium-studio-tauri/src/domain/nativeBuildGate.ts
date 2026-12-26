@@ -146,7 +146,12 @@ export class LiveBuildAdmission {
 }
 
 function normDiagPath(p: string): string {
-  return p.replace(/\\/g, '/').replace(/^\.\//, '');
+  return p
+    .replace(/\\/g, '/')
+    .replace(/^\/\/\?\/UNC\//i, '//')
+    .replace(/^\/\/\?\//, '')
+    .replace(/^\.\//, '')
+    .replace(/^([A-Za-z]):\//, (_m, drive: string) => `${drive.toLowerCase()}:/`);
 }
 
 /** Determine whether a compiler diagnostic's file path matches the active editor buffer. */

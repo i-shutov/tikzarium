@@ -59,6 +59,7 @@ export { applyMultiSpanCheckedPatch } from './multiSpanPatch';
 export type { MultiSpanPatchItem, MultiSpanPatchResult } from './multiSpanPatch';
 
 export {
+  duplicateCleanPrimitiveInSource,
   generateCleanTikzPrimitive,
   insertCleanPrimitiveIntoSource,
   parseCleanPrimitivesFromCst,

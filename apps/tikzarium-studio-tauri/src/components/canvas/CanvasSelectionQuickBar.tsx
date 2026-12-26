@@ -1,5 +1,5 @@
 import React from 'react';
-import { Copy, Crosshair, Trash2 } from 'lucide-react';
+import { ClipboardCopy, Copy, Crosshair, Trash2 } from 'lucide-react';
 import type { ToolId } from '../../domain/catalog';
 import type { OwnedPrimitive } from '../../domain/tikzEngine';
 import type { CleanParsedPrimitive, CleanPrimitiveTool } from '../../domain/tikz-cst';
@@ -20,9 +20,13 @@ export interface CanvasSelectionQuickBarProps {
   onDeletePrimitive: (primitiveId: number) => void;
   onDeleteSelectedPrimitives: () => void;
   onPatchCleanPrimitive?: (statementId: string, values: Record<string, string>) => void;
+  onDuplicateCleanPrimitive?: (statementId: string) => void;
+  onCopyCleanTikz?: (statementId: string) => void;
   onDeleteCleanStatement?: (statementId: string) => void;
   onDeletePackageObject?: (objectId: string) => void;
   onJumpToLine?: (lineNumber: number) => void;
+  floating?: boolean;
+  floatingStyle?: React.CSSProperties;
 }
 
 const TOOL_LABELS_RU: Readonly<Record<ToolId | CleanPrimitiveTool, string>> = {
@@ -66,6 +70,9 @@ function buildWidthOptions(currentWidth: string): readonly string[] {
 const BAR_CLASS =
   'flex flex-wrap items-center justify-start gap-1.5 px-2.5 py-1 bg-[var(--tz-panel)] border-b border-[var(--tz-outline)] text-[11px] text-[var(--tz-text)]';
 
+const FLOATING_BAR_CLASS =
+  'max-w-full flex flex-wrap items-center justify-start gap-1 px-2 py-1 rounded-md bg-[var(--tz-panel)]/95 backdrop-blur-sm border border-[var(--tz-outline)] shadow-md text-[11px] text-[var(--tz-text)]';
+
 const BADGE_CLASS =
   'inline-flex items-center gap-1 min-h-[28px] px-2 rounded border border-[var(--tz-outline)] bg-[var(--tz-inset)] text-[11px] font-medium text-[var(--tz-text)] whitespace-nowrap';
 
@@ -88,17 +95,24 @@ export const CanvasSelectionQuickBar: React.FC<CanvasSelectionQuickBarProps> = (
   onDeletePrimitive,
   onDeleteSelectedPrimitives,
   onPatchCleanPrimitive,
+  onDuplicateCleanPrimitive,
+  onCopyCleanTikz,
   onDeleteCleanStatement,
   onDeletePackageObject,
   onJumpToLine,
+  floating = false,
+  floatingStyle,
 }) => {
+  const barClass = floating ? FLOATING_BAR_CLASS : BAR_CLASS;
+  const barStyle = floating ? floatingStyle : undefined;
   if (selectedCount > 1) {
     return (
       <div
         data-testid="canvas-selection-quickbar"
         role="toolbar"
         aria-label="Быстрые действия для множественного выделения"
-        className={BAR_CLASS}
+        style={barStyle}
+        className={barClass}
       >
         <span className={`${BADGE_CLASS} tabular-nums`}>
           Выбрано: {selectedCount}
@@ -131,7 +145,8 @@ export const CanvasSelectionQuickBar: React.FC<CanvasSelectionQuickBarProps> = (
         data-testid="canvas-selection-quickbar"
         role="toolbar"
         aria-label="Быстрые действия для выбранного примитива"
-        className={BAR_CLASS}
+        style={barStyle}
+        className={barClass}
       >
         <span className={`${BADGE_CLASS} tabular-nums`}>
           <span>{labelRu}</span>
@@ -244,7 +259,8 @@ export const CanvasSelectionQuickBar: React.FC<CanvasSelectionQuickBarProps> = (
         data-testid="canvas-selection-quickbar"
         role="toolbar"
         aria-label="Быстрые действия для элемента чистого TikZ"
-        className={BAR_CLASS}
+        style={barStyle}
+        className={barClass}
       >
         <span className={`${BADGE_CLASS} tabular-nums`}>
           <span>{labelRu}</span>
@@ -296,17 +312,45 @@ export const CanvasSelectionQuickBar: React.FC<CanvasSelectionQuickBarProps> = (
           </select>
         )}
 
+        {onDuplicateCleanPrimitive && (
+          <button
+            type="button"
+            data-testid="quickbar-duplicate-btn"
+            onClick={() => onDuplicateCleanPrimitive(selectedCleanPrimitive.statementId)}
+            title={`Дублировать ${labelRu} (чистый TikZ)`}
+            aria-label={`Дублировать ${labelRu}`}
+            className={BTN_CLASS}
+          >
+            <Copy className="w-3.5 h-3.5 shrink-0" />
+            <span>Дублировать</span>
+          </button>
+        )}
+
+        {onCopyCleanTikz && (
+          <button
+            type="button"
+            data-testid="quickbar-copy-tikz-btn"
+            onClick={() => onCopyCleanTikz(selectedCleanPrimitive.statementId)}
+            title="Копировать команду TikZ в буфер обмена"
+            aria-label="Копировать TikZ"
+            className={BTN_CLASS}
+          >
+            <ClipboardCopy className="w-3.5 h-3.5 shrink-0" />
+            <span>Копировать TikZ</span>
+          </button>
+        )}
+
         {onJumpToLine && (
           <button
             type="button"
             data-testid="quickbar-jump-line-btn"
             onClick={() => onJumpToLine(selectedCleanPrimitive.lineNumber)}
             title={`Перейти к строке ${selectedCleanPrimitive.lineNumber} в редакторе кода`}
-            aria-label={`Перейти к строке ${selectedCleanPrimitive.lineNumber}`}
+            aria-label={`К строке ${selectedCleanPrimitive.lineNumber}`}
             className={`${BTN_CLASS} tabular-nums`}
           >
             <Crosshair className="w-3.5 h-3.5 shrink-0" />
-            <span>Код ↗</span>
+            <span>К строке {selectedCleanPrimitive.lineNumber}</span>
           </button>
         )}
 
@@ -334,7 +378,8 @@ export const CanvasSelectionQuickBar: React.FC<CanvasSelectionQuickBarProps> = (
         data-testid="canvas-selection-quickbar"
         role="toolbar"
         aria-label="Быстрые действия для объекта пакета"
-        className={BAR_CLASS}
+        style={barStyle}
+        className={barClass}
       >
         <span className={`${BADGE_CLASS} tabular-nums`}>
           <span>{labelRu}</span>

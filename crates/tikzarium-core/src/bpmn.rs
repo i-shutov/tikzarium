@@ -176,6 +176,49 @@ fn line_number_at(source: &str, byte_idx: usize) -> usize {
         + 1
 }
 
+fn is_valid_xml_tag_name(name: &str) -> bool {
+    let mut chars = name.chars();
+    let Some(first) = chars.next() else {
+        return false;
+    };
+    if !(first.is_ascii_alphabetic() || first == '_') {
+        return false;
+    }
+    chars.all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | ':' | '-'))
+}
+
+fn find_tag_close(source: &str, start_after_lt: usize) -> Option<usize> {
+    let bytes = source.as_bytes();
+    let mut i = start_after_lt;
+    let mut quote: Option<u8> = None;
+    while i < bytes.len() {
+        let b = bytes[i];
+        if let Some(q) = quote {
+            if b == q {
+                quote = None;
+            }
+        } else if b == b'"' || b == b'\'' {
+            quote = Some(b);
+        } else if b == b'<' {
+            return None;
+        } else if b == b'>' {
+            return Some(i);
+        }
+        i += 1;
+    }
+    None
+}
+
+fn push_malformed(model: &mut BpmnParsedModel, line: usize, message_ru: impl Into<String>) {
+    model.diagnostics.push(BpmnDiagnostic {
+        code: "BPMN-XML-MALFORMED",
+        severity: BpmnDiagnosticSeverity::Error,
+        element_id: None,
+        line,
+        message_ru: message_ru.into(),
+    });
+}
+
 /// Parse and semantically validate OMG BPMN 2.0 XML without modifying source bytes.
 #[must_use]
 pub fn parse_and_validate_bpmn_xml(source: &str) -> BpmnParsedModel {
@@ -218,6 +261,10 @@ pub fn parse_and_validate_bpmn_xml(source: &str) -> BpmnParsedModel {
 
     let mut seen_ids: HashSet<String> = HashSet::new();
     let mut process_stack: Vec<String> = Vec::new();
+    let mut open_tag_stack: Vec<(String, usize)> = Vec::new();
+    let mut root_definitions_count = 0usize;
+    let mut root_closed = false;
+    let mut halted_malformed = false;
     let mut current_shape_elem: Option<String> = None;
     let mut current_flow_idx: Option<usize> = None;
     let mut in_extension_depth = 0usize;
@@ -228,9 +275,26 @@ pub fn parse_and_validate_bpmn_xml(source: &str) -> BpmnParsedModel {
     let mut line_cursor = 0usize;
     while i < bytes.len() {
         let Some(rel_lt) = source[i..].find('<') else {
+            if open_tag_stack.is_empty() && !source[i..].trim().is_empty() {
+                push_malformed(
+                    &mut model,
+                    line_number_at(source, i),
+                    "Посторонний текст после закрытия корневого элемента BPMN XML.",
+                );
+                halted_malformed = true;
+            }
             break;
         };
         let lt = i + rel_lt;
+        if open_tag_stack.is_empty() && !source[i..lt].trim().is_empty() {
+            push_malformed(
+                &mut model,
+                line_number_at(source, i),
+                "Посторонний текст вне корневого элемента BPMN XML.",
+            );
+            halted_malformed = true;
+            break;
+        }
         current_line += bytes[line_cursor..lt]
             .iter()
             .filter(|&&b| b == b'\n')
@@ -241,6 +305,12 @@ pub fn parse_and_validate_bpmn_xml(source: &str) -> BpmnParsedModel {
                 i = lt + 4 + rel_end + 3;
                 continue;
             }
+            push_malformed(
+                &mut model,
+                current_line,
+                "Незакрытый XML-комментарий (<!-- ... -->).",
+            );
+            halted_malformed = true;
             break;
         }
         if source[lt..].starts_with("<?") {
@@ -248,29 +318,87 @@ pub fn parse_and_validate_bpmn_xml(source: &str) -> BpmnParsedModel {
                 i = lt + 2 + rel_end + 2;
                 continue;
             }
+            push_malformed(
+                &mut model,
+                current_line,
+                "Незакрытая XML-инструкция обработки (<? ... ?>).",
+            );
+            halted_malformed = true;
             break;
         }
         if source[lt..].starts_with("<![CDATA[") {
+            if open_tag_stack.is_empty() {
+                push_malformed(
+                    &mut model,
+                    current_line,
+                    "Секция CDATA запрещена вне корневого элемента BPMN XML.",
+                );
+                halted_malformed = true;
+                break;
+            }
             if let Some(rel_end) = source[lt + 9..].find("]]>") {
                 i = lt + 9 + rel_end + 3;
                 continue;
             }
+            push_malformed(
+                &mut model,
+                current_line,
+                "Незакрытая секция CDATA (<![CDATA[ ... ]]>).",
+            );
+            halted_malformed = true;
             break;
         }
-        let Some(rel_gt) = source[lt + 1..].find('>') else {
+        let Some(gt) = find_tag_close(source, lt + 1) else {
+            push_malformed(
+                &mut model,
+                current_line,
+                "Незакрытый или повреждённый XML-тег (отсутствует '>').",
+            );
+            halted_malformed = true;
             break;
         };
-        let gt = lt + 1 + rel_gt;
         let inner = source[lt + 1..gt].trim();
         let line = current_line;
         i = gt + 1;
 
         if inner.is_empty() {
-            continue;
+            push_malformed(&mut model, line, "Пустой XML-тег (<>).");
+            halted_malformed = true;
+            break;
         }
 
         if let Some(close_rest) = inner.strip_prefix('/') {
-            let tag = local_name(close_rest.trim());
+            let raw_close = close_rest.trim();
+            if !is_valid_xml_tag_name(raw_close) {
+                push_malformed(
+                    &mut model,
+                    line,
+                    format!("Некорректный закрывающий XML-тег '</{raw_close}>'."),
+                );
+                halted_malformed = true;
+                break;
+            }
+            match open_tag_stack.pop() {
+                Some((open_raw, _)) if open_raw == raw_close => {}
+                other => {
+                    let expected = other
+                        .map(|(o, _)| format!("</{o}>"))
+                        .unwrap_or_else(|| "отсутствует открывающий тег".to_owned());
+                    push_malformed(
+                        &mut model,
+                        line,
+                        format!(
+                            "Несовпадение закрывающего XML-тега '</{raw_close}>' (ожидался '{expected}')."
+                        ),
+                    );
+                    halted_malformed = true;
+                    break;
+                }
+            }
+            if open_tag_stack.is_empty() && local_name(raw_close) == "definitions" {
+                root_closed = true;
+            }
+            let tag = local_name(raw_close);
             if tag == "extensionElements" {
                 in_extension_depth = in_extension_depth.saturating_sub(1);
                 continue;
@@ -297,8 +425,42 @@ pub fn parse_and_validate_bpmn_xml(source: &str) -> BpmnParsedModel {
         let split_at = body
             .find(|c: char| c.is_ascii_whitespace())
             .unwrap_or(body.len());
-        let tag = local_name(&body[..split_at]);
+        let raw_tag = &body[..split_at];
+        if !is_valid_xml_tag_name(raw_tag) {
+            push_malformed(
+                &mut model,
+                line,
+                format!("Некорректное имя XML-тега '<{raw_tag}>'."),
+            );
+            halted_malformed = true;
+            break;
+        }
+        let tag = local_name(raw_tag);
         let attrs = &body[split_at..];
+
+        if open_tag_stack.is_empty() {
+            if root_closed || tag != "definitions" {
+                let msg = if root_closed {
+                    format!(
+                        "Лишний XML-элемент '<{raw_tag}>' после закрытия корневого элемента definitions."
+                    )
+                } else {
+                    format!(
+                        "Корневым элементом BPMN XML должен быть 'definitions', а не '<{raw_tag}>'."
+                    )
+                };
+                push_malformed(&mut model, line, msg);
+                halted_malformed = true;
+                break;
+            }
+            root_definitions_count += 1;
+            if self_closing {
+                root_closed = true;
+            }
+        }
+        if !self_closing {
+            open_tag_stack.push((raw_tag.to_owned(), line));
+        }
 
         if tag == "extensionElements" {
             model.extension_elements_count += 1;
@@ -377,10 +539,30 @@ pub fn parse_and_validate_bpmn_xml(source: &str) -> BpmnParsedModel {
                 }
             }
         } else if tag == "conditionExpression" && !self_closing {
+            let search_from = {
+                let after_ws = source[i..].find(|c: char| !c.is_ascii_whitespace());
+                if let Some(off) = after_ws
+                    && source[i + off..].starts_with("<![CDATA[")
+                {
+                    if let Some(rel_cdata_end) = source[i + off + 9..].find("]]>") {
+                        i + off + 9 + rel_cdata_end + 3
+                    } else {
+                        push_malformed(
+                            &mut model,
+                            line,
+                            "Незакрытая секция CDATA внутри conditionExpression.",
+                        );
+                        halted_malformed = true;
+                        break;
+                    }
+                } else {
+                    i
+                }
+            };
             if let Some(fidx) = current_flow_idx
-                && let Some(end_rel) = source[i..].find("</")
+                && let Some(end_rel) = source[search_from..].find("</")
             {
-                let cond_txt = unescape_xml(source[i..i + end_rel].trim());
+                let cond_txt = unescape_xml(source[i..search_from + end_rel].trim());
                 if !cond_txt.is_empty() {
                     model.flows[fidx].condition = Some(cond_txt);
                 }
@@ -416,6 +598,22 @@ pub fn parse_and_validate_bpmn_xml(source: &str) -> BpmnParsedModel {
                     },
                 );
             }
+        }
+    }
+
+    if !halted_malformed {
+        if let Some((unclosed, unclosed_line)) = open_tag_stack.last() {
+            push_malformed(
+                &mut model,
+                *unclosed_line,
+                format!("Незакрытый XML-элемент '<{unclosed}>'."),
+            );
+        } else if root_definitions_count == 0 {
+            push_malformed(
+                &mut model,
+                1,
+                "Документ не содержит корневого элемента BPMN <definitions>.",
+            );
         }
     }
 
@@ -1003,5 +1201,39 @@ mod tests {
         assert!(tex.contains(
             "\\draw[->, dashed, draw=black!65] (Pool_A) -- node[above, font=\\tiny] {Notify} (T_B);"
         ));
+    }
+
+    #[test]
+    fn rejects_trailing_unclosed_tag_and_malformed_xml_structures() {
+        let base = r#"<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" id="D1">
+  <bpmn:process id="P1"><bpmn:startEvent id="S1"/></bpmn:process>
+</bpmn:definitions>"#;
+        assert!(validate_bpmn_xml(base).ok);
+
+        let trailing_unclosed = format!("{base}\n<broken");
+        let r1 = validate_bpmn_xml(&trailing_unclosed);
+        assert!(!r1.ok);
+        assert!(
+            r1.diagnostics
+                .iter()
+                .any(|d| d.code == "BPMN-XML-MALFORMED")
+        );
+
+        let trailing_elem = format!("{base}\n<bpmn:task id=\"T9\"/>");
+        assert!(!validate_bpmn_xml(&trailing_elem).ok);
+
+        let trailing_text = format!("{base}\ngarbage");
+        assert!(!validate_bpmn_xml(&trailing_text).ok);
+
+        let unclosed_comment = format!("{base}\n<!-- oops");
+        assert!(!validate_bpmn_xml(&unclosed_comment).ok);
+
+        let mismatch = "<bpmn:definitions><bpmn:process id=\"P1\"></bpmn:definitions>";
+        assert!(!validate_bpmn_xml(mismatch).ok);
+
+        let trailing_cdata = format!("{base}\n<![CDATA[junk]]>");
+        assert!(!validate_bpmn_xml(&trailing_cdata).ok);
+
+        assert!(!validate_bpmn_xml("").ok);
     }
 }

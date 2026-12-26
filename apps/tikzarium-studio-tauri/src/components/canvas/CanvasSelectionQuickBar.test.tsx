@@ -210,10 +210,14 @@ test('CanvasSelectionQuickBar hides width select for legacy node and omits jump 
 
 test('CanvasSelectionQuickBar renders Clean-TikZ controls, preserves custom color/width, and invokes callbacks', () => {
   const patched: Array<{ id: string; values: Record<string, string> }> = [];
+  const duplicated: string[] = [];
+  const copied: string[] = [];
   const deleted: string[] = [];
   const jumped: number[] = [];
 
   const props = makeBaseProps({
+    floating: true,
+    floatingStyle: { top: 24, left: 40 },
     selectedCleanPrimitive: makeCleanPrimitive({
       values: {
         start_x: '0cm',
@@ -225,17 +229,22 @@ test('CanvasSelectionQuickBar renders Clean-TikZ controls, preserves custom colo
       },
     }),
     onPatchCleanPrimitive: (statementId, values) => patched.push({ id: statementId, values }),
+    onDuplicateCleanPrimitive: (statementId) => duplicated.push(statementId),
+    onCopyCleanTikz: (statementId) => copied.push(statementId),
     onDeleteCleanStatement: (statementId) => deleted.push(statementId),
     onJumpToLine: (line) => jumped.push(line),
   });
 
   const html = renderToStaticMarkup(React.createElement(CanvasSelectionQuickBar, props));
   assert.match(html, /data-testid="canvas-selection-quickbar"/);
+  assert.match(html, /backdrop-blur-sm/);
   assert.match(html, /Отрезок/);
   assert.match(html, /стр\. 8/);
   assert.match(html, /<option value="violet!80!black" selected="">violet!80!black<\/option>/);
   assert.match(html, /<option value="ultra thick" selected="">ultra thick<\/option>/);
-  assert.doesNotMatch(html, /data-testid="quickbar-duplicate-btn"/);
+  assert.match(html, /data-testid="quickbar-duplicate-btn"/);
+  assert.match(html, /data-testid="quickbar-copy-tikz-btn"/);
+  assert.match(html, /К строке 8/);
 
   const tree = renderElement(props);
   findElementByTestId(tree, 'quickbar-stroke-color-select')?.props.onChange({
@@ -244,6 +253,8 @@ test('CanvasSelectionQuickBar renders Clean-TikZ controls, preserves custom colo
   findElementByTestId(tree, 'quickbar-stroke-width-select')?.props.onChange({
     target: { value: 'thin' },
   });
+  findElementByTestId(tree, 'quickbar-duplicate-btn')?.props.onClick();
+  findElementByTestId(tree, 'quickbar-copy-tikz-btn')?.props.onClick();
   findElementByTestId(tree, 'quickbar-jump-line-btn')?.props.onClick();
   findElementByTestId(tree, 'quickbar-delete-btn')?.props.onClick();
 
@@ -251,6 +262,8 @@ test('CanvasSelectionQuickBar renders Clean-TikZ controls, preserves custom colo
     { id: 'stmt-4', values: { stroke_color: 'orange!85!black' } },
     { id: 'stmt-4', values: { stroke_width: 'thin' } },
   ]);
+  assert.deepEqual(duplicated, ['stmt-4']);
+  assert.deepEqual(copied, ['stmt-4']);
   assert.deepEqual(jumped, [8]);
   assert.deepEqual(deleted, ['stmt-4']);
 });

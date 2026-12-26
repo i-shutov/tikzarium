@@ -247,6 +247,8 @@ interface CanvasStageProps {
   onSelectCstStatement?: (statementId: string) => void;
   selectedCleanPrimitive?: CleanParsedPrimitive | null;
   onPatchCleanPrimitive?: (statementId: string, values: Record<string, string>) => void;
+  onDuplicateCleanPrimitive?: (statementId: string) => void;
+  onCopyCleanTikz?: (statementId: string) => void;
   onDeleteCstStatement?: (statementId: string) => void;
   showLayersDockShortcut?: boolean;
   onJumpToLine?: (line: number) => void;
@@ -359,6 +361,8 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
   onSelectCstStatement,
   selectedCleanPrimitive = null,
   onPatchCleanPrimitive,
+  onDuplicateCleanPrimitive,
+  onCopyCleanTikz,
   onDeleteCstStatement,
   showLayersDockShortcut = false,
   onJumpToLine,
@@ -471,6 +475,23 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
     originCm: { x: number; y: number };
     deltaCm: { x: number; y: number };
   } | null>(null);
+  const quickBarWrapRef = useRef<HTMLDivElement | null>(null);
+  const [quickBarLayoutTick, setQuickBarLayoutTick] = useState<number>(0);
+
+  useEffect(() => {
+    const bump = () => setQuickBarLayoutTick((t) => (t + 1) % 1_000_000);
+    bump();
+    if (typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(bump);
+    if (sketchContainerRef.current) ro.observe(sketchContainerRef.current);
+    if (quickBarWrapRef.current) ro.observe(quickBarWrapRef.current);
+    return () => ro.disconnect();
+  }, [
+    selectedPrimitiveIds.length,
+    selectedCleanPrimitive?.statementId,
+    selectedPackageObjectId,
+    canvasMode,
+  ]);
 
   useEffect(() => {
     if (figureProfileId === 'plots-stats') setPkgFamilyId('pgfplots');
@@ -3430,6 +3451,163 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
               ref={sketchContainerRef}
               className="relative flex-1 min-h-0 flex items-center justify-center p-2 bg-[var(--tz-inset)] text-slate-900 overflow-hidden"
             >
+              {selectedPrimitiveIds.length < 2 &&
+                (primarySelectedLive ||
+                  selectedCleanPrimitive ||
+                  selectedPackageObject ||
+                  packageObjects.some((p) => p.objectId === selectedPackageObjectId)) &&
+                (() => {
+                  const activeClean = primarySelectedLive ? null : selectedCleanPrimitive;
+                  const activePkg =
+                    primarySelectedLive || selectedCleanPrimitive
+                      ? null
+                      : (selectedPackageObject ??
+                          packageObjects.find((p) => p.objectId === selectedPackageObjectId) ??
+                          null);
+
+                  const boundsOfValues = (
+                    tool: string,
+                    v: Record<string, string | undefined>
+                  ): { x1: number; y1: number; x2: number; y2: number } | null => {
+                    if (tool === 'circle') {
+                      const cx = parseTikzCoordLiteralToCm(v.center_x);
+                      const cy = parseTikzCoordLiteralToCm(v.center_y);
+                      const r = parseTikzCoordLiteralToCm(v.radius);
+                      if (cx !== null && cy !== null && r !== null) {
+                        return { x1: cx - r, y1: cy - r, x2: cx + r, y2: cy + r };
+                      }
+                      return null;
+                    }
+                    if (tool === 'node') {
+                      const x = parseTikzCoordLiteralToCm(v.x);
+                      const y = parseTikzCoordLiteralToCm(v.y);
+                      if (x !== null && y !== null) {
+                        return { x1: x - 0.5, y1: y - 0.3, x2: x + 0.5, y2: y + 0.3 };
+                      }
+                      return null;
+                    }
+                    if (tool === 'cubic') {
+                      const xs = [
+                        parseTikzCoordLiteralToCm(v.start_x),
+                        parseTikzCoordLiteralToCm(v.control1_x),
+                        parseTikzCoordLiteralToCm(v.control2_x),
+                        parseTikzCoordLiteralToCm(v.end_x),
+                      ].filter((n): n is number => n !== null);
+                      const ys = [
+                        parseTikzCoordLiteralToCm(v.start_y),
+                        parseTikzCoordLiteralToCm(v.control1_y),
+                        parseTikzCoordLiteralToCm(v.control2_y),
+                        parseTikzCoordLiteralToCm(v.end_y),
+                      ].filter((n): n is number => n !== null);
+                      if (xs.length >= 2 && ys.length >= 2) {
+                        return {
+                          x1: Math.min(...xs),
+                          y1: Math.min(...ys),
+                          x2: Math.max(...xs),
+                          y2: Math.max(...ys),
+                        };
+                      }
+                      return null;
+                    }
+                    const x1 = parseTikzCoordLiteralToCm(v.start_x);
+                    const y1 = parseTikzCoordLiteralToCm(v.start_y);
+                    const x2 = parseTikzCoordLiteralToCm(v.end_x);
+                    const y2 = parseTikzCoordLiteralToCm(v.end_y);
+                    if (x1 !== null && y1 !== null && x2 !== null && y2 !== null) {
+                      return {
+                        x1: Math.min(x1, x2),
+                        y1: Math.min(y1, y2),
+                        x2: Math.max(x1, x2),
+                        y2: Math.max(y1, y2),
+                      };
+                    }
+                    return null;
+                  };
+
+                  const getBoundsCm = (): { x1: number; y1: number; x2: number; y2: number } | null => {
+                    if (activeClean) return boundsOfValues(activeClean.tool, activeClean.values);
+                    if (activePkg) {
+                      return {
+                        x1: Math.min(activePkg.x1Cm, activePkg.x2Cm),
+                        y1: Math.min(activePkg.y1Cm, activePkg.y2Cm),
+                        x2: Math.max(activePkg.x1Cm, activePkg.x2Cm),
+                        y2: Math.max(activePkg.y1Cm, activePkg.y2Cm),
+                      };
+                    }
+                    if (primarySelectedLive) {
+                      return boundsOfValues(primarySelectedLive.tool, primarySelectedLive.values);
+                    }
+                    return null;
+                  };
+
+                  void quickBarLayoutTick;
+                  let floatingStyle: React.CSSProperties = { top: 8, left: 8 };
+                  const boundsCm = getBoundsCm();
+                  const svgEl = svgRef.current;
+                  const containerEl = sketchContainerRef.current;
+                  const barEl = quickBarWrapRef.current;
+                  if (boundsCm && svgEl && containerEl && vbW > 0 && vbH > 0) {
+                    const svgRect = svgEl.getBoundingClientRect();
+                    const containerRect = containerEl.getBoundingClientRect();
+                    if (svgRect.width > 0 && svgRect.height > 0 && containerRect.width > 0) {
+                      const scale = Math.min(svgRect.width / vbW, svgRect.height / vbH);
+                      const offX = (svgRect.width - vbW * scale) / 2;
+                      const offY = (svgRect.height - vbH * scale) / 2;
+                      const toScreenX = (cmX: number) =>
+                        svgRect.left - containerRect.left + offX + (cmToSvgX(cmX) - vbX) * scale;
+                      const toScreenY = (cmY: number) =>
+                        svgRect.top - containerRect.top + offY + (cmToSvgY(cmY) - vbY) * scale;
+                      const topY = Math.min(toScreenY(boundsCm.y1), toScreenY(boundsCm.y2));
+                      const bottomY = Math.max(toScreenY(boundsCm.y1), toScreenY(boundsCm.y2));
+                      const centerX = (toScreenX(boundsCm.x1) + toScreenX(boundsCm.x2)) / 2;
+                      const measuredW = Math.min(
+                        containerRect.width - 16,
+                        barEl?.offsetWidth && barEl.offsetWidth > 0 ? barEl.offsetWidth : 460
+                      );
+                      const measuredH =
+                        barEl?.offsetHeight && barEl.offsetHeight > 0 ? barEl.offsetHeight : 44;
+                      const top =
+                        topY >= measuredH + 14
+                          ? topY - measuredH - 8
+                          : Math.min(Math.max(8, containerRect.height - measuredH - 8), bottomY + 10);
+                      const maxLeft = Math.max(8, containerRect.width - measuredW - 8);
+                      const left = Math.max(8, Math.min(maxLeft, centerX - measuredW / 2));
+                      floatingStyle = { top: Math.round(top), left: Math.round(left) };
+                    }
+                  }
+
+                  return (
+                    <div
+                      ref={quickBarWrapRef}
+                      style={floatingStyle}
+                      className="absolute z-20 max-w-[calc(100%-16px)]"
+                    >
+                      <CanvasSelectionQuickBar
+                        floating
+                        selectedPrimitive={primarySelectedLive ?? null}
+                        selectedCount={
+                          selectedPrimitiveIds.length > 0
+                            ? selectedPrimitiveIds.length
+                            : primarySelectedLive
+                              ? 1
+                              : 0
+                        }
+                        selectedCleanPrimitive={activeClean}
+                        selectedPackageObject={activePkg}
+                        onApplyPrimitivePatch={onApplyPrimitivePatch}
+                        onDuplicatePrimitive={onDuplicatePrimitive}
+                        onDeletePrimitive={onDeletePrimitive}
+                        onDeleteSelectedPrimitives={onDeleteSelectedPrimitives}
+                        onPatchCleanPrimitive={onPatchCleanPrimitive}
+                        onDuplicateCleanPrimitive={onDuplicateCleanPrimitive}
+                        onCopyCleanTikz={onCopyCleanTikz}
+                        onDeleteCleanStatement={onDeleteCstStatement}
+                        onDeletePackageObject={onDeletePackageObject}
+                        onJumpToLine={onJumpToLine}
+                      />
+                    </div>
+                  );
+                })()}
               {(canvasMode === 'sketch' || canvasMode === 'onion') &&
                 pdfState.status === 'stale' &&
                 pdfUnderlay?.enabled && (
@@ -4507,30 +4685,6 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                   </button>
                 </div>
               </div>
-            )}
-
-            {/* Contextual Selection Quick-Bar (cuts Canvas -> Object Action gap < 180 px) */}
-            {selectedPrimitiveIds.length < 2 && (
-              <CanvasSelectionQuickBar
-                selectedPrimitive={primarySelectedLive ?? null}
-                selectedCount={selectedPrimitiveIds.length > 0 ? selectedPrimitiveIds.length : primarySelectedLive ? 1 : 0}
-                selectedCleanPrimitive={primarySelectedLive ? null : selectedCleanPrimitive}
-                selectedPackageObject={
-                  primarySelectedLive || selectedCleanPrimitive
-                    ? null
-                    : (selectedPackageObject ??
-                        packageObjects.find((p) => p.objectId === selectedPackageObjectId) ??
-                        null)
-                }
-                onApplyPrimitivePatch={onApplyPrimitivePatch}
-                onDuplicatePrimitive={onDuplicatePrimitive}
-                onDeletePrimitive={onDeletePrimitive}
-                onDeleteSelectedPrimitives={onDeleteSelectedPrimitives}
-                onPatchCleanPrimitive={onPatchCleanPrimitive}
-                onDeleteCleanStatement={onDeleteCstStatement}
-                onDeletePackageObject={onDeletePackageObject}
-                onJumpToLine={onJumpToLine}
-              />
             )}
 
             {/* Clean Single-Line CAD Telemetry Footer (Zero Layer/Tree Duplication) */}

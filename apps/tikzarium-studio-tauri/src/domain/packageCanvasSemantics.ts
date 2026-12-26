@@ -516,6 +516,8 @@ export interface RecognizedPackageObject {
   axisTitle?: string;
   axisXLabel?: string;
   axisYLabel?: string;
+  axisWidthCm?: number;
+  axisHeightCm?: number;
   axisGrid?: boolean;
   axisSeries?: PgfplotsSeriesPreview[];
   chemFormula?: string;
@@ -545,6 +547,131 @@ function parseCoordPairCm(insideParens: string): { x: number; y: number } | null
   const y = parseScalarWithUnitToCm(parts[1], NaN);
   if (Number.isNaN(x) || Number.isNaN(y)) return null;
   return { x, y };
+}
+
+function findAxisOptionListSpan(
+  blockLines: readonly string[]
+): { fullText: string; startOffset: number; endOffset: number } | null {
+  const fullText = blockLines.join('\n');
+  const m = /\\begin\{(?:axis|semilogxaxis|semilogyaxis|loglogaxis|polaraxis|groupplot)\}/.exec(fullText);
+  if (!m) return null;
+  let pos = m.index + m[0].length;
+  while (pos < fullText.length && /\s/.test(fullText[pos])) pos++;
+  if (fullText[pos] !== '[') return null;
+  const startOffset = pos;
+  let bracketDepth = 0;
+  let braceDepth = 0;
+  let inComment = false;
+  for (let i = startOffset; i < fullText.length; i++) {
+    const ch = fullText[i];
+    if (inComment) {
+      if (ch === '\n') inComment = false;
+      continue;
+    }
+    if (ch === '\\') {
+      i++;
+      continue;
+    }
+    if (ch === '%') {
+      inComment = true;
+      continue;
+    }
+    if (ch === '{') braceDepth++;
+    else if (ch === '}') braceDepth = Math.max(0, braceDepth - 1);
+    else if (braceDepth === 0) {
+      if (ch === '[') bracketDepth++;
+      else if (ch === ']') {
+        bracketDepth--;
+        if (bracketDepth === 0) {
+          return { fullText, startOffset, endOffset: i };
+        }
+      }
+    }
+  }
+  return null;
+}
+
+function findTopLevelAxisKeySpan(
+  fullText: string,
+  optStart: number,
+  optEnd: number,
+  key: 'width' | 'height'
+): { valueStart: number; valueEnd: number; value: string } | null {
+  let i = optStart + 1;
+  while (i < optEnd) {
+    // Skip whitespace & commas & comments
+    while (i < optEnd) {
+      const ch = fullText[i];
+      if (ch === '%' ) {
+        while (i < optEnd && fullText[i] !== '\n') i++;
+      } else if (/\s|,/.test(ch)) {
+        i++;
+      } else {
+        break;
+      }
+    }
+    if (i >= optEnd) break;
+    const tokStart = i;
+    let braceDepth = 0;
+    let bracketDepth = 0;
+    let inComment = false;
+    let eqPos = -1;
+    while (i < optEnd) {
+      const ch = fullText[i];
+      if (inComment) {
+        if (ch === '\n') inComment = false;
+        i++;
+        continue;
+      }
+      if (ch === '\\') {
+        i += 2;
+        continue;
+      }
+      if (ch === '%') {
+        inComment = true;
+        i++;
+        continue;
+      }
+      if (ch === '{') braceDepth++;
+      else if (ch === '}') braceDepth = Math.max(0, braceDepth - 1);
+      else if (ch === '[' && braceDepth === 0) bracketDepth++;
+      else if (ch === ']' && braceDepth === 0) bracketDepth = Math.max(0, bracketDepth - 1);
+      else if (ch === '=' && braceDepth === 0 && bracketDepth === 0 && eqPos === -1) {
+        eqPos = i;
+      } else if (ch === ',' && braceDepth === 0 && bracketDepth === 0) {
+        break;
+      }
+      i++;
+    }
+    const tokEnd = i;
+    if (eqPos !== -1) {
+      const name = fullText.slice(tokStart, eqPos).trim();
+      if (name === key) {
+        let vStart = eqPos + 1;
+        while (vStart < tokEnd && /\s/.test(fullText[vStart])) vStart++;
+        let vEnd = tokEnd;
+        while (vEnd > vStart && /\s/.test(fullText[vEnd - 1])) vEnd--;
+        return {
+          valueStart: vStart,
+          valueEnd: vEnd,
+          value: fullText.slice(vStart, vEnd),
+        };
+      }
+    }
+  }
+  return null;
+}
+
+function extractTopLevelAxisDim(blockLines: readonly string[], key: 'width' | 'height'): string | null {
+  const optSpan = findAxisOptionListSpan(blockLines);
+  if (!optSpan) return null;
+  const hit = findTopLevelAxisKeySpan(optSpan.fullText, optSpan.startOffset, optSpan.endOffset, key);
+  return hit ? hit.value : null;
+}
+
+function replaceBlockSpan(block: string[], nextFullText: string): void {
+  const nextLines = nextFullText.split('\n');
+  block.splice(0, block.length, ...nextLines);
 }
 
 function splitInlineTexCommentRaw(line: string): { active: string; comment: string } {
@@ -2135,11 +2262,14 @@ export function parseScenePackageObjects(source: string): RecognizedPackageObjec
       const atPt = atMatch ? parseCoordPairCm(atMatch[1]) : { x: 0.7, y: 0.55 };
       const x1 = atPt ? atPt.x : 0.7;
       const y1 = atPt ? atPt.y : 0.55;
-      const wMatch = /width\s*=\s*([+-]?\d+(?:\.\d+)?(?:cm|mm|pt|in)?)/.exec(blockJoined);
-      const hMatch = /height\s*=\s*([+-]?\d+(?:\.\d+)?(?:cm|mm|pt|in)?)/.exec(blockJoined);
-      // PGFPlots `width`/`height` include label padding; clamp sensibly to stage
-      const wCm = Math.max(1.8, Math.min(8.2, wMatch ? parseScalarWithUnitToCm(wMatch[1], 4.6) : 4.6));
-      const hCm = Math.max(1.4, Math.min(4.8, hMatch ? parseScalarWithUnitToCm(hMatch[1], 2.9) : 2.9));
+      const wMatch = extractTopLevelAxisDim(blockLines, 'width');
+      const hMatch = extractTopLevelAxisDim(blockLines, 'height');
+      const rawWidthCm = wMatch !== null ? parseScalarWithUnitToCm(wMatch, 4.6) : undefined;
+      const rawHeightCm = hMatch !== null ? parseScalarWithUnitToCm(hMatch, 2.9) : undefined;
+      // PGFPlots `width`/`height` include label padding; clamp schematic box sensibly to stage
+      // while preserving exact author dimensions in `axisWidthCm`/`axisHeightCm` for the Inspector.
+      const wCm = Math.max(1.8, Math.min(8.2, rawWidthCm ?? 4.6));
+      const hCm = Math.max(1.4, Math.min(4.8, rawHeightCm ?? 2.9));
       const xlabelMatch = /xlabel\s*=\s*\{([^}]*)\}/.exec(blockJoined);
       const ylabelMatch = /ylabel\s*=\s*\{([^}]*)\}/.exec(blockJoined);
       const titleMatch = /title\s*=\s*\{([^}]*)\}/.exec(blockJoined);
@@ -2161,6 +2291,8 @@ export function parseScenePackageObjects(source: string): RecognizedPackageObjec
         axisTitle: titleMatch?.[1]?.trim() ?? '',
         axisXLabel: xlabelMatch?.[1]?.trim() ?? '$x$',
         axisYLabel: ylabelMatch?.[1]?.trim() ?? '$y$',
+        axisWidthCm: rawWidthCm !== undefined ? +rawWidthCm.toFixed(2) : undefined,
+        axisHeightCm: rawHeightCm !== undefined ? +rawHeightCm.toFixed(2) : undefined,
         axisGrid: hasGrid,
         axisSeries: parseSampleSeriesForAxis(blockLines),
       });
@@ -3302,17 +3434,39 @@ export function patchPackageObjectInSource(
     if (patch.axisTitle !== undefined) {
       if (patch.axisTitle.trim()) upsertAxisKey('title', patch.axisTitle.trim());
     }
-    if (patch.widthCm !== undefined && patch.widthCm >= 1.8) {
-      block[0] = block[0].replace(
-        /width\s*=\s*[+-]?\d+(?:\.\d+)?(?:cm|mm|pt|in)?/,
-        `width=${fmtCm(patch.widthCm)}`
-      );
+    const upsertAxisDimension = (key: 'width' | 'height', valCm: number) => {
+      const formatted = fmtCm(valCm);
+      const optSpan = findAxisOptionListSpan(block);
+      if (!optSpan) {
+        const beginMatch = /^(\\begin\{(?:axis|semilogxaxis|semilogyaxis|loglogaxis|polaraxis|groupplot)\})/.exec(block[0]);
+        if (beginMatch) {
+          block[0] = block[0].replace(beginMatch[1], `${beginMatch[1]}[${key}=${formatted}]`);
+        }
+        return;
+      }
+      const keyHit = findTopLevelAxisKeySpan(optSpan.fullText, optSpan.startOffset, optSpan.endOffset, key);
+      if (keyHit) {
+        const nextFull =
+          optSpan.fullText.slice(0, keyHit.valueStart) +
+          formatted +
+          optSpan.fullText.slice(keyHit.valueEnd);
+        replaceBlockSpan(block, nextFull);
+      } else {
+        const insertAt = optSpan.startOffset + 1;
+        const inner = optSpan.fullText.slice(optSpan.startOffset + 1, optSpan.endOffset).trim();
+        const sep = inner.length > 0 ? ', ' : '';
+        const nextFull =
+          optSpan.fullText.slice(0, insertAt) +
+          `${key}=${formatted}${sep}` +
+          optSpan.fullText.slice(insertAt);
+        replaceBlockSpan(block, nextFull);
+      }
+    };
+    if (patch.widthCm !== undefined && patch.widthCm >= 1.0 && patch.widthCm <= 50) {
+      upsertAxisDimension('width', patch.widthCm);
     }
-    if (patch.heightCm !== undefined && patch.heightCm >= 1.4) {
-      block[0] = block[0].replace(
-        /height\s*=\s*[+-]?\d+(?:\.\d+)?(?:cm|mm|pt|in)?/,
-        `height=${fmtCm(patch.heightCm)}`
-      );
+    if (patch.heightCm !== undefined && patch.heightCm >= 1.0 && patch.heightCm <= 50) {
+      upsertAxisDimension('height', patch.heightCm);
     }
     const res = applyCheckedLineRangePatch(
       source,

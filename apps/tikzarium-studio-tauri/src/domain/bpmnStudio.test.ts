@@ -371,4 +371,28 @@ describe('ST-BPMN / Phase F3 — bpmnStudio', () => {
     assert.ok(svg.includes('&lt;script&gt;alert(1)&lt;/script&gt; &amp; B'));
     assert.ok(svg.includes('>+<')); // subProcess [+] marker
   });
+
+  it('rejects trailing unclosed tags and malformed XML structures with BPMN-XML-MALFORMED', () => {
+    const base = `<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" id="D1">
+  <bpmn:process id="P1"><bpmn:startEvent id="S1"/></bpmn:process>
+</bpmn:definitions>`;
+    assert.equal(validateBpmnSemantics(base).ok, true);
+
+    for (const bad of [
+      `${base}\n<broken`,
+      `${base}\n<bpmn:task id="T9"/>`,
+      `${base}\ngarbage`,
+      `${base}\n<!-- unclosed`,
+      `${base}\n<![CDATA[junk]]>`,
+      `<bpmn:definitions><bpmn:process id="P1"></bpmn:definitions>`,
+      ``,
+    ]) {
+      const report = validateBpmnSemantics(bad);
+      assert.equal(report.ok, false, `Expected invalid XML for: ${JSON.stringify(bad)}`);
+      assert.ok(
+        report.diagnostics.some((d) => d.code === 'BPMN-XML-MALFORMED'),
+        `Expected BPMN-XML-MALFORMED for: ${JSON.stringify(bad)}`
+      );
+    }
+  });
 });

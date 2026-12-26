@@ -478,6 +478,101 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
   const [sciAppliedKey, setSciAppliedKey] = useState<string | null>(null);
   const sciLastCommittedRef = React.useRef<Record<string, string>>({});
   const sciPendingKeysRef = React.useRef<Set<string>>(new Set());
+  const axisSuppressBlurRef = React.useRef<boolean>(false);
+
+  const currentAxisObj =
+    selectedPackageObject?.kind === 'pgfplots-axis' ? selectedPackageObject : null;
+  const currentAxisWidthStr = currentAxisObj
+    ? (currentAxisObj.axisWidthCm ?? currentAxisObj.x2Cm - currentAxisObj.x1Cm).toFixed(2)
+    : '';
+  const currentAxisHeightStr = currentAxisObj
+    ? (currentAxisObj.axisHeightCm ?? currentAxisObj.y2Cm - currentAxisObj.y1Cm).toFixed(2)
+    : '';
+  const currentAxisTitleStr = currentAxisObj?.axisTitle ?? '';
+  const currentAxisXLabelStr = currentAxisObj?.axisXLabel ?? '$x$';
+  const currentAxisYLabelStr = currentAxisObj?.axisYLabel ?? '$f(x)$';
+  const [axisDraft, setAxisDraft] = useState({
+    title: currentAxisTitleStr,
+    xlabel: currentAxisXLabelStr,
+    ylabel: currentAxisYLabelStr,
+    width: currentAxisWidthStr,
+    height: currentAxisHeightStr,
+  });
+  useEffect(() => {
+    setAxisDraft({
+      title: currentAxisTitleStr,
+      xlabel: currentAxisXLabelStr,
+      ylabel: currentAxisYLabelStr,
+      width: currentAxisWidthStr,
+      height: currentAxisHeightStr,
+    });
+  }, [
+    currentAxisObj?.objectId,
+    currentAxisTitleStr,
+    currentAxisXLabelStr,
+    currentAxisYLabelStr,
+    currentAxisWidthStr,
+    currentAxisHeightStr,
+  ]);
+  const commitAxisTextField = (field: 'title' | 'xlabel' | 'ylabel') => {
+    if (!currentAxisObj) return;
+    const nextVal = axisDraft[field];
+    const origVal =
+      field === 'title'
+        ? currentAxisTitleStr
+        : field === 'xlabel'
+          ? currentAxisXLabelStr
+          : currentAxisYLabelStr;
+    if (nextVal === origVal) return;
+    if (field === 'title') {
+      onPatchPackageObject?.(currentAxisObj.objectId, { axisTitle: nextVal });
+    } else if (field === 'xlabel') {
+      onPatchPackageObject?.(currentAxisObj.objectId, { axisXLabel: nextVal });
+    } else {
+      onPatchPackageObject?.(currentAxisObj.objectId, { axisYLabel: nextVal });
+    }
+  };
+  const commitAxisDimField = (field: 'width' | 'height') => {
+    if (!currentAxisObj) return;
+    const parsed = Number(axisDraft[field]);
+    const orig = Number(field === 'width' ? currentAxisWidthStr : currentAxisHeightStr);
+    if (!Number.isFinite(parsed) || parsed < 1 || parsed > 50) {
+      setAxisDraft((prev) => ({
+        ...prev,
+        [field]: field === 'width' ? currentAxisWidthStr : currentAxisHeightStr,
+      }));
+      return;
+    }
+    if (Math.abs(parsed - orig) < 1e-4) return;
+    if (field === 'width') {
+      onPatchPackageObject?.(currentAxisObj.objectId, { widthCm: parsed });
+    } else {
+      onPatchPackageObject?.(currentAxisObj.objectId, { heightCm: parsed });
+    }
+  };
+  const handleAxisKeyDown = (
+    e: React.KeyboardEvent<HTMLInputElement>,
+    commit: () => void,
+    reset: () => void
+  ) => {
+    if (isImeComposingEvent(e)) return;
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      commit();
+    } else if (e.key === 'Escape') {
+      e.preventDefault();
+      axisSuppressBlurRef.current = true;
+      reset();
+      e.currentTarget.blur();
+    }
+  };
+  const handleAxisBlur = (commit: () => void) => {
+    if (axisSuppressBlurRef.current) {
+      axisSuppressBlurRef.current = false;
+      return;
+    }
+    commit();
+  };
   const sciScannedSourceRef = React.useRef<string | undefined>(undefined);
 
   useEffect(() => {
@@ -868,14 +963,16 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                       <span className="text-[var(--tz-muted)]">Заголовок title</span>
                       <input
                         type="text"
-                        defaultValue={selectedPackageObject.axisTitle ?? ''}
-                        key={`${selectedPackageObject.objectId}-title`}
-                        onKeyDown={commitInputOnEnter}
-                        onBlur={(e) =>
-                          onPatchPackageObject(selectedPackageObject.objectId, {
-                            axisTitle: e.target.value,
-                          })
+                        value={axisDraft.title}
+                        onChange={(e) => setAxisDraft((prev) => ({ ...prev, title: e.target.value }))}
+                        onKeyDown={(e) =>
+                          handleAxisKeyDown(
+                            e,
+                            () => commitAxisTextField('title'),
+                            () => setAxisDraft((prev) => ({ ...prev, title: currentAxisTitleStr }))
+                          )
                         }
+                        onBlur={() => handleAxisBlur(() => commitAxisTextField('title'))}
                         placeholder="Опционально"
                         className="px-2 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] font-mono text-xs"
                       />
@@ -884,14 +981,16 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                       <span className="text-[var(--tz-muted)]">Подпись xlabel</span>
                       <input
                         type="text"
-                        defaultValue={selectedPackageObject.axisXLabel ?? '$x$'}
-                        key={`${selectedPackageObject.objectId}-xlabel`}
-                        onKeyDown={commitInputOnEnter}
-                        onBlur={(e) =>
-                          onPatchPackageObject(selectedPackageObject.objectId, {
-                            axisXLabel: e.target.value,
-                          })
+                        value={axisDraft.xlabel}
+                        onChange={(e) => setAxisDraft((prev) => ({ ...prev, xlabel: e.target.value }))}
+                        onKeyDown={(e) =>
+                          handleAxisKeyDown(
+                            e,
+                            () => commitAxisTextField('xlabel'),
+                            () => setAxisDraft((prev) => ({ ...prev, xlabel: currentAxisXLabelStr }))
+                          )
                         }
+                        onBlur={() => handleAxisBlur(() => commitAxisTextField('xlabel'))}
                         className="px-2 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] font-mono text-xs"
                       />
                     </label>
@@ -899,14 +998,16 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                       <span className="text-[var(--tz-muted)]">Подпись ylabel</span>
                       <input
                         type="text"
-                        defaultValue={selectedPackageObject.axisYLabel ?? '$f(x)$'}
-                        key={`${selectedPackageObject.objectId}-ylabel`}
-                        onKeyDown={commitInputOnEnter}
-                        onBlur={(e) =>
-                          onPatchPackageObject(selectedPackageObject.objectId, {
-                            axisYLabel: e.target.value,
-                          })
+                        value={axisDraft.ylabel}
+                        onChange={(e) => setAxisDraft((prev) => ({ ...prev, ylabel: e.target.value }))}
+                        onKeyDown={(e) =>
+                          handleAxisKeyDown(
+                            e,
+                            () => commitAxisTextField('ylabel'),
+                            () => setAxisDraft((prev) => ({ ...prev, ylabel: currentAxisYLabelStr }))
+                          )
                         }
+                        onBlur={() => handleAxisBlur(() => commitAxisTextField('ylabel'))}
                         className="px-2 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] font-mono text-xs"
                       />
                     </label>
@@ -914,17 +1015,20 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                       <span className="text-[var(--tz-muted)]">Ширина width (см)</span>
                       <input
                         type="number"
+                        data-testid="axis-card-width-input"
                         step="0.2"
-                        min="1.8"
-                        max="8.2"
-                        defaultValue={(selectedPackageObject.x2Cm - selectedPackageObject.x1Cm).toFixed(2)}
-                        key={`${selectedPackageObject.objectId}-w`}
-                        onKeyDown={commitInputOnEnter}
-                        onBlur={(e) =>
-                          onPatchPackageObject(selectedPackageObject.objectId, {
-                            widthCm: Number(e.target.value) || 4.2,
-                          })
+                        min="1"
+                        max="50"
+                        value={axisDraft.width}
+                        onChange={(e) => setAxisDraft((prev) => ({ ...prev, width: e.target.value }))}
+                        onKeyDown={(e) =>
+                          handleAxisKeyDown(
+                            e,
+                            () => commitAxisDimField('width'),
+                            () => setAxisDraft((prev) => ({ ...prev, width: currentAxisWidthStr }))
+                          )
                         }
+                        onBlur={() => handleAxisBlur(() => commitAxisDimField('width'))}
                         className="w-full min-w-0 px-2 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] tabular-nums text-xs"
                       />
                     </label>
@@ -932,17 +1036,20 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                       <span className="text-[var(--tz-muted)]">Высота height (см)</span>
                       <input
                         type="number"
+                        data-testid="axis-card-height-input"
                         step="0.2"
-                        min="1.4"
-                        max="4.8"
-                        defaultValue={(selectedPackageObject.y2Cm - selectedPackageObject.y1Cm).toFixed(2)}
-                        key={`${selectedPackageObject.objectId}-h`}
-                        onKeyDown={commitInputOnEnter}
-                        onBlur={(e) =>
-                          onPatchPackageObject(selectedPackageObject.objectId, {
-                            heightCm: Number(e.target.value) || 2.6,
-                          })
+                        min="1"
+                        max="50"
+                        value={axisDraft.height}
+                        onChange={(e) => setAxisDraft((prev) => ({ ...prev, height: e.target.value }))}
+                        onKeyDown={(e) =>
+                          handleAxisKeyDown(
+                            e,
+                            () => commitAxisDimField('height'),
+                            () => setAxisDraft((prev) => ({ ...prev, height: currentAxisHeightStr }))
+                          )
                         }
+                        onBlur={() => handleAxisBlur(() => commitAxisDimField('height'))}
                         className="w-full min-w-0 px-2 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] tabular-nums text-xs"
                       />
                     </label>

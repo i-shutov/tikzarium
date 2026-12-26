@@ -53,7 +53,15 @@ const LINE_STYLE_OPTIONS: readonly string[] = [
   'dotted',
 ];
 
+const LINE_JOIN_OPTIONS: readonly string[] = [
+  'miter',
+  'round',
+  'bevel',
+];
+
 const ARROW_TIP_OPTIONS: readonly { value: string; label: string }[] = [
+  { value: '->', label: '-> (базовая)' },
+  { value: '<->', label: '<-> (двусторонняя)' },
   { value: 'Stealth', label: '-{Stealth}' },
   { value: 'Latex', label: '-{Latex}' },
   { value: 'Triangle', label: '-{Triangle}' },
@@ -248,7 +256,7 @@ export const InspectorCleanPrimitiveCard: React.FC<InspectorCleanPrimitiveCardPr
               type="button"
               onClick={() => onJumpToLine(cleanPrimitive.lineNumber)}
               title={`Перейти к строке ${cleanPrimitive.lineNumber}`}
-              className="tz-btn min-h-[24px] px-2 text-[11px] tabular-nums inline-flex items-center gap-1"
+              className="tz-btn min-h-[28px] min-w-[28px] px-2 text-[11px] tabular-nums inline-flex items-center gap-1"
             >
               <Crosshair className="w-3 h-3" />
               <span>Стр. {cleanPrimitive.lineNumber}</span>
@@ -271,7 +279,7 @@ export const InspectorCleanPrimitiveCard: React.FC<InspectorCleanPrimitiveCardPr
                 }}
                 title="Удалить элемент из исходника"
                 aria-label="Удалить элемент"
-                className="tz-btn min-h-[24px] min-w-[26px] px-1.5 text-[var(--tz-err)] inline-flex items-center justify-center"
+                className="tz-btn min-h-[28px] min-w-[28px] px-1.5 text-[var(--tz-err)] inline-flex items-center justify-center"
               >
                 <Trash2 className="w-3 h-3" />
               </button>
@@ -311,39 +319,9 @@ export const InspectorCleanPrimitiveCard: React.FC<InspectorCleanPrimitiveCardPr
               />
             </label>
           ))}
-
-          {cleanPrimitive.tool === 'arrow' && (
-            <label className="flex flex-col gap-0.5 col-span-2">
-              <span className="text-[11px] text-[var(--tz-muted)]">Наконечник стрелки</span>
-              <select
-                data-testid="clean-prim-field-tip"
-                value={currentTip}
-                onChange={(ev) => {
-                  const nextTip = ev.target.value;
-                  setDraft((prev) => ({ ...prev, tip: nextTip }));
-                  if (nextTip) {
-                    commitPatch({ tip: nextTip }, 'Изменение наконечника стрелки');
-                  }
-                }}
-                className={SELECT_CLASS}
-              >
-                {!currentTip && (
-                  <option value="">По умолчанию (-&#123;Stealth&#125;)</option>
-                )}
-                {ARROW_TIP_OPTIONS.map((opt) => (
-                  <option key={opt.value} value={opt.value}>
-                    {opt.label}
-                  </option>
-                ))}
-                {hasCustomTip && (
-                  <option value={currentTip}>{`-{${currentTip}}`}</option>
-                )}
-              </select>
-            </label>
-          )}
         </div>
 
-        {/* Common style controls */}
+        {/* Common style controls (7 editable attributes) */}
         <div className="pt-1 border-t border-[var(--tz-outline)]/60 grid grid-cols-2 gap-1.5">
           <label className="flex flex-col gap-0.5">
             <span className="text-[11px] text-[var(--tz-muted)]">Цвет линии</span>
@@ -419,6 +397,74 @@ export const InspectorCleanPrimitiveCard: React.FC<InspectorCleanPrimitiveCardPr
               ))}
             </select>
           </label>
+
+          {(cleanPrimitive.tool === 'line' ||
+            cleanPrimitive.tool === 'arrow' ||
+            cleanPrimitive.tool === 'cubic') && (
+            <label className="flex flex-col gap-0.5">
+              <span className="text-[11px] text-[var(--tz-muted)]">Стрелки (arrows)</span>
+              <select
+                data-testid="clean-prim-field-arrows"
+                value={currentTip || (cleanPrimitive.tool === 'arrow' ? 'Stealth' : 'none')}
+                onChange={(ev) => {
+                  const nextTip = ev.target.value;
+                  setDraft((prev) => ({ ...prev, tip: nextTip }));
+                  commitPatch({ tip: nextTip }, 'Изменение стрелок');
+                }}
+                className={SELECT_CLASS}
+              >
+                <option value="none">Нет</option>
+                {ARROW_TIP_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
+                {hasCustomTip && (
+                  <option value={currentTip}>{`-{${currentTip}}`}</option>
+                )}
+              </select>
+            </label>
+          )}
+
+          {cleanPrimitive.tool !== 'node' && (
+            <label className="flex flex-col gap-0.5">
+              <span className="text-[11px] text-[var(--tz-muted)]">Углы (lineJoin)</span>
+              <select
+                data-testid="clean-prim-field-line_join"
+                value={draft.line_join ?? ''}
+                onChange={(ev) => {
+                  const val = ev.target.value;
+                  setDraft((prev) => ({ ...prev, line_join: val }));
+                  commitPatch({ line_join: val }, 'Изменение соединения линий');
+                }}
+                className={SELECT_CLASS}
+              >
+                <option value="">По умолч.</option>
+                {LINE_JOIN_OPTIONS.map((opt) => (
+                  <option key={opt} value={opt}>
+                    {opt}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+
+          <label className="flex flex-col gap-0.5">
+            <span className="text-[11px] text-[var(--tz-muted)]">Непрозрачность (opacity)</span>
+            <input
+              type="text"
+              data-testid="clean-prim-field-opacity"
+              value={draft.opacity ?? ''}
+              placeholder="1"
+              onChange={(ev) => {
+                const val = ev.target.value;
+                setDraft((prev) => ({ ...prev, opacity: val }));
+              }}
+              onBlur={() => commitField('opacity', 'непрозрачности')}
+              onKeyDown={(ev) => handleKeyDown(ev, 'opacity', 'непрозрачности')}
+              className={INPUT_CLASS}
+            />
+          </label>
         </div>
 
         {errorRu && (
@@ -464,7 +510,7 @@ export const InspectorCleanPrimitiveCard: React.FC<InspectorCleanPrimitiveCardPr
             type="button"
             onClick={() => onJumpToLine(stmt.span.lineStart)}
             title={`Перейти к строке ${stmt.span.lineStart}`}
-            className="tz-btn min-h-[24px] px-2 text-[11px] tabular-nums inline-flex items-center gap-1"
+            className="tz-btn min-h-[28px] min-w-[28px] px-2 text-[11px] tabular-nums inline-flex items-center gap-1"
           >
             <Crosshair className="w-3 h-3" />
             <span>Стр. {stmt.span.lineStart}</span>
@@ -484,7 +530,7 @@ export const InspectorCleanPrimitiveCard: React.FC<InspectorCleanPrimitiveCardPr
               }}
               title="Удалить фрагмент из исходника"
               aria-label="Удалить фрагмент"
-              className="tz-btn min-h-[24px] min-w-[26px] px-1.5 text-[var(--tz-err)] inline-flex items-center justify-center"
+              className="tz-btn min-h-[28px] min-w-[28px] px-1.5 text-[var(--tz-err)] inline-flex items-center justify-center"
             >
               <Trash2 className="w-3 h-3" />
             </button>

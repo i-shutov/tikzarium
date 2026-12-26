@@ -941,3 +941,57 @@ test('Wave 2A: SC-GEO-002 intersections, SC-GEO-005 split/segment, SC-GEO-009 di
   assert.ok(fePatch.nextSource.includes('\\foreach \\k in {0,2,...,12}'));
   assert.equal(applyCheckedSourcePatch(fePatch.nextSource, fePatch.inversePatch!).nextSource, docCrlf);
 });
+
+test('PGFPlots axis preserves true width/height (>8.2/4.8cm) and supports exact Undo round-trip', () => {
+  const surfDoc = [
+    '\\documentclass[border=5mm]{standalone}',
+    '\\usepackage{pgfplots}',
+    '\\begin{document}',
+    '\\begin{tikzpicture}[>=Stealth]',
+    '\\begin{axis}[width=10cm,height=6cm,grid=major,view={45}{30}]',
+    '\\addplot3[surf,domain=-2:2]{exp(-x^2-y^2)};',
+    '\\end{axis}',
+    '\\end{tikzpicture}',
+    '\\end{document}',
+  ].join('\n');
+  const objs = parseScenePackageObjects(surfDoc);
+  const ax = objs.find((o) => o.kind === 'pgfplots-axis')!;
+  assert.equal(ax.axisWidthCm, 10);
+  assert.equal(ax.axisHeightCm, 6);
+  // Schematic box remains clamped safely inside stage bounds
+  assert.ok(ax.x2Cm - ax.x1Cm <= 8.21);
+  assert.ok(ax.y2Cm - ax.y1Cm <= 4.81);
+
+  const patched = patchPackageObjectInSource(surfDoc, ax.objectId, { widthCm: 11, heightCm: 7 });
+  assert.equal(patched.ok, true);
+  assert.ok(patched.nextSource.includes('width=11.00cm'));
+  assert.ok(patched.nextSource.includes('height=7.00cm'));
+  const axAfter = parseScenePackageObjects(patched.nextSource).find((o) => o.kind === 'pgfplots-axis')!;
+  assert.equal(axAfter.axisWidthCm, 11);
+  assert.equal(axAfter.axisHeightCm, 7);
+
+  const undone = applyCheckedSourcePatch(patched.nextSource, patched.inversePatch!);
+  assert.equal(undone.ok, true);
+  assert.equal(undone.nextSource, surfDoc);
+  const axUndone = parseScenePackageObjects(undone.nextSource).find((o) => o.kind === 'pgfplots-axis')!;
+  assert.equal(axUndone.axisWidthCm, 10);
+  assert.equal(axUndone.axisHeightCm, 6);
+
+  // Single-line axis + line width= inside tick style must not confuse width= or drop the patch
+  const singleLineDoc = [
+    '\\begin{tikzpicture}',
+    '\\begin{axis}[tick style={line width=1pt},width=10cm,height=6cm]\\addplot{x};\\end{axis}',
+    '\\end{tikzpicture}',
+  ].join('\n');
+  const singleAx = parseScenePackageObjects(singleLineDoc).find((o) => o.kind === 'pgfplots-axis')!;
+  assert.equal(singleAx.axisWidthCm, 10);
+  assert.equal(singleAx.axisHeightCm, 6);
+  const singlePatched = patchPackageObjectInSource(singleLineDoc, singleAx.objectId, {
+    widthCm: 12,
+    heightCm: 5,
+  });
+  assert.equal(singlePatched.ok, true);
+  assert.ok(singlePatched.nextSource.includes('line width=1pt'), 'Must preserve line width=1pt');
+  assert.ok(singlePatched.nextSource.includes('width=12.00cm'));
+  assert.ok(singlePatched.nextSource.includes('height=5.00cm'));
+});

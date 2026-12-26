@@ -56,6 +56,30 @@ const KNOWN_LINE_STYLES: ReadonlySet<string> = new Set([
   'dash dot',
 ]);
 
+const KNOWN_LINE_JOINS: ReadonlySet<string> = new Set([
+  'miter',
+  'round',
+  'bevel',
+]);
+
+const PLAIN_ARROW_SHORTHANDS: ReadonlySet<string> = new Set([
+  '->',
+  '<-',
+  '<->',
+  '|->',
+]);
+
+const OPACITY_DECIMAL_RE = /^(?:0(?:\.\d+)?|1(?:\.0+)?|\.\d+)$/;
+
+function formatArrowTipOpt(rawTip: string | undefined, defaultTip?: string): string[] {
+  const t = rawTip?.trim();
+  if (t === 'none') return [];
+  const eff = t || defaultTip;
+  if (!eff) return [];
+  if (PLAIN_ARROW_SHORTHANDS.has(eff)) return [eff];
+  return [`-{${eff}}`];
+}
+
 const KNOWN_STROKE_WIDTHS: ReadonlySet<string> = new Set([
   'ultra thin',
   'very thin',
@@ -150,8 +174,9 @@ function extractOptionValues(
       target.callout = 'dim';
       continue;
     }
-    if (tok === '->' || tok === '<-' || tok === '<->' || tok === '|->') {
+    if (PLAIN_ARROW_SHORTHANDS.has(tok)) {
       hasArrowTip = true;
+      arrowTip = tok;
       continue;
     }
     const tipMatch = /^-\{([^}]+)\}$/.exec(tok);
@@ -187,6 +212,20 @@ function extractOptionValues(
     if (tok.startsWith('rounded corners=')) {
       target.rounded_corners = tok.slice(16).trim();
       continue;
+    }
+    if (tok.startsWith('line join=')) {
+      const joinVal = tok.slice(10).trim();
+      if (KNOWN_LINE_JOINS.has(joinVal)) {
+        target.line_join = joinVal;
+        continue;
+      }
+    }
+    if (tok.startsWith('opacity=')) {
+      const rawOp = tok.slice(8).trim();
+      if (OPACITY_DECIMAL_RE.test(rawOp)) {
+        target.opacity = rawOp;
+        continue;
+      }
     }
     if (tok.startsWith('anchor=')) {
       target.anchor = tok.slice(7).trim();
@@ -637,6 +676,12 @@ function formatCleanOptionList(values: Record<string, string>, baseOpts: string[
   if (values.line_style?.trim() && values.line_style.trim() !== 'solid') {
     opts.push(values.line_style.trim());
   }
+  if (!isNode && values.line_join?.trim() && KNOWN_LINE_JOINS.has(values.line_join.trim())) {
+    opts.push(`line join=${values.line_join.trim()}`);
+  }
+  if (values.opacity?.trim() && OPACITY_DECIMAL_RE.test(values.opacity.trim()) && Number(values.opacity.trim()) !== 1) {
+    opts.push(`opacity=${values.opacity.trim()}`);
+  }
   if (values.rounded_corners?.trim()) opts.push(`rounded corners=${values.rounded_corners.trim()}`);
   if (values.rotate_deg?.trim() && Number(values.rotate_deg) !== 0) {
     opts.push(`rotate=${values.rotate_deg.trim()}`);
@@ -683,6 +728,14 @@ function assertCleanValuesSafe(values: Record<string, string>): void {
     if (depth !== 0) {
       throw new Error(`Несбалансированная '{' в поле '${k}'.`);
     }
+    if (k === 'opacity' && v.trim() !== '') {
+      if (!OPACITY_DECIMAL_RE.test(v.trim())) {
+        throw new Error(`Поле 'opacity' должно быть десятичным числом от 0 до 1 (получено '${v}').`);
+      }
+    }
+    if (k === 'line_join' && v.trim() !== '' && !KNOWN_LINE_JOINS.has(v.trim())) {
+      throw new Error(`Недопустимое значение 'line_join': '${v}'.`);
+    }
   }
 }
 
@@ -697,12 +750,11 @@ export function generateCleanTikzPrimitive(
   assertCleanValuesSafe(values);
   switch (toolId) {
     case 'line': {
-      const opt = formatCleanOptionList(values, [], false);
+      const opt = formatCleanOptionList(values, formatArrowTipOpt(values.tip, undefined), false);
       return `${indent}\\draw${opt} (${formatCleanDim(values.start_x)},${formatCleanDim(values.start_y)}) -- (${formatCleanDim(values.end_x)},${formatCleanDim(values.end_y)});`;
     }
     case 'arrow': {
-      const tip = values.tip?.trim() || 'Stealth';
-      const opt = formatCleanOptionList(values, [`-{${tip}}`], false);
+      const opt = formatCleanOptionList(values, formatArrowTipOpt(values.tip, 'Stealth'), false);
       return `${indent}\\draw${opt} (${formatCleanDim(values.start_x)},${formatCleanDim(values.start_y)}) -- (${formatCleanDim(values.end_x)},${formatCleanDim(values.end_y)});`;
     }
     case 'rectangle': {
@@ -714,7 +766,7 @@ export function generateCleanTikzPrimitive(
       return `${indent}\\draw${opt} (${formatCleanDim(values.center_x)},${formatCleanDim(values.center_y)}) circle [radius=${formatCleanDim(values.radius, '1cm')}];`;
     }
     case 'cubic': {
-      const opt = formatCleanOptionList(values, [], false);
+      const opt = formatCleanOptionList(values, formatArrowTipOpt(values.tip, undefined), false);
       return `${indent}\\draw${opt} (${formatCleanDim(values.start_x)},${formatCleanDim(values.start_y)}) .. controls (${formatCleanDim(values.control1_x)},${formatCleanDim(values.control1_y)}) and (${formatCleanDim(values.control2_x)},${formatCleanDim(values.control2_y)}) .. (${formatCleanDim(values.end_x)},${formatCleanDim(values.end_y)});`;
     }
     case 'node': {
@@ -831,4 +883,84 @@ export function patchCleanPrimitiveInSource(
     ],
     expectedDigest
   );
+}
+
+function shiftCoordLiteralCm(raw: string | undefined, deltaCm: number): string | undefined {
+  const cm = parseTikzCoordLiteralToCm(raw);
+  if (cm === null) return raw;
+  return `${(cm + deltaCm).toFixed(2)}cm`;
+}
+
+/**
+ * Duplicates a supported Clean-TikZ primitive shifted by `(dxCm, dyCm)` without
+ * emitting any legacy `% tikzarium:n1:` marker.
+ */
+export function duplicateCleanPrimitiveInSource(
+  source: string,
+  statementId: string,
+  dxCm = 0.3,
+  dyCm = -0.3
+): { ok: boolean; nextSource: string; insertedLine: number; errorRu?: string } {
+  const doc = parseTikzCst(source);
+  const stmt = findStatementById(doc, statementId);
+  if (!stmt) {
+    return {
+      ok: false,
+      nextSource: source,
+      insertedLine: 0,
+      errorRu: `Узел CST '${statementId}' не найден в документе.`,
+    };
+  }
+  const raw = source.slice(stmt.span.start, stmt.span.end);
+  const parsed = parseSimpleCommandText(raw);
+  if (!parsed) {
+    return {
+      ok: false,
+      nextSource: source,
+      insertedLine: 0,
+      errorRu: `Не удалось дублировать '${statementId}': поддерживаются только базовые примитивы TikZ.`,
+    };
+  }
+  if (parsed.hasInlineNode || stmt.hasInlineNode || parsed.hasInternalComment || parsed.hasUnknownOption) {
+    return {
+      ok: false,
+      nextSource: source,
+      insertedLine: 0,
+      errorRu: `Дублирование '${statementId}' отклонено: элемент содержит встроенный node, комментарий или нестандартные опции.`,
+    };
+  }
+  const shifted: Record<string, string> = { ...parsed.values };
+  const shiftPair = (kx: string, ky: string) => {
+    const nx = shiftCoordLiteralCm(shifted[kx], dxCm);
+    const ny = shiftCoordLiteralCm(shifted[ky], dyCm);
+    if (nx !== undefined) shifted[kx] = nx;
+    if (ny !== undefined) shifted[ky] = ny;
+  };
+  if (parsed.tool === 'circle') {
+    shiftPair('center_x', 'center_y');
+  } else if (parsed.tool === 'node') {
+    shiftPair('x', 'y');
+    if (shifted.node_id?.trim()) {
+      shifted.node_id = `${shifted.node_id.trim()}_copy`;
+    }
+  } else if (parsed.tool === 'cubic') {
+    shiftPair('start_x', 'start_y');
+    shiftPair('control1_x', 'control1_y');
+    shiftPair('control2_x', 'control2_y');
+    shiftPair('end_x', 'end_y');
+  } else {
+    shiftPair('start_x', 'start_y');
+    shiftPair('end_x', 'end_y');
+  }
+  try {
+    const ins = insertCleanPrimitiveIntoSource(source, parsed.tool, shifted);
+    return { ok: true, nextSource: ins.nextSource, insertedLine: ins.insertedLine };
+  } catch (err) {
+    return {
+      ok: false,
+      nextSource: source,
+      insertedLine: 0,
+      errorRu: err instanceof Error ? err.message : 'Ошибка дублирования команды TikZ.',
+    };
+  }
 }
