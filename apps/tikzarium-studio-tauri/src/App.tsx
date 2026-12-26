@@ -48,8 +48,10 @@ import {
   applyMultiSpanCheckedPatch,
   insertCleanPrimitiveIntoSource,
   parseTikzCst,
+  patchCleanPrimitiveInSource,
   planCleanLegacyN1,
 } from './domain/tikz-cst';
+import { findMatchingCleanSelection } from './domain/cleanLatexPreview';
 import type { TikzStatement } from './domain/tikz-cst';
 import type { OwnedPrimitive, TexDiagnostic } from './domain/tikzEngine';
 import {
@@ -795,6 +797,15 @@ export default function App() {
 
   const ownedPrimitives = useMemo(() => parseOwnedPrimitives(source), [source]);
   const packageObjects = useMemo(() => parseScenePackageObjects(source), [source]);
+  const cleanSelection = useMemo(
+    () =>
+      findMatchingCleanSelection(source, {
+        statementId: selectedCstStatementId,
+        packageObjectId: selectedPackageObjectId,
+        line: selectedPackageObjectId || selectedCstStatementId ? activeLine : undefined,
+      }),
+    [activeLine, selectedCstStatementId, selectedPackageObjectId, source]
+  );
   const selectedCstInfo = useMemo<{
     statementId: string | null;
     lineNumber: number | null;
@@ -1710,6 +1721,51 @@ export default function App() {
         pushSourceChange(res.nextSource, res.summaryRu);
       }
       setToastBanner(res.summaryRu);
+    },
+    [pushSourceChange, source]
+  );
+
+  const handlePatchCleanPrimitive = useCallback(
+    (statementId: string, values: Record<string, string>) => {
+      const digest = computeSourceDigest(source);
+      const res = patchCleanPrimitiveInSource(source, statementId, values, digest);
+      if (res.ok && res.nextSource !== source) {
+        pushSourceChange(res.nextSource, 'Правка чистого TikZ-объекта');
+      } else if (!res.ok) {
+        setToastBanner(res.errorRu ?? 'Не удалось применить правку чистого TikZ-объекта.');
+      }
+    },
+    [pushSourceChange, source]
+  );
+
+  const handleDeleteSourceRange = useCallback(
+    (startOffset: number, endOffset: number, lineNumber: number) => {
+      const lineStart = Math.max(0, startOffset);
+      const lineEnd = Math.min(source.length, endOffset);
+      if (lineEnd <= lineStart) return;
+      const digest = computeSourceDigest(source);
+      const expectedText = source.slice(lineStart, lineEnd);
+      const res = applyMultiSpanCheckedPatch(
+        source,
+        [
+          {
+            startOffset: lineStart,
+            endOffset: lineEnd,
+            expectedText,
+            replacement: '',
+            lineEndingPolicy: 'exact',
+            descriptionRu: `Удаление оператора TikZ на стр. ${lineNumber}`,
+          },
+        ],
+        digest
+      );
+      if (res.ok && res.nextSource !== source) {
+        pushSourceChange(res.nextSource, `Удалён объект TikZ (стр. ${lineNumber})`);
+        setSelectedCstStatementId(null);
+        setSelectedPackageObjectId(null);
+      } else if (!res.ok) {
+        setToastBanner(res.errorRu ?? 'Не удалось удалить оператор TikZ.');
+      }
     },
     [pushSourceChange, source]
   );
@@ -4766,7 +4822,7 @@ export default function App() {
                 onClick={() =>
                   setOpenBarPopover((p) => (p === 'favorites' ? null : 'favorites'))
                 }
-                className="h-7 px-1 rounded-r bg-[var(--tz-accent)]/10 hover:bg-[var(--tz-accent)]/25 text-[var(--tz-link)] border border-l-0 border-[var(--tz-accent)]/50 shrink-0"
+                className="h-7 min-w-[26px] px-1.5 rounded-r bg-[var(--tz-accent)]/10 hover:bg-[var(--tz-accent)]/25 text-[var(--tz-link)] border border-l-0 border-[var(--tz-accent)]/50 shrink-0 inline-flex items-center justify-center"
               >
                 <Star className="w-3 h-3 text-[var(--tz-warn)] fill-current" />
               </button>
@@ -4946,7 +5002,7 @@ export default function App() {
               }}
               title="Окружение TeX (Doctor): проверить локальные компиляторы и пакеты"
               aria-label="Окружение TeX (Doctor)"
-              className="h-full px-1.5 border-l border-[var(--tz-outline)] inline-flex items-center justify-center hover:bg-[var(--tz-hover)]"
+              className="h-full min-w-[26px] px-1.5 border-l border-[var(--tz-outline)] inline-flex items-center justify-center hover:bg-[var(--tz-hover)]"
             >
               <span
                 className={`w-2 h-2 rounded-full ${
@@ -5457,31 +5513,21 @@ export default function App() {
                 );
                 if (spec) handleLaunchWorkshopTarget(spec.quickWorkshopTargetId);
               }}
-              selectedCstStatementId={selectedCstStatementId}
+              selectedCstStatementId={selectedCstStatementId ?? cleanSelection.cstStatement?.id ?? null}
+              selectedCleanPrimitive={selectedPrimitive ? null : cleanSelection.cleanPrimitive}
+              onPatchCleanPrimitive={handlePatchCleanPrimitive}
               onSelectCstStatement={(stmtId) => {
                 setSelectedCstStatementId(stmtId);
                 setSelectedPrimitiveId(null);
                 setSelectedPrimitiveIds([]);
-                setSelectedPackageObjectId(null);
-                const doc = parseTikzCst(source);
-                const findLine = (stmts: readonly TikzStatement[]): number | null => {
-                  for (const s of stmts) {
-                    if (s.id === stmtId) return s.span.lineStart;
-                    if (s.children.length > 0) {
-                      const sub = findLine(s.children);
-                      if (sub !== null) return sub;
-                    }
-                  }
-                  return null;
-                };
-                for (const pic of doc.pictures) {
-                  const ln = findLine(pic.statements);
-                  if (ln !== null) {
-                    if (layoutFocus === 'focus-canvas') setLayoutFocus('tri-pane');
-                    if (isHorizontalSplitDock) setSplitCodeCollapsed(false);
-                    requestJumpToLine(ln);
-                    break;
-                  }
+                const matched = findMatchingCleanSelection(source, { statementId: stmtId });
+                setSelectedPackageObjectId(matched.packageObject?.objectId ?? null);
+                const ln = matched.lineNumber;
+                if (ln !== null) {
+                  setActiveLine(ln);
+                  if (layoutFocus === 'focus-canvas') setLayoutFocus('tri-pane');
+                  if (isHorizontalSplitDock) setSplitCodeCollapsed(false);
+                  requestJumpToLine(ln);
                 }
               }}
               showLayersDockShortcut={layoutFocus === 'focus-canvas' || inspectorCollapsed}
@@ -5703,10 +5749,13 @@ export default function App() {
               onApplyScientificLiteralEdit={
                 isTauriRuntime() ? handleApplyScientificLiteralEdit : undefined
               }
-              selectedCstStatementId={selectedCstInfo.statementId}
+              selectedCstStatementId={selectedCstInfo.statementId ?? cleanSelection.cstStatement?.id ?? null}
               selectedCstStatementOptions={selectedCstInfo.options}
               selectedCstScopeOptions={selectedCstInfo.scopeOptions}
               selectedCstStatementKind={selectedCstInfo.kind}
+              selectedCleanPrimitive={selectedPrimitive ? null : cleanSelection.cleanPrimitive}
+              selectedCstStatement={selectedPrimitive ? null : cleanSelection.cstStatement}
+              onDeleteSourceRange={handleDeleteSourceRange}
             />
           );
 

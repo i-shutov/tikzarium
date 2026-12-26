@@ -222,6 +222,9 @@ test('10k-line clean TikZ parses in under 150 ms under tsx', () => {
   lines.push('\\end{tikzpicture}');
   const big = lines.join('\n') + '\n';
 
+  // Warm up V8/tsx JIT so cold compilation does not dominate parallel test runs.
+  parseTikzCst('\\begin{tikzpicture}\\draw (0,0)--(1,1);\\end{tikzpicture}', 0);
+
   const t0 = performance.now();
   const doc = parseTikzCst(big, 1);
   const elapsedMs = performance.now() - t0;

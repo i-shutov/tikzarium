@@ -196,6 +196,19 @@ body,
   summary {
     font-family: var(--font-sans);
   }
+
+  button,
+  select,
+  input[type="text"],
+  input[type="number"],
+  input[type="search"],
+  [role="tab"] {
+    min-height: 24px;
+  }
+
+  button {
+    min-width: 24px;
+  }
 }
 
 /* Unified desktop design-system primitives (Wave D) */
@@ -232,7 +245,9 @@ body,
   align-items: center;
   justify-content: center;
   gap: 0.375rem;
-  height: 1.75rem;
+  min-height: 26px;
+  min-width: 26px;
+  height: 26px;
   padding: 0 0.5rem;
   border-radius: 5px;
   border: 1px solid var(--tz-outline);
@@ -260,7 +275,8 @@ body,
   align-items: center;
   justify-content: center;
   gap: 0.375rem;
-  height: 1.75rem;
+  min-height: 26px;
+  height: 26px;
   padding: 0 0.625rem;
   border-radius: 5px;
   border: 1px solid transparent;

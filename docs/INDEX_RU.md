@@ -8,8 +8,9 @@
 
 - [PRODUCT_SPEC.md](PRODUCT_SPEC.md) — **ТЗ v3.2 (отфазированная редакция `Ф0`–`Ф9` + Full Native TikZ Semantics `TS-0…TS-8`)**: приоритет `SCIENCE_FIRST_DATA_LAST`, 13 инвариантов (вкл. `ARCH-API-01`), шкалы `ME-L*`/`SCI-L*`/`AI-S*` и критерии входа/выхода по каждой фазе.
 - [TIKZ_FULL_SEMANTICS_SPEC_RU.md](TIKZ_FULL_SEMANTICS_SPEC_RU.md) — **нормативная спецификация полного нативного семантического ядра PGF/TikZ 3.1.10–3.1.12** (8 уровней, граница `OPAQUE`, `Tier 1`/`Tier 2`, отказ от `n1`, полный реестр `ARCH-API-01`).
+- [TIKZ_PGF_SEMANTICS_AND_STUDIO_SUPPORT_RU.pdf](TIKZ_PGF_SEMANTICS_AND_STUDIO_SUPPORT_RU.pdf) ([исходник `.tex`](TIKZ_PGF_SEMANTICS_AND_STUDIO_SUPPORT_RU.tex)) — **детальная монография-справочник LaTeX/PDF** по обобщённой семантике PGF/TikZ 3.1.10–3.1.12 (база + `18` пакетов расширений) и матрице поддержки элементов в TikZarium Studio (с нативными TikZ-диаграммами).
 - [2026-12-23_TIKZ_FULL_SEMANTICS_MASTER_PLAN_RU.md](../plans/2026-12-23_TIKZ_FULL_SEMANTICS_MASTER_PLAN_RU.md) — **мастер-план реализации волн `TS-0…TS-8`** и [глубинный аудит](../insights/2026-12-23_TIKZ_SEMANTICS_DEEP_AUDIT_RU.md).
-- [ARCHITECTURE.md](ARCHITECTURE.md) — фактическая архитектура `Tauri v2 + Rust` (`tikzarium-core`, `tikzarium-extensions`, `tikzarium-cli`, `src-tauri` `22` IPC, Poppler-only без Ghostscript, Vite code-splitting).
+- [ARCHITECTURE.md](ARCHITECTURE.md) — фактическая архитектура `Tauri v2 + Rust` (`tikzarium-core`, `tikzarium-extensions`, `tikzarium-cli`, `src-tauri` `24` IPC, Poppler-only без Ghostscript, Vite code-splitting).
 - [ROADMAP.md](ROADMAP.md) — единый roadmap (`ST-SCI → ST-UML → ST-BPMN → ST-ENG → ST-CHEMBIO → ST-ANIM → ST-OTHER → ST-DATA`).
 - [INSIGHTS_AND_PLANS_RU.md](INSIGHTS_AND_PLANS_RU.md) — автогенерируемая сводка архитектурных инсайтов, эргономического ТЗ и волн реализации (источник: `apps/tikzarium-studio-tauri/src/domain/insightsAndPlans.ts`).
 - [REQUIREMENTS_AND_FE_LEDGER_RU.md](REQUIREMENTS_AND_FE_LEDGER_RU.md) — автогенерируемый единый реестр требований и FE (источник: `apps/tikzarium-studio-tauri/src/domain/requirementsLedger.ts`).

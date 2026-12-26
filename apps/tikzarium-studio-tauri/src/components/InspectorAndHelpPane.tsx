@@ -31,6 +31,8 @@ import {
 import { PRIMITIVE_TOOLS, TIKZ_LIBRARIES } from '../domain/catalog';
 import type { ToolId } from '../domain/catalog';
 import { isImeComposingEvent } from './StudioModalShell';
+import { InspectorCleanPrimitiveCard } from './inspector/InspectorCleanPrimitiveCard';
+import type { CleanParsedPrimitive, TikzStatement } from '../domain/tikz-cst';
 import {
   resolveManualAnchorForDiagnosticCode,
   resolveManualAnchorForExtension,
@@ -222,6 +224,9 @@ interface InspectorAndHelpPaneProps {
   selectedCstStatementOptions?: string;
   selectedCstScopeOptions?: string[];
   selectedCstStatementKind?: 'path' | 'node' | 'label' | 'pin';
+  selectedCleanPrimitive?: CleanParsedPrimitive | null;
+  selectedCstStatement?: TikzStatement | null;
+  onDeleteSourceRange?: (startOffset: number, endOffset: number, lineNumber: number) => void;
 }
 
 const STROKE_WIDTH_LABELS_RU: Record<string, string> = {
@@ -401,6 +406,9 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
   selectedCstStatementOptions = '',
   selectedCstScopeOptions = [],
   selectedCstStatementKind = 'path',
+  selectedCleanPrimitive = null,
+  selectedCstStatement = null,
+  onDeleteSourceRange,
 }) => {
   const [manualInsertToolId, setManualInsertToolId] = useState<ToolId>('line');
   const [selectedLayerTarget, setSelectedLayerTarget] = useState<
@@ -410,9 +418,30 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
   const [showCadSublayers, setShowCadSublayers] = useState<boolean>(false);
   const referenceUploadInputRef = React.useRef<HTMLInputElement | null>(null);
   const isSelectOrMarquee = activeTool === 'select' || activeTool === 'marquee';
+  const hasSpecializedPackageCard = Boolean(
+    selectedPackageObject &&
+      (selectedPackageObject.kind === 'pgfplots-axis' ||
+        selectedPackageObject.kind === 'pgfplots-fillbetween' ||
+        selectedPackageObject.kind === 'tikz-pic-angle' ||
+        selectedPackageObject.kind === 'tikz-intersections' ||
+        selectedPackageObject.kind === 'tikz-dimline' ||
+        selectedPackageObject.kind === 'circuit-bipole' ||
+        selectedPackageObject.kind === 'automata-state' ||
+        selectedPackageObject.kind === 'automata-edge' ||
+        selectedPackageObject.kind === 'chemfig-molecule' ||
+        selectedPackageObject.kind === 'optics-lens')
+  );
+  const showCleanPrimitiveCard = Boolean(
+    !selectedPrimitive &&
+      source &&
+      onApplyDirectSourcePatch &&
+      !hasSpecializedPackageCard &&
+      (selectedCleanPrimitive || selectedCstStatement)
+  );
   const shouldCollapseManualInsert =
     !selectedPrimitive && selectedPrimitives.length === 0 && isSelectOrMarquee;
-  const isEmptySelectMode = shouldCollapseManualInsert && !selectedPackageObject;
+  const isEmptySelectMode =
+    shouldCollapseManualInsert && !selectedPackageObject && !showCleanPrimitiveCard;
 
   const isPrimitiveTool = (t: ActiveCanvasTool): t is ToolId =>
     t === 'line' ||
@@ -737,8 +766,20 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
       <div className="flex-1 min-h-0 overflow-y-auto flex flex-col">
         {activeTab === 'object' && (
           <>
+            {/* Unified Clean-TikZ CST Inspector (direct editable coordinates/styles for pure .tex!) */}
+            {showCleanPrimitiveCard && source && onApplyDirectSourcePatch && (
+              <InspectorCleanPrimitiveCard
+                source={source}
+                cleanPrimitive={selectedCleanPrimitive}
+                cstStatement={selectedCstStatement}
+                onApplyDirectSourcePatch={onApplyDirectSourcePatch}
+                onJumpToLine={onJumpToLine}
+                onDeleteRange={onDeleteSourceRange}
+              />
+            )}
+
             {/* Package-Semantic Clean Object Inspector (NO % tikzarium:n1: comments) */}
-            {selectedPackageObject && onPatchPackageObject && (
+            {selectedPackageObject && onPatchPackageObject && !showCleanPrimitiveCard && (
               <div
                 data-testid="inspector-package-object-card"
                 className="p-3 border-b border-[var(--tz-outline)] bg-[var(--tz-window)] flex flex-col gap-2.5 text-xs"

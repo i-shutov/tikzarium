@@ -150,7 +150,7 @@ def measure_viewport(page: Page, width: int, height: int, shots_dir: Path | None
       const inspEl = rectOf('aside');
       const inspH2 = rectOf('aside h2');
       const editorTa = rectOf('[data-testid="tex-body-textarea"]');
-      const pkgBar = rectOf('[data-testid="canvas-package-palette-bar"]');
+      const pkgBar = rectOf('[data-testid="package-canvas-palette"]');
       const pkgToggle = rectOf('[data-testid="canvas-package-palette-toggle"]');
       const buildBtn = rectOf('header [aria-label="Собрать PDF"]') || rectOf('header button:has(svg.lucide-play)');
       const modeSplitBtn = Array.from(document.querySelectorAll('button')).find((b) => isVis(b) && b.textContent?.trim() === 'Холст + PDF');

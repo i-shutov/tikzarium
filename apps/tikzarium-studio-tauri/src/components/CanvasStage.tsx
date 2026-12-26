@@ -43,6 +43,9 @@ import {
 } from 'lucide-react';
 import { PRIMITIVE_TOOLS } from '../domain/catalog';
 import type { ToolId } from '../domain/catalog';
+import { formatLatexForCanvasSketch } from '../domain/cleanLatexPreview';
+import { parseTikzCoordLiteralToCm } from '../domain/tikz-cst';
+import type { CleanParsedPrimitive } from '../domain/tikz-cst';
 import {
   CanvasPdfHatchDefs,
   CanvasScopedClipsDefs,
@@ -241,6 +244,8 @@ interface CanvasStageProps {
   onOpenProfileWorkshop?: () => void;
   selectedCstStatementId?: string | null;
   onSelectCstStatement?: (statementId: string) => void;
+  selectedCleanPrimitive?: CleanParsedPrimitive | null;
+  onPatchCleanPrimitive?: (statementId: string, values: Record<string, string>) => void;
   showLayersDockShortcut?: boolean;
   onJumpToLine?: (line: number) => void;
   packageObjects?: RecognizedPackageObject[];
@@ -349,6 +354,8 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
   onOpenProfileWorkshop,
   selectedCstStatementId = null,
   onSelectCstStatement,
+  selectedCleanPrimitive = null,
+  onPatchCleanPrimitive,
   showLayersDockShortcut = false,
   onJumpToLine,
   packageObjects = [],
@@ -430,6 +437,24 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
   const [showVisualDiffOverlay, setShowVisualDiffOverlay] = useState<boolean>(false);
   const [showAllRailTools, setShowAllRailTools] = useState<boolean>(false);
   const [pkgFamilyId, setPkgFamilyId] = useState<PackageCanvasToolSpec['familyId'] | 'none'>('none');
+  const [packagePaletteExpanded, setPackagePaletteExpanded] = useState<boolean>(false);
+  const [cleanHandleDrag, setCleanHandleDrag] = useState<{
+    statementId: string;
+    handleKey: 'start' | 'end' | 'radius';
+    xCm: number;
+    yCm: number;
+    origCenterX?: number;
+    origCenterY?: number;
+  } | null>(null);
+  const cleanHandleDragRef = useRef<{
+    statementId: string;
+    handleKey: 'start' | 'end' | 'radius';
+    xCm: number;
+    yCm: number;
+    origCenterX?: number;
+    origCenterY?: number;
+  } | null>(null);
+  cleanHandleDragRef.current = cleanHandleDrag;
   const [pkgMoveDrag, setPkgMoveDrag] = useState<{
     objectId: string;
     originCm: { x: number; y: number };
@@ -628,6 +653,65 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
   const vbX = +((baseW - vbW) / 2 + panOffsetSvg.x).toFixed(1);
   const vbY = +((baseH - vbH) / 2 + panOffsetSvg.y).toFixed(1);
 
+  useEffect(() => {
+    if (!cleanHandleDrag) return;
+    const onMove = (ev: PointerEvent) => {
+      const svg = svgRef.current;
+      const cur = cleanHandleDragRef.current;
+      if (!svg || !cur) return;
+      const rect = svg.getBoundingClientRect();
+      const normX = (ev.clientX - rect.left) / Math.max(1, rect.width);
+      const normY = (ev.clientY - rect.top) / Math.max(1, rect.height);
+      const svgX = vbX + normX * vbW;
+      const svgY = vbY + normY * vbH;
+      let xCm = stageBounds.minXCm + svgX / PX_PER_CM;
+      let yCm = stageBounds.maxYCm - svgY / PX_PER_CM;
+      if (gridSnap > 0) {
+        xCm = Math.round(xCm / gridSnap) * gridSnap;
+        yCm = Math.round(yCm / gridSnap) * gridSnap;
+      }
+      setCleanHandleDrag({ ...cur, xCm: +xCm.toFixed(2), yCm: +yCm.toFixed(2) });
+    };
+    const onUp = () => {
+      const cur = cleanHandleDragRef.current;
+      setCleanHandleDrag(null);
+      if (!cur || !onPatchCleanPrimitive) return;
+      if (cur.handleKey === 'radius') {
+        const cx = cur.origCenterX ?? 0;
+        const cy = cur.origCenterY ?? 0;
+        const rCm = Math.max(0.1, Math.hypot(cur.xCm - cx, cur.yCm - cy));
+        onPatchCleanPrimitive(cur.statementId, { radius: `${rCm.toFixed(2)}cm` });
+      } else if (cur.handleKey === 'start') {
+        onPatchCleanPrimitive(cur.statementId, {
+          start_x: `${cur.xCm.toFixed(2)}cm`,
+          start_y: `${cur.yCm.toFixed(2)}cm`,
+        });
+      } else if (cur.handleKey === 'end') {
+        onPatchCleanPrimitive(cur.statementId, {
+          end_x: `${cur.xCm.toFixed(2)}cm`,
+          end_y: `${cur.yCm.toFixed(2)}cm`,
+        });
+      }
+    };
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp, { once: true });
+    return () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    Boolean(cleanHandleDrag),
+    gridSnap,
+    onPatchCleanPrimitive,
+    stageBounds.minXCm,
+    stageBounds.maxYCm,
+    vbH,
+    vbW,
+    vbX,
+    vbY,
+  ]);
+
   const cmToSvgX = (cm: number): number =>
     Math.round((cm - stageBounds.minXCm) * PX_PER_CM * 10) / 10;
 
@@ -657,6 +741,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
         setPolyDraftPts([]);
         setArc3DraftPts([]);
         setPkgMoveDrag(null);
+        setCleanHandleDrag(null);
         setViewPopoverOpen(false);
       }
     };
@@ -2134,11 +2219,14 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
         : obj.strokeColor
           ? resolvedObjStroke
           : 'rgba(2, 132, 199, 0.42)';
-      const rawLines = (obj.labelLatex ?? 'node').split('\\\\').map((s) => s.replace(/\$/g, '').trim());
+      const rawLines = (obj.labelLatex ?? 'node')
+        .split('\\\\')
+        .map((s) => formatLatexForCanvasSketch(s).trim());
       const lineStep = 13;
       const firstBaselineY = y1 - ((rawLines.length - 1) * lineStep) / 2 + 4;
       return (
         <g key={obj.objectId} {...interactiveProps}>
+          {obj.labelLatex && <title>{obj.labelLatex}</title>}
           <rect
             x={x1 - boxW / 2}
             y={y1 - boxH / 2}
@@ -2634,6 +2722,24 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                 </button>
               )}
 
+              {showCanvasPackageBar && (
+                <button
+                  type="button"
+                  data-testid="canvas-package-palette-toggle"
+                  aria-expanded={packagePaletteExpanded || isPackageCanvasTool(activeTool)}
+                  onClick={() => setPackagePaletteExpanded((v) => !v)}
+                  title="Показать или скрыть палитру инженерных штампов (графики, оптика, схемы, ГОСТ)"
+                  className={`inline-flex items-center gap-1 min-h-[24px] px-2 py-0.5 rounded border text-[11px] font-medium whitespace-nowrap transition-colors ${
+                    packagePaletteExpanded || isPackageCanvasTool(activeTool)
+                      ? 'bg-[var(--tz-active)] text-[var(--tz-text)] border-[var(--tz-accent)]'
+                      : 'bg-[var(--tz-button)] text-[var(--tz-muted)] hover:text-[var(--tz-text)] border-[var(--tz-outline)]'
+                  }`}
+                >
+                  <Sparkles className="w-3 h-3 shrink-0" />
+                  <span className="hidden xl:inline">Пакеты</span>
+                </button>
+              )}
+
               <div ref={viewPopoverContainerRef} className="relative">
                 <button
                   type="button"
@@ -2785,8 +2891,11 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
         </div>
       </div>
 
-      {/* Row 2: Domain Contextual Strip (filtered by WorkspaceToolsetConfig) */}
-      {showSketchPane && showCanvasPackageBar && (() => {
+      {/* Row 2: Domain Contextual Strip (progressive disclosure — collapsed by default!) */}
+      {showSketchPane &&
+        showCanvasPackageBar &&
+        (packagePaletteExpanded || isPackageCanvasTool(activeTool)) &&
+        (() => {
         const allFams = [
           'circuitikz',
           'chemfig',
@@ -3556,6 +3665,123 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                     {livePrimitives.map((item) =>
                       renderPrimitiveSvg(item, livePrimitives, true, '#0f172a')
                     )}
+                    {/* Direct interactive SVG handles for active Clean-TikZ primitive */}
+                    {selectedCleanPrimitive &&
+                      onPatchCleanPrimitive &&
+                      !selectedCleanPrimitive.hasInlineNode &&
+                      (() => {
+                        const v = selectedCleanPrimitive.values;
+                        const activeDrag =
+                          cleanHandleDrag?.statementId === selectedCleanPrimitive.statementId
+                            ? cleanHandleDrag
+                            : null;
+                        const handles: Array<{
+                          key: 'start' | 'end' | 'radius';
+                          xCm: number;
+                          yCm: number;
+                          label: string;
+                          origCenterX?: number;
+                          origCenterY?: number;
+                        }> = [];
+                        if (selectedCleanPrimitive.tool === 'circle') {
+                          const cx = parseTikzCoordLiteralToCm(v.center_x);
+                          const cy = parseTikzCoordLiteralToCm(v.center_y);
+                          const r = parseTikzCoordLiteralToCm(v.radius);
+                          if (cx !== null && cy !== null && r !== null) {
+                            handles.push({
+                              key: 'radius',
+                              xCm: activeDrag?.handleKey === 'radius' ? activeDrag.xCm : cx + r,
+                              yCm: activeDrag?.handleKey === 'radius' ? activeDrag.yCm : cy,
+                              label: 'Потяните, чтобы изменить радиус',
+                              origCenterX: cx,
+                              origCenterY: cy,
+                            });
+                          }
+                        } else if (
+                          selectedCleanPrimitive.tool === 'line' ||
+                          selectedCleanPrimitive.tool === 'arrow' ||
+                          selectedCleanPrimitive.tool === 'rectangle'
+                        ) {
+                          const x1 = parseTikzCoordLiteralToCm(v.start_x);
+                          const y1 = parseTikzCoordLiteralToCm(v.start_y);
+                          const x2 = parseTikzCoordLiteralToCm(v.end_x);
+                          const y2 = parseTikzCoordLiteralToCm(v.end_y);
+                          if (x1 !== null && y1 !== null && x2 !== null && y2 !== null) {
+                            handles.push({
+                              key: 'start',
+                              xCm: activeDrag?.handleKey === 'start' ? activeDrag.xCm : x1,
+                              yCm: activeDrag?.handleKey === 'start' ? activeDrag.yCm : y1,
+                              label: 'Начальная точка / угол',
+                            });
+                            handles.push({
+                              key: 'end',
+                              xCm: activeDrag?.handleKey === 'end' ? activeDrag.xCm : x2,
+                              yCm: activeDrag?.handleKey === 'end' ? activeDrag.yCm : y2,
+                              label: 'Конечная точка / угол',
+                            });
+                          }
+                        }
+                        if (handles.length === 0) return null;
+                        return (
+                          <g data-testid="canvas-clean-primitive-handles">
+                            {activeDrag?.handleKey === 'radius' &&
+                              activeDrag.origCenterX !== undefined &&
+                              activeDrag.origCenterY !== undefined && (
+                                <circle
+                                  cx={cmToSvgX(activeDrag.origCenterX)}
+                                  cy={cmToSvgY(activeDrag.origCenterY)}
+                                  r={
+                                    Math.max(
+                                      0.1,
+                                      Math.hypot(
+                                        activeDrag.xCm - activeDrag.origCenterX,
+                                        activeDrag.yCm - activeDrag.origCenterY
+                                      )
+                                    ) * PX_PER_CM
+                                  }
+                                  fill="none"
+                                  stroke="#0284c7"
+                                  strokeWidth={1.6}
+                                  strokeDasharray="4 3"
+                                  className="pointer-events-none"
+                                />
+                              )}
+                            {handles.map((h) => {
+                              const hx = cmToSvgX(h.xCm);
+                              const hy = cmToSvgY(h.yCm);
+                              return (
+                                <g
+                                  key={h.key}
+                                  data-testid={`clean-handle-${h.key}`}
+                                  onPointerDown={(ev) => {
+                                    ev.stopPropagation();
+                                    setCleanHandleDrag({
+                                      statementId: selectedCleanPrimitive.statementId,
+                                      handleKey: h.key,
+                                      xCm: h.xCm,
+                                      yCm: h.yCm,
+                                      origCenterX: h.origCenterX,
+                                      origCenterY: h.origCenterY,
+                                    });
+                                  }}
+                                  className="cursor-grab active:cursor-grabbing"
+                                >
+                                  <title>{h.label}</title>
+                                  <circle cx={hx} cy={hy} r={10} fill="transparent" />
+                                  <circle
+                                    cx={hx}
+                                    cy={hy}
+                                    r={4.5}
+                                    fill="#ffffff"
+                                    stroke="#0284c7"
+                                    strokeWidth={2}
+                                  />
+                                </g>
+                              );
+                            })}
+                          </g>
+                        );
+                      })()}
                     {namedTikzAnchors.map((anc) => {
                       const ax = cmToSvgX(anc.xCm);
                       const ay = cmToSvgY(anc.yCm);
@@ -4345,7 +4571,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                 )}
               </div>
 
-              {pdfState.status === 'stale' ? (
+              {pdfState.status === 'stale' && (
                 <button
                   type="button"
                   data-testid="pdf-stale-rebuild-btn"
@@ -4354,17 +4580,6 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                 >
                   <span>↻ Пересобрать</span>
                 </button>
-              ) : (
-                pdfState.status !== 'current' && (
-                  <button
-                    type="button"
-                    onClick={() => (onBuildPdfNow ?? onTriggerBuild)()}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded bg-[var(--tz-accent)] text-white hover:opacity-95 transition-opacity whitespace-nowrap shrink-0"
-                  >
-                    <Play className="w-3 h-3" />
-                    <span>Собрать актуальный PDF</span>
-                  </button>
-                )
               )}
             </div>
 
@@ -4378,11 +4593,12 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                 </p>
                 <button
                   type="button"
+                  data-testid="canvas-empty-pdf-build-btn"
                   onClick={() => (onBuildPdfNow ?? onTriggerBuild)()}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium rounded bg-[var(--tz-accent)] text-white hover:opacity-95 transition-opacity whitespace-nowrap"
+                  className="inline-flex items-center gap-1.5 min-h-[30px] px-4 py-2 text-xs font-medium rounded bg-[var(--tz-accent)] text-white hover:opacity-95 transition-opacity whitespace-nowrap"
                 >
                   <Play className="w-3.5 h-3.5" />
-                  <span>Сохранить и собрать PDF</span>
+                  <span>Сохранить и собрать PDF (Ctrl+Enter)</span>
                 </button>
               </div>
             ) : (
