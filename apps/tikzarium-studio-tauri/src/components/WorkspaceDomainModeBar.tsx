@@ -45,14 +45,14 @@ const DOMAIN_TABS: readonly {
     labelRu: 'UML',
     badge: '.uml',
     icon: GitBranch,
-    titleRu: 'UML 2.5 диаграммы (TikZ/UML и PlantUML SANDBOX)',
+    titleRu: 'UML 2.5 диаграммы (preview / HOSTED_GUI)',
   },
   {
     id: 'bpmn',
     labelRu: 'BPMN 2.0',
     badge: '.bpmn',
     icon: Workflow,
-    titleRu: 'Редактор OMG BPMN 2.0 XML + BPMNDI',
+    titleRu: 'Редактор OMG BPMN 2.0 XML + BPMNDI (preview / HOSTED_GUI)',
   },
 ];
 
@@ -104,6 +104,11 @@ export const WorkspaceDomainModeBar: React.FC<WorkspaceDomainModeBarProps> = ({
             <Icon className="w-3.5 h-3.5 shrink-0" />
             <span>{tab.labelRu}</span>
             <span className="text-[11px] opacity-75">{tab.badge}</span>
+            {(tab.id === 'uml' || tab.id === 'bpmn') && (
+              <span className="text-[11px] px-1 rounded bg-[var(--tz-warn-bg)] text-[var(--tz-warn)] border border-[var(--tz-warn-border)]">
+                preview
+              </span>
+            )}
           </button>
         );
       })}

@@ -17,11 +17,11 @@ export interface WorkspaceToolsetPopoverProps {
   onClose: () => void;
 }
 
-const DOMAIN_OPTIONS: readonly { id: OptionalDomainId; labelRu: string; ext: string }[] = [
+const DOMAIN_OPTIONS: readonly { id: OptionalDomainId; labelRu: string; ext: string; preview?: boolean }[] = [
   { id: 'asy', labelRu: 'Asymptote', ext: '.asy' },
   { id: 'typ', labelRu: 'Typst / CeTZ', ext: '.typ' },
-  { id: 'uml', labelRu: 'UML 2.5', ext: '.uml' },
-  { id: 'bpmn', labelRu: 'BPMN 2.0', ext: '.bpmn' },
+  { id: 'uml', labelRu: 'UML 2.5', ext: '.uml', preview: true },
+  { id: 'bpmn', labelRu: 'BPMN 2.0', ext: '.bpmn', preview: true },
 ];
 
 const CANVAS_FAMILY_OPTIONS: readonly { id: CanvasPackageFamilyId; labelRu: string }[] = [
@@ -53,7 +53,7 @@ export const WorkspaceToolsetPopover: React.FC<WorkspaceToolsetPopoverProps> = (
     role="dialog"
     aria-label="Настройка наборов инструментов рабочей среды"
     data-testid="workspace-toolset-popover"
-    className="w-[500px] max-w-[calc(100vw-24px)] max-h-[calc(100vh-72px)] overflow-y-auto rounded-lg border border-[var(--tz-outline)] bg-[var(--tz-panel)] text-[var(--tz-text)] shadow-2xl p-3.5 text-xs space-y-3"
+    className="w-[500px] max-w-[calc(100vw-24px)] max-h-[calc(100vh-56px)] overflow-y-auto rounded-lg border border-[var(--tz-outline)] bg-[var(--tz-panel)] text-[var(--tz-text)] shadow-2xl p-2.5 text-xs space-y-2"
   >
     <div className="flex items-start justify-between gap-2 pb-2 border-b border-[var(--tz-outline)]">
       <div className="min-w-0">
@@ -137,6 +137,14 @@ export const WorkspaceToolsetPopover: React.FC<WorkspaceToolsetPopoverProps> = (
                 }
               />
               <span className="truncate">{opt.labelRu}</span>
+              {opt.preview && (
+                <span
+                  title="Предварительный режим (HOSTED_GUI); нативная квалификация Win11/10 открыта"
+                  className="px-1 rounded text-[11px] bg-[var(--tz-warn-bg)] text-[var(--tz-warn)] border border-[var(--tz-warn-border)] shrink-0"
+                >
+                  preview
+                </span>
+              )}
               <span className="ml-auto text-[11px] text-[var(--tz-muted)]">{opt.ext}</span>
             </label>
           );

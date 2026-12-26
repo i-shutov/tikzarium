@@ -32,18 +32,20 @@ import {
 import { UI_THEMES, PRIMITIVE_TOOLS, TIKZ_LIBRARIES } from './domain/catalog';
 import type { SpecimenDocument, ToolId, UiThemeId, UxFindingItem } from './domain/catalog';
 import {
-  buildSpecimenDocuments,
-  parseOwnedPrimitives,
-  applyOwnedPrimitivePatch,
-  insertOwnedPrimitiveIntoSource,
   analyzeTexDiagnostics,
-  proposeLibraryConnect,
-  inspectPreambleConnections,
-  translateOwnedPrimitiveCm,
-  duplicateOwnedPrimitiveInSource,
-  deleteOwnedPrimitiveFromSource,
+  buildSpecimenDocuments,
   computeGestureDraftPreview,
+  deleteOwnedPrimitiveFromSource,
+  duplicateOwnedPrimitiveInSource,
+  inspectPreambleConnections,
+  insertOwnedPrimitiveIntoSource,
+  parseOwnedPrimitives,
+  proposeLibraryConnect,
+  translateOwnedPrimitiveCm,
+  applyOwnedPrimitivePatch,
 } from './domain/tikzEngine';
+import { parseTikzCst } from './domain/tikz-cst';
+import type { TikzStatement } from './domain/tikz-cst';
 import type { OwnedPrimitive, TexDiagnostic } from './domain/tikzEngine';
 import {
   adoptRawTikzLineIntoN1,
@@ -485,9 +487,13 @@ export default function App() {
   const [selectedPrimitiveId, setSelectedPrimitiveId] = useState<number | null>(3);
   const [selectedPrimitiveIds, setSelectedPrimitiveIds] = useState<number[]>([3]);
   const [selectedPackageObjectId, setSelectedPackageObjectId] = useState<string | null>(null);
+  const [selectedCstStatementId, setSelectedCstStatementId] = useState<string | null>(null);
   const [hoveredPrimitiveId, setHoveredPrimitiveId] = useState<number | null>(null);
   const [referenceImageUrl, setReferenceImageUrl] = useState<string | null>(null);
-  const [activeLine, setActiveLine] = useState<number>(11);
+  const [activeLine, setActiveLine] = useState<number>(() => {
+    const initial = parseOwnedPrimitives(specimens[0].source);
+    return initial.find((p) => p.id === 3)?.lineNumber ?? initial[0]?.lineNumber ?? 1;
+  });
   const [searchBarOpen, setSearchBarOpen] = useState<boolean>(false);
   const [searchMode, setSearchMode] = useState<'find' | 'replace' | 'goto'>('find');
   const [splitCodeCollapsed, setSplitCodeCollapsed] = useState<boolean>(false);
@@ -766,6 +772,53 @@ export default function App() {
 
   const ownedPrimitives = useMemo(() => parseOwnedPrimitives(source), [source]);
   const packageObjects = useMemo(() => parseScenePackageObjects(source), [source]);
+  const selectedCstInfo = useMemo<{
+    statementId: string | null;
+    lineNumber: number | null;
+    options: string;
+    scopeOptions: string[];
+    kind: 'path' | 'node';
+  }>(() => {
+    if (!selectedCstStatementId || !source) {
+      return { statementId: null, lineNumber: null, options: '', scopeOptions: [], kind: 'path' };
+    }
+    const doc = parseTikzCst(source);
+    const findWithScopes = (
+      stmts: readonly TikzStatement[],
+      scopes: string[]
+    ): { stmt: TikzStatement; scopes: string[] } | null => {
+      for (const s of stmts) {
+        if (s.id === selectedCstStatementId) return { stmt: s, scopes };
+        const nextScopes =
+          s.kind === 'scope' && s.optionsSpan
+            ? [...scopes, source.slice(s.optionsSpan.start, s.optionsSpan.end)]
+            : scopes;
+        if (s.children.length > 0) {
+          const hit = findWithScopes(s.children, nextScopes);
+          if (hit) return hit;
+        }
+      }
+      return null;
+    };
+    for (const pic of doc.pictures) {
+      const picScopes = pic.optionsSpan
+        ? [source.slice(pic.optionsSpan.start, pic.optionsSpan.end)]
+        : [];
+      const hit = findWithScopes(pic.statements, picScopes);
+      if (hit) {
+        return {
+          statementId: hit.stmt.id,
+          lineNumber: hit.stmt.span.lineStart,
+          options: hit.stmt.optionsSpan
+            ? source.slice(hit.stmt.optionsSpan.start, hit.stmt.optionsSpan.end)
+            : '',
+          scopeOptions: hit.scopes,
+          kind: hit.stmt.kind === 'node' ? 'node' : 'path',
+        };
+      }
+    }
+    return { statementId: null, lineNumber: null, options: '', scopeOptions: [], kind: 'path' };
+  }, [selectedCstStatementId, source]);
   const [scientificScan, setScientificScan] = useState<TauriScientificScanResponse | null>(null);
   useEffect(() => {
     if (!isTauriRuntime()) {
@@ -1453,6 +1506,7 @@ export default function App() {
       setSelectedPrimitiveId(firstId);
       setSelectedPrimitiveIds(firstId !== null ? [firstId] : []);
       setSelectedPackageObjectId(null);
+      setSelectedCstStatementId(null);
       setActiveLine(initialOwned[0]?.lineNumber ?? 1);
       setLineJumpRequest(null);
 
@@ -4372,15 +4426,24 @@ export default function App() {
           </div>
 
           {activeTab !== 'studio' && (
-            <button
-              type="button"
-              data-testid="back-to-studio-btn"
-              onClick={() => setActiveTab('studio')}
-              className="h-7 inline-flex items-center gap-1 px-2 rounded bg-[var(--tz-accent)]/15 hover:bg-[var(--tz-accent)]/25 text-[var(--tz-link)] border border-[var(--tz-accent)]/50 font-medium whitespace-nowrap shrink-0"
-            >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              <span>В студию</span>
-            </button>
+            <div className="flex items-center gap-1.5 min-w-0">
+              <button
+                type="button"
+                data-testid="back-to-studio-btn"
+                onClick={() => setActiveTab('studio')}
+                className="h-7 inline-flex items-center gap-1 px-2 rounded bg-[var(--tz-accent)]/15 hover:bg-[var(--tz-accent)]/25 text-[var(--tz-link)] border border-[var(--tz-accent)]/50 font-medium whitespace-nowrap shrink-0"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" />
+                <span>В студию</span>
+              </button>
+              <span className="px-2 py-0.5 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] text-[11px] font-semibold text-[var(--tz-text)] whitespace-nowrap truncate">
+                {activeTab === 'connections'
+                  ? 'Окружение TeX (Doctor)'
+                  : activeTab === 'libraries'
+                    ? 'Библиотеки и пакеты'
+                    : 'Реестр UX и требований'}
+              </span>
+            </div>
           )}
 
           {workspaceDomainMode !== 'tex' && activeTab === 'studio' ? (
@@ -4404,7 +4467,7 @@ export default function App() {
                       : 'BPMN 2.0'}
               </span>
             </div>
-          ) : (
+          ) : activeTab === 'studio' ? (
           <>
           <div className="inline-flex items-center gap-1 min-w-0 shrink">
             <select
@@ -4431,6 +4494,16 @@ export default function App() {
 
           <button
             type="button"
+            onClick={() => void handleOpenOrPathDialogClick()}
+            title={isTauriRuntime() ? 'Открыть .tex с диска…' : 'Открыть / сохранить файл'}
+            aria-label="Открыть файл .tex"
+            className="h-7 w-7 inline-flex items-center justify-center rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[var(--tz-text)] border border-[var(--tz-outline)] shrink-0"
+          >
+            <FolderOpen className="w-3.5 h-3.5" />
+          </button>
+
+          <button
+            type="button"
             data-testid="save-doc-btn"
             onClick={() => void handleSaveDocumentOnly(false)}
             title="Сохранить документ .tex на диск (Ctrl+S)"
@@ -4442,16 +4515,6 @@ export default function App() {
             }`}
           >
             <Save className="w-3.5 h-3.5" />
-          </button>
-
-          <button
-            type="button"
-            onClick={() => void handleOpenOrPathDialogClick()}
-            title={isTauriRuntime() ? 'Открыть .tex с диска…' : 'Открыть / сохранить файл'}
-            aria-label="Открыть файл .tex"
-            className="h-7 w-7 inline-flex items-center justify-center rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[var(--tz-text)] border border-[var(--tz-outline)] shrink-0"
-          >
-            <FolderOpen className="w-3.5 h-3.5" />
           </button>
 
           <div className="inline-flex items-center gap-0.5 shrink-0">
@@ -4485,12 +4548,12 @@ export default function App() {
             </button>
           </div>
           </>
-          )}
+          ) : null}
         </div>
 
         {/* Center Cluster: Customizable shortcuts + Toolset button + Command Palette (no duplicate Asy/Typ buttons!) */}
         <div ref={appBarPopoverRef} className="flex items-center gap-1 shrink-0 relative">
-          {workspaceDomainMode === 'tex' && workspaceToolset.enabledHeaderShortcuts.includes('workshops') && (
+          {activeTab === 'studio' && workspaceDomainMode === 'tex' && workspaceToolset.enabledHeaderShortcuts.includes('workshops') && (
             <div className="inline-flex items-center shrink-0">
               <button
                 type="button"
@@ -4520,7 +4583,7 @@ export default function App() {
               </button>
             </div>
           )}
-          {workspaceDomainMode === 'tex' && workspaceToolset.enabledHeaderShortcuts.includes('samples') && (
+          {activeTab === 'studio' && workspaceDomainMode === 'tex' && workspaceToolset.enabledHeaderShortcuts.includes('samples') && (
             <button
               type="button"
               data-testid="open-course-samples-btn"
@@ -4577,7 +4640,7 @@ export default function App() {
             </div>
           )}
 
-          {workspaceDomainMode === 'tex' && workspaceToolset.enabledHeaderShortcuts.includes('manual') && (
+          {activeTab === 'studio' && workspaceDomainMode === 'tex' && workspaceToolset.enabledHeaderShortcuts.includes('manual') && (
             <button
               type="button"
               data-testid="open-pdf-manual-btn"
@@ -4654,7 +4717,7 @@ export default function App() {
 
         {/* Right Cluster: (tex-only Engine/Build/Auto/Export/Layout) + Theme (always visible!) */}
         <div className="flex items-center gap-1 shrink-0 relative">
-          {workspaceDomainMode === 'tex' && (
+          {activeTab === 'studio' && workspaceDomainMode === 'tex' && (
           <>
           <div className="inline-flex items-center rounded border border-[var(--tz-outline)] bg-[var(--tz-button)] h-7 shrink-0">
             <select
@@ -5172,6 +5235,7 @@ export default function App() {
               visualDiffReport={visualDiffReport}
               onRevertSinglePrimitiveFromDiff={handleRevertSinglePrimitiveFromDiff}
               figureProfileId={effectiveFigureProfileId}
+              onChangeFigureProfile={(nextId) => setFigureProfileOverride(nextId)}
               isBeamerActive={isBeamerActive}
               onOpenProfileWorkshop={() => {
                 const spec = ATOMIC_FIGURE_PROFILES.find(
@@ -5179,6 +5243,34 @@ export default function App() {
                 );
                 if (spec) handleLaunchWorkshopTarget(spec.quickWorkshopTargetId);
               }}
+              selectedCstStatementId={selectedCstStatementId}
+              onSelectCstStatement={(stmtId) => {
+                setSelectedCstStatementId(stmtId);
+                setSelectedPrimitiveId(null);
+                setSelectedPrimitiveIds([]);
+                setSelectedPackageObjectId(null);
+                const doc = parseTikzCst(source);
+                const findLine = (stmts: readonly TikzStatement[]): number | null => {
+                  for (const s of stmts) {
+                    if (s.id === stmtId) return s.span.lineStart;
+                    if (s.children.length > 0) {
+                      const sub = findLine(s.children);
+                      if (sub !== null) return sub;
+                    }
+                  }
+                  return null;
+                };
+                for (const pic of doc.pictures) {
+                  const ln = findLine(pic.statements);
+                  if (ln !== null) {
+                    if (layoutFocus === 'focus-canvas') setLayoutFocus('tri-pane');
+                    if (isHorizontalSplitDock) setSplitCodeCollapsed(false);
+                    requestJumpToLine(ln);
+                    break;
+                  }
+                }
+              }}
+              showLayersDockShortcut={layoutFocus === 'focus-canvas' || inspectorCollapsed}
               packageObjects={packageObjects}
               selectedPackageObjectId={selectedPackageObjectId}
               onSelectPackageObject={handleSelectPackageObject}
@@ -5391,6 +5483,10 @@ export default function App() {
               onApplyScientificLiteralEdit={
                 isTauriRuntime() ? handleApplyScientificLiteralEdit : undefined
               }
+              selectedCstStatementId={selectedCstInfo.statementId}
+              selectedCstStatementOptions={selectedCstInfo.options}
+              selectedCstScopeOptions={selectedCstInfo.scopeOptions}
+              selectedCstStatementKind={selectedCstInfo.kind}
             />
           );
 

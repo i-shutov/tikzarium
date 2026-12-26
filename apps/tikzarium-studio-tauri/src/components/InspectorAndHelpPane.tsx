@@ -218,6 +218,10 @@ interface InspectorAndHelpPaneProps {
     expectedOld: string,
     replacement: string
   ) => Promise<void> | void;
+  selectedCstStatementId?: string | null;
+  selectedCstStatementOptions?: string;
+  selectedCstScopeOptions?: string[];
+  selectedCstStatementKind?: 'path' | 'node' | 'label' | 'pin';
 }
 
 const STROKE_WIDTH_LABELS_RU: Record<string, string> = {
@@ -393,6 +397,10 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
   onDeletePrimitiveById,
   scientificScan = null,
   onApplyScientificLiteralEdit,
+  selectedCstStatementId = null,
+  selectedCstStatementOptions = '',
+  selectedCstScopeOptions = [],
+  selectedCstStatementKind = 'path',
 }) => {
   const [manualInsertToolId, setManualInsertToolId] = useState<ToolId>('line');
   const [selectedLayerTarget, setSelectedLayerTarget] = useState<
@@ -2778,6 +2786,10 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                     <InspectorStyleCascadeCard
                       source={source}
                       onApplySourcePatch={onApplyDirectSourcePatch}
+                      selectedStatementId={selectedCstStatementId}
+                      selectedStatementOptions={selectedCstStatementOptions}
+                      selectedScopeOptions={selectedCstScopeOptions}
+                      selectedStatementKind={selectedCstStatementKind}
                     />
                     <InspectorPathAndVisualsCard
                       source={source}

@@ -127,27 +127,48 @@ export const CanvasCleanSceneLayer: React.FC<CanvasCleanSceneLayerProps> = ({
   if (items.length === 0) return null;
 
   return (
-    <g data-testid="canvas-clean-scene-layer" pointerEvents="none">
-      {items.map((item) => (
-        <path
-          key={item.statementId}
-          d={item.d}
-          fill={item.fill}
-          stroke={item.stroke}
-          strokeWidth={selectedStatementId === item.statementId ? 2 : 1}
-          strokeDasharray={item.dashed ? '4 3' : undefined}
-          transform={item.svgTransform}
-          onClick={
-            onSelectStatement
-              ? (e) => {
+    <g data-testid="canvas-clean-scene-layer">
+      {items.map((item) => {
+        const isSel = selectedStatementId === item.statementId;
+        return (
+          <g key={item.statementId} transform={item.svgTransform}>
+            {onSelectStatement && (
+              <path
+                d={item.d}
+                fill="none"
+                stroke="transparent"
+                strokeWidth={10}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                pointerEvents="stroke"
+                style={{ cursor: 'pointer' }}
+                onClick={(e) => {
                   e.stopPropagation();
                   onSelectStatement(item.statementId);
-                }
-              : undefined
-          }
-          style={onSelectStatement ? { pointerEvents: 'stroke', cursor: 'pointer' } : undefined}
-        />
-      ))}
+                }}
+              />
+            )}
+            <path
+              data-cst-statement-id={item.statementId}
+              d={item.d}
+              fill={item.fill}
+              stroke={item.stroke}
+              strokeWidth={isSel ? 2.2 : 1.1}
+              strokeDasharray={item.dashed ? '4 3' : undefined}
+              pointerEvents={onSelectStatement ? 'visibleStroke' : 'none'}
+              style={onSelectStatement ? { cursor: 'pointer' } : undefined}
+              onClick={
+                onSelectStatement
+                  ? (e) => {
+                      e.stopPropagation();
+                      onSelectStatement(item.statementId);
+                    }
+                  : undefined
+              }
+            />
+          </g>
+        );
+      })}
     </g>
   );
 };

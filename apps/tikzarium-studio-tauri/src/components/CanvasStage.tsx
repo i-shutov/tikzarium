@@ -39,6 +39,7 @@ import {
   GitCompareArrows,
   Link2,
   Download,
+  Sparkles,
 } from 'lucide-react';
 import { PRIMITIVE_TOOLS } from '../domain/catalog';
 import type { ToolId } from '../domain/catalog';
@@ -235,8 +236,12 @@ interface CanvasStageProps {
   visualDiffReport?: VisualPrimitiveDiffReport | null;
   onRevertSinglePrimitiveFromDiff?: (primitiveId: number) => void;
   figureProfileId?: AtomicFigureProfileId;
+  onChangeFigureProfile?: (id: AtomicFigureProfileId) => void;
   isBeamerActive?: boolean;
   onOpenProfileWorkshop?: () => void;
+  selectedCstStatementId?: string | null;
+  onSelectCstStatement?: (statementId: string) => void;
+  showLayersDockShortcut?: boolean;
   packageObjects?: RecognizedPackageObject[];
   selectedPackageObjectId?: string | null;
   onSelectPackageObject?: (objectId: string | null) => void;
@@ -338,8 +343,12 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
   visualDiffReport,
   onRevertSinglePrimitiveFromDiff,
   figureProfileId = 'core-geometry',
+  onChangeFigureProfile,
   isBeamerActive = false,
   onOpenProfileWorkshop,
+  selectedCstStatementId = null,
+  onSelectCstStatement,
+  showLayersDockShortcut = false,
   packageObjects = [],
   selectedPackageObjectId = null,
   onSelectPackageObject,
@@ -369,6 +378,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
 }) => {
   const svgRef = useRef<SVGSVGElement | null>(null);
   const pdfSvgRef = useRef<SVGSVGElement | null>(null);
+  const sketchContainerRef = useRef<HTMLDivElement | null>(null);
   const viewPopoverContainerRef = useRef<HTMLDivElement | null>(null);
   const underlayPopoverContainerRef = useRef<HTMLDivElement | null>(null);
   const tikzVars = useMemo(() => extractTikzVariables(source).values, [source]);
@@ -506,10 +516,10 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
   const [polyDraftPts, setPolyDraftPts] = useState<{ xCm: number; yCm: number }[]>([]);
   const [arc3DraftPts, setArc3DraftPts] = useState<{ x: number; y: number }[]>([]);
 
-  // P34 + P60: Native egui Radial Pie-Menu + Context List inside SVG (zero inline styles)
+  // P34 + P60: Screen-space radial pie-menu + context list overlay (immune to SVG zoom distortion)
   const [contextMenu, setContextMenu] = useState<{
-    svgX: number;
-    svgY: number;
+    localX: number;
+    localY: number;
     clickCm: { x: number; y: number };
     primitiveId: number | null;
     mode: 'pie' | 'list';
@@ -575,6 +585,15 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
       expandPoint(pkg.x1Cm, pkg.y1Cm, pad);
       expandPoint(pkg.x2Cm, pkg.y2Cm, pad);
     }
+    const underlayBounds = pdfUnderlay?.response?.underlayBoundsCm;
+    if (
+      underlayBounds &&
+      underlayBounds.length === 4 &&
+      underlayBounds.every((v) => Number.isFinite(v))
+    ) {
+      expandPoint(underlayBounds[0], underlayBounds[1], 0.3);
+      expandPoint(underlayBounds[2], underlayBounds[3], 0.3);
+    }
     const expanded =
       minX !== preset.minXCm ||
       maxX !== preset.maxXCm ||
@@ -588,7 +607,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
       maxYCm: maxY,
       labelRu: expanded ? `${minX}..${maxX}×${minY}..${maxY}см` : preset.labelRu,
     };
-  }, [boundsPresetId, ownedPrimitives, packageObjects]);
+  }, [boundsPresetId, ownedPrimitives, packageObjects, pdfUnderlay?.response?.underlayBoundsCm]);
 
   useEffect(() => {
     onStageBoundsChange?.({
@@ -650,6 +669,10 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
       window.removeEventListener('keyup', onKeyUp);
     };
   }, [isCanvasHovered]);
+
+  useEffect(() => {
+    setContextMenu(null);
+  }, [zoomPercent, canvasMode]);
 
   const isPackageCanvasTool = (t: ActiveCanvasTool): t is PackageToolId =>
     typeof t === 'string' && t.startsWith('pkg:');
@@ -1049,31 +1072,44 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
   const handleCanvasContextMenu = (e: React.MouseEvent<SVGSVGElement>) => {
     e.preventDefault();
     const svg = svgRef.current;
-    if (!svg) return;
-    const rect = svg.getBoundingClientRect();
-    const normX = (e.clientX - rect.left) / Math.max(1, rect.width);
-    const normY = (e.clientY - rect.top) / Math.max(1, rect.height);
-    const rawSvgX = vbX + normX * vbW;
-    const rawSvgY = vbY + normY * vbH;
-    const clampedSvgX = Math.max(vbX + 4, Math.min(vbX + vbW - 252, rawSvgX));
-    const clampedSvgY = Math.max(vbY + 4, Math.min(vbY + vbH - 268, rawSvgY));
+    const container = sketchContainerRef.current;
+    if (!svg || !container) return;
+    const cRect = container.getBoundingClientRect();
+    const rawLocalX = e.clientX - cRect.left;
+    const rawLocalY = e.clientY - cRect.top;
     const clickCm = clientToCm(e.clientX, e.clientY, true);
 
     const primEl = (e.target as Element | null)?.closest('[data-primitive-id]');
     const hitId = primEl ? Number(primEl.getAttribute('data-primitive-id')) : null;
     const pieMode: 'pie' | 'list' = e.shiftKey ? 'list' : 'pie';
-    const pieClampedX = Math.max(vbX + 86, Math.min(vbX + vbW - 86, rawSvgX));
-    const pieClampedY = Math.max(vbY + 86, Math.min(vbY + vbH - 86, rawSvgY));
-    const finalX = pieMode === 'pie' ? pieClampedX : clampedSvgX;
-    const finalY = pieMode === 'pie' ? pieClampedY : clampedSvgY;
+    const clampedLocalX =
+      pieMode === 'pie'
+        ? Math.max(92, Math.min(Math.max(92, cRect.width - 92), rawLocalX))
+        : Math.max(8, Math.min(Math.max(8, cRect.width - 248), rawLocalX));
+    const clampedLocalY =
+      pieMode === 'pie'
+        ? Math.max(92, Math.min(Math.max(92, cRect.height - 92), rawLocalY))
+        : Math.max(8, Math.min(Math.max(8, cRect.height - 268), rawLocalY));
 
     if (hitId !== null && Number.isFinite(hitId)) {
       if (!selectedPrimitiveIds.includes(hitId)) {
         onSelectPrimitive(hitId, false);
       }
-      setContextMenu({ svgX: finalX, svgY: finalY, clickCm, primitiveId: hitId, mode: pieMode });
+      setContextMenu({
+        localX: clampedLocalX,
+        localY: clampedLocalY,
+        clickCm,
+        primitiveId: hitId,
+        mode: pieMode,
+      });
     } else {
-      setContextMenu({ svgX: finalX, svgY: finalY, clickCm, primitiveId: null, mode: pieMode });
+      setContextMenu({
+        localX: clampedLocalX,
+        localY: clampedLocalY,
+        clickCm,
+        primitiveId: null,
+        mode: pieMode,
+      });
     }
   };
 
@@ -2673,6 +2709,27 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                       </select>
                     </div>
 
+                    {onChangeFigureProfile && (
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[var(--tz-muted)]">Профиль рисунка:</span>
+                        <select
+                          aria-label="Профиль специализации рисунка"
+                          data-testid="view-popover-figure-profile-select"
+                          value={figureProfileId}
+                          onChange={(e) =>
+                            onChangeFigureProfile(e.target.value as AtomicFigureProfileId)
+                          }
+                          className="max-w-[140px] px-1.5 py-0.5 rounded bg-[var(--tz-inset)] text-[var(--tz-text)] border border-[var(--tz-outline)] text-[11px]"
+                        >
+                          {ATOMIC_FIGURE_PROFILES.map((p) => (
+                            <option key={p.id} value={p.id}>
+                              {p.shortLabelRu}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    )}
+
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-[var(--tz-muted)]">Колонка журнала:</span>
                       <select
@@ -2995,9 +3052,9 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
               onClick={onOpenProfileWorkshop}
               aria-label={`Генератор профиля: ${activeProfileSpec.quickWorkshopLabelRu}`}
               title={`Открыть генератор текущего профиля «${activeProfileSpec.shortLabelRu}»: ${activeProfileSpec.quickWorkshopLabelRu}`}
-              className="w-8 h-7 flex items-center justify-center rounded border border-[var(--tz-accent)]/50 bg-[var(--tz-accent)]/15 hover:bg-[var(--tz-accent)]/25 text-[var(--tz-link)] text-[11px] font-bold shrink-0"
+              className="w-8 h-7 flex items-center justify-center rounded border border-[var(--tz-accent)]/50 bg-[var(--tz-accent)]/15 hover:bg-[var(--tz-accent)]/25 text-[var(--tz-link)] shrink-0"
             >
-              +М
+              <Sparkles className="w-3.5 h-3.5" />
             </button>
           )}
 
@@ -3215,7 +3272,10 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
               </div>
             )}
 
-            <div className="relative flex-1 min-h-0 flex items-center justify-center p-2 bg-[var(--tz-canvas-sheet)] text-slate-900 overflow-hidden">
+            <div
+              ref={sketchContainerRef}
+              className="relative flex-1 min-h-0 flex items-center justify-center p-2 bg-[var(--tz-inset)] text-slate-900 overflow-hidden"
+            >
               {(canvasMode === 'sketch' || canvasMode === 'onion') &&
                 pdfState.status === 'stale' &&
                 pdfUnderlay?.enabled && (
@@ -3247,7 +3307,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                 onPointerUp={handlePointerUp}
                 onPointerLeave={handlePointerLeave}
                 onContextMenu={handleCanvasContextMenu}
-                className={`w-full h-full max-h-full select-none border border-slate-300 bg-[var(--tz-canvas-sheet)] ${
+                className={`w-full h-full max-h-full select-none border border-[var(--tz-outline)] bg-[var(--tz-inset)] ${
                   colorProofMode === 'grayscale'
                     ? 'grayscale contrast-125'
                     : colorProofMode === 'deuteranopia'
@@ -3325,16 +3385,34 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                   <pattern id="sketch-hatch-horiz" width="8" height="6" patternUnits="userSpaceOnUse">
                     <line x1="0" y1="3" x2="8" y2="3" stroke="#475569" strokeWidth="1" />
                   </pattern>
+                  {source && (
+                    <CanvasScopedClipsDefs
+                      source={source}
+                      cmToSvgX={(cm) => (cm - stageBounds.minXCm) * PX_PER_CM}
+                      cmToSvgY={(cm) => (stageBounds.maxYCm - cm) * PX_PER_CM}
+                      pxPerCm={PX_PER_CM}
+                    />
+                  )}
                 </defs>
 
-                {/* White Sheet Hit Surface */}
+                {/* Outer desk hit surface (themed in Dark/Midnight) */}
                 <rect
                   data-bg-surface="true"
                   x={-baseW}
                   y={-baseH}
                   width={baseW * 3}
                   height={baseH * 3}
-                  fill="#ffffff"
+                  fill="var(--tz-inset)"
+                />
+
+                {/* Physical figure sheet surface */}
+                <rect
+                  data-bg-surface="true"
+                  x={0}
+                  y={0}
+                  width={baseW}
+                  height={baseH}
+                  fill="var(--tz-canvas-sheet)"
                 />
 
                 {/* Z1: Coordinate Grid & Non-Duplicated Centimeter Rulers */}
@@ -3363,7 +3441,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                   width={baseW}
                   height={baseH}
                   fill="none"
-                  stroke="#cbd5e1"
+                  stroke="var(--tz-outline)"
                   strokeWidth={1.2}
                 />
 
@@ -3459,9 +3537,19 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                   </g>
                 )}
 
-                {/* Z4: Interactive Vector Layer (Package Objects + Primitives + Handles) */}
+                {/* Z4: Interactive Vector Layer (Clean CST + Package Objects + Primitives + Handles) */}
                 {compositeLayers.vectorVisible && (
                   <g data-testid="canvas-vector-layer" opacity={compositeLayers.vectorOpacity}>
+                    {source && (
+                      <CanvasCleanSceneLayer
+                        source={source}
+                        cmToSvgX={(cm) => (cm - stageBounds.minXCm) * PX_PER_CM}
+                        cmToSvgY={(cm) => (stageBounds.maxYCm - cm) * PX_PER_CM}
+                        pxPerCm={PX_PER_CM}
+                        selectedStatementId={selectedCstStatementId}
+                        onSelectStatement={onSelectCstStatement}
+                      />
+                    )}
                     {packageObjects.map((pkgObj) => renderPackageObjectSvg(pkgObj))}
                     {livePrimitives.map((item) =>
                       renderPrimitiveSvg(item, livePrimitives, true, '#0f172a')
@@ -3698,14 +3786,25 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                     })()}
                   </g>
                 )}
+              </svg>
 
-                {/* P60: 8-Sector Radial Pie-Menu in Pure SVG (egui::Area + Painter mirror, zero inline styles) */}
-                {contextMenu && contextMenu.mode === 'pie' && (
-                  <g data-testid="canvas-radial-pie-menu">
+              {/* Screen-space 8-Sector Radial Pie Menu Overlay (constant size at any zoom) */}
+              {contextMenu && contextMenu.mode === 'pie' && (
+                <div
+                  style={{ left: contextMenu.localX - 88, top: contextMenu.localY - 88 }}
+                  className="absolute z-30 w-[176px] h-[176px] pointer-events-none"
+                >
+                  <svg
+                    data-testid="canvas-radial-pie-menu"
+                    width={176}
+                    height={176}
+                    viewBox="-88 -88 176 176"
+                    className="pointer-events-auto drop-shadow-lg"
+                  >
                     {RADIAL_PIE_SECTORS.map((sec) => {
                       const geom = buildAnnularSectorSvgPath(
-                        contextMenu.svgX,
-                        contextMenu.svgY,
+                        0,
+                        0,
                         25,
                         80,
                         sec.startDeg,
@@ -3750,12 +3849,13 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                               }
                               setContextMenu(null);
                             } else if (sec.id === 'act-clone-or-list') {
-                              const clampedX = Math.max(vbX + 4, Math.min(vbX + vbW - 252, contextMenu.svgX));
-                              const clampedY = Math.max(vbY + 4, Math.min(vbY + vbH - 268, contextMenu.svgY));
+                              const cRect = sketchContainerRef.current?.getBoundingClientRect();
+                              const maxW = cRect ? Math.max(8, cRect.width - 248) : contextMenu.localX;
+                              const maxH = cRect ? Math.max(8, cRect.height - 268) : contextMenu.localY;
                               setContextMenu({
                                 ...contextMenu,
-                                svgX: clampedX,
-                                svgY: clampedY,
+                                localX: Math.max(8, Math.min(maxW, contextMenu.localX)),
+                                localY: Math.max(8, Math.min(maxH, contextMenu.localY)),
                                 mode: 'list',
                               });
                             }
@@ -3763,18 +3863,18 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                         >
                           <path
                             d={geom.pathD}
-                            fill="rgba(15, 23, 42, 0.92)"
-                            stroke="#38bdf8"
-                            strokeWidth={1.1}
-                            className="hover:fill-sky-800 transition-colors"
+                            fill="var(--tz-panel)"
+                            stroke="var(--tz-outline)"
+                            strokeWidth={1.2}
+                            className="hover:fill-[var(--tz-active)] transition-colors"
                           />
                           <text
                             x={geom.labelX}
                             y={geom.labelY + 3}
                             textAnchor="middle"
-                            fontSize={9.5}
+                            fontSize={10}
                             fontFamily="var(--font-sans)"
-                            fill="#f8fafc"
+                            fill="var(--tz-text)"
                             className="pointer-events-none font-medium"
                           >
                             {sec.shortLabelRu}
@@ -3792,18 +3892,18 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                       }}
                     >
                       <circle
-                        cx={contextMenu.svgX}
-                        cy={contextMenu.svgY}
+                        cx={0}
+                        cy={0}
                         r={23}
-                        fill="#0284c7"
-                        stroke="#e0f2fe"
-                        strokeWidth={1.4}
+                        fill="var(--tz-accent)"
+                        stroke="var(--tz-panel)"
+                        strokeWidth={1.5}
                       />
                       <text
-                        x={contextMenu.svgX}
-                        y={contextMenu.svgY + 3.5}
+                        x={0}
+                        y={3.5}
                         textAnchor="middle"
-                        fontSize={9.5}
+                        fontSize={10}
                         fontFamily="var(--font-mono)"
                         fill="#ffffff"
                         className="pointer-events-none"
@@ -3811,190 +3911,186 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                         ✕
                       </text>
                     </g>
-                  </g>
-                )}
+                  </svg>
+                </div>
+              )}
 
-                {/* P34: Native Right-Click Context Menu List inside SVG foreignObject (zero inline styles) */}
-                {contextMenu && contextMenu.mode === 'list' && (
-                  <foreignObject
-                    data-testid="canvas-context-menu"
-                    x={contextMenu.svgX}
-                    y={contextMenu.svgY}
-                    width={248}
-                    height={264}
-                  >
-                    <div className="w-[240px] rounded border border-[var(--tz-outline)] bg-[var(--tz-panel)] text-[var(--tz-text)] shadow-xl p-1.5 text-[11.5px] flex flex-col gap-0.5 font-sans">
-                      {contextMenu.primitiveId !== null ? (
-                        (() => {
-                          const ctxPrim = ownedPrimitives.find(
-                            (p) => p.id === contextMenu.primitiveId
-                          );
-                          const canTransformGeometry =
-                            !ctxPrim ||
-                            (ctxPrim.tool !== 'circle' && ctxPrim.tool !== 'node') ||
-                            Boolean(ctxPrim.values.poly_points);
-                          const canToggleCallout =
-                            !ctxPrim || ctxPrim.tool === 'line' || ctxPrim.tool === 'arrow';
-                          return (
-                            <>
-                              <div className="px-2 py-1 text-[11px] tabular-nums text-[var(--tz-muted)] border-b border-[var(--tz-outline)] flex items-center justify-between gap-2">
-                                <span className="text-[var(--tz-text)] font-medium">Объект #{contextMenu.primitiveId}</span>
-                                {ctxPrim && (
-                                  <span>Стр. {ctxPrim.lineNumber}</span>
-                                )}
-                              </div>
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  onDuplicatePrimitive(contextMenu.primitiveId!);
-                                  setContextMenu(null);
-                                }}
-                                className="w-full px-2 py-1 rounded hover:bg-[var(--tz-hover)] flex items-center gap-1.5 text-left whitespace-nowrap"
-                              >
-                                <Copy className="w-3 h-3 text-[var(--tz-link)]" />
-                                <span>Дублировать со сдвигом</span>
-                              </button>
-                              {canTransformGeometry && (
-                                <>
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      onRotatePrimitives([contextMenu.primitiveId!], 45);
-                                      setContextMenu(null);
-                                    }}
-                                    className="w-full px-2 py-1 rounded hover:bg-[var(--tz-hover)] flex items-center gap-1.5 text-left whitespace-nowrap"
-                                  >
-                                    <RotateCw className="w-3 h-3 text-[var(--tz-link)]" />
-                                    <span>Повернуть +45°</span>
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      onMirrorPrimitives([contextMenu.primitiveId!], 'x');
-                                      setContextMenu(null);
-                                    }}
-                                    className="w-full px-2 py-1 rounded hover:bg-[var(--tz-hover)] flex items-center gap-1.5 text-left whitespace-nowrap"
-                                  >
-                                    <FlipHorizontal2 className="w-3 h-3 text-[var(--tz-link)]" />
-                                    <span>Отразить по оси X</span>
-                                  </button>
-                                </>
-                              )}
-                              {canToggleCallout && (
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    onToggleCalloutOnPrimitive(contextMenu.primitiveId!);
-                                    setContextMenu(null);
-                                  }}
-                                  className="w-full px-2 py-1 rounded hover:bg-[var(--tz-hover)] flex items-center gap-1.5 text-left whitespace-nowrap"
-                                >
-                                  <MoveHorizontal className="w-3 h-3 text-[var(--tz-warn)]" />
-                                  <span>Размерная выноска |&lt;-&gt;|</span>
-                                </button>
-                              )}
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  onOpenCadModal('foreach');
-                                  setContextMenu(null);
-                                }}
-                                className="w-full px-2 py-1 rounded hover:bg-[var(--tz-hover)] flex items-center gap-1.5 text-left whitespace-nowrap"
-                              >
-                                <Repeat className="w-3 h-3 text-[var(--tz-ok)]" />
-                                <span>Массив \foreach…</span>
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  onDetachPrimitive(contextMenu.primitiveId!);
-                                  setContextMenu(null);
-                                }}
-                                className="w-full px-2 py-1 rounded hover:bg-[var(--tz-hover)] flex items-center gap-1.5 text-left whitespace-nowrap"
-                              >
-                                <Unlink className="w-3 h-3 text-[var(--tz-muted)]" />
-                                <span>Чистый TikZ без маркера</span>
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  onDeletePrimitive(contextMenu.primitiveId!);
-                                  setContextMenu(null);
-                                }}
-                                className="w-full px-2 py-1 rounded hover:bg-rose-500/15 text-[var(--tz-err)] flex items-center gap-1.5 text-left whitespace-nowrap"
-                              >
-                                <Trash2 className="w-3 h-3" />
-                                <span>Удалить из .tex</span>
-                              </button>
-                            </>
-                          );
-                        })()
-                      ) : (
+              {/* Screen-space Context Menu List Overlay */}
+              {contextMenu && contextMenu.mode === 'list' && (
+                <div
+                  data-testid="canvas-context-menu"
+                  style={{ left: contextMenu.localX, top: contextMenu.localY }}
+                  className="absolute z-30 w-[240px] rounded border border-[var(--tz-outline)] bg-[var(--tz-panel)] text-[var(--tz-text)] shadow-xl p-1.5 text-[11.5px] flex flex-col gap-0.5 font-sans"
+                >
+                  {contextMenu.primitiveId !== null ? (
+                    (() => {
+                      const ctxPrim = ownedPrimitives.find(
+                        (p) => p.id === contextMenu.primitiveId
+                      );
+                      const canTransformGeometry =
+                        !ctxPrim ||
+                        (ctxPrim.tool !== 'circle' && ctxPrim.tool !== 'node') ||
+                        Boolean(ctxPrim.values.poly_points);
+                      const canToggleCallout =
+                        !ctxPrim || ctxPrim.tool === 'line' || ctxPrim.tool === 'arrow';
+                      return (
                         <>
-                          <div className="px-2 py-1 text-[11px] tabular-nums text-[var(--tz-muted)] border-b border-[var(--tz-outline)]">
-                            Точка ({contextMenu.clickCm.x.toFixed(2)}, {contextMenu.clickCm.y.toFixed(2)} см)
+                          <div className="px-2 py-1 text-[11px] tabular-nums text-[var(--tz-muted)] border-b border-[var(--tz-outline)] flex items-center justify-between gap-2">
+                            <span className="text-[var(--tz-text)] font-medium">Объект #{contextMenu.primitiveId}</span>
+                            {ctxPrim && (
+                              <span>Стр. {ctxPrim.lineNumber}</span>
+                            )}
                           </div>
                           <button
                             type="button"
                             onClick={() => {
-                              onQuickInsertStampAt(
-                                'optics-convex-lens',
-                                contextMenu.clickCm.x,
-                                contextMenu.clickCm.y
-                              );
+                              onDuplicatePrimitive(contextMenu.primitiveId!);
                               setContextMenu(null);
                             }}
                             className="w-full px-2 py-1 rounded hover:bg-[var(--tz-hover)] flex items-center gap-1.5 text-left whitespace-nowrap"
                           >
-                            <Compass className="w-3 h-3 text-[var(--tz-link)]" />
-                            <span>Штамп: Собирающая линза</span>
+                            <Copy className="w-3 h-3 text-[var(--tz-link)]" />
+                            <span>Дублировать со сдвигом</span>
+                          </button>
+                          {canTransformGeometry && (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  onRotatePrimitives([contextMenu.primitiveId!], 45);
+                                  setContextMenu(null);
+                                }}
+                                className="w-full px-2 py-1 rounded hover:bg-[var(--tz-hover)] flex items-center gap-1.5 text-left whitespace-nowrap"
+                              >
+                                <RotateCw className="w-3 h-3 text-[var(--tz-link)]" />
+                                <span>Повернуть +45°</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  onMirrorPrimitives([contextMenu.primitiveId!], 'x');
+                                  setContextMenu(null);
+                                }}
+                                className="w-full px-2 py-1 rounded hover:bg-[var(--tz-hover)] flex items-center gap-1.5 text-left whitespace-nowrap"
+                              >
+                                <FlipHorizontal2 className="w-3 h-3 text-[var(--tz-link)]" />
+                                <span>Отразить по оси X</span>
+                              </button>
+                            </>
+                          )}
+                          {canToggleCallout && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                onToggleCalloutOnPrimitive(contextMenu.primitiveId!);
+                                setContextMenu(null);
+                              }}
+                              className="w-full px-2 py-1 rounded hover:bg-[var(--tz-hover)] flex items-center gap-1.5 text-left whitespace-nowrap"
+                            >
+                              <MoveHorizontal className="w-3 h-3 text-[var(--tz-warn)]" />
+                              <span>Размерная выноска |&lt;-&gt;|</span>
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => {
+                              onOpenCadModal('foreach');
+                              setContextMenu(null);
+                            }}
+                            className="w-full px-2 py-1 rounded hover:bg-[var(--tz-hover)] flex items-center gap-1.5 text-left whitespace-nowrap"
+                          >
+                            <Repeat className="w-3 h-3 text-[var(--tz-ok)]" />
+                            <span>Массив \foreach…</span>
                           </button>
                           <button
                             type="button"
                             onClick={() => {
-                              onQuickInsertStampAt(
-                                'circuit-resistor-iec',
-                                contextMenu.clickCm.x,
-                                contextMenu.clickCm.y
-                              );
+                              onDetachPrimitive(contextMenu.primitiveId!);
                               setContextMenu(null);
                             }}
                             className="w-full px-2 py-1 rounded hover:bg-[var(--tz-hover)] flex items-center gap-1.5 text-left whitespace-nowrap"
                           >
-                            <Compass className="w-3 h-3 text-[var(--tz-ok)]" />
-                            <span>Штамп: Резистор ГОСТ/IEC</span>
+                            <Unlink className="w-3 h-3 text-[var(--tz-muted)]" />
+                            <span>Чистый TikZ без маркера</span>
                           </button>
                           <button
                             type="button"
                             onClick={() => {
-                              onCreateCalloutFromGesture(contextMenu.clickCm, {
-                                x: +(contextMenu.clickCm.x + 1.8).toFixed(2),
-                                y: contextMenu.clickCm.y,
-                              });
+                              onDeletePrimitive(contextMenu.primitiveId!);
                               setContextMenu(null);
                             }}
-                            className="w-full px-2 py-1 rounded hover:bg-[var(--tz-hover)] flex items-center gap-1.5 text-left whitespace-nowrap"
+                            className="w-full px-2 py-1 rounded hover:bg-rose-500/15 text-[var(--tz-err)] flex items-center gap-1.5 text-left whitespace-nowrap"
                           >
-                            <MoveHorizontal className="w-3 h-3 text-[var(--tz-warn)]" />
-                            <span>Размерная выноска здесь</span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              onOpenCadModal('stamps');
-                              setContextMenu(null);
-                            }}
-                            className="w-full px-2 py-1 rounded hover:bg-[var(--tz-hover)] flex items-center gap-1.5 text-left whitespace-nowrap"
-                          >
-                            <Repeat className="w-3 h-3 text-[var(--tz-link)]" />
-                            <span>Все штампы и \foreach…</span>
+                            <Trash2 className="w-3 h-3" />
+                            <span>Удалить из .tex</span>
                           </button>
                         </>
-                      )}
-                    </div>
-                  </foreignObject>
-                )}
-              </svg>
+                      );
+                    })()
+                  ) : (
+                    <>
+                      <div className="px-2 py-1 text-[11px] tabular-nums text-[var(--tz-muted)] border-b border-[var(--tz-outline)]">
+                        Точка ({contextMenu.clickCm.x.toFixed(2)}, {contextMenu.clickCm.y.toFixed(2)} см)
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onQuickInsertStampAt(
+                            'optics-convex-lens',
+                            contextMenu.clickCm.x,
+                            contextMenu.clickCm.y
+                          );
+                          setContextMenu(null);
+                        }}
+                        className="w-full px-2 py-1 rounded hover:bg-[var(--tz-hover)] flex items-center gap-1.5 text-left whitespace-nowrap"
+                      >
+                        <Compass className="w-3 h-3 text-[var(--tz-link)]" />
+                        <span>Штамп: Собирающая линза</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onQuickInsertStampAt(
+                            'circuit-resistor-iec',
+                            contextMenu.clickCm.x,
+                            contextMenu.clickCm.y
+                          );
+                          setContextMenu(null);
+                        }}
+                        className="w-full px-2 py-1 rounded hover:bg-[var(--tz-hover)] flex items-center gap-1.5 text-left whitespace-nowrap"
+                      >
+                        <Compass className="w-3 h-3 text-[var(--tz-ok)]" />
+                        <span>Штамп: Резистор ГОСТ/IEC</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onCreateCalloutFromGesture(contextMenu.clickCm, {
+                            x: +(contextMenu.clickCm.x + 1.8).toFixed(2),
+                            y: contextMenu.clickCm.y,
+                          });
+                          setContextMenu(null);
+                        }}
+                        className="w-full px-2 py-1 rounded hover:bg-[var(--tz-hover)] flex items-center gap-1.5 text-left whitespace-nowrap"
+                      >
+                        <MoveHorizontal className="w-3 h-3 text-[var(--tz-warn)]" />
+                        <span>Размерная выноска здесь</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onOpenCadModal('stamps');
+                          setContextMenu(null);
+                        }}
+                        className="w-full px-2 py-1 rounded hover:bg-[var(--tz-hover)] flex items-center gap-1.5 text-left whitespace-nowrap"
+                      >
+                        <Repeat className="w-3 h-3 text-[var(--tz-link)]" />
+                        <span>Все штампы и \foreach…</span>
+                      </button>
+                    </>
+                  )}
+                </div>
+              )}
             </div>
 
             {/* Single Polyline/Polygon Cycle Toggle Strip */}
@@ -4156,7 +4252,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                 )}
               </div>
 
-              {onOpenLayersObjectsDock && (
+              {showLayersDockShortcut && onOpenLayersObjectsDock && (
                 <button
                   type="button"
                   data-testid="open-layers-objects-dock-btn"
@@ -4302,22 +4398,6 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                     }`}
                   >
                     <CanvasPdfHatchDefs />
-                    {source && (
-                      <>
-                        <CanvasScopedClipsDefs
-                          source={source}
-                          cmToSvgX={(cm) => (cm - stageBounds.minXCm) * PX_PER_CM}
-                          cmToSvgY={(cm) => (stageBounds.maxYCm - cm) * PX_PER_CM}
-                          pxPerCm={PX_PER_CM}
-                        />
-                        <CanvasCleanSceneLayer
-                          source={source}
-                          cmToSvgX={(cm) => (cm - stageBounds.minXCm) * PX_PER_CM}
-                          cmToSvgY={(cm) => (stageBounds.maxYCm - cm) * PX_PER_CM}
-                          pxPerCm={PX_PER_CM}
-                        />
-                      </>
-                    )}
                     {pdfUnderlay?.response?.pngDataUrl ? (() => {
                       const pdfRect = computePdfUnderlaySvgRect(
                         pdfUnderlay.response.underlayBoundsCm,
@@ -4336,7 +4416,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                           y={pdfRect.y}
                           width={pdfRect.width}
                           height={pdfRect.height}
-                          preserveAspectRatio={pdfRect.calibrated ? 'xMidYMid meet' : 'none'}
+                          preserveAspectRatio="xMidYMid meet"
                         />
                       );
                     })() : (

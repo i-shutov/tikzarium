@@ -277,8 +277,40 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
   const [navNotice, setNavNotice] = useState<string | null>(null);
   const [hoverInfo, setHoverInfo] = useState<TexCommandHoverInfo | null>(null);
   const [tooltipDock, setTooltipDock] = useState<'top' | 'bottom'>('bottom');
-  const [caretCol, setCaretCol] = useState<number>(0);
-  const [caretOffset, setCaretOffset] = useState<number>(0);
+function lineFirstTokenOffset(src: string, lineNum: number): { offset: number; col: number } {
+  const safeLine = Math.max(1, lineNum);
+  let line = 1;
+  let i = 0;
+  while (line < safeLine && i < src.length) {
+    if (src.charCodeAt(i) === 10) line++;
+    i++;
+  }
+  const lineStart = i;
+  let lineEnd = src.indexOf('\n', lineStart);
+  if (lineEnd === -1) lineEnd = src.length;
+  if (lineEnd > lineStart && src.charCodeAt(lineEnd - 1) === 13) lineEnd--;
+  let p = lineStart;
+  while (p < lineEnd && (src[p] === ' ' || src[p] === '\t')) p++;
+  return { offset: p, col: Math.max(0, p - lineStart) };
+}
+
+  const [caretCol, setCaretCol] = useState<number>(() => lineFirstTokenOffset(source, activeLine).col);
+  const [caretOffset, setCaretOffset] = useState<number>(() => lineFirstTokenOffset(source, activeLine).offset);
+
+  // Sync caretOffset to activeLine when activeLine changes externally or source reloads
+  useEffect(() => {
+    const clamped = Math.max(0, Math.min(source.length, caretOffset));
+    let curLine = 1;
+    for (let i = 0; i < clamped; i++) {
+      if (source.charCodeAt(i) === 10) curLine++;
+    }
+    if (curLine !== activeLine) {
+      const next = lineFirstTokenOffset(source, activeLine);
+      setCaretOffset(next.offset);
+      setCaretCol(next.col);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeLine, source]);
   const [virtualWindowStart, setVirtualWindowStart] = useState<number>(0);
 
 
@@ -2032,7 +2064,10 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
                 className="inline-flex items-center gap-1 px-1.5 py-0.5 text-[11px] font-medium rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[var(--tz-link)] border border-[var(--tz-outline)] whitespace-nowrap shrink-0"
               >
                 <Wand2 className="w-3 h-3" />
-                <span>На холст (стр. {activeLineAdoptable.lineNumber})</span>
+                <span>
+                  На холст
+                  <span className="hidden 2xl:inline"> (стр. {activeLineAdoptable.lineNumber})</span>
+                </span>
               </button>
             ) : adoptableLines.length > 0 ? (
               <button

@@ -75,7 +75,7 @@ export const CanvasPdfUnderlayLayer: React.FC<CanvasPdfUnderlayBoundsProps> = ({
       y={rect.y}
       width={rect.width}
       height={rect.height}
-      preserveAspectRatio={rect.calibrated ? 'xMidYMid meet' : 'none'}
+      preserveAspectRatio="xMidYMid meet"
       opacity={opacity}
       className="pointer-events-none"
     />

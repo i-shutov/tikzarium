@@ -207,21 +207,13 @@ export const ConnectionsAuditView: React.FC<ConnectionsAuditViewProps> = ({
   onNavigateTab,
   devtoolsEnabled = false,
   privilegeNoticeRu = null,
-  onBackToStudio,
+  onBackToStudio: _onBackToStudio,
 }) => {
   const [copiedLuaCmd, setCopiedLuaCmd] = useState(false);
   const [copiedOptTarget, setCopiedOptTarget] = useState<'miktex' | 'texlive' | null>(null);
   const [optDomainFilter, setOptDomainFilter] = useState<'all' | OptionalPkgDomain>('all');
   const preamble = inspectPreambleConnections(activeSource);
   const owned = parseOwnedPrimitives(activeSource);
-
-  const handleBackToStudio = () => {
-    if (onBackToStudio) {
-      onBackToStudio();
-    } else {
-      onNavigateTab('studio');
-    }
-  };
 
   const handleCopyLuaCmd = async () => {
     try {
@@ -321,14 +313,6 @@ export const ConnectionsAuditView: React.FC<ConnectionsAuditViewProps> = ({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={handleBackToStudio}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[var(--tz-text)] border border-[var(--tz-outline)] whitespace-nowrap shrink-0"
-            >
-              <span>← Вернуться в студию</span>
-            </button>
-
             {devtoolsEnabled && (
               <div
                 className="inline-flex items-center p-0.5 rounded bg-[var(--tz-panel)] border border-[var(--tz-outline)]"
@@ -947,7 +931,7 @@ export const ConnectionsAuditView: React.FC<ConnectionsAuditViewProps> = ({
                 <span className="text-[var(--tz-muted)]">Пакеты \usepackage</span>
                 <span className="font-mono text-[var(--tz-text)]">
                   {preamble.packages.length > 0
-                    ? preamble.packages.map((p) => p.name).join(' · ')
+                    ? Array.from(new Set(preamble.packages.map((p) => p.name))).join(' · ')
                     : 'нет'}
                 </span>
               </div>
@@ -969,9 +953,9 @@ export const ConnectionsAuditView: React.FC<ConnectionsAuditViewProps> = ({
               </div>
 
               <div className="flex items-center justify-between py-1.5">
-                <span className="text-[var(--tz-muted)]">Объекты с метками студии</span>
+                <span className="text-[var(--tz-muted)]">Распознанные примитивы TikZ</span>
                 <span className="tabular-nums text-[var(--tz-text)]">
-                  {owned.length} шт. · все hex-схемы валидны
+                  {owned.length} шт.
                 </span>
               </div>
             </div>
