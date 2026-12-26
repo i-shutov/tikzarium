@@ -698,9 +698,9 @@ pub async fn tz_validate_and_export_bpmn(
             .inner
             .lock()
             .map_err(|_| "Блокировка состояния сессии повреждена".to_owned())?;
-        guard.active_build.cancel();
+        guard.active_bpmn_build.cancel();
         let fresh = Arc::new(BuildService::new());
-        guard.active_build = Arc::clone(&fresh);
+        guard.active_bpmn_build = Arc::clone(&fresh);
         Some(fresh)
     } else {
         None

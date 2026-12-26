@@ -34,6 +34,7 @@ export interface UmlWorkbenchModalProps {
   runtimeInfo: TauriRuntimeInfo | null;
   fontSizePt: number;
   embedMode?: 'modal' | 'inline';
+  devtoolsEnabled?: boolean;
   onOpenDoctor: () => void;
   onNotify?: (msg: string) => void;
 }
@@ -292,7 +293,7 @@ const StructureSvgPreview: React.FC<{
 };
 
 export const UmlWorkbenchModal: React.FC<UmlWorkbenchModalProps> = ({
-  open, onClose, runtimeInfo, fontSizePt, embedMode = 'modal', onOpenDoctor, onNotify,
+  open, onClose, runtimeInfo, fontSizePt, embedMode = 'modal', devtoolsEnabled = false, onOpenDoctor, onNotify,
 }) => {
   const modalPanelRef = useRef<HTMLDivElement | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
@@ -458,7 +459,16 @@ export const UmlWorkbenchModal: React.FC<UmlWorkbenchModalProps> = ({
         });
         if (reqSeq !== compileReqSeqRef.current) return;
         if (!res.ok) {
-          setCompileErrorRu(res.errorRu || 'Ошибка компиляции XeLaTeX.');
+          const diagText =
+            res.diagnostics && res.diagnostics.length > 0
+              ? res.diagnostics
+                  .slice(0, 3)
+                  .map((d) => `${d.line ? `стр. ${d.line}: ` : ''}${d.message}`)
+                  .join(' · ')
+              : null;
+          setCompileErrorRu(
+            [res.errorRu || 'Ошибка компиляции XeLaTeX.', diagText].filter(Boolean).join(' — ')
+          );
           setEngineLabelRu(res.engineLabelRu);
           return;
         }
@@ -474,7 +484,16 @@ export const UmlWorkbenchModal: React.FC<UmlWorkbenchModalProps> = ({
         const res = await tauriRenderPlantUml({ source, revision });
         if (reqSeq !== compileReqSeqRef.current) return;
         if (!res.ok) {
-          setCompileErrorRu(res.errorRu || 'Ошибка рендера PlantUML.');
+          const diagText =
+            res.diagnostics && res.diagnostics.length > 0
+              ? res.diagnostics
+                  .slice(0, 3)
+                  .map((d) => `${d.line ? `стр. ${d.line}: ` : ''}${d.message}`)
+                  .join(' · ')
+              : null;
+          setCompileErrorRu(
+            [res.errorRu || 'Ошибка рендера PlantUML.', diagText].filter(Boolean).join(' — ')
+          );
           setEngineLabelRu(res.engineLabelRu);
           return;
         }
@@ -507,16 +526,22 @@ export const UmlWorkbenchModal: React.FC<UmlWorkbenchModalProps> = ({
       onNotify?.('Экспорт заблокирован: нет актуального PDF для текущей ревизии.');
       return;
     }
+    if (fmt === 'svg' && isTauriRuntime() && runtimeInfo && !runtimeInfo.pdftocairoPresent) {
+      onNotify?.('Экспорт SVG требует установленный Poppler pdftocairo (проверьте «Проверка TeX»).');
+      return;
+    }
     const targetName = defaultUmlExportName(filename, fmt);
     try {
-      if (fmt === 'pdf') await tauriExportAuthoritativePdf(builtPdfBase64, targetName, currentDigest, builtDigest);
-      else if (fmt === 'svg') await tauriExportAuthoritativeSvg(builtPdfBase64, targetName, currentDigest, builtDigest);
-      else await tauriExportAuthoritativePng(builtPdfBase64, targetName, 300, currentDigest, builtDigest);
+      let exported: unknown = null;
+      if (fmt === 'pdf') exported = await tauriExportAuthoritativePdf(builtPdfBase64, targetName, currentDigest, builtDigest);
+      else if (fmt === 'svg') exported = await tauriExportAuthoritativeSvg(builtPdfBase64, targetName, currentDigest, builtDigest);
+      else exported = await tauriExportAuthoritativePng(builtPdfBase64, targetName, 300, currentDigest, builtDigest);
+      if (!exported) return;
       onNotify?.(`Экспортирован ${fmt.toUpperCase()}: ${targetName}`);
     } catch (err) {
       onNotify?.(err instanceof Error ? err.message : String(err));
     }
-  }, [builtDigest, builtPdfBase64, currentDigest, filename, isStale, onNotify]);
+  }, [builtDigest, builtPdfBase64, currentDigest, filename, isStale, onNotify, runtimeInfo]);
 
   const handleDownloadPlantUmlSvg = useCallback(() => {
     if (!builtSvgMarkup || isStale) return;
@@ -649,16 +674,20 @@ export const UmlWorkbenchModal: React.FC<UmlWorkbenchModalProps> = ({
               {KIND_LABELS_RU[p.kind]}
             </button>
           ))}
-          <span className="text-[var(--tz-outline)] mx-1">|</span>
-          <select
-            aria-label="Негативные примеры валидации UML"
-            value={negativeDemos.some((d) => d.id === activePresetId) ? activePresetId : ''}
-            onChange={(ev) => { const hit = negativeDemos.find((d) => d.id === ev.target.value); if (hit) loadPreset(hit); }}
-            className="h-6 px-1.5 rounded-[5px] border border-[var(--tz-outline)] bg-[var(--tz-panel)] text-[11px] text-[var(--tz-muted)]"
-          >
-            <option value="">Негативные тесты…</option>
-            {negativeDemos.map((d) => <option key={d.id} value={d.id}>{d.titleRu}</option>)}
-          </select>
+          {devtoolsEnabled && (
+            <>
+              <span className="text-[var(--tz-outline)] mx-1">|</span>
+              <select
+                aria-label="Негативные примеры валидации UML"
+                value={negativeDemos.some((d) => d.id === activePresetId) ? activePresetId : ''}
+                onChange={(ev) => { const hit = negativeDemos.find((d) => d.id === ev.target.value); if (hit) loadPreset(hit); }}
+                className="h-6 px-1.5 rounded-[5px] border border-[var(--tz-outline)] bg-[var(--tz-panel)] text-[11px] text-[var(--tz-muted)]"
+              >
+                <option value="">Негативные тесты…</option>
+                {negativeDemos.map((d) => <option key={d.id} value={d.id}>{d.titleRu}</option>)}
+              </select>
+            </>
+          )}
           <div className="ml-auto flex items-center gap-1">
             <button type="button" disabled={!canUndoUmlHistory(history)} onClick={() => { setHistory((p) => undoUmlHistory(p)); setRevision((r) => r + 1); }} title={canUndoUmlHistory(history) ? 'Отменить правку UML (Ctrl+Z)' : 'Нет правок для отмены'} className="h-6 px-1.5 inline-flex items-center rounded-[5px] border border-[var(--tz-outline)] bg-[var(--tz-button)] disabled:opacity-40"><Undo2 className="w-3 h-3" /></button>
             <button type="button" disabled={!canRedoUmlHistory(history)} onClick={() => { setHistory((p) => redoUmlHistory(p)); setRevision((r) => r + 1); }} title={canRedoUmlHistory(history) ? 'Повторить правку UML (Ctrl+Shift+Z)' : 'Нет отменённых правок для повтора'} className="h-6 px-1.5 inline-flex items-center rounded-[5px] border border-[var(--tz-outline)] bg-[var(--tz-button)] disabled:opacity-40"><Redo2 className="w-3 h-3" /></button>
@@ -707,13 +736,13 @@ export const UmlWorkbenchModal: React.FC<UmlWorkbenchModalProps> = ({
         </section>
 
         <section className="flex-1 min-w-[300px] flex flex-col border-r border-[var(--tz-outline)] min-h-0 bg-[var(--tz-inset)]">
-          <div className="shrink-0 px-2 py-1 border-b border-[var(--tz-outline)]/70 bg-[var(--tz-panel)] flex items-center justify-between gap-2 text-[11px]">
-            <div className="flex items-center gap-1">
-              <button type="button" onClick={() => setPreviewMode('structure')} className={`h-6 px-2 rounded border ${previewMode === 'structure' ? 'border-[var(--tz-accent)] bg-[var(--tz-accent)]/15 text-[var(--tz-text)]' : 'border-[var(--tz-outline)] text-[var(--tz-muted)]'}`}>Структура SVG</button>
-              <button type="button" onClick={() => setPreviewMode('compiled')} className={`h-6 px-2 rounded border ${previewMode === 'compiled' ? 'border-[var(--tz-accent)] bg-[var(--tz-accent)]/15 text-[var(--tz-text)]' : 'border-[var(--tz-outline)] text-[var(--tz-muted)]'}`}>{format === 'tikz-uml' ? 'Эталон PDF/PNG' : 'PlantUML SVG'}</button>
-              {isStale && <span className="px-1.5 py-0.5 rounded bg-[var(--tz-warn-bg)] text-[var(--tz-warn)] border border-[var(--tz-warn-border)]">Устарело</span>}
+          <div className="shrink-0 px-2 py-1 border-b border-[var(--tz-outline)]/70 bg-[var(--tz-panel)] flex flex-wrap items-center justify-between gap-1.5 text-[11px]">
+            <div className="flex items-center gap-1 shrink-0">
+              <button type="button" onClick={() => setPreviewMode('structure')} className={`h-6 px-2 rounded border whitespace-nowrap ${previewMode === 'structure' ? 'border-[var(--tz-accent)] bg-[var(--tz-accent)]/15 text-[var(--tz-text)]' : 'border-[var(--tz-outline)] text-[var(--tz-muted)]'}`}>Структура SVG</button>
+              <button type="button" onClick={() => setPreviewMode('compiled')} className={`h-6 px-2 rounded border whitespace-nowrap ${previewMode === 'compiled' ? 'border-[var(--tz-accent)] bg-[var(--tz-accent)]/15 text-[var(--tz-text)]' : 'border-[var(--tz-outline)] text-[var(--tz-muted)]'}`}>{format === 'tikz-uml' ? 'Эталон PDF/PNG' : 'PlantUML SVG'}</button>
+              {isStale && <span className="px-1.5 py-0.5 rounded bg-[var(--tz-warn-bg)] text-[var(--tz-warn)] border border-[var(--tz-warn-border)] whitespace-nowrap">Устарело</span>}
             </div>
-            <div className="flex items-center gap-1">
+            <div className="flex flex-wrap items-center gap-1 shrink-0">
               {format === 'tikz-uml' ? (
                 <WorkbenchExportButtons
                   disabled={!builtPdfBase64 || isStale}

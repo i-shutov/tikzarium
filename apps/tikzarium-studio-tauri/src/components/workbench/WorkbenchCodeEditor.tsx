@@ -10,6 +10,7 @@ export interface WorkbenchCodeEditorProps {
   ariaLabel?: string;
   onChange: (nextLf: string, caretOffset: number) => void;
   onCaretMove: (caretOffset: number, currentValue: string) => void;
+  onToggleSoftWrap?: () => void;
 }
 
 export const WorkbenchCodeEditor: React.FC<WorkbenchCodeEditorProps> = ({
@@ -22,6 +23,7 @@ export const WorkbenchCodeEditor: React.FC<WorkbenchCodeEditorProps> = ({
   ariaLabel,
   onChange,
   onCaretMove,
+  onToggleSoftWrap,
 }) => {
   const fontPx = fontSizePt;
   const lineHeightPx = Math.round(fontSizePt * 1.45);
@@ -53,6 +55,12 @@ export const WorkbenchCodeEditor: React.FC<WorkbenchCodeEditorProps> = ({
         }}
         onKeyUp={(ev) => {
           onCaretMove(ev.currentTarget.selectionStart ?? 0, ev.currentTarget.value);
+        }}
+        onKeyDown={(ev) => {
+          if (onToggleSoftWrap && ev.altKey && !ev.ctrlKey && !ev.metaKey && ev.code === 'KeyZ') {
+            ev.preventDefault();
+            onToggleSoftWrap();
+          }
         }}
         className="flex-1 min-w-0 p-2 bg-transparent text-[var(--tz-text)] font-mono outline-none resize-none"
         style={{ fontSize: `${fontPx}px`, lineHeight: `${lineHeightPx}px` }}

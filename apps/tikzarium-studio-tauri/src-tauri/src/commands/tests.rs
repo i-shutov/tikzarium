@@ -657,12 +657,13 @@ fn cancel_builds_by_target_isolates_tex_and_asymptote_jobs() {
         timeout: Duration::from_secs(5),
     };
 
-    // Cancelling "tex" leaves Asymptote, Typst, and PlantUML uncancelled.
+    // Cancelling "tex" leaves Asymptote, Typst, PlantUML, and BPMN uncancelled.
     let tex1 = BuildService::new();
     let asy1 = AsymptoteBuildService::new();
     let typ1 = TypstBuildService::new();
     let puml1 = tikzarium_core::PlantUmlBuildService::new();
-    cancel_builds_by_target(&tex1, &asy1, &typ1, &puml1, Some("tex")).unwrap();
+    let bpmn1 = BuildService::new();
+    cancel_builds_by_target(&tex1, &asy1, &typ1, &puml1, &bpmn1, Some("tex")).unwrap();
     assert!(matches!(tex1.run(&tex_req), Err(BuildError::Cancelled)));
     assert!(!matches!(
         asy1.run(&asy_req),
@@ -672,13 +673,25 @@ fn cancel_builds_by_target_isolates_tex_and_asymptote_jobs() {
         typ1.run(&typ_req),
         Err(TypstBuildError::Cancelled)
     ));
+    assert!(!matches!(bpmn1.run(&tex_req), Err(BuildError::Cancelled)));
+
+    // Cancelling "bpmn" leaves main TeX, Asymptote, and Typst uncancelled.
+    let tex_b = BuildService::new();
+    let asy_b = AsymptoteBuildService::new();
+    let typ_b = TypstBuildService::new();
+    let puml_b = tikzarium_core::PlantUmlBuildService::new();
+    let bpmn_b = BuildService::new();
+    cancel_builds_by_target(&tex_b, &asy_b, &typ_b, &puml_b, &bpmn_b, Some("bpmn")).unwrap();
+    assert!(!matches!(tex_b.run(&tex_req), Err(BuildError::Cancelled)));
+    assert!(matches!(bpmn_b.run(&tex_req), Err(BuildError::Cancelled)));
 
     // Cancelling "asymptote" leaves TeX and Typst uncancelled.
     let tex2 = BuildService::new();
     let asy2 = AsymptoteBuildService::new();
     let typ2 = TypstBuildService::new();
     let puml2 = tikzarium_core::PlantUmlBuildService::new();
-    cancel_builds_by_target(&tex2, &asy2, &typ2, &puml2, Some("asymptote")).unwrap();
+    let bpmn2 = BuildService::new();
+    cancel_builds_by_target(&tex2, &asy2, &typ2, &puml2, &bpmn2, Some("asymptote")).unwrap();
     assert!(!matches!(tex2.run(&tex_req), Err(BuildError::Cancelled)));
     assert!(matches!(
         asy2.run(&asy_req),
@@ -694,7 +707,8 @@ fn cancel_builds_by_target_isolates_tex_and_asymptote_jobs() {
     let asy_t = AsymptoteBuildService::new();
     let typ_t = TypstBuildService::new();
     let puml_t = tikzarium_core::PlantUmlBuildService::new();
-    cancel_builds_by_target(&tex_t, &asy_t, &typ_t, &puml_t, Some("typst")).unwrap();
+    let bpmn_t = BuildService::new();
+    cancel_builds_by_target(&tex_t, &asy_t, &typ_t, &puml_t, &bpmn_t, Some("typst")).unwrap();
     assert!(!matches!(tex_t.run(&tex_req), Err(BuildError::Cancelled)));
     assert!(!matches!(
         asy_t.run(&asy_req),
@@ -710,8 +724,9 @@ fn cancel_builds_by_target_isolates_tex_and_asymptote_jobs() {
     let asy3 = AsymptoteBuildService::new();
     let typ3 = TypstBuildService::new();
     let puml3 = tikzarium_core::PlantUmlBuildService::new();
-    assert!(cancel_builds_by_target(&tex3, &asy3, &typ3, &puml3, Some("bogus")).is_err());
-    cancel_builds_by_target(&tex3, &asy3, &typ3, &puml3, None).unwrap();
+    let bpmn3 = BuildService::new();
+    assert!(cancel_builds_by_target(&tex3, &asy3, &typ3, &puml3, &bpmn3, Some("bogus")).is_err());
+    cancel_builds_by_target(&tex3, &asy3, &typ3, &puml3, &bpmn3, None).unwrap();
     assert!(matches!(tex3.run(&tex_req), Err(BuildError::Cancelled)));
     assert!(matches!(
         asy3.run(&asy_req),
@@ -721,6 +736,7 @@ fn cancel_builds_by_target_isolates_tex_and_asymptote_jobs() {
         typ3.run(&typ_req),
         Err(TypstBuildError::Cancelled)
     ));
+    assert!(matches!(bpmn3.run(&tex_req), Err(BuildError::Cancelled)));
 }
 
 #[test]

@@ -50,8 +50,8 @@ export const WorkbenchDependenciesTab: React.FC<WorkbenchDependenciesTabProps> =
 }) => {
   return (
     <div className="flex-1 min-h-0 overflow-y-auto p-2.5 space-y-2.5">
-      <div className="flex items-center justify-between gap-2">
-        <span className="text-[11px] text-[var(--tz-muted)]">{summaryLabel}</span>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="text-[11px] text-[var(--tz-muted)] min-w-0 truncate">{summaryLabel}</span>
         <button
           type="button"
           data-testid={refreshButtonTestId}
@@ -66,7 +66,7 @@ export const WorkbenchDependenciesTab: React.FC<WorkbenchDependenciesTabProps> =
                   : 'Проверить контрольные суммы (SHA-256) локальных зависимостей'
           }
           onClick={onRefresh}
-          className="h-6 px-2 inline-flex items-center gap-1 rounded border border-[var(--tz-outline)] bg-[var(--tz-panel)] hover:bg-[var(--tz-hover)] disabled:opacity-40 text-[11px]"
+          className="h-6 px-2 inline-flex items-center gap-1 rounded border border-[var(--tz-outline)] bg-[var(--tz-panel)] hover:bg-[var(--tz-hover)] disabled:opacity-40 text-[11px] whitespace-nowrap shrink-0"
         >
           <RefreshCw className={`w-3 h-3 ${depChecking ? 'animate-spin' : ''}`} />
           <span>Проверить файлы</span>

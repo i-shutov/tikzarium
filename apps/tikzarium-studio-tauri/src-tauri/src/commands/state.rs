@@ -24,6 +24,7 @@ pub struct StudioSessionInner {
     pub active_asy_build: Arc<AsymptoteBuildService>,
     pub active_typst_build: Arc<TypstBuildService>,
     pub active_plantuml_build: Arc<PlantUmlBuildService>,
+    pub active_bpmn_build: Arc<BuildService>,
     pub fs_watchers: HashMap<String, RecommendedWatcher>,
 }
 
@@ -35,6 +36,7 @@ impl Default for StudioSessionInner {
             active_asy_build: Arc::new(AsymptoteBuildService::new()),
             active_typst_build: Arc::new(TypstBuildService::new()),
             active_plantuml_build: Arc::new(PlantUmlBuildService::new()),
+            active_bpmn_build: Arc::new(BuildService::new()),
             fs_watchers: HashMap::new(),
         }
     }
@@ -471,6 +473,7 @@ pub(super) fn cancel_builds_by_target(
     active_asy: &AsymptoteBuildService,
     active_typst: &TypstBuildService,
     active_plantuml: &PlantUmlBuildService,
+    active_bpmn: &BuildService,
     target: Option<&str>,
 ) -> Result<(), String> {
     match target {
@@ -479,6 +482,7 @@ pub(super) fn cancel_builds_by_target(
             active_asy.cancel();
             active_typst.cancel();
             active_plantuml.cancel();
+            active_bpmn.cancel();
             Ok(())
         }
         Some("tex") => {
@@ -495,6 +499,10 @@ pub(super) fn cancel_builds_by_target(
         }
         Some("plantuml") => {
             active_plantuml.cancel();
+            Ok(())
+        }
+        Some("bpmn") => {
+            active_bpmn.cancel();
             Ok(())
         }
         Some(other) => Err(format!("Неизвестная цель отмены сборки: '{other}'")),
@@ -515,6 +523,7 @@ pub fn tz_cancel_active_build(
         &guard.active_asy_build,
         &guard.active_typst_build,
         &guard.active_plantuml_build,
+        &guard.active_bpmn_build,
         target.as_deref(),
     )?;
     Ok(true)

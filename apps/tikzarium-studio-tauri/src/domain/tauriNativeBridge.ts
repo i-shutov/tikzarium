@@ -459,7 +459,7 @@ export async function tauriSetWindowTitle(
 
 export async function tauriCancelActiveBuild(
   explicitGlobal?: Record<string, unknown>,
-  target?: 'all' | 'tex' | 'asymptote' | 'typst' | 'plantuml'
+  target?: 'all' | 'tex' | 'asymptote' | 'typst' | 'plantuml' | 'bpmn'
 ): Promise<boolean> {
   if (!isTauriRuntime(explicitGlobal)) return false;
   return invokeTauriCommand<boolean>(

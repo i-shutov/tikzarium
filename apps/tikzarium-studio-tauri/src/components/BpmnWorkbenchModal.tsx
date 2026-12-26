@@ -47,7 +47,13 @@ import type {
   BpmnPresetSpec,
   BpmnShapeKind,
 } from '../domain/bpmnStudio';
-import { isTauriRuntime, tauriValidateAndExportBpmn } from '../domain/tauriNativeBridge';
+import { computeSourceDigest } from '../domain/sourceDigest';
+import {
+  isTauriRuntime,
+  tauriCancelActiveBuild,
+  tauriExportAuthoritativePdf,
+  tauriValidateAndExportBpmn,
+} from '../domain/tauriNativeBridge';
 import type { TauriBpmnValidateExportResponse, TauriRuntimeInfo } from '../domain/tauriNativeBridge';
 import { isImeComposingEvent, useModalFocusAndEscape } from './StudioModalShell';
 import { WorkbenchCodeEditor } from './workbench/WorkbenchCodeEditor';
@@ -477,12 +483,61 @@ export const BpmnWorkbenchModal: React.FC<BpmnWorkbenchModalProps> = ({
   }, [pushXml, selectedId, xml]);
 
   const handleExportSvg = useCallback(() => {
+    if (errorCount > 0) {
+      const msg = `Экспорт SVG заблокирован: в схеме BPMN есть ошибки валидации (${errorCount}). Исправьте ошибки XML/BPMN перед экспортом.`;
+      setStatusMessage(msg);
+      setDockTab('validation');
+      onNotify?.(msg);
+      return;
+    }
+    const isNativeFresh =
+      nativeResult?.ok && nativeResult.svgMarkup && nativeResultXml === xml;
     const svgName = `${filename.replace(/\.bpmn$/i, '')}.svg`;
-    downloadBlob(buildBpmnPreviewSvg(model), svgName, 'image/svg+xml;charset=utf-8');
-    const msg = `Экспортирован SVG: ${svgName}.`;
+    const markup = isNativeFresh ? nativeResult.svgMarkup! : buildBpmnPreviewSvg(model);
+    downloadBlob(markup, svgName, 'image/svg+xml;charset=utf-8');
+    const msg = isNativeFresh
+      ? `Экспортирован проверенный SVG (Rust BPMN): ${svgName}.`
+      : `Экспортирован предпросмотр SVG: ${svgName}.`;
     setStatusMessage(msg);
     onNotify?.(msg);
-  }, [filename, model, onNotify]);
+  }, [errorCount, filename, model, nativeResult, nativeResultXml, onNotify, xml]);
+
+  const handleCancelNativeBuild = useCallback(async () => {
+    nativeReqSeqRef.current += 1;
+    await tauriCancelActiveBuild(undefined, 'bpmn');
+    setExportingNative(false);
+    setStatusMessage('Сборка BPMN отменена.');
+    onNotify?.('Сборка BPMN отменена.');
+  }, [onNotify]);
+
+  const handleDownloadNativePdf = useCallback(async () => {
+    if (!nativeResult?.pdfBase64 || !nativeResult.ok || nativeResultXml !== xml) {
+      setStatusMessage('Экспорт PDF заблокирован: нет актуального PDF для текущей ревизии BPMN.');
+      return;
+    }
+    const targetName = `${filename.replace(/\.bpmn$/i, '')}.pdf`;
+    if (isTauriRuntime()) {
+      try {
+        const digest = computeSourceDigest(xml);
+        const exported = await tauriExportAuthoritativePdf(
+          nativeResult.pdfBase64,
+          targetName,
+          digest,
+          digest
+        );
+        if (!exported) return;
+        const msg = `Экспортирован PDF BPMN: ${exported.path}`;
+        setStatusMessage(msg);
+        onNotify?.(msg);
+      } catch (err) {
+        const msg = `Ошибка экспорта PDF BPMN: ${err instanceof Error ? err.message : String(err)}`;
+        setStatusMessage(msg);
+        onNotify?.(msg);
+      }
+      return;
+    }
+    downloadBase64(nativeResult.pdfBase64, targetName, 'application/pdf');
+  }, [filename, nativeResult, nativeResultXml, onNotify, xml]);
 
   const handleNativeExportPdf = useCallback(async () => {
     if (!isTauriRuntime()) return setStatusMessage('Экспорт PDF через XeLaTeX доступен только в окне Tauri v2.');
@@ -644,22 +699,31 @@ export const BpmnWorkbenchModal: React.FC<BpmnWorkbenchModalProps> = ({
           <button type="button" onClick={handleUndo} disabled={!canUndoBpmnHistory(history)} title={canUndoBpmnHistory(history) ? 'Отменить правку BPMN (Ctrl+Z)' : 'Нет правок для отмены'} className="tz-btn w-7 px-0"><Undo2 className="w-3.5 h-3.5" /></button>
           <button type="button" onClick={handleRedo} disabled={!canRedoBpmnHistory(history)} title={canRedoBpmnHistory(history) ? 'Повторить правку BPMN (Ctrl+Shift+Z)' : 'Нет отменённых правок для повтора'} className="tz-btn w-7 px-0"><Redo2 className="w-3.5 h-3.5" /></button>
           <button type="button" onClick={handleExportXml} title="Сохранить схему BPMN 2.0 XML (.bpmn, Ctrl+S)" className="tz-btn"><Download className="w-3 h-3" />.bpmn</button>
-          <button type="button" onClick={handleExportSvg} title="Экспортировать векторный SVG-снимок схемы" className="tz-btn"><Download className="w-3 h-3" />.svg</button>
-          <button
-            type="button"
-            onClick={handleNativeExportPdf}
-            disabled={exportingNative || !isTauriRuntime()}
-            title={
-              exportingNative
-                ? 'Выполняется проверка и сборка PDF…'
-                : isTauriRuntime()
+          <button type="button" onClick={handleExportSvg} disabled={errorCount > 0} title={errorCount > 0 ? `Экспорт SVG заблокирован (${errorCount} ош.)` : 'Экспортировать векторный SVG-снимок схемы'} className="tz-btn disabled:opacity-40"><Download className="w-3 h-3" />.svg</button>
+          {exportingNative ? (
+            <button
+              type="button"
+              data-testid="bpmn-cancel-build-btn"
+              onClick={() => void handleCancelNativeBuild()}
+              className="tz-btn border-[var(--tz-err-border)] bg-[var(--tz-err-bg)] text-[var(--tz-err)]"
+            >
+              <Square className="w-3 h-3" /><span>Отмена</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={handleNativeExportPdf}
+              disabled={!isTauriRuntime()}
+              title={
+                isTauriRuntime()
                   ? 'Проверить схему и собрать PDF/PNG через XeLaTeX (Ctrl+Enter)'
                   : 'Экспорт PDF доступен только в настольном приложении'
-            }
-            className="tz-btn-primary"
-          >
-            <Play className="w-3 h-3" />{exportingNative ? 'Сборка…' : 'XeLaTeX PDF'}
-          </button>
+              }
+              className="tz-btn-primary"
+            >
+              <Play className="w-3 h-3" />XeLaTeX PDF
+            </button>
+          )}
           <button type="button" onClick={onOpenDoctor} title="Проверка TeX и доступных движков" className="tz-btn w-7 px-0"><Stethoscope className="w-3.5 h-3.5" /></button>
         </>
       }
@@ -931,10 +995,10 @@ export const BpmnWorkbenchModal: React.FC<BpmnWorkbenchModalProps> = ({
                           type="button"
                           disabled={isNativeStale || !nativeResult.ok}
                           title={isNativeStale ? 'XML изменён после последней сборки — пересоберите для актуального PDF.' : undefined}
-                          onClick={() => downloadBase64(nativeResult.pdfBase64!, `${filename.replace(/\.bpmn$/i, '')}.pdf`, 'application/pdf')}
+                          onClick={() => void handleDownloadNativePdf()}
                           className="h-6 px-2 rounded border border-[var(--tz-accent)] text-[var(--tz-link)] text-[11px] hover:bg-[var(--tz-hover)] disabled:opacity-40 disabled:cursor-not-allowed"
                         >
-                          Скачать XeLaTeX PDF
+                          Экспорт XeLaTeX PDF
                         </button>
                       )}
                     </div>
@@ -964,6 +1028,25 @@ export const BpmnWorkbenchModal: React.FC<BpmnWorkbenchModalProps> = ({
                       <div className="leading-snug">{d.messageRu}</div>
                     </button>
                   ))
+                )}
+                {nativeResult?.diagnostics && nativeResult.diagnostics.length > 0 && (
+                  <div className="space-y-1.5 pt-1 border-t border-[var(--tz-outline)]">
+                    <div className="text-[11px] font-semibold text-[var(--tz-muted)]">Диагностика Rust BPMN</div>
+                    {nativeResult.diagnostics.map((d, idx) => (
+                      <button
+                        key={`rust-${d.code}-${d.elementId ?? 'doc'}-${idx}`}
+                        type="button"
+                        onClick={() => { if (d.elementId) setSelectedId(d.elementId); jumpToLine(d.line); }}
+                        className="w-full text-left p-2 rounded border border-[var(--tz-outline)] bg-[var(--tz-window)] hover:bg-[var(--tz-hover)] space-y-1"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-mono text-[11px] font-semibold" style={{ color: d.severity === 'error' ? 'var(--tz-syn-math)' : 'var(--tz-syn-num)' }}>{d.code}</span>
+                          <span className="text-[11px] text-[var(--tz-muted)] tabular-nums">стр. {d.line}</span>
+                        </div>
+                        <div className="leading-snug">{d.messageRu}</div>
+                      </button>
+                    ))}
+                  </div>
                 )}
               </div>
             )}

@@ -4632,7 +4632,7 @@ export default function App() {
             </div>
           )}
 
-          {workspaceDomainMode !== 'tex' && activeTab === 'studio' ? (
+          {workspaceDomainMode !== 'tex' && activeTab === 'studio' && workspaceToolset.enabledDomains.length === 0 ? (
             <div className="flex items-center gap-1.5 min-w-0">
               <button
                 type="button"
@@ -4653,7 +4653,7 @@ export default function App() {
                       : 'BPMN 2.0'}
               </span>
             </div>
-          ) : activeTab === 'studio' ? (
+          ) : activeTab === 'studio' && workspaceDomainMode === 'tex' ? (
           <>
           <div className="inline-flex items-center gap-1 min-w-0 shrink">
             <select
@@ -5262,7 +5262,13 @@ export default function App() {
         {activeTab === 'studio' && (
           <>
             {asymptoteModalMounted && (
-              <Suspense fallback={null}>
+              <Suspense
+                fallback={
+                  <div className="flex-1 flex items-center justify-center bg-[var(--tz-window)] text-xs text-[var(--tz-muted)]">
+                    Загрузка мастерской Asymptote…
+                  </div>
+                }
+              >
                 <div className={workspaceDomainMode === 'asy' ? 'flex flex-1 min-h-0 flex-col' : 'hidden'}>
                   <AsymptoteWorkbenchModal
                     open={workspaceDomainMode === 'asy'}
@@ -5277,7 +5283,13 @@ export default function App() {
               </Suspense>
             )}
             {typstModalMounted && (
-              <Suspense fallback={null}>
+              <Suspense
+                fallback={
+                  <div className="flex-1 flex items-center justify-center bg-[var(--tz-window)] text-xs text-[var(--tz-muted)]">
+                    Загрузка мастерской Typst / CeTZ…
+                  </div>
+                }
+              >
                 <div className={workspaceDomainMode === 'typ' ? 'flex flex-1 min-h-0 flex-col' : 'hidden'}>
                   <TypstWorkbenchModal
                     open={workspaceDomainMode === 'typ'}
@@ -5292,11 +5304,18 @@ export default function App() {
               </Suspense>
             )}
             {umlMounted && (
-              <Suspense fallback={null}>
+              <Suspense
+                fallback={
+                  <div className="flex-1 flex items-center justify-center bg-[var(--tz-window)] text-xs text-[var(--tz-muted)]">
+                    Загрузка мастерской UML 2.5…
+                  </div>
+                }
+              >
                 <div className={workspaceDomainMode === 'uml' ? 'flex flex-1 min-h-0 flex-col' : 'hidden'}>
                   <UmlWorkbenchModal
                     open={workspaceDomainMode === 'uml'}
                     embedMode="inline"
+                    devtoolsEnabled={devtoolsEnabled}
                     onClose={() => setWorkspaceDomainMode('tex')}
                     runtimeInfo={tauriRuntimeInfo}
                     fontSizePt={fontSizePt}
@@ -5307,7 +5326,13 @@ export default function App() {
               </Suspense>
             )}
             {bpmnMounted && (
-              <Suspense fallback={null}>
+              <Suspense
+                fallback={
+                  <div className="flex-1 flex items-center justify-center bg-[var(--tz-window)] text-xs text-[var(--tz-muted)]">
+                    Загрузка мастерской BPMN 2.0…
+                  </div>
+                }
+              >
                 <div className={workspaceDomainMode === 'bpmn' ? 'flex flex-1 min-h-0 flex-col' : 'hidden'}>
                   <BpmnWorkbenchModal
                     open={workspaceDomainMode === 'bpmn'}
