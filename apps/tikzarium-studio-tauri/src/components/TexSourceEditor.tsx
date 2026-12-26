@@ -76,6 +76,7 @@ interface TexSourceEditorProps {
   onHoverPrimitive: (id: number | null) => void;
   onAdoptRawLine: (lineNumber: number) => void;
   onAdoptAllRawLines: () => void;
+  onCleanLegacyN1?: () => void;
   fontSizePt: 12 | 14 | 16 | 18 | 20 | 24;
   onChangeFontSizePt: (pt: 12 | 14 | 16 | 18 | 20 | 24) => void;
   softWrap: boolean;
@@ -145,6 +146,7 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
   onHoverPrimitive,
   onAdoptRawLine,
   onAdoptAllRawLines,
+  onCleanLegacyN1,
   fontSizePt,
   onChangeFontSizePt,
   softWrap,
@@ -2035,25 +2037,38 @@ function lineFirstTokenOffset(src: string, lineNum: number): { offset: number; c
               <span>Поиск</span>
             </button>
 
-            {metaStats.ownedCount > 0 && (
-              <button
-                type="button"
-                data-testid="toggle-compact-meta-btn"
-                onClick={() => setCompactMetaPreview((v) => !v)}
-                aria-pressed={compactMetaPreview}
-                title="Показывать/скрывать служебные комментарии привязки к холсту"
-                className={`inline-flex items-center gap-1 px-1.5 py-0.5 text-[11px] font-medium rounded border transition-colors whitespace-nowrap shrink-0 ${
-                  compactMetaPreview
-                    ? 'bg-[var(--tz-active)] text-[var(--tz-text)] border-[var(--tz-accent)]'
-                    : 'bg-[var(--tz-button)] text-[var(--tz-muted)] hover:text-[var(--tz-text)] border-[var(--tz-outline)]'
-                }`}
-              >
-                {compactMetaPreview ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
-                <span className="hidden xl:inline">Метки</span>
-                <span className="text-[11px] px-1 rounded bg-[var(--tz-inset)] text-[var(--tz-muted)]">
-                  {compactMetaPreview ? 'свёрн.' : 'полн.'}
-                </span>
-              </button>
+            {metaStats.metadataChars > 0 && (
+              <>
+                <button
+                  type="button"
+                  data-testid="toggle-compact-meta-btn"
+                  onClick={() => setCompactMetaPreview((v) => !v)}
+                  aria-pressed={compactMetaPreview}
+                  title="Показывать/скрывать служебные комментарии привязки к холсту"
+                  className={`inline-flex items-center gap-1 px-1.5 py-0.5 text-[11px] font-medium rounded border transition-colors whitespace-nowrap shrink-0 ${
+                    compactMetaPreview
+                      ? 'bg-[var(--tz-active)] text-[var(--tz-text)] border-[var(--tz-accent)]'
+                      : 'bg-[var(--tz-button)] text-[var(--tz-muted)] hover:text-[var(--tz-text)] border-[var(--tz-outline)]'
+                  }`}
+                >
+                  {compactMetaPreview ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
+                  <span className="hidden xl:inline">Метки</span>
+                  <span className="text-[11px] px-1 rounded bg-[var(--tz-inset)] text-[var(--tz-muted)]">
+                    {compactMetaPreview ? 'свёрн.' : 'полн.'}
+                  </span>
+                </button>
+                {onCleanLegacyN1 && (
+                  <button
+                    type="button"
+                    data-testid="clean-legacy-n1-btn"
+                    onClick={onCleanLegacyN1}
+                    title="Удалить устаревшие служебные комментарии % tikzarium:n1: и оставить чистый TikZ"
+                    className="inline-flex items-center gap-1 px-1.5 py-0.5 text-[11px] font-medium rounded bg-[var(--tz-warn-bg)] hover:bg-[var(--tz-hover)] text-[var(--tz-warn)] border border-[var(--tz-warn-border)] whitespace-nowrap shrink-0"
+                  >
+                    <span>Очистить метки</span>
+                  </button>
+                )}
+              </>
             )}
 
             {activeLineAdoptable ? (

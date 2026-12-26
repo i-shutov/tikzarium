@@ -2476,12 +2476,52 @@ ${generateOwnedLine(1, 'arrow', { start_x: '0.50cm', start_y: '1.50cm', end_x: '
 \\end{document}
 `;
 
+  const cleanOpticalLines = [
+    generateOwnedLine(1, 'line', { start_x: '0.40cm', start_y: '1.80cm', end_x: '5.80cm', end_y: '1.80cm' }, '  ', { emitLegacyN1: false }),
+    generateOwnedLine(2, 'rectangle', { start_x: '2.30cm', start_y: '0.70cm', end_x: '3.10cm', end_y: '2.90cm' }, '  ', { emitLegacyN1: false }),
+    generateOwnedLine(3, 'circle', { center_x: '2.70cm', center_y: '1.80cm', radius: '0.85cm' }, '  ', { emitLegacyN1: false }),
+    generateOwnedLine(4, 'cubic', {
+      start_x: '0.60cm',
+      start_y: '2.45cm',
+      control1_x: '1.80cm',
+      control1_y: '2.45cm',
+      control2_x: '3.40cm',
+      control2_y: '2.25cm',
+      end_x: '4.70cm',
+      end_y: '1.80cm',
+    }, '  ', { emitLegacyN1: false }),
+    generateOwnedLine(5, 'arrow', {
+      start_x: '0.60cm',
+      start_y: '1.15cm',
+      end_x: '4.70cm',
+      end_y: '1.80cm',
+      tip: 'Stealth',
+    }, '  ', { emitLegacyN1: false }),
+    generateOwnedLine(6, 'node', { x: '4.85cm', y: '2.25cm', mode: 'math', content: 'F_1 (f = 20\\,\\text{мм})' }, '  ', { emitLegacyN1: false }),
+  ].join('\n');
+
+  const cleanOpticsSource = `\\documentclass[tikz,border=6pt]{standalone}
+\\usepackage{fontspec}
+\\usepackage{unicode-math}
+\\usepackage{tikz}
+\\usetikzlibrary{arrows.meta,calc,positioning}
+\\setmainfont{DejaVu Serif}
+% Авторский макрос сохраняется без изменений при любых GUI-патчах:
+\\newcommand{\\myOpticsNote}[1]{\\node[font=\\footnotesize, anchor=west] at (0.40cm,0.25cm) {#1};}
+\\begin{document}
+\\begin{tikzpicture}
+${cleanOpticalLines}
+  \\myOpticsNote{Оптическая ось и фокус собирающей линзы (\\% точность PGF)}
+\\end{tikzpicture}
+\\end{document}
+`;
+
   return [
     {
       id: 'cubic-owned',
       filename: 'optics_lens_n1.tex',
-      titleRu: 'Оптическая схема: тонкая линза',
-      subtitleRu: 'Собирающая линза, оптическая ось, лучи и фокус F1 (6 интерактивных объектов)',
+      titleRu: 'Оптическая схема (совм. формат n1)',
+      subtitleRu: 'Собирающая линза, оптическая ось, лучи и фокус F1 (legacy-совместимость n1)',
       lineEnding: 'LF',
       dataDependencies: [],
       source: cubicOwnedSource,
@@ -2521,6 +2561,15 @@ ${generateOwnedLine(1, 'arrow', { start_x: '0.50cm', start_y: '1.50cm', end_x: '
       lineEnding: 'LF',
       dataDependencies: [],
       source: errorDemoSource,
+    },
+    {
+      id: 'optics-clean',
+      filename: 'optics_lens.tex',
+      titleRu: 'Оптическая схема: тонкая линза',
+      subtitleRu: 'Собирающая линза, оптическая ось, лучи и фокус F1 (чистый TikZ без служебных меток)',
+      lineEnding: 'LF',
+      dataDependencies: [],
+      source: cleanOpticsSource,
     },
   ];
 }

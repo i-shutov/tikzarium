@@ -101,6 +101,30 @@ pub(super) fn error_references_telemetry_prelude(err: &BuildError) -> bool {
     })
 }
 
+pub(super) fn remap_telemetry_node_lines(
+    nodes: &mut [PgfNodeTelemetry],
+    line_offset: usize,
+    injected_begin_line: Option<usize>,
+) {
+    if line_offset == 0 && injected_begin_line.is_none() {
+        return;
+    }
+    let sentinel = Path::new("_tz_telemetry_wrapped.tex");
+    for node in nodes.iter_mut() {
+        if node.line == 0 {
+            continue;
+        }
+        let (mapped, _) = map_diagnostic_line_and_note(
+            Some(sentinel),
+            Some(node.line),
+            line_offset,
+            injected_begin_line,
+            Some(sentinel),
+        );
+        node.line = mapped.unwrap_or(0);
+    }
+}
+
 pub(super) fn telemetry_nodes_to_hitboxes(nodes: &[PgfNodeTelemetry]) -> Vec<PdfUnderlayHitboxDto> {
     nodes
         .iter()
@@ -768,6 +792,19 @@ pub async fn tz_render_pdf_underlay(
             }
         };
 
+        let pre_compile_sha = if compile_from_saved {
+            fs::read_to_string(&compile_source)
+                .ok()
+                .map(|s| sha256_hex(&s))
+        } else {
+            None
+        };
+        let canonical_compile_source = if compile_from_saved {
+            compile_source.canonicalize().ok()
+        } else {
+            None
+        };
+        let canonical_project_root = project_root.as_ref().and_then(|r| r.canonicalize().ok());
         let telemetry_log_path = work_dir.path().join(TELEMETRY_LOG_NAME);
         let driver_plan = prepare_telemetry_driver(
             work_dir.path(),
@@ -809,7 +846,7 @@ pub async fn tz_render_pdf_underlay(
             Err(ref err) if used_driver && error_references_telemetry_prelude(err) => {
                 used_driver = false;
                 let fallback_req = BuildRequest {
-                    source: compile_source,
+                    source: compile_source.clone(),
                     xelatex: engine_bin,
                     pdf_renderer: env.pdf_renderer.clone(),
                     options: BuildOptions {
@@ -830,10 +867,20 @@ pub async fn tz_render_pdf_underlay(
             Ok(artifact) => {
                 let pdf_path = work_dir.path().join("figure.pdf");
                 let _ = fs::write(&pdf_path, &artifact.pdf);
-                let png_data_url =
-                    rasterize_pdf_page_at_dpi(env.pdf_renderer.as_deref(), &pdf_path, 1, dpi)
-                        .ok()
-                        .map(|bytes| format!("data:image/png;base64,{}", BASE64.encode(bytes)));
+                let (png_data_url, raster_error_ru) =
+                    match rasterize_pdf_page_at_dpi(env.pdf_renderer.as_deref(), &pdf_path, 1, dpi)
+                    {
+                        Ok(bytes) => (
+                            Some(format!("data:image/png;base64,{}", BASE64.encode(bytes))),
+                            None,
+                        ),
+                        Err(err_msg) => (
+                            None,
+                            Some(format!(
+                                "PDF собран, но растеризация pdftoppm/pdftocairo не удалась: {err_msg}"
+                            )),
+                        ),
+                    };
                 let diagnostics = map_diagnostics_with_offset(
                     &artifact.diagnostics,
                     line_offset,
@@ -845,13 +892,16 @@ pub async fn tz_render_pdf_underlay(
                 });
                 let (out_width_pt, out_height_pt) =
                     page_box.map_or((width_pt, height_pt), |b| (b.width_bp, b.height_bp));
-                let telemetry = if used_driver {
+                let mut telemetry = if used_driver {
                     read_telemetry_log_bounded(&telemetry_log_path)
                         .map(|log| parse_pgf_telemetry_from_log(&log, page_box))
                         .unwrap_or_default()
                 } else {
                     PgfTelemetrySnapshot::default()
                 };
+                if !compile_from_saved && (line_offset > 0 || injected_begin_line.is_some()) {
+                    remap_telemetry_node_lines(&mut telemetry.nodes, line_offset, injected_begin_line);
+                }
                 let hitboxes = telemetry_nodes_to_hitboxes(&telemetry.nodes);
                 let objects_rendered = telemetry.nodes.len().max(1);
                 let telemetry_nodes: Vec<PgfNodeTelemetryDto> = telemetry
@@ -898,10 +948,35 @@ pub async fn tz_render_pdf_underlay(
                     })
                     .collect();
                 let dependencies_count = artifact.dependencies.len();
-                let dependency_hashes_verified = compile_from_saved
-                    && !used_driver
-                    && artifact.project_dependencies.recorder_complete()
-                    && artifact.project_dependencies.build_inputs_verified();
+                let dependency_hashes_verified = if !compile_from_saved {
+                    false
+                } else if !used_driver {
+                    artifact.project_dependencies.recorder_complete()
+                        && artifact.project_dependencies.build_inputs_verified()
+                } else {
+                    let post_compile_sha = fs::read_to_string(&compile_source)
+                        .ok()
+                        .map(|s| sha256_hex(&s));
+                    let source_unchanged = pre_compile_sha.is_some()
+                        && pre_compile_sha == post_compile_sha;
+                    let source_recorded = canonical_compile_source.as_ref().is_some_and(|canon| {
+                        artifact.dependencies.iter().any(|dep| {
+                            dep == canon
+                                || dep.canonicalize().ok().as_ref() == Some(canon)
+                        })
+                    });
+                    let local_deps_readable = canonical_project_root.as_ref().is_some_and(|root| {
+                        artifact
+                            .dependencies
+                            .iter()
+                            .filter(|dep| dep.starts_with(root))
+                            .all(|dep| dep.is_file())
+                    });
+                    artifact.project_dependencies.recorder_complete()
+                        && source_unchanged
+                        && source_recorded
+                        && local_deps_readable
+                };
                 let engine_ver = env
                     .engine_version(engine_kind)
                     .unwrap_or_else(|| "-no-shell-escape".to_owned());
@@ -928,7 +1003,7 @@ pub async fn tz_render_pdf_underlay(
                     diagnostics,
                     dependencies_count,
                     dependency_hashes_verified,
-                    error_ru: None,
+                    error_ru: raster_error_ru,
                 }
             }
             Err(build_err) => {
@@ -1207,6 +1282,23 @@ mod tests {
         let hitboxes = telemetry_nodes_to_hitboxes(&snap.nodes);
         assert!(hitboxes.iter().any(|h| h.object_id == "pgf:0:nodeA"));
         assert!(hitboxes.iter().any(|h| h.object_id == "pgf:0:nodeB"));
+
+        let mut wrapped_nodes = vec![PgfNodeTelemetry {
+            pic_idx: 0,
+            name: "n1".to_owned(),
+            shape: "rectangle".to_owned(),
+            line: 10,
+            cx_cm: 1.0,
+            cy_cm: 1.0,
+            min_x_cm: 0.5,
+            min_y_cm: 0.5,
+            max_x_cm: 1.5,
+            max_y_cm: 1.5,
+            anchors: Vec::new(),
+        }];
+        remap_telemetry_node_lines(&mut wrapped_nodes, 4, Some(6));
+        // Line 10 - 4 (header) = 6, minus 1 for injected \begin{document} at line 6 (local 2) => 5.
+        assert_eq!(wrapped_nodes[0].line, 5);
 
         let has_pgfplots = std::process::Command::new("kpsewhich")
             .arg("pgfplots.sty")

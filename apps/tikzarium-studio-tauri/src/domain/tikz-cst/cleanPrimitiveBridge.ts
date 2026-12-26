@@ -146,6 +146,10 @@ function extractOptionValues(
 
   for (let i = 0; i < tokens.length; i++) {
     const tok = tokens[i];
+    if (tok === '|<->|') {
+      target.callout = 'dim';
+      continue;
+    }
     if (tok === '->' || tok === '<-' || tok === '<->' || tok === '|->') {
       hasArrowTip = true;
       continue;
@@ -244,14 +248,21 @@ function parseSimpleCommandText(rawCommand: string): ParsedCommandResult | null 
   if (len === 0) return null;
 
   let p = 0;
+  const values: Record<string, string> = {};
+  if (startsWithAt(clean, 0, len, '\\onslide<')) {
+    const gt = clean.indexOf('>', 9);
+    if (gt === -1) return null;
+    values.beamer_spec = clean.slice(9, gt).trim();
+    p = skipWsAndComments(clean, gt + 1, len);
+  }
   let isDraw = false;
   let isNode = false;
-  if (startsWithAt(clean, 0, len, '\\draw') && (len === 5 || !/[A-Za-z]/.test(clean[5]))) {
+  if (startsWithAt(clean, p, len, '\\draw') && (p + 5 >= len || !/[A-Za-z]/.test(clean[p + 5]))) {
     isDraw = true;
-    p = 5;
-  } else if (startsWithAt(clean, 0, len, '\\node') && (len === 5 || !/[A-Za-z]/.test(clean[5]))) {
+    p += 5;
+  } else if (startsWithAt(clean, p, len, '\\node') && (p + 5 >= len || !/[A-Za-z]/.test(clean[p + 5]))) {
     isNode = true;
-    p = 5;
+    p += 5;
   } else {
     return null;
   }
@@ -265,7 +276,6 @@ function parseSimpleCommandText(rawCommand: string): ParsedCommandResult | null 
     p = close;
   }
 
-  const values: Record<string, string> = {};
   const optMeta = extractOptionValues(rawOptions, values, isNode);
 
   if (isNode) {
@@ -442,8 +452,16 @@ function parseSimpleCommandText(rawCommand: string): ParsedCommandResult | null 
     };
   }
 
-  // 4. `\draw (x1,y1) -- [optional inline node...] (x2,y2);`
-  if (startsWithAt(clean, p, len, '--')) {
+  // 4. `\draw (x1,y1) -- | |- | -| [optional inline node...] (x2,y2);`
+  const connMatch = startsWithAt(clean, p, len, '--')
+    ? '--'
+    : startsWithAt(clean, p, len, '|-')
+      ? '|-'
+      : startsWithAt(clean, p, len, '-|')
+        ? '-|'
+        : null;
+  if (connMatch) {
+    if (connMatch !== '--') values.routing = connMatch;
     p = skipWsAndComments(clean, p + 2, len);
     let hasInlineNode = false;
 

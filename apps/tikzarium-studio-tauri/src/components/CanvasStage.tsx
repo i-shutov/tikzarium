@@ -242,6 +242,7 @@ interface CanvasStageProps {
   selectedCstStatementId?: string | null;
   onSelectCstStatement?: (statementId: string) => void;
   showLayersDockShortcut?: boolean;
+  onJumpToLine?: (line: number) => void;
   packageObjects?: RecognizedPackageObject[];
   selectedPackageObjectId?: string | null;
   onSelectPackageObject?: (objectId: string | null) => void;
@@ -349,6 +350,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
   selectedCstStatementId = null,
   onSelectCstStatement,
   showLayersDockShortcut = false,
+  onJumpToLine,
   packageObjects = [],
   selectedPackageObjectId = null,
   onSelectPackageObject,
@@ -3590,7 +3592,37 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                       cmToSvgX={cmToSvgX}
                       cmToSvgY={cmToSvgY}
                       pxPerCm={PX_PER_CM}
+                      telemetryNodes={pdfUnderlay?.response?.telemetryNodes}
+                      telemetryAxes={pdfUnderlay?.response?.telemetryAxes}
                     />
+                    {activeTool === 'select' &&
+                      onJumpToLine &&
+                      pdfUnderlay?.response?.hitboxes?.map((hb) => {
+                        if (!hb.lineNumber || hb.lineNumber < 1) return null;
+                        const hx = cmToSvgX(hb.minXCm);
+                        const hy = cmToSvgY(hb.maxYCm);
+                        const hw = Math.max(4, cmToSvgX(hb.maxXCm) - hx);
+                        const hh = Math.max(4, cmToSvgY(hb.minYCm) - hy);
+                        return (
+                          <rect
+                            key={`hitbox-${hb.objectId}`}
+                            data-testid="canvas-pdf-hitbox"
+                            x={hx}
+                            y={hy}
+                            width={hw}
+                            height={hh}
+                            fill="transparent"
+                            stroke="transparent"
+                            className="cursor-pointer hover:stroke-[var(--tz-ok)] hover:stroke-dasharray-[2,2]"
+                            onClick={(ev) => {
+                              ev.stopPropagation();
+                              onJumpToLine(hb.lineNumber);
+                            }}
+                          >
+                            <title>{`${hb.labelRu} · стр. ${hb.lineNumber}`}</title>
+                          </rect>
+                        );
+                      })}
                     {renderInteractiveHandlesSvg()}
                   </g>
                 )}

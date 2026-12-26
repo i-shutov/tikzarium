@@ -16,6 +16,8 @@ export interface TemplateCreationOptions {
   includeCyrillicFontspec: boolean;
   borderPt: 4 | 6 | 10;
   lineEnding: 'LF' | 'CRLF';
+  /** Defaults to `true` for legacy test callers; Studio UI passes `false` for pure Clean TikZ. */
+  emitLegacyN1?: boolean;
 }
 
 export interface DocumentTemplateSpec {
@@ -200,63 +202,69 @@ function buildPreambleLines(
 
 function buildBodyOwnedLines(
   templateId: DocumentTemplateId,
-  includeCyrillic: boolean
+  includeCyrillic: boolean,
+  emitLegacyN1 = true
 ): string[] {
+  const gen = (
+    id: number,
+    tool: Parameters<typeof generateOwnedLine>[1],
+    values: Record<string, string>
+  ) => generateOwnedLine(id, tool, values, '  ', { emitLegacyN1 });
   switch (templateId) {
     case 'diagram':
       return [
         '% Шаблон «Диаграмма»: блоки, стрелки связей и дуга обратной связи',
-        generateOwnedLine(1, 'rectangle', {
+        gen(1, 'rectangle', {
           start_x: '0.35cm',
           start_y: '1.45cm',
           end_x: '1.85cm',
           end_y: '2.45cm',
         }),
-        generateOwnedLine(2, 'node', {
+        gen(2, 'node', {
           x: '1.10cm',
           y: '1.95cm',
           mode: 'text',
           content: includeCyrillic ? 'Вход .tex' : 'Input .tex',
         }),
-        generateOwnedLine(3, 'arrow', {
+        gen(3, 'arrow', {
           start_x: '1.85cm',
           start_y: '1.95cm',
           end_x: '2.45cm',
           end_y: '1.95cm',
           tip: 'Stealth',
         }),
-        generateOwnedLine(4, 'rectangle', {
+        gen(4, 'rectangle', {
           start_x: '2.45cm',
           start_y: '1.45cm',
           end_x: '4.05cm',
           end_y: '2.45cm',
         }),
-        generateOwnedLine(5, 'node', {
+        gen(5, 'node', {
           x: '3.25cm',
           y: '1.95cm',
           mode: 'text',
           content: 'XeLaTeX',
         }),
-        generateOwnedLine(6, 'arrow', {
+        gen(6, 'arrow', {
           start_x: '4.05cm',
           start_y: '1.95cm',
           end_x: '4.65cm',
           end_y: '1.95cm',
           tip: 'Stealth',
         }),
-        generateOwnedLine(7, 'rectangle', {
+        gen(7, 'rectangle', {
           start_x: '4.65cm',
           start_y: '1.45cm',
           end_x: '5.90cm',
           end_y: '2.45cm',
         }),
-        generateOwnedLine(8, 'node', {
+        gen(8, 'node', {
           x: '5.28cm',
           y: '1.95cm',
           mode: 'text',
           content: 'PDF',
         }),
-        generateOwnedLine(9, 'cubic', {
+        gen(9, 'cubic', {
           start_x: '5.28cm',
           start_y: '1.45cm',
           control1_x: '4.50cm',
@@ -271,27 +279,27 @@ function buildBodyOwnedLines(
     case 'plot':
       return [
         '% Шаблон «График»: координатные оси X/Y, асимптота и переходная кривая U(t)',
-        generateOwnedLine(1, 'arrow', {
+        gen(1, 'arrow', {
           start_x: '0.65cm',
           start_y: '0.65cm',
           end_x: '5.75cm',
           end_y: '0.65cm',
           tip: 'Stealth',
         }),
-        generateOwnedLine(2, 'arrow', {
+        gen(2, 'arrow', {
           start_x: '0.65cm',
           start_y: '0.65cm',
           end_x: '0.65cm',
           end_y: '3.35cm',
           tip: 'Stealth',
         }),
-        generateOwnedLine(3, 'line', {
+        gen(3, 'line', {
           start_x: '0.65cm',
           start_y: '2.50cm',
           end_x: '5.45cm',
           end_y: '2.50cm',
         }),
-        generateOwnedLine(4, 'cubic', {
+        gen(4, 'cubic', {
           start_x: '0.65cm',
           start_y: '0.65cm',
           control1_x: '1.65cm',
@@ -301,18 +309,18 @@ function buildBodyOwnedLines(
           end_x: '5.40cm',
           end_y: '2.50cm',
         }),
-        generateOwnedLine(5, 'circle', {
+        gen(5, 'circle', {
           center_x: '2.05cm',
           center_y: '2.48cm',
           radius: '0.12cm',
         }),
-        generateOwnedLine(6, 'node', {
+        gen(6, 'node', {
           x: '5.45cm',
           y: '0.32cm',
           mode: 'math',
           content: includeCyrillic ? 't,\\,\\text{мс}' : 't\\,\\mathrm{(ms)}',
         }),
-        generateOwnedLine(7, 'node', {
+        gen(7, 'node', {
           x: '3.55cm',
           y: '3.05cm',
           mode: 'math',
@@ -323,24 +331,24 @@ function buildBodyOwnedLines(
     case 'optics':
       return [
         '% Шаблон «Схема оптики»: главная оптическая ось, собирающая линза и фокус F_1',
-        generateOwnedLine(1, 'line', {
+        gen(1, 'line', {
           start_x: '0.40cm',
           start_y: '1.85cm',
           end_x: '5.80cm',
           end_y: '1.85cm',
         }),
-        generateOwnedLine(2, 'rectangle', {
+        gen(2, 'rectangle', {
           start_x: '2.35cm',
           start_y: '0.75cm',
           end_x: '3.05cm',
           end_y: '2.95cm',
         }),
-        generateOwnedLine(3, 'circle', {
+        gen(3, 'circle', {
           center_x: '2.70cm',
           center_y: '1.85cm',
           radius: '0.85cm',
         }),
-        generateOwnedLine(4, 'cubic', {
+        gen(4, 'cubic', {
           start_x: '0.60cm',
           start_y: '2.50cm',
           control1_x: '1.85cm',
@@ -350,14 +358,14 @@ function buildBodyOwnedLines(
           end_x: '4.75cm',
           end_y: '1.85cm',
         }),
-        generateOwnedLine(5, 'arrow', {
+        gen(5, 'arrow', {
           start_x: '0.60cm',
           start_y: '1.20cm',
           end_x: '4.75cm',
           end_y: '1.85cm',
           tip: 'Stealth',
         }),
-        generateOwnedLine(6, 'node', {
+        gen(6, 'node', {
           x: '4.90cm',
           y: '2.30cm',
           mode: 'math',
@@ -368,37 +376,37 @@ function buildBodyOwnedLines(
     case 'geometry':
       return [
         '% Шаблон «Геометрический чертёж»: вписанная окружность, секущая и радиус-вектор',
-        generateOwnedLine(1, 'rectangle', {
+        gen(1, 'rectangle', {
           start_x: '1.55cm',
           start_y: '0.65cm',
           end_x: '4.05cm',
           end_y: '3.15cm',
         }),
-        generateOwnedLine(2, 'circle', {
+        gen(2, 'circle', {
           center_x: '2.80cm',
           center_y: '1.90cm',
           radius: '1.25cm',
         }),
-        generateOwnedLine(3, 'line', {
+        gen(3, 'line', {
           start_x: '0.95cm',
           start_y: '0.85cm',
           end_x: '4.85cm',
           end_y: '2.95cm',
         }),
-        generateOwnedLine(4, 'arrow', {
+        gen(4, 'arrow', {
           start_x: '2.80cm',
           start_y: '1.90cm',
           end_x: '3.68cm',
           end_y: '2.78cm',
           tip: 'Stealth',
         }),
-        generateOwnedLine(5, 'node', {
+        gen(5, 'node', {
           x: '2.65cm',
           y: '1.55cm',
           mode: 'math',
           content: 'O(x_0,y_0)',
         }),
-        generateOwnedLine(6, 'node', {
+        gen(6, 'node', {
           x: '3.45cm',
           y: '2.45cm',
           mode: 'math',
@@ -409,7 +417,7 @@ function buildBodyOwnedLines(
     case 'minimal':
       return [
         '% Стартовый примитив TikZarium (готов к редактированию на холсте и в коде):',
-        generateOwnedLine(1, 'arrow', {
+        gen(1, 'arrow', {
           start_x: '0.80cm',
           start_y: '1.85cm',
           end_x: '4.80cm',
@@ -421,21 +429,21 @@ function buildBodyOwnedLines(
     case 'msu-scientific':
       return [
         '% Научный чертёж МГУ / ГОСТ: переносимые шрифты, палитра CourseScience и прямые единицы СИ',
-        generateOwnedLine(1, 'arrow', {
+        gen(1, 'arrow', {
           start_x: '0.60cm',
           start_y: '0.80cm',
           end_x: '5.40cm',
           end_y: '0.80cm',
           tip: 'Stealth',
         }),
-        generateOwnedLine(2, 'arrow', {
+        gen(2, 'arrow', {
           start_x: '0.60cm',
           start_y: '0.80cm',
           end_x: '0.60cm',
           end_y: '3.20cm',
           tip: 'Stealth',
         }),
-        generateOwnedLine(3, 'cubic', {
+        gen(3, 'cubic', {
           start_x: '0.80cm',
           start_y: '1.00cm',
           control1_x: '2.00cm',
@@ -445,7 +453,7 @@ function buildBodyOwnedLines(
           end_x: '4.90cm',
           end_y: '1.10cm',
         }),
-        generateOwnedLine(4, 'node', {
+        gen(4, 'node', {
           x: '2.80cm',
           y: '3.25cm',
           mode: 'math',
@@ -486,7 +494,11 @@ export function buildDocumentFromTemplate(
   const finalFilename = fileCheck.valid ? fileCheck.normalized : spec.defaultFilename;
 
   const preamble = buildPreambleLines(spec, options);
-  const bodyLines = buildBodyOwnedLines(spec.id, options.includeCyrillicFontspec);
+  const bodyLines = buildBodyOwnedLines(
+    spec.id,
+    options.includeCyrillicFontspec,
+    options.emitLegacyN1 ?? true
+  );
   const eol = options.lineEnding === 'CRLF' ? '\r\n' : '\n';
 
   const bodyEnv = spec.id === 'circuit' ? 'circuitikz' : 'tikzpicture';

@@ -103,6 +103,7 @@ export const NewDocumentTemplateModal: React.FC<NewDocumentTemplateModalProps> =
       includeCyrillicFontspec,
       borderPt,
       lineEnding,
+      emitLegacyN1: false,
     }),
     [borderPt, filenameCheck.normalized, filenameCheck.valid, filenameInput, includeCyrillicFontspec, lineEnding]
   );

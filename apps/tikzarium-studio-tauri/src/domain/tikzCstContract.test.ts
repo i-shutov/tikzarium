@@ -22,6 +22,10 @@ import type {
   TikzStatementKind,
 } from './tikz-cst';
 import { computeSourceDigest } from './sourceDigest';
+import { buildSpecimenDocuments, analyzeTexDiagnostics } from './tikzEngine';
+import { buildDocumentFromTemplate } from './documentTemplates';
+import { parseScenePackageObjects } from './packageCanvasSemantics';
+import { tauriParseTikzCst, tauriPlanTikzConstraintPatch } from './tauriNativeBridge';
 
 interface ContractCase {
   id: string;
@@ -326,4 +330,66 @@ test('20/20 courses-tikz MSU samples parse cleanly through TS Clean-TikZ CST', (
       assert.ok(doc.pictures.length >= 1, `${file}: expected >= 1 tikzpicture`);
     }
   }
+});
+
+test('Wave UIX-3: optics-clean specimen & emitLegacyN1=false templates emit pure Clean TikZ', () => {
+  const cleanSpec = buildSpecimenDocuments().find((d) => d.id === 'optics-clean');
+  assert.ok(cleanSpec, 'Expected optics-clean specimen');
+  assert.equal(cleanSpec.filename, 'optics_lens.tex');
+  assert.equal(cleanSpec.source.includes('tikzarium:n1:'), false);
+  const errs = analyzeTexDiagnostics(cleanSpec.source).filter((d) => d.severity === 'error');
+  assert.deepEqual(errs, []);
+  const cleanObjs = parseScenePackageObjects(cleanSpec.source);
+  assert.ok(cleanObjs.length >= 5, `Expected >=5 clean objects, got ${cleanObjs.length}`);
+
+  const tpl = buildDocumentFromTemplate('optics', {
+    filename: 'clean_optics_tpl.tex',
+    includeCyrillicFontspec: true,
+    borderPt: 6,
+    lineEnding: 'LF',
+    emitLegacyN1: false,
+  });
+  assert.equal(tpl.source.includes('tikzarium:n1:'), false);
+  assert.ok(parseScenePackageObjects(tpl.source).length >= 5);
+});
+
+test('Wave UIX-3: tauriParseTikzCst and tauriPlanTikzConstraintPatch invoke exact IPC commands', async () => {
+  const calls: Array<{ cmd: string; args: Record<string, unknown> }> = [];
+  const mockGlobal = {
+    __TAURI_INTERNALS__: {
+      invoke: async (cmd: string, args: Record<string, unknown>) => {
+        calls.push({ cmd, args });
+        if (cmd === 'tz_parse_tikz_cst') {
+          return {
+            ok: true,
+            document: {
+              revision: 1,
+              sourceSha256: 'abc',
+              byteLen: 1,
+              utf16Len: 1,
+              lineEnding: 'lf',
+              preamble: [],
+              pictures: [],
+              opaqueCount: 0,
+              refusedCount: 0,
+              legacyN1Count: 0,
+            },
+            errorRu: null,
+          };
+        }
+        return { ok: true, sourceRevision: 1, beforeSha256: 'abc', edits: [], refusalRu: null };
+      },
+    },
+  };
+  const parsed = await tauriParseTikzCst('\\begin{tikzpicture}\\end{tikzpicture}', 1, mockGlobal);
+  assert.equal(parsed.ok, true);
+  const planned = await tauriPlanTikzConstraintPatch(
+    { source: 'x', revision: 1, expectedSha256: 'abc', mode: 'clean_legacy_n1' },
+    mockGlobal
+  );
+  assert.equal(planned.ok, true);
+  assert.deepEqual(
+    calls.map((c) => c.cmd),
+    ['tz_parse_tikz_cst', 'tz_plan_tikz_constraint_patch']
+  );
 });

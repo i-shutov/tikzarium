@@ -1789,15 +1789,17 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                   Стиль #{copiedStylePassport.sourcePrimitiveId}
                 </button>
               )}
-              <button
-                type="button"
-                onClick={() => onDetachPrimitive(selectedPrimitive.id)}
-                title="Убрать метку привязки к холсту и оставить чистую команду TikZ для ручной правки"
-                className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[var(--tz-muted)] hover:text-[var(--tz-text)] border border-[var(--tz-outline)] whitespace-nowrap"
-              >
-                <Unlink className="w-2.5 h-2.5" />
-                <span>Отвязать</span>
-              </button>
+              {selectedPrimitive.metadataPart.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => onDetachPrimitive(selectedPrimitive.id)}
+                  title="Убрать устаревшую метку привязки и оставить чистую команду TikZ"
+                  className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[var(--tz-muted)] hover:text-[var(--tz-text)] border border-[var(--tz-outline)] whitespace-nowrap"
+                >
+                  <Unlink className="w-2.5 h-2.5" />
+                  <span>Очистить метку</span>
+                </button>
+              )}
               <button
                 type="button"
                 onClick={onDeleteSelected}

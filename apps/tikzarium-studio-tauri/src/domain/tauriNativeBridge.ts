@@ -1244,3 +1244,127 @@ export async function tauriValidateAndExportBpmn(
     explicitGlobal
   );
 }
+
+export interface TauriCstSpanUtf16Dto {
+  start: number;
+  end: number;
+  lineStart: number;
+  lineEnd: number;
+}
+
+export interface TauriCstPreambleItemDto {
+  id: number;
+  kind: string;
+  span: TauriCstSpanUtf16Dto;
+  optionsSpan: TauriCstSpanUtf16Dto | null;
+  argSpan: TauriCstSpanUtf16Dto | null;
+  name: string | null;
+}
+
+export interface TauriCstStatementSummaryDto {
+  id: number;
+  kind: string;
+  span: TauriCstSpanUtf16Dto;
+  decidability: string;
+  rawCommand: string;
+  legacyN1Span: TauriCstSpanUtf16Dto | null;
+  children: TauriCstStatementSummaryDto[];
+}
+
+export interface TauriCstPictureDto {
+  id: number;
+  span: TauriCstSpanUtf16Dto;
+  optionsSpan: TauriCstSpanUtf16Dto | null;
+  statements: TauriCstStatementSummaryDto[];
+}
+
+export interface TauriCstDocumentDto {
+  revision: number;
+  sourceSha256: string;
+  byteLen: number;
+  utf16Len: number;
+  lineEnding: string;
+  preamble: TauriCstPreambleItemDto[];
+  pictures: TauriCstPictureDto[];
+  opaqueCount: number;
+  refusedCount: number;
+  legacyN1Count: number;
+}
+
+export interface TauriParseTikzCstResponse {
+  ok: boolean;
+  document: TauriCstDocumentDto | null;
+  errorRu: string | null;
+}
+
+export interface TauriPlanTikzConstraintPatchRequest {
+  source: string;
+  revision: number;
+  expectedSha256: string;
+  mode: 'clean_legacy_n1' | 'span_replace';
+  startByte?: number;
+  endByte?: number;
+  startOffset?: number;
+  endOffset?: number;
+  replacement?: string;
+  descriptionRu?: string;
+}
+
+export interface TauriCstPatchEditDto {
+  startOffset: number;
+  endOffset: number;
+  startByte: number;
+  endByte: number;
+  expectedOld: string;
+  replacement: string;
+  descriptionRu: string;
+}
+
+export interface TauriCstPatchPlanResponse {
+  ok: boolean;
+  sourceRevision: number;
+  beforeSha256: string;
+  edits: TauriCstPatchEditDto[];
+  refusalRu: string | null;
+}
+
+/** Invokes the native Rust Clean-TikZ CST parser returning camelCase UTF-16 spans. */
+export async function tauriParseTikzCst(
+  source: string,
+  revision: number,
+  explicitGlobal?: Record<string, unknown>
+): Promise<TauriParseTikzCstResponse> {
+  if (!isTauriRuntime(explicitGlobal)) {
+    return {
+      ok: false,
+      document: null,
+      errorRu: 'Нативный Rust CST-парсер доступен только в окне Tauri v2.',
+    };
+  }
+  return invokeTauriCommand<TauriParseTikzCstResponse>(
+    'tz_parse_tikz_cst',
+    { source, revision },
+    explicitGlobal
+  );
+}
+
+/** Invokes the native Rust CST constraint patch planner (clean_legacy_n1 / span_replace). */
+export async function tauriPlanTikzConstraintPatch(
+  request: TauriPlanTikzConstraintPatchRequest,
+  explicitGlobal?: Record<string, unknown>
+): Promise<TauriCstPatchPlanResponse> {
+  if (!isTauriRuntime(explicitGlobal)) {
+    return {
+      ok: false,
+      sourceRevision: request.revision,
+      beforeSha256: computeHexDigest(request.source),
+      edits: [],
+      refusalRu: 'Нативный Rust CST-патчер доступен только в окне Tauri v2.',
+    };
+  }
+  return invokeTauriCommand<TauriCstPatchPlanResponse>(
+    'tz_plan_tikz_constraint_patch',
+    { req: request },
+    explicitGlobal
+  );
+}

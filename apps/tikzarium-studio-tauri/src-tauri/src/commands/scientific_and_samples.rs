@@ -241,21 +241,209 @@ pub fn tz_plan_scientific_literal_edit(
     )
 }
 
+/// Converts a UTF-8 byte offset within `source` to a UTF-16 code-unit offset for JS/TS interop.
+pub(super) fn utf8_byte_to_utf16(source: &str, byte_offset: usize) -> usize {
+    let mut clamped = byte_offset.min(source.len());
+    while clamped > 0 && !source.is_char_boundary(clamped) {
+        clamped -= 1;
+    }
+    source[..clamped].encode_utf16().count()
+}
+
+/// Converts a UTF-16 code-unit offset within `source` to a UTF-8 byte offset.
+pub(super) fn utf16_to_utf8_byte(source: &str, utf16_offset: usize) -> usize {
+    let mut acc_u16 = 0usize;
+    for (byte_idx, ch) in source.char_indices() {
+        if acc_u16 >= utf16_offset {
+            return byte_idx;
+        }
+        acc_u16 += ch.len_utf16();
+    }
+    source.len()
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CstSpanUtf16Dto {
+    pub start: usize,
+    pub end: usize,
+    pub line_start: usize,
+    pub line_end: usize,
+}
+
+impl CstSpanUtf16Dto {
+    fn from_byte_span(
+        source: &str,
+        span: &tikzarium_extensions::tikz_cst::ByteSpan,
+    ) -> Self {
+        Self {
+            start: utf8_byte_to_utf16(source, span.start),
+            end: utf8_byte_to_utf16(source, span.end),
+            line_start: span.line_start,
+            line_end: span.line_end,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CstPreambleItemDto {
+    pub id: usize,
+    pub kind: String,
+    pub span: CstSpanUtf16Dto,
+    pub options_span: Option<CstSpanUtf16Dto>,
+    pub arg_span: Option<CstSpanUtf16Dto>,
+    pub name: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CstStatementSummaryDto {
+    pub id: usize,
+    pub kind: String,
+    pub span: CstSpanUtf16Dto,
+    pub decidability: String,
+    pub raw_command: String,
+    pub legacy_n1_span: Option<CstSpanUtf16Dto>,
+    pub children: Vec<CstStatementSummaryDto>,
+}
+
+fn convert_cst_statement(
+    source: &str,
+    stmt: &tikzarium_extensions::tikz_cst::TikzStatement,
+) -> CstStatementSummaryDto {
+    use tikzarium_extensions::tikz_cst::TikzStatementKind;
+    let (kind, legacy_n1_span, children) = match &stmt.kind {
+        TikzStatementKind::ScopeBlock { body, .. } => (
+            "scope",
+            None,
+            body.iter().map(|c| convert_cst_statement(source, c)).collect(),
+        ),
+        TikzStatementKind::LayerBlock { body, .. } => (
+            "layer",
+            None,
+            body.iter().map(|c| convert_cst_statement(source, c)).collect(),
+        ),
+        TikzStatementKind::ForeachBlock { .. } => ("foreach", None, Vec::new()),
+        TikzStatementKind::TikzMathBlock { .. } => ("tikzmath", None, Vec::new()),
+        TikzStatementKind::AxisBlock { .. } => ("axis", None, Vec::new()),
+        TikzStatementKind::PathStatement { legacy_n1_span, .. } => (
+            "path",
+            legacy_n1_span
+                .as_ref()
+                .map(|s| CstSpanUtf16Dto::from_byte_span(source, s)),
+            Vec::new(),
+        ),
+        TikzStatementKind::NodeStatement { legacy_n1_span, .. } => (
+            "node",
+            legacy_n1_span
+                .as_ref()
+                .map(|s| CstSpanUtf16Dto::from_byte_span(source, s)),
+            Vec::new(),
+        ),
+        TikzStatementKind::PackageStatement { .. } => ("package", None, Vec::new()),
+        TikzStatementKind::OpaqueSpanNode { .. } => ("opaque", None, Vec::new()),
+        TikzStatementKind::RefusedControlNode { .. } => ("refused", None, Vec::new()),
+    };
+    let decidability = match stmt.decidability {
+        tikzarium_extensions::tikz_cst::DecidabilityClass::ClassA => "class-a",
+        tikzarium_extensions::tikz_cst::DecidabilityClass::ClassB => "class-b",
+        tikzarium_extensions::tikz_cst::DecidabilityClass::ClassC => "class-c",
+    };
+    CstStatementSummaryDto {
+        id: stmt.id,
+        kind: kind.to_owned(),
+        span: CstSpanUtf16Dto::from_byte_span(source, &stmt.span),
+        decidability: decidability.to_owned(),
+        raw_command: stmt.raw_command.clone(),
+        legacy_n1_span,
+        children,
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CstPictureDto {
+    pub id: usize,
+    pub span: CstSpanUtf16Dto,
+    pub options_span: Option<CstSpanUtf16Dto>,
+    pub statements: Vec<CstStatementSummaryDto>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CstDocumentDto {
+    pub revision: u64,
+    pub source_sha256: String,
+    pub byte_len: usize,
+    pub utf16_len: usize,
+    pub line_ending: String,
+    pub preamble: Vec<CstPreambleItemDto>,
+    pub pictures: Vec<CstPictureDto>,
+    pub opaque_count: usize,
+    pub refused_count: usize,
+    pub legacy_n1_count: usize,
+}
+
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ParseTikzCstResponseDto {
     pub ok: bool,
-    pub document: Option<tikzarium_extensions::tikz_cst::TikzCstDocument>,
+    pub document: Option<CstDocumentDto>,
     pub error_ru: Option<String>,
 }
 
-/// Lossless multi-line Clean-TikZ CST parser (`ARCH-API-01`, `TS-1`).
+/// Lossless multi-line Clean-TikZ CST parser (`ARCH-API-01`, `TS-1`), returning camelCase UTF-16 spans.
 #[tauri::command]
 pub fn tz_parse_tikz_cst(source: String, revision: u64) -> ParseTikzCstResponseDto {
     match tikzarium_extensions::tikz_cst::parse_tikz_cst(&source, revision) {
         Ok(doc) => ParseTikzCstResponseDto {
             ok: true,
-            document: Some(doc),
+            document: Some(CstDocumentDto {
+                revision: doc.revision,
+                source_sha256: doc.source_sha256,
+                byte_len: doc.byte_len,
+                utf16_len: source.encode_utf16().count(),
+                line_ending: doc.line_ending,
+                preamble: doc
+                    .preamble
+                    .iter()
+                    .map(|item| CstPreambleItemDto {
+                        id: item.id,
+                        kind: format!("{:?}", item.kind),
+                        span: CstSpanUtf16Dto::from_byte_span(&source, &item.span),
+                        options_span: item
+                            .options_span
+                            .as_ref()
+                            .map(|s| CstSpanUtf16Dto::from_byte_span(&source, s)),
+                        arg_span: item
+                            .arg_span
+                            .as_ref()
+                            .map(|s| CstSpanUtf16Dto::from_byte_span(&source, s)),
+                        name: item.name.clone(),
+                    })
+                    .collect(),
+                pictures: doc
+                    .pictures
+                    .iter()
+                    .map(|pic| CstPictureDto {
+                        id: pic.id,
+                        span: CstSpanUtf16Dto::from_byte_span(&source, &pic.span),
+                        options_span: pic
+                            .options_span
+                            .as_ref()
+                            .map(|s| CstSpanUtf16Dto::from_byte_span(&source, s)),
+                        statements: pic
+                            .statements
+                            .iter()
+                            .map(|s| convert_cst_statement(&source, s))
+                            .collect(),
+                    })
+                    .collect(),
+                opaque_count: doc.opaque_count,
+                refused_count: doc.refused_count,
+                legacy_n1_count: doc.legacy_n1_count,
+            }),
             error_ru: None,
         },
         Err(err) => ParseTikzCstResponseDto {
@@ -263,6 +451,53 @@ pub fn tz_parse_tikz_cst(source: String, revision: u64) -> ParseTikzCstResponseD
             document: None,
             error_ru: Some(err.to_string()),
         },
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CstPatchEditDto {
+    pub start_offset: usize,
+    pub end_offset: usize,
+    pub start_byte: usize,
+    pub end_byte: usize,
+    pub expected_old: String,
+    pub replacement: String,
+    pub description_ru: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CstPatchPlanDto {
+    pub ok: bool,
+    pub source_revision: u64,
+    pub before_sha256: String,
+    pub edits: Vec<CstPatchEditDto>,
+    pub refusal_ru: Option<String>,
+}
+
+fn convert_patch_plan(
+    source: &str,
+    plan: tikzarium_extensions::tikz_cst::CstPatchPlan,
+) -> CstPatchPlanDto {
+    CstPatchPlanDto {
+        ok: plan.ok,
+        source_revision: plan.source_revision,
+        before_sha256: plan.before_sha256,
+        edits: plan
+            .edits
+            .into_iter()
+            .map(|e| CstPatchEditDto {
+                start_offset: utf8_byte_to_utf16(source, e.start_byte),
+                end_offset: utf8_byte_to_utf16(source, e.end_byte),
+                start_byte: e.start_byte,
+                end_byte: e.end_byte,
+                expected_old: e.expected_old,
+                replacement: e.replacement,
+                description_ru: e.description_ru,
+            })
+            .collect(),
+        refusal_ru: plan.refusal_ru,
     }
 }
 
@@ -278,21 +513,23 @@ pub struct PlanTikzConstraintPatchRequest {
     #[serde(default)]
     pub end_byte: Option<usize>,
     #[serde(default)]
+    pub start_offset: Option<usize>,
+    #[serde(default)]
+    pub end_offset: Option<usize>,
+    #[serde(default)]
     pub replacement: Option<String>,
     #[serde(default)]
     pub description_ru: Option<String>,
 }
 
-/// Plans either a byte-checked span replacement or a full legacy `% tikzarium:n1:` cleanup.
+/// Plans either a checked span replacement (UTF-8 byte or UTF-16 offset) or legacy `% tikzarium:n1:` cleanup.
 #[tauri::command]
-pub fn tz_plan_tikz_constraint_patch(
-    req: PlanTikzConstraintPatchRequest,
-) -> tikzarium_extensions::tikz_cst::CstPatchPlan {
-    match req.mode.as_str() {
+pub fn tz_plan_tikz_constraint_patch(req: PlanTikzConstraintPatchRequest) -> CstPatchPlanDto {
+    let plan = match req.mode.as_str() {
         "clean_legacy_n1" => {
             let live_sha = crate::patch_engine::sha256_hex(&req.source);
             if !req.expected_sha256.is_empty() && req.expected_sha256 != live_sha {
-                return tikzarium_extensions::tikz_cst::CstPatchPlan {
+                tikzarium_extensions::tikz_cst::CstPatchPlan {
                     ok: false,
                     source_revision: req.revision,
                     before_sha256: live_sha,
@@ -301,21 +538,28 @@ pub fn tz_plan_tikz_constraint_patch(
                         "Отклонён план очистки устаревшей ревизии исходника (несовпадение SHA-256)."
                             .to_owned(),
                     ),
-                };
+                }
+            } else {
+                tikzarium_extensions::tikz_cst::plan_clean_legacy_n1(&req.source, req.revision)
             }
-            tikzarium_extensions::tikz_cst::plan_clean_legacy_n1(&req.source, req.revision)
         }
         "span_replace" => {
+            let start_byte = req
+                .start_byte
+                .or_else(|| req.start_offset.map(|u| utf16_to_utf8_byte(&req.source, u)));
+            let end_byte = req
+                .end_byte
+                .or_else(|| req.end_offset.map(|u| utf16_to_utf8_byte(&req.source, u)));
             let (Some(start), Some(end), Some(repl)) =
-                (req.start_byte, req.end_byte, req.replacement.as_deref())
+                (start_byte, end_byte, req.replacement.as_deref())
             else {
-                return tikzarium_extensions::tikz_cst::CstPatchPlan {
+                return CstPatchPlanDto {
                     ok: false,
                     source_revision: req.revision,
                     before_sha256: crate::patch_engine::sha256_hex(&req.source),
                     edits: Vec::new(),
                     refusal_ru: Some(
-                        "Для режима 'span_replace' требуются startByte, endByte и replacement."
+                        "Для режима 'span_replace' требуются startOffset/startByte, endOffset/endByte и replacement."
                             .to_owned(),
                     ),
                 };
@@ -341,5 +585,46 @@ pub fn tz_plan_tikz_constraint_patch(
                 "Неизвестный режим патчера CST '{other}'. Допустимы 'clean_legacy_n1' и 'span_replace'."
             )),
         },
+    };
+    convert_patch_plan(&req.source, plan)
+}
+
+#[cfg(test)]
+mod cst_ipc_tests {
+    use super::*;
+
+    #[test]
+    fn cst_ipc_returns_utf16_offsets_for_cyrillic_text() {
+        let src = "\\begin{tikzpicture}\n  \\node {Привет мир}; % tikzarium:n1:abcd\n  \\draw (0,0) -- (1,1);\n\\end{tikzpicture}\n";
+        let resp = tz_parse_tikz_cst(src.to_owned(), 7);
+        assert!(resp.ok, "expected ok CST parse: {:?}", resp.error_ru);
+        let doc = resp.document.unwrap();
+        assert_eq!(doc.revision, 7);
+        assert_eq!(doc.utf16_len, src.encode_utf16().count());
+        assert_ne!(doc.byte_len, doc.utf16_len, "Cyrillic must make UTF-8 != UTF-16");
+        let draw = &doc.pictures[0].statements[1];
+        let u16_units: Vec<u16> = src.encode_utf16().collect();
+        let sliced = String::from_utf16(&u16_units[draw.span.start..draw.span.end]).unwrap();
+        assert_eq!(sliced, "\\draw (0,0) -- (1,1);");
+
+        let sha = crate::patch_engine::sha256_hex(src);
+        let start_u16 = draw.span.start;
+        let end_u16 = draw.span.end;
+        let plan = tz_plan_tikz_constraint_patch(PlanTikzConstraintPatchRequest {
+            source: src.to_owned(),
+            revision: 7,
+            expected_sha256: sha,
+            mode: "span_replace".to_owned(),
+            start_byte: None,
+            end_byte: None,
+            start_offset: Some(start_u16),
+            end_offset: Some(end_u16),
+            replacement: Some("\\draw[thick] (0,0) -- (2,1);".to_owned()),
+            description_ru: Some("Тест UTF-16".to_owned()),
+        });
+        assert!(plan.ok, "expected ok span_replace: {:?}", plan.refusal_ru);
+        assert_eq!(plan.edits[0].expected_old, "\\draw (0,0) -- (1,1);");
+        assert_eq!(plan.edits[0].start_offset, start_u16);
+        assert_eq!(plan.edits[0].end_offset, end_u16);
     }
 }

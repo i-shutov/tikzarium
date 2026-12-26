@@ -44,7 +44,12 @@ import {
   translateOwnedPrimitiveCm,
   applyOwnedPrimitivePatch,
 } from './domain/tikzEngine';
-import { parseTikzCst } from './domain/tikz-cst';
+import {
+  applyMultiSpanCheckedPatch,
+  insertCleanPrimitiveIntoSource,
+  parseTikzCst,
+  planCleanLegacyN1,
+} from './domain/tikz-cst';
 import type { TikzStatement } from './domain/tikz-cst';
 import type { OwnedPrimitive, TexDiagnostic } from './domain/tikzEngine';
 import {
@@ -372,6 +377,7 @@ import {
   tauriOpenRelativeProjectFile,
   tauriPickAndOpenTexFile,
   tauriPlanScientificLiteralEdit,
+  tauriPlanTikzConstraintPatch,
   tauriReloadTexDocument,
   tauriSaveTexDocument,
   tauriScanScientificSource,
@@ -467,12 +473,16 @@ export default function App() {
     const createdIds = new Set(createdDocs.map((d) => d.id));
     return [...createdDocs, ...specimens.filter((s) => !createdIds.has(s.id))];
   }, [createdDocs, specimens]);
-  const [specimenId, setSpecimenId] = useState<string>(specimens[0].id);
-  const [filename, setFilename] = useState<string>(specimens[0].filename);
+  const defaultSpecimen = useMemo(
+    () => specimens.find((s) => s.id === 'optics-clean') ?? specimens[0],
+    [specimens]
+  );
+  const [specimenId, setSpecimenId] = useState<string>(defaultSpecimen.id);
+  const [filename, setFilename] = useState<string>(defaultSpecimen.filename);
   const [savedDirectory, setSavedDirectory] = useState<string | null>(null);
   const [nativeFilePath, setNativeFilePath] = useState<string | null>(null);
   const [txState, setTxState] = useState<SourceTransactionState>(() =>
-    createSourceTransactionState(specimens[0].source, 'Исходный документ', 1, 1)
+    createSourceTransactionState(defaultSpecimen.source, 'Исходный документ', 1, 1)
   );
   const txStateRef = useRef<SourceTransactionState>(txState);
   txStateRef.current = txState;
@@ -484,14 +494,27 @@ export default function App() {
   // Authoring, Multi-Selection & Bidirectional Hover state (P03, P10, P19)
   const [activeTool, setActiveTool] = useState<ActiveCanvasTool>('select');
   const [canvasMode, setCanvasMode] = useState<CanvasMode>('sketch');
-  const [selectedPrimitiveId, setSelectedPrimitiveId] = useState<number | null>(3);
-  const [selectedPrimitiveIds, setSelectedPrimitiveIds] = useState<number[]>([3]);
-  const [selectedPackageObjectId, setSelectedPackageObjectId] = useState<string | null>(null);
+  const initialCleanObj = useMemo(() => {
+    const objs = parseScenePackageObjects(defaultSpecimen.source);
+    return objs.find((o) => o.kind === 'clean-circle') ?? objs[0] ?? null;
+  }, [defaultSpecimen.source]);
+  const [selectedPrimitiveId, setSelectedPrimitiveId] = useState<number | null>(() =>
+    defaultSpecimen.id === 'optics-clean' ? null : 3
+  );
+  const [selectedPrimitiveIds, setSelectedPrimitiveIds] = useState<number[]>(() =>
+    defaultSpecimen.id === 'optics-clean' ? [] : [3]
+  );
+  const [selectedPackageObjectId, setSelectedPackageObjectId] = useState<string | null>(() =>
+    defaultSpecimen.id === 'optics-clean' ? (initialCleanObj?.objectId ?? null) : null
+  );
   const [selectedCstStatementId, setSelectedCstStatementId] = useState<string | null>(null);
   const [hoveredPrimitiveId, setHoveredPrimitiveId] = useState<number | null>(null);
   const [referenceImageUrl, setReferenceImageUrl] = useState<string | null>(null);
   const [activeLine, setActiveLine] = useState<number>(() => {
-    const initial = parseOwnedPrimitives(specimens[0].source);
+    if (defaultSpecimen.id === 'optics-clean' && initialCleanObj) {
+      return initialCleanObj.startLine;
+    }
+    const initial = parseOwnedPrimitives(defaultSpecimen.source);
     return initial.find((p) => p.id === 3)?.lineNumber ?? initial[0]?.lineNumber ?? 1;
   });
   const [searchBarOpen, setSearchBarOpen] = useState<boolean>(false);
@@ -1502,12 +1525,22 @@ export default function App() {
       txStateRef.current = freshTx;
       liveSourceRef.current = { source: doc.source, revision: 1 };
       setTxState(freshTx);
-      const firstId = initialOwned[0]?.id ?? null;
-      setSelectedPrimitiveId(firstId);
-      setSelectedPrimitiveIds(firstId !== null ? [firstId] : []);
-      setSelectedPackageObjectId(null);
-      setSelectedCstStatementId(null);
-      setActiveLine(initialOwned[0]?.lineNumber ?? 1);
+      if (initialOwned.length > 0) {
+        const firstId = initialOwned[0].id;
+        setSelectedPrimitiveId(firstId);
+        setSelectedPrimitiveIds([firstId]);
+        setSelectedPackageObjectId(null);
+        setSelectedCstStatementId(null);
+        setActiveLine(initialOwned[0].lineNumber);
+      } else {
+        const cleanObjs = parseScenePackageObjects(doc.source);
+        const firstClean = cleanObjs.find((o) => o.kind === 'clean-circle') ?? cleanObjs[0] ?? null;
+        setSelectedPrimitiveId(null);
+        setSelectedPrimitiveIds([]);
+        setSelectedPackageObjectId(firstClean?.objectId ?? null);
+        setSelectedCstStatementId(null);
+        setActiveLine(firstClean?.startLine ?? 1);
+      }
       setLineJumpRequest(null);
 
       // No source-analysis timer or sample document can stand in for a real build.
@@ -1536,7 +1569,11 @@ export default function App() {
       saveCurrentFirst: boolean
     ) => {
       const serial = createdDocs.length + 1;
-      const newDoc = buildDocumentFromTemplate(templateId, options, serial);
+      const newDoc = buildDocumentFromTemplate(
+        templateId,
+        { ...options, emitLegacyN1: false },
+        serial
+      );
       const tplSpec = DOCUMENT_TEMPLATES.find((t) => t.id === templateId);
 
       setCreatedDocs((prev) => [newDoc, ...prev.filter((d) => d.filename !== newDoc.filename)]);
@@ -1708,6 +1745,27 @@ export default function App() {
       );
     } catch (error) { setToastBanner(String(error)); return; }
     const b64 = pdfUnderlayResponse.pdfBase64!;
+    const stem = filename.replace(/\.(tex|tikz)$/i, '') || 'figure';
+    if (isTauriRuntime() && builtSha) {
+      void tauriExportAuthoritativePdf(
+        b64,
+        `${stem}.pdf`,
+        computeSourceDigest(source),
+        builtSha
+      )
+        .then((res) => {
+          if (!res) return;
+          setToastBanner(
+            res.ok
+              ? `Экспортирован PDF: ${res.path} (${pdfUnderlayResponse.engineLabelRu}).`
+              : 'Не удалось сохранить PDF.'
+          );
+        })
+        .catch((err) => {
+          setToastBanner(`Ошибка экспорта PDF: ${err instanceof Error ? err.message : String(err)}`);
+        });
+      return;
+    }
     const binary = window.atob(b64);
     const bytes = new Uint8Array(binary.length);
     for (let i = 0; i < binary.length; i++) {
@@ -1716,7 +1774,6 @@ export default function App() {
     const blob = new Blob([bytes], { type: 'application/pdf' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
-    const stem = filename.replace(/\.(tex|tikz)$/i, '') || 'figure';
     a.href = url;
     a.download = `${stem}.pdf`;
     document.body.appendChild(a);
@@ -1821,10 +1878,50 @@ export default function App() {
     const nextValues = { ...draft.values };
     if (smartBind?.fromNodeId) nextValues.from_node = smartBind.fromNodeId;
     if (smartBind?.toNodeId) nextValues.to_node = smartBind.toNodeId;
+    if (!smartBind?.fromNodeId && !smartBind?.toNodeId) {
+      try {
+        const res = insertCleanPrimitiveIntoSource(source, tool, nextValues);
+        pushSourceChange(res.nextSource, `Создан чистый TikZ (${tool})`);
+        const insertedObj = parseScenePackageObjects(res.nextSource).find(
+          (o) => o.startLine === res.insertedLine
+        );
+        setSelectedPrimitiveId(null);
+        setSelectedPrimitiveIds([]);
+        setSelectedPackageObjectId(insertedObj?.objectId ?? null);
+        if (!insertedObj) {
+          const cst = parseTikzCst(res.nextSource);
+          const findAtLine = (stmts: readonly TikzStatement[]): string | null => {
+            for (const s of stmts) {
+              if (s.span.lineStart === res.insertedLine) return s.id;
+              if (s.children.length > 0) {
+                const sub = findAtLine(s.children);
+                if (sub) return sub;
+              }
+            }
+            return null;
+          };
+          for (const pic of cst.pictures) {
+            const sid = findAtLine(pic.statements);
+            if (sid) {
+              setSelectedCstStatementId(sid);
+              break;
+            }
+          }
+        } else {
+          setSelectedCstStatementId(null);
+        }
+        setActiveLine(res.insertedLine);
+        setActiveTool('select');
+        return;
+      } catch {
+        // Fallback to legacy path if values are non-standard.
+      }
+    }
     const { nextSource, newId, insertedLine } = insertOwnedPrimitiveIntoSource(source, tool, nextValues);
     pushSourceChange(nextSource, `Создан примитив #${newId} (${tool})`);
     setSelectedPrimitiveId(newId);
     setSelectedPrimitiveIds([newId]);
+    setSelectedPackageObjectId(null);
     setActiveLine(insertedLine);
     setActiveTool('select');
   };
@@ -2127,10 +2224,40 @@ export default function App() {
     }
     const autoLibs = ensureRequiredLibsForInspectorPatch(base, toolId, values);
     base = autoLibs.nextSource;
+    const hasLegacyOnly =
+      Boolean(values.from_node?.trim()) ||
+      Boolean(values.to_node?.trim()) ||
+      Boolean(values.hatch_pattern?.trim()) ||
+      Boolean(values.decoration_kind?.trim()) ||
+      Boolean(values.custom_style?.trim()) ||
+      Boolean(values.group_id?.trim()) ||
+      Boolean(values.poly_points?.trim());
+    if (!hasLegacyOnly) {
+      try {
+        const res = insertCleanPrimitiveIntoSource(base, toolId, values);
+        pushSourceChange(res.nextSource, `Добавлен чистый TikZ (${toolId})`);
+        const insertedObj = parseScenePackageObjects(res.nextSource).find(
+          (o) => o.startLine === res.insertedLine
+        );
+        setSelectedPrimitiveId(null);
+        setSelectedPrimitiveIds([]);
+        setSelectedPackageObjectId(insertedObj?.objectId ?? null);
+        setActiveLine(res.insertedLine);
+        if (autoLibs.autoConnectedLibs.length > 0) {
+          setToastBanner(
+            `Добавлен чистый объект · в преамбулу подключено: ${autoLibs.autoConnectedLibs.join(', ')}.`
+          );
+        }
+        return;
+      } catch {
+        // Fallback below if clean emitter rejects an exotic option.
+      }
+    }
     const { nextSource, newId, insertedLine } = insertOwnedPrimitiveIntoSource(base, toolId, values);
     pushSourceChange(nextSource, `Добавлен примитив #${newId}`);
     setSelectedPrimitiveId(newId);
     setSelectedPrimitiveIds([newId]);
+    setSelectedPackageObjectId(null);
     setActiveLine(insertedLine);
     if (autoLibs.autoConnectedLibs.length > 0) {
       setToastBanner(
@@ -2138,6 +2265,65 @@ export default function App() {
       );
     }
   };
+
+  const handleCleanLegacyN1 = useCallback(async () => {
+    const curSource = liveSourceRef.current.source;
+    const curRev = liveSourceRef.current.revision;
+    const digest = computeSourceDigest(curSource);
+    if (isTauriRuntime()) {
+      try {
+        const plan = await tauriPlanTikzConstraintPatch({
+          source: curSource,
+          revision: curRev,
+          expectedSha256: digest,
+          mode: 'clean_legacy_n1',
+        });
+        if (!plan.ok) {
+          setToastBanner(plan.refusalRu ?? 'Не удалось очистить устаревшие метки.');
+          return;
+        }
+        if (plan.edits.length === 0) {
+          setToastBanner('Устаревших меток % tikzarium:n1: не найдено.');
+          return;
+        }
+        const sorted = [...plan.edits].sort((a, b) => b.startOffset - a.startOffset);
+        let next = curSource;
+        for (const edit of sorted) {
+          if (next.slice(edit.startOffset, edit.endOffset) !== edit.expectedOld) {
+            setToastBanner('Конфликт ревизии при очистке меток — операция отменена.');
+            return;
+          }
+          next = next.slice(0, edit.startOffset) + edit.replacement + next.slice(edit.endOffset);
+        }
+        if (liveSourceRef.current.source !== curSource) {
+          setToastBanner('Исходник изменился во время проверки — очистка отменена.');
+          return;
+        }
+        pushSourceChange(next, `Очистка устаревших меток (${plan.edits.length})`);
+        setSelectedPrimitiveId(null);
+        setSelectedPrimitiveIds([]);
+        setToastBanner(`Удалено устаревших меток: ${plan.edits.length}. Исходник — чистый TikZ.`);
+        return;
+      } catch (err) {
+        setToastBanner(`Ошибка очистки меток: ${err instanceof Error ? err.message : String(err)}`);
+        return;
+      }
+    }
+    const items = planCleanLegacyN1(curSource);
+    if (items.length === 0) {
+      setToastBanner('Устаревших меток % tikzarium:n1: не найдено.');
+      return;
+    }
+    const patched = applyMultiSpanCheckedPatch(curSource, items, digest);
+    if (!patched.ok) {
+      setToastBanner(patched.errorRu ?? 'Не удалось очистить устаревшие метки.');
+      return;
+    }
+    pushSourceChange(patched.nextSource, `Очистка устаревших меток (${items.length})`);
+    setSelectedPrimitiveId(null);
+    setSelectedPrimitiveIds([]);
+    setToastBanner(`Удалено устаревших меток: ${items.length}. Исходник — чистый TikZ.`);
+  }, [pushSourceChange]);
 
   // P21: Dimension Callouts & Angle Arcs
   const handleCreateCalloutFromGesture = useCallback(
@@ -5271,6 +5457,11 @@ export default function App() {
                 }
               }}
               showLayersDockShortcut={layoutFocus === 'focus-canvas' || inspectorCollapsed}
+              onJumpToLine={(ln) => {
+                if (layoutFocus === 'focus-canvas') setLayoutFocus('tri-pane');
+                if (isHorizontalSplitDock) setSplitCodeCollapsed(false);
+                requestJumpToLine(ln);
+              }}
               packageObjects={packageObjects}
               selectedPackageObjectId={selectedPackageObjectId}
               onSelectPackageObject={handleSelectPackageObject}
@@ -5315,6 +5506,7 @@ export default function App() {
               onHoverPrimitive={setHoveredPrimitiveId}
               onAdoptRawLine={handleAdoptRawLine}
               onAdoptAllRawLines={handleAdoptAllRawLines}
+              onCleanLegacyN1={() => void handleCleanLegacyN1()}
               fontSizePt={fontSizePt}
               onChangeFontSizePt={setFontSizePt}
               softWrap={softWrap}
