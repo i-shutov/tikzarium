@@ -9,6 +9,7 @@
 export const CSS_PX_TO_MM_96DPI = 25.4 / 96;
 export const DEFAULT_VIEWING_DISTANCE_MM = 600;
 export const WCAG_MIN_TARGET_PX = 24;
+export const DESKTOP_MIN_TARGET_PX = 28;
 
 export interface UiRect {
   x: number;
@@ -274,4 +275,133 @@ export function findSubMinTargets<T extends UiRect>(
   minPx = WCAG_MIN_TARGET_PX
 ): T[] {
   return rects.filter((r) => r.width < minPx || r.height < minPx);
+}
+
+/** Normalizes pointer travel distance by viewport diagonal length (`D_diag`). */
+export function viewportNormalizedTravel(
+  distancePx: number,
+  viewportWidth: number,
+  viewportHeight: number
+): number {
+  const diag = Math.hypot(viewportWidth, viewportHeight);
+  if (diag <= 0 || distancePx <= 0) return 0;
+  return distancePx / diag;
+}
+
+/**
+ * Counts consecutive pointer hops (>= `minHopPx` each) turning more than 90 degrees
+ * (dot product < 0), flagging corner-to-corner ping-pong layouts (`R_dir`).
+ */
+export function countDirectionReversals(
+  points: readonly Point2D[],
+  minHopPx = 300
+): number {
+  let reversals = 0;
+  for (let i = 2; i < points.length; i += 1) {
+    const v1x = points[i - 1].x - points[i - 2].x;
+    const v1y = points[i - 1].y - points[i - 2].y;
+    const v2x = points[i].x - points[i - 1].x;
+    const v2y = points[i].y - points[i - 1].y;
+    const l1 = Math.hypot(v1x, v1y);
+    const l2 = Math.hypot(v2x, v2y);
+    if (l1 >= minHopPx && l2 >= minHopPx) {
+      if (v1x * v2x + v1y * v2y < 0) reversals += 1;
+    }
+  }
+  return reversals;
+}
+
+/** Andrew's monotone-chain convex hull area (px^2) for AOI spatial locality. */
+export function convexHullArea(points: readonly Point2D[]): number {
+  if (points.length < 3) return 0;
+  const pts = [...points].sort((a, b) => a.x - b.x || a.y - b.y);
+  const cross = (o: Point2D, a: Point2D, b: Point2D) =>
+    (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
+  const lower: Point2D[] = [];
+  for (const p of pts) {
+    while (lower.length >= 2 && cross(lower[lower.length - 2], lower[lower.length - 1], p) <= 0) {
+      lower.pop();
+    }
+    lower.push(p);
+  }
+  const upper: Point2D[] = [];
+  for (let i = pts.length - 1; i >= 0; i -= 1) {
+    const p = pts[i];
+    while (upper.length >= 2 && cross(upper[upper.length - 2], upper[upper.length - 1], p) <= 0) {
+      upper.pop();
+    }
+    upper.push(p);
+  }
+  const hull = lower.slice(0, -1).concat(upper.slice(0, -1));
+  let area2 = 0;
+  for (let i = 0; i < hull.length; i += 1) {
+    const a = hull[i];
+    const b = hull[(i + 1) % hull.length];
+    area2 += a.x * b.y - b.x * a.y;
+  }
+  return Math.abs(area2) / 2;
+}
+
+/** Convex-hull area divided by viewport area (`rho_hull`). */
+export function convexHullRatio(
+  points: readonly Point2D[],
+  viewportWidth: number,
+  viewportHeight: number
+): number {
+  const vpArea = viewportWidth * viewportHeight;
+  if (vpArea <= 0) return 0;
+  return convexHullArea(points) / vpArea;
+}
+
+/** Minimum edge-to-edge Euclidean distance between two axis-aligned rectangles. */
+export function coupledEdgeGapPx(a: UiRect, b: UiRect): number {
+  const aRight = a.x + a.width;
+  const aBottom = a.y + a.height;
+  const bRight = b.x + b.width;
+  const bBottom = b.y + b.height;
+  const dx = Math.max(0, Math.max(a.x - bRight, b.x - aRight));
+  const dy = Math.max(0, Math.max(a.y - bBottom, b.y - aBottom));
+  return Math.hypot(dx, dy);
+}
+
+/** Center-to-center Euclidean distance between two axis-aligned rectangles. */
+export function coupledCenterGapPx(a: UiRect, b: UiRect): number {
+  return euclideanDistance(rectCenter(a), rectCenter(b));
+}
+
+export interface AoiScanpathSummary {
+  aoiCount: number;
+  scanpathLengthPx: number;
+  meanSaccadePx: number;
+  meanSaccadeDeg: number;
+  backwardRegressions: number;
+  hullRatio: number;
+}
+
+/** Summarizes ordered DOM AOI reading sequence (geometric approximation, not eye-tracking). */
+export function summarizeAoiScanpath(
+  aois: readonly UiRect[],
+  viewportWidth: number,
+  viewportHeight: number
+): AoiScanpathSummary {
+  const pts = aois.map(rectCenter);
+  let scanpathLengthPx = 0;
+  let backwardRegressions = 0;
+  for (let i = 1; i < pts.length; i += 1) {
+    const dx = pts[i].x - pts[i - 1].x;
+    const dy = pts[i].y - pts[i - 1].y;
+    scanpathLengthPx += Math.hypot(dx, dy);
+    if (dx < -0.25 * viewportWidth || dy < -0.15 * viewportHeight) {
+      backwardRegressions += 1;
+    }
+  }
+  const meanSaccadePx = pts.length > 1 ? scanpathLengthPx / (pts.length - 1) : 0;
+  return {
+    aoiCount: pts.length,
+    scanpathLengthPx,
+    meanSaccadePx,
+    meanSaccadeDeg: pxToVisualAngleDeg(meanSaccadePx),
+    backwardRegressions,
+    hullRatio: convexHullRatio(pts, viewportWidth, viewportHeight),
+  };
 }

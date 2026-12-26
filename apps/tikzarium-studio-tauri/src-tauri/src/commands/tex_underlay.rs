@@ -78,7 +78,20 @@ fn has_symlink_under_root(path: &Path, root: &Path) -> bool {
     };
     let mut current = root.to_path_buf();
     for component in rel.components() {
-        current.push(component.as_os_str());
+        match component {
+            std::path::Component::CurDir => continue,
+            std::path::Component::Normal(seg) => {
+                current.push(seg);
+            }
+            std::path::Component::ParentDir => {
+                if current == root || !current.pop() {
+                    return true;
+                }
+            }
+            std::path::Component::RootDir | std::path::Component::Prefix(_) => {
+                return true;
+            }
+        }
         if fs::symlink_metadata(&current).is_ok_and(|meta| meta.file_type().is_symlink()) {
             return true;
         }
@@ -193,7 +206,6 @@ impl SnapshotProjectBaseline {
         baseline
     }
 
-    #[allow(dead_code)] // Exercised by unit tests; awaiting uncanonicalized `.fls` paths from tikzarium-core.
     pub(super) fn verify(
         &self,
         recorded_deps: &[PathBuf],
@@ -1202,11 +1214,13 @@ pub async fn tz_render_pdf_underlay(
                 let dependency_hashes_verified = if !compile_from_saved {
                     false
                 } else if used_driver {
-                    // Fail closed until `tikzarium-core` exposes uncanonicalized `.fls` paths:
-                    // `artifact.dependencies` is pre-canonicalized by `parse_fls_with_cwd`, so an
-                    // in-project symlink escaping `project_root` would appear as an external path.
-                    let _ = &snapshot_baseline;
-                    false
+                    snapshot_baseline.as_ref().is_some_and(|baseline| {
+                        baseline.verify(
+                            &artifact.recorded_inputs,
+                            artifact.project_dependencies.recorder_complete(),
+                            work_dir.path(),
+                        )
+                    })
                 } else {
                     artifact.project_dependencies.recorder_complete()
                         && artifact.project_dependencies.build_inputs_verified()
@@ -1645,5 +1659,199 @@ mod tests {
         let baseline = SnapshotProjectBaseline::capture(project.path(), &source);
         assert!(baseline.complete);
         assert!(!baseline.verify(&[source, link], true, work_dir.path()));
+    }
+
+    #[test]
+    fn snapshot_baseline_allows_curdir_and_internal_parentdir_without_symlinks() {
+        let project = tempfile::tempdir().unwrap();
+        let work_dir = tempfile::tempdir().unwrap();
+        let source = project.path().join("fig.tex");
+        let data = project.path().join("curve.dat");
+        let sub = project.path().join("sub");
+        fs::create_dir_all(&sub).unwrap();
+        fs::write(&source, "\\documentclass{standalone}\n").unwrap();
+        fs::write(&data, "0 1\n1 2\n").unwrap();
+
+        let baseline = SnapshotProjectBaseline::capture(project.path(), &source);
+        assert!(baseline.complete);
+
+        let curdir_abs = project.path().join("./curve.dat");
+        let curdir_rel = PathBuf::from("./curve.dat");
+        let internal_parent = project.path().join("sub").join("..").join("curve.dat");
+        assert!(baseline.verify(&[source.clone(), curdir_abs], true, work_dir.path()));
+        assert!(baseline.verify(&[source.clone(), curdir_rel], true, work_dir.path()));
+        assert!(baseline.verify(&[source.clone(), internal_parent], true, work_dir.path()));
+
+        let root_name = project.path().file_name().unwrap();
+        let escape_and_reenter = project
+            .path()
+            .join("..")
+            .join(root_name)
+            .join("curve.dat");
+        assert!(!baseline.verify(&[source, escape_and_reenter], true, work_dir.path()));
+    }
+
+    #[test]
+    fn snapshot_baseline_rejects_intraproject_symlink() {
+        let project = tempfile::tempdir().unwrap();
+        let work_dir = tempfile::tempdir().unwrap();
+        let source = project.path().join("fig.tex");
+        let real_data = project.path().join("real.dat");
+        let link = project.path().join("alias.dat");
+        fs::write(&source, "\\documentclass{standalone}\n").unwrap();
+        fs::write(&real_data, "0 1\n1 2\n").unwrap();
+
+        #[cfg(unix)]
+        std::os::unix::fs::symlink(&real_data, &link).unwrap();
+        #[cfg(windows)]
+        if let Err(err) = std::os::windows::fs::symlink_file(&real_data, &link) {
+            if err.kind() == std::io::ErrorKind::PermissionDenied
+                || err.raw_os_error() == Some(1314)
+            {
+                eprintln!("skipping test: unprivileged Windows cannot create symlink: {err}");
+                return;
+            }
+            panic!("failed to create symlink: {err}");
+        }
+
+        let baseline = SnapshotProjectBaseline::capture(project.path(), &source);
+        assert!(baseline.complete);
+        assert!(!baseline.verify(&[source, link], true, work_dir.path()));
+    }
+
+    #[test]
+    fn snapshot_baseline_rejects_mutated_dependency_after_capture() {
+        let project = tempfile::tempdir().unwrap();
+        let work_dir = tempfile::tempdir().unwrap();
+        let source = project.path().join("fig.tex");
+        let data = project.path().join("curve.dat");
+        fs::write(&source, "\\documentclass{standalone}\n").unwrap();
+        fs::write(&data, "0 1\n1 2\n").unwrap();
+
+        let baseline = SnapshotProjectBaseline::capture(project.path(), &source);
+        assert!(baseline.complete);
+        assert!(baseline.verify(&[source.clone(), data.clone()], true, work_dir.path()));
+
+        fs::write(&data, "0 1\n1 99\n").unwrap();
+        assert!(!baseline.verify(&[source, data], true, work_dir.path()));
+    }
+
+    #[test]
+    fn real_xelatex_driver_verifies_clean_project_and_rejects_symlink_escape() {
+        let env = TexEnvironment::discover();
+        let Some(xelatex) = env.engine_executable(TexEngineKind::XeLaTeX) else {
+            eprintln!("skipping test: xelatex not available on host");
+            return;
+        };
+
+        let svc = BuildService::new();
+
+        let project = tempfile::tempdir().unwrap();
+        let work_dir = tempfile::tempdir().unwrap();
+        let source = project.path().join("fig.tex");
+        let curve = project.path().join("curve.dat");
+        fs::write(&curve, "\\draw (0,0) -- (1,1);\n").unwrap();
+        fs::write(
+            &source,
+            [
+                "\\documentclass[tikz,border=6pt]{standalone}",
+                "\\begin{document}",
+                "\\begin{tikzpicture}",
+                "\\input{./curve.dat}",
+                "\\end{tikzpicture}",
+                "\\end{document}",
+                "",
+            ]
+            .join("\n"),
+        )
+        .unwrap();
+
+        let baseline = SnapshotProjectBaseline::capture(project.path(), &source);
+        assert!(baseline.complete);
+        let (driver_path, driver_extra_dir) =
+            prepare_telemetry_driver(work_dir.path(), &source, true, None)
+                .expect("driver should be prepared for saved source");
+        let clean_art = svc
+            .run(&BuildRequest {
+                source: driver_path,
+                xelatex: xelatex.clone(),
+                pdf_renderer: None,
+                options: BuildOptions {
+                    timeout: Duration::from_secs(30),
+                    rasterize_first_page: false,
+                    log_path: Some(work_dir.path().join(TELEMETRY_LOG_NAME)),
+                    project_root: None,
+                    engine: TexEngineKind::XeLaTeX,
+                    extra_texinputs_dir: driver_extra_dir,
+                },
+            })
+            .expect("clean driver build should succeed");
+        assert!(clean_art.project_dependencies.recorder_complete());
+        assert!(!clean_art.recorded_inputs.is_empty());
+        assert!(baseline.verify(
+            &clean_art.recorded_inputs,
+            clean_art.project_dependencies.recorder_complete(),
+            work_dir.path(),
+        ));
+
+        let outside = tempfile::tempdir().unwrap();
+        let secret = outside.path().join("secret.tex");
+        let escape_link = project.path().join("escape.tex");
+        let esc_source = project.path().join("esc.tex");
+        let esc_work_dir = tempfile::tempdir().unwrap();
+        fs::write(&secret, "\\draw (0,0) -- (1,0);\n").unwrap();
+        fs::write(
+            &esc_source,
+            [
+                "\\documentclass[tikz,border=6pt]{standalone}",
+                "\\begin{document}",
+                "\\begin{tikzpicture}",
+                "\\input{escape.tex}",
+                "\\end{tikzpicture}",
+                "\\end{document}",
+                "",
+            ]
+            .join("\n"),
+        )
+        .unwrap();
+
+        #[cfg(unix)]
+        std::os::unix::fs::symlink(&secret, &escape_link).unwrap();
+        #[cfg(windows)]
+        if let Err(err) = std::os::windows::fs::symlink_file(&secret, &escape_link) {
+            if err.kind() == std::io::ErrorKind::PermissionDenied
+                || err.raw_os_error() == Some(1314)
+            {
+                eprintln!("skipping symlink-escape subcheck: unprivileged Windows: {err}");
+                return;
+            }
+            panic!("failed to create symlink: {err}");
+        }
+
+        let esc_baseline = SnapshotProjectBaseline::capture(project.path(), &esc_source);
+        assert!(esc_baseline.complete);
+        let (esc_driver_path, esc_driver_extra_dir) =
+            prepare_telemetry_driver(esc_work_dir.path(), &esc_source, true, None)
+                .expect("driver should be prepared for escape source");
+        let esc_art = svc
+            .run(&BuildRequest {
+                source: esc_driver_path,
+                xelatex,
+                pdf_renderer: None,
+                options: BuildOptions {
+                    timeout: Duration::from_secs(30),
+                    rasterize_first_page: false,
+                    log_path: Some(esc_work_dir.path().join(TELEMETRY_LOG_NAME)),
+                    project_root: None,
+                    engine: TexEngineKind::XeLaTeX,
+                    extra_texinputs_dir: esc_driver_extra_dir,
+                },
+            })
+            .expect("escape driver build should succeed");
+        assert!(!esc_baseline.verify(
+            &esc_art.recorded_inputs,
+            esc_art.project_dependencies.recorder_complete(),
+            esc_work_dir.path(),
+        ));
     }
 }

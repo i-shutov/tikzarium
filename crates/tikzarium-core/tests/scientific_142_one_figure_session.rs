@@ -213,6 +213,7 @@ fn native_build_artifact_bytes_are_preserved_without_export_or_second_renderer()
         pdf: pdf_bytes.to_vec(),
         log: String::new(),
         dependencies: Vec::new(),
+        recorded_inputs: Vec::new(),
         project_dependencies: snapshot(root.path(), &source, &data),
         diagnostics: Vec::new(),
         preview: Ok(None),

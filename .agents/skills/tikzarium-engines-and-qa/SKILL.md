@@ -1,10 +1,11 @@
 ---
 name: tikzarium-engines-and-qa
 description: >-
-  Offline-first external engine security contracts, provenance rules, Tauri IPC
-  build isolation, shiny239 remote QA workflows, and honest platform
-  qualification policy for TikZarium Studio. Use when touching TeX/Asymptote/
-  Typst/UML/BPMN runners, PDF/SVG export, Tauri IPC commands, or running QA.
+  Offline-first external engine security contracts, symlink-safe .fls provenance
+  rules, Tauri IPC build isolation, УТР technical documentation linting,
+  shiny239 remote QA workflows, and honest platform qualification policy for
+  TikZarium Studio. Use when touching TeX/Asymptote/Typst/UML/BPMN runners,
+  PDF/SVG export, Tauri IPC commands, LaTeX docs, or running QA.
 ---
 
 # TikZarium Engine Security, Provenance & QA Workflow
@@ -20,22 +21,27 @@ description: >-
   - *BPMN (`preview / HOSTED_GUI`):* isolate builds in dedicated `active_bpmn_build: Arc<BuildService>` so cancelling BPMN never cancels `.tex`; fail closed on SVG export if **either** client TS validation **or** native Rust validation (`nativeResult.ok === false`) rejects the current XML revision.
 - **Fonts:** Never copy or redistribute user font binaries in repo or tests. Use portable `\IfFontExistsTF` system font fallbacks (e.g., `Noto Serif`/`DejaVu Serif`, `Noto Sans`/`DejaVu Sans`, `DejaVu Sans Mono`).
 
-## 2. Provenance & Dependency Hash Honesty
-- Never certify `dependency_hashes_verified = true` unless the build captured **pre-compile AND post-compile SHA-256 digests** of the canonicalized saved source and every canonicalized project-local dependency recorded by TeX (`.fls`), rejecting symlink escapes outside `project_root` and marking capped/truncated scans incomplete (`false`).
+## 2. End-to-End Symlink-Safe `.fls` Provenance
+- Never certify `dependency_hashes_verified = true` unless the build captured **pre-compile AND post-compile SHA-256 digests** of the canonicalized saved source and every project-local dependency recorded by TeX (`.fls`), rejecting symlink escapes outside `project_root`, intra-project symlinks, and capped/truncated scans (`false`).
+- `crates/tikzarium-core` exposes **uncanonicalized** `BuildArtifact.recorded_inputs` (via `parse_fls_with_cwd_preserving_links`) separately from canonicalized `BuildArtifact.dependencies`, allowing `SnapshotProjectBaseline::verify` on telemetry-driver builds (`_tz_driver.tex`) to catch symlink escapes end-to-end and handle `./` / `..` components safely.
 - Export of current PDF must reject stale revisions (`builtSource !== source` or stale digest); historical export requires a separate explicit action.
 - Diagnostic navigation must map included-file errors to the actual file and remap wrapped telemetry/fragment line numbers back to user coordinates.
 
-## 3. Running QA on `shiny239` (`10.0.1.239`)
+## 3. Technical Documentation QA (УТР / GOST R 58049-2017)
+- When Russian documentation is requested in **УТР** style, follow `EDITORIAL/skills/controlled-technical-language-utr-ste/SKILL.md`: direct SVO word order, active voice, 1 concept = 1 term glossary, `<= 25` words (descriptions) / `<= 20` words (imperative procedures), `<= 6` sentences per paragraph, zero chancery/nominalizations, and zero `>= 3` genitive noun chains.
+- Gate `.tex` manuals with `utr_ste_linter.py` (`0` errors), 2-pass `-no-shell-escape` `xelatex`, `pdffonts` (`100%` embedded fonts), and visual inspection of rasterized PDF pages (`pdftoppm -png`).
+
+## 4. Running QA on `shiny239` (`10.0.1.239`)
 1. Always preflight disk (`df -h /ext`), source `/ext/ruser/sandbox/env-tikzarium.sh 2>/dev/null || source /ext/ruser/sandbox/env.sh`, and export:
    `CARGO_INCREMENTAL=0 CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_TEST_DEBUG=0 CARGO_BUILD_JOBS=4`.
-2. Staging under `/ext/temp/<id>` uses `mkdir -p` + `chmod g+rwX` (never `mktemp -d` or `chmod 700`). Remove your session staging dirs immediately after finishing.
+2. Staging under `/ext/temp/<id>` uses `mkdir -p` + `chmod -R g+rwX` (never `mktemp -d` or `chmod 700`). Remove session staging dirs immediately after finishing.
 3. **Full verification checkpoint:**
-   - `bash scripts/shiny239_qa.sh --mode full --job-id <id> --source-sha <40-hex>` — require **`FAILURES=0`** across all 20 steps (frontend `npm ci`/test/lint/build/Playwright smoke, shared Rust fmt/test/clippy, Tauri Rust fmt/test/clippy/build, Xvfb startup/viewports, CLI doctor/build/PDF audit, `cargo_target_gc`).
+   - `bash scripts/shiny239_qa.sh --mode full --job-id <id> --source-sha <40-hex>` — require **`FAILURES=0`** across all 20 steps.
    - `py-playwright scripts/qa_ux_f01_f14_audit.py --workspace ... --out ... --source-sha <40-hex>` — require **`14/14 PASS`**.
-   - `py-playwright scripts/qa_ui_ergonomics_metrics.py --app-dir ... --out ...` — record BEFORE/AFTER metrics JSON and inspect rendered PNGs directly.
+   - `py-playwright scripts/qa_ui_ergonomics_metrics.py --app-dir ... --out ... --shots-dir ...` — record BEFORE/AFTER `M1–M5` metrics JSON and inspect rendered PNGs directly.
 4. **Tiered iteration:** Use `--mode frontend` or `cargo test -p <crate>` during inner loops, and full `--mode full` at integration/review checkpoints.
 
-## 4. Independent Review & Honest Platform Qualification
+## 5. Independent Review & Honest Platform Qualification
 - Before declaring non-trivial changes complete, run a fresh read-only reviewer following `review-agent` over the full diff; fix every actionable `P0–P3` finding and re-verify.
 - **Honest status reporting:** `shiny239` (Ubuntu 24.04, WebKitGTK/Xvfb, Chromium Playwright) proves Linux/headless parity and regression safety **only**. Never claim Linux/Xvfb passes as native **Windows 11 Pro x64** (`W0/W1/W3/W4`, WebView2/DWM, real IME) or Windows `120/192 DPI` qualification.
-- Keep `AGENTS.md` / `docs/ARCHITECTURE.md` / `README.md` operation counts and IPC endpoint counts strictly synced with actual code (`24` `#[tauri::command]` IPC endpoints, `162` canonical Control API ops + `18` aliases).
+- Keep `AGENTS.md` / `docs/ARCHITECTURE.md` / `README.md` operation and IPC counts synced with actual code (`24` `#[tauri::command]` IPC endpoints, `162` canonical Control API ops + `18` aliases).

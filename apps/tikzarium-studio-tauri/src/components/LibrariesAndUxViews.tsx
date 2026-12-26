@@ -1,10 +1,11 @@
-import React, { useRef, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { useModalFocusAndEscape } from './StudioModalShell';
 import {
   Plus,
   Trash2,
   Check,
   X,
+  Search,
   ArrowUpRight,
   FolderOpen,
   ShieldAlert,
@@ -53,8 +54,11 @@ export const LibrariesManagerView: React.FC<LibrariesManagerViewProps> = ({
   onApplySourcePatch,
 }) => {
   const [previewLib, setPreviewLib] = useState<string | null>(null);
+  const [libQuery, setLibQuery] = useState('');
+  const [onlyConnected, setOnlyConnected] = useState(false);
   const [extCategoryFilter, setExtCategoryFilter] = useState<string>('all');
   const [feedback, setFeedback] = useState<{ tone: 'ok' | 'err'; text: string } | null>(null);
+  const libSearchRef = useRef<HTMLInputElement | null>(null);
 
   const activePreview = previewLib
     ? (() => {
@@ -93,7 +97,88 @@ export const LibrariesManagerView: React.FC<LibrariesManagerViewProps> = ({
     setPreviewLib(null);
   };
 
-  const preambleInspection = inspectPreambleConnections(source);
+  const preambleInspection = useMemo(() => inspectPreambleConnections(source), [source]);
+
+  const libQueryNorm = libQuery.trim().toLowerCase();
+  const hasLibFilters =
+    libQueryNorm.length > 0 || onlyConnected || extCategoryFilter !== 'all';
+
+  const filteredTikzLibraries = useMemo(() => {
+    return TIKZ_LIBRARIES.filter((lib) => {
+      const loaded = preambleInspection.tikzLibraries.some((l) => l.name === lib.name);
+      if (onlyConnected && !loaded) return false;
+      if (!libQueryNorm) return true;
+      return (
+        lib.name.toLowerCase().includes(libQueryNorm) ||
+        lib.titleRu.toLowerCase().includes(libQueryNorm) ||
+        lib.toolNoteRu.toLowerCase().includes(libQueryNorm)
+      );
+    });
+  }, [libQueryNorm, onlyConnected, preambleInspection.tikzLibraries]);
+
+  const filteredPgfplotsLibraries = useMemo(() => {
+    return PGFPLOTS_LIBRARIES.filter((lib) => {
+      const loaded = preambleInspection.pgfplotsLibraries.some((l) => l.name === lib.name);
+      if (onlyConnected && !loaded) return false;
+      if (!libQueryNorm) return true;
+      return (
+        lib.name.toLowerCase().includes(libQueryNorm) ||
+        lib.titleRu.toLowerCase().includes(libQueryNorm) ||
+        lib.helpRu.toLowerCase().includes(libQueryNorm)
+      );
+    });
+  }, [libQueryNorm, onlyConnected, preambleInspection.pgfplotsLibraries]);
+
+  const filteredExtensions = useMemo(() => {
+    const groups: Record<string, string[]> = {
+      'plots-physics': [
+        'Базовая графика',
+        'Научная графика',
+        'Графика 3D',
+        'Научная графика и СИ',
+        'Физика и химия',
+      ],
+      electrical: ['Электрика и ПЛИС', 'Инженерия'],
+      chemistry: ['Химия'],
+      'math-mech': [
+        'Математика',
+        'Математика и ИТ',
+        'Физика и механика',
+        'Графы / Несовместимый движок',
+      ],
+    };
+    return EXTENSION_MANIFESTS.filter((ext) => {
+      if (extCategoryFilter !== 'all') {
+        const allowed = groups[extCategoryFilter];
+        const catOk = allowed
+          ? allowed.includes(ext.categoryRu)
+          : ext.categoryRu === extCategoryFilter;
+        if (!catOk) return false;
+      }
+      const pkgLoaded =
+        ext.name === 'tikz' || preambleInspection.packages.some((p) => p.name === ext.name);
+      if (onlyConnected && !pkgLoaded) return false;
+      if (!libQueryNorm) return true;
+      return (
+        ext.name.toLowerCase().includes(libQueryNorm) ||
+        ext.displayName.toLowerCase().includes(libQueryNorm) ||
+        ext.categoryRu.toLowerCase().includes(libQueryNorm) ||
+        ext.notesRu.toLowerCase().includes(libQueryNorm)
+      );
+    });
+  }, [extCategoryFilter, libQueryNorm, onlyConnected, preambleInspection.packages]);
+
+  const totalAllItems =
+    TIKZ_LIBRARIES.length + PGFPLOTS_LIBRARIES.length + EXTENSION_MANIFESTS.length;
+  const totalVisibleItems =
+    filteredTikzLibraries.length + filteredPgfplotsLibraries.length + filteredExtensions.length;
+
+  const handleResetLibFilters = () => {
+    setLibQuery('');
+    setOnlyConnected(false);
+    setExtCategoryFilter('all');
+    libSearchRef.current?.focus();
+  };
 
   const handleTogglePgfplotsLibrary = (libName: string) => {
     const loaded = preambleInspection.pgfplotsLibraries.some((l) => l.name === libName);
@@ -136,30 +221,94 @@ export const LibrariesManagerView: React.FC<LibrariesManagerViewProps> = ({
         {feedback && (
           <div
             role="status"
-            className={`px-4 py-2.5 rounded border text-xs flex items-center justify-between ${
+            className={`px-4 py-2.5 rounded border text-xs flex items-center justify-between gap-2 ${
               feedback.tone === 'ok'
-                ? 'border-emerald-500/40 bg-emerald-500/10 text-[var(--tz-ok)]'
-                : 'border-rose-500/40 bg-rose-500/10 text-[var(--tz-err)]'
+                ? 'border-[var(--tz-ok-border)] bg-[var(--tz-ok-bg)] text-[var(--tz-ok)]'
+                : 'border-[var(--tz-err-border)] bg-[var(--tz-err-bg)] text-[var(--tz-err)]'
             }`}
           >
             <span>{feedback.text}</span>
-            <button type="button" onClick={() => setFeedback(null)} aria-label="Скрыть уведомление">
+            <button
+              type="button"
+              onClick={() => setFeedback(null)}
+              aria-label="Скрыть уведомление"
+              className="min-h-[28px] min-w-[28px] inline-flex items-center justify-center rounded hover:bg-[var(--tz-hover)]"
+            >
               <X className="w-3.5 h-3.5" />
             </button>
           </div>
         )}
 
+        {/* Compact Left-Aligned Filter Bar */}
+        <div className="flex flex-wrap items-center gap-2 p-3 rounded border border-[var(--tz-outline)] bg-[var(--tz-window)] text-xs">
+          <div className="relative w-64 sm:w-72 max-w-full">
+            <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--tz-muted)] pointer-events-none" />
+            <input
+              ref={libSearchRef}
+              type="text"
+              data-testid="libraries-search-input"
+              value={libQuery}
+              onChange={(e) => setLibQuery(e.target.value)}
+              placeholder="Поиск библиотеки или пакета…"
+              aria-label="Поиск библиотек TikZ, PGFPlots и пакетов расширений"
+              className="w-full min-h-[28px] h-8 pl-8 pr-9 rounded border border-[var(--tz-outline)] bg-[var(--tz-inset)] text-xs text-[var(--tz-text)] placeholder:text-[var(--tz-muted)] focus:outline-none focus:ring-1 focus:ring-[var(--tz-accent)]"
+            />
+            {libQuery.trim().length > 0 && (
+              <button
+                type="button"
+                data-testid="libraries-clear-search-btn"
+                aria-label="Очистить поиск библиотек"
+                title="Очистить поиск"
+                onClick={() => {
+                  setLibQuery('');
+                  libSearchRef.current?.focus();
+                }}
+                className="absolute right-0.5 top-1/2 -translate-y-1/2 min-h-[28px] min-w-[28px] inline-flex items-center justify-center rounded text-[var(--tz-muted)] hover:text-[var(--tz-text)] hover:bg-[var(--tz-hover)]"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+          <button
+            type="button"
+            aria-pressed={onlyConnected}
+            onClick={() => setOnlyConnected((v) => !v)}
+            className={`min-h-[28px] min-w-[28px] inline-flex items-center gap-1.5 px-2.5 py-1 rounded border text-xs font-medium transition-colors whitespace-nowrap ${
+              onlyConnected
+                ? 'bg-[var(--tz-active)] border-[var(--tz-accent)] text-[var(--tz-text)]'
+                : 'bg-[var(--tz-button)] border-[var(--tz-outline)] text-[var(--tz-muted)] hover:text-[var(--tz-text)]'
+            }`}
+          >
+            <Check className={`w-3.5 h-3.5 ${onlyConnected ? 'text-[var(--tz-ok)]' : 'opacity-40'}`} />
+            <span>Только подключённые</span>
+          </button>
+          <span className="text-[11px] text-[var(--tz-muted)] whitespace-nowrap tabular-nums">
+            Показано {totalVisibleItems} из {totalAllItems}
+          </span>
+          {hasLibFilters && (
+            <button
+              type="button"
+              data-testid="libraries-reset-filters-btn"
+              onClick={handleResetLibFilters}
+              className="min-h-[28px] min-w-[28px] inline-flex items-center gap-1 px-2.5 py-1 rounded border border-[var(--tz-outline)] bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[var(--tz-text)] text-xs font-medium whitespace-nowrap"
+            >
+              <X className="w-3 h-3" />
+              <span>Сбросить</span>
+            </button>
+          )}
+        </div>
+
         {/* Diff Preview Drawer when user hovers/clicks Diff */}
         {activePreview && (
           <div className="p-4 rounded border border-[var(--tz-accent)] bg-[var(--tz-window)] text-xs flex flex-col gap-2">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="font-semibold text-[var(--tz-text)]">
                 Предпросмотр патча преамбулы для <code className="font-mono">{activePreview.libraryName}</code>
               </span>
               <button
                 type="button"
                 onClick={() => setPreviewLib(null)}
-                className="text-[var(--tz-muted)] hover:text-[var(--tz-text)]"
+                className="min-h-[28px] min-w-[28px] px-2 rounded text-[var(--tz-muted)] hover:text-[var(--tz-text)] hover:bg-[var(--tz-hover)]"
               >
                 Закрыть предпросмотр
               </button>
@@ -203,13 +352,27 @@ export const LibrariesManagerView: React.FC<LibrariesManagerViewProps> = ({
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--tz-outline)]">
-                {TIKZ_LIBRARIES.map((lib) => {
+                {filteredTikzLibraries.length === 0 ? (
+                  <tr>
+                    <td colSpan={7} className="py-4 px-3 text-center text-[var(--tz-muted)]">
+                      Библиотеки TikZ не найдены по текущему фильтру.
+                    </td>
+                  </tr>
+                ) : (
+                  filteredTikzLibraries.map((lib) => {
                   const st = getLibraryFiveStatuses(lib.name, source, toolchainReady);
                   return (
                     <tr key={lib.id} className="hover:bg-[var(--tz-hover)]/40">
-                      <td className="py-2.5 px-3">
-                        <div className="font-mono font-semibold text-[var(--tz-text)]">{lib.name}</div>
-                        <div className="text-[11px] text-[var(--tz-muted)]">{lib.titleRu}</div>
+                      <td className="py-2 px-3">
+                        <button
+                          type="button"
+                          onClick={() => setPreviewLib(previewLib === lib.name ? null : lib.name)}
+                          title="Показать или скрыть предпросмотр патча преамбулы"
+                          className="w-full min-h-[28px] text-left rounded px-1 -mx-1 py-0.5 hover:bg-[var(--tz-hover)] transition-colors"
+                        >
+                          <div className="font-mono font-semibold text-[var(--tz-text)] hover:text-[var(--tz-link)]">{lib.name}</div>
+                          <div className="text-[11px] text-[var(--tz-muted)]">{lib.titleRu}</div>
+                        </button>
                       </td>
                       <td className="py-2.5 px-3 font-mono text-[11px]">
                         {st.packageInstalled === 'CONFIRMED' ? (
@@ -236,16 +399,16 @@ export const LibrariesManagerView: React.FC<LibrariesManagerViewProps> = ({
                           <button
                             type="button"
                             onClick={() => setPreviewLib(previewLib === lib.name ? null : lib.name)}
-                            className="px-2 py-1 text-[11px] rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[var(--tz-muted)] border border-[var(--tz-outline)]"
+                            className="min-h-[28px] min-w-[28px] px-2 py-1 text-[11px] rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[var(--tz-muted)] border border-[var(--tz-outline)]"
                           >
                             Патч
                           </button>
                           <button
                             type="button"
                             onClick={() => handleToggleLibrary(lib.name)}
-                            className={`inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-medium rounded transition-colors ${
+                            className={`min-h-[28px] min-w-[28px] inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-medium rounded transition-colors ${
                               st.projectLoaded
-                                ? 'bg-[var(--tz-button)] hover:bg-rose-500/15 text-[var(--tz-err)] border border-[var(--tz-outline)]'
+                                ? 'bg-[var(--tz-button)] hover:bg-[var(--tz-err-bg)] text-[var(--tz-err)] border border-[var(--tz-outline)]'
                                 : 'bg-[var(--tz-accent)] text-white hover:opacity-95'
                             }`}
                           >
@@ -265,7 +428,8 @@ export const LibrariesManagerView: React.FC<LibrariesManagerViewProps> = ({
                       </td>
                     </tr>
                   );
-                })}
+                })
+                )}
               </tbody>
             </table>
           </div>
@@ -279,7 +443,12 @@ export const LibrariesManagerView: React.FC<LibrariesManagerViewProps> = ({
             </h2>
           </div>
           <div className="divide-y divide-[var(--tz-outline)]">
-            {PGFPLOTS_LIBRARIES.map((lib) => {
+            {filteredPgfplotsLibraries.length === 0 ? (
+              <div className="px-4 py-4 text-xs text-center text-[var(--tz-muted)]">
+                Библиотеки PGFPlots не найдены по текущему фильтру.
+              </div>
+            ) : (
+              filteredPgfplotsLibraries.map((lib) => {
               const loaded = preambleInspection.pgfplotsLibraries.some((l) => l.name === lib.name);
               return (
                 <div key={lib.id} className="px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs">
@@ -297,9 +466,9 @@ export const LibrariesManagerView: React.FC<LibrariesManagerViewProps> = ({
                     <button
                       type="button"
                       onClick={() => handleTogglePgfplotsLibrary(lib.name)}
-                      className={`inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-medium rounded transition-colors ${
+                      className={`min-h-[28px] min-w-[28px] inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-medium rounded transition-colors ${
                         loaded
-                          ? 'bg-[var(--tz-button)] hover:bg-rose-500/15 text-[var(--tz-err)] border border-[var(--tz-outline)]'
+                          ? 'bg-[var(--tz-button)] hover:bg-[var(--tz-err-bg)] text-[var(--tz-err)] border border-[var(--tz-outline)]'
                           : 'bg-[var(--tz-accent)] text-white hover:opacity-95'
                       }`}
                     >
@@ -318,17 +487,18 @@ export const LibrariesManagerView: React.FC<LibrariesManagerViewProps> = ({
                   </div>
                 </div>
               );
-            })}
+            })
+            )}
           </div>
         </section>
 
         {/* Extension Manifests */}
         <section className="rounded border border-[var(--tz-outline)] bg-[var(--tz-window)] overflow-hidden">
-          <div className="px-4 py-3 bg-[var(--tz-panel)] border-b border-[var(--tz-outline)] flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-sm font-semibold text-[var(--tz-text)]">
+          <div className="px-4 py-3 bg-[var(--tz-panel)] border-b border-[var(--tz-outline)] flex flex-wrap items-center gap-2">
+            <h2 className="text-sm font-semibold text-[var(--tz-text)] mr-1">
               Манифесты пакетов расширений LaTeX / TikZ (<code className="font-mono">extensions/*.toml</code>)
             </h2>
-            <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+            <div className="flex flex-wrap items-center gap-1.5 text-[11px] tabular-nums">
               {[
                 { id: 'all', label: `Все (${EXTENSION_MANIFESTS.length})` },
                 { id: 'plots-physics', label: 'Графики, физика и СИ' },
@@ -342,7 +512,7 @@ export const LibrariesManagerView: React.FC<LibrariesManagerViewProps> = ({
                     key={pill.id}
                     type="button"
                     onClick={() => setExtCategoryFilter(pill.id)}
-                    className={`px-2 py-0.5 rounded border transition-colors ${
+                    className={`min-h-[28px] min-w-[28px] px-2 py-0.5 rounded border transition-colors ${
                       active
                         ? 'bg-[var(--tz-accent)] border-[var(--tz-accent)] text-white font-medium'
                         : 'bg-[var(--tz-button)] border-[var(--tz-outline)] text-[var(--tz-muted)] hover:text-[var(--tz-text)]'
@@ -355,31 +525,14 @@ export const LibrariesManagerView: React.FC<LibrariesManagerViewProps> = ({
             </div>
           </div>
           <div className="divide-y divide-[var(--tz-outline)]">
-            {EXTENSION_MANIFESTS.filter((ext) => {
-              if (extCategoryFilter === 'all') return true;
-              const groups: Record<string, string[]> = {
-                'plots-physics': [
-                  'Базовая графика',
-                  'Научная графика',
-                  'Графика 3D',
-                  'Научная графика и СИ',
-                  'Физика и химия',
-                ],
-                electrical: ['Электрика и ПЛИС', 'Инженерия'],
-                chemistry: ['Химия'],
-                'math-mech': [
-                  'Математика',
-                  'Математика и ИТ',
-                  'Физика и механика',
-                  'Графы / Несовместимый движок',
-                ],
-              };
-              const allowed = groups[extCategoryFilter];
-              return allowed ? allowed.includes(ext.categoryRu) : ext.categoryRu === extCategoryFilter;
-            }).map((ext) => {
-              const insp = inspectPreambleConnections(source);
+            {filteredExtensions.length === 0 ? (
+              <div className="px-4 py-4 text-xs text-center text-[var(--tz-muted)]">
+                Пакеты расширений не найдены по текущему фильтру.
+              </div>
+            ) : (
+              filteredExtensions.map((ext) => {
               const pkgLoaded =
-                ext.name === 'tikz' || insp.packages.some((p) => p.name === ext.name);
+                ext.name === 'tikz' || preambleInspection.packages.some((p) => p.name === ext.name);
               const engineOk = ext.engine === 'xelatex';
               const canToggle = ext.name !== 'tikz' && engineOk;
               return (
@@ -408,9 +561,9 @@ export const LibrariesManagerView: React.FC<LibrariesManagerViewProps> = ({
                             onApplySourcePatch(res.nextSource, res.summaryRu);
                           }
                         }}
-                        className={`inline-flex items-center gap-1 px-2.5 py-1 rounded font-sans font-medium transition-colors ${
+                        className={`min-h-[28px] min-w-[28px] inline-flex items-center gap-1 px-2.5 py-1 rounded font-sans font-medium transition-colors ${
                           pkgLoaded
-                            ? 'bg-[var(--tz-button)] hover:bg-rose-500/15 text-[var(--tz-err)] border border-[var(--tz-outline)]'
+                            ? 'bg-[var(--tz-button)] hover:bg-[var(--tz-err-bg)] text-[var(--tz-err)] border border-[var(--tz-outline)]'
                             : 'bg-[var(--tz-accent)] text-white hover:opacity-95'
                         }`}
                       >
@@ -430,7 +583,8 @@ export const LibrariesManagerView: React.FC<LibrariesManagerViewProps> = ({
                   </div>
                 </div>
               );
-            })}
+            })
+            )}
           </div>
         </section>
       </div>
@@ -448,6 +602,17 @@ export const UxAuditMatrixView: React.FC<UxAuditMatrixViewProps> = ({ onJumpToSo
   const [ledgerStatus, setLedgerStatus] = useState<'all' | ImplementationStatus>('all');
   const [ledgerGroup, setLedgerGroup] = useState<'all' | LedgerGroupId>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
+  const ledgerSearchRef = useRef<HTMLInputElement | null>(null);
+
+  const hasLedgerFilters =
+    searchQuery.trim().length > 0 || ledgerGroup !== 'all' || ledgerStatus !== 'all';
+
+  const handleResetLedgerFilters = () => {
+    setSearchQuery('');
+    setLedgerGroup('all');
+    setLedgerStatus('all');
+    ledgerSearchRef.current?.focus();
+  };
 
   const summary = getRequirementsLedgerSummary();
 
@@ -529,7 +694,7 @@ export const UxAuditMatrixView: React.FC<UxAuditMatrixViewProps> = ({ onJumpToSo
                 role="tab"
                 aria-selected={subView === 'ledger'}
                 onClick={() => setSubView('ledger')}
-                className={`px-3 py-1.5 text-xs font-medium rounded-sm transition-colors whitespace-nowrap tabular-nums ${
+                className={`min-h-[28px] min-w-[28px] px-3 py-1 text-xs font-medium rounded-sm transition-colors whitespace-nowrap tabular-nums ${
                   subView === 'ledger'
                     ? 'bg-[var(--tz-active)] text-[var(--tz-text)]'
                     : 'text-[var(--tz-muted)] hover:text-[var(--tz-text)]'
@@ -543,7 +708,7 @@ export const UxAuditMatrixView: React.FC<UxAuditMatrixViewProps> = ({ onJumpToSo
                 data-testid="tab-insights-plans"
                 aria-selected={subView === 'insights'}
                 onClick={() => setSubView('insights')}
-                className={`px-3 py-1.5 text-xs font-medium rounded-sm transition-colors whitespace-nowrap tabular-nums ${
+                className={`min-h-[28px] min-w-[28px] px-3 py-1 text-xs font-medium rounded-sm transition-colors whitespace-nowrap tabular-nums ${
                   subView === 'insights'
                     ? 'bg-[var(--tz-active)] text-[var(--tz-text)]'
                     : 'text-[var(--tz-muted)] hover:text-[var(--tz-text)]'
@@ -556,7 +721,7 @@ export const UxAuditMatrixView: React.FC<UxAuditMatrixViewProps> = ({ onJumpToSo
                 role="tab"
                 aria-selected={subView === 'modernization'}
                 onClick={() => setSubView('modernization')}
-                className={`px-3 py-1.5 text-xs font-medium rounded-sm transition-colors whitespace-nowrap tabular-nums ${
+                className={`min-h-[28px] min-w-[28px] px-3 py-1 text-xs font-medium rounded-sm transition-colors whitespace-nowrap tabular-nums ${
                   subView === 'modernization'
                     ? 'bg-[var(--tz-active)] text-[var(--tz-text)]'
                     : 'text-[var(--tz-muted)] hover:text-[var(--tz-text)]'
@@ -569,7 +734,7 @@ export const UxAuditMatrixView: React.FC<UxAuditMatrixViewProps> = ({ onJumpToSo
                 role="tab"
                 aria-selected={subView === 'ux-audit'}
                 onClick={() => setSubView('ux-audit')}
-                className={`px-3 py-1.5 text-xs font-medium rounded-sm transition-colors whitespace-nowrap tabular-nums ${
+                className={`min-h-[28px] min-w-[28px] px-3 py-1 text-xs font-medium rounded-sm transition-colors whitespace-nowrap tabular-nums ${
                   subView === 'ux-audit'
                     ? 'bg-[var(--tz-active)] text-[var(--tz-text)]'
                     : 'text-[var(--tz-muted)] hover:text-[var(--tz-text)]'
@@ -582,14 +747,14 @@ export const UxAuditMatrixView: React.FC<UxAuditMatrixViewProps> = ({ onJumpToSo
             <button
               type="button"
               onClick={handleDownloadLedgerMd}
-              className="px-3 py-1.5 text-xs font-medium rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[var(--tz-text)] border border-[var(--tz-outline)] whitespace-nowrap"
+              className="min-h-[28px] min-w-[28px] px-3 py-1 text-xs font-medium rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[var(--tz-text)] border border-[var(--tz-outline)] whitespace-nowrap"
             >
               Ведомость (.md)
             </button>
             <button
               type="button"
               onClick={handleDownloadInsightsMd}
-              className="px-3 py-1.5 text-xs font-medium rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[var(--tz-link)] border border-[var(--tz-outline)] whitespace-nowrap"
+              className="min-h-[28px] min-w-[28px] px-3 py-1 text-xs font-medium rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[var(--tz-link)] border border-[var(--tz-outline)] whitespace-nowrap"
             >
               Инсайты (.md)
             </button>
@@ -598,31 +763,48 @@ export const UxAuditMatrixView: React.FC<UxAuditMatrixViewProps> = ({ onJumpToSo
 
         {subView === 'ledger' && (
           <div className="flex flex-col gap-4">
-            <div className="flex flex-wrap items-center justify-between gap-2 p-3 rounded border border-[var(--tz-outline)] bg-[var(--tz-window)] text-xs">
-              <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2 p-3 rounded border border-[var(--tz-outline)] bg-[var(--tz-window)] text-xs">
+              <div className="relative w-64 sm:w-72 max-w-full">
+                <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--tz-muted)] pointer-events-none" />
                 <input
-                  type="search"
+                  ref={ledgerSearchRef}
+                  type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Поиск по ID или тексту (SC-PLOT, AI88, P66, MOD-06…)"
                   aria-label="Поиск по реестру требований и FE"
-                  className="w-64 sm:w-72 px-2.5 py-1.5 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] text-[var(--tz-text)] placeholder:text-[var(--tz-muted)]"
+                  className="w-full min-h-[28px] h-8 pl-8 pr-9 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] text-[var(--tz-text)] placeholder:text-[var(--tz-muted)]"
                 />
-
-                <select
-                  aria-label="Фильтр раздела реестра"
-                  value={ledgerGroup}
-                  onChange={(e) => setLedgerGroup(e.target.value as 'all' | LedgerGroupId)}
-                  className="max-w-xs px-2.5 py-1.5 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] text-[var(--tz-text)]"
-                >
-                  <option value="all">Все разделы ({summary.total})</option>
-                  {summary.byGroup.map((g) => (
-                    <option key={g.group} value={g.group}>
-                      {g.labelRu} ({g.total})
-                    </option>
-                  ))}
-                </select>
+                {searchQuery.length > 0 && (
+                  <button
+                    type="button"
+                    data-testid="ledger-clear-search-btn"
+                    aria-label="Очистить поиск по реестру"
+                    title="Очистить поиск"
+                    onClick={() => {
+                      setSearchQuery('');
+                      ledgerSearchRef.current?.focus();
+                    }}
+                    className="absolute right-0.5 top-1/2 -translate-y-1/2 min-h-[28px] min-w-[28px] inline-flex items-center justify-center rounded text-[var(--tz-muted)] hover:text-[var(--tz-text)] hover:bg-[var(--tz-hover)]"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
               </div>
+
+              <select
+                aria-label="Фильтр раздела реестра"
+                value={ledgerGroup}
+                onChange={(e) => setLedgerGroup(e.target.value as 'all' | LedgerGroupId)}
+                className="min-h-[28px] h-8 max-w-xs px-2.5 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] text-[var(--tz-text)]"
+              >
+                <option value="all">Все разделы ({summary.total})</option>
+                {summary.byGroup.map((g) => (
+                  <option key={g.group} value={g.group}>
+                    {g.labelRu} ({g.total})
+                  </option>
+                ))}
+              </select>
 
               <div
                 className="inline-flex items-center p-0.5 rounded bg-[var(--tz-panel)] border border-[var(--tz-outline)] tabular-nums"
@@ -641,7 +823,7 @@ export const UxAuditMatrixView: React.FC<UxAuditMatrixViewProps> = ({ onJumpToSo
                     key={st}
                     type="button"
                     onClick={() => setLedgerStatus(st)}
-                    className={`px-2.5 py-1 text-[11px] font-medium rounded-sm transition-colors whitespace-nowrap ${
+                    className={`min-h-[28px] min-w-[28px] px-2.5 py-1 text-[11px] font-medium rounded-sm transition-colors whitespace-nowrap ${
                       ledgerStatus === st
                         ? 'bg-[var(--tz-active)] text-[var(--tz-text)]'
                         : 'text-[var(--tz-muted)] hover:text-[var(--tz-text)]'
@@ -651,6 +833,18 @@ export const UxAuditMatrixView: React.FC<UxAuditMatrixViewProps> = ({ onJumpToSo
                   </button>
                 ))}
               </div>
+
+              {hasLedgerFilters && (
+                <button
+                  type="button"
+                  data-testid="ledger-reset-filters-btn"
+                  onClick={handleResetLedgerFilters}
+                  className="min-h-[28px] min-w-[28px] inline-flex items-center gap-1 px-2.5 py-1 rounded border border-[var(--tz-outline)] bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[var(--tz-text)] text-xs font-medium whitespace-nowrap"
+                >
+                  <X className="w-3 h-3" />
+                  <span>Сбросить</span>
+                </button>
+              )}
             </div>
 
             <div className="rounded border border-[var(--tz-outline)] bg-[var(--tz-window)] overflow-hidden">
@@ -841,10 +1035,7 @@ export const UxAuditMatrixView: React.FC<UxAuditMatrixViewProps> = ({ onJumpToSo
 
         {subView === 'ux-audit' && (
           <div className="flex flex-col gap-4">
-            <div className="flex items-center justify-between">
-              <p className="text-xs text-[var(--tz-muted)]">
-                Прямая трассировка 14 находок <code className="font-mono">2026-11-10_CRITICAL_UX_AUDIT_RU.md</code> к рабочим контролам студии.
-              </p>
+            <div className="flex flex-wrap items-center gap-3">
               <div
                 className="inline-flex items-center p-0.5 rounded bg-[var(--tz-panel)] border border-[var(--tz-outline)]"
                 role="group"
@@ -855,7 +1046,7 @@ export const UxAuditMatrixView: React.FC<UxAuditMatrixViewProps> = ({ onJumpToSo
                     key={p}
                     type="button"
                     onClick={() => setFilterPriority(p)}
-                    className={`px-3 py-1 text-xs font-medium rounded-sm transition-colors whitespace-nowrap tabular-nums ${
+                    className={`min-h-[28px] min-w-[28px] px-3 py-1 text-xs font-medium rounded-sm transition-colors whitespace-nowrap tabular-nums ${
                       filterPriority === p
                         ? 'bg-[var(--tz-active)] text-[var(--tz-text)]'
                         : 'text-[var(--tz-muted)] hover:text-[var(--tz-text)]'
@@ -865,6 +1056,19 @@ export const UxAuditMatrixView: React.FC<UxAuditMatrixViewProps> = ({ onJumpToSo
                   </button>
                 ))}
               </div>
+              {filterPriority !== 'ALL' && (
+                <button
+                  type="button"
+                  onClick={() => setFilterPriority('ALL')}
+                  className="min-h-[28px] min-w-[28px] inline-flex items-center gap-1 px-2.5 py-1 rounded border border-[var(--tz-outline)] bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[var(--tz-text)] text-xs font-medium whitespace-nowrap"
+                >
+                  <X className="w-3 h-3" />
+                  <span>Сбросить</span>
+                </button>
+              )}
+              <p className="text-xs text-[var(--tz-muted)]">
+                Прямая трассировка 14 находок <code className="font-mono">2026-11-10_CRITICAL_UX_AUDIT_RU.md</code> к рабочим контролам студии.
+              </p>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -895,7 +1099,7 @@ export const UxAuditMatrixView: React.FC<UxAuditMatrixViewProps> = ({ onJumpToSo
                     <button
                       type="button"
                       onClick={() => onJumpToSolution(item)}
-                      className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[var(--tz-link)] border border-[var(--tz-outline)]"
+                      className="min-h-[28px] min-w-[28px] inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[var(--tz-link)] border border-[var(--tz-outline)]"
                     >
                       <span>{item.targetAction.buttonLabelRu}</span>
                       <ArrowUpRight className="w-3.5 h-3.5" />

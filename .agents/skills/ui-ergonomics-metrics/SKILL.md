@@ -1,46 +1,66 @@
 ---
 name: ui-ergonomics-metrics
 description: >-
-  Evaluate and optimize graphical user interface ergonomics using quantitative
-  Human-Computer Interaction (HCI) metrics: Fitts's Law pointer travel and Index
-  of Difficulty, KLM-GOMS action cost, WCAG 2.2 SC 2.5.8 target-size audits,
-  visual-angle saccade/scanpath amplitude, Hick-Hyman decision entropy, chrome
-  area ratio, and Tullis alignment entropy. Use when auditing layouts, comparing
-  before/after UI redesigns, or enforcing quantitative ergonomics gates.
+  Evaluate and optimize graphical user interface ergonomics using the unified
+  M1-M5 quantitative Human-Computer Interaction (HCI) framework: pointer travel
+  and direction reversals (D_px, D_diag, R_dir), Fitts's Law and Steering Law
+  with desktop 28x28 px / touch 44x44 px target floors, KLM-GOMS action cost,
+  DOM AOI visual scanpath / coupled-pair gaps / convex-hull compactness,
+  Hick-Hyman choice entropy, Tullis alignment entropy, and multi-viewport
+  overflow audits. Use when auditing layouts, comparing before/after UI
+  redesigns, or enforcing quantitative ergonomics gates.
 ---
 
-# Quantitative UI Ergonomics Metrics
+# Quantitative UI & Visual Ergonomics (`M1–M5`)
 
-Measure interface usability with reproducible geometry and cognitive models instead of subjective impressions alone. Pair every quantitative check with actual screenshot inspection at representative desktop viewports (for example `1360×820` and `1024×640`).
+Measure interface usability with reproducible geometry and cognitive models instead of subjective impressions alone. Pair every quantitative probe with visual inspection of rendered screenshots across realistic viewports (`1440×900`, `1360×820`, `1280×800`, `1024×640`, and `720×900` for 200% zoom).
 
-For exact equations, empirical constants, thresholds, and citations, read [hci-models-and-formulas.md](./references/hci-models-and-formulas.md).
+For exact equations, constants, helper pseudocode, and citations, read [hci-models-and-formulas.md](./references/hci-models-and-formulas.md).
 
-## Core Metric Families
+## Unified `M1–M5` Metric Families
 
-1. **Motor Efficiency (Fitts's Law & Target Size — ISO 9241-411, WCAG 2.2 SC 2.5.8)**
-   - Measure Euclidean pointer travel distance `D` in pixels and physical millimeters at 96 DPI (`0.26458 mm/px`).
-   - Compute 2D directional effective width `W_eff(φ)` along the actual approach angle `φ` between consecutive target centers, and Shannon Index of Difficulty `ID = log2(1 + D / W_eff)`.
-   - Flag every visible interactive control with bounding box smaller than `24×24 px` (excluding inline prose links).
-2. **Task Action Cost (KLM-GOMS)**
-   - Count explicit clicks (`N_clicks`), keyboard↔mouse homing switches (`N_homing`), and keystrokes (`N_keys`) for canonical user workflows.
-   - Sum predicted execution time `T_KLM = Σ (t_K + t_P + t_H + t_M)` using standardized constants (`t_K = 0.20 s`, `t_P = 0.10 + 0.15·ID s`, `t_H = 0.40 s`, `t_M = 1.20 s` only before un-chunked decisions).
-3. **Ocular-Motor Load (Scanpath & Visual Angle)**
-   - Convert inter-element saccade distances `S` (px) to visual angle `θ` (degrees) at a typical `600 mm` desktop viewing distance (`θ = 2·atan(S_mm / 1200)`).
-   - Track coupled-zone scanpath perimeter (e.g., canvas ↔ editor ↔ inspector), redundant status-indicator scatter perimeter, and above-the-fold primary target height (`y < 200 px`).
-   - Aim to keep tightly coupled cause-and-effect controls within parafoveal/near-peripheral reach (`<= 5–10°`) and avoid forcing full-width sweeps (`> 15°`) for routine next steps.
-4. **Cognitive Load & Structural Clutter (Hick-Hyman & Tullis)**
-   - Count simultaneously visible interactive controls (`N_vis`), segmented by functional zone (`n_z`), and compute additive choice entropy `H_total = Σ log2(n_z + 1)`.
-   - Track chrome area ratio `R_chrome = A_chrome / A_viewport` and primary work-canvas area ratio.
-   - Compute Tullis alignment-grid Shannon entropy `H_align` over quantized (`4 px` bin) left/top edges of visible controls; lower `H_align` indicates cleaner visual columns and rows.
+### `M1` — Pointer Travel ("Mouse-Kilometers")
+- Track cumulative Euclidean travel `D_px` (and physical `D_mm` at 96 DPI CSS reference).
+- Compute viewport-normalized travel `D_diag = D_px / hypot(W_vp, H_vp)`:
+  - Single-screen triage / filter / inspect journey: target `<= 1.2` diagonals.
+  - Master-detail inspect + primary action: target `<= 0.8` diagonals.
+- Count corner-to-corner direction reversals `R_dir` (consecutive hops `>= 300 px` turning `> 90°`, i.e., `cos θ < 0`). Target `R_dir = 0`.
 
-## Evaluation Workflow
+### `M2` — Fitts's Law, Steering Law & Target-Size Floors (ISO 9241-9 / ISO 9241-411)
+- Compute 2D ray-AABB directional effective width `W_eff` along the approach vector and Shannon Index of Difficulty `ID = log2(D / W_eff + 1)`.
+  - Frequent actions: target `ID <= 4.5 bits`; flag `> 5.5 bits`.
+- Model constrained drags/sliders with Accot-Zhai Steering `ID_steer = L / W`.
+- Enforce interactive hit-box floors (excluding inline prose links):
+  - **Desktop fine pointer:** target `>= 28×28 px`.
+  - **Touch / coarse pointer:** `>= 44×44 px`.
+  - **WCAG 2.2 SC 2.5.8 AA hard floor:** `>= 24×24 px` (`sub24Count == 0`).
 
-1. **Define canonical tasks** (3–5 frequent workflows reflecting real user goals, e.g. edit active object, create object + undo, switch preview mode + rebuild, toggle secondary tool palette).
-2. **Capture BEFORE baseline** from the live rendered DOM (Playwright bounding boxes + element visibility, never guessed pixel coordinates) and save JSON + PNG screenshots for each viewport.
-3. **Apply targeted structural improvements:**
-   - Collapse secondary/rare toolbars via progressive disclosure to lower `N_vis`, `H_total`, and `R_chrome`.
-   - Place inline next-action CTAs directly inside empty/stale states to shrink cross-screen Fitts `D`, `ID`, and `θ`.
-   - Eliminate duplicate readouts scattered across multiple bars.
-   - Widen sub-`24 px` icon buttons and micro-steppers to `>= 24×24 px` (ideally `26–28 px` height in dense desktop toolbars).
-   - Keep active object controls above the fold (`y < 200 px`) and render math/formatted text human-readably in sketch previews.
-4. **Capture AFTER metrics & screenshots**, compare BEFORE → AFTER deltas honestly (report regressions alongside improvements), and assert hard invariants in automated QA (zero unexpected regressions, `pageerrors == []`, clean layout at narrow viewport).
+### `M3` — Interaction Depth & KLM-GOMS Execution Time
+- Count explicit clicks `N_clicks` (`0` passive triage, `1` row/object inspect or inline clear/reset, `2` guarded irreversible mutation), keyboard↔mouse homing switches `N_homing`, keystrokes `N_keys`, and scroll-before-act steps `N_scroll` (`rect.bottom > H_vp || rect.top < 0`).
+- Sum Card-Moran-Newell `T_KLM` using standardized operators (`t_P = 0.10 + 0.15·ID s` or baseline `0.10 + 0.10·ID s` — keep one constant set consistent between BEFORE and AFTER comparisons, `t_click = 0.10 s` / `t_B = 0.20 s`, `t_K = 0.20 s`, `t_H = 0.40 s`, `t_M = 1.20 s`, `t_scroll = 0.50 s`). Report system response time `R` separately.
+
+### `M4` — Visual Scanpath & Ocular Ergonomics ("Eye Wandering")
+- Approximate perceptual scan cost from ordered DOM Areas of Interest (AOIs):
+  - Total scanpath length `L_scan`, mean saccade amplitude `S_mean`, and visual angle `θ` at a `600 mm` desktop viewing distance (`foveal <= 2°`, `parafoveal <= 5°`, `near peripheral <= 15°`, `head-sweep risk > 15°`).
+  - Backward gaze regressions `R_back` (`Δx < -0.25·W_vp` or `Δy < -0.15·H_vp`).
+  - **Coupled-pair Euclidean gap `d_coupled`:** distance between semantically paired elements (selection ↔ quick action bar, mode toggle ↔ build trigger, search ↔ clear/reset/count, plot ↔ legend). Target `<= 240 px`; flag `> 350 px`.
+  - **Convex-hull compactness `ρ_hull = A_hull / (W_vp · H_vp)`** over active task AOIs (Andrew's monotone chain). Lower ratio indicates tighter spatial locality.
+- Always state explicitly that DOM AOI scanpath metrics are **geometric approximations**, not camera-based eye-tracking fixations.
+
+### `M5` — Choice Entropy, Fold Budget & Alignment Stability
+- Compute Hick-Hyman choice load `H_z = log2(n_z + 1)` per functional cluster (`<= 7` ungrouped choices in primary bars) and additive `H_total = Σ H_z`.
+- Track persistent chrome area ratio `R_chrome <= 0.28` and above-the-fold data/control visibility.
+- Compute Tullis 4px alignment-grid Shannon entropy `H_align = H_x + H_y`, enforce `font-variant-numeric: tabular-nums` on live counters/coordinates, and require `overflowX == 0` at every tested viewport (`1440×900`, `1360×820`, `1280×800`, `1024×640`, `720×900`).
+
+## Evaluation Workflow & Remediation Playbook
+
+1. **Define 5–8 canonical journeys** covering object selection & quick action, master-detail inspect & edit, mode switch + inline build, empty/stale recovery, catalog search/filter/clear/reset + `Escape`, and cross-screen Back navigation.
+2. **Capture `BEFORE` baseline** from the live rendered DOM (Playwright bounding boxes, never guessed coordinates) as JSON + PNG screenshots across all viewports.
+3. **Apply high-leverage structural fixes:**
+   - Add **non-occluding contextual quick-bars** adjacent to active canvas selections (`d_coupled <= 240 px`, `R_dir = 0`).
+   - Place **inline next-action CTAs** directly inside empty, absent, or stale states (e.g., inline Build beside underlay toggles).
+   - **Eliminate `space-between` toolbar scattering:** group related filters, search, match count, and reset into tight left-aligned clusters.
+   - **Collapse low-frequency toolbars** behind progressive disclosure to cut `N_vis`, `H_total`, and `R_chrome`.
+   - **Make primary row titles clickable** for inspect/preview, add **1-click inline `×` clear & `Reset` chips**, and support **`ArrowUp`/`ArrowDown` + `Escape`** keyboard traversal.
+   - **Upgrade interactive desktop targets to `>= 28×28 px`**, deduplicate scattered status/line badges, and render math/formatted labels human-readably in sketches.
+4. **Re-measure (`AFTER`)** using the exact same probe, journeys, and viewports. Compare BEFORE → AFTER honestly (report regressions alongside wins), verify unit/E2E suites, and visually inspect screenshots side by side.

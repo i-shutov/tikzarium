@@ -68,6 +68,9 @@ pub struct BuildArtifact {
     pub pdf: Vec<u8>,
     pub log: String,
     pub dependencies: Vec<PathBuf>,
+    /// Uncanonicalized `.fls` INPUT paths preserving symlinks, filtered of `out_dir`,
+    /// for caller-side symlink-escape provenance checks.
+    pub recorded_inputs: Vec<PathBuf>,
     /// Read-only SHA-256 project-local source/dependency snapshot, not a global TeX cache.
     pub project_dependencies: ProjectDependencySnapshot,
     pub diagnostics: Vec<BuildDiagnostic>,
@@ -390,6 +393,7 @@ impl BuildService {
             pdf,
             log,
             dependencies,
+            recorded_inputs,
             project_dependencies,
             diagnostics,
             preview,

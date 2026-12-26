@@ -11,6 +11,8 @@ import {
   ExternalLink,
   Copy,
   Check,
+  ArrowLeft,
+  X,
 } from 'lucide-react';
 import {
   inspectPreambleConnections,
@@ -207,7 +209,7 @@ export const ConnectionsAuditView: React.FC<ConnectionsAuditViewProps> = ({
   onNavigateTab,
   devtoolsEnabled = false,
   privilegeNoticeRu = null,
-  onBackToStudio: _onBackToStudio,
+  onBackToStudio,
 }) => {
   const [copiedLuaCmd, setCopiedLuaCmd] = useState(false);
   const [copiedOptTarget, setCopiedOptTarget] = useState<'miktex' | 'texlive' | null>(null);
@@ -313,6 +315,18 @@ export const ConnectionsAuditView: React.FC<ConnectionsAuditViewProps> = ({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            {onBackToStudio && (
+              <button
+                type="button"
+                data-testid="doctor-back-to-studio-btn"
+                onClick={onBackToStudio}
+                className="min-h-[28px] min-w-[28px] inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded border border-[var(--tz-outline)] bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[var(--tz-text)] whitespace-nowrap shrink-0"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" />
+                <span>В студию</span>
+              </button>
+            )}
+
             {devtoolsEnabled && (
               <div
                 className="inline-flex items-center p-0.5 rounded bg-[var(--tz-panel)] border border-[var(--tz-outline)]"
@@ -322,7 +336,7 @@ export const ConnectionsAuditView: React.FC<ConnectionsAuditViewProps> = ({
                 <button
                   type="button"
                   onClick={() => onChangeProfile('host-actual')}
-                  className={`px-3 py-1.5 text-xs font-medium rounded-sm transition-colors whitespace-nowrap shrink-0 ${
+                  className={`min-h-[28px] min-w-[28px] px-3 py-1 text-xs font-medium rounded-sm transition-colors whitespace-nowrap shrink-0 ${
                     profile === 'host-actual'
                       ? 'bg-[var(--tz-active)] text-[var(--tz-text)]'
                       : 'text-[var(--tz-muted)] hover:text-[var(--tz-text)]'
@@ -333,7 +347,7 @@ export const ConnectionsAuditView: React.FC<ConnectionsAuditViewProps> = ({
                 <button
                   type="button"
                   onClick={() => onChangeProfile('win10-miktex')}
-                  className={`px-3 py-1.5 text-xs font-medium rounded-sm transition-colors whitespace-nowrap shrink-0 ${
+                  className={`min-h-[28px] min-w-[28px] px-3 py-1 text-xs font-medium rounded-sm transition-colors whitespace-nowrap shrink-0 ${
                     profile === 'win10-miktex'
                       ? 'bg-[var(--tz-active)] text-[var(--tz-text)]'
                       : 'text-[var(--tz-muted)] hover:text-[var(--tz-text)]'
@@ -353,7 +367,7 @@ export const ConnectionsAuditView: React.FC<ConnectionsAuditViewProps> = ({
                   ? 'Выполняется проверка установленных движков и пакетов…'
                   : 'Повторить проверку установленных движков и пакетов'
               }
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-medium rounded bg-[var(--tz-accent)] text-white hover:opacity-95 disabled:opacity-50 whitespace-nowrap shrink-0"
+              className="min-h-[28px] min-w-[28px] inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-medium rounded bg-[var(--tz-accent)] text-white hover:opacity-95 disabled:opacity-50 whitespace-nowrap shrink-0"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
               <span>{loading ? 'Проверка…' : 'Повторить опрос'}</span>
@@ -432,7 +446,7 @@ export const ConnectionsAuditView: React.FC<ConnectionsAuditViewProps> = ({
               ) : (
                 <AlertTriangle className="w-4 h-4 shrink-0" />
               )}
-              <span>
+              <span className="tabular-nums">
                 {report ? `Код возврата: ${report.doctor.exitCode}` : 'Проверка…'}
               </span>
             </div>
@@ -459,7 +473,7 @@ export const ConnectionsAuditView: React.FC<ConnectionsAuditViewProps> = ({
             </div>
             <div className="text-lg font-semibold text-[var(--tz-ok)] flex items-center gap-1.5">
               <CheckCircle2 className="w-4 h-4 shrink-0" />
-              <span>Защита {passedGuards}/6 активна</span>
+              <span className="tabular-nums">Защита {passedGuards}/6 активна</span>
             </div>
             <div className="text-xs tabular-nums text-[var(--tz-muted)]">
               Пакеты: {preamble.packages.length} · Библиотеки: {preamble.tikzLibraries.length} · Объекты: {owned.length}
@@ -641,7 +655,7 @@ export const ConnectionsAuditView: React.FC<ConnectionsAuditViewProps> = ({
                   <button
                     type="button"
                     onClick={() => void handleCopyLuaCmd()}
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[var(--tz-text)] border border-[var(--tz-outline)] text-xs font-medium whitespace-nowrap shrink-0"
+                    className="min-h-[28px] min-w-[28px] inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[var(--tz-text)] border border-[var(--tz-outline)] text-xs font-medium whitespace-nowrap shrink-0"
                   >
                     {copiedLuaCmd ? (
                       <>
@@ -672,12 +686,12 @@ export const ConnectionsAuditView: React.FC<ConnectionsAuditViewProps> = ({
                 <h2 className="text-sm font-semibold text-[var(--tz-text)]">
                   Опциональные научные пакеты-компаньоны (read-only опрос)
                 </h2>
-                <p className="text-xs text-[var(--tz-muted)] mt-0.5">
+                <p className="text-xs text-[var(--tz-muted)] mt-0.5 tabular-nums">
                   Проверено файлов: {optionalPackages.length} в {optionalPkgGroups.length} предметных группах (графика, физика, электрика, химия, математика). Приложение не устанавливает пакеты автоматически.
                 </p>
               </div>
               <span
-                className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded text-xs font-medium border ${
+                className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded text-xs font-medium border tabular-nums ${
                   missingOptionalPackages.length > 0
                     ? 'bg-[var(--tz-warn-bg)] text-[var(--tz-warn)] border-[var(--tz-warn-border)]'
                     : 'bg-[var(--tz-ok-bg)] text-[var(--tz-ok)] border-[var(--tz-ok-border)]'
@@ -707,7 +721,7 @@ export const ConnectionsAuditView: React.FC<ConnectionsAuditViewProps> = ({
                 type="button"
                 aria-pressed={optDomainFilter === 'all'}
                 onClick={() => setOptDomainFilter('all')}
-                className={`px-2.5 py-1 text-xs font-medium rounded border transition-colors whitespace-nowrap shrink-0 ${
+                className={`min-h-[28px] min-w-[28px] px-2.5 py-1 text-xs font-medium rounded border transition-colors whitespace-nowrap shrink-0 tabular-nums ${
                   optDomainFilter === 'all'
                     ? 'bg-[var(--tz-active)] text-[var(--tz-text)] border-[var(--tz-accent)]'
                     : 'bg-[var(--tz-panel)] text-[var(--tz-muted)] border-[var(--tz-outline)] hover:text-[var(--tz-text)]'
@@ -721,7 +735,7 @@ export const ConnectionsAuditView: React.FC<ConnectionsAuditViewProps> = ({
                   type="button"
                   aria-pressed={optDomainFilter === group.id}
                   onClick={() => setOptDomainFilter(group.id)}
-                  className={`px-2.5 py-1 text-xs font-medium rounded border transition-colors whitespace-nowrap shrink-0 ${
+                  className={`min-h-[28px] min-w-[28px] px-2.5 py-1 text-xs font-medium rounded border transition-colors whitespace-nowrap shrink-0 tabular-nums ${
                     optDomainFilter === group.id
                       ? 'bg-[var(--tz-active)] text-[var(--tz-text)] border-[var(--tz-accent)]'
                       : 'bg-[var(--tz-panel)] text-[var(--tz-muted)] border-[var(--tz-outline)] hover:text-[var(--tz-text)]'
@@ -730,6 +744,17 @@ export const ConnectionsAuditView: React.FC<ConnectionsAuditViewProps> = ({
                   {group.label} ({group.items.length})
                 </button>
               ))}
+              {optDomainFilter !== 'all' && (
+                <button
+                  type="button"
+                  data-testid="doctor-reset-opt-filter-btn"
+                  onClick={() => setOptDomainFilter('all')}
+                  className="min-h-[28px] min-w-[28px] inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded border border-[var(--tz-outline)] bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[var(--tz-text)] whitespace-nowrap shrink-0"
+                >
+                  <X className="w-3 h-3" />
+                  <span>Сбросить</span>
+                </button>
+              )}
             </div>
 
             <div className="flex flex-col gap-3">
@@ -799,7 +824,7 @@ export const ConnectionsAuditView: React.FC<ConnectionsAuditViewProps> = ({
                     <button
                       type="button"
                       onClick={() => void handleCopyOptCmd('miktex', miktexInstallCmd)}
-                      className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[var(--tz-text)] border border-[var(--tz-outline)] text-xs font-medium whitespace-nowrap shrink-0"
+                      className="min-h-[28px] min-w-[28px] inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[var(--tz-text)] border border-[var(--tz-outline)] text-xs font-medium whitespace-nowrap shrink-0"
                     >
                       {copiedOptTarget === 'miktex' ? (
                         <>
@@ -822,7 +847,7 @@ export const ConnectionsAuditView: React.FC<ConnectionsAuditViewProps> = ({
                     <button
                       type="button"
                       onClick={() => void handleCopyOptCmd('texlive', texliveInstallCmd)}
-                      className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[var(--tz-text)] border border-[var(--tz-outline)] text-xs font-medium whitespace-nowrap shrink-0"
+                      className="min-h-[28px] min-w-[28px] inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[var(--tz-text)] border border-[var(--tz-outline)] text-xs font-medium whitespace-nowrap shrink-0"
                     >
                       {copiedOptTarget === 'texlive' ? (
                         <>
@@ -911,7 +936,7 @@ export const ConnectionsAuditView: React.FC<ConnectionsAuditViewProps> = ({
               <button
                 type="button"
                 onClick={() => onNavigateTab('libraries')}
-                className="text-xs font-medium text-[var(--tz-link)] hover:underline"
+                className="min-h-[28px] min-w-[28px] inline-flex items-center px-2 rounded text-xs font-medium text-[var(--tz-link)] hover:underline hover:bg-[var(--tz-hover)]"
               >
                 Управлять библиотеками →
               </button>

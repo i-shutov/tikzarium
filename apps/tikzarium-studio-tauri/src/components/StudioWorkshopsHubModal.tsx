@@ -377,6 +377,7 @@ export const StudioWorkshopsHubModal: React.FC<StudioWorkshopsHubModalProps> = (
   const [searchQuery, setSearchQuery] = useState('');
   const [categoryFilter, setCategoryFilter] = useState<WorkshopCategoryId | 'profile'>('profile');
   const [statusBanner, setStatusBanner] = useState<string | null>(null);
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
 
   // Extension Package Studio state
   const [selectedExtId, setSelectedExtId] = useState<TikzExtensionId>(safeInitialExtId);
@@ -881,7 +882,7 @@ export const StudioWorkshopsHubModal: React.FC<StudioWorkshopsHubModalProps> = (
               type="button"
               onClick={onClose}
               aria-label="Закрыть окно мастерских"
-              className="p-1 rounded hover:bg-[var(--tz-hover)] text-[var(--tz-muted)] hover:text-[var(--tz-text)]"
+              className="min-h-[28px] min-w-[28px] inline-flex items-center justify-center p-1 rounded hover:bg-[var(--tz-hover)] text-[var(--tz-muted)] hover:text-[var(--tz-text)]"
             >
               <X className="w-4 h-4" />
             </button>
@@ -894,7 +895,7 @@ export const StudioWorkshopsHubModal: React.FC<StudioWorkshopsHubModalProps> = (
             <button
               type="button"
               onClick={() => setStatusBanner(null)}
-              className="text-[var(--tz-muted)] hover:text-[var(--tz-text)]"
+              className="min-h-[28px] min-w-[28px] px-2 rounded text-[var(--tz-muted)] hover:text-[var(--tz-text)] hover:bg-[var(--tz-hover)]"
             >
               Скрыть
             </button>
@@ -907,15 +908,31 @@ export const StudioWorkshopsHubModal: React.FC<StudioWorkshopsHubModalProps> = (
           <aside className="w-64 shrink-0 border-r border-[var(--tz-outline)] bg-[var(--tz-inset)] flex flex-col min-h-0">
             <div className="p-2.5 border-b border-[var(--tz-outline)]">
               <div className="relative">
-                <Search className="w-3.5 h-3.5 text-[var(--tz-muted)] absolute left-2.5 top-2" />
+                <Search className="w-3.5 h-3.5 text-[var(--tz-muted)] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
+                  ref={searchInputRef}
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Поиск шаблона, схемы, пакета…"
                   aria-label="Поиск шаблона, схемы или пакета"
-                  className="w-full pl-8 pr-2.5 py-1.5 rounded bg-[var(--tz-window)] border border-[var(--tz-outline)] text-[var(--tz-text)] text-xs placeholder:text-[var(--tz-muted)]"
+                  className="w-full min-h-[28px] h-8 pl-8 pr-9 rounded bg-[var(--tz-window)] border border-[var(--tz-outline)] text-[var(--tz-text)] text-xs placeholder:text-[var(--tz-muted)]"
                 />
+                {searchQuery.length > 0 && (
+                  <button
+                    type="button"
+                    data-testid="workshops-hub-clear-search-btn"
+                    aria-label="Очистить поиск мастерских"
+                    title="Очистить поиск"
+                    onClick={() => {
+                      setSearchQuery('');
+                      searchInputRef.current?.focus();
+                    }}
+                    className="absolute right-0.5 top-1/2 -translate-y-1/2 min-h-[28px] min-w-[28px] inline-flex items-center justify-center rounded text-[var(--tz-muted)] hover:text-[var(--tz-text)] hover:bg-[var(--tz-hover)]"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
               </div>
             </div>
 
@@ -932,7 +949,7 @@ export const StudioWorkshopsHubModal: React.FC<StudioWorkshopsHubModalProps> = (
                     type="button"
                     data-testid={sec.testId}
                     onClick={() => handleSelectSidebarSection(sec.id)}
-                    className={`w-full text-left px-2.5 py-2 rounded border text-xs flex items-center gap-2 transition-colors ${
+                    className={`w-full min-h-[28px] text-left px-2.5 py-2 rounded border text-xs flex items-center gap-2 transition-colors ${
                       isSelected
                         ? 'bg-[var(--tz-active)] border-[var(--tz-accent)] text-[var(--tz-text)] font-semibold'
                         : 'bg-transparent border-transparent text-[var(--tz-muted)] hover:bg-[var(--tz-hover)] hover:text-[var(--tz-text)]'
@@ -950,16 +967,29 @@ export const StudioWorkshopsHubModal: React.FC<StudioWorkshopsHubModalProps> = (
           <div className="flex-1 min-w-0 min-h-0 flex flex-col overflow-hidden bg-[var(--tz-panel)]">
             {searchResults ? (
               <div className="flex-1 min-h-0 overflow-y-auto p-4 space-y-4 text-xs">
-                <div className="flex items-center justify-between gap-2 pb-2 border-b border-[var(--tz-outline)]">
+                <div className="flex flex-wrap items-center gap-2 pb-2 border-b border-[var(--tz-outline)]">
                   <div className="font-semibold text-[var(--tz-text)]">
                     Результаты поиска по запросу «{searchQuery.trim()}»
                   </div>
+                  <span className="text-[11px] text-[var(--tz-muted)] whitespace-nowrap tabular-nums">
+                    Найдено:{' '}
+                    {searchResults.extensions.length +
+                      searchResults.workshops.length +
+                      searchResults.packages.length +
+                      searchResults.libraries.length}
+                  </span>
                   <button
                     type="button"
-                    onClick={() => setSearchQuery('')}
-                    className="px-2.5 py-1 rounded border border-[var(--tz-outline)] bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[11px]"
+                    data-testid="workshops-hub-reset-filters-btn"
+                    onClick={() => {
+                      setSearchQuery('');
+                      setCategoryFilter('profile');
+                      searchInputRef.current?.focus();
+                    }}
+                    className="min-h-[28px] min-w-[28px] inline-flex items-center gap-1 px-2.5 py-1 rounded border border-[var(--tz-outline)] bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[11px] font-medium whitespace-nowrap"
                   >
-                    Сбросить поиск
+                    <X className="w-3 h-3" />
+                    <span>Сбросить</span>
                   </button>
                 </div>
 
@@ -1117,7 +1147,7 @@ export const StudioWorkshopsHubModal: React.FC<StudioWorkshopsHubModalProps> = (
                                 setGeometrySubView('packages');
                               }
                             }}
-                            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded border text-xs transition-colors ${
+                            className={`min-h-[28px] min-w-[28px] inline-flex items-center gap-1.5 px-2.5 py-1 rounded border text-xs transition-colors ${
                               isSelected
                                 ? 'bg-[var(--tz-active)] border-[var(--tz-accent)] text-[var(--tz-text)] font-semibold'
                                 : 'bg-[var(--tz-button)] border-[var(--tz-outline)] text-[var(--tz-muted)] hover:text-[var(--tz-text)]'
@@ -1140,7 +1170,7 @@ export const StudioWorkshopsHubModal: React.FC<StudioWorkshopsHubModalProps> = (
                           type="button"
                           data-testid="geometry-canvas-2d-switch"
                           onClick={() => setGeometrySubView('canvas-2d')}
-                          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded border text-xs transition-colors ${
+                          className={`min-h-[28px] min-w-[28px] inline-flex items-center gap-1.5 px-2.5 py-1 rounded border text-xs transition-colors ${
                             geometrySubView === 'canvas-2d'
                               ? 'bg-[var(--tz-active)] border-[var(--tz-accent)] text-[var(--tz-text)] font-semibold'
                               : 'bg-[var(--tz-button)] border-[var(--tz-outline)] text-[var(--tz-muted)] hover:text-[var(--tz-text)]'
@@ -1186,7 +1216,7 @@ export const StudioWorkshopsHubModal: React.FC<StudioWorkshopsHubModalProps> = (
                                   data-testid="ext-open-pdf-manual-anchor-btn"
                                   onClick={() => onOpenManualAnchor(extAnchor.id)}
                                   title={`Открыть раздел в руководстве ${extDoc.filename} (${extAnchor.section}, стр. ${extAnchor.page})`}
-                                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded border border-[var(--tz-info-border)] bg-[var(--tz-info-bg)] hover:opacity-90 text-[var(--tz-info)] text-[11px] font-medium whitespace-nowrap shrink-0"
+                                  className="min-h-[28px] min-w-[28px] inline-flex items-center gap-1.5 px-2.5 py-1 rounded border border-[var(--tz-info-border)] bg-[var(--tz-info-bg)] hover:opacity-90 text-[var(--tz-info)] text-[11px] font-medium whitespace-nowrap shrink-0 tabular-nums"
                                 >
                                   <BookOpen className="w-3.5 h-3.5" />
                                   <span>
@@ -1251,7 +1281,7 @@ export const StudioWorkshopsHubModal: React.FC<StudioWorkshopsHubModalProps> = (
                                         },
                                       }))
                                     }
-                                    className="px-2 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] text-[var(--tz-text)] text-xs"
+                                    className="min-h-[28px] px-2 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] text-[var(--tz-text)] text-xs"
                                   >
                                     {field.options.map((o) => (
                                       <option key={o.value} value={o.value}>
@@ -1272,7 +1302,7 @@ export const StudioWorkshopsHubModal: React.FC<StudioWorkshopsHubModalProps> = (
                                         },
                                       }))
                                     }
-                                    className="px-2 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] text-[var(--tz-text)] font-mono text-xs"
+                                    className="min-h-[28px] px-2 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] text-[var(--tz-text)] font-mono text-xs"
                                   />
                                 )}
                               </label>
@@ -1285,7 +1315,7 @@ export const StudioWorkshopsHubModal: React.FC<StudioWorkshopsHubModalProps> = (
                                 step="0.2"
                                 value={extOrigin.x}
                                 onChange={(e) => setExtOrigin((o) => ({ ...o, x: e.target.value }))}
-                                className="px-2 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] text-[var(--tz-text)] font-mono tabular-nums text-xs"
+                                className="min-h-[28px] px-2 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] text-[var(--tz-text)] font-mono tabular-nums text-xs"
                               />
                             </label>
                             <label className="flex flex-col gap-0.5 text-[11px]">
@@ -1295,7 +1325,7 @@ export const StudioWorkshopsHubModal: React.FC<StudioWorkshopsHubModalProps> = (
                                 step="0.2"
                                 value={extOrigin.y}
                                 onChange={(e) => setExtOrigin((o) => ({ ...o, y: e.target.value }))}
-                                className="px-2 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] text-[var(--tz-text)] font-mono tabular-nums text-xs"
+                                className="min-h-[28px] px-2 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] text-[var(--tz-text)] font-mono tabular-nums text-xs"
                               />
                             </label>
                           </div>
@@ -1349,7 +1379,7 @@ export const StudioWorkshopsHubModal: React.FC<StudioWorkshopsHubModalProps> = (
                               type="button"
                               data-testid="ext-connect-preamble-only-btn"
                               onClick={handleConnectOnlyExtensionPreamble}
-                              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded border text-xs font-medium ${
+                              className={`min-h-[28px] min-w-[28px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded border text-xs font-medium ${
                                 activeExtSpec.packageName !== 'tikz' && isActiveExtLoaded
                                   ? 'border-[var(--tz-ok-border)] bg-[var(--tz-ok-bg)] text-[var(--tz-ok)] hover:bg-[var(--tz-err-bg)] hover:text-[var(--tz-err)] hover:border-[var(--tz-err-border)]'
                                   : 'border-[var(--tz-outline)] bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[var(--tz-text)]'
@@ -1372,7 +1402,7 @@ export const StudioWorkshopsHubModal: React.FC<StudioWorkshopsHubModalProps> = (
                               type="button"
                               data-testid="insert-tikz-extension-btn"
                               onClick={() => handleInsertActiveExtension(true)}
-                              className="px-3.5 py-1.5 rounded bg-[var(--tz-accent)] text-white hover:opacity-95 font-semibold text-xs"
+                              className="min-h-[28px] min-w-[28px] px-3.5 py-1.5 rounded bg-[var(--tz-accent)] text-white hover:opacity-95 font-semibold text-xs"
                             >
                               Вставить в документ
                             </button>
@@ -1739,14 +1769,14 @@ export const StudioWorkshopsHubModal: React.FC<StudioWorkshopsHubModalProps> = (
                                 <button
                                   type="button"
                                   onClick={() => onTogglePinWorkshop(item.id)}
-                                  className="px-2 py-1 rounded border border-[var(--tz-outline)] bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[11px]"
+                                  className="min-h-[28px] min-w-[28px] px-2 py-1 rounded border border-[var(--tz-outline)] bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[11px]"
                                 >
                                   Убрать
                                 </button>
                                 <button
                                   type="button"
                                   onClick={() => handleOpenCatalogItem(item.id)}
-                                  className="px-2.5 py-1 rounded bg-[var(--tz-accent)] text-white text-[11px] font-medium"
+                                  className="min-h-[28px] min-w-[28px] px-2.5 py-1 rounded bg-[var(--tz-accent)] text-white text-[11px] font-medium"
                                 >
                                   Открыть
                                 </button>
@@ -1758,12 +1788,12 @@ export const StudioWorkshopsHubModal: React.FC<StudioWorkshopsHubModalProps> = (
                     </div>
 
                     <div className="space-y-2 pt-2 border-t border-[var(--tz-outline)]">
-                      <div className="flex flex-wrap items-center gap-1">
+                      <div className="flex flex-wrap items-center gap-1.5">
                         <button
                           type="button"
                           data-testid="hub-filter-profile-btn"
                           onClick={() => setCategoryFilter('profile')}
-                          className={`px-2 py-1 rounded border text-[11px] ${
+                          className={`min-h-[28px] min-w-[28px] px-2.5 py-1 rounded border text-[11px] ${
                             categoryFilter === 'profile'
                               ? 'bg-[var(--tz-active)] text-[var(--tz-text)] border-[var(--tz-accent)] font-medium'
                               : 'bg-[var(--tz-button)] text-[var(--tz-muted)] hover:text-[var(--tz-text)] border-[var(--tz-outline)]'
@@ -1777,7 +1807,7 @@ export const StudioWorkshopsHubModal: React.FC<StudioWorkshopsHubModalProps> = (
                             type="button"
                             data-testid={`hub-filter-${cat.id}`}
                             onClick={() => setCategoryFilter(cat.id)}
-                            className={`px-2 py-1 rounded border text-[11px] ${
+                            className={`min-h-[28px] min-w-[28px] px-2.5 py-1 rounded border text-[11px] ${
                               categoryFilter === cat.id
                                 ? 'bg-[var(--tz-active)] text-[var(--tz-text)] border-[var(--tz-accent)] font-medium'
                                 : 'bg-[var(--tz-button)] text-[var(--tz-muted)] hover:text-[var(--tz-text)] border-[var(--tz-outline)]'
@@ -1786,6 +1816,23 @@ export const StudioWorkshopsHubModal: React.FC<StudioWorkshopsHubModalProps> = (
                             {cat.labelRu}
                           </button>
                         ))}
+                        <span className="text-[11px] text-[var(--tz-muted)] whitespace-nowrap tabular-nums ml-1">
+                          Показано {filteredCatalog.length} из {visibleCatalogItems.length}
+                        </span>
+                        {categoryFilter !== 'profile' && (
+                          <button
+                            type="button"
+                            data-testid="workshops-hub-reset-filters-btn"
+                            onClick={() => {
+                              setCategoryFilter('profile');
+                              setSearchQuery('');
+                            }}
+                            className="min-h-[28px] min-w-[28px] inline-flex items-center gap-1 px-2.5 py-1 rounded border border-[var(--tz-outline)] bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[var(--tz-text)] text-[11px] font-medium whitespace-nowrap"
+                          >
+                            <X className="w-3 h-3" />
+                            <span>Сбросить</span>
+                          </button>
+                        )}
                       </div>
 
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
@@ -1821,7 +1868,7 @@ export const StudioWorkshopsHubModal: React.FC<StudioWorkshopsHubModalProps> = (
                                   onClick={() => onTogglePinWorkshop(item.id)}
                                   aria-pressed={isPinned}
                                   title="Закрепить или открепить кнопку быстрого вызова на верхней панели (до 4 слотов)"
-                                  className={`inline-flex items-center gap-1 px-2 py-1 rounded border text-[11px] ${
+                                  className={`min-h-[28px] min-w-[28px] inline-flex items-center gap-1 px-2 py-1 rounded border text-[11px] ${
                                     isPinned
                                       ? 'border-[var(--tz-warn-border)] bg-[var(--tz-warn-bg)] text-[var(--tz-warn)] font-medium'
                                       : 'border-[var(--tz-outline)] bg-[var(--tz-button)] text-[var(--tz-muted)] hover:text-[var(--tz-text)]'
@@ -1834,7 +1881,7 @@ export const StudioWorkshopsHubModal: React.FC<StudioWorkshopsHubModalProps> = (
                                 <button
                                   type="button"
                                   onClick={() => handleOpenCatalogItem(item.id)}
-                                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-[var(--tz-accent)] text-white hover:opacity-95 font-medium text-[11.5px]"
+                                  className="min-h-[28px] min-w-[28px] inline-flex items-center gap-1 px-2.5 py-1 rounded bg-[var(--tz-accent)] text-white hover:opacity-95 font-medium text-[11.5px]"
                                 >
                                   <span>Открыть</span>
                                   <ExternalLink className="w-3 h-3" />
@@ -2199,7 +2246,7 @@ export const StudioWorkshopsHubModal: React.FC<StudioWorkshopsHubModalProps> = (
                                       setStatusBanner(res.summaryRu);
                                       onApplyNewSource(res.nextSource, res.summaryRu);
                                     }}
-                                    className="px-2.5 py-0.5 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] border border-[var(--tz-outline)] font-sans"
+                                    className="min-h-[28px] min-w-[28px] px-2.5 py-0.5 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] border border-[var(--tz-outline)] font-sans"
                                   >
                                     Вынести \\{mName}
                                   </button>
@@ -2259,7 +2306,7 @@ export const StudioWorkshopsHubModal: React.FC<StudioWorkshopsHubModalProps> = (
                                   setStatusBanner(res.summaryRu);
                                   if (res.ok) onApplyNewSource(res.nextSource, res.summaryRu, [rem.id]);
                                 }}
-                                className="px-2 py-0.5 rounded bg-[var(--tz-err-bg)] text-[var(--tz-err)] border border-[var(--tz-err-border)] font-sans"
+                                className="min-h-[28px] min-w-[28px] px-2 py-0.5 rounded bg-[var(--tz-err-bg)] text-[var(--tz-err)] border border-[var(--tz-err-border)] font-sans"
                               >
                                 Восстановить #{rem.id}
                               </button>
@@ -2285,7 +2332,7 @@ export const StudioWorkshopsHubModal: React.FC<StudioWorkshopsHubModalProps> = (
                                   if (res.ok)
                                     onApplyNewSource(res.nextSource, res.summaryRu, [mod.current.id]);
                                 }}
-                                className="px-2 py-0.5 rounded bg-[var(--tz-warn-bg)] text-[var(--tz-warn)] border border-[var(--tz-warn-border)] font-sans"
+                                className="min-h-[28px] min-w-[28px] px-2 py-0.5 rounded bg-[var(--tz-warn-bg)] text-[var(--tz-warn)] border border-[var(--tz-warn-border)] font-sans"
                               >
                                 Вернуть координаты #{mod.current.id}
                               </button>
@@ -2307,7 +2354,7 @@ export const StudioWorkshopsHubModal: React.FC<StudioWorkshopsHubModalProps> = (
                                   setStatusBanner(res.summaryRu);
                                   if (res.ok) onApplyNewSource(res.nextSource, res.summaryRu);
                                 }}
-                                className="px-2 py-0.5 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] border border-[var(--tz-outline)] font-sans"
+                                className="min-h-[28px] min-w-[28px] px-2 py-0.5 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] border border-[var(--tz-outline)] font-sans"
                               >
                                 Убрать #{add.id}
                               </button>
@@ -2437,12 +2484,12 @@ export const StudioWorkshopsHubModal: React.FC<StudioWorkshopsHubModalProps> = (
                           aria-label="Экспериментальные точки X Y"
                           className="w-full px-2.5 py-1.5 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] font-mono tabular-nums text-xs"
                         />
-                        <div className="flex items-center justify-between gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
                           <select
                             value={olsModel}
                             onChange={(e) => setOlsModel(e.target.value as RegressionModelKind)}
                             aria-label="Модель регрессии МНК"
-                            className="px-2.5 py-1.5 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)]"
+                            className="min-h-[28px] px-2.5 py-1.5 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)]"
                           >
                             <option value="linear">Линейная y = kx + b</option>
                             <option value="quadratic">Квадратичная y = ax² + bx + c</option>
@@ -2456,7 +2503,7 @@ export const StudioWorkshopsHubModal: React.FC<StudioWorkshopsHubModalProps> = (
                               setStatusBanner(res.summaryRu);
                               onApplyNewSource(res.nextSource, res.summaryRu, res.insertedIds);
                             }}
-                            className="px-3 py-1.5 rounded bg-[var(--tz-accent)] text-white font-medium hover:opacity-95"
+                            className="min-h-[28px] min-w-[28px] px-3 py-1.5 rounded bg-[var(--tz-accent)] text-white font-medium hover:opacity-95"
                           >
                             + Построить кривую МНК, точки ±σ и R²
                           </button>
@@ -2486,7 +2533,7 @@ export const StudioWorkshopsHubModal: React.FC<StudioWorkshopsHubModalProps> = (
                               setStatusBanner(res.summaryRu);
                               onApplyNewSource(res.nextSource, res.summaryRu, res.insertedIds);
                             }}
-                            className="px-3 py-1.5 rounded bg-[var(--tz-accent)] text-white font-medium hover:opacity-95"
+                            className="min-h-[28px] min-w-[28px] px-3 py-1.5 rounded bg-[var(--tz-accent)] text-white font-medium hover:opacity-95"
                           >
                             + BoxPlot (Q1–Med–Q3)
                           </button>
@@ -2498,7 +2545,7 @@ export const StudioWorkshopsHubModal: React.FC<StudioWorkshopsHubModalProps> = (
                               setStatusBanner(res.summaryRu);
                               onApplyNewSource(res.nextSource, res.summaryRu, res.insertedIds);
                             }}
-                            className="px-3 py-1.5 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] border border-[var(--tz-outline)] font-medium"
+                            className="min-h-[28px] min-w-[28px] px-3 py-1.5 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] border border-[var(--tz-outline)] font-medium"
                           >
                             + Гистограмма частот
                           </button>

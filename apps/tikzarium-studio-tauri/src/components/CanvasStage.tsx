@@ -62,6 +62,7 @@ import {
 } from './canvas/CanvasPdfUnderlayLayer';
 import { CanvasCleanSceneLayer } from './canvas/CanvasCleanSceneLayer';
 import { CanvasRelationalSnapOverlay } from './canvas/CanvasRelationalSnapOverlay';
+import { CanvasSelectionQuickBar } from './canvas/CanvasSelectionQuickBar';
 import {
   ALLOWED_NODE_ANCHORS,
   computeGestureDraftPreview,
@@ -246,10 +247,12 @@ interface CanvasStageProps {
   onSelectCstStatement?: (statementId: string) => void;
   selectedCleanPrimitive?: CleanParsedPrimitive | null;
   onPatchCleanPrimitive?: (statementId: string, values: Record<string, string>) => void;
+  onDeleteCstStatement?: (statementId: string) => void;
   showLayersDockShortcut?: boolean;
   onJumpToLine?: (line: number) => void;
   packageObjects?: RecognizedPackageObject[];
   selectedPackageObjectId?: string | null;
+  selectedPackageObject?: RecognizedPackageObject | null;
   onSelectPackageObject?: (objectId: string | null) => void;
   onCreatePackageObjectFromGesture?: (
     toolId: PackageToolId,
@@ -356,10 +359,12 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
   onSelectCstStatement,
   selectedCleanPrimitive = null,
   onPatchCleanPrimitive,
+  onDeleteCstStatement,
   showLayersDockShortcut = false,
   onJumpToLine,
   packageObjects = [],
   selectedPackageObjectId = null,
+  selectedPackageObject = null,
   onSelectPackageObject,
   onCreatePackageObjectFromGesture,
   onMovePackageObjectCm,
@@ -2542,6 +2547,32 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                   </span>
                 </button>
 
+                {(isAbsent || isStale) && (
+                  <button
+                    type="button"
+                    data-testid="canvas-underlay-inline-build-btn"
+                    onClick={() => {
+                      if (isAbsent && !pdfUnderlay.enabled) {
+                        onTogglePdfUnderlay?.();
+                      }
+                      (onBuildPdfNow ?? onTriggerBuild)();
+                    }}
+                    title={
+                      isAbsent
+                        ? 'Собрать PDF прямо здесь для включения подложки 1:1 (Ctrl+Enter)'
+                        : 'Обновить устаревшую PDF-подложку (Ctrl+Enter)'
+                    }
+                    className={`inline-flex items-center gap-1 min-h-[28px] min-w-[28px] px-2 py-0.5 rounded border text-[11px] font-medium whitespace-nowrap transition-colors ${
+                      isStale
+                        ? 'bg-[var(--tz-warn-bg)] border-[var(--tz-warn-border)] text-[var(--tz-warn)] hover:bg-[var(--tz-hover)]'
+                        : 'bg-[var(--tz-accent)] border-transparent text-white hover:opacity-95'
+                    }`}
+                  >
+                    <Play className="w-3 h-3 shrink-0" />
+                    <span>{isAbsent ? 'Собрать' : 'Обновить'}</span>
+                  </button>
+                )}
+
                 {showOpacityTrigger && (
                   <button
                     type="button"
@@ -2740,7 +2771,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                   aria-expanded={packagePaletteExpanded || isPackageCanvasTool(activeTool)}
                   onClick={() => setPackagePaletteExpanded((v) => !v)}
                   title="Показать или скрыть палитру инженерных штампов (графики, оптика, схемы, ГОСТ)"
-                  className={`inline-flex items-center gap-1 min-h-[24px] px-2 py-0.5 rounded border text-[11px] font-medium whitespace-nowrap transition-colors ${
+                  className={`inline-flex items-center gap-1 min-h-[28px] min-w-[28px] px-2 py-0.5 rounded border text-[11px] font-medium whitespace-nowrap transition-colors ${
                     packagePaletteExpanded || isPackageCanvasTool(activeTool)
                       ? 'bg-[var(--tz-active)] text-[var(--tz-text)] border-[var(--tz-accent)]'
                       : 'bg-[var(--tz-button)] text-[var(--tz-muted)] hover:text-[var(--tz-text)] border-[var(--tz-outline)]'
@@ -3195,7 +3226,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                 ? `Скрыть неиспользуемые инструменты (оставить профиль «${activeProfileSpec.shortLabelRu}»)`
                 : 'Показать все дополнительные инструменты (Дуга, Полигон, Выноска, Линейка, Пипетка)'
             }
-            className={`w-8 h-5 flex items-center justify-center rounded text-[11px] font-mono shrink-0 ${
+            className={`w-8 min-h-[28px] h-7 flex items-center justify-center rounded text-[11px] font-mono shrink-0 ${
               showAllRailTools
                 ? 'bg-[var(--tz-active)] text-[var(--tz-text)]'
                 : 'text-[var(--tz-muted)] hover:text-[var(--tz-text)]'
@@ -4475,6 +4506,30 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                   </button>
                 </div>
               </div>
+            )}
+
+            {/* Contextual Selection Quick-Bar (cuts Canvas -> Object Action gap < 180 px) */}
+            {selectedPrimitiveIds.length < 2 && (
+              <CanvasSelectionQuickBar
+                selectedPrimitive={primarySelectedLive ?? null}
+                selectedCount={selectedPrimitiveIds.length > 0 ? selectedPrimitiveIds.length : primarySelectedLive ? 1 : 0}
+                selectedCleanPrimitive={primarySelectedLive ? null : selectedCleanPrimitive}
+                selectedPackageObject={
+                  primarySelectedLive || selectedCleanPrimitive
+                    ? null
+                    : (selectedPackageObject ??
+                        packageObjects.find((p) => p.objectId === selectedPackageObjectId) ??
+                        null)
+                }
+                onApplyPrimitivePatch={onApplyPrimitivePatch}
+                onDuplicatePrimitive={onDuplicatePrimitive}
+                onDeletePrimitive={onDeletePrimitive}
+                onDeleteSelectedPrimitives={onDeleteSelectedPrimitives}
+                onPatchCleanPrimitive={onPatchCleanPrimitive}
+                onDeleteCleanStatement={onDeleteCstStatement}
+                onDeletePackageObject={onDeletePackageObject}
+                onJumpToLine={onJumpToLine}
+              />
             )}
 
             {/* Clean Single-Line CAD Telemetry Footer (Zero Layer/Tree Duplication) */}

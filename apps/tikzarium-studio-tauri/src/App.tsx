@@ -5533,6 +5533,14 @@ export default function App() {
               selectedCstStatementId={effectiveCstStatementId}
               selectedCleanPrimitive={selectedPrimitive ? null : cleanSelection.cleanPrimitive}
               onPatchCleanPrimitive={handlePatchCleanPrimitive}
+              onDeleteCstStatement={(stmtId) => {
+                const ln =
+                  cleanSelection.cleanPrimitive?.statementId === stmtId
+                    ? cleanSelection.cleanPrimitive.lineNumber
+                    : (findMatchingCleanSelection(source, { statementId: stmtId }).lineNumber ??
+                        activeLine);
+                handleDeleteCstStatement(stmtId, ln);
+              }}
               onSelectCstStatement={(stmtId) => {
                 setSelectedCstStatementId(stmtId);
                 setSelectedPrimitiveId(null);
@@ -5555,6 +5563,7 @@ export default function App() {
               }}
               packageObjects={packageObjects}
               selectedPackageObjectId={selectedPackageObjectId}
+              selectedPackageObject={selectedPackageObject}
               onSelectPackageObject={handleSelectPackageObject}
               onCreatePackageObjectFromGesture={handleCreatePackageObjectFromGesture}
               onMovePackageObjectCm={handleMovePackageObjectCm}
