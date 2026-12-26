@@ -441,16 +441,22 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
   const [cleanHandleDrag, setCleanHandleDrag] = useState<{
     statementId: string;
     handleKey: 'start' | 'end' | 'radius';
+    startXCm: number;
+    startYCm: number;
     xCm: number;
     yCm: number;
+    moved: boolean;
     origCenterX?: number;
     origCenterY?: number;
   } | null>(null);
   const cleanHandleDragRef = useRef<{
     statementId: string;
     handleKey: 'start' | 'end' | 'radius';
+    startXCm: number;
+    startYCm: number;
     xCm: number;
     yCm: number;
+    moved: boolean;
     origCenterX?: number;
     origCenterY?: number;
   } | null>(null);
@@ -670,12 +676,17 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
         xCm = Math.round(xCm / gridSnap) * gridSnap;
         yCm = Math.round(yCm / gridSnap) * gridSnap;
       }
-      setCleanHandleDrag({ ...cur, xCm: +xCm.toFixed(2), yCm: +yCm.toFixed(2) });
+      const nextX = +xCm.toFixed(2);
+      const nextY = +yCm.toFixed(2);
+      const moved =
+        cur.moved ||
+        Math.hypot(nextX - cur.startXCm, nextY - cur.startYCm) >= 0.01;
+      setCleanHandleDrag({ ...cur, xCm: nextX, yCm: nextY, moved });
     };
     const onUp = () => {
       const cur = cleanHandleDragRef.current;
       setCleanHandleDrag(null);
-      if (!cur || !onPatchCleanPrimitive) return;
+      if (!cur || !onPatchCleanPrimitive || !cur.moved) return;
       if (cur.handleKey === 'radius') {
         const cx = cur.origCenterX ?? 0;
         const cy = cur.origCenterY ?? 0;
@@ -3758,8 +3769,11 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                                     setCleanHandleDrag({
                                       statementId: selectedCleanPrimitive.statementId,
                                       handleKey: h.key,
+                                      startXCm: h.xCm,
+                                      startYCm: h.yCm,
                                       xCm: h.xCm,
                                       yCm: h.yCm,
+                                      moved: false,
                                       origCenterX: h.origCenterX,
                                       origCenterY: h.origCenterY,
                                     });

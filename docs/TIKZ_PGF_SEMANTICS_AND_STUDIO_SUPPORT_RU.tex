@@ -482,7 +482,7 @@ TikZarium Studio реализует полностью безопасный вы
   \item арифметика, сравнения, логика, короткозамкнутый тернарный оператор \code{?:} и \code{ifthenelse};
   \item тригонометрия в градусах (с суффиксом радиан \code{r}), \code{atan2}, \code{veclen}, \code{mod}, \code{Mod}, \code{min}, \code{max}, \code{round}, \code{floor}, \code{ceil}, \code{exp}, \code{ln}, \code{log10}, \code{pow}, \code{sign} и индексирование массивов \code{\{...\}[i]};
   \item библиотека \code{math} (\code{\textbackslash tikzmath\{...\}}) с типизированными переменными (\code{real}, \code{int}, \code{coordinate}) и циклами \code{for};
-  \item многопеременный цикл \code{\textbackslash foreach} (опции \code{count}, \code{evaluate}, \code{remember}) с жёстким лимитом превью \texttt{Tier~1} $\le 256$ итераций (\code{MAX\_FOR\_STEPS}), без деструктивного разворачивания цикла в файле \texttt{.tex}.
+  \item многопеременный цикл \code{\textbackslash foreach} (опции \code{count}, \code{evaluate}, \code{remember}) с жёстким лимитом превью \texttt{Tier~1} $\le 256$ итераций (\code{MAX\_FOREACH\_PREVIEW}; для циклов \code{for} внутри \code{\textbackslash tikzmath} действует \code{MAX\_FOR\_STEPS = 1000}), без деструктивного разворачивания цикла в файле \texttt{.tex}.
 \end{itemize}
 
 \subsection{Уровень 8. Надстройки научных пакетов и граница \texttt{OPAQUE}}
@@ -770,7 +770,7 @@ TikZarium Studio \textbf{никогда} не выполняет скрытог�
 \endhead
 \bottomrule
 \endfoot
-\multicolumn{5}{@{}l}{\cellcolor{tzBlueBg}{\sffamily\scriptsize\bfseries\color{tzNavy}Библиотеки TikZ (\texttt{\textbackslash usetikzlibrary}, всего 32 в \texttt{TIKZ\_LIBRARIES})}} \\
+\multicolumn{5}{@{}l}{\cellcolor{tzBlueBg}{\sffamily\scriptsize\bfseries\color{tzNavy}Библиотеки TikZ (\texttt{\textbackslash usetikzlibrary}, всего 42 в \texttt{TIKZ\_LIBRARIES})}} \\
 \code{arrows.meta} & 136 & 428 & 11 & Есть; \texttt{ME-L3}, \code{SC-PATH-009} \\
 \code{calc} & 135 & 299 & 9 & Есть; полный \code{coord\_calc.rs} \\
 \code{positioning} & 103 & 78 & 4 & Есть; \code{ME-L3} \\
@@ -858,6 +858,7 @@ TikZarium Studio \textbf{никогда} не выполняет скрытог�
 % =============================================================================
 % РАЗДЕЛ 6
 % =============================================================================
+\clearpage
 \section{Корпуса верификации, безопасность и честные ограничения}
 
 \subsection{Три независимых корпуса верификации}
@@ -884,7 +885,7 @@ TikZarium Studio \textbf{никогда} не выполняет скрытог�
   \item \textbf{Строгий \texttt{offline-first} для внешних движков:} \code{XeLaTeX}/\code{LuaLaTeX} запускаются прямым \code{argv} с флагами \code{-no-shell-escape} и \code{--disable-installer}; Asymptote — в \code{-safe -noglobalread -noglobalwrite}; Typst — с fail-closed проверкой локального оффлайн-кэша \code{@preview/*}. Таймауты и \code{-no-shell-escape} \textbf{не} объявляются ОС-песочницей.
   \item \textbf{Poppler-only без Ghostscript:} решением владельца от 2026-12-23 fallback на Ghostscript (\texttt{gs}) полностью удалён. Используются только \code{pdftoppm} и \code{pdftocairo} (с жёстким лимитом публикационных артефактов \code{MAX\_\brk PUBLICATION\_\brk EXPORT\_\brk BYTES = 32 MiB} и fail-closed аудитом SVG против скриптов и внешних ресурсов).
   \item \textbf{Изоляция сборок и дерева процессов:} выделенный сервис \code{active\_bpmn\_build: Arc<BuildService>} гарантирует, что сборка BPMN не отменяет компиляцию \texttt{.tex}. Завершение выполняется по всему дереву дочерних процессов (\code{killpg} / \code{taskkill /T /F}).
-  \item \textbf{Честная верификация зависимостей:} после исправления \code{1efda08} флаг \code{dependency\_\brk hashes\_\brk verified} на телеметрийной ветке \code{used\_driver} в \code{tex\_underlay.rs} честно выставлен в \code{false} (поскольку \code{build\_req} передаёт \code{project\_root: None}), до реализации ограниченного \code{Snapshot\brk ProjectBaseline} с проверкой симлинков и post-compile \code{SHA-256} по \code{.fls}.
+  \item \textbf{Честная верификация зависимостей:} в \code{tex\_underlay.rs} реализован ограниченный модуль \code{Snapshot\brk ProjectBaseline} (потоковый \code{SHA-256}, проверка симлинков и лимитов), однако флаг \code{dependency\_\brk hashes\_\brk verified} на телеметрийной ветке \code{used\_driver} честно остаётся \code{false} (fail-closed), пока \code{tikzarium-core} (\code{parse\_fls\_with\_cwd}) не начнёт отдавать неканонизированные пути \code{.fls} для сквозной детекции выхода симлинка за пределы \code{project\_root}.
   \item \textbf{Вычисления и шрифты:} 0 использований \code{eval}/\code{new Function}; 0 скопированных бинарных файлов шрифтов в репозитории; 0 новых Cargo/npm зависимостей для трека \texttt{TS}.
 \end{itemize}
 

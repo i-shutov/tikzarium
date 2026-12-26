@@ -193,6 +193,7 @@ impl SnapshotProjectBaseline {
         baseline
     }
 
+    #[allow(dead_code)] // Exercised by unit tests; awaiting uncanonicalized `.fls` paths from tikzarium-core.
     pub(super) fn verify(
         &self,
         recorded_deps: &[PathBuf],
@@ -1201,13 +1202,11 @@ pub async fn tz_render_pdf_underlay(
                 let dependency_hashes_verified = if !compile_from_saved {
                     false
                 } else if used_driver {
-                    snapshot_baseline.as_ref().is_some_and(|baseline| {
-                        baseline.verify(
-                            &artifact.dependencies,
-                            artifact.project_dependencies.recorder_complete(),
-                            work_dir.path(),
-                        )
-                    })
+                    // Fail closed until `tikzarium-core` exposes uncanonicalized `.fls` paths:
+                    // `artifact.dependencies` is pre-canonicalized by `parse_fls_with_cwd`, so an
+                    // in-project symlink escaping `project_root` would appear as an external path.
+                    let _ = &snapshot_baseline;
+                    false
                 } else {
                     artifact.project_dependencies.recorder_complete()
                         && artifact.project_dependencies.build_inputs_verified()

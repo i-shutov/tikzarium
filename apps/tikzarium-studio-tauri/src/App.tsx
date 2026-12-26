@@ -797,15 +797,22 @@ export default function App() {
 
   const ownedPrimitives = useMemo(() => parseOwnedPrimitives(source), [source]);
   const packageObjects = useMemo(() => parseScenePackageObjects(source), [source]);
-  const cleanSelection = useMemo(
-    () =>
-      findMatchingCleanSelection(source, {
-        statementId: selectedCstStatementId,
-        packageObjectId: selectedPackageObjectId,
-        line: selectedPackageObjectId || selectedCstStatementId ? activeLine : undefined,
-      }),
-    [activeLine, selectedCstStatementId, selectedPackageObjectId, source]
-  );
+  const cleanSelection = useMemo(() => {
+    if (!selectedCstStatementId && !selectedPackageObjectId) {
+      return {
+        cleanPrimitive: null,
+        cstStatement: null,
+        packageObject: null,
+        lineNumber: null,
+      };
+    }
+    return findMatchingCleanSelection(source, {
+      statementId: selectedCstStatementId,
+      packageObjectId: selectedPackageObjectId,
+      packageObjects,
+    });
+  }, [packageObjects, selectedCstStatementId, selectedPackageObjectId, source]);
+  const effectiveCstStatementId = selectedCstStatementId ?? cleanSelection.cstStatement?.id ?? null;
   const selectedCstInfo = useMemo<{
     statementId: string | null;
     lineNumber: number | null;
@@ -813,7 +820,7 @@ export default function App() {
     scopeOptions: string[];
     kind: 'path' | 'node';
   }>(() => {
-    if (!selectedCstStatementId || !source) {
+    if (!effectiveCstStatementId || !source) {
       return { statementId: null, lineNumber: null, options: '', scopeOptions: [], kind: 'path' };
     }
     const doc = parseTikzCst(source);
@@ -822,7 +829,7 @@ export default function App() {
       scopes: string[]
     ): { stmt: TikzStatement; scopes: string[] } | null => {
       for (const s of stmts) {
-        if (s.id === selectedCstStatementId) return { stmt: s, scopes };
+        if (s.id === effectiveCstStatementId) return { stmt: s, scopes };
         const nextScopes =
           s.kind === 'scope' && s.optionsSpan
             ? [...scopes, source.slice(s.optionsSpan.start, s.optionsSpan.end)]
@@ -852,7 +859,7 @@ export default function App() {
       }
     }
     return { statementId: null, lineNumber: null, options: '', scopeOptions: [], kind: 'path' };
-  }, [selectedCstStatementId, source]);
+  }, [effectiveCstStatementId, source]);
   const [scientificScan, setScientificScan] = useState<TauriScientificScanResponse | null>(null);
   useEffect(() => {
     if (!isTauriRuntime()) {
@@ -1738,15 +1745,25 @@ export default function App() {
     [pushSourceChange, source]
   );
 
-  const handleDeleteSourceRange = useCallback(
-    (startOffset: number, endOffset: number, lineNumber: number) => {
-      const lineStart = Math.max(0, startOffset);
-      const lineEnd = Math.min(source.length, endOffset);
+  const handleDeleteCstStatement = useCallback(
+    (statementId: string, lineNumber: number) => {
+      const curSource = liveSourceRef.current.source;
+      const matched = findMatchingCleanSelection(curSource, { statementId });
+      const stmt = matched.cstStatement;
+      if (!stmt) {
+        setToastBanner(`Не найден оператор TikZ для удаления (стр. ${lineNumber}).`);
+        return;
+      }
+      const lineStart = Math.max(0, stmt.span.start);
+      const lineEnd = Math.min(
+        curSource.length,
+        Math.max(stmt.span.end, stmt.legacyN1Span?.end ?? 0)
+      );
       if (lineEnd <= lineStart) return;
-      const digest = computeSourceDigest(source);
-      const expectedText = source.slice(lineStart, lineEnd);
+      const digest = computeSourceDigest(curSource);
+      const expectedText = curSource.slice(lineStart, lineEnd);
       const res = applyMultiSpanCheckedPatch(
-        source,
+        curSource,
         [
           {
             startOffset: lineStart,
@@ -1759,7 +1776,7 @@ export default function App() {
         ],
         digest
       );
-      if (res.ok && res.nextSource !== source) {
+      if (res.ok && res.nextSource !== curSource) {
         pushSourceChange(res.nextSource, `Удалён объект TikZ (стр. ${lineNumber})`);
         setSelectedCstStatementId(null);
         setSelectedPackageObjectId(null);
@@ -1767,7 +1784,7 @@ export default function App() {
         setToastBanner(res.errorRu ?? 'Не удалось удалить оператор TikZ.');
       }
     },
-    [pushSourceChange, source]
+    [pushSourceChange]
   );
 
   const handleDeletePackageObject = useCallback(
@@ -5513,7 +5530,7 @@ export default function App() {
                 );
                 if (spec) handleLaunchWorkshopTarget(spec.quickWorkshopTargetId);
               }}
-              selectedCstStatementId={selectedCstStatementId ?? cleanSelection.cstStatement?.id ?? null}
+              selectedCstStatementId={effectiveCstStatementId}
               selectedCleanPrimitive={selectedPrimitive ? null : cleanSelection.cleanPrimitive}
               onPatchCleanPrimitive={handlePatchCleanPrimitive}
               onSelectCstStatement={(stmtId) => {
@@ -5749,13 +5766,13 @@ export default function App() {
               onApplyScientificLiteralEdit={
                 isTauriRuntime() ? handleApplyScientificLiteralEdit : undefined
               }
-              selectedCstStatementId={selectedCstInfo.statementId ?? cleanSelection.cstStatement?.id ?? null}
+              selectedCstStatementId={effectiveCstStatementId}
               selectedCstStatementOptions={selectedCstInfo.options}
               selectedCstScopeOptions={selectedCstInfo.scopeOptions}
               selectedCstStatementKind={selectedCstInfo.kind}
               selectedCleanPrimitive={selectedPrimitive ? null : cleanSelection.cleanPrimitive}
               selectedCstStatement={selectedPrimitive ? null : cleanSelection.cstStatement}
-              onDeleteSourceRange={handleDeleteSourceRange}
+              onDeleteCstStatement={handleDeleteCstStatement}
             />
           );
 

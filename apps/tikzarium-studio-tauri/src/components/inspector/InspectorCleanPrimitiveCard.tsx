@@ -15,6 +15,7 @@ export interface InspectorCleanPrimitiveCardProps {
   onApplyDirectSourcePatch: (nextSource: string, summaryRu: string) => void;
   onJumpToLine: (line: number) => void;
   onDeleteRange?: (startOffset: number, endOffset: number, lineNumber: number) => void;
+  onDeleteStatement?: (statementId: string, lineNumber: number) => void;
 }
 
 const TOOL_TITLES_RU: Readonly<Record<CleanPrimitiveTool, string>> = {
@@ -156,6 +157,7 @@ export const InspectorCleanPrimitiveCard: React.FC<InspectorCleanPrimitiveCardPr
   onApplyDirectSourcePatch,
   onJumpToLine,
   onDeleteRange,
+  onDeleteStatement,
 }) => {
   const [draft, setDraft] = useState<Record<string, string>>(() => buildInitialDraft(cleanPrimitive));
   const [errorRu, setErrorRu] = useState<string | null>(null);
@@ -251,16 +253,22 @@ export const InspectorCleanPrimitiveCard: React.FC<InspectorCleanPrimitiveCardPr
               <Crosshair className="w-3 h-3" />
               <span>Стр. {cleanPrimitive.lineNumber}</span>
             </button>
-            {onDeleteRange && (
+            {(onDeleteStatement || onDeleteRange) && (
               <button
                 type="button"
-                onClick={() =>
-                  onDeleteRange(
-                    cleanPrimitive.startOffset,
-                    cleanPrimitive.endOffset,
-                    cleanPrimitive.lineNumber
-                  )
-                }
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => {
+                  setErrorRu(null);
+                  if (onDeleteStatement) {
+                    onDeleteStatement(cleanPrimitive.statementId, cleanPrimitive.lineNumber);
+                  } else if (onDeleteRange) {
+                    onDeleteRange(
+                      cleanPrimitive.startOffset,
+                      cleanPrimitive.endOffset,
+                      cleanPrimitive.lineNumber
+                    );
+                  }
+                }}
                 title="Удалить элемент из исходника"
                 aria-label="Удалить элемент"
                 className="tz-btn min-h-[24px] min-w-[26px] px-1.5 text-[var(--tz-err)] inline-flex items-center justify-center"
@@ -461,10 +469,19 @@ export const InspectorCleanPrimitiveCard: React.FC<InspectorCleanPrimitiveCardPr
             <Crosshair className="w-3 h-3" />
             <span>Стр. {stmt.span.lineStart}</span>
           </button>
-          {onDeleteRange && stmt.decidability === 'class-a' && (
+          {(onDeleteStatement || onDeleteRange) && stmt.decidability === 'class-a' && (
             <button
               type="button"
-              onClick={() => onDeleteRange(stmt.span.start, stmt.span.end, stmt.span.lineStart)}
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => {
+                setErrorRu(null);
+                if (onDeleteStatement) {
+                  onDeleteStatement(stmt.id, stmt.span.lineStart);
+                } else if (onDeleteRange) {
+                  const end = Math.max(stmt.span.end, stmt.legacyN1Span?.end ?? 0);
+                  onDeleteRange(stmt.span.start, end, stmt.span.lineStart);
+                }
+              }}
               title="Удалить фрагмент из исходника"
               aria-label="Удалить фрагмент"
               className="tz-btn min-h-[24px] min-w-[26px] px-1.5 text-[var(--tz-err)] inline-flex items-center justify-center"

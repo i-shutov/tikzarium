@@ -227,6 +227,7 @@ interface InspectorAndHelpPaneProps {
   selectedCleanPrimitive?: CleanParsedPrimitive | null;
   selectedCstStatement?: TikzStatement | null;
   onDeleteSourceRange?: (startOffset: number, endOffset: number, lineNumber: number) => void;
+  onDeleteCstStatement?: (statementId: string, lineNumber: number) => void;
 }
 
 const STROKE_WIDTH_LABELS_RU: Record<string, string> = {
@@ -409,6 +410,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
   selectedCleanPrimitive = null,
   selectedCstStatement = null,
   onDeleteSourceRange,
+  onDeleteCstStatement,
 }) => {
   const [manualInsertToolId, setManualInsertToolId] = useState<ToolId>('line');
   const [selectedLayerTarget, setSelectedLayerTarget] = useState<
@@ -775,6 +777,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                 onApplyDirectSourcePatch={onApplyDirectSourcePatch}
                 onJumpToLine={onJumpToLine}
                 onDeleteRange={onDeleteSourceRange}
+                onDeleteStatement={onDeleteCstStatement}
               />
             )}
 

@@ -568,12 +568,26 @@ function pickPackageObjectForLineSpan(
  */
 export function findMatchingCleanSelection(
   source: string,
-  opts: { line?: number; statementId?: string | null; packageObjectId?: string | null }
+  opts: {
+    line?: number;
+    statementId?: string | null;
+    packageObjectId?: string | null;
+    packageObjects?: readonly RecognizedPackageObject[];
+  }
 ): CleanSelectionMatch {
   const validLine =
     typeof opts.line === 'number' && Number.isFinite(opts.line) && opts.line >= 1
       ? Math.trunc(opts.line)
       : null;
+
+  if (!source || (!opts.statementId && !opts.packageObjectId && validLine === null)) {
+    return {
+      cleanPrimitive: null,
+      cstStatement: null,
+      packageObject: null,
+      lineNumber: validLine,
+    };
+  }
 
   const doc = parseTikzCst(source);
   const allStatements: TikzStatement[] = [];
@@ -586,15 +600,17 @@ export function findMatchingCleanSelection(
   }
 
   const cleanPrimitives = parseScenePrimitives(source);
-  const packageObjects = parseScenePackageObjects(source);
+  const packageObjects = opts.packageObjects ?? parseScenePackageObjects(source);
 
   let cleanPrimitive: CleanParsedPrimitive | null = null;
   let cstStatement: TikzStatement | null = null;
   let packageObject: RecognizedPackageObject | null = null;
+  let explicitStmtResolved = false;
 
   // 1. Explicit statementId match
   if (opts.statementId) {
     cstStatement = stmtById.get(opts.statementId) ?? null;
+    explicitStmtResolved = cstStatement !== null;
     cleanPrimitive = cleanPrimitives.find((cp) => cp.statementId === opts.statementId) ?? null;
   }
 
@@ -619,7 +635,9 @@ export function findMatchingCleanSelection(
       if (cstStatement) {
         cleanPrimitive = cleanPrimitives.find((cp) => cp.statementId === cstStatement!.id) ?? null;
       }
-      if (!cleanPrimitive) {
+      // Do NOT fall back to a sibling/child on the same line when an explicit statementId resolved
+      // to a non-simple statement (would bind edits/handles to the wrong object).
+      if (!cleanPrimitive && !explicitStmtResolved) {
         cleanPrimitive = pickCleanPrimitiveForLine(cleanPrimitives, stmtById, anchorLine);
       }
     }

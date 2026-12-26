@@ -5,7 +5,7 @@ import {
   formatLatexForCanvasSketch,
 } from './cleanLatexPreview';
 import { parseScenePackageObjects } from './packageCanvasSemantics';
-import { parseScenePrimitives } from './tikz-cst';
+import { parseScenePrimitives, parseTikzCst } from './tikz-cst';
 
 test('formatLatexForCanvasSketch formats optics node label accurately', () => {
   assert.equal(
@@ -136,4 +136,13 @@ test('findMatchingCleanSelection resolves clean TikZ with Cyrillic & CRLF by lin
   assert.equal(miss.cstStatement, null);
   assert.equal(miss.packageObject, null);
   assert.equal(miss.lineNumber, 1);
+
+  // Explicit statementId pointing to a non-simple scope sharing line with a clean primitive
+  // must NOT silently bind cleanPrimitive to the sibling/child primitive.
+  const sharedLineSrc = '\\begin{tikzpicture}\n\\begin{scope} \\draw (0,0) -- (1,1); \\end{scope}\n\\end{tikzpicture}\n';
+  const scopeStmt = parseTikzCst(sharedLineSrc).pictures[0].statements.find((s) => s.kind === 'scope');
+  assert.ok(scopeStmt, 'Expected scope statement');
+  const scopeMatch = findMatchingCleanSelection(sharedLineSrc, { statementId: scopeStmt.id });
+  assert.equal(scopeMatch.cstStatement?.kind, 'scope');
+  assert.equal(scopeMatch.cleanPrimitive, null);
 });
