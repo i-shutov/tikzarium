@@ -340,8 +340,8 @@ export const TAURI_V2_IPC_CATALOG: readonly TauriIpcCommandSpec[] = [
   {
     command: 'tz_render_plantuml',
     rustHandler: 'commands::tz_render_plantuml',
-    upstreamCrateBinding: 'tikzarium_core::PlantUmlBuildService::run + pdftoppm',
-    purposeRu: 'Внешняя компиляция диаграмм UML (PlantUML / TikZ-UML) -> PDF/PNG (preview / HOSTED_GUI).',
+    upstreamCrateBinding: 'tikzarium_core::PlantUmlBuildService::run',
+    purposeRu: 'Внешняя компиляция диаграмм UML (PlantUML) -> SVG (preview / HOSTED_GUI).',
     securityInvariantRu: 'Отключение сетевых/опасных директив (!includeurl/!pragma), без автоустановки и скрытых откатов.',
   },
   {

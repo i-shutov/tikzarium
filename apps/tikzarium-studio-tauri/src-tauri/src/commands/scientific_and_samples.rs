@@ -272,10 +272,7 @@ pub struct CstSpanUtf16Dto {
 }
 
 impl CstSpanUtf16Dto {
-    fn from_byte_span(
-        source: &str,
-        span: &tikzarium_extensions::tikz_cst::ByteSpan,
-    ) -> Self {
+    fn from_byte_span(source: &str, span: &tikzarium_extensions::tikz_cst::ByteSpan) -> Self {
         Self {
             start: utf8_byte_to_utf16(source, span.start),
             end: utf8_byte_to_utf16(source, span.end),
@@ -317,12 +314,16 @@ fn convert_cst_statement(
         TikzStatementKind::ScopeBlock { body, .. } => (
             "scope",
             None,
-            body.iter().map(|c| convert_cst_statement(source, c)).collect(),
+            body.iter()
+                .map(|c| convert_cst_statement(source, c))
+                .collect(),
         ),
         TikzStatementKind::LayerBlock { body, .. } => (
             "layer",
             None,
-            body.iter().map(|c| convert_cst_statement(source, c)).collect(),
+            body.iter()
+                .map(|c| convert_cst_statement(source, c))
+                .collect(),
         ),
         TikzStatementKind::ForeachBlock { .. } => ("foreach", None, Vec::new()),
         TikzStatementKind::TikzMathBlock { .. } => ("tikzmath", None, Vec::new()),
@@ -601,7 +602,10 @@ mod cst_ipc_tests {
         let doc = resp.document.unwrap();
         assert_eq!(doc.revision, 7);
         assert_eq!(doc.utf16_len, src.encode_utf16().count());
-        assert_ne!(doc.byte_len, doc.utf16_len, "Cyrillic must make UTF-8 != UTF-16");
+        assert_ne!(
+            doc.byte_len, doc.utf16_len,
+            "Cyrillic must make UTF-8 != UTF-16"
+        );
         let draw = &doc.pictures[0].statements[1];
         let u16_units: Vec<u16> = src.encode_utf16().collect();
         let sliced = String::from_utf16(&u16_units[draw.span.start..draw.span.end]).unwrap();

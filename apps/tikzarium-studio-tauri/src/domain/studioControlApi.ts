@@ -1252,13 +1252,31 @@ export class StudioControlEngine {
 
       default:
         if (isMultiDomainOperation(op)) {
-          const params =
+          const rawParams =
             req.params && typeof req.params === 'object' && !Array.isArray(req.params)
               ? (req.params as Record<string, unknown>)
               : req;
-          const out = executeMultiDomainOperation(this.multiDomainState, op, params);
+          const isTikzOp = op.startsWith('tikz.');
+          const effectiveParams =
+            isTikzOp && typeof rawParams.source !== 'string'
+              ? { ...rawParams, source: this.source }
+              : rawParams;
+          const out = executeMultiDomainOperation(this.multiDomainState, op, effectiveParams);
           if (!out.ok) {
             throw new Error(out.error);
+          }
+          if (
+            isTikzOp &&
+            rawParams.dryRun !== true &&
+            typeof rawParams.source !== 'string' &&
+            out.result &&
+            typeof out.result === 'object' &&
+            typeof (out.result as { nextSource?: unknown }).nextSource === 'string'
+          ) {
+            const nextSource = (out.result as { nextSource: string }).nextSource;
+            if (nextSource !== this.source) {
+              this.commitSourceTransaction(nextSource);
+            }
           }
           return out.result;
         }

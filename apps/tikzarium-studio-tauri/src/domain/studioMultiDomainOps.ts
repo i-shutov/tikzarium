@@ -257,8 +257,36 @@ export function createDefaultMultiDomainState(): MultiDomainState {
   };
 }
 
+export const MULTI_DOMAIN_OP_ALIASES: Record<string, MultiDomainOperationName> = {
+  'tikz.path.inspect_segments': 'tikz.path.inspect',
+  'tikz.arrow_meta.patch': 'tikz.arrow_meta.format',
+  'tikz.decoration.patch': 'tikz.decoration.apply',
+  'tikz.pattern_meta.patch': 'tikz.pattern_meta.apply',
+  'tikz.spy.upsert': 'tikz.spy.insert',
+  'tikz.geom.intersect': 'tikz.geom.intersect_paths',
+  'tikz.geom.perpendicular': 'tikz.geom.perpendicular_foot',
+  'tikz.geom.angle_pic': 'tikz.geom.pic_angle',
+  'tikz.chain.append_node': 'tikz.chain.append',
+  'tikz.pkg.pgfplots_annotate': 'tikz.pkg.pgfplots.patch_axis',
+  'tikz.pkg.tkz_euclide_op': 'tikz.pkg.tkzeuclide.construct',
+  'tikz.pkg.circuitikz_wire_pin': 'tikz.pkg.circuitikz.connect_pins',
+  'tikz.pkg.tikzcd_arrow': 'tikz.pkg.tikzcd.patch_arrow',
+  'tikz.pkg.forest_node': 'tikz.pkg.forest.patch_node',
+  'tikz.pkg.chemfig_chemmove': 'tikz.pkg.chemfig.add_chemmove',
+  'tikz.pkg.tdplot_camera': 'tikz.pkg.tdplot.set_camera',
+  'tikz.pkg.stanli_op': 'tikz.pkg.stanli.insert',
+  'tikz.pkg.quantikz_gate': 'tikz.pkg.quantikz.patch_cell',
+};
+
+export function resolveMultiDomainOperation(op: string): MultiDomainOperationName | null {
+  if ((MULTI_DOMAIN_OPERATIONS as readonly string[]).includes(op)) {
+    return op as MultiDomainOperationName;
+  }
+  return MULTI_DOMAIN_OP_ALIASES[op] ?? null;
+}
+
 export function isMultiDomainOperation(op: string): op is MultiDomainOperationName {
-  return (MULTI_DOMAIN_OPERATIONS as readonly string[]).includes(op);
+  return resolveMultiDomainOperation(op) !== null;
 }
 
 export function executeMultiDomainOperation(
@@ -266,7 +294,8 @@ export function executeMultiDomainOperation(
   op: MultiDomainOperationName,
   params: Record<string, unknown> = {}
 ): { ok: true; result: unknown } | { ok: false; error: string } {
-  switch (op) {
+  const canonicalOp = resolveMultiDomainOperation(op) ?? op;
+  switch (canonicalOp) {
     case 'domain.list':
       return {
         ok: true,

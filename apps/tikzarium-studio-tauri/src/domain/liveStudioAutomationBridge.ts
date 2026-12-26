@@ -195,7 +195,28 @@ export function createLiveStudioAutomationApi(
         return { ok: true, result: { toggled: true } };
       default:
         if (isMultiDomainOperation(op)) {
-          return executeMultiDomainOperation(domainState, op, params);
+          const isTikzOp = op.startsWith('tikz.');
+          const snap = isTikzOp ? bindings.getSnapshot() : null;
+          const effectiveParams =
+            isTikzOp && snap && typeof params.source !== 'string'
+              ? { ...params, source: snap.source }
+              : params;
+          const out = executeMultiDomainOperation(domainState, op, effectiveParams);
+          if (
+            out.ok &&
+            isTikzOp &&
+            snap &&
+            params.dryRun !== true &&
+            out.result &&
+            typeof out.result === 'object' &&
+            typeof (out.result as { nextSource?: unknown }).nextSource === 'string'
+          ) {
+            const nextSource = (out.result as { nextSource: string }).nextSource;
+            if (nextSource !== snap.source && typeof params.source !== 'string') {
+              bindings.setSource(nextSource, `Live API: ${op}`);
+            }
+          }
+          return out;
         }
         return { ok: false, error: `Неизвестная операция Live API: '${op}'.` };
     }

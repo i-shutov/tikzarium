@@ -133,6 +133,12 @@ test('all src/**/*.ts(x) files have zero undefined --tz-* vars, zero py-0.2/px-0
       if (/text-\[9(?:\.5)?px\]/.test(line)) {
         microHits.push(`${rel}:${idx + 1}`);
       }
+      if (rel.startsWith('components/inspector/') && /text-\[10px\]/.test(line)) {
+        microHits.push(`${rel}:${idx + 1} (inspector text-[10px])`);
+      }
+      if (rel.startsWith('components/') && /\bweb-preview\b/.test(line)) {
+        badPadHits.push(`${rel}:${idx + 1} (user-mode jargon: web-preview)`);
+      }
       if (/\bp[xy]-0\.2\b/.test(line)) {
         badPadHits.push(`${rel}:${idx + 1}`);
       }

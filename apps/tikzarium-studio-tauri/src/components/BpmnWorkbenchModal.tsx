@@ -778,7 +778,7 @@ export const BpmnWorkbenchModal: React.FC<BpmnWorkbenchModalProps> = ({
       }
       statusLeft={
         <span>
-          Узлы: {model.nodes.length} · Потоки: {model.flows.length} · Пулы: {model.participants.length} · Дорожки: {model.lanes.length} · XeLaTeX: {runtimeInfo?.xelatexPresent ? 'доступен' : isTauriRuntime() ? 'не найден' : 'web-preview'}
+          Узлы: {model.nodes.length} · Потоки: {model.flows.length} · Пулы: {model.participants.length} · Дорожки: {model.lanes.length} · XeLaTeX: {runtimeInfo?.xelatexPresent ? 'доступен' : isTauriRuntime() ? 'не найден' : 'браузерный режим'}
         </span>
       }
       statusCenter={statusMessage ?? 'Готово. Перетащите фигуру или выберите элемент.'}

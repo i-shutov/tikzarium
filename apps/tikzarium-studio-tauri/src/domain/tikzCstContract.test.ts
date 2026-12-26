@@ -26,6 +26,7 @@ import { buildSpecimenDocuments, analyzeTexDiagnostics } from './tikzEngine';
 import { buildDocumentFromTemplate } from './documentTemplates';
 import { parseScenePackageObjects } from './packageCanvasSemantics';
 import { tauriParseTikzCst, tauriPlanTikzConstraintPatch } from './tauriNativeBridge';
+import { createLiveStudioAutomationApi } from './liveStudioAutomationBridge';
 
 interface ContractCase {
   id: string;
@@ -392,4 +393,74 @@ test('Wave UIX-3: tauriParseTikzCst and tauriPlanTikzConstraintPatch invoke exac
     calls.map((c) => c.cmd),
     ['tz_parse_tikz_cst', 'tz_plan_tikz_constraint_patch']
   );
+});
+
+test('Wave UIX-5: live automation API syncs tikz.* mutations to live source and resolves TZ v3.2 aliases', () => {
+  let liveSource = '\\documentclass{standalone}\n\\usepackage{tikz}\n\\begin{document}\n\\begin{tikzpicture}\n  \\draw (0,0) -- (1,1);\n\\end{tikzpicture}\n\\end{document}\n';
+  const stack: string[] = [liveSource];
+  const api = createLiveStudioAutomationApi(() => ({
+    getSnapshot: () => ({
+      activeTab: 'studio',
+      domainMode: 'tex',
+      specimenId: 'optics-clean',
+      filename: 'optics_lens.tex',
+      revision: stack.length,
+      source: liveSource,
+      isDirty: stack.length > 1,
+      texEngine: 'xelatex',
+      buildStatus: 'idle',
+      pdfStatus: 'absent',
+      diagnosticsCount: 0,
+      theme: 'light',
+      fontSizePt: 14,
+      softWrap: false,
+      toolsetPresetId: 'sci-tikz',
+      enabledDomains: [],
+    }),
+    switchDomain: () => {},
+    applyToolsetPreset: () => {},
+    setTheme: () => {},
+    setSource: (next) => {
+      liveSource = next;
+      stack.push(next);
+    },
+    undo: () => {
+      if (stack.length > 1) {
+        stack.pop();
+        liveSource = stack[stack.length - 1];
+      }
+    },
+    redo: () => {},
+    gotoLine: () => {},
+    openDoctor: () => {},
+    togglePalette: () => {},
+  }));
+
+  const styled = api.execute('tikz.style.upsert', {
+    styleName: 'accentLine',
+    bodyRaw: 'thick,blue',
+  });
+  assert.equal(styled.ok, true);
+  assert.ok(liveSource.includes('accentLine/.style={thick,blue}'), 'live source must receive tikz.style.upsert mutation');
+  assert.equal(stack.length, 2);
+
+  // dryRun must NOT mutate live source
+  const beforeDry = liveSource;
+  const dry = api.execute('tikz.clean.insert', {
+    tool: 'circle',
+    values: { center_x: '1cm', center_y: '1cm', radius: '0.5cm' },
+    dryRun: true,
+  });
+  assert.equal(dry.ok, true);
+  assert.equal(liveSource, beforeDry);
+
+  // Alias from TZ v3.2 §5 resolves cleanly
+  const aliasRes = api.execute('tikz.path.inspect_segments', {
+    statement: '\\draw (0,0) -- (1,1);',
+  });
+  assert.equal(aliasRes.ok, true);
+
+  // Undo restores original live source
+  api.execute('authoring.undo', {});
+  assert.ok(!liveSource.includes('accentLine'));
 });

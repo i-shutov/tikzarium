@@ -409,11 +409,10 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
   const [treeFilter, setTreeFilter] = useState<'all' | 'packages' | 'primitives' | 'scopes'>('all');
   const [showCadSublayers, setShowCadSublayers] = useState<boolean>(false);
   const referenceUploadInputRef = React.useRef<HTMLInputElement | null>(null);
-  const isEmptySelectMode =
-    !selectedPrimitive &&
-    !selectedPackageObject &&
-    selectedPrimitives.length === 0 &&
-    (activeTool === 'select' || activeTool === 'marquee');
+  const isSelectOrMarquee = activeTool === 'select' || activeTool === 'marquee';
+  const shouldCollapseManualInsert =
+    !selectedPrimitive && selectedPrimitives.length === 0 && isSelectOrMarquee;
+  const isEmptySelectMode = shouldCollapseManualInsert && !selectedPackageObject;
 
   const isPrimitiveTool = (t: ActiveCanvasTool): t is ToolId =>
     t === 'line' ||
@@ -425,7 +424,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
 
   const effectiveToolId: ToolId = selectedPrimitive
     ? selectedPrimitive.tool
-    : isEmptySelectMode
+    : shouldCollapseManualInsert
       ? manualInsertToolId
       : isPrimitiveTool(activeTool)
         ? activeTool
@@ -1625,8 +1624,8 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
               </div>
             )}
 
-          {/* Single-Primitive CAD Inspector OR Clean Disclosure Button when nothing is selected */}
-          {isEmptySelectMode && (
+          {/* Single-Primitive CAD Inspector OR Clean Disclosure Button when nothing / clean object is selected in select/marquee mode */}
+          {shouldCollapseManualInsert && (
             <button
               type="button"
               data-testid="inspector-toggle-manual-insert-btn"
@@ -1644,14 +1643,14 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
               </span>
             </button>
           )}
-          {(!isEmptySelectMode || showEmptyCoordForm) && (
+          {(!shouldCollapseManualInsert || showEmptyCoordForm) && (
             <form
               onSubmit={handleSubmit}
               className={`p-3 border-b border-[var(--tz-outline)] ${
                 highlightedZone === 'inspector' ? 'ring-2 ring-inset ring-sky-500' : ''
               }`}
             >
-              {isEmptySelectMode && (
+              {shouldCollapseManualInsert && (
                 <div className="mb-2.5 flex items-center justify-between gap-2 text-[11px]">
                   <span className="text-[var(--tz-muted)]">Тип фигуры:</span>
                   <select

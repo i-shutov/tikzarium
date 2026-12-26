@@ -7,7 +7,7 @@
 
 При этом корневой `Cargo.toml`, `Cargo.lock` (`I40 qa_cargo_lock.py`) и нативный эталон `crates/tikzarium-app/src` (`egui = 0.33.3`, B42 lease) остаются нетронутыми, поэтому обе редакции (`egui` и `Tauri v2`) сосуществуют поверх одного чистого Rust-ядра.
 
-## Архитектура IPC-моста (`#[tauri::command]`, 17 команд)
+## Архитектура IPC-моста (`#[tauri::command]`, 24 команды)
 
 В десктопном окне Tauri v2 фронтенд общается с Rust напрямую по внутреннему IPC (`window.__TAURI_INTERNALS__.invoke`) **без Node.js и без локальных HTTP-портов**:
 
@@ -15,9 +15,9 @@
 | --- | --- |
 | `tz_runtime_info` | Версия Tauri v2, платформа ОС, флаг `--devtools` и сводка обнаруженных `XeLaTeX` / `LuaLaTeX` / `Asymptote` / `Poppler`. |
 | `tz_set_window_title` | Обновление заголовка нативного окна (`[*] <имя_файла> — TikZarium Studio`). |
-| `tz_render_pdf_underlay` | Фоновая сборка `tikzarium_core::BuildService::run` (с временной обвязкой `standalone[tikz,border=6pt]` для голых сниппетов и `project_root: None` для временного `figure.tex`) + растеризация `pdftoppm` (резерв: `gs`) для живой кальки `0–100%` под холстом; привязана к ревизии и SHA-256 без source-only кэша. |
+| `tz_render_pdf_underlay` | Фоновая сборка `tikzarium_core::BuildService::run` (с временной обвязкой `standalone[tikz,border=6pt]` для голых сниппетов и `project_root: None` для временного `figure.tex`) + растеризация Poppler `pdftoppm`/`pdftocairo` (без Ghostscript) для живой кальки `0–100%` под холстом; привязана к ревизии и SHA-256 без source-only кэша. |
 | `tz_render_asymptote` | Внешняя сборка `.asy` → PDF/PNG (`v1.1.0 / ST-SCI`) с явным `-tex none\|xelatex\|lualatex`, `-safe -noglobalread -noglobalwrite`, отменой процесса и без скрытого отката движка (не песочница ОС). |
-| `tz_cancel_active_build` | Немедленная отмена активной сборки TeX и Asymptote (`BuildService::cancel()` / `AsymptoteBuildService::cancel()`). |
+| `tz_cancel_active_build` | Немедленная отмена активной сборки по цели (`tex`, `asymptote`, `typst`, `plantuml`, `bpmn`, `all`). |
 | `tz_doctor_environment` | Read-only аудит `xelatex`, `lualatex` (`lualatex.fmt`), `kpsewhich`/`findtexmf`, `pdftoppm`, опционального `asymptote` и базовых пакетов TeX без сетевых загрузок. |
 | `tz_open_document` | Чтение `.tex` / `.tikz` / `.asy` через `Document::load` с сохранением CRLF/LF и подписка `notify::RecommendedWatcher` (`tz://external-file-change`). |
 | `tz_save_document` | Запись через `Document::save_to` с проверкой `expectedBaselineSha256` и защитой от перезаписи внешних изменений на диске. |
@@ -30,6 +30,14 @@
 | `tz_list_course_samples` | Read-only каталог минимального множества уникальных TikZ-образцов из курсов (`fixtures/courses-tikz/registry.json`) с защитой от path traversal. |
 | `tz_scan_scientific_source` | Лексическое распознавание научных конструкций CP09 (`PGFPlots`/`TableTypeset`/`NativePlot`) и `.dat`/`.csv` зависимостей с UTF-16 диапазонами. |
 | `tz_plan_scientific_literal_edit` | Планирование минимального ревизионно-проверенного `SourcePatch` для литерального свойства научной конструкции (отклоняет `OPAQUE`). |
+| `tz_render_typst` | Внешняя компиляция `.typ` (Typst / CeTZ) → PDF/PNG через `TypstBuildService`. |
+| `tz_inspect_data_dependencies` | Read-only SHA-256 аудит локальных зависимостей данных (`.dat`/`.csv`) относительно файла проекта. |
+| `tz_open_course_sample` | Безопасное открытие выбранного образца TikZ из каталога курсов. |
+| `tz_open_relative_project_file` | Безопасное открытие относительного дочернего файла проекта для перехода по диагностике. |
+| `tz_render_plantuml` | Внешняя компиляция PlantUML → SVG (`preview / HOSTED_GUI`). |
+| `tz_validate_and_export_bpmn` | Нативная валидация OMG BPMN 2.0 XML + BPMNDI и экспорт SVG / standalone TikZ / XeLaTeX PDF (`preview / HOSTED_GUI`). |
+| `tz_parse_tikz_cst` | Lossless многострочный Clean-TikZ CST парсер (`camelCase` + UTF-16 диапазоны). |
+| `tz_plan_tikz_constraint_patch` | Планирование ревизионно-проверенной замены диапазона чистого TikZ или очистки устаревших `% tikzarium:n1:`. |
 
 ## Быстрый запуск разработки и сборки
 

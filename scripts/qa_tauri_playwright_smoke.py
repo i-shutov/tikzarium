@@ -254,6 +254,40 @@ def main() -> int:
                 print(f"SCROLL_CHECK_{attempt}: before={before} after={after}")
                 assert after == 0, f"attempt {attempt}: expected scrollLeft=0, got {after}"
 
+            # Wave UIX-1..5 checks: clean-TikZ startup, layout popover, Inspector above fold, live API sync, Doctor hygiene
+            init_snap = page.evaluate("() => window.__TIKZARIUM_STUDIO_API__.execute('source.get', {})")
+            assert init_snap["result"]["filename"] == "optics_lens.tex", f"unexpected startup file: {init_snap}"
+            assert "tikzarium:n1:" not in init_snap["result"]["source"], "startup source must not emit legacy n1 markers"
+            assert page.locator('[data-testid="toggle-compact-meta-btn"]').count() == 0, "legacy meta toggle must be hidden on clean doc"
+
+            insp_h2 = page.locator("aside h2").first.bounding_box()
+            assert insp_h2 and insp_h2["y"] < 200, f"active object heading should be above fold (<200px), got {insp_h2}"
+
+            page.locator('button[aria-label="Режим компоновки панелей"]').click()
+            page.wait_for_timeout(100)
+            page.locator('button:has-text("Фокус на коде")').click()
+            page.wait_for_timeout(120)
+            page.locator('button[aria-label="Режим компоновки панелей"]').click()
+            page.wait_for_timeout(100)
+            page.locator('button:has-text("Три панели")').click()
+            page.wait_for_timeout(120)
+
+            styled = page.evaluate("() => window.__TIKZARIUM_STUDIO_API__.execute('tikz.style.upsert', { styleName: 'qaStyle', bodyRaw: 'thick' })")
+            assert styled["ok"], f"live tikz.style.upsert failed: {styled}"
+            page.wait_for_timeout(120)
+            after_style = page.evaluate("() => window.__TIKZARIUM_STUDIO_API__.execute('source.get', {}).result.source")
+            assert "qaStyle/.style={thick}" in after_style, "live API mutation did not reach live buffer"
+            page.evaluate("() => window.__TIKZARIUM_STUDIO_API__.execute('authoring.undo', {})")
+            page.wait_for_timeout(100)
+            after_undo = page.evaluate("() => window.__TIKZARIUM_STUDIO_API__.execute('source.get', {}).result.source")
+            assert "qaStyle/.style={thick}" not in after_undo, "undo did not revert live API mutation"
+
+            page.evaluate("() => window.__TIKZARIUM_STUDIO_API__.execute('doctor.open', {})")
+            page.wait_for_timeout(200)
+            assert page.locator('header [data-testid="save-doc-btn"]').count() == 0, "Doctor leaked .tex Save button"
+            page.locator('[data-testid="back-to-studio-btn"]').click()
+            page.wait_for_timeout(150)
+
             assert len(errors) == 0, f"pageerrors at end: {errors}"
             browser.close()
         print("PLAYWRIGHT_SMOKE_PASS")
