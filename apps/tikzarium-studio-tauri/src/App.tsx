@@ -4839,7 +4839,7 @@ export default function App() {
                 onClick={() =>
                   setOpenBarPopover((p) => (p === 'favorites' ? null : 'favorites'))
                 }
-                className="h-7 min-w-[26px] px-1.5 rounded-r bg-[var(--tz-accent)]/10 hover:bg-[var(--tz-accent)]/25 text-[var(--tz-link)] border border-l-0 border-[var(--tz-accent)]/50 shrink-0 inline-flex items-center justify-center"
+                className="h-7 min-w-[28px] px-1.5 rounded-r bg-[var(--tz-accent)]/10 hover:bg-[var(--tz-accent)]/25 text-[var(--tz-link)] border border-l-0 border-[var(--tz-accent)]/50 shrink-0 inline-flex items-center justify-center"
               >
                 <Star className="w-3 h-3 text-[var(--tz-warn)] fill-current" />
               </button>
@@ -5019,7 +5019,7 @@ export default function App() {
               }}
               title="Окружение TeX (Doctor): проверить локальные компиляторы и пакеты"
               aria-label="Окружение TeX (Doctor)"
-              className="h-full min-w-[26px] px-1.5 border-l border-[var(--tz-outline)] inline-flex items-center justify-center hover:bg-[var(--tz-hover)]"
+              className="h-full min-w-[28px] px-1.5 border-l border-[var(--tz-outline)] inline-flex items-center justify-center hover:bg-[var(--tz-hover)]"
             >
               <span
                 className={`w-2 h-2 rounded-full ${

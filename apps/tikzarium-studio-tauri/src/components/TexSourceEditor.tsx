@@ -2109,7 +2109,7 @@ function lineFirstTokenOffset(src: string, lineNum: number): { offset: number; c
                   title="Уменьшить число (Shift+клик — шаг ×10)"
                   aria-label={`Уменьшить число ${activeNumericToken.rawToken}`}
                   onClick={(e) => handleScrubActiveNumber(-1, e.shiftKey)}
-                  className="min-w-[24px] min-h-[24px] px-1.5 py-0.5 hover:bg-[var(--tz-hover)] text-[var(--tz-text)] border-r border-[var(--tz-outline)]"
+                  className="min-w-[28px] min-h-[28px] px-1.5 py-0.5 hover:bg-[var(--tz-hover)] text-[var(--tz-text)] border-r border-[var(--tz-outline)]"
                 >
                   −
                 </button>
@@ -2121,7 +2121,7 @@ function lineFirstTokenOffset(src: string, lineNum: number): { offset: number; c
                   title="Увеличить число (Shift+клик — шаг ×10)"
                   aria-label={`Увеличить число ${activeNumericToken.rawToken}`}
                   onClick={(e) => handleScrubActiveNumber(1, e.shiftKey)}
-                  className="min-w-[24px] min-h-[24px] px-1.5 py-0.5 hover:bg-[var(--tz-hover)] text-[var(--tz-text)] border-l border-[var(--tz-outline)]"
+                  className="min-w-[28px] min-h-[28px] px-1.5 py-0.5 hover:bg-[var(--tz-hover)] text-[var(--tz-text)] border-l border-[var(--tz-outline)]"
                 >
                   +
                 </button>

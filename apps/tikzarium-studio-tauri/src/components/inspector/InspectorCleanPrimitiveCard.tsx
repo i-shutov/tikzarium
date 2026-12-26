@@ -145,10 +145,10 @@ function explainLockedStatement(stmt: TikzStatement): string {
 }
 
 const INPUT_CLASS =
-  'w-full min-h-[26px] rounded border border-[var(--tz-outline)] bg-[var(--tz-inset)] px-1.5 py-0.5 text-[11px] font-mono text-[var(--tz-text)] focus:outline-none focus:border-[var(--tz-link)]';
+  'w-full min-h-[28px] rounded border border-[var(--tz-outline)] bg-[var(--tz-inset)] px-1.5 py-0.5 text-[11px] font-mono text-[var(--tz-text)] focus:outline-none focus:border-[var(--tz-link)]';
 
 const SELECT_CLASS =
-  'w-full min-h-[26px] rounded border border-[var(--tz-outline)] bg-[var(--tz-inset)] px-1 py-0.5 text-[11px] text-[var(--tz-text)] focus:outline-none focus:border-[var(--tz-link)]';
+  'w-full min-h-[28px] rounded border border-[var(--tz-outline)] bg-[var(--tz-inset)] px-1 py-0.5 text-[11px] text-[var(--tz-text)] focus:outline-none focus:border-[var(--tz-link)]';
 
 export const InspectorCleanPrimitiveCard: React.FC<InspectorCleanPrimitiveCardProps> = ({
   source,
