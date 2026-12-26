@@ -1,4 +1,5 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
+import { useModalFocusAndEscape } from './StudioModalShell';
 import {
   X,
   Pentagon,
@@ -200,6 +201,9 @@ export const AdvancedCadAndLayersModal: React.FC<AdvancedCadAndLayersModalProps>
     [siNotation, siSymbol, siUncertainty, siUnitId, siValue]
   );
 
+  const dialogPanelRef = useRef<HTMLDivElement | null>(null);
+  useModalFocusAndEscape({ open, onClose, containerRef: dialogPanelRef });
+
   if (!open) return null;
 
   const selectedPrimForMacro = ownedPrimitives.find((p) => p.id === linkedPrimId) ?? ownedPrimitives[0];
@@ -217,7 +221,7 @@ export const AdvancedCadAndLayersModal: React.FC<AdvancedCadAndLayersModalProps>
       data-testid="advanced-cad-modal"
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
     >
-      <div className="w-full max-w-5xl max-h-[88vh] flex flex-col rounded border border-[var(--tz-outline)] bg-[var(--tz-window)] text-[var(--tz-text)] shadow-2xl overflow-hidden">
+      <div ref={dialogPanelRef} tabIndex={-1} className="w-full max-w-5xl max-h-[88vh] flex flex-col rounded border border-[var(--tz-outline)] bg-[var(--tz-window)] text-[var(--tz-text)] shadow-2xl overflow-hidden outline-none">
         {/* Header */}
         <div className="flex items-center justify-between gap-4 px-4 py-3 bg-[var(--tz-panel)] border-b border-[var(--tz-outline)] shrink-0">
           <div>

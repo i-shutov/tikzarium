@@ -195,15 +195,15 @@ export const InspectorStructuralLayoutCard: React.FC<InspectorStructuralLayoutCa
           <Grid2x2 className="w-3.5 h-3.5 text-[var(--tz-link)] shrink-0" />
           <span className="truncate">Матрицы, цепочки, графы</span>
         </span>
-        <span className="text-[10px] font-mono text-[var(--tz-muted)] tabular-nums whitespace-nowrap shrink-0">
-          M:{summary.matrixCount} C:{summary.chains.length} T:{summary.treeCount} G:{summary.graphCount} {expanded ? '▴' : '▾'}
+        <span className="text-[11px] text-[var(--tz-muted)] tabular-nums whitespace-nowrap shrink-0">
+          Матрицы: {summary.matrixCount} · Графы: {summary.graphCount} {expanded ? '▴' : '▾'}
         </span>
       </button>
 
       {expanded && (
         <div className="mt-2.5 flex flex-col gap-2">
           {summary.luaGuard && (
-            <div className="p-2 rounded border border-[var(--tz-outline)] bg-[var(--tz-inset)] text-[var(--tz-warn)] text-[10px] flex items-start gap-1.5">
+            <div className="p-2 rounded border border-[var(--tz-outline)] bg-[var(--tz-inset)] text-[var(--tz-warn)] text-[11px] flex items-start gap-1.5">
               <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
               <span>
                 Строка {summary.luaGuard.lineNumber}: {summary.luaGuard.reasonRu}
@@ -213,7 +213,7 @@ export const InspectorStructuralLayoutCard: React.FC<InspectorStructuralLayoutCa
 
           {/* Matrix editor */}
           <div className="p-2 rounded border border-[var(--tz-outline)] bg-[var(--tz-inset)] flex flex-col gap-1.5">
-            <div className="text-[10px] font-semibold uppercase tracking-wide text-[var(--tz-muted)] inline-flex items-center justify-between">
+            <div className="text-[11px] font-semibold uppercase tracking-wide text-[var(--tz-muted)] inline-flex items-center justify-between">
               <span className="inline-flex items-center gap-1">
                 <Grid2x2 className="w-3 h-3" /> Матрица (\matrix)
               </span>
@@ -221,7 +221,8 @@ export const InspectorStructuralLayoutCard: React.FC<InspectorStructuralLayoutCa
                 type="button"
                 onClick={handleAddMatrixRow}
                 disabled={!summary.firstMatrixId}
-                className="px-1.5 py-0.5 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] border border-[var(--tz-outline)] text-[10px] disabled:opacity-40"
+                title={summary.firstMatrixId ? 'Добавить строку в найденную матрицу \\matrix' : 'В документе пока нет окружения \\matrix'}
+                className="px-1.5 py-0.5 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] border border-[var(--tz-outline)] text-[11px] disabled:opacity-40"
               >
                 + строка
               </button>
@@ -233,7 +234,7 @@ export const InspectorStructuralLayoutCard: React.FC<InspectorStructuralLayoutCa
                 onChange={(e) => setCellRow(e.target.value)}
                 aria-label="Строка ячейки матрицы (0-индекс)"
                 placeholder="row"
-                className="px-1.5 py-0.5 rounded bg-[var(--tz-window)] border border-[var(--tz-outline)] font-mono text-[10px]"
+                className="px-1.5 py-0.5 rounded bg-[var(--tz-window)] border border-[var(--tz-outline)] font-mono text-[11px]"
               />
               <input
                 type="text"
@@ -241,7 +242,7 @@ export const InspectorStructuralLayoutCard: React.FC<InspectorStructuralLayoutCa
                 onChange={(e) => setCellCol(e.target.value)}
                 aria-label="Столбец ячейки матрицы (0-индекс)"
                 placeholder="col"
-                className="px-1.5 py-0.5 rounded bg-[var(--tz-window)] border border-[var(--tz-outline)] font-mono text-[10px]"
+                className="px-1.5 py-0.5 rounded bg-[var(--tz-window)] border border-[var(--tz-outline)] font-mono text-[11px]"
               />
               <input
                 type="text"
@@ -249,13 +250,14 @@ export const InspectorStructuralLayoutCard: React.FC<InspectorStructuralLayoutCa
                 onChange={(e) => setCellVal(e.target.value)}
                 aria-label="Новое значение ячейки матрицы"
                 placeholder="значение"
-                className="px-1.5 py-0.5 rounded bg-[var(--tz-window)] border border-[var(--tz-outline)] text-[10px]"
+                className="px-1.5 py-0.5 rounded bg-[var(--tz-window)] border border-[var(--tz-outline)] text-[11px]"
               />
               <button
                 type="button"
                 onClick={handlePatchMatrixCell}
                 disabled={!summary.firstMatrixId}
-                className="px-1.5 py-0.5 rounded bg-[var(--tz-accent)] text-white text-[10px] font-medium disabled:opacity-40"
+                title={summary.firstMatrixId ? 'Заменить значение указанной ячейки (0-индекс)' : 'В документе пока нет окружения \\matrix'}
+                className="px-1.5 py-0.5 rounded bg-[var(--tz-accent)] text-white text-[11px] font-medium disabled:opacity-40"
               >
                 Патч
               </button>
@@ -264,7 +266,7 @@ export const InspectorStructuralLayoutCard: React.FC<InspectorStructuralLayoutCa
 
           {/* Chains */}
           <div className="p-2 rounded border border-[var(--tz-outline)] bg-[var(--tz-inset)] flex flex-col gap-1.5">
-            <div className="text-[10px] font-semibold uppercase tracking-wide text-[var(--tz-muted)] inline-flex items-center gap-1">
+            <div className="text-[11px] font-semibold uppercase tracking-wide text-[var(--tz-muted)] inline-flex items-center gap-1">
               <Link2 className="w-3 h-3" /> Цепочки (chains: {summary.chains.length})
             </div>
             <div className="flex items-center gap-1">
@@ -274,7 +276,7 @@ export const InspectorStructuralLayoutCard: React.FC<InspectorStructuralLayoutCa
                 onChange={(e) => setChainName(e.target.value)}
                 aria-label="Имя цепочки"
                 placeholder="chain"
-                className="w-24 px-1.5 py-0.5 rounded bg-[var(--tz-window)] border border-[var(--tz-outline)] font-mono text-[10px]"
+                className="w-24 px-1.5 py-0.5 rounded bg-[var(--tz-window)] border border-[var(--tz-outline)] font-mono text-[11px]"
               />
               <input
                 type="text"
@@ -282,12 +284,12 @@ export const InspectorStructuralLayoutCard: React.FC<InspectorStructuralLayoutCa
                 onChange={(e) => setChainLabel(e.target.value)}
                 aria-label="Подпись нового узла цепочки"
                 placeholder="Шаг"
-                className="flex-1 min-w-0 px-1.5 py-0.5 rounded bg-[var(--tz-window)] border border-[var(--tz-outline)] text-[10px]"
+                className="flex-1 min-w-0 px-1.5 py-0.5 rounded bg-[var(--tz-window)] border border-[var(--tz-outline)] text-[11px]"
               />
               <button
                 type="button"
                 onClick={handleAppendChain}
-                className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] border border-[var(--tz-outline)] text-[10px]"
+                className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] border border-[var(--tz-outline)] text-[11px]"
               >
                 <Plus className="w-3 h-3" /> узел
               </button>
@@ -296,11 +298,11 @@ export const InspectorStructuralLayoutCard: React.FC<InspectorStructuralLayoutCa
 
           {/* Trees & Graphs */}
           <div className="p-2 rounded border border-[var(--tz-outline)] bg-[var(--tz-inset)] flex flex-col gap-1.5">
-            <div className="text-[10px] font-semibold uppercase tracking-wide text-[var(--tz-muted)] inline-flex items-center justify-between">
+            <div className="text-[11px] font-semibold uppercase tracking-wide text-[var(--tz-muted)] inline-flex items-center justify-between">
               <span className="inline-flex items-center gap-1">
                 <GitFork className="w-3 h-3" /> Деревья / графы
               </span>
-              <span className="font-mono text-[10px] tabular-nums">рёбер: {summary.graphEdges}</span>
+              <span className="font-mono text-[11px] tabular-nums">рёбер: {summary.graphEdges}</span>
             </div>
             <div className="flex items-center gap-1">
               <input
@@ -309,13 +311,14 @@ export const InspectorStructuralLayoutCard: React.FC<InspectorStructuralLayoutCa
                 onChange={(e) => setTreeLabel(e.target.value)}
                 aria-label="Подпись новой ветви дерева"
                 placeholder="Потомок"
-                className="flex-1 min-w-0 px-1.5 py-0.5 rounded bg-[var(--tz-window)] border border-[var(--tz-outline)] text-[10px]"
+                className="flex-1 min-w-0 px-1.5 py-0.5 rounded bg-[var(--tz-window)] border border-[var(--tz-outline)] text-[11px]"
               />
               <button
                 type="button"
                 onClick={handleAppendTreeChild}
                 disabled={!summary.firstTreeId}
-                className="px-2 py-0.5 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] border border-[var(--tz-outline)] text-[10px] disabled:opacity-40"
+                title={summary.firstTreeId ? 'Добавить дочернюю ветвь к дереву TikZ' : 'В документе пока нет дерева \\node … child'}
+                className="px-2 py-0.5 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] border border-[var(--tz-outline)] text-[11px] disabled:opacity-40"
               >
                 + ветвь
               </button>
@@ -323,7 +326,7 @@ export const InspectorStructuralLayoutCard: React.FC<InspectorStructuralLayoutCa
           </div>
 
           {feedback && (
-            <div className="text-[10px] text-[var(--tz-link)] leading-snug">{feedback}</div>
+            <div className="text-[11px] text-[var(--tz-link)] leading-snug">{feedback}</div>
           )}
         </div>
       )}

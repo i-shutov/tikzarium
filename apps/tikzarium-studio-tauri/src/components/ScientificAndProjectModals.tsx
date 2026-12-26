@@ -1,4 +1,5 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useModalFocusAndEscape } from './StudioModalShell';
 import {
   X,
   Compass,
@@ -174,6 +175,9 @@ export const ScientificCadModal: React.FC<ScientificCadModalProps> = ({
     [journalGaugeId, ownedPrimitives, source]
   );
 
+  const cadPanelRef = useRef<HTMLDivElement | null>(null);
+  useModalFocusAndEscape({ open, onClose, containerRef: cadPanelRef });
+
   if (!open) return null;
 
   return (
@@ -183,7 +187,7 @@ export const ScientificCadModal: React.FC<ScientificCadModalProps> = ({
       aria-label="Инженерный САПР, штампы, PGFPlots и палитра публикации"
       className="fixed inset-0 z-50 bg-black/65 flex items-center justify-center p-4"
     >
-      <div className="w-full max-w-4xl max-h-[88vh] rounded border border-[var(--tz-outline)] bg-[var(--tz-window)] text-[var(--tz-text)] shadow-2xl flex flex-col overflow-hidden">
+      <div ref={cadPanelRef} tabIndex={-1} className="w-full max-w-4xl max-h-[88vh] rounded border border-[var(--tz-outline)] bg-[var(--tz-window)] text-[var(--tz-text)] shadow-2xl flex flex-col overflow-hidden outline-none">
         <div className="px-4 py-3 bg-[var(--tz-panel)] border-b border-[var(--tz-outline)] flex items-center justify-between gap-3">
           <div>
             <h2 className="text-sm font-semibold text-[var(--tz-text)]">
@@ -957,6 +961,9 @@ export const ArticleProjectModal: React.FC<ArticleProjectModalProps> = ({
 
   const batchAudit = useMemo(() => runBatchProjectAuditAndExport(allDocuments), [allDocuments]);
 
+  const projectPanelRef = useRef<HTMLDivElement | null>(null);
+  useModalFocusAndEscape({ open, onClose, containerRef: projectPanelRef });
+
   if (!open) return null;
 
   const handleDownloadBundle = () => {
@@ -967,7 +974,7 @@ export const ArticleProjectModal: React.FC<ArticleProjectModalProps> = ({
     a.download = 'tikzarium_overleaf_clean_bundle.tex';
     a.click();
     URL.revokeObjectURL(url);
-    onNotify(`Скачан чистый пакет иллюстраций без маркеров n1 (${batchAudit.readyCount} файлов).`);
+    onNotify(`Скачан чистый пакет иллюстраций без служебных комментариев (${batchAudit.readyCount} файлов).`);
   };
 
   return (
@@ -977,7 +984,7 @@ export const ArticleProjectModal: React.FC<ArticleProjectModalProps> = ({
       aria-label="Проект статьи: единый стиль, панели (а)(б)(в) и пакетный профайлер"
       className="fixed inset-0 z-50 bg-black/65 flex items-center justify-center p-4"
     >
-      <div className="w-full max-w-4xl max-h-[88vh] rounded border border-[var(--tz-outline)] bg-[var(--tz-window)] text-[var(--tz-text)] shadow-2xl flex flex-col overflow-hidden">
+      <div ref={projectPanelRef} tabIndex={-1} className="w-full max-w-4xl max-h-[88vh] rounded border border-[var(--tz-outline)] bg-[var(--tz-window)] text-[var(--tz-text)] shadow-2xl flex flex-col overflow-hidden outline-none">
         <div className="px-4 py-3 bg-[var(--tz-panel)] border-b border-[var(--tz-outline)] flex items-center justify-between gap-3">
           <div>
             <h2 className="text-sm font-semibold text-[var(--tz-text)]">

@@ -390,10 +390,13 @@ UX_AUDIT_SPECS: tuple[UxAuditSpec, ...] = (
                 ),
             ),
             FileSymbolSpec(
+                f"{TAURI_SRC}/components/StudioModalShell.tsx",
+                ("ev.key === 'Tab'",),
+            ),
+            FileSymbolSpec(
                 f"{TAURI_SRC}/App.tsx",
                 (
                     "window.addEventListener('keydown', onKeyDown)",
-                    "ev.key === 'Tab'",
                     "matchesPhysicalKey(ev, 'KeyK', 'k')",
                     "matchesPhysicalKey(ev, 'KeyZ', 'z')",
                     "aria-label=",

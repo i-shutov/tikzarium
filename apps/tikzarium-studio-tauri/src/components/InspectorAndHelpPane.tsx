@@ -81,6 +81,10 @@ import {
   inspectDataFileDependencies,
 } from '../domain/packageCanvasSemantics';
 import {
+  extractPgfLayersAndClips,
+  planDeclarePgfLayer,
+} from '../domain/tikz-cst';
+import {
   InspectorMathAndForeachCard,
   InspectorScientificAdaptersCard,
 } from './inspector/InspectorScientificAdaptersCard';
@@ -430,6 +434,9 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
   const [showEmptyCoordForm, setShowEmptyCoordForm] = useState<boolean>(false);
   const [sciDrafts, setSciDrafts] = useState<Record<string, string>>({});
   const [sciExpanded, setSciExpanded] = useState<boolean>(true);
+  const [advancedTikzToolsOpen, setAdvancedTikzToolsOpen] = useState<boolean>(false);
+  const [newPgfLayerName, setNewPgfLayerName] = useState<string>('background');
+  const [pgfLayerFeedback, setPgfLayerFeedback] = useState<string | null>(null);
   const [sciAppliedKey, setSciAppliedKey] = useState<string | null>(null);
   const sciLastCommittedRef = React.useRef<Record<string, string>>({});
   const sciPendingKeysRef = React.useRef<Set<string>>(new Set());
@@ -723,37 +730,6 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
       <div className="flex-1 min-h-0 overflow-y-auto flex flex-col">
         {activeTab === 'object' && (
           <>
-            {source && onApplyDirectSourcePatch && (
-              <>
-                <InspectorTikzSemanticsCard
-                  source={source}
-                  ownedPrimitives={ownedPrimitives}
-                  selectedPrimitive={selectedPrimitive}
-                  selectedPrimitives={selectedPrimitives}
-                  onApplyDirectSourcePatch={onApplyDirectSourcePatch}
-                />
-                <InspectorStyleCascadeCard
-                  source={source}
-                  onApplySourcePatch={onApplyDirectSourcePatch}
-                />
-                <InspectorPathAndVisualsCard
-                  source={source}
-                  onApplySourcePatch={onApplyDirectSourcePatch}
-                />
-                <InspectorRelationalNodeCard
-                  source={source}
-                  onApplySourcePatch={onApplyDirectSourcePatch}
-                />
-                <InspectorStructuralLayoutCard
-                  source={source}
-                  onApplySourcePatch={onApplyDirectSourcePatch}
-                />
-                <InspectorUnifiedScientificCard
-                  source={source}
-                  onApplySourcePatch={onApplyDirectSourcePatch}
-                />
-              </>
-            )}
             {/* Package-Semantic Clean Object Inspector (NO % tikzarium:n1: comments) */}
             {selectedPackageObject && onPatchPackageObject && (
               <div
@@ -2771,6 +2747,58 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                 />
               </div>
             )}
+
+            {/* Progressive disclosure: document-level TikZ semantic tools sit BELOW active selection */}
+            {source && onApplyDirectSourcePatch && (
+              <div
+                data-testid="inspector-tikz-tools-disclosure"
+                className="border-b border-[var(--tz-outline)] bg-[var(--tz-panel)]"
+              >
+                <button
+                  type="button"
+                  data-testid="inspector-tikz-tools-toggle"
+                  aria-expanded={advancedTikzToolsOpen}
+                  onClick={() => setAdvancedTikzToolsOpen((v) => !v)}
+                  className="w-full px-3 py-2 flex items-center justify-between gap-2 text-left text-[11px] font-semibold text-[var(--tz-text)] hover:bg-[var(--tz-hover)] transition-colors"
+                >
+                  <span className="truncate">Инструменты TikZ: переменные, стили и структуры</span>
+                  <span className="text-[var(--tz-muted)] shrink-0">
+                    {advancedTikzToolsOpen ? '▴' : '▾'}
+                  </span>
+                </button>
+                {advancedTikzToolsOpen && (
+                  <div className="border-t border-[var(--tz-outline)]">
+                    <InspectorTikzSemanticsCard
+                      source={source}
+                      ownedPrimitives={ownedPrimitives}
+                      selectedPrimitive={selectedPrimitive}
+                      selectedPrimitives={selectedPrimitives}
+                      onApplyDirectSourcePatch={onApplyDirectSourcePatch}
+                    />
+                    <InspectorStyleCascadeCard
+                      source={source}
+                      onApplySourcePatch={onApplyDirectSourcePatch}
+                    />
+                    <InspectorPathAndVisualsCard
+                      source={source}
+                      onApplySourcePatch={onApplyDirectSourcePatch}
+                    />
+                    <InspectorRelationalNodeCard
+                      source={source}
+                      onApplySourcePatch={onApplyDirectSourcePatch}
+                    />
+                    <InspectorStructuralLayoutCard
+                      source={source}
+                      onApplySourcePatch={onApplyDirectSourcePatch}
+                    />
+                    <InspectorUnifiedScientificCard
+                      source={source}
+                      onApplySourcePatch={onApplyDirectSourcePatch}
+                    />
+                  </div>
+                )}
+              </div>
+            )}
           </>
         )}
 
@@ -3234,55 +3262,56 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
               data-testid="inspector-figure-explorer"
               className="p-3 flex flex-col gap-2"
             >
-              <div className="flex items-center justify-between gap-2">
-                <h2 className="text-xs font-semibold text-[var(--tz-text)]">
+              <div className="flex items-center justify-between gap-1.5">
+                <h2 className="text-xs font-semibold text-[var(--tz-text)] truncate">
                   Дерево объектов сцены
                 </h2>
-                {onOpenOutlinerTable && (
-                  <button
-                    type="button"
-                    onClick={onOpenOutlinerTable}
-                    title="Открыть табличный реестр и групповую замену параметров"
-                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-[var(--tz-outline)] bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[11px] text-[var(--tz-link)] font-medium"
-                  >
-                    <Table2 className="w-3 h-3" />
-                    <span>Таблица</span>
-                  </button>
-                )}
+                <div className="flex items-center gap-1 shrink-0">
+                  {onOpenFigureExplorer && (
+                    <button
+                      type="button"
+                      data-testid="inspector-open-figure-explorer-btn"
+                      onClick={onOpenFigureExplorer}
+                      title="Открыть галерею примеров и шаблонов фигур"
+                      className="px-2 py-0.5 rounded border border-[var(--tz-outline)] bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[11px] font-medium text-[var(--tz-link)] whitespace-nowrap shrink-0"
+                    >
+                      Примеры
+                    </button>
+                  )}
+                  {onOpenOutlinerTable && (
+                    <button
+                      type="button"
+                      onClick={onOpenOutlinerTable}
+                      title="Открыть табличный реестр и групповую замену параметров"
+                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-[var(--tz-outline)] bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[11px] text-[var(--tz-link)] font-medium whitespace-nowrap shrink-0"
+                    >
+                      <Table2 className="w-3 h-3" />
+                      <span>Таблица</span>
+                    </button>
+                  )}
+                </div>
               </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-1.5">
-                <div className="grid grid-cols-4 gap-1 text-[11px] flex-1 min-w-[200px]">
-                  {[
-                    { id: 'all' as const, label: `Все (${packageObjects.length + ownedPrimitives.length})` },
-                    { id: 'packages' as const, label: `Пакеты (${packageObjects.length})` },
-                    { id: 'primitives' as const, label: `База (${ownedPrimitives.length})` },
-                    { id: 'scopes' as const, label: `.tex (${figureTree.length})` },
-                  ].map((flt) => (
-                    <button
-                      key={flt.id}
-                      type="button"
-                      onClick={() => setTreeFilter(flt.id)}
-                      className={`px-1.5 py-0.5 rounded border tabular-nums truncate ${
-                        treeFilter === flt.id
-                          ? 'bg-[var(--tz-active)] text-[var(--tz-text)] border-[var(--tz-accent)] font-semibold'
-                          : 'bg-[var(--tz-inset)] text-[var(--tz-muted)] hover:text-[var(--tz-text)] border-[var(--tz-outline)]'
-                      }`}
-                    >
-                      {flt.label}
-                    </button>
-                  ))}
-                </div>
-                {onOpenFigureExplorer && (
+              <div className="grid grid-cols-4 gap-1 text-[11px]">
+                {[
+                  { id: 'all' as const, label: `Все (${packageObjects.length + ownedPrimitives.length})` },
+                  { id: 'packages' as const, label: `Пак. (${packageObjects.length})` },
+                  { id: 'primitives' as const, label: `База (${ownedPrimitives.length})` },
+                  { id: 'scopes' as const, label: `Код (${figureTree.length})` },
+                ].map((flt) => (
                   <button
+                    key={flt.id}
                     type="button"
-                    data-testid="inspector-open-figure-explorer-btn"
-                    onClick={onOpenFigureExplorer}
-                    className="px-2 py-0.5 rounded border border-[var(--tz-outline)] bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[11px] font-medium text-[var(--tz-link)] whitespace-nowrap shrink-0"
+                    onClick={() => setTreeFilter(flt.id)}
+                    className={`px-1 py-0.5 rounded border tabular-nums whitespace-nowrap truncate ${
+                      treeFilter === flt.id
+                        ? 'bg-[var(--tz-active)] text-[var(--tz-text)] border-[var(--tz-accent)] font-semibold'
+                        : 'bg-[var(--tz-inset)] text-[var(--tz-muted)] hover:text-[var(--tz-text)] border-[var(--tz-outline)]'
+                    }`}
                   >
-                    Примеры фигур
+                    {flt.label}
                   </button>
-                )}
+                ))}
               </div>
 
               <div className="rounded border border-[var(--tz-outline)] bg-[var(--tz-window)] divide-y divide-[var(--tz-outline)]/60 max-h-80 overflow-y-auto">
@@ -3451,14 +3480,66 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
               </div>
             </div>
 
-            {/* 3. SC-DATA External Table Dependency Containment & SHA-256 Freshness Audit (Wave B3 / MOD-03) */}
-            <InspectorDataDependenciesCard
-              dataAuditEntries={dataAuditEntries}
-              dataDependencyStatuses={dataDependencyStatuses}
-              dataDependencyLoading={dataDependencyLoading}
-              onRefreshDataDependencies={onRefreshDataDependencies}
-              onJumpToLine={onJumpToLine}
-            />
+            {/* 3. PGF Layers Declaration (\pgfdeclarelayer / \pgfsetlayers) moved from Properties */}
+            {source && onApplyDirectSourcePatch && (() => {
+              const pgfLayers = extractPgfLayersAndClips(source);
+              return (
+                <details
+                  data-testid="layers-pgf-declare-section"
+                  className="p-3 bg-[var(--tz-panel)] text-[11px]"
+                >
+                  <summary className="cursor-pointer font-semibold text-[var(--tz-text)] flex items-center justify-between gap-2 list-none">
+                    <span>Слои PGF (\pgfdeclarelayer)</span>
+                    <span className="text-[var(--tz-muted)] tabular-nums">
+                      {pgfLayers.layerOrder.length > 0 ? pgfLayers.layerOrder.length : 'main'}
+                    </span>
+                  </summary>
+                  <div className="mt-2 space-y-1.5">
+                    <div className="text-[var(--tz-muted)]">
+                      Порядок:{' '}
+                      <span className="font-mono text-[var(--tz-text)]">
+                        {pgfLayers.layerOrder.length > 0
+                          ? pgfLayers.layerOrder.join(' → ')
+                          : 'main (по умолчанию)'}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-1">
+                      <input
+                        type="text"
+                        value={newPgfLayerName}
+                        onChange={(e) => setNewPgfLayerName(e.target.value)}
+                        placeholder="background"
+                        aria-label="Имя нового слоя PGF"
+                        className="flex-1 min-w-0 px-1.5 py-1 rounded border border-[var(--tz-outline)] bg-[var(--tz-window)] text-[var(--tz-text)] font-mono text-[11px]"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const name = newPgfLayerName.trim();
+                          if (!name) {
+                            setPgfLayerFeedback('Укажите имя слоя PGF.');
+                            return;
+                          }
+                          const res = planDeclarePgfLayer(source, name);
+                          if (!res.ok) {
+                            setPgfLayerFeedback(res.errorRu ?? 'Не удалось объявить слой.');
+                            return;
+                          }
+                          onApplyDirectSourcePatch(res.nextSource, `Слой \\pgfdeclarelayer{${name}}`);
+                          setPgfLayerFeedback(`Слой «${name}» объявлен.`);
+                        }}
+                        className="px-2 py-1 rounded border border-[var(--tz-outline)] bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[var(--tz-text)] text-[11px] shrink-0"
+                      >
+                        + Слой
+                      </button>
+                    </div>
+                    {pgfLayerFeedback && (
+                      <div className="text-[11px] text-[var(--tz-link)]">{pgfLayerFeedback}</div>
+                    )}
+                  </div>
+                </details>
+              );
+            })()}
           </div>
         )}
 

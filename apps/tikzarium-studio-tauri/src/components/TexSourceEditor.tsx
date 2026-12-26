@@ -250,7 +250,7 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
     };
   }, [searchBarOpen, acMenu, moreMenuOpen, onToggleSearchBar]);
 
-  const [compactMetaPreview, setCompactMetaPreview] = useState(true);
+  const [compactMetaPreview, setCompactMetaPreview] = useState(false);
   const [bodyScrollbarW, setBodyScrollbarW] = useState(0);
   const [preambleScrollbarW, setPreambleScrollbarW] = useState(0);
   const prevSoftWrapRef = useRef<boolean>(softWrap);
@@ -1968,63 +1968,8 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
             </button>
           </div>
         )}
-        <div className="h-8 flex items-center justify-between gap-1.5 px-2 bg-[var(--tz-window)] border-b border-[var(--tz-outline)] relative shrink-0 overflow-visible">
-          <div className="flex items-center gap-1 min-w-0 flex-1 overflow-x-auto pr-1.5">
-            {activeNumericToken && (
-              <div
-                data-testid="tex-number-scrubber"
-                title="Живой скруббер числа на текущей строке (Alt+Колесо в коде)"
-                className="inline-flex items-center rounded border border-[var(--tz-outline)] bg-[var(--tz-inset)] tabular-nums text-[11px] shrink-0"
-              >
-                <span className="px-1.5 py-0.5 font-sans text-[11px] text-[var(--tz-muted)] border-r border-[var(--tz-outline)]">
-                  Значение:
-                </span>
-                <button
-                  type="button"
-                  title="Уменьшить число (Shift+клик — шаг ×10)"
-                  aria-label={`Уменьшить число ${activeNumericToken.rawToken}`}
-                  onClick={(e) => handleScrubActiveNumber(-1, e.shiftKey)}
-                  className="px-1.5 py-0.5 hover:bg-[var(--tz-hover)] text-[var(--tz-text)] border-r border-[var(--tz-outline)]"
-                >
-                  −
-                </button>
-                <span className="px-1.5 py-0.5 text-[var(--tz-syn-num)]">
-                  {activeNumericToken.rawToken}
-                </span>
-                <button
-                  type="button"
-                  title="Увеличить число (Shift+клик — шаг ×10)"
-                  aria-label={`Увеличить число ${activeNumericToken.rawToken}`}
-                  onClick={(e) => handleScrubActiveNumber(1, e.shiftKey)}
-                  className="px-1.5 py-0.5 hover:bg-[var(--tz-hover)] text-[var(--tz-text)] border-l border-[var(--tz-outline)]"
-                >
-                  +
-                </button>
-              </div>
-            )}
-
-            {activeLineAdoptable ? (
-              <button
-                type="button"
-                onClick={() => onAdoptRawLine(activeLineAdoptable.lineNumber)}
-                title="Привязать команду TikZ на текущей строке к интерактивному холсту"
-                className="inline-flex items-center gap-1 px-1.5 py-0.5 text-[11px] font-medium rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[var(--tz-link)] border border-[var(--tz-outline)] whitespace-nowrap shrink-0"
-              >
-                <Wand2 className="w-3 h-3" />
-                <span>На холст (стр. {activeLineAdoptable.lineNumber})</span>
-              </button>
-            ) : adoptableLines.length > 0 ? (
-              <button
-                type="button"
-                onClick={onAdoptAllRawLines}
-                title={`Привязать все распознанные команды TikZ (${adoptableLines.length}) к интерактивному холсту`}
-                className="inline-flex items-center gap-1 px-1.5 py-0.5 text-[11px] font-medium rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[var(--tz-link)] border border-[var(--tz-outline)] whitespace-nowrap shrink-0"
-              >
-                <Wand2 className="w-3 h-3" />
-                <span>На холст ({adoptableLines.length})</span>
-              </button>
-            ) : null}
-
+        <div className="h-8 flex items-center justify-between gap-1 px-2 bg-[var(--tz-window)] border-b border-[var(--tz-outline)] relative shrink-0 overflow-visible">
+          <div className="flex items-center gap-1 min-w-0 flex-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             <button
               type="button"
               data-testid="editor-autoformat-btn"
@@ -2078,10 +2023,65 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
                 </span>
               </button>
             )}
+
+            {activeLineAdoptable ? (
+              <button
+                type="button"
+                onClick={() => onAdoptRawLine(activeLineAdoptable.lineNumber)}
+                title="Привязать команду TikZ на текущей строке к интерактивному холсту"
+                className="inline-flex items-center gap-1 px-1.5 py-0.5 text-[11px] font-medium rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[var(--tz-link)] border border-[var(--tz-outline)] whitespace-nowrap shrink-0"
+              >
+                <Wand2 className="w-3 h-3" />
+                <span>На холст (стр. {activeLineAdoptable.lineNumber})</span>
+              </button>
+            ) : adoptableLines.length > 0 ? (
+              <button
+                type="button"
+                onClick={onAdoptAllRawLines}
+                title={`Привязать все распознанные команды TikZ (${adoptableLines.length}) к интерактивному холсту`}
+                className="inline-flex items-center gap-1 px-1.5 py-0.5 text-[11px] font-medium rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[var(--tz-link)] border border-[var(--tz-outline)] whitespace-nowrap shrink-0"
+              >
+                <Wand2 className="w-3 h-3" />
+                <span>На холст ({adoptableLines.length})</span>
+              </button>
+            ) : null}
+
+            {activeNumericToken && (
+              <div
+                data-testid="tex-number-scrubber"
+                title="Живой скруббер числа на текущей строке (Alt+Колесо в коде)"
+                className="inline-flex items-center rounded border border-[var(--tz-outline)] bg-[var(--tz-inset)] tabular-nums text-[11px] shrink-0"
+              >
+                <span className="px-1.5 py-0.5 font-sans text-[11px] text-[var(--tz-muted)] border-r border-[var(--tz-outline)]">
+                  Значение:
+                </span>
+                <button
+                  type="button"
+                  title="Уменьшить число (Shift+клик — шаг ×10)"
+                  aria-label={`Уменьшить число ${activeNumericToken.rawToken}`}
+                  onClick={(e) => handleScrubActiveNumber(-1, e.shiftKey)}
+                  className="px-1.5 py-0.5 hover:bg-[var(--tz-hover)] text-[var(--tz-text)] border-r border-[var(--tz-outline)]"
+                >
+                  −
+                </button>
+                <span className="px-1.5 py-0.5 text-[var(--tz-syn-num)]">
+                  {activeNumericToken.rawToken}
+                </span>
+                <button
+                  type="button"
+                  title="Увеличить число (Shift+клик — шаг ×10)"
+                  aria-label={`Увеличить число ${activeNumericToken.rawToken}`}
+                  onClick={(e) => handleScrubActiveNumber(1, e.shiftKey)}
+                  className="px-1.5 py-0.5 hover:bg-[var(--tz-hover)] text-[var(--tz-text)] border-l border-[var(--tz-outline)]"
+                >
+                  +
+                </button>
+              </div>
+            )}
           </div>
 
-          {/* Overflow "Код ▾" Menu kept outside overflow-x-auto so popover never clips */}
-          <div ref={moreMenuContainerRef} className="relative shrink-0">
+          {/* Overflow "Код ▾" Menu kept outside overflow-x-auto with solid backing so buttons never bleed through */}
+          <div ref={moreMenuContainerRef} className="relative shrink-0 pl-1.5 ml-0.5 bg-[var(--tz-window)] border-l border-[var(--tz-outline)]/60 z-10">
               <button
                 type="button"
                 data-testid="editor-more-tools-btn"
@@ -2463,12 +2463,26 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
                 </button>
               </form>
             )}
+          </div>
+        )}
 
-            {navNotice && (
-              <div className="text-[11px] text-[var(--tz-muted)] font-mono truncate">
-                {navNotice}
-              </div>
-            )}
+        {/* Always-visible slim feedback bar for editor actions (+Пакет, Формат, Чистка, Переход) */}
+        {navNotice && (
+          <div
+            role="status"
+            data-testid="editor-nav-notice"
+            className="flex items-center justify-between gap-2 px-2.5 py-1 bg-[var(--tz-info-bg)] border-b border-[var(--tz-info-border)] text-[11px] text-[var(--tz-info)] shrink-0"
+          >
+            <span className="truncate">{navNotice}</span>
+            <button
+              type="button"
+              onClick={() => setNavNotice(null)}
+              aria-label="Скрыть сообщение редактора"
+              title="Скрыть сообщение"
+              className="p-0.5 rounded hover:bg-[var(--tz-hover)] text-[var(--tz-muted)] hover:text-[var(--tz-text)] shrink-0"
+            >
+              <X className="w-3 h-3" />
+            </button>
           </div>
         )}
 
@@ -2500,7 +2514,6 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
                 const ln = bodyBaseLineNumber + effectiveWindowStart + i;
                 const diag = errorLines.get(ln);
                 const ownedOnLine = ownedByLine.get(ln);
-                const adoptOnLine = adoptableByLine.get(ln);
                 const isCurrent = ln === activeLine;
                 const isCanvasHov = Boolean(ownedOnLine && ownedOnLine.id === hoveredPrimitiveId);
                 return (
@@ -2508,11 +2521,7 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
                     key={ln}
                     onClick={(ev) => {
                       ev.stopPropagation();
-                      if (adoptOnLine) {
-                        onAdoptRawLine(ln);
-                      } else {
-                        jumpToPhysicalLine(ln);
-                      }
+                      jumpToPhysicalLine(ln);
                     }}
                     className={`cursor-pointer whitespace-nowrap pr-0.5 ${
                       diag?.severity === 'error'
@@ -2669,23 +2678,14 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
                 const ln = bodyBaseLineNumber + idx;
                 const diag = errorLines.get(ln);
                 const ownedOnLine = ownedByLine.get(ln);
-                const adoptOnLine = adoptableByLine.get(ln);
                 const isCurrent = ln === activeLine;
                 const isCanvasHov = Boolean(ownedOnLine && ownedOnLine.id === hoveredPrimitiveId);
                 return (
                   <div
                     key={ln}
                     data-gutter-line={ln}
-                    onClick={() => {
-                      if (adoptOnLine) {
-                        onAdoptRawLine(ln);
-                      } else {
-                        jumpToPhysicalLine(ln);
-                      }
-                    }}
-                    title={
-                      adoptOnLine ? `Нажмите, чтобы привязать строку ${ln} к холсту n1` : undefined
-                    }
+                    onClick={() => jumpToPhysicalLine(ln)}
+                    title={`Перейти к строке ${ln}`}
                     className={`cursor-pointer whitespace-nowrap pr-0.5 ${
                       diag?.severity === 'error'
                         ? 'text-[var(--tz-err)] font-bold'

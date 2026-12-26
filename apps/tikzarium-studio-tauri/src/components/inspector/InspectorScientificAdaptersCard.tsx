@@ -23,7 +23,15 @@ export interface InspectorScientificAdaptersCardProps {
 }
 
 const commitOnEnter = (e: React.KeyboardEvent<HTMLInputElement>) => {
-  if (e.key === 'Enter') e.currentTarget.blur();
+  if (e.nativeEvent.isComposing || e.nativeEvent.keyCode === 229) return;
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    e.currentTarget.blur();
+  } else if (e.key === 'Escape') {
+    e.preventDefault();
+    e.currentTarget.value = e.currentTarget.defaultValue;
+    e.currentTarget.blur();
+  }
 };
 
 /**
@@ -228,7 +236,7 @@ export const InspectorScientificAdaptersCard: React.FC<
       {selectedPackageObject.kind === 'tikz-intersections' && (
         <div className="grid grid-cols-1 xl:grid-cols-2 gap-2 text-[11px]">
           <div className="xl:col-span-2 px-2 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] text-[11px] text-[var(--tz-muted)]">
-            Аналитический расчёт пересечений выполняет XeLaTeX (пиксели экрана не пишутся, SC-GEO-003).
+            Аналитический расчёт пересечений выполняет XeLaTeX (координаты экрана не подменяют формулы).
           </div>
           <label className="flex flex-col gap-0.5">
             <span className="text-[var(--tz-muted)]">Путь A (of=A)</span>

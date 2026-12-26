@@ -1,4 +1,5 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
+import { isImeComposingEvent } from './StudioModalShell';
 import {
   X,
   Search,
@@ -500,6 +501,7 @@ export const StudioWorkshopsHubModal: React.FC<StudioWorkshopsHubModalProps> = (
 
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
+        if (isImeComposingEvent(e)) return;
         e.stopPropagation();
         onClose();
       }

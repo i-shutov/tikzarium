@@ -1,4 +1,5 @@
 import React, { useMemo, useRef, useState } from 'react';
+import { useModalFocusAndEscape } from './StudioModalShell';
 import {
   Atom,
   Box,
@@ -228,6 +229,9 @@ export const ScientificNotationsAndOutlinerModal: React.FC<
     };
   }, [azimuthDeg, elevationDeg]);
 
+  const dialogPanelRef = useRef<HTMLDivElement | null>(null);
+  useModalFocusAndEscape({ open, onClose, containerRef: dialogPanelRef });
+
   if (!open) return null;
 
   const mainNotations = SCIENTIFIC_NOTATION_PRESETS.filter(
@@ -248,7 +252,7 @@ export const ScientificNotationsAndOutlinerModal: React.FC<
       data-testid="notations-outliner-modal"
       className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/75"
     >
-      <div className="w-full max-w-6xl max-h-[88vh] flex flex-col rounded-lg border border-[var(--tz-outline)] bg-[var(--tz-window)] text-[var(--tz-text)] shadow-2xl overflow-hidden">
+      <div ref={dialogPanelRef} tabIndex={-1} className="w-full max-w-6xl max-h-[88vh] flex flex-col rounded-lg border border-[var(--tz-outline)] bg-[var(--tz-window)] text-[var(--tz-text)] shadow-2xl overflow-hidden outline-none">
         {/* Header */}
         <div className="flex items-center justify-between gap-4 px-5 py-3.5 bg-[var(--tz-panel)] border-b border-[var(--tz-outline)] shrink-0">
           <div className="min-w-0">

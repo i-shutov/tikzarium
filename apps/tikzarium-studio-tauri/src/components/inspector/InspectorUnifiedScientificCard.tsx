@@ -136,9 +136,9 @@ export const InspectorUnifiedScientificCard: React.FC<InspectorUnifiedScientific
       >
         <span className="inline-flex items-center gap-1.5">
           <FlaskConical className="w-3.5 h-3.5 text-[var(--tz-link)] shrink-0" />
-          <span>Научные пакеты (11 CST-адаптеров)</span>
+          <span>Пакеты и адаптеры рисунка</span>
         </span>
-        <span className="text-[10px] font-mono text-[var(--tz-muted)] tabular-nums">
+        <span className="text-[11px] text-[var(--tz-muted)] tabular-nums">
           {detectedCount} акт. · {expanded ? '▴' : '▾'}
         </span>
       </button>
@@ -146,7 +146,7 @@ export const InspectorUnifiedScientificCard: React.FC<InspectorUnifiedScientific
       {expanded && (
         <div className="mt-2.5 flex flex-col gap-2">
           {report && report.detectedPackages.length > 0 && (
-            <div className="text-[10px] text-[var(--tz-muted)]">
+            <div className="text-[11px] text-[var(--tz-muted)]">
               Активны:{' '}
               <span className="font-mono text-[var(--tz-text)]">
                 {report.detectedPackages.join(', ')}
@@ -155,7 +155,7 @@ export const InspectorUnifiedScientificCard: React.FC<InspectorUnifiedScientific
           )}
 
           {report?.requiresLuaLatex && (
-            <div className="p-2 rounded border border-[var(--tz-outline)] bg-[var(--tz-inset)] text-[var(--tz-warn)] text-[10px] flex items-start gap-1.5">
+            <div className="p-2 rounded border border-[var(--tz-outline)] bg-[var(--tz-inset)] text-[var(--tz-warn)] text-[11px] flex items-start gap-1.5">
               <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
               <span>Обнаружены конструкции, требующие LuaLaTeX (tkz-elements / directlua).</span>
             </div>
@@ -163,7 +163,7 @@ export const InspectorUnifiedScientificCard: React.FC<InspectorUnifiedScientific
 
           {/* PGFPlots */}
           <div className="p-2 rounded border border-[var(--tz-outline)] bg-[var(--tz-inset)] flex flex-col gap-1">
-            <div className="text-[10px] font-semibold text-[var(--tz-muted)]">
+            <div className="text-[11px] font-semibold text-[var(--tz-muted)]">
               PGFPlots (осей: {report?.pgfplotsAxes.length ?? 0})
             </div>
             <div className="grid grid-cols-3 gap-1">
@@ -173,7 +173,7 @@ export const InspectorUnifiedScientificCard: React.FC<InspectorUnifiedScientific
                 onChange={(e) => setAxisKey(e.target.value)}
                 aria-label="Ключ оси pgfplots"
                 placeholder="grid"
-                className="px-1.5 py-0.5 rounded bg-[var(--tz-window)] border border-[var(--tz-outline)] font-mono text-[10px]"
+                className="px-1.5 py-0.5 rounded bg-[var(--tz-window)] border border-[var(--tz-outline)] font-mono text-[11px]"
               />
               <input
                 type="text"
@@ -181,13 +181,18 @@ export const InspectorUnifiedScientificCard: React.FC<InspectorUnifiedScientific
                 onChange={(e) => setAxisVal(e.target.value)}
                 aria-label="Значение ключа оси pgfplots"
                 placeholder="major"
-                className="px-1.5 py-0.5 rounded bg-[var(--tz-window)] border border-[var(--tz-outline)] font-mono text-[10px]"
+                className="px-1.5 py-0.5 rounded bg-[var(--tz-window)] border border-[var(--tz-outline)] font-mono text-[11px]"
               />
               <button
                 type="button"
                 onClick={handlePatchAxis}
                 disabled={!report || report.pgfplotsAxes.length === 0}
-                className="px-1.5 py-0.5 rounded bg-[var(--tz-accent)] text-white text-[10px] font-medium disabled:opacity-40"
+                title={
+                  report && report.pgfplotsAxes.length > 0
+                    ? 'Обновить выбранный ключ у первой оси pgfplots'
+                    : 'В документе не найдено окружение \\begin{axis} (PGFPlots)'
+                }
+                className="px-1.5 py-0.5 rounded bg-[var(--tz-accent)] text-white text-[11px] font-medium disabled:opacity-40"
               >
                 Ось
               </button>
@@ -196,7 +201,7 @@ export const InspectorUnifiedScientificCard: React.FC<InspectorUnifiedScientific
 
           {/* CircuiTikZ pin router */}
           <div className="p-2 rounded border border-[var(--tz-outline)] bg-[var(--tz-inset)] flex flex-col gap-1">
-            <div className="text-[10px] font-semibold text-[var(--tz-muted)]">
+            <div className="text-[11px] font-semibold text-[var(--tz-muted)]">
               CircuiTikZ: соединение выводов (|-)
             </div>
             <div className="grid grid-cols-3 gap-1">
@@ -206,7 +211,7 @@ export const InspectorUnifiedScientificCard: React.FC<InspectorUnifiedScientific
                 onChange={(e) => setPinFrom(e.target.value)}
                 aria-label="Начальный вывод circuitikz"
                 placeholder="U1.out"
-                className="px-1.5 py-0.5 rounded bg-[var(--tz-window)] border border-[var(--tz-outline)] font-mono text-[10px]"
+                className="px-1.5 py-0.5 rounded bg-[var(--tz-window)] border border-[var(--tz-outline)] font-mono text-[11px]"
               />
               <input
                 type="text"
@@ -214,12 +219,12 @@ export const InspectorUnifiedScientificCard: React.FC<InspectorUnifiedScientific
                 onChange={(e) => setPinTo(e.target.value)}
                 aria-label="Конечный вывод circuitikz"
                 placeholder="R1.west"
-                className="px-1.5 py-0.5 rounded bg-[var(--tz-window)] border border-[var(--tz-outline)] font-mono text-[10px]"
+                className="px-1.5 py-0.5 rounded bg-[var(--tz-window)] border border-[var(--tz-outline)] font-mono text-[11px]"
               />
               <button
                 type="button"
                 onClick={handleConnectPins}
-                className="px-1.5 py-0.5 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] border border-[var(--tz-outline)] text-[10px]"
+                className="px-1.5 py-0.5 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] border border-[var(--tz-outline)] text-[11px]"
               >
                 Соединить
               </button>
@@ -235,7 +240,7 @@ export const InspectorUnifiedScientificCard: React.FC<InspectorUnifiedScientific
                 onChange={(e) => setTdTheta(e.target.value)}
                 aria-label="Угол theta 3dplot"
                 placeholder="70"
-                className="px-1.5 py-0.5 rounded bg-[var(--tz-window)] border border-[var(--tz-outline)] font-mono text-[10px]"
+                className="px-1.5 py-0.5 rounded bg-[var(--tz-window)] border border-[var(--tz-outline)] font-mono text-[11px]"
               />
               <input
                 type="text"
@@ -243,12 +248,12 @@ export const InspectorUnifiedScientificCard: React.FC<InspectorUnifiedScientific
                 onChange={(e) => setTdPhi(e.target.value)}
                 aria-label="Угол phi 3dplot"
                 placeholder="110"
-                className="px-1.5 py-0.5 rounded bg-[var(--tz-window)] border border-[var(--tz-outline)] font-mono text-[10px]"
+                className="px-1.5 py-0.5 rounded bg-[var(--tz-window)] border border-[var(--tz-outline)] font-mono text-[11px]"
               />
               <button
                 type="button"
                 onClick={handleSetTdplot}
-                className="px-1.5 py-0.5 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] border border-[var(--tz-outline)] text-[10px]"
+                className="px-1.5 py-0.5 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] border border-[var(--tz-outline)] text-[11px]"
               >
                 3D камера
               </button>
@@ -258,7 +263,7 @@ export const InspectorUnifiedScientificCard: React.FC<InspectorUnifiedScientific
                 aria-label="Оптический элемент tikz-optics"
                 value={opticsKind}
                 onChange={(e) => setOpticsKind(e.target.value as OpticsElementKind)}
-                className="flex-1 min-w-0 px-1.5 py-0.5 rounded bg-[var(--tz-window)] border border-[var(--tz-outline)] font-mono text-[10px]"
+                className="flex-1 min-w-0 px-1.5 py-0.5 rounded bg-[var(--tz-window)] border border-[var(--tz-outline)] font-mono text-[11px]"
               >
                 {OPTICS_KINDS.map((k) => (
                   <option key={k} value={k}>
@@ -269,7 +274,7 @@ export const InspectorUnifiedScientificCard: React.FC<InspectorUnifiedScientific
               <button
                 type="button"
                 onClick={handleInsertOptics}
-                className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] border border-[var(--tz-outline)] text-[10px]"
+                className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] border border-[var(--tz-outline)] text-[11px]"
               >
                 <Plus className="w-3 h-3" /> optics
               </button>
@@ -278,7 +283,7 @@ export const InspectorUnifiedScientificCard: React.FC<InspectorUnifiedScientific
 
           {/* tikz-dimline */}
           <div className="p-2 rounded border border-[var(--tz-outline)] bg-[var(--tz-inset)] flex flex-col gap-1">
-            <div className="text-[10px] font-semibold text-[var(--tz-muted)] inline-flex items-center gap-1">
+            <div className="text-[11px] font-semibold text-[var(--tz-muted)] inline-flex items-center gap-1">
               <Ruler className="w-3 h-3" /> Размер (tikz-dimline)
             </div>
             <div className="grid grid-cols-4 gap-1">
@@ -288,7 +293,7 @@ export const InspectorUnifiedScientificCard: React.FC<InspectorUnifiedScientific
                 onChange={(e) => setDimA(e.target.value)}
                 aria-label="Точка A dimline"
                 placeholder="(0,0)"
-                className="px-1 py-0.5 rounded bg-[var(--tz-window)] border border-[var(--tz-outline)] font-mono text-[10px]"
+                className="px-1 py-0.5 rounded bg-[var(--tz-window)] border border-[var(--tz-outline)] font-mono text-[11px]"
               />
               <input
                 type="text"
@@ -296,7 +301,7 @@ export const InspectorUnifiedScientificCard: React.FC<InspectorUnifiedScientific
                 onChange={(e) => setDimB(e.target.value)}
                 aria-label="Точка B dimline"
                 placeholder="(2,0)"
-                className="px-1 py-0.5 rounded bg-[var(--tz-window)] border border-[var(--tz-outline)] font-mono text-[10px]"
+                className="px-1 py-0.5 rounded bg-[var(--tz-window)] border border-[var(--tz-outline)] font-mono text-[11px]"
               />
               <input
                 type="text"
@@ -304,12 +309,12 @@ export const InspectorUnifiedScientificCard: React.FC<InspectorUnifiedScientific
                 onChange={(e) => setDimLabel(e.target.value)}
                 aria-label="Подпись dimline"
                 placeholder="$L$"
-                className="px-1 py-0.5 rounded bg-[var(--tz-window)] border border-[var(--tz-outline)] font-mono text-[10px]"
+                className="px-1 py-0.5 rounded bg-[var(--tz-window)] border border-[var(--tz-outline)] font-mono text-[11px]"
               />
               <button
                 type="button"
                 onClick={handleInsertDimline}
-                className="px-1 py-0.5 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] border border-[var(--tz-outline)] text-[10px]"
+                className="px-1 py-0.5 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] border border-[var(--tz-outline)] text-[11px]"
               >
                 +dim
               </button>
@@ -317,7 +322,7 @@ export const InspectorUnifiedScientificCard: React.FC<InspectorUnifiedScientific
           </div>
 
           {feedback && (
-            <div className="text-[10px] text-[var(--tz-link)] leading-snug">{feedback}</div>
+            <div className="text-[11px] text-[var(--tz-link)] leading-snug">{feedback}</div>
           )}
         </div>
       )}

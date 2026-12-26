@@ -8,6 +8,7 @@ import {
   parsePathActionGraph,
   parseTikzCst,
 } from '../../domain/tikz-cst';
+import { ensureExtensionPreambleRequirements } from '../../domain/tikzExtensionsSuite';
 import type {
   ArrowMetaTipName,
   DecorationName,
@@ -61,6 +62,9 @@ export const InspectorPathAndVisualsCard: React.FC<InspectorPathAndVisualsCardPr
   const [patternName, setPatternName] = useState<PatternMetaName>('Lines');
   const [patternAngle, setPatternAngle] = useState('45');
   const [decorationName, setDecorationName] = useState<DecorationName>('snake');
+  const [spyTarget, setSpyTarget] = useState('(1,1)');
+  const [spyInNode, setSpyInNode] = useState('(3.5,2.2)');
+  const [spyMag, setSpyMag] = useState('2');
   const [previewTex, setPreviewTex] = useState<string>('');
   const [feedback, setFeedback] = useState<string | null>(null);
 
@@ -80,11 +84,24 @@ export const InspectorPathAndVisualsCard: React.FC<InspectorPathAndVisualsCardPr
     return { pathCount: paths.length, segmentsTotal, inlineNodesTotal };
   }, [source]);
 
+  const copySnippet = async (text: string, msgRu: string) => {
+    try {
+      await navigator.clipboard?.writeText(text);
+      setFeedback(`${msgRu} (скопировано)`);
+    } catch {
+      setFeedback(msgRu);
+    }
+  };
+
   const handleBuildArrow = () => {
     try {
       const spec = formatArrowMetaSpec({ tip: arrowTip, length: arrowLength.trim() || undefined });
       setPreviewTex(spec);
-      setFeedback('Наконечник arrows.meta сформирован.');
+      const pre = ensureExtensionPreambleRequirements(source, [], ['arrows.meta']);
+      if (pre.addedEntries.length > 0) {
+        onApplySourcePatch(pre.nextSource, 'Подключена библиотека arrows.meta');
+      }
+      void copySnippet(spec, 'Наконечник arrows.meta сформирован');
     } catch (err) {
       setFeedback(err instanceof Error ? err.message : 'Ошибка формата arrows.meta.');
     }
@@ -98,7 +115,11 @@ export const InspectorPathAndVisualsCard: React.FC<InspectorPathAndVisualsCardPr
         distance: '4pt',
       });
       setPreviewTex(spec);
-      setFeedback('Штриховка patterns.meta сформирована (требуется библиотека patterns.meta).');
+      const pre = ensureExtensionPreambleRequirements(source, [], ['patterns.meta']);
+      if (pre.addedEntries.length > 0) {
+        onApplySourcePatch(pre.nextSource, 'Подключена библиотека patterns.meta');
+      }
+      void copySnippet(spec, 'Штриховка patterns.meta сформирована');
     } catch (err) {
       setFeedback(err instanceof Error ? err.message : 'Ошибка формата patterns.meta.');
     }
@@ -108,7 +129,11 @@ export const InspectorPathAndVisualsCard: React.FC<InspectorPathAndVisualsCardPr
     try {
       const res = formatDecorationOption({ name: decorationName });
       setPreviewTex(res.option);
-      setFeedback(`Декорация сформирована (требуется \\usetikzlibrary{${res.requiredLibrary}}).`);
+      const pre = ensureExtensionPreambleRequirements(source, [], [res.requiredLibrary]);
+      if (pre.addedEntries.length > 0) {
+        onApplySourcePatch(pre.nextSource, `Подключена библиотека ${res.requiredLibrary}`);
+      }
+      void copySnippet(res.option, `Декорация сформирована (${res.requiredLibrary})`);
     } catch (err) {
       setFeedback(err instanceof Error ? err.message : 'Ошибка формата decorations.');
     }
@@ -116,31 +141,34 @@ export const InspectorPathAndVisualsCard: React.FC<InspectorPathAndVisualsCardPr
 
   const handleInsertSpy = () => {
     try {
+      const magNum = Number(spyMag);
       const spyLine = formatSpyStatement({
-        target: '(1,1)',
-        inNodeAt: '(3.5,2.2)',
-        magnification: 2,
+        target: spyTarget.trim() || '(1,1)',
+        inNodeAt: spyInNode.trim() || '(3.5,2.2)',
+        magnification: Number.isFinite(magNum) && magNum >= 1 ? magNum : 2,
         size: '1.8cm',
         shape: 'circle',
         connectSpies: true,
       });
-      const doc = parseTikzCst(source);
+      const pre = ensureExtensionPreambleRequirements(source, [], ['spy']);
+      const baseSrc = pre.addedEntries.length > 0 ? pre.nextSource : source;
+      const doc = parseTikzCst(baseSrc);
       const lastPic = doc.pictures.length > 0 ? doc.pictures[doc.pictures.length - 1] : null;
       if (!lastPic || !lastPic.closed) {
         setFeedback('Не найдена закрытая среда \\begin{tikzpicture}...\\end{tikzpicture}.');
         return;
       }
-      const eol = source.includes('\r\n') ? '\r\n' : '\n';
+      const eol = baseSrc.includes('\r\n') ? '\r\n' : '\n';
       let lineStart = lastPic.bodySpan.end;
-      while (lineStart > 0 && source.charCodeAt(lineStart - 1) !== 10) lineStart--;
-      const prefixBeforeEnd = source.slice(lineStart, lastPic.bodySpan.end);
+      while (lineStart > 0 && baseSrc.charCodeAt(lineStart - 1) !== 10) lineStart--;
+      const prefixBeforeEnd = baseSrc.slice(lineStart, lastPic.bodySpan.end);
       const onlyWsBeforeEnd = /^[ \t]*$/.test(prefixBeforeEnd);
       const nextSource = onlyWsBeforeEnd
-        ? source.slice(0, lineStart) + `  ${spyLine}` + eol + source.slice(lineStart)
-        : source.slice(0, lastPic.bodySpan.end) + eol + `  ${spyLine}` + eol + source.slice(lastPic.bodySpan.end);
+        ? baseSrc.slice(0, lineStart) + `  ${spyLine}` + eol + baseSrc.slice(lineStart)
+        : baseSrc.slice(0, lastPic.bodySpan.end) + eol + `  ${spyLine}` + eol + baseSrc.slice(lastPic.bodySpan.end);
       onApplySourcePatch(nextSource, 'Вставка лупы \\spy (библиотека spy)');
       setPreviewTex(spyLine);
-      setFeedback('Оператор \\spy вставлен в рисунок.');
+      setFeedback('Оператор \\spy вставлен в рисунок (библиотека spy подключена).');
     } catch (err) {
       setFeedback(err instanceof Error ? err.message : 'Ошибка вставки \\spy.');
     }
@@ -166,15 +194,16 @@ export const InspectorPathAndVisualsCard: React.FC<InspectorPathAndVisualsCardPr
 
       {expanded && (
         <div className="space-y-2">
-          <div className="text-[10px] text-[var(--tz-muted)] tabular-nums">
-            Путей: {summary.pathCount} · сегментов: {summary.segmentsTotal} · встроенных node/pic: {summary.inlineNodesTotal}
+          <div className="text-[11px] text-[var(--tz-muted)] tabular-nums">
+            Путей: {summary.pathCount} · сегментов: {summary.segmentsTotal} · встроенных меток: {summary.inlineNodesTotal}
           </div>
 
           <div className="grid grid-cols-[1fr_56px_auto] gap-1">
             <select
+              aria-label="Тип наконечника arrows.meta"
               value={arrowTip}
               onChange={(e) => setArrowTip(e.target.value as ArrowMetaTipName)}
-              className="px-1.5 py-1 rounded border border-[var(--tz-outline)] bg-[var(--tz-window)] text-[var(--tz-text)] text-[10px]"
+              className="px-1.5 py-1 rounded border border-[var(--tz-outline)] bg-[var(--tz-window)] text-[var(--tz-text)] text-[11px]"
             >
               {ARROW_TIPS.map((t) => (
                 <option key={t} value={t}>
@@ -184,14 +213,16 @@ export const InspectorPathAndVisualsCard: React.FC<InspectorPathAndVisualsCardPr
             </select>
             <input
               type="text"
+              aria-label="Длина наконечника стрелки"
               value={arrowLength}
               onChange={(e) => setArrowLength(e.target.value)}
-              className="px-1.5 py-1 rounded border border-[var(--tz-outline)] bg-[var(--tz-window)] text-[var(--tz-text)] font-mono text-[10px]"
+              className="px-1.5 py-1 rounded border border-[var(--tz-outline)] bg-[var(--tz-window)] text-[var(--tz-text)] font-mono text-[11px]"
             />
             <button
               type="button"
               onClick={handleBuildArrow}
-              className="px-2 py-1 rounded bg-[var(--tz-accent)] text-white text-[10px] cursor-pointer"
+              title="Подключить arrows.meta и скопировать код наконечника"
+              className="px-2 py-1 rounded bg-[var(--tz-accent)] text-white text-[11px] cursor-pointer"
             >
               Стрелка
             </button>
@@ -199,9 +230,10 @@ export const InspectorPathAndVisualsCard: React.FC<InspectorPathAndVisualsCardPr
 
           <div className="grid grid-cols-[1fr_48px_auto] gap-1">
             <select
+              aria-label="Тип штриховки patterns.meta"
               value={patternName}
               onChange={(e) => setPatternName(e.target.value as PatternMetaName)}
-              className="px-1.5 py-1 rounded border border-[var(--tz-outline)] bg-[var(--tz-window)] text-[var(--tz-text)] text-[10px]"
+              className="px-1.5 py-1 rounded border border-[var(--tz-outline)] bg-[var(--tz-window)] text-[var(--tz-text)] text-[11px]"
             >
               {PATTERN_NAMES.map((p) => (
                 <option key={p} value={p}>
@@ -211,14 +243,16 @@ export const InspectorPathAndVisualsCard: React.FC<InspectorPathAndVisualsCardPr
             </select>
             <input
               type="text"
+              aria-label="Угол штриховки в градусах"
               value={patternAngle}
               onChange={(e) => setPatternAngle(e.target.value)}
-              className="px-1.5 py-1 rounded border border-[var(--tz-outline)] bg-[var(--tz-window)] text-[var(--tz-text)] font-mono text-[10px]"
+              className="px-1.5 py-1 rounded border border-[var(--tz-outline)] bg-[var(--tz-window)] text-[var(--tz-text)] font-mono text-[11px]"
             />
             <button
               type="button"
               onClick={handleBuildPattern}
-              className="px-2 py-1 rounded border border-[var(--tz-outline)] bg-[var(--tz-window)] text-[var(--tz-text)] text-[10px] cursor-pointer"
+              title="Подключить patterns.meta и скопировать код штриховки"
+              className="px-2 py-1 rounded border border-[var(--tz-outline)] bg-[var(--tz-window)] text-[var(--tz-text)] text-[11px] cursor-pointer"
             >
               Штрих
             </button>
@@ -226,9 +260,10 @@ export const InspectorPathAndVisualsCard: React.FC<InspectorPathAndVisualsCardPr
 
           <div className="grid grid-cols-[1fr_auto] gap-1">
             <select
+              aria-label="Тип декорации пути"
               value={decorationName}
               onChange={(e) => setDecorationName(e.target.value as DecorationName)}
-              className="px-1.5 py-1 rounded border border-[var(--tz-outline)] bg-[var(--tz-window)] text-[var(--tz-text)] text-[10px]"
+              className="px-1.5 py-1 rounded border border-[var(--tz-outline)] bg-[var(--tz-window)] text-[var(--tz-text)] text-[11px]"
             >
               {DECORATION_NAMES.map((d) => (
                 <option key={d} value={d}>
@@ -239,18 +274,49 @@ export const InspectorPathAndVisualsCard: React.FC<InspectorPathAndVisualsCardPr
             <button
               type="button"
               onClick={handleBuildDecoration}
-              className="inline-flex items-center gap-1 px-2 py-1 rounded border border-[var(--tz-outline)] bg-[var(--tz-window)] text-[var(--tz-text)] text-[10px] cursor-pointer"
+              title="Подключить библиотеку декорации и скопировать код"
+              className="inline-flex items-center gap-1 px-2 py-1 rounded border border-[var(--tz-outline)] bg-[var(--tz-window)] text-[var(--tz-text)] text-[11px] cursor-pointer"
             >
               <Sparkles className="w-3 h-3" />
               Декор
             </button>
           </div>
 
-          <div className="flex items-center gap-1">
+          <div className="pt-1 border-t border-[var(--tz-outline)]/60 space-y-1">
+            <div className="grid grid-cols-[1fr_1fr_44px] gap-1">
+              <input
+                type="text"
+                value={spyTarget}
+                onChange={(e) => setSpyTarget(e.target.value)}
+                aria-label="Точка цели лупы spy"
+                title="Точка на рисунке для увеличения"
+                placeholder="(1,1)"
+                className="px-1.5 py-0.5 rounded border border-[var(--tz-outline)] bg-[var(--tz-window)] font-mono text-[11px]"
+              />
+              <input
+                type="text"
+                value={spyInNode}
+                onChange={(e) => setSpyInNode(e.target.value)}
+                aria-label="Положение выносной лупы spy"
+                title="Координаты увеличенного окна"
+                placeholder="(3.5,2.2)"
+                className="px-1.5 py-0.5 rounded border border-[var(--tz-outline)] bg-[var(--tz-window)] font-mono text-[11px]"
+              />
+              <input
+                type="text"
+                value={spyMag}
+                onChange={(e) => setSpyMag(e.target.value)}
+                aria-label="Увеличение лупы spy"
+                title="Кратность увеличения"
+                placeholder="2"
+                className="px-1.5 py-0.5 rounded border border-[var(--tz-outline)] bg-[var(--tz-window)] font-mono text-[11px]"
+              />
+            </div>
             <button
               type="button"
               onClick={handleInsertSpy}
-              className="inline-flex items-center gap-1 px-2 py-1 rounded border border-[var(--tz-outline)] bg-[var(--tz-window)] text-[var(--tz-text)] text-[10px] cursor-pointer"
+              title="Вставить лупу \spy в рисунок и подключить библиотеку spy"
+              className="inline-flex items-center gap-1 px-2 py-1 rounded border border-[var(--tz-outline)] bg-[var(--tz-window)] hover:bg-[var(--tz-hover)] text-[var(--tz-text)] text-[11px] cursor-pointer"
             >
               <ZoomIn className="w-3 h-3" />
               <Plus className="w-3 h-3" />
@@ -259,12 +325,22 @@ export const InspectorPathAndVisualsCard: React.FC<InspectorPathAndVisualsCardPr
           </div>
 
           {previewTex && (
-            <pre className="p-1.5 rounded border border-[var(--tz-outline)] bg-[var(--tz-inset)] text-[10px] font-mono text-[var(--tz-text)] overflow-x-auto whitespace-pre-wrap break-all">
-              {previewTex}
-            </pre>
+            <div className="flex items-start gap-1">
+              <pre className="flex-1 min-w-0 p-1.5 rounded border border-[var(--tz-outline)] bg-[var(--tz-inset)] text-[11px] font-mono text-[var(--tz-text)] overflow-x-auto whitespace-pre-wrap break-all">
+                {previewTex}
+              </pre>
+              <button
+                type="button"
+                onClick={() => void copySnippet(previewTex, 'Код скопирован')}
+                title="Скопировать фрагмент TikZ"
+                className="px-1.5 py-1 rounded border border-[var(--tz-outline)] bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] text-[11px] shrink-0"
+              >
+                Коп.
+              </button>
+            </div>
           )}
           {feedback && (
-            <div className="text-[10px] text-[var(--tz-link)]">{feedback}</div>
+            <div className="text-[11px] text-[var(--tz-link)]">{feedback}</div>
           )}
         </div>
       )}

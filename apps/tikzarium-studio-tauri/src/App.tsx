@@ -674,6 +674,7 @@ export default function App() {
     );
   }, []);
   const appBarPopoverRef = useRef<HTMLDivElement | null>(null);
+  const layoutPopoverRef = useRef<HTMLDivElement | null>(null);
   const [pendingSpecimenId, setPendingSpecimenId] = useState<string | null>(null);
   const pendingEngineSwitchRef = useRef<TexEngineId | null>(null);
   const pendingChildOpenRef = useRef<{ path: string; lineNumber: number } | null>(null);
@@ -702,7 +703,9 @@ export default function App() {
       if (helpEnvMenuRef.current && !helpEnvMenuRef.current.contains(ev.target as Node)) {
         setHelpEnvMenuOpen(false);
       }
-      if (appBarPopoverRef.current && !appBarPopoverRef.current.contains(ev.target as Node)) {
+      const inCenterPopover = appBarPopoverRef.current?.contains(ev.target as Node) ?? false;
+      const inLayoutPopover = layoutPopoverRef.current?.contains(ev.target as Node) ?? false;
+      if (!inCenterPopover && !inLayoutPopover) {
         setOpenBarPopover(null);
       }
     };
@@ -3695,6 +3698,7 @@ export default function App() {
       }
 
       if (asymptoteModalOpen || typstModalOpen || workspaceDomainMode !== 'tex') return;
+      if (document.querySelector('[role="dialog"][aria-modal="true"]')) return;
 
       if (ev.shiftKey && ev.altKey && matchesPhysicalKey(ev, 'KeyF', 'f')) {
         ev.preventDefault();
@@ -3845,19 +3849,6 @@ export default function App() {
         } else {
           handleGroupSelected();
         }
-        return;
-      }
-
-      if (
-        ev.key === 'Tab' &&
-        !mod &&
-        !ev.altKey &&
-        !ev.shiftKey &&
-        activeTab === 'studio' &&
-        document.activeElement === document.body
-      ) {
-        ev.preventDefault();
-        setLayoutFocus((prev) => (prev === 'focus-canvas' ? 'tri-pane' : 'focus-canvas'));
         return;
       }
 
@@ -4620,7 +4611,7 @@ export default function App() {
               <span className="hidden xl:inline">Наборы</span>
             </button>
             {openBarPopover === 'toolset' && (
-              <div className="absolute right-0 top-full mt-1 z-50">
+              <div className="fixed top-11 left-1/2 -translate-x-1/2 sm:left-auto sm:translate-x-0 sm:right-3 z-50">
                 <WorkspaceToolsetPopover
                   toolset={workspaceToolset}
                   onChangeToolset={setWorkspaceToolset}
@@ -4820,7 +4811,7 @@ export default function App() {
 
           {/* Compact Layout Presets Popover */}
           {activeTab === 'studio' && (
-            <div className="relative shrink-0">
+            <div ref={layoutPopoverRef} className="relative shrink-0">
               <button
                 type="button"
                 aria-label="Режим компоновки панелей"
@@ -5635,7 +5626,7 @@ export default function App() {
         filename={filename}
         isDirtyDocument={isDirtyDocument}
         objectCount={ownedPrimitives.length + packageObjects.length}
-        showLineButton={activeTab === 'studio'}
+        showLineButton={activeTab === 'studio' && layoutFocus === 'focus-canvas'}
         activeLine={activeLine}
         pdfStatusToneClass={
           buildStatus === 'failed'
@@ -5648,14 +5639,14 @@ export default function App() {
         }
         pdfStatusLabel={
           buildStatus === 'running'
-            ? 'PDF: сборка…'
+            ? `PDF: сборка… (ред. #${sourceRevision})`
             : buildStatus === 'failed'
-              ? `PDF: ошибка (${actionableErrorCount})`
+              ? `PDF: ошибка (${actionableErrorCount}) · ред. #${sourceRevision}`
               : pdfStatus === 'current'
-                ? 'PDF: актуален'
+                ? `PDF: актуален (ред. #${builtRevision ?? sourceRevision})`
                 : pdfStatus === 'stale'
-                  ? 'PDF: устарел'
-                  : 'PDF: не собран'
+                  ? `PDF: устарел (#${builtRevision ?? 0} → #${sourceRevision})`
+                  : `PDF: не собран (ред. #${sourceRevision})`
         }
         onOpenDoctor={() => {
           setActiveTab('connections');

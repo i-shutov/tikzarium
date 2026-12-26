@@ -237,17 +237,17 @@ export const InspectorRelationalNodeCard: React.FC<InspectorRelationalNodeCardPr
       >
         <span className="inline-flex items-center gap-1.5 min-w-0">
           <Compass className="w-3.5 h-3.5 text-[var(--tz-link)] shrink-0" />
-          <span className="truncate">Связи узлов и геометрия</span>
+          <span className="truncate">Узлы positioning, fit и геометрия</span>
         </span>
-        <span className="text-[10px] font-mono text-[var(--tz-muted)] tabular-nums whitespace-nowrap shrink-0">
-          {nodeSummary.total} узл. · {nodeSummary.posCount} pos · {expanded ? '▴' : '▾'}
+        <span className="text-[11px] font-mono text-[var(--tz-muted)] tabular-nums whitespace-nowrap shrink-0">
+          {nodeSummary.total} узл. · {expanded ? '▴' : '▾'}
         </span>
       </button>
 
       {expanded && (
         <div className="mt-2.5 flex flex-col gap-2.5">
           {nodeSummary.named.length > 0 && (
-            <div className="text-[10px] text-[var(--tz-muted)] truncate">
+            <div className="text-[11px] text-[var(--tz-muted)] truncate">
               Имена: <span className="font-mono">{nodeSummary.named.slice(0, 8).join(', ')}</span>
               {nodeSummary.multipartCount > 0 ? ` · multipart: ${nodeSummary.multipartCount}` : ''}
               {nodeSummary.fitCount > 0 ? ` · fit: ${nodeSummary.fitCount}` : ''}
@@ -256,7 +256,7 @@ export const InspectorRelationalNodeCard: React.FC<InspectorRelationalNodeCardPr
 
           {/* Positioning */}
           <div className="p-2 rounded border border-[var(--tz-outline)] bg-[var(--tz-inset)] flex flex-col gap-1.5">
-            <div className="text-[10px] font-semibold uppercase tracking-wide text-[var(--tz-muted)] inline-flex items-center gap-1">
+            <div className="text-[11px] font-semibold uppercase tracking-wide text-[var(--tz-muted)] inline-flex items-center gap-1">
               <GitBranch className="w-3 h-3" /> Позиционирование (positioning)
             </div>
             <div className="grid grid-cols-3 gap-1">
@@ -264,7 +264,7 @@ export const InspectorRelationalNodeCard: React.FC<InspectorRelationalNodeCardPr
                 aria-label="Направление positioning"
                 value={posDir}
                 onChange={(e) => setPosDir(e.target.value as PositioningDirection)}
-                className="px-1 py-0.5 rounded bg-[var(--tz-window)] border border-[var(--tz-outline)] font-mono text-[10px]"
+                className="px-1 py-0.5 rounded bg-[var(--tz-window)] border border-[var(--tz-outline)] font-mono text-[11px]"
               >
                 {POS_DIRS.map((d) => (
                   <option key={d} value={d}>
@@ -278,7 +278,7 @@ export const InspectorRelationalNodeCard: React.FC<InspectorRelationalNodeCardPr
                 onChange={(e) => setPosDist(e.target.value)}
                 aria-label="Расстояние в см"
                 placeholder="1.5"
-                className="px-1.5 py-0.5 rounded bg-[var(--tz-window)] border border-[var(--tz-outline)] font-mono text-[10px]"
+                className="px-1.5 py-0.5 rounded bg-[var(--tz-window)] border border-[var(--tz-outline)] font-mono text-[11px]"
               />
               <input
                 type="text"
@@ -286,7 +286,7 @@ export const InspectorRelationalNodeCard: React.FC<InspectorRelationalNodeCardPr
                 onChange={(e) => setPosTarget(e.target.value)}
                 aria-label="Целевой узел"
                 placeholder="A"
-                className="px-1.5 py-0.5 rounded bg-[var(--tz-window)] border border-[var(--tz-outline)] font-mono text-[10px]"
+                className="px-1.5 py-0.5 rounded bg-[var(--tz-window)] border border-[var(--tz-outline)] font-mono text-[11px]"
               />
             </div>
             <div className="flex items-center gap-1">
@@ -296,7 +296,7 @@ export const InspectorRelationalNodeCard: React.FC<InspectorRelationalNodeCardPr
                 onChange={(e) => setPosName(e.target.value)}
                 aria-label="Имя нового узла"
                 placeholder="B"
-                className="w-16 px-1.5 py-0.5 rounded bg-[var(--tz-window)] border border-[var(--tz-outline)] font-mono text-[10px]"
+                className="w-16 px-1.5 py-0.5 rounded bg-[var(--tz-window)] border border-[var(--tz-outline)] font-mono text-[11px]"
               />
               <input
                 type="text"
@@ -304,9 +304,9 @@ export const InspectorRelationalNodeCard: React.FC<InspectorRelationalNodeCardPr
                 onChange={(e) => setPosLabel(e.target.value)}
                 aria-label="Подпись нового узла"
                 placeholder="Текст"
-                className="flex-1 min-w-0 px-1.5 py-0.5 rounded bg-[var(--tz-window)] border border-[var(--tz-outline)] text-[10px]"
+                className="flex-1 min-w-0 px-1.5 py-0.5 rounded bg-[var(--tz-window)] border border-[var(--tz-outline)] text-[11px]"
               />
-              <label className="inline-flex items-center gap-1 text-[10px] text-[var(--tz-muted)] whitespace-nowrap">
+              <label className="inline-flex items-center gap-1 text-[11px] text-[var(--tz-muted)] whitespace-nowrap">
                 <input
                   type="checkbox"
                   checked={onGrid}
@@ -318,7 +318,7 @@ export const InspectorRelationalNodeCard: React.FC<InspectorRelationalNodeCardPr
             <button
               type="button"
               onClick={handleInsertPositioned}
-              className="w-full inline-flex items-center justify-center gap-1 px-2 py-1 rounded bg-[var(--tz-accent)] text-white text-[10px] font-medium hover:opacity-95"
+              className="w-full inline-flex items-center justify-center gap-1 px-2 py-1 rounded bg-[var(--tz-accent)] text-white text-[11px] font-medium hover:opacity-95"
             >
               <Plus className="w-3 h-3" /> Вставить узел positioning
             </button>
@@ -326,7 +326,7 @@ export const InspectorRelationalNodeCard: React.FC<InspectorRelationalNodeCardPr
 
           {/* Fit */}
           <div className="p-2 rounded border border-[var(--tz-outline)] bg-[var(--tz-inset)] flex flex-col gap-1.5">
-            <div className="text-[10px] font-semibold uppercase tracking-wide text-[var(--tz-muted)] inline-flex items-center gap-1">
+            <div className="text-[11px] font-semibold uppercase tracking-wide text-[var(--tz-muted)] inline-flex items-center gap-1">
               <Maximize2 className="w-3 h-3" /> Охват группы (fit)
             </div>
             <div className="flex items-center gap-1">
@@ -336,7 +336,7 @@ export const InspectorRelationalNodeCard: React.FC<InspectorRelationalNodeCardPr
                 onChange={(e) => setFitTargets(e.target.value)}
                 aria-label="Целевые узлы fit через запятую"
                 placeholder="A,B"
-                className="flex-1 min-w-0 px-1.5 py-0.5 rounded bg-[var(--tz-window)] border border-[var(--tz-outline)] font-mono text-[10px]"
+                className="flex-1 min-w-0 px-1.5 py-0.5 rounded bg-[var(--tz-window)] border border-[var(--tz-outline)] font-mono text-[11px]"
               />
               <input
                 type="text"
@@ -344,12 +344,12 @@ export const InspectorRelationalNodeCard: React.FC<InspectorRelationalNodeCardPr
                 onChange={(e) => setFitName(e.target.value)}
                 aria-label="Имя рамки fit"
                 placeholder="Box"
-                className="w-20 px-1.5 py-0.5 rounded bg-[var(--tz-window)] border border-[var(--tz-outline)] font-mono text-[10px]"
+                className="w-20 px-1.5 py-0.5 rounded bg-[var(--tz-window)] border border-[var(--tz-outline)] font-mono text-[11px]"
               />
               <button
                 type="button"
                 onClick={handleInsertFit}
-                className="px-2 py-0.5 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] border border-[var(--tz-outline)] text-[10px] whitespace-nowrap"
+                className="px-2 py-0.5 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] border border-[var(--tz-outline)] text-[11px] whitespace-nowrap"
               >
                 Вставить
               </button>
@@ -358,7 +358,7 @@ export const InspectorRelationalNodeCard: React.FC<InspectorRelationalNodeCardPr
 
           {/* Intersections / Through / Angles / Perpendicular Foot */}
           <div className="p-2 rounded border border-[var(--tz-outline)] bg-[var(--tz-inset)] flex flex-col gap-1.5">
-            <div className="text-[10px] font-semibold uppercase tracking-wide text-[var(--tz-muted)] inline-flex items-center gap-1">
+            <div className="text-[11px] font-semibold uppercase tracking-wide text-[var(--tz-muted)] inline-flex items-center gap-1">
               <Target className="w-3 h-3" /> Построения (intersections · through · angles · calc)
             </div>
             <div className="grid grid-cols-4 gap-1">
@@ -368,7 +368,7 @@ export const InspectorRelationalNodeCard: React.FC<InspectorRelationalNodeCardPr
                 onChange={(e) => setIntPathA(e.target.value)}
                 aria-label="Путь A"
                 placeholder="p1"
-                className="px-1.5 py-0.5 rounded bg-[var(--tz-window)] border border-[var(--tz-outline)] font-mono text-[10px]"
+                className="px-1.5 py-0.5 rounded bg-[var(--tz-window)] border border-[var(--tz-outline)] font-mono text-[11px]"
               />
               <input
                 type="text"
@@ -376,7 +376,7 @@ export const InspectorRelationalNodeCard: React.FC<InspectorRelationalNodeCardPr
                 onChange={(e) => setIntPathB(e.target.value)}
                 aria-label="Путь B"
                 placeholder="p2"
-                className="px-1.5 py-0.5 rounded bg-[var(--tz-window)] border border-[var(--tz-outline)] font-mono text-[10px]"
+                className="px-1.5 py-0.5 rounded bg-[var(--tz-window)] border border-[var(--tz-outline)] font-mono text-[11px]"
               />
               <input
                 type="text"
@@ -384,12 +384,13 @@ export const InspectorRelationalNodeCard: React.FC<InspectorRelationalNodeCardPr
                 onChange={(e) => setIntBy(e.target.value)}
                 aria-label="Имена пересечений"
                 placeholder="I1"
-                className="px-1.5 py-0.5 rounded bg-[var(--tz-window)] border border-[var(--tz-outline)] font-mono text-[10px]"
+                className="px-1.5 py-0.5 rounded bg-[var(--tz-window)] border border-[var(--tz-outline)] font-mono text-[11px]"
               />
               <button
                 type="button"
                 onClick={handleInsertIntersections}
-                className="px-1.5 py-0.5 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] border border-[var(--tz-outline)] text-[10px]"
+                title="Вставить name intersections={of=A and B, by={I1}} и подключить intersections"
+                className="px-1.5 py-0.5 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] border border-[var(--tz-outline)] text-[11px]"
               >
                 ∩
               </button>
@@ -401,7 +402,7 @@ export const InspectorRelationalNodeCard: React.FC<InspectorRelationalNodeCardPr
                 onChange={(e) => setCircleCenter(e.target.value)}
                 aria-label="Центр circle through"
                 placeholder="A"
-                className="px-1.5 py-0.5 rounded bg-[var(--tz-window)] border border-[var(--tz-outline)] font-mono text-[10px]"
+                className="px-1.5 py-0.5 rounded bg-[var(--tz-window)] border border-[var(--tz-outline)] font-mono text-[11px]"
               />
               <input
                 type="text"
@@ -409,12 +410,12 @@ export const InspectorRelationalNodeCard: React.FC<InspectorRelationalNodeCardPr
                 onChange={(e) => setCircleThrough(e.target.value)}
                 aria-label="Точка на окружности"
                 placeholder="B"
-                className="px-1.5 py-0.5 rounded bg-[var(--tz-window)] border border-[var(--tz-outline)] font-mono text-[10px]"
+                className="px-1.5 py-0.5 rounded bg-[var(--tz-window)] border border-[var(--tz-outline)] font-mono text-[11px]"
               />
               <button
                 type="button"
                 onClick={handleInsertCircleThrough}
-                className="px-1.5 py-0.5 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] border border-[var(--tz-outline)] text-[10px]"
+                className="px-1.5 py-0.5 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] border border-[var(--tz-outline)] text-[11px]"
               >
                 Окружность
               </button>
@@ -426,9 +427,9 @@ export const InspectorRelationalNodeCard: React.FC<InspectorRelationalNodeCardPr
                 onChange={(e) => setAngleRays(e.target.value)}
                 aria-label="Точки угла A,O,B"
                 placeholder="A,O,B"
-                className="flex-1 min-w-0 px-1.5 py-0.5 rounded bg-[var(--tz-window)] border border-[var(--tz-outline)] font-mono text-[10px]"
+                className="flex-1 min-w-0 px-1.5 py-0.5 rounded bg-[var(--tz-window)] border border-[var(--tz-outline)] font-mono text-[11px]"
               />
-              <label className="inline-flex items-center gap-1 text-[10px] text-[var(--tz-muted)] whitespace-nowrap">
+              <label className="inline-flex items-center gap-1 text-[11px] text-[var(--tz-muted)] whitespace-nowrap">
                 <input
                   type="checkbox"
                   checked={angleRight}
@@ -439,7 +440,7 @@ export const InspectorRelationalNodeCard: React.FC<InspectorRelationalNodeCardPr
               <button
                 type="button"
                 onClick={handleInsertAnglePic}
-                className="px-2 py-0.5 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] border border-[var(--tz-outline)] text-[10px]"
+                className="px-2 py-0.5 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] border border-[var(--tz-outline)] text-[11px]"
               >
                 Угол
               </button>
@@ -451,7 +452,7 @@ export const InspectorRelationalNodeCard: React.FC<InspectorRelationalNodeCardPr
                 onChange={(e) => setPerpPoint(e.target.value)}
                 aria-label="Точка P для перпендикуляра"
                 placeholder="P"
-                className="px-1.5 py-0.5 rounded bg-[var(--tz-window)] border border-[var(--tz-outline)] font-mono text-[10px]"
+                className="px-1.5 py-0.5 rounded bg-[var(--tz-window)] border border-[var(--tz-outline)] font-mono text-[11px]"
               />
               <input
                 type="text"
@@ -459,7 +460,7 @@ export const InspectorRelationalNodeCard: React.FC<InspectorRelationalNodeCardPr
                 onChange={(e) => setPerpSeg(e.target.value)}
                 aria-label="Отрезок A,B"
                 placeholder="A,B"
-                className="px-1.5 py-0.5 rounded bg-[var(--tz-window)] border border-[var(--tz-outline)] font-mono text-[10px]"
+                className="px-1.5 py-0.5 rounded bg-[var(--tz-window)] border border-[var(--tz-outline)] font-mono text-[11px]"
               />
               <input
                 type="text"
@@ -467,12 +468,13 @@ export const InspectorRelationalNodeCard: React.FC<InspectorRelationalNodeCardPr
                 onChange={(e) => setPerpFoot(e.target.value)}
                 aria-label="Имя основания H"
                 placeholder="H"
-                className="px-1.5 py-0.5 rounded bg-[var(--tz-window)] border border-[var(--tz-outline)] font-mono text-[10px]"
+                className="px-1.5 py-0.5 rounded bg-[var(--tz-window)] border border-[var(--tz-outline)] font-mono text-[11px]"
               />
               <button
                 type="button"
                 onClick={handleInsertPerpFoot}
-                className="px-1.5 py-0.5 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] border border-[var(--tz-outline)] text-[10px]"
+                title="Вставить основание перпендикуляра ($(A)!(P)!(B)$) и подключить calc"
+                className="px-1.5 py-0.5 rounded bg-[var(--tz-button)] hover:bg-[var(--tz-hover)] border border-[var(--tz-outline)] text-[11px]"
               >
                 ⊥
               </button>
@@ -480,7 +482,7 @@ export const InspectorRelationalNodeCard: React.FC<InspectorRelationalNodeCardPr
           </div>
 
           {feedback && (
-            <div className="text-[10px] text-[var(--tz-link)] leading-snug">{feedback}</div>
+            <div className="text-[11px] text-[var(--tz-link)] leading-snug">{feedback}</div>
           )}
         </div>
       )}

@@ -1,4 +1,5 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
+import { useModalFocusAndEscape } from './StudioModalShell';
 import {
   X,
   WandSparkles,
@@ -261,6 +262,9 @@ export const FormatterRefactorAndCadModal: React.FC<FormatterRefactorAndCadModal
     });
   }, [bundleEmbedData, bundleFormat, bundleStripN1, dataDependencies, indentSpaces, source]);
 
+  const dialogPanelRef = useRef<HTMLDivElement | null>(null);
+  useModalFocusAndEscape({ open, onClose, containerRef: dialogPanelRef });
+
   if (!open) return null;
 
   const copyTextWithFeedback = async (key: string, text: string, noticeRu: string) => {
@@ -300,7 +304,7 @@ export const FormatterRefactorAndCadModal: React.FC<FormatterRefactorAndCadModal
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full max-w-6xl max-h-[90vh] flex flex-col rounded border border-[var(--tz-outline)] bg-[var(--tz-window)] text-[var(--tz-text)] shadow-2xl overflow-hidden">
+      <div ref={dialogPanelRef} tabIndex={-1} className="w-full max-w-6xl max-h-[90vh] flex flex-col rounded border border-[var(--tz-outline)] bg-[var(--tz-window)] text-[var(--tz-text)] shadow-2xl overflow-hidden outline-none">
         {/* Modal Header */}
         <div className="flex items-center justify-between gap-3 px-4 py-3 bg-[var(--tz-panel)] border-b border-[var(--tz-outline)] shrink-0">
           <div className="flex items-center gap-2 min-w-0">

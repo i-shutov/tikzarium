@@ -46,7 +46,7 @@ export const InspectorTikzSemanticsCard: React.FC<InspectorTikzSemanticsCardProp
   const [posDist, setPosDist] = useState('0.8cm');
   const [statusRu, setStatusRu] = useState<string | null>(null);
   const [errorRu, setErrorRu] = useState<string | null>(null);
-  const [expanded, setExpanded] = useState(true);
+  const [expanded, setExpanded] = useState(false);
 
   const { entries: variables, values: varValues } = useMemo(
     () => extractTikzVariables(source),
@@ -231,7 +231,7 @@ export const InspectorTikzSemanticsCard: React.FC<InspectorTikzSemanticsCardProp
                 title="Создать или обновить \\pgfmathsetmacro"
                 className="tz-btn h-6 px-2 shrink-0"
               >
-                + var
+                + Переменная
               </button>
             </div>
           </div>

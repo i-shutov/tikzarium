@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { isImeComposingEvent } from './StudioModalShell';
 import {
   BookOpen,
   Check,
@@ -165,6 +166,7 @@ export const PdfManualAnchorModal: React.FC<PdfManualAnchorModalProps> = ({
     if (!isOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
+        if (isImeComposingEvent(e)) return;
         e.stopPropagation();
         onClose();
       }

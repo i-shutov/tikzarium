@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
+import { useModalFocusAndEscape } from './StudioModalShell';
 import {
   Plus,
   Trash2,
@@ -935,6 +936,8 @@ export const SaveAndBuildModal: React.FC<SaveAndBuildModalProps> = ({
   const [filename, setFilename] = useState(defaultFilename);
   const [manualMode, setManualMode] = useState(false);
   const [overwriteAck, setOverwriteAck] = useState(false);
+  const savePanelRef = useRef<HTMLDivElement | null>(null);
+  useModalFocusAndEscape({ open, onClose, containerRef: savePanelRef });
 
   if (!open) return null;
 
@@ -950,7 +953,7 @@ export const SaveAndBuildModal: React.FC<SaveAndBuildModalProps> = ({
       aria-labelledby="save-build-title"
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
     >
-      <div className="w-full max-w-lg rounded border border-[var(--tz-outline)] bg-[var(--tz-window)] text-[var(--tz-text)] shadow-xl overflow-hidden">
+      <div ref={savePanelRef} tabIndex={-1} className="w-full max-w-lg rounded border border-[var(--tz-outline)] bg-[var(--tz-window)] text-[var(--tz-text)] shadow-xl overflow-hidden outline-none">
         <div className="px-5 py-3.5 bg-[var(--tz-panel)] border-b border-[var(--tz-outline)] flex items-center justify-between">
           <div className="flex items-center gap-2">
             <FolderOpen className="w-4 h-4 text-[var(--tz-link)]" />
