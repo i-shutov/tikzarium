@@ -792,19 +792,6 @@ pub async fn tz_render_pdf_underlay(
             }
         };
 
-        let pre_compile_sha = if compile_from_saved {
-            fs::read_to_string(&compile_source)
-                .ok()
-                .map(|s| sha256_hex(&s))
-        } else {
-            None
-        };
-        let canonical_compile_source = if compile_from_saved {
-            compile_source.canonicalize().ok()
-        } else {
-            None
-        };
-        let canonical_project_root = project_root.as_ref().and_then(|r| r.canonicalize().ok());
         let telemetry_log_path = work_dir.path().join(TELEMETRY_LOG_NAME);
         let driver_plan = prepare_telemetry_driver(
             work_dir.path(),
@@ -948,35 +935,10 @@ pub async fn tz_render_pdf_underlay(
                     })
                     .collect();
                 let dependencies_count = artifact.dependencies.len();
-                let dependency_hashes_verified = if !compile_from_saved {
-                    false
-                } else if !used_driver {
-                    artifact.project_dependencies.recorder_complete()
-                        && artifact.project_dependencies.build_inputs_verified()
-                } else {
-                    let post_compile_sha = fs::read_to_string(&compile_source)
-                        .ok()
-                        .map(|s| sha256_hex(&s));
-                    let source_unchanged = pre_compile_sha.is_some()
-                        && pre_compile_sha == post_compile_sha;
-                    let source_recorded = canonical_compile_source.as_ref().is_some_and(|canon| {
-                        artifact.dependencies.iter().any(|dep| {
-                            dep == canon
-                                || dep.canonicalize().ok().as_ref() == Some(canon)
-                        })
-                    });
-                    let local_deps_readable = canonical_project_root.as_ref().is_some_and(|root| {
-                        artifact
-                            .dependencies
-                            .iter()
-                            .filter(|dep| dep.starts_with(root))
-                            .all(|dep| dep.is_file())
-                    });
-                    artifact.project_dependencies.recorder_complete()
-                        && source_unchanged
-                        && source_recorded
-                        && local_deps_readable
-                };
+                let dependency_hashes_verified = compile_from_saved
+                    && !used_driver
+                    && artifact.project_dependencies.recorder_complete()
+                    && artifact.project_dependencies.build_inputs_verified();
                 let engine_ver = env
                     .engine_version(engine_kind)
                     .unwrap_or_else(|| "-no-shell-escape".to_owned());

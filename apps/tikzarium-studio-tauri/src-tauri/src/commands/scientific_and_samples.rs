@@ -250,16 +250,24 @@ pub(super) fn utf8_byte_to_utf16(source: &str, byte_offset: usize) -> usize {
     source[..clamped].encode_utf16().count()
 }
 
-/// Converts a UTF-16 code-unit offset within `source` to a UTF-8 byte offset.
-pub(super) fn utf16_to_utf8_byte(source: &str, utf16_offset: usize) -> usize {
+/// Converts an exact UTF-16 code-unit boundary within `source` to a UTF-8 byte offset.
+/// Returns `None` if `utf16_offset` lands inside a surrogate pair or beyond the end of `source`.
+pub(super) fn utf16_to_utf8_byte(source: &str, utf16_offset: usize) -> Option<usize> {
     let mut acc_u16 = 0usize;
     for (byte_idx, ch) in source.char_indices() {
-        if acc_u16 >= utf16_offset {
-            return byte_idx;
+        if acc_u16 == utf16_offset {
+            return Some(byte_idx);
+        }
+        if acc_u16 > utf16_offset {
+            return None;
         }
         acc_u16 += ch.len_utf16();
     }
-    source.len()
+    if acc_u16 == utf16_offset {
+        Some(source.len())
+    } else {
+        None
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -545,12 +553,48 @@ pub fn tz_plan_tikz_constraint_patch(req: PlanTikzConstraintPatchRequest) -> Cst
             }
         }
         "span_replace" => {
-            let start_byte = req
-                .start_byte
-                .or_else(|| req.start_offset.map(|u| utf16_to_utf8_byte(&req.source, u)));
-            let end_byte = req
-                .end_byte
-                .or_else(|| req.end_offset.map(|u| utf16_to_utf8_byte(&req.source, u)));
+            let start_byte = match req.start_byte {
+                Some(b) => Some(b),
+                None => match req.start_offset {
+                    Some(u) => match utf16_to_utf8_byte(&req.source, u) {
+                        Some(b) => Some(b),
+                        None => {
+                            return CstPatchPlanDto {
+                                ok: false,
+                                source_revision: req.revision,
+                                before_sha256: crate::patch_engine::sha256_hex(&req.source),
+                                edits: Vec::new(),
+                                refusal_ru: Some(
+                                    "Отклонён span_replace: startOffset попадает внутрь суррогатной пары UTF-16 или выходит за границы документа."
+                                        .to_owned(),
+                                ),
+                            };
+                        }
+                    },
+                    None => None,
+                },
+            };
+            let end_byte = match req.end_byte {
+                Some(b) => Some(b),
+                None => match req.end_offset {
+                    Some(u) => match utf16_to_utf8_byte(&req.source, u) {
+                        Some(b) => Some(b),
+                        None => {
+                            return CstPatchPlanDto {
+                                ok: false,
+                                source_revision: req.revision,
+                                before_sha256: crate::patch_engine::sha256_hex(&req.source),
+                                edits: Vec::new(),
+                                refusal_ru: Some(
+                                    "Отклонён span_replace: endOffset попадает внутрь суррогатной пары UTF-16 или выходит за границы документа."
+                                        .to_owned(),
+                                ),
+                            };
+                        }
+                    },
+                    None => None,
+                },
+            };
             let (Some(start), Some(end), Some(repl)) =
                 (start_byte, end_byte, req.replacement.as_deref())
             else {
@@ -630,5 +674,47 @@ mod cst_ipc_tests {
         assert_eq!(plan.edits[0].expected_old, "\\draw (0,0) -- (1,1);");
         assert_eq!(plan.edits[0].start_offset, start_u16);
         assert_eq!(plan.edits[0].end_offset, end_u16);
+    }
+
+    #[test]
+    fn utf16_span_replace_refuses_mid_surrogate_and_oob_offsets() {
+        let src = "a😀b"; // UTF-16 units: 'a'=0, '😀'=1..3, 'b'=3, len=4
+        assert_eq!(utf16_to_utf8_byte(src, 0), Some(0));
+        assert_eq!(utf16_to_utf8_byte(src, 1), Some(1));
+        assert_eq!(utf16_to_utf8_byte(src, 2), None); // mid-surrogate
+        assert_eq!(utf16_to_utf8_byte(src, 3), Some(5));
+        assert_eq!(utf16_to_utf8_byte(src, 4), Some(6));
+        assert_eq!(utf16_to_utf8_byte(src, 5), None); // out-of-range
+
+        let sha = crate::patch_engine::sha256_hex(src);
+        let mid_surrogate = tz_plan_tikz_constraint_patch(PlanTikzConstraintPatchRequest {
+            source: src.to_owned(),
+            revision: 1,
+            expected_sha256: sha.clone(),
+            mode: "span_replace".to_owned(),
+            start_byte: None,
+            end_byte: None,
+            start_offset: Some(2),
+            end_offset: Some(3),
+            replacement: Some("x".to_owned()),
+            description_ru: None,
+        });
+        assert!(!mid_surrogate.ok);
+        assert!(mid_surrogate.refusal_ru.is_some());
+
+        let oob = tz_plan_tikz_constraint_patch(PlanTikzConstraintPatchRequest {
+            source: src.to_owned(),
+            revision: 1,
+            expected_sha256: sha,
+            mode: "span_replace".to_owned(),
+            start_byte: None,
+            end_byte: None,
+            start_offset: Some(0),
+            end_offset: Some(99),
+            replacement: Some("x".to_owned()),
+            description_ru: None,
+        });
+        assert!(!oob.ok);
+        assert!(oob.refusal_ru.is_some());
     }
 }

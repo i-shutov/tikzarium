@@ -296,23 +296,24 @@ function lineFirstTokenOffset(src: string, lineNum: number): { offset: number; c
   return { offset: p, col: Math.max(0, p - lineStart) };
 }
 
+  const latestSourceRef = useRef<string>(source);
+  latestSourceRef.current = source;
+  const internalActiveLineRef = useRef<number | null>(null);
+
   const [caretCol, setCaretCol] = useState<number>(() => lineFirstTokenOffset(source, activeLine).col);
   const [caretOffset, setCaretOffset] = useState<number>(() => lineFirstTokenOffset(source, activeLine).offset);
 
-  // Sync caretOffset to activeLine when activeLine changes externally or source reloads
+  // Sync caretOffset to activeLine only on external jumps or document switches (never per keystroke)
   useEffect(() => {
-    const clamped = Math.max(0, Math.min(source.length, caretOffset));
-    let curLine = 1;
-    for (let i = 0; i < clamped; i++) {
-      if (source.charCodeAt(i) === 10) curLine++;
+    if (internalActiveLineRef.current === activeLine) {
+      internalActiveLineRef.current = null;
+      return;
     }
-    if (curLine !== activeLine) {
-      const next = lineFirstTokenOffset(source, activeLine);
-      setCaretOffset(next.offset);
-      setCaretCol(next.col);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeLine, source]);
+    internalActiveLineRef.current = null;
+    const next = lineFirstTokenOffset(latestSourceRef.current, activeLine);
+    setCaretOffset(next.offset);
+    setCaretCol(next.col);
+  }, [activeLine, filename, lineJumpRequest?.nonce]);
   const [virtualWindowStart, setVirtualWindowStart] = useState<number>(0);
 
 
@@ -678,6 +679,7 @@ function lineFirstTokenOffset(src: string, lineNum: number): { offset: number; c
     const col = parts[parts.length - 1]?.replace(/\r$/, '').length ?? 0;
     setCaretCol(col);
     if (lineNum !== activeLine) {
+      internalActiveLineRef.current = lineNum;
       onChangeActiveLine(lineNum);
     }
   };

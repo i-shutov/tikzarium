@@ -482,9 +482,15 @@ export const BpmnWorkbenchModal: React.FC<BpmnWorkbenchModalProps> = ({
     setSelectedId(null);
   }, [pushXml, selectedId, xml]);
 
+  const nativeValidationFailed = Boolean(
+    nativeResult && !nativeResult.ok && nativeResultXml === xml
+  );
+
   const handleExportSvg = useCallback(() => {
-    if (errorCount > 0) {
-      const msg = `Экспорт SVG заблокирован: в схеме BPMN есть ошибки валидации (${errorCount}). Исправьте ошибки XML/BPMN перед экспортом.`;
+    if (errorCount > 0 || nativeValidationFailed) {
+      const msg = nativeValidationFailed
+        ? 'Экспорт SVG заблокирован: нативная проверка Rust BPMN завершилась с ошибками для текущей ревизии XML. Исправьте ошибки во вкладке «Валидация».'
+        : `Экспорт SVG заблокирован: в схеме BPMN есть ошибки валидации (${errorCount}). Исправьте ошибки XML/BPMN перед экспортом.`;
       setStatusMessage(msg);
       setDockTab('validation');
       onNotify?.(msg);
@@ -500,7 +506,7 @@ export const BpmnWorkbenchModal: React.FC<BpmnWorkbenchModalProps> = ({
       : `Экспортирован предпросмотр SVG: ${svgName}.`;
     setStatusMessage(msg);
     onNotify?.(msg);
-  }, [errorCount, filename, model, nativeResult, nativeResultXml, onNotify, xml]);
+  }, [errorCount, filename, model, nativeResult, nativeResultXml, nativeValidationFailed, onNotify, xml]);
 
   const handleCancelNativeBuild = useCallback(async () => {
     nativeReqSeqRef.current += 1;
@@ -699,7 +705,19 @@ export const BpmnWorkbenchModal: React.FC<BpmnWorkbenchModalProps> = ({
           <button type="button" onClick={handleUndo} disabled={!canUndoBpmnHistory(history)} title={canUndoBpmnHistory(history) ? 'Отменить правку BPMN (Ctrl+Z)' : 'Нет правок для отмены'} className="tz-btn w-7 px-0"><Undo2 className="w-3.5 h-3.5" /></button>
           <button type="button" onClick={handleRedo} disabled={!canRedoBpmnHistory(history)} title={canRedoBpmnHistory(history) ? 'Повторить правку BPMN (Ctrl+Shift+Z)' : 'Нет отменённых правок для повтора'} className="tz-btn w-7 px-0"><Redo2 className="w-3.5 h-3.5" /></button>
           <button type="button" onClick={handleExportXml} title="Сохранить схему BPMN 2.0 XML (.bpmn, Ctrl+S)" className="tz-btn"><Download className="w-3 h-3" />.bpmn</button>
-          <button type="button" onClick={handleExportSvg} disabled={errorCount > 0} title={errorCount > 0 ? `Экспорт SVG заблокирован (${errorCount} ош.)` : 'Экспортировать векторный SVG-снимок схемы'} className="tz-btn disabled:opacity-40"><Download className="w-3 h-3" />.svg</button>
+          <button
+            type="button"
+            onClick={handleExportSvg}
+            disabled={errorCount > 0 || nativeValidationFailed}
+            title={
+              nativeValidationFailed
+                ? 'Экспорт SVG заблокирован: ошибки нативной проверки Rust BPMN'
+                : errorCount > 0
+                  ? `Экспорт SVG заблокирован (${errorCount} ош.)`
+                  : 'Экспортировать векторный SVG-снимок схемы'
+            }
+            className="tz-btn disabled:opacity-40"
+          ><Download className="w-3 h-3" />.svg</button>
           {exportingNative ? (
             <button
               type="button"

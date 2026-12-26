@@ -1922,6 +1922,7 @@ export default function App() {
     setSelectedPrimitiveId(newId);
     setSelectedPrimitiveIds([newId]);
     setSelectedPackageObjectId(null);
+    setSelectedCstStatementId(null);
     setActiveLine(insertedLine);
     setActiveTool('select');
   };
@@ -2242,6 +2243,7 @@ export default function App() {
         setSelectedPrimitiveId(null);
         setSelectedPrimitiveIds([]);
         setSelectedPackageObjectId(insertedObj?.objectId ?? null);
+        setSelectedCstStatementId(null);
         setActiveLine(res.insertedLine);
         if (autoLibs.autoConnectedLibs.length > 0) {
           setToastBanner(
@@ -2258,6 +2260,7 @@ export default function App() {
     setSelectedPrimitiveId(newId);
     setSelectedPrimitiveIds([newId]);
     setSelectedPackageObjectId(null);
+    setSelectedCstStatementId(null);
     setActiveLine(insertedLine);
     if (autoLibs.autoConnectedLibs.length > 0) {
       setToastBanner(
