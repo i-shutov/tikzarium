@@ -1,10 +1,10 @@
 % !TeX program = xelatex.
 % !TeX encoding = UTF-8.
-% TikZarium Studio. Семантика PGF/TikZ и матрица поддержки.
-% Редакция: 2026-12-26. Ветка develop. База v1.1.0.
+% TikZarium Studio. Справочник по семантике PGF/TikZ и пакетов расширений.
+% Редакция: 2026-12-27. Ветка develop (база v1.1.0, приёмка Win11 96 DPI на 24316c0).
 % Стандарт языка: УТР (ГОСТ Р 58049-2017).
 
-\documentclass[10pt,a4paper]{article}
+\documentclass[10pt,a4paper]{report}
 
 \usepackage{fontspec}
 
@@ -21,9 +21,9 @@
 }
 
 \IfFontExistsTF{DejaVu Sans Mono}{%
-  \setmonofont{DejaVu Sans Mono}[Scale=0.84]%
+  \setmonofont{DejaVu Sans Mono}[Scale=0.83]%
 }{%
-  \setmonofont{FreeMono}[Scale=0.84]%
+  \setmonofont{FreeMono}[Scale=0.83]%
 }
 
 \usepackage{polyglossia}
@@ -43,6 +43,46 @@
 \usepackage{tikz}
 
 \usetikzlibrary{arrows.meta,positioning,calc,shapes.geometric,fit,backgrounds}
+
+\usetikzlibrary{patterns,decorations.pathmorphing,decorations.pathreplacing,decorations.markings}
+
+\usetikzlibrary{intersections,angles,quotes,babel,matrix,chains,automata,optics,3d,spy,quantikz2}
+
+\usepackage{pgfplots}
+
+\pgfplotsset{compat=1.18}
+
+\usepgfplotslibrary{groupplots,fillbetween,polar}
+
+\usepackage{circuitikz}
+
+\usepackage{tikz-cd}
+
+\usepackage{forest}
+
+\usepackage{chemfig}
+
+\usepackage[version=4]{mhchem}
+
+\usepackage{siunitx}
+
+\usepackage{tikz-3dplot}
+
+\usepackage{tikz-dimline}
+
+\usepackage{tikz-timing}
+
+\usepackage{modiagram}
+
+\usepackage{tkz-euclide}
+
+\usepackage{pgf-umlcd}
+
+\usepackage{pgf-umlsd}
+
+\usepackage{fancyvrb}
+
+\usepackage[skins]{tcolorbox}
 
 \usepackage{fancyhdr}
 
@@ -76,18 +116,13 @@
 
 \definecolor{tzRedBg}{HTML}{FEE2E2}
 
-\hypersetup{
-  colorlinks=true,
-  linkcolor=tzNavy,
-  urlcolor=tzBlue,
-  citecolor=tzTeal
-}
+\hypersetup{colorlinks=true,linkcolor=tzNavy,urlcolor=tzBlue,citecolor=tzTeal}
 
-\hypersetup{pdftitle={TikZarium Studio: Семантика PGF/TikZ}}
+\hypersetup{pdftitle={TikZarium Studio: Справочник по семантике PGF/TikZ}}
 
 \hypersetup{pdfauthor={TikZarium Studio}}
 
-\hypersetup{pdfsubject={Спецификация ядра PGF/TikZ по УТР}}
+\hypersetup{pdfsubject={Справочник в стиле PGF Manual и архитектура по УТР}}
 
 \hypersetup{pdfkeywords={PGF, TikZ, Clean-TikZ, XeLaTeX, LuaLaTeX}}
 
@@ -125,10 +160,31 @@
   \end{tikzpicture}\par\medskip%
 }
 
+\DefineVerbatimEnvironment{tzcode}{Verbatim}{fontsize=\footnotesize,baselinestretch=1.08}
+
+\tcbset{tzexcommon/.style={enhanced,colback=white,colbacklower=tzTint,colframe=tzBorder,boxrule=0.45pt,arc=2pt,left=5pt,right=5pt,top=4pt,bottom=4pt}}
+
+\tcbset{tzexcommon/.append style={segmentation style={draw=tzBorder,line width=0.4pt},fonttitle=\sffamily\footnotesize\bfseries,coltitle=tzNavy,colbacktitle=tzTint}}
+
+\tcbset{tzexcommon/.append style={titlerule=0.35pt,titlerule style=tzBorder,before skip=6pt,after skip=6pt}}
+
+\newtcolorbox{tzexside}[2][0.38]{tzexcommon,middle=6pt,sidebyside,sidebyside align=center,lefthand ratio=#1,title={#2}}
+
+\newtcolorbox{tzexwide}[1]{tzexcommon,middle=4pt,title={#1}}
+
+\titleformat{\chapter}[display]
+  {\sffamily\bfseries\color{tzNavy}}
+  {\filright\footnotesize\color{tzTeal}\MakeUppercase{\chaptertitlename}~\thechapter}
+  {2pt}
+  {\LARGE}
+  [\vspace{3pt}{\color{tzTeal}\hrule height 1.2pt}]
+
+\titlespacing*{\chapter}{0pt}{-12pt}{12pt}
+
 \titleformat{\section}
   {\sffamily\Large\bfseries\color{tzNavy}}
-  {\thesection.}{0.55em}{}
-  [\vspace{1.5pt}{\color{tzBorder}\hrule height 0.8pt}]
+  {\thesection}{0.55em}{}
+  [\vspace{1.5pt}{\color{tzBorder}\hrule height 0.7pt}]
 
 \titleformat{\subsection}
   {\sffamily\large\bfseries\color{tzBlue}}
@@ -138,21 +194,21 @@
   {\sffamily\normalsize\bfseries\color{tzSlate}}
   {\thesubsubsection}{0.45em}{}
 
-\titlespacing*{\section}{0pt}{14pt}{6pt}
+\titlespacing*{\section}{0pt}{13pt}{5pt}
 
-\titlespacing*{\subsection}{0pt}{10pt}{4pt}
+\titlespacing*{\subsection}{0pt}{9pt}{4pt}
 
-\titlespacing*{\subsubsection}{0pt}{7pt}{3pt}
+\titlespacing*{\subsubsection}{0pt}{6pt}{3pt}
 
 \pagestyle{fancy}
 
 \fancyhf{}
 
-\fancyhead[L]{\sffamily\scriptsize\color{tzSlate}TikZarium Studio $\cdot$ Семантика PGF/TikZ 3.1.10--3.1.12}
+\fancyhead[L]{\sffamily\scriptsize\color{tzSlate}TikZarium Studio $\cdot$ Справочник PGF/TikZ 3.1.10--3.1.12}
 
 \fancyhead[R]{\sffamily\scriptsize\color{tzSlate}\textsc{ТЗ v3.2} $\cdot$ УТР $\cdot$ \texttt{develop}}
 
-\fancyfoot[L]{\sffamily\scriptsize\color{tzSlate}Нормативная монография (2026-12-26)}
+\fancyfoot[L]{\sffamily\scriptsize\color{tzSlate}\leftmark}
 
 \fancyfoot[R]{\sffamily\scriptsize\bfseries\color{tzNavy}\thepage}
 
@@ -164,14 +220,24 @@
 
 \renewcommand{\footrule}{\hbox to\headwidth{\color{tzBorder}\leaders\hrule height \footrulewidth\hfill}}
 
+\fancypagestyle{plain}{%
+  \fancyhf{}
+  \fancyfoot[L]{\sffamily\scriptsize\color{tzSlate}Справочник по семантике PGF/TikZ (2026-12-27)}
+  \fancyfoot[R]{\sffamily\scriptsize\bfseries\color{tzNavy}\thepage}
+  \renewcommand{\headrulewidth}{0pt}
+  \renewcommand{\footrulewidth}{0.3pt}
+  \renewcommand{\footrule}{\hbox to\headwidth{\color{tzBorder}\leaders\hrule height \footrulewidth\hfill}}
+}
+
 \setlength{\parindent}{0pt}
 
 \setlength{\parskip}{4.5pt plus 1pt minus 0.5pt}
 
-\setlength{\tabcolsep}{4.5pt}
+\setlength{\tabcolsep}{4pt}
+
 \setlength{\LTcapwidth}{\linewidth}
 
-\renewcommand{\arraystretch}{1.22}
+\renewcommand{\arraystretch}{1.20}
 
 \newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
 
@@ -186,6 +252,8 @@
 \hbadness=2500
 
 \setcounter{tocdepth}{2}
+
+\setcounter{secnumdepth}{3}
 
 \begin{document}
 
@@ -204,93 +272,103 @@
 \end{tikzpicture}
 
 \vspace*{8mm}
-{\sffamily\footnotesize\bfseries\color{tzTeal} НОРМАТИВНАЯ ТЕХНИЧЕСКАЯ МОНОГРАФИЯ \quad|\quad ЭТАП ST-SCI \quad|\quad ТЗ v3.2}
+{\sffamily\footnotesize\bfseries\color{tzTeal} ПРАКТИЧЕСКИЙ СПРАВОЧНИК В СТИЛЕ PGF MANUAL \quad|\quad ЭТАП ST-SCI \quad|\quad ТЗ v3.2}
 
 \vspace{5mm}
 {\sffamily\fontsize{25}{30}\selectfont\bfseries\color{tzNavy}
-Обобщённая семантика\\[2pt]
-PGF/TikZ 3.1.10--3.1.12\\[2pt]
-и матрица поддержки\\[2pt]
+Семантика PGF/TikZ\\[2pt]
+и пакетов расширений\\[2pt]
 в TikZarium Studio\par}
 
 \vspace{4mm}
 {\sffamily\large\color{tzSlate}
-Восьмиуровневая модель языка, пакетные расширения, Clean-TikZ CST,\\
-телеметрия PGF, проверка \texttt{.fls} и процедуры оператора.\par}
+Главы 1--2: таблицы элементов, код LaTeX и живые векторные примеры.\\
+Глава 3: архитектура, телеметрия, проверка \texttt{.fls} и процедуры оператора.\par}
 
 \vspace{7mm}
 
-\noindent\begin{tabular}{@{}L{48mm}L{122mm}@{}}
+\noindent\begin{tabular}{@{}L{48mm}L{116mm}@{}}
 \toprule
 \rowcolor{tzTint}
 {\sffamily\footnotesize\bfseries\color{tzNavy}Параметр} & {\sffamily\footnotesize\bfseries\color{tzNavy}Значение} \\
 \midrule
-Дата редакции & \textbf{2026-12-26}. \\
-Базовый релиз (\texttt{main}) & \texttt{v1.1.0} (коммит \texttt{857740b3}). Прежние релизы: \texttt{v1.0.0} (\texttt{f3a5829a}), \texttt{v1.0.1} (\texttt{66b80eaf}). \\
-Активная ветка & \texttt{develop}. Целевой скоуп: \texttt{ST-SCI} и \textbf{ТЗ v3.2}. \\
+Дата редакции & \textbf{2026-12-27}. \\
+Активная ветка & \texttt{develop} (проверенный билд Win11 \texttt{96 DPI}: \texttt{24316c0}). \\
+Базовый релиз (\texttt{main}) & \texttt{v1.1.0} (\texttt{857740b3}). Прежние релизы: \texttt{v1.0.0} (\texttt{f3a5829a}), \texttt{v1.0.1} (\texttt{66b80eaf}). \\
 Стандарт языка & \textbf{УТР (ГОСТ Р 58049-2017)}, строгий режим 100\,\%. \\
-Нормативные источники & \code{docs/\brk TIKZ\_FULL\_SEMANTICS\_SPEC\_RU.md}, \code{docs/\brk ARCHITECTURE.md}, \code{docs/\brk PRODUCT\_SPEC.md}. \\
 Первичная оболочка & \textbf{Tauri v2 + Rust}. Крейты: \code{tikzarium-core}, \code{tikzarium-extensions}, \code{tikzarium-cli}. \\
 Движки компиляции & \texttt{XeLaTeX} по умолчанию. Явный \texttt{LuaLaTeX} для \texttt{\#65}, \texttt{\#68}, \texttt{\#86}. \\
 Обработка PDF & Только \texttt{Poppler} (\code{pdftoppm}, \code{pdftocairo}). Ghostscript удалён. \\
-Шрифты и переносимость & Системные шрифты через \code{\textbackslash IfFontExistsTF}. В репозитории 0 бинарных шрифтов. \\
+Шрифты & Системные шрифты через \code{\textbackslash IfFontExistsTF}. В репозитории 0 бинарных шрифтов. \\
 \bottomrule
 \end{tabular}
 
-\vspace{7mm}
+\vspace{6mm}
+
+\noindent\begin{tikzpicture}
+  \node[fill=tzTint,draw=tzBorder,line width=0.5pt,rounded corners=3pt,minimum width=40mm,minimum height=17mm,align=center] (k1) at (0,0) {{\sffamily\Large\bfseries\color{tzNavy}Глава 1}\\[2pt]{\sffamily\scriptsize\color{tzSlate}Базовый PGF/TikZ.}};
+
+  \node[fill=tzTint,draw=tzBorder,line width=0.5pt,rounded corners=3pt,minimum width=40mm,minimum height=17mm,align=center] (k2) at (43.5mm,0) {{\sffamily\Large\bfseries\color{tzBlue}18 TOML}\\[2pt]{\sffamily\scriptsize\color{tzSlate}Пакетов расширений.}};
+
+  \node[fill=tzTint,draw=tzBorder,line width=0.5pt,rounded corners=3pt,minimum width=40mm,minimum height=17mm,align=center] (k3) at (87mm,0) {{\sffamily\Large\bfseries\color{tzTeal}24 IPC / 162+18}\\[2pt]{\sffamily\scriptsize\color{tzSlate}Команд и операций.}};
+
+  \node[fill=tzTint,draw=tzBorder,line width=0.5pt,rounded corners=3pt,minimum width=40mm,minimum height=17mm,align=center] (k4) at (130.5mm,0) {{\sffamily\Large\bfseries\color{tzAmber}4/4 PASS}\\[2pt]{\sffamily\scriptsize\color{tzSlate}Win11 96 DPI (24316c0).}};
+\end{tikzpicture}
+
+\vspace{6mm}
 
 \begin{tzcallout}[tzNavy]{tzTint}{ПРИМЕЧАНИЕ: принцип достоверности}
-Документ фиксирует точные числа, пути, лимиты и статусы ветки \texttt{develop} на \textbf{2026-12-26}.
+Все векторные иллюстрации в главах~1 и~2 скомпилированы напрямую в этом документе через \texttt{XeLaTeX}.
 Наличие файла пакета или пункта меню не доказывает визуальную правку.
-Проверки \texttt{shiny239} (Linux/Xvfb/Playwright) не заменяют приёмку Windows~11 Pro x64.
+Масштаб Windows \texttt{120/192 DPI} остаётся \code{NOT\_RUN / BLOCKED\_BY\_RDP\_SCALING}.
 \end{tzcallout}
 
 \vfill
 {\sffamily\footnotesize\color{tzSlate}
-\textbf{Состав:} 7 разделов $\cdot$ 4 векторные диаграммы TikZ $\cdot$ словарь УТР $\cdot$ матрицы 18 TOML-пакетов и 24 IPC-команд.}
+\textbf{Состав:} 3 главы $\cdot$ таблицы по элементам $\cdot$ примеры кода LaTeX $\cdot$ архитектура и процедуры.}
 
 \newpage
 
-{\color{tzBorder}\hrule height 0.5pt}
-\vspace{4pt}
 \begingroup
-\setlength{\parskip}{1.2pt}
-\tableofcontents
-\endgroup
-\newpage
+\setlength{\parskip}{2pt}
+\renewcommand{\arraystretch}{1.04}
+\chapter*{Как читать справочник}
+\addcontentsline{toc}{chapter}{Как читать справочник}
 
-% Раздел 1.
+Документ устроен по образцу официального \textbf{PGF/TikZ Manual}.
+Сначала читатель видит таблицы элементов и живой код LaTeX.
+Инженерные детали ядра собраны отдельно в главе~3.
 
-\section{Назначение документа и словарь терминов УТР}
+\begin{itemize}
+  \setlength{\itemsep}{1.5pt}\setlength{\parskip}{0pt}
+  \item \textbf{Глава~1} описывает базовый PGF/TikZ (\code{core.toml}) и стандартные библиотеки.
+  \item \textbf{Глава~2} последовательно разбирает все 18 TOML-пакетов расширений и дополнительные пакеты.
+  \item \textbf{Глава~3} раскрывает устройство студии «под капотом»: CST, телеметрию, \texttt{.fls}, IPC и процедуры.
+\end{itemize}
 
-\subsection{Назначение и охват}
+\section*{Шкала уровней поддержки \texttt{ME-L1..ME-L4}}
 
-Настоящая монография описывает обобщённую семантику \textbf{PGF/TikZ 3.1.10--3.1.12} и пакетных расширений.
-Документ фиксирует фактическую поддержку этих элементов в \textbf{TikZarium Studio} на ветке \texttt{develop}.
-Текст следует правилам \textbf{УТР (ГОСТ Р 58049-2017)} для точного и быстрого чтения.
+Шкала \texttt{ME} отделяет простое открытие файла от проверенной двусторонней правки.
 
-\vspace{4pt}
+\begin{center}
+\small
+\begin{tabular}{@{}L{28mm}L{132mm}@{}}
+\toprule
+\rowcolor{tzTint}
+{\sffamily\bfseries\color{tzNavy}Метка} & {\sffamily\bfseries\color{tzNavy}Что гарантирует TikZarium Studio} \\
+\midrule
+\statusbadge{tzTint}{tzSlate}{ME-L1} & Приложение открывает и показывает исходник без сбоя. \\
+\statusbadge{tzAmberBg}{tzAmber}{ME-L2} & Редактор, сборка и диагностика работают в режиме \code{OPAQUE} вместе с отменой и экспортом. \\
+\statusbadge{tzBlueBg}{tzBlue}{ME-L3} & Работают узкие визуальные операции с обратимым патчем \code{SourcePatch}. \\
+\statusbadge{tzTealBg}{tzTeal}{ME-L4} & Проверена двусторонняя правка заявленного подмножества без потери байтов. \\
+\statusbadge{tzRedBg}{tzRed}{preview} & Модуль работает под флагом \code{UX-WS-01} со статусом \code{HOSTED\_GUI}. \\
+\bottomrule
+\end{tabular}
+\end{center}
 
-\noindent\begin{tikzpicture}
-  \node[fill=tzTint,draw=tzBorder,line width=0.5pt,rounded corners=3pt,minimum width=40.5mm,minimum height=17mm,align=center] (k1) at (0,0) {{\sffamily\Large\bfseries\color{tzNavy}8 уровней}\\[2pt]{\sffamily\scriptsize\color{tzSlate}модель PGF/TikZ.}};
+\section*{Словарь канонических терминов УТР}
 
-  \node[fill=tzTint,draw=tzBorder,line width=0.5pt,rounded corners=3pt,minimum width=40.5mm,minimum height=17mm,align=center] (k2) at (43.5mm,0) {{\sffamily\Large\bfseries\color{tzBlue}18 TOML}\\[2pt]{\sffamily\scriptsize\color{tzSlate}пакетов расширений.}};
-
-  \node[fill=tzTint,draw=tzBorder,line width=0.5pt,rounded corners=3pt,minimum width=40.5mm,minimum height=17mm,align=center] (k3) at (87mm,0) {{\sffamily\Large\bfseries\color{tzTeal}24 IPC / 162+18}\\[2pt]{\sffamily\scriptsize\color{tzSlate}команд и операций.}};
-
-  \node[fill=tzTint,draw=tzBorder,line width=0.5pt,rounded corners=3pt,minimum width=40.5mm,minimum height=17mm,align=center] (k4) at (130.5mm,0) {{\sffamily\Large\bfseries\color{tzAmber}142 / 20 / 88}\\[2pt]{\sffamily\scriptsize\color{tzSlate}SCI142 $\cdot$ МГУ $\cdot$ AI88.}};
-\end{tikzpicture}
-
-\vspace{4pt}
-
-Программа \texttt{TS-0\ldots TS-8} работает внутри научного этапа \texttt{ST-SCI}, строго до инженерного этапа \texttt{ST-ENG}.
-Инструменты табличных графиков \texttt{Data Figure} стоят в самом конце очереди (\texttt{ST-DATA}).
-Такой порядок задаёт правило \texttt{SCIENCE\_FIRST\_DATA\_LAST}.
-
-\subsection{Словарь канонических терминов}
-
-В таблице ниже каждое понятие закреплено за одним русским термином.
-Синонимы не применяют, чтобы убрать разночтения в коде, справке и отчётах.
+Каждое понятие закреплено за одним русским термином без синонимов.
 
 \begin{longtable}{@{}L{34mm}L{126mm}@{}}
 \caption{Словарь терминов УТР для TikZarium Studio.}\\
@@ -308,46 +386,2294 @@ PGF/TikZ 3.1.10--3.1.12\\[2pt]
 \endfoot
 \textbf{исходник} & Авторский текстовый файл \texttt{.tex} или \texttt{.tikz} в кодировке UTF-8. \\
 \textbf{чистый TikZ} & Исходник без служебных hex-меток вида \texttt{\%\,tikzarium:\brk n1:\brk <hex>}. \\
-\textbf{дерево CST} & Синтаксическое дерево \code{Clean-TikZ CST}, которое хранит точные байтовые диапазоны. \\
-\textbf{путь} & Векторная команда TikZ (\code{\textbackslash path}, \code{\textbackslash draw}, \code{\textbackslash fill} и похожие команды). \\
-\textbf{узел} & Элемент \code{\textbackslash node}, который держит текст, форму и набор именованных якорей. \\
+\textbf{дерево CST} & Синтаксическое дерево \code{Clean-TikZ CST} с точными байтовыми диапазонами. \\
+\textbf{путь} & Векторная команда TikZ (\code{\textbackslash path}, \code{\textbackslash draw}, \code{\textbackslash fill} и похожие). \\
+\textbf{узел} & Элемент \code{\textbackslash node}, который хранит текст, форму и именованные якоря. \\
 \textbf{якорь} & Именованная или угловая точка на границе узла (например, \code{N.north} или \code{N.32}). \\
-\textbf{область} & Группа \code{\textbackslash begin\{scope\}} или TeX-группа \code{\{...\}}, которая ограничивает стили и \code{CTM}. \\
+\textbf{область} & Группа \code{\textbackslash begin\{scope\}}, которая изолирует стили и матрицу \code{CTM}. \\
 \textbf{слой} & Уровень прорисовки \code{pgfonlayer} в заданном порядке вывода. \\
 \textbf{подложка} & Откомпилированный PDF или растр для точного совмещения с холстом. \\
 \textbf{телеметрия} & Неинвазивный съём координат через \code{\_tz\_driver.tex} и журнал \texttt{.log}. \\
-\textbf{патч} & Диапазонная замена в исходнике с проверкой \code{SHA-256} и обратным \code{inversePatch}. \\
+\textbf{патч} & Диапазонная замена в исходнике с проверкой \code{SHA-256} и \code{inversePatch}. \\
 \textbf{отказ} & Штатная остановка правки с русским объяснением и без порчи файла. \\
-\textbf{снимок} & Запись хешей \code{SHA-256} и путей \code{.fls}, чтобы проверить, свежая ли сборка. \\
-\textbf{движок} & Внешний компилятор (\texttt{XeLaTeX} или \texttt{LuaLaTeX}), который запускают явно. \\
+\textbf{снимок} & Запись хешей \code{SHA-256} и путей \code{.fls} для проверки свежести. \\
+\textbf{движок} & Внешний компилятор (\texttt{XeLaTeX} или \texttt{LuaLaTeX}), который выбирают явно. \\
 \textbf{оператор} & Пользователь, который правит, собирает и проверяет рисунок в приложении. \\
-\textbf{контракт} & Строгое соглашение между модулями и форматами (например, \code{OPAQUE}). \\
+\end{longtable}
+\endgroup
+
+\begingroup
+\small
+\linespread{0.84}\selectfont
+\setlength{\parskip}{0pt}
+\makeatletter
+\renewcommand*\l@section{\@dottedtocline{1}{1.2em}{2.1em}}
+\renewcommand*\l@subsection{\@dottedtocline{2}{3.2em}{2.8em}}
+\makeatother
+\tableofcontents
+\endgroup
+\newpage
+
+% !TeX encoding = UTF-8.
+% Глава 1. Базовый PGF/TikZ и стандартные библиотеки.
+% Стандарт языка: УТР (ГОСТ Р 58049-2017).
+
+\chapter{Базовый PGF/TikZ и стандартные библиотеки}
+
+Пакет ядра \code{core.toml} подключает файлы \code{tikz.sty} и \code{pgf.sty} для движка \texttt{XeLaTeX}.
+Каждая секция этой главы следует схеме \emph{PGF Manual}: сначала сводная таблица, затем разбор синтаксиса, живые примеры и значок поддержки.
+В \code{core.toml} поле \code{visual\_features} остаётся пустым, поэтому статус правки определяет ядро \code{Clean-TikZ CST}.
+
+\section{Каркас рисунка, системы координат и области scope}
+
+Любой рисунок TikZ живёт внутри окружения \code{tikzpicture} и опирается на 10 систем координат.
+Матрицу преобразования \code{CTM} меняют ключи области \code{scope}, а библиотечные выражения \code{calc} и \code{let\ldots in} считают зависимые точки.
+
+\begin{longtable}{@{}L{34mm}L{94mm}L{26mm}@{}}
+\caption{Каркас рисунка, 10 систем координат, области \code{scope} и вычисления координат.}\\
+\toprule
+\rowcolor{tzTint}
+{\sffamily\footnotesize\bfseries\color{tzNavy}Конструкция} & {\sffamily\footnotesize\bfseries\color{tzNavy}Синтаксис и назначение} & {\sffamily\footnotesize\bfseries\color{tzNavy}Статус \texttt{ME}} \\
+\midrule
+\endfirsthead
+\toprule
+\rowcolor{tzTint}
+{\sffamily\footnotesize\bfseries\color{tzNavy}Конструкция} & {\sffamily\footnotesize\bfseries\color{tzNavy}Синтаксис и назначение} & {\sffamily\footnotesize\bfseries\color{tzNavy}Статус \texttt{ME}} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\code{tikzpicture} & Окружение рисунка с локальными опциями и масштабом \code{x}, \code{y}. & \statusbadge{tzTealBg}{tzTeal}{ME-L3/L4} \\
+\code{canvas cs:} & Явные смещения $(x,y)$ в единицах \code{cm}, \code{mm}, \code{pt}, \code{bp}, \code{in}, \code{em}, \code{ex}. & \statusbadge{tzTealBg}{tzTeal}{ME-L3/L4} \\
+\code{xyz cs:} & Трёхмерная точка $(x,y,z)$. Базис по умолчанию: $\mathbf{e}_x=(1,0)$ и $\mathbf{e}_y=(0,1)$ плюс $\mathbf{e}_z=(-0{,}385,-0{,}385)~\text{cm}$. & \statusbadge{tzAmberBg}{tzAmber}{ME-L2+T2} \\
+\code{3d}-плоскости & Ключи \code{canvas is xy/xz/yz plane at ...} проецируют 2D-фигуру на грань. & \statusbadge{tzAmberBg}{tzAmber}{ME-L2+T2} \\
+Полярная & Угол и радиус \code{($\theta$:r)} или эллипс \code{($\theta$:rx and ry)} в градусах. & \statusbadge{tzTealBg}{tzTeal}{ME-L3/L4} \\
+\code{barycentric cs:} & Взвешенная сумма именованных узлов $\sum w_i \mathbf{p}_i / \sum w_i$. & \statusbadge{tzTealBg}{tzTeal}{ME-L3} \\
+\code{node cs:} & Девять базовых якорей, \code{base}/\code{mid} и угловая точка \code{(N.32)}. & \statusbadge{tzTealBg}{tzTeal}{ME-L3/L4} \\
+\code{perpendicular cs:} & Проекции \code{(A |- B)} $= (x_A,y_B)$ и \code{(A -| B)} $= (x_B,y_A)$. & \statusbadge{tzTealBg}{tzTeal}{ME-L3/L4} \\
+\code{tangent cs:} & Точка касания окружности или эллипса из внешней точки. & \statusbadge{tzAmberBg}{tzAmber}{ME-L2+T2} \\
+\code{intersection cs:} & Точка пересечения линий и именованных путей \code{intersections}. & \statusbadge{tzTealBg}{tzTeal}{ME-L3/L4} \\
+Относительный сдвиг & \code{+(dx,dy)}, \code{++(dx,dy)} и касательный шаг \code{([turn]angle:dist)}. & \statusbadge{tzTealBg}{tzTeal}{ME-L3/L4} \\
+\code{scope} и \code{CTM} & Ключи \code{shift}, \code{rotate}, \code{scale}, \code{xslant}, \code{yslant}, \code{cm}, \code{reset cm}. & \statusbadge{tzTealBg}{tzTeal}{ME-L3/L4} \\
+\code{calc} (\code{\$...\$}) & Доля \code{!t!}, поворот \code{!t!angle:}, длина \code{!len!angle:}, проекция \code{!(P)!}. & \statusbadge{tzTealBg}{tzTeal}{ME-L3/L4} \\
+\code{let\ldots in} & Координаты \code{\textbackslash p1}, компоненты \code{\textbackslash x1}/\code{\textbackslash y1} в \code{pt} и скаляр \code{\textbackslash n1}. & \statusbadge{tzTealBg}{tzTeal}{ME-L3/L4} \\
 \end{longtable}
 
-\begin{tzcallout}[tzBlue]{tzBlueBg}{ПРИМЕЧАНИЕ: четыре базовых правила редакции}
-Описательные фразы не длиннее 25 слов и стоят в действительном залоге.
-Процедурные шаги в разделе~7 не длиннее 20 слов и начинаются с глагола.
-Блок \texttt{ВНИМАНИЕ} стоит строго перед опасным шагом.
-Блок \texttt{ПРИМЕЧАНИЕ} даёт только справку без команд действия.
+\textbf{Последовательный разбор синтаксиса.}\par
+Сначала автор открывает \code{\textbackslash begin\{tikzpicture\}[x=1cm, y=1cm]} и задаёт масштаб осей.
+Затем он строит опорные точки через \code{\textbackslash coordinate} и \code{\textbackslash node}.
+Ключ \code{+(dx,dy)} сдвигает только одну точку, а \code{++(dx,dy)} меняет текущую позицию пути.
+Внутри \code{(\$...\$)} библиотека \code{calc} вычисляет доли и проекцию \code{(A)!(P)!(B)}.
+
+Оператор \code{let \textbackslash p1=(A), \textbackslash n1=\{veclen(\textbackslash x1,\textbackslash y1)\} in} сохраняет промежуточные величины для пути.
+Блок \code{\textbackslash begin\{scope\}[shift=\{(x,y)\}, rotate=$\alpha$]} изолирует локальную матрицу \code{CTM} и стили.
+Когда пользователь перетаскивает объект, студия проверяет условие $|\det \mathbf{M}| > 10^{-9}$.
+
+\begin{tzcallout}[tzAmber]{tzAmberBg}{ВНИМАНИЕ: ключ \code{transform canvas}}
+Ключ \code{transform canvas} искажает рамку \code{/CropBox} в итоговом PDF.
+Парсер выдаёт предупреждение \code{PGF-TRANSFORM-CANVAS}, поэтому для сдвигов и поворотов ставьте обычные ключи \code{scope}.
 \end{tzcallout}
 
-% Раздел 2.
+\begin{tzexside}[0.42]{Пример 1.1a. Декартовы, полярные и относительные координаты}
+\centering
+\begin{tikzpicture}[x=1cm, y=1cm]
+  \draw[tzBorder!65, step=1, line width=0.3pt] (-0.3,-0.3) grid (4.0,2.5);
 
-\section{Восьмиуровневая семантическая модель PGF/TikZ 3.1.10--3.1.12}
+  \draw[-{Stealth[length=2mm]}, tzSlate, line width=0.55pt] (-0.3,0) -- (4.2,0) node[right, font=\scriptsize] {$x$};
 
-\subsection{Четыре слоя архитектуры стека}
+  \draw[-{Stealth[length=2mm]}, tzSlate, line width=0.55pt] (0,-0.3) -- (0,2.7) node[above, font=\scriptsize] {$y$};
 
-PGF и TikZ образуют четыре слоя.
-Макросы верхнего уровня переходят в примитивы PDF без изменения авторской логики.
+  \draw[tzBlue, line width=0.9pt] (0,0) -- ++(2.0,0.6) -- ++(0,1.2) coordinate (Q);
+
+  \draw[-{Stealth[length=2.2mm]}, tzTeal, line width=0.9pt] (0,0) -- (52:2.6cm) coordinate (R);
+
+  \fill[tzBlue] (2.0,0.6) circle (1.5pt) node[below right, font=\tiny] {\texttt{++(2,0.6)}};
+
+  \fill[tzBlue] (Q) circle (1.5pt) node[right, font=\tiny] {\texttt{++(0,1.2)}};
+
+  \fill[tzTeal] (R) circle (1.5pt) node[above, font=\tiny] {\texttt{(52:2.6cm)}};
+\end{tikzpicture}
+\tcblower
+\begin{tzcode}
+% Сетка и оси canvas cs.
+\draw[step=1] (-0.3,-0.3) grid (4.0,2.5);
+\draw[-{Stealth}] (-0.3,0) -- (4.2,0);
+
+% Относительные сдвиги ++ меняют опору.
+\draw[tzBlue] (0,0) -- ++(2.0,0.6)
+  -- ++(0,1.2) coordinate (Q);
+
+% Полярный вектор (угол:радиус).
+\draw[-{Stealth}, tzTeal] (0,0)
+  -- (52:2.6cm) coordinate (R);
+\end{tzcode}
+\end{tzexside}
+
+\begin{tzexside}[0.42]{Пример 1.1b. Проекции \code{|-}, \code{-|} и алгебра \code{calc}}
+\centering
+\begin{tikzpicture}[x=1cm, y=1cm]
+  \coordinate (A) at (0.3,0.4);
+
+  \coordinate (B) at (3.8,2.1);
+
+  \coordinate (P) at (1.0,2.4);
+
+  \coordinate (M) at ($(A)!0.5!(B)$);
+
+  \coordinate (H) at ($(A)!(P)!(B)$);
+
+  \draw[tzNavy, line width=0.9pt] (A) -- (B);
+
+  \draw[tzSlate, dashed, line width=0.6pt] (A) |- (P);
+
+  \draw[tzAmber, dashed, line width=0.7pt] (P) -- (H);
+
+  \fill[tzNavy] (A) circle (1.5pt) node[below, font=\scriptsize] {$A$};
+
+  \fill[tzNavy] (B) circle (1.5pt) node[right, font=\scriptsize] {$B$};
+
+  \fill[tzAmber] (P) circle (1.5pt) node[above, font=\scriptsize] {$P$};
+
+  \fill[tzTeal] (M) circle (1.5pt) node[below right, font=\tiny] {\texttt{!0.5!}};
+
+  \fill[tzAmber] (H) circle (1.5pt) node[below right, font=\tiny] {$H$};
+\end{tikzpicture}
+\tcblower
+\begin{tzcode}
+% Опорные точки на полотне.
+\coordinate (A) at (0.3,0.4);
+\coordinate (B) at (3.8,2.1);
+\coordinate (P) at (1.0,2.4);
+
+% Середина отрезка и проекция calc.
+\coordinate (M) at ($(A)!0.5!(B)$);
+\coordinate (H) at ($(A)!(P)!(B)$);
+
+% Перпендикулярный переход |-.
+\draw[dashed] (A) |- (P);
+\draw[tzAmber, dashed] (P) -- (H);
+\end{tzcode}
+\end{tzexside}
+
+\begin{tzexside}[0.42]{Пример 1.1c. Область \code{scope} и локальная матрица CTM}
+\centering
+\begin{tikzpicture}[x=1cm, y=1cm]
+  \draw[-{Stealth[length=2mm]}, tzSlate, line width=0.55pt] (0,0) -- (4.1,0) node[right, font=\scriptsize] {$x$};
+
+  \draw[-{Stealth[length=2mm]}, tzSlate, line width=0.55pt] (0,0) -- (0,2.6) node[above, font=\scriptsize] {$y$};
+
+  \draw[tzNavy, fill=tzBlueBg, line width=0.65pt] (0.3,0.3) rectangle (1.3,0.9);
+
+  \node[font=\tiny, text=tzNavy] at (0.8,0.6) {мир};
+
+  \begin{scope}[shift={(2.4,0.8)}, rotate=28]
+    \draw[tzRed!45, step=0.5, dashed, line width=0.3pt] (-0.2,-0.2) grid (1.6,1.2);
+
+    \draw[-{Stealth[length=1.8mm]}, tzRed, line width=0.65pt] (0,0) -- (1.6,0) node[right, font=\tiny] {$x'$};
+
+    \draw[-{Stealth[length=1.8mm]}, tzRed, line width=0.65pt] (0,0) -- (0,1.2) node[above, font=\tiny] {$y'$};
+
+    \draw[tzRed, fill=tzAmberBg, fill opacity=0.75, line width=0.65pt] (0.2,0.2) rectangle (1.2,0.8);
+
+    \node[font=\tiny\bfseries, text=tzNavy] at (0.7,0.5) {CTM};
+  \end{scope}
+\end{tikzpicture}
+\tcblower
+\begin{tzcode}
+% Прямоугольник в глобальной системе.
+\draw[fill=tzBlueBg] (0.3,0.3)
+  rectangle (1.3,0.9);
+
+% Сдвиг и поворот внутри scope.
+\begin{scope}[shift={(2.4,0.8)}, rotate=28]
+  \draw[tzRed, dashed] (-0.2,-0.2)
+    grid[step=0.5] (1.6,1.2);
+
+  \draw[tzRed, fill=tzAmberBg] (0.2,0.2)
+    rectangle (1.2,0.8);
+\end{scope}
+\end{tzcode}
+\end{tzexside}
+
+\section{Пути, базовые примитивы, стрелки и 7 стилей Clean-TikZ}
+
+Модуль \code{path\_graph.rs} разбирает 9 команд действия пути и 17 вариантов \code{PathSegmentKind}.
+Отдельный список \code{InlineDecorationKind} хранит инлайн-вставки \code{node}, \code{coordinate} и \code{pic}.
+Карточка \code{InspectorCleanPrimitiveCard.tsx} правит ровно 7 общих стилевых атрибутов без служебных меток.
+
+\begin{longtable}{@{}L{34mm}L{94mm}L{26mm}@{}}
+\caption{Действия пути, варианты \code{PathSegmentKind}, наконечники \code{arrows.meta} и 7 стилей Clean-TikZ.}\\
+\toprule
+\rowcolor{tzTint}
+{\sffamily\footnotesize\bfseries\color{tzNavy}Категория} & {\sffamily\footnotesize\bfseries\color{tzNavy}Токены, синтаксис и допустимые значения} & {\sffamily\footnotesize\bfseries\color{tzNavy}Статус \texttt{ME}} \\
+\midrule
+\endfirsthead
+\toprule
+\rowcolor{tzTint}
+{\sffamily\footnotesize\bfseries\color{tzNavy}Категория} & {\sffamily\footnotesize\bfseries\color{tzNavy}Токены, синтаксис и допустимые значения} & {\sffamily\footnotesize\bfseries\color{tzNavy}Статус \texttt{ME}} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+9 действий пути & \code{\textbackslash path}, \code{\textbackslash draw}, \code{\textbackslash fill}, \code{\textbackslash filldraw}, \code{\textbackslash pattern}, \code{\textbackslash shade}, \code{\textbackslash shadedraw}, \code{\textbackslash clip}, \code{\textbackslash useasboundingbox}. Также \code{preaction} и \code{postaction}. & \statusbadge{tzTealBg}{tzTeal}{ME-L3/L4} \\
+17 вариантов AST & \code{MoveTo}, \code{--}, \code{|-}, \code{-|}, \code{edge}, \code{cycle}, \code{controls}, \code{to}, \code{arc}, \code{parabola}, \code{rectangle}, \code{circle}, \code{ellipse}, \code{grid}, \code{sin}/\code{cos}, \code{svg}, \code{plot}. & \statusbadge{tzTealBg}{tzTeal}{ME-L3/L4} \\
+Инлайн-вставки & \code{node}, \code{coordinate}, \code{pic} с ключами \code{pos}, \code{midway}, \code{sloped}, \code{auto}, \code{swap}. & \statusbadge{tzTealBg}{tzTeal}{ME-L3/L4} \\
+\code{arrows.meta} & В карточке: \code{->}, \code{<->}, \code{Stealth}, \code{Latex}, \code{Triangle}, \code{To}, \code{Straight Barb}. & \statusbadge{tzTealBg}{tzTeal}{ME-L3} \\
+\code{stroke\_color} & Ключ \code{draw}. Поле текста цвета линии (подсказка \code{black}). & \statusbadge{tzTealBg}{tzTeal}{ME-L3/L4} \\
+\code{fill\_color} & Ключ \code{fill}. Поле для цвета заливки (подсказка \code{none}). & \statusbadge{tzTealBg}{tzTeal}{ME-L3/L4} \\
+\code{stroke\_width} & Толщина линии: \code{thin}, \code{semithick}, \code{thick}, \code{very thick}. & \statusbadge{tzTealBg}{tzTeal}{ME-L3/L4} \\
+\code{line\_style} & Тип штриха: \code{solid}, \code{dashed}, \code{dotted}. & \statusbadge{tzTealBg}{tzTeal}{ME-L3/L4} \\
+\code{arrows} (UI) / \code{tip} (патч) & Ключ наконечника для \code{line}, \code{arrow} и \code{cubic}. & \statusbadge{tzTealBg}{tzTeal}{ME-L3} \\
+\code{line\_join} & Соединение углов для всех фигур, кроме \code{node}: \code{miter}, \code{round}, \code{bevel}. & \statusbadge{tzTealBg}{tzTeal}{ME-L3/L4} \\
+\code{opacity} & Прозрачность \code{opacity} (подсказка \code{1}). Значения вне диапазона отклоняет патчер. & \statusbadge{tzTealBg}{tzTeal}{ME-L3/L4} \\
+\end{longtable}
+
+\textbf{Последовательный разбор синтаксиса.}\par
+Каждое утверждение пути начинается с команды действия, например \code{\textbackslash draw[...]}, и заканчивается точкой с запятой.
+Оператор \code{MoveTo} задаёт первую точку, а сегменты \code{--}, \code{controls}, \code{to} и \code{arc} продолжают ломаную или кривую.
+Для \code{circle} и \code{ellipse} предпочтителен явный синтаксис с ключами \code{[radius=8mm]}.
+Нативный инструмент \code{tikz.arrow} в \code{catalog-v1.toml} берёт пресет \code{Stealth} и требует библиотеку \code{arrows.meta}.
+Безопасный сегмент \code{plot} работает без вызова внешнего \code{gnuplot}.
+Значения по умолчанию в каталоге \code{catalog-v1.toml} помечают меткой \code{editor\_preset}, а \code{pgf\_version\_min} равен \code{UNKNOWN}.
+
+\begin{tzexside}[0.42]{Пример 1.2a. Базовые фигуры: ломаная, прямоугольник, круг и эллипс}
+\centering
+\begin{tikzpicture}[x=1cm, y=1cm]
+  \draw[tzNavy, fill=tzBlueBg, line width=0.8pt] (0.2,0.3) -- (1.4,0.3) -- (0.8,1.3) -- cycle;
+
+  \draw[tzBlue, fill=tzTint, rounded corners=2pt, line width=0.8pt] (1.8,0.3) rectangle (3.2,1.2);
+
+  \draw[tzTeal, fill=tzTealBg, line width=0.8pt] (0.9,2.1) circle[radius=0.52cm];
+
+  \draw[tzAmber, fill=tzAmberBg, line width=0.8pt] (2.6,2.1) ellipse[x radius=0.85cm, y radius=0.45cm];
+
+  \node[font=\tiny, text=tzNavy] at (0.8,0.08) {\texttt{-- cycle}};
+
+  \node[font=\tiny, text=tzBlue] at (2.5,0.08) {\texttt{rectangle}};
+
+  \node[font=\tiny, text=tzTeal] at (0.9,2.1) {\texttt{circle}};
+
+  \node[font=\tiny, text=tzAmber] at (2.6,2.1) {\texttt{ellipse}};
+\end{tikzpicture}
+\tcblower
+\begin{tzcode}
+% Замкнутый треугольник.
+\draw[fill=tzBlueBg] (0.2,0.3)
+  -- (1.4,0.3) -- (0.8,1.3) -- cycle;
+
+% Прямоугольник, круг и эллипс.
+\draw[rounded corners=2pt]
+  (1.8,0.3) rectangle (3.2,1.2);
+
+\draw (0.9,2.1) circle[radius=0.52cm];
+
+\draw (2.6,2.1)
+  ellipse[x radius=0.85cm, y radius=0.45cm];
+\end{tzcode}
+\end{tzexside}
+
+\begin{tzexside}[0.42]{Пример 1.2b. Кривая Безье, \code{to[bend left]} и дуга \code{arc}}
+\centering
+\begin{tikzpicture}[x=1cm, y=1cm]
+  \draw[tzBorder, dashed, line width=0.45pt] (0.2,0.3) -- (0.9,1.8) -- (2.1,0.1) -- (2.8,1.5);
+
+  \draw[tzNavy, line width=1pt] (0.2,0.3) .. controls (0.9,1.8) and (2.1,0.1) .. (2.8,1.5);
+
+  \fill[tzRed] (0.9,1.8) circle (1.3pt) node[above, font=\tiny] {$c_1$};
+
+  \fill[tzRed] (2.1,0.1) circle (1.3pt) node[below, font=\tiny] {$c_2$};
+
+  \draw[tzTeal, line width=0.9pt] (0.2,2.2) to[bend left=28] (2.2,2.2);
+
+  \draw[tzAmber, line width=0.95pt] (3.9,0.9) arc[start angle=0, end angle=140, radius=0.72cm];
+
+  \node[font=\tiny, text=tzTeal] at (1.2,2.78) {\texttt{to[bend left=28]}};
+
+  \node[font=\tiny, text=tzAmber] at (3.3,1.78) {\texttt{arc}};
+\end{tikzpicture}
+\tcblower
+\begin{tzcode}
+% Кубическая кривая Безье.
+\draw (0.2,0.3) .. controls (0.9,1.8)
+  and (2.1,0.1) .. (2.8,1.5);
+
+% Гибкая кривая to с изгибом.
+\draw[tzTeal] (0.2,2.2)
+  to[bend left=28] (2.2,2.2);
+
+% Дуга окружности в градусах.
+\draw[tzAmber] (3.9,0.9) arc[
+  start angle=0, end angle=140,
+  radius=0.72cm];
+\end{tzcode}
+\end{tzexside}
+
+\begin{tzexside}[0.44]{Пример 1.2c. Наконечники \code{arrows.meta} и 7 стилей Clean-TikZ}
+\centering
+\begin{tikzpicture}[x=1cm, y=1cm]
+  \draw[-{Stealth[length=2.8mm]}, tzNavy, thick] (0,2.5) -- (2.2,2.5) node[right, font=\tiny] {\texttt{Stealth}};
+
+  \draw[-{Latex[length=2.8mm]}, tzBlue, thick] (0,2.0) -- (2.2,2.0) node[right, font=\tiny] {\texttt{Latex}};
+
+  \draw[-{Triangle[length=2.5mm]}, tzTeal, thick] (0,1.5) -- (2.2,1.5) node[right, font=\tiny] {\texttt{Triangle}};
+
+  \draw[->, tzSlate, thick] (0,1.0) -- (2.2,1.0) node[right, font=\tiny] {\texttt{->}};
+
+  \draw[<->, tzAmber, thick] (0,0.5) -- (2.2,0.5) node[right, font=\tiny] {\texttt{<->}};
+
+  \draw[draw=tzRed, fill=tzRedBg, very thick, dashed, line join=round, opacity=0.6] (3.3,0.45) -- (4.3,0.45) -- (3.8,2.25) -- cycle;
+
+  \node[font=\tiny, text=tzRed, align=center] at (3.8,2.58) {\texttt{dashed, round}\\[-1pt]\texttt{opacity=0.6}};
+\end{tikzpicture}
+\tcblower
+\begin{tzcode}
+% Наконечники из arrows.meta.
+\draw[-{Stealth}, thick] (0,2.5) -- (2.2,2.5);
+\draw[-{Latex}, thick]   (0,2.0) -- (2.2,2.0);
+\draw[-{Triangle}, thick] (0,1.5) -- (2.2,1.5);
+\draw[->, thick]         (0,1.0) -- (2.2,1.0);
+\draw[<->, thick]        (0,0.5) -- (2.2,0.5);
+
+% Комбинация стилей Clean-TikZ.
+\draw[draw=tzRed, fill=tzRedBg, very thick,
+  dashed, line join=round, opacity=0.6]
+  (3.3,0.45) -- (4.3,0.45) -- (3.8,2.25) -- cycle;
+\end{tzcode}
+\end{tzexside}
+
+\section{Узлы, якоря, формы, подписи и раскладки}
+
+Узлы держат текст, форму и набор именованных якорей.
+Библиотеки \code{positioning}, \code{fit}, \code{matrix}, \code{chains}, \code{trees}, \code{graphs} и \code{automata} задают структурные раскладки схем.
+
+\begin{longtable}{@{}L{34mm}L{94mm}L{26mm}@{}}
+\caption{Узлы, формы, выноски и библиотеки структурной раскладки.}\\
+\toprule
+\rowcolor{tzTint}
+{\sffamily\footnotesize\bfseries\color{tzNavy}Средство} & {\sffamily\footnotesize\bfseries\color{tzNavy}Назначение и ключевые опции} & {\sffamily\footnotesize\bfseries\color{tzNavy}Статус \texttt{ME}} \\
+\midrule
+\endfirsthead
+\toprule
+\rowcolor{tzTint}
+{\sffamily\footnotesize\bfseries\color{tzNavy}Средство} & {\sffamily\footnotesize\bfseries\color{tzNavy}Назначение и ключевые опции} & {\sffamily\footnotesize\bfseries\color{tzNavy}Статус \texttt{ME}} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\code{\textbackslash node}, \code{\textbackslash coordinate} & Текстовый или математический узел и нульмерная опорная точка. & \statusbadge{tzTealBg}{tzTeal}{ME-L3/L4} \\
+\code{\textbackslash pic} & Повторяемый мини-рисунок с локальными параметрами и именованием. & \statusbadge{tzTealBg}{tzTeal}{ME-L3} \\
+\code{shapes.geometric} & Ромб, эллипс, трапеция и правильные многоугольники. & \statusbadge{tzTealBg}{tzTeal}{ME-L3} \\
+\code{label}, \code{pin} & Внешняя подпись у якоря и выноска с соединительной линией. & \statusbadge{tzTealBg}{tzTeal}{ME-L3/L4} \\
+\code{positioning} & Относительное размещение: \code{right=of A}, \code{below=8mm of A}. & \statusbadge{tzTealBg}{tzTeal}{ME-L3} \\
+\code{fit} & Охватывающий узел вокруг списка \code{fit=(A)(B)}. & \statusbadge{tzTealBg}{tzTeal}{ME-L3} \\
+\code{\textbackslash matrix} & Табличная сетка узлов. В \code{beamer} нужна замена разделителя \code{\&}. & \statusbadge{tzTealBg}{tzTeal}{ME-L3} \\
+\code{chains} & Автоматическая цепочка узлов с ключом \code{on chain} и \code{join}. & \statusbadge{tzTealBg}{tzTeal}{ME-L3} \\
+\code{trees} & Иерархические ветви \code{child} с лимитом \code{MAX\_TREE\_DEPTH = 32}. & \statusbadge{tzTealBg}{tzTeal}{ME-L3} \\
+\code{\textbackslash graph} & Компактное описание рёбер \code{A -> B}. Алгоритмы \code{graphdrawing} требуют \texttt{LuaLaTeX}. & \statusbadge{tzTealBg}{tzTeal}{ME-L3} \\
+\code{automata} & Состояния \code{state}, \code{initial}, \code{accepting} и петли переходов. & \statusbadge{tzTealBg}{tzTeal}{ME-L3} \\
+\end{longtable}
+
+\textbf{Последовательный разбор синтаксиса.}
+Команда \code{\textbackslash node[opts] (name) at (x,y) \{text\};} регистрирует девять стандартных якорей и угловые точки границы \code{(name.angle)}.
+Опции \code{label=above:текст} и \code{pin=below:текст} ставят вторичные узлы без искажения основного имени.
+При раскладке \code{positioning} ключ \code{node distance} задаёт зазор между краями, а не центрами.
+Для охвата нескольких узлов библиотека \code{fit} читает реальные размеры из компиляции \texttt{XeLaTeX}.
+При сборке таблиц \code{\textbackslash matrix} в слайдах \code{beamer} студия проверяет конфликт символа \code{\&}.
+
+\begin{tzexside}[0.44]{Пример 1.3a. Узел с 9 базовыми якорями и угловой точкой \code{(N.32)}}
+\centering
+\begin{tikzpicture}[x=1cm, y=1cm]
+  \node[draw=tzNavy, fill=tzBlueBg, line width=0.8pt, rounded corners=2pt, minimum width=2.6cm, minimum height=1.3cm, font=\sffamily\scriptsize\bfseries, text=tzNavy] (N) at (0,0) {Узел \texttt{(N)}};
+
+  \foreach \a in {north,south,east,west,north east,north west,south east,south west,center} {\fill[tzTeal] (N.\a) circle (1.35pt);}
+
+  \draw[-{Stealth[length=2mm]}, tzRed, line width=0.7pt] (N.center) -- (N.32) node[right, xshift=1pt, font=\tiny, text=tzRed] {\texttt{(N.32)}};
+
+  \node[above, font=\tiny, text=tzTeal] at (N.north) {\texttt{north}};
+
+  \node[below, font=\tiny, text=tzTeal] at (N.south) {\texttt{south}};
+
+  \node[left, font=\tiny, text=tzTeal] at (N.west) {\texttt{west}};
+\end{tikzpicture}
+\tcblower
+\begin{tzcode}
+% Именованный прямоугольный узел.
+\node[draw=tzNavy, fill=tzBlueBg,
+  minimum width=2.6cm,
+  minimum height=1.3cm] (N) {Узел (N)};
+
+% Девять базовых якорей границы.
+\foreach \a in {north,south,east,west,
+  north east,north west,south east,
+  south west,center}
+  \fill[tzTeal] (N.\a) circle (1.35pt);
+
+% Луч под углом 32 градуса к центру.
+\draw[-{Stealth}, tzRed]
+  (N.center) -- (N.32);
+\end{tzcode}
+\end{tzexside}
+
+\begin{tzexwide}{Пример 1.3b. Блок-схема: \code{positioning}, \code{fit}, \code{label} и \code{pin}}
+\centering
+\begin{tikzpicture}[node distance=1.4cm]
+  \tikzset{blk/.style={draw=tzNavy, fill=tzBlueBg, rounded corners=2pt, minimum width=1.9cm}}
+
+  \tikzset{blk/.append style={minimum height=0.85cm, font=\sffamily\scriptsize\bfseries, text=tzNavy}}
+
+  \node[blk, label={[font=\tiny, text=tzSlate]above:вход}] (A) {Парсер};
+
+  \node[blk, right=of A, pin={[font=\tiny, text=tzAmber, pin distance=5mm, pin edge={tzAmber,-}]below:один шаг Undo}] (B) {Патчер};
+
+  \node[blk, right=of B, fill=tzTealBg, draw=tzTeal] (C) {PDF};
+
+  \begin{pgfonlayer}{background}
+    \node[draw=tzBlue, dashed, fill=tzTint, rounded corners=3pt, inner sep=7pt, fit=(A)(B), label={[font=\tiny\bfseries, text=tzBlue]above left:ядро CST}] {};
+  \end{pgfonlayer}
+
+  \draw[-{Stealth[length=2.2mm]}, tzNavy, thick] (A) -- (B);
+
+  \draw[-{Stealth[length=2.2mm]}, tzTeal, thick] (B) -- (C);
+\end{tikzpicture}
+\tcblower
+\begin{tzcode}
+% Относительные узлы с label и pin.
+\node[blk, label=above:вход] (A) {Парсер};
+\node[blk, right=of A,
+  pin=below:один шаг Undo] (B) {Патчер};
+\node[blk, right=of B] (C) {PDF};
+
+% Фоновая рамка fit охватывает A и B.
+\begin{pgfonlayer}{background}
+  \node[draw=tzBlue, dashed, fit=(A)(B),
+    label=above left:ядро CST] {};
+\end{pgfonlayer}
+\draw[-{Stealth}] (A) -- (B);
+\draw[-{Stealth}] (B) -- (C);
+\end{tzcode}
+\end{tzexwide}
+
+\begin{tzexside}[0.44]{Пример 1.3c. Конечный автомат из двух состояний (\code{automata})}
+\centering
+\begin{tikzpicture}[->, >=Stealth, shorten >=1pt, auto, node distance=1.9cm, semithick]
+  \tikzset{every state/.style={fill=tzBlueBg, draw=tzNavy, text=tzNavy}}
+
+  \tikzset{every state/.append style={minimum size=8.5mm, font=\scriptsize}}
+
+  \tikzset{initial text={}}
+
+  \node[initial, state, accepting] (q0) {$q_0$};
+
+  \node[state, right=of q0] (q1) {$q_1$};
+
+  \path (q0) edge[loop above] node[font=\tiny] {$0$} (q0);
+
+  \path (q0) edge[bend left=24] node[font=\tiny] {$1$} (q1);
+
+  \path (q1) edge[bend left=24] node[font=\tiny] {$0$} (q0);
+\end{tikzpicture}
+\tcblower
+\begin{tzcode}
+% Начальное принимающее состояние q0.
+\node[initial, state, accepting]
+  (q0) {$q_0$};
+\node[state, right=1.9cm of q0]
+  (q1) {$q_1$};
+
+% Петля и переходы между состояниями.
+\path[->, >=Stealth]
+  (q0) edge[loop above] node {0} (q0)
+  (q0) edge[bend left=24] node {1} (q1)
+  (q1) edge[bend left=24] node {0} (q0);
+\end{tzcode}
+\end{tzexside}
+
+\section{Стили pgfkeys, слои, штриховки, декорации и spy}
+
+Дерево ключей \code{pgfkeys} задаёт наследование стилей и перехватчиков \code{every *}.
+Слои \code{pgfonlayer}, штриховки \code{patterns}, декорации пути и линза \code{spy} оформляют научную графику без ручного дублирования.
+
+\begin{longtable}{@{}L{38mm}L{90mm}L{26mm}@{}}
+\caption{Стили \code{pgfkeys}, слои, штриховки, декорации и увеличение \code{spy}.}\\
+\toprule
+\rowcolor{tzTint}
+{\sffamily\footnotesize\bfseries\color{tzNavy}Механизм} & {\sffamily\footnotesize\bfseries\color{tzNavy}Синтаксис и назначение} & {\sffamily\footnotesize\bfseries\color{tzNavy}Статус \texttt{ME}} \\
+\midrule
+\endfirsthead
+\toprule
+\rowcolor{tzTint}
+{\sffamily\footnotesize\bfseries\color{tzNavy}Механизм} & {\sffamily\footnotesize\bfseries\color{tzNavy}Синтаксис и назначение} & {\sffamily\footnotesize\bfseries\color{tzNavy}Статус \texttt{ME}} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\code{/.style}, \code{/.default} & Объявление повторного стиля и его значения по умолчанию. & \statusbadge{tzTealBg}{tzTeal}{ME-L3/L4} \\
+\code{/.append style} & Добавление ключей к стилю без потери прежних опций. & \statusbadge{tzTealBg}{tzTeal}{ME-L3/L4} \\
+\code{every *} & Хуки \code{every picture}, \code{every scope}, \code{every path}, \code{every node}, \code{every label}, \code{every pin}. & \statusbadge{tzTealBg}{tzTeal}{ME-L3/L4} \\
+\code{backgrounds} & Окружение \code{pgfonlayer\{background\}} и \code{on background layer}. & \statusbadge{tzTealBg}{tzTeal}{ME-L3} \\
+\code{patterns}, \code{.meta} & Векторные заливки, например \code{north east lines}. Параметрические ключи в \code{.meta}. & \statusbadge{tzTealBg}{tzTeal}{ME-L3} \\
+\code{decorations.\brk pathmorphing} & Пружина \code{coil} и волнистая линия \code{snake} для схем и фотонов. & \statusbadge{tzTealBg}{tzTeal}{ME-L3} \\
+\code{decorations.\brk pathreplacing} & Фигурная скобка \code{brace} для размерных выносок и подписей. & \statusbadge{tzTealBg}{tzTeal}{ME-L3} \\
+\code{decorations.\brk markings} & Расстановка стрелок и меток вдоль пути (\code{PGF-DECOR-MARKINGS}). & \statusbadge{tzAmberBg}{tzAmber}{ME-L2/F1} \\
+\code{spy} & Локальная лупа увеличивает детали на рисунке (\code{tikz.spy.insert}). & \statusbadge{tzTealBg}{tzTeal}{ME-L3} \\
+\end{longtable}
+
+\textbf{Последовательный разбор синтаксиса.}
+Команда \code{\textbackslash tikzset\{mybox/.style=\{...\}\}} создаёт именованный ключ, а \code{/.append style} дописывает свойства поверх него.
+В \code{TikZarium} приоритет идёт от общих значений к частным: дефолты, \code{every *}, \code{tikzpicture}, \code{scope}, команда и инлайн-ключи.
+Слой \code{background} рисует подложку и штриховку строго под узлами переднего плана.
+Для декораций ставят опцию \code{decorate} и блок \code{decoration=\{...\}}, задавая длину и амплитуду сегмента.
+Библиотека \code{spy} копирует фрагмент холста в увеличенную линзу без изменения исходной геометрии.
+
+\begin{tzexside}[0.42]{Пример 1.4a. Стиль \code{/.style}, фон \code{backgrounds} и штриховка}
+\centering
+\begin{tikzpicture}[x=1cm, y=1cm]
+  \tikzset{chip/.style={draw=tzNavy, fill=white, rounded corners=2pt, minimum width=1.25cm}}
+
+  \tikzset{chip/.append style={minimum height=0.8cm, font=\scriptsize\bfseries, text=tzNavy, line width=0.8pt}}
+
+  \node[chip] (L1) at (0.9,1.0) {A};
+
+  \node[chip] (L2) at (2.8,1.0) {B};
+
+  \begin{pgfonlayer}{background}
+    \filldraw[draw=tzBlue, fill=tzBlueBg, pattern=north east lines, pattern color=tzBlue!45, rounded corners=3pt] (0.05,0.25) rectangle (3.65,1.75);
+  \end{pgfonlayer}
+
+  \draw[-{Stealth[length=2mm]}, tzTeal, thick] (L1) -- (L2);
+\end{tikzpicture}
+\tcblower
+\begin{tzcode}
+% Объявление стиля и добавление толщины.
+\tikzset{chip/.style={draw=tzNavy, fill=white}}
+\tikzset{chip/.append style={line width=0.8pt}}
+
+\node[chip] (L1) at (0.9,1.0) {A};
+\node[chip] (L2) at (2.8,1.0) {B};
+
+% Подложка со штриховкой на заднем слое.
+\begin{pgfonlayer}{background}
+  \filldraw[pattern=north east lines,
+    pattern color=tzBlue!45]
+    (0.05,0.25) rectangle (3.65,1.75);
+\end{pgfonlayer}
+\end{tzcode}
+\end{tzexside}
+
+\begin{tzexside}[0.44]{Пример 1.4b. Декорации \code{coil}, \code{snake} и скобка \code{brace}}
+\centering
+\begin{tikzpicture}[x=1cm, y=1cm]
+  \tikzset{spring/.style={decorate, decoration={coil, aspect=0.45, segment length=2.4mm, amplitude=2.2mm}}}
+
+  \tikzset{wave/.style={decorate, decoration={snake, amplitude=1.4mm, segment length=4.5mm, post length=2.5mm}}}
+
+  \draw[tzNavy, line width=0.8pt, spring] (0.2,2.1) -- (3.8,2.1);
+
+  \node[left, font=\tiny, text=tzNavy] at (0.15,2.1) {\texttt{coil}};
+
+  \draw[-{Stealth[length=2.2mm]}, tzAmber, line width=0.85pt, wave] (0.2,1.25) -- (3.8,1.25);
+
+  \node[left, font=\tiny, text=tzAmber] at (0.15,1.25) {\texttt{snake}};
+
+  \draw[tzTeal, line width=0.7pt] (0.2,0.65) -- (3.8,0.65);
+
+  \draw[tzTeal, line width=0.7pt, decorate, decoration={brace, amplitude=4pt, mirror}] (0.2,0.52) -- (3.8,0.52) node[midway, below=4pt, font=\scriptsize] {$L$ (\texttt{brace})};
+\end{tikzpicture}
+\tcblower
+\begin{tzcode}
+% Пружина (coil).
+\draw[decorate, decoration={coil,
+  aspect=0.45, segment length=2.4mm}]
+  (0.2,2.1) -- (3.8,2.1);
+
+% Волна фотона (snake).
+\draw[-{Stealth}, decorate, decoration={snake,
+  amplitude=1.4mm, segment length=4.5mm}]
+  (0.2,1.25) -- (3.8,1.25);
+
+% Размерная скобка (brace).
+\draw[decorate, decoration={brace, mirror}]
+  (0.2,0.52) -- (3.8,0.52)
+  node[midway, below=4pt] {$L$};
+\end{tzcode}
+\end{tzexside}
+
+\section{Реляционная геометрия и программируемый TikZ}
+
+Реляционные библиотеки находят пересечения, описанные окружности и углы без ручных вычислений координат.
+Программируемый слой считает выражения через безопасный парсер \code{pgfmath} без вызова \code{eval} и \code{new Function}.
+
+\begin{longtable}{@{}L{36mm}L{92mm}L{26mm}@{}}
+\caption{Реляционная геометрия и программируемые конструкции TikZ.}\\
+\toprule
+\rowcolor{tzTint}
+{\sffamily\footnotesize\bfseries\color{tzNavy}Конструкция} & {\sffamily\footnotesize\bfseries\color{tzNavy}Назначение, лимиты и особенности} & {\sffamily\footnotesize\bfseries\color{tzNavy}Статус \texttt{ME}} \\
+\midrule
+\endfirsthead
+\toprule
+\rowcolor{tzTint}
+{\sffamily\footnotesize\bfseries\color{tzNavy}Конструкция} & {\sffamily\footnotesize\bfseries\color{tzNavy}Назначение, лимиты и особенности} & {\sffamily\footnotesize\bfseries\color{tzNavy}Статус \texttt{ME}} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\code{intersections} & Ключи \code{name path} и \code{name intersections}. Вычисленные точки получают \code{DerivedZeroDof}. & \statusbadge{tzTealBg}{tzTeal}{ME-L3/L4} \\
+\code{through} & Окружность через точку с центром в узле (\code{circle through}). & \statusbadge{tzTealBg}{tzTeal}{ME-L3} \\
+\code{angles} & Дуга угла командой \code{pic \{angle = A--B--C\}}. & \statusbadge{tzTealBg}{tzTeal}{ME-L3/L4} \\
+\code{quotes} & Краткие подписи в кавычках \code{"..."}. В русских текстах нужна библиотека \code{babel}. & \statusbadge{tzTealBg}{tzTeal}{ME-L3} \\
+\code{\textbackslash pgfmathsetmacro} & Вычисление скаляра без \code{eval}. Лимит глубины \code{MAX\_EXPR\_DEPTH = 32}. & \statusbadge{tzTealBg}{tzTeal}{ME-L3} \\
+\code{\textbackslash foreach} & Цикл повторения геометрии. Превью ограничено \code{MAX\_FOREACH\_PREVIEW = 256}. & \statusbadge{tzTealBg}{tzTeal}{ME-L3} \\
+\code{\textbackslash tikzmath} & Блоки условий, функций и циклов. Лимит \code{MAX\_FOR\_STEPS = 1000}. & \statusbadge{tzTealBg}{tzTeal}{ME-L3} \\
+\end{longtable}
+
+\begin{tzcallout}[tzBlue]{tzBlueBg}{ПРИМЕЧАНИЕ: совместимость \code{quotes} и \code{babel}}
+В русских документах с активными кавычками \code{"} библиотека \code{quotes} конфликтует с \code{babel} и \code{polyglossia}.
+Подключайте \code{\textbackslash usetikzlibrary\{babel\}} вместе с \code{quotes}.
+Детектор \code{detect\_quotes\_babel\_warning} автоматически напоминает об этом подключении.
+\end{tzcallout}
+
+\textbf{Последовательный разбор синтаксиса.}\par
+Сначала путям дают имена через \code{name path=line} и \code{name path=circ}.
+Затем блок \code{name intersections=\{of=line and circ, by=\{I1,I2\}\}} создаёт узлы пересечений.
+Команда \code{pic["\$\textbackslash alpha\$", draw, angle radius=7mm] \{angle = ...\}} ставит дугу угла и её подпись.
+Вычисляемые точки имеют статус \code{DerivedZeroDof}, поэтому их ручки работают только на чтение.
+Цикл \code{\textbackslash foreach \textbackslash r in \{0.4, 0.8, ...\}} строит повторяющиеся серии без копирования кода.
+Лимиты \code{MAX\_EXPR\_DEPTH = 32}, \code{MAX\_FOREACH\_PREVIEW = 256} и \code{MAX\_FOR\_STEPS = 1000} защищают интерфейс от зависаний.
+
+\begin{tzexwide}{Пример 1.5a. Пересечения \code{intersections}, угол \code{angles} и подпись \code{quotes}}
+\centering
+\begin{tikzpicture}[x=1cm, y=1cm]
+  \coordinate (O) at (0,0);
+
+  \coordinate (X) at (2.8,0);
+
+  \coordinate (Lend) at (2.5,1.85);
+
+  \draw[->, tzSlate, line width=0.6pt] (-0.3,0) -- (3.2,0);
+
+  \draw[name path=circ, tzBlue, line width=0.9pt] (O) circle[radius=1.8cm];
+
+  \draw[name path=line, tzTeal, line width=0.9pt] (O) -- (Lend);
+
+  \path[name intersections={of=line and circ, by={I1}}];
+
+  \pic["$\alpha$", draw=tzAmber, fill=tzAmberBg, angle radius=7.5mm, angle eccentricity=1.35, font=\scriptsize] {angle = X--O--I1};
+
+  \fill[tzRed] (I1) circle (1.7pt) node[above right, font=\tiny, text=tzRed] {\texttt{(I1)}};
+
+  \fill[tzNavy] (O) circle (1.4pt) node[below left, font=\scriptsize] {$O$};
+\end{tikzpicture}
+\tcblower
+\begin{tzcode}
+% Опорные точки и именованные пути.
+\coordinate (O) at (0,0);
+\coordinate (X) at (2.8,0);
+\draw[name path=circ, tzBlue]
+  (O) circle[radius=1.8cm];
+\draw[name path=line, tzTeal] (O) -- (2.5,1.85);
+
+% Поиск точки пересечения I1.
+\path[name intersections={
+  of=line and circ, by={I1}}];
+
+% Дуга угла с подписью через quotes.
+% Совместимо с русским babel через библиотеку babel.
+\pic["$\alpha$", draw=tzAmber,
+  angle radius=7.5mm] {angle = X--O--I1};
+\end{tzcode}
+\end{tzexwide}
+
+\begin{tzexside}[0.42]{Пример 1.5b. Параметрический цикл \code{\textbackslash foreach}}
+\centering
+\begin{tikzpicture}[x=1cm, y=1cm]
+  \foreach \r in {0.4, 0.8, 1.2, 1.55} {\draw[tzBlue!75, line width=0.55pt] (0,0) circle[radius=\r cm];}
+
+  \foreach \ang in {0, 30, ..., 330} {\draw[tzSlate!65, line width=0.45pt] (0,0) -- (\ang:1.55cm); \fill[tzTeal] (\ang:1.55cm) circle (1.2pt);}
+
+  \fill[tzNavy] (0,0) circle (1.8pt);
+\end{tikzpicture}
+\tcblower
+\begin{tzcode}
+% Концентрические окружности.
+\foreach \r in {0.4, 0.8, 1.2, 1.55}
+  \draw[tzBlue!75] (0,0) circle[radius=\r cm];
+
+% Радиальные лучи каждые 30 градусов.
+\foreach \ang in {0, 30, ..., 330} {
+  \draw[tzSlate!65] (0,0) -- (\ang:1.55cm);
+  \fill[tzTeal] (\ang:1.55cm) circle (1.2pt);
+}
+\end{tzcode}
+\end{tzexside}
+
+\section{Сводный каталог стандартных библиотек}
+
+Каталог \code{TIKZ\_LIBRARIES} содержит 42 библиотеки TikZ, а \code{PGFPLOTS\_LIBRARIES} содержит 4 библиотеки PGFPlots.
+Таблица ниже включает 28 ключевых библиотек TikZ, одну compat-запись \code{overlay-beamer-styles} и все 4 библиотеки PGFPlots.
+Частоты взяты из 5 курсов МГУ (573 рисунка и 20 контрольных образцов).
+
+\begin{longtable}{@{}L{44mm}R{16mm}R{17mm}R{15mm}L{58mm}@{}}
+\caption{Матрица ключевых библиотек TikZ (28 из 42 + compat-note) и PGFPlots (4 из 4).}\\
+\toprule
+\rowcolor{tzTint}
+{\sffamily\footnotesize\bfseries\color{tzNavy}Библиотека} & {\sffamily\footnotesize\bfseries\color{tzNavy}Объявл.} & {\sffamily\footnotesize\bfseries\color{tzNavy}В 573 рис.} & {\sffamily\footnotesize\bfseries\color{tzNavy}В 20 обр.} & {\sffamily\footnotesize\bfseries\color{tzNavy}Статус в каталоге} \\
+\midrule
+\endfirsthead
+\toprule
+\rowcolor{tzTint}
+{\sffamily\footnotesize\bfseries\color{tzNavy}Библиотека} & {\sffamily\footnotesize\bfseries\color{tzNavy}Объявл.} & {\sffamily\footnotesize\bfseries\color{tzNavy}В 573 рис.} & {\sffamily\footnotesize\bfseries\color{tzNavy}В 20 обр.} & {\sffamily\footnotesize\bfseries\color{tzNavy}Статус в каталоге} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\multicolumn{5}{@{}l}{\cellcolor{tzBlueBg}{\sffamily\scriptsize\bfseries\color{tzNavy}Библиотеки TikZ (28 из 42 в \texttt{TIKZ\_LIBRARIES} + 1 compat-note).}} \\
+\code{arrows.meta} & 136 & 428 & 11 & Есть. \code{ME-L3}, \code{SC-PATH-009}. \\
+\code{calc} & 135 & 299 & 9 & Есть. Модуль \code{coord\_calc.rs}. \\
+\code{positioning} & 103 & 78 & 4 & Есть. \code{ME-L3}. \\
+\code{patterns} & 120 & 65 & 3 & Есть. \code{ME-L3}. \\
+\code{shapes.geometric} & 66 & 58 & 5 & Есть. \code{ME-L3}. \\
+\code{quotes} & 4 & 55 & 6 & Есть. Проверка \code{babel}/\code{polyglossia}. \\
+\code{intersections} & 2 & 47 & 3 & Есть. \code{SC-GEO-001/004}. \\
+\code{angles} & 4 & 46 & 5 & Есть. \code{SC-GEO-008}. \\
+\code{patterns.meta} & 2 & 40 & 3 & Есть. \code{PGF-PATTERNS-META}. \\
+\code{shapes.arrows} & 2 & 40 & 3 & Есть. Справка \code{F1}. \\
+\code{decorations.pathmorphing} & 95 & 35 & 1 & Есть. \code{ME-L3}. \\
+\code{backgrounds} & 34 & 25 & 1 & Есть. \code{pgfonlayer}. \\
+\code{decorations.pathreplacing} & 93 & 24 & 3 & Есть. \code{ME-L3}. \\
+\code{decorations.markings} & 84 & 24 & 1 & Есть. \code{PGF-DECOR-MARKINGS}. \\
+\code{shadings} & 0 & 7 & 1 & Есть. Справка \code{F1}. \\
+\code{fit} & 62 & 0 & 0 & Есть. \code{upsert\_fit}. \\
+\code{3d} & 24 & 0 & 0 & Есть. \code{PGF-3D-LIB}. \\
+\code{babel} & 2 & 0 & 0 & Есть. Совместимость \code{quotes}. \\
+\code{matrix} & --- & --- & --- & Есть. \code{layouts.rs}. \\
+\code{chains} & --- & --- & --- & Есть. \code{layouts.rs}. \\
+\code{trees} & --- & --- & --- & Есть. Лимит \code{MAX\_TREE\_DEPTH = 32}. \\
+\code{mindmap} & --- & --- & --- & Есть. \code{layouts.rs}. \\
+\code{graphs} & --- & --- & --- & Есть. Чистый \texttt{XeLaTeX}. \\
+\code{graphdrawing} & --- & --- & --- & Есть. Только \texttt{LuaLaTeX} (\code{\#68}). \\
+\code{through} & --- & --- & --- & Есть. \code{relational\_geom.rs}. \\
+\code{math} & --- & --- & --- & Есть. \code{tikzmath.rs}. \\
+\code{spy} & --- & --- & --- & Есть. \code{tikz.spy.insert}. \\
+\code{optics} & --- & --- & --- & Есть. Подключают через \code{\textbackslash usetikzlibrary}. \\
+\code{overlay-beamer-styles} & 1 & 0 & 0 & \statusbadge{tzRedBg}{tzRed}{Нет} Compat-note для Beamer. \\
+\midrule
+\multicolumn{5}{@{}l}{\cellcolor{tzTealBg}{\sffamily\scriptsize\bfseries\color{tzNavy}Библиотеки PGFPlots (4 из 4 в \texttt{PGFPLOTS\_LIBRARIES}).}} \\
+\code{fillbetween} & 2 & 47 & 3 & Есть. \code{QuickFix}. \\
+\code{statistics} & 1 & 6 & 1 & Есть. \code{QuickFix}. \\
+\code{groupplots} & 28 & 5 & 1 & Есть. \code{groupplot} CST. \\
+\code{polar} & 0 & 0 & 0 & Есть. \code{polaraxis} CST. \\
+\end{longtable}
+
+% !TeX encoding = UTF-8.
+% Глава 2, часть A: научные пакеты расширений TikZ/PGF.
+% Стандарт языка: УТР (ГОСТ Р 58049-2017), строгий режим.
+
+\chapter{Пакеты расширений TikZ/PGF}
+
+Каждый раздел ниже разбирает один пакет по единой схеме.
+Сначала идёт строка подключения, а за ней — таблица элементов со шкалой \code{ME-L1..L4}.
+Далее следуют пошаговый разбор кода и живой векторный пример.
+Сканер \code{packages.rs} читает конструкции без регулярных выражений и ограничивает каждую секцию лимитом \code{MAX\_SCAN\_ITEMS = 256}.
+Наличие файла \code{.sty} или записи в дереве CST не доказывает полную визуальную правку \code{ME-L4}.
+
+% ============================================================================
+\section{\texttt{pgfplots} — научные графики и оси}
+% ============================================================================
+
+Пакет \code{pgfplots} (\code{pgfplots.toml}, файл \code{pgfplots.sty}, движок \texttt{XeLaTeX}) строит двумерные и трёхмерные научные графики.
+В преамбуле этого документа подключены совместимость и три профильные библиотеки:
+
+\begin{tzcode}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepgfplotslibrary{groupplots,fillbetween,polar}
+% Статические таблицы .dat и .csv читает пакет-компаньон pgfplotstable.
+\end{tzcode}
+
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{@{}L{34mm}L{25mm}C{21mm}Y@{}}
+\toprule
+\rowcolor{tzTint}
+{\sffamily\footnotesize\bfseries\color{tzNavy}Элемент} & {\sffamily\footnotesize\bfseries\color{tzNavy}Тип / роль} & {\sffamily\footnotesize\bfseries\color{tzNavy}Статус} & {\sffamily\footnotesize\bfseries\color{tzNavy}Назначение и опора в \code{packages.rs}} \\
+\midrule
+\code{axis} & Окружение & \statusbadge{tzTealBg}{tzTeal}{ME-L3/L4} & Декартова система координат с линейными осями. \\
+\code{semilogxaxis} & Окружение & \statusbadge{tzBlueBg}{tzBlue}{ME-L3} & Логарифмическая ось $x$ и линейная ось $y$ (\code{log\_x = true}). \\
+\code{semilogyaxis} & Окружение & \statusbadge{tzBlueBg}{tzBlue}{ME-L3} & Линейная ось $x$ и логарифмическая ось $y$ (\code{log\_y = true}). \\
+\code{loglogaxis} & Окружение & \statusbadge{tzBlueBg}{tzBlue}{ME-L3} & Логарифмический масштаб по обеим осям (\code{log\_x}, \code{log\_y}). \\
+\code{polaraxis} & Окружение & \statusbadge{tzBlueBg}{tzBlue}{ME-L3} & Полярная сетка из библиотеки \code{polar}. \\
+\code{groupplot} & Окружение & \statusbadge{tzBlueBg}{tzBlue}{ME-L3} & Матрица связанных графиков из библиотеки \code{groupplots}. \\
+\code{\textbackslash addplot} & Команда & \statusbadge{tzTealBg}{tzTeal}{ME-L3/L4} & Добавляет двумерный ряд; сканер ведёт счёт \code{addplot\_count}. \\
+\code{\textbackslash addplot3} & Команда & \statusbadge{tzBlueBg}{tzBlue}{ME-L3} & Строит трёхмерную поверхность или пространственную кривую. \\
+\code{width}, \code{height} & Ключи оси & \statusbadge{tzTealBg}{tzTeal}{ME-L3/L4} & Задают габариты поля осей в \code{cm}, \code{mm} или долях ширины. \\
+\code{xlabel}, \code{ylabel}, \code{title} & Ключи оси & \statusbadge{tzBlueBg}{tzBlue}{ME-L3} & Подписи осей и заголовок графика с поддержкой формул. \\
+\code{domain}, \code{samples} & Ключи ряда & \statusbadge{tzBlueBg}{tzBlue}{ME-L3} & Интервал аргумента и число точек выборки функции. \\
+\code{grid} & Ключ оси & \statusbadge{tzBlueBg}{tzBlue}{ME-L3} & Включает сетку делений (\code{major}, \code{minor} или \code{both}). \\
+\code{coordinates} & Источник & \statusbadge{tzBlueBg}{tzBlue}{ME-L3} & Встроенный список точек \code{(x,y)} прямо в файле \code{.tex}. \\
+\code{table} & Источник & \statusbadge{tzAmberBg}{tzAmber}{ME-L2} & Читает статический \code{.dat}/\code{.csv} через \code{pgfplotstable}. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\begin{tzcallout}[tzNavy]{tzTint}{ПРИМЕЧАНИЕ: граница этапа ST-DATA}
+Студия сохраняет чтение статических файлов \code{.dat}/\code{.csv} и проверяет их хеши \code{SHA-256}.
+Новый визуальный импорт таблиц, очистка данных, статистика и панели \code{Data Figure} отложены в этап \code{ST-DATA}.
+\end{tzcallout}
+
+\subsection*{Пошаговый разбор кода}
+
+Обычный блок графика начинается с окружения \code{axis} и ключей для размера, подписей и сетки.
+После опций оси идут одна или несколько команд \code{\textbackslash addplot} со списком точек \code{coordinates}, формулой или ссылкой на \code{table}.
+Инспектор студии меняет реальные значения \code{width} и \code{height} обратимым патчем \code{SourcePatch}.
+После проверки \code{D.3.5} на файле \code{surface-gaussian.tex} два нажатия \code{Ctrl+Z} возвращают поля \code{width} и \code{height} без остаточного черновика.
+
+\begin{tzexwide}{Пример 2.1a — Двумерная функция и экспериментальные точки с сеткой}
+
+\begin{center}
+\begin{tikzpicture}
+  \begin{axis}[
+    width=8.5cm,
+    height=4.4cm,
+    xlabel={$x$},
+    ylabel={$y(x)$},
+    title={Затухающее колебание},
+    % Сетка и границы области.
+    grid=major,
+    xmin=0, xmax=6,
+    ymin=-0.8, ymax=1.15,
+    legend pos=north east,
+    legend style={font=\scriptsize}
+  ]
+    % Аналитическая кривая на интервале [0, 6].
+    \addplot[tzBlue, thick, domain=0:6, samples=80] {exp(-0.35*x)*cos(deg(2.2*x))};
+    \addlegendentry{Модель}
+    % Набор встроенных точек coordinates.
+    \addplot[only marks, mark=*, mark size=1.8pt, tzAmber] coordinates {
+      (0.0,1.00) (0.7,0.03) (1.4,-0.60) (2.1,-0.06)
+      % Вторая группа точек.
+      (2.9,0.36) (3.6,-0.02) (4.3,-0.22) (5.1,0.05) (5.7,0.13)
+    };
+    \addlegendentry{Точки}
+  \end{axis}
+\end{tikzpicture}
+\end{center}
+\tcblower
+\begin{tzcode}
+\begin{tikzpicture}
+  \begin{axis}[
+    width=8.5cm, height=4.4cm, % Реальные размеры области осей.
+    xlabel={$x$}, ylabel={$y(x)$}, title={Затухающее колебание},
+    % Сетка и границы области.
+    grid=major, xmin=0, xmax=6, ymin=-0.8, ymax=1.15, legend pos=north east
+  ]
+    % Аналитическая кривая на интервале [0, 6].
+    \addplot[tzBlue, thick, domain=0:6, samples=80]
+      {exp(-0.35*x)*cos(deg(2.2*x))};
+    \addlegendentry{Модель}
+
+    % Набор встроенных точек coordinates.
+    \addplot[only marks, mark=*, mark size=1.8pt, tzAmber] coordinates {
+      (0.0,1.00) (0.7,0.03) (1.4,-0.60) (2.1,-0.06)
+      % Вторая группа точек.
+      (2.9,0.36) (3.6,-0.02) (4.3,-0.22) (5.1,0.05) (5.7,0.13)
+    };
+    \addlegendentry{Точки}
+  \end{axis}
+\end{tikzpicture}
+\end{tzcode}
+\end{tzexwide}
+
+\begin{tzexwide}{Пример 2.1b — Закраска области между кривыми (\texttt{fillbetween})}
+
+\begin{center}
+\begin{tikzpicture}
+  \begin{axis}[
+    width=9.5cm,
+    height=4.2cm,
+    xlabel={$x$},
+    ylabel={$f(x)$},
+    % Сетка и легенда графика.
+    grid=major,
+    xmin=0, xmax=4,
+    ymin=0, ymax=3.2,
+    legend pos=north west,
+    legend style={font=\scriptsize}
+  ]
+    % Именуем верхний путь.
+    \addplot[name path=A, tzNavy, thick, domain=0:4, samples=60] {0.35*x + 1.4};
+    \addlegendentry{$y_1 = 0{,}35x + 1{,}4$}
+    % Нижняя парабола.
+    \addplot[name path=B, tzTeal, thick, domain=0:4, samples=60] {0.14*x*x + 0.35};
+    \addlegendentry{$y_2 = 0{,}14x^2 + 0{,}35$}
+    % Закрашиваем область на подотрезке [0.4, 3.6].
+    \addplot[tzBlueBg, opacity=0.85] fill between[of=A and B, soft clip={domain=0.4:3.6}];
+    \addlegendentry{Область между $y_1$ и $y_2$}
+  \end{axis}
+\end{tikzpicture}
+\end{center}
+\tcblower
+\begin{tzcode}
+\begin{tikzpicture}
+  \begin{axis}[
+    width=9.5cm, height=4.2cm, xlabel={$x$}, ylabel={$f(x)$},
+    % Сетка и границы области.
+    grid=major, xmin=0, xmax=4, ymin=0, ymax=3.2, legend pos=north west
+  ]
+
+    % Именуем верхний путь.
+    \addplot[name path=A, tzNavy, thick, domain=0:4, samples=60] {0.35*x + 1.4};
+    \addlegendentry{$y_1 = 0{,}35x + 1{,}4$}
+
+    \addplot[name path=B, tzTeal, thick, domain=0:4, samples=60] {0.14*x*x + 0.35};
+    \addlegendentry{$y_2 = 0{,}14x^2 + 0{,}35$}
+
+    % Закрашиваем область на подотрезке [0.4, 3.6].
+    \addplot[tzBlueBg, opacity=0.85] fill between[of=A and B, soft clip={domain=0.4:3.6}];
+    \addlegendentry{Область между $y_1$ и $y_2$}
+
+  \end{axis}
+\end{tikzpicture}
+\end{tzcode}
+\end{tzexwide}
+
+% ============================================================================
+\section{\texttt{tikz-3dplot} — трёхмерные сцены и сферические координаты}
+% ============================================================================
+
+Пакет \code{tikz-3dplot} (\code{tikz-3dplot.toml}, файл \code{tikz-3dplot.sty}, движок \texttt{XeLaTeX}) поворачивает базис TikZ для ортогональных трёхмерных схем.
+Для подключения добавьте в преамбулу строку \code{\textbackslash usepackage\{tikz-3dplot\}}.
+
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{@{}L{44mm}C{24mm}Y@{}}
+\toprule
+\rowcolor{tzTint}
+{\sffamily\footnotesize\bfseries\color{tzNavy}Команда или стиль} & {\sffamily\footnotesize\bfseries\color{tzNavy}Статус} & {\sffamily\footnotesize\bfseries\color{tzNavy}Назначение} \\
+\midrule
+\code{\textbackslash tdplotsetmaincoords} & \statusbadge{tzBlueBg}{tzBlue}{ME-L3} & Задаёт полярный угол $\theta$ и азимут $\phi$ основной камеры. Сканер \code{packages.rs} извлекает оба угла. \\
+\code{tdplot\_main\_coords} & \statusbadge{tzBlueBg}{tzBlue}{ME-L3} & Стиль \code{tikzpicture} с ортогональной проекцией выбранной камеры. \\
+\code{\textbackslash tdplotsetrotatedcoords} & \statusbadge{tzAmberBg}{tzAmber}{ME-L2} & Задаёт поворот локальной системы координат углами Эйлера. \\
+\code{tdplot\_rotated\_coords} & \statusbadge{tzAmberBg}{tzAmber}{ME-L2} & Стиль группы \code{scope} с повёрнутым локальным базисом. \\
+\code{\textbackslash tdplotdrawarc} & \statusbadge{tzAmberBg}{tzAmber}{ME-L2} & Рисует дугу окружности в активной плоскости $(x,y)$. \\
+\code{\textbackslash tdplotsetcoord} & \statusbadge{tzAmberBg}{tzAmber}{ME-L2} & Вычисляет точку по сферическим координатам $(r,\theta,\phi)$ и её проекции. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection*{Пошаговый разбор кода}
+
+Сначала команда \code{\textbackslash tdplotsetmaincoords\{68\}\{112\}} задаёт углы обзора сцены.
+Затем окружение \code{tikzpicture} активирует стиль \code{tdplot\_main\_coords}.
+Команда \code{\textbackslash tdplotsetcoord\{P\}\{2.3\}\{54\}\{70\}} сразу создаёт точку \code{P} и её проекции \code{Pxy} и \code{Pz} на плоскости и ось.
+Дуга в плоскости $xy$ показывает азимут $\phi$, а локальный поворот вокруг оси $z$ задаёт плоскость для дуги угла $\theta$.
+
+\begin{tzexside}[0.42]{Пример 2.2 — Вектор $\vec{r}$, углы $\theta, \phi$ и пунктирные проекции}
+
+\begin{center}
+\tdplotsetmaincoords{68}{112}
+\begin{tikzpicture}[tdplot_main_coords, scale=1.05]
+
+  \draw[->, tzSlate, semithick] (0,0,0) -- (2.5,0,0) node[anchor=north east] {$x$};
+
+  \draw[->, tzSlate, semithick] (0,0,0) -- (0,2.5,0) node[anchor=north west] {$y$};
+
+  \draw[->, tzSlate, semithick] (0,0,0) -- (0,0,2.4) node[anchor=south] {$z$};
+
+  \tdplotsetcoord{P}{2.3}{54}{70}
+
+  \draw[->, very thick, tzNavy] (0,0,0) -- (P) node[anchor=south west] {$\vec{r}$};
+
+  \draw[dashed, tzBlue] (0,0,0) -- (Pxy);
+
+  \draw[dashed, tzBlue] (P) -- (Pxy);
+
+  \draw[dashed, tzSlate] (P) -- (Pz);
+
+  \tdplotdrawarc[->, tzTeal, semithick]{(0,0,0)}{0.75}{0}{70}{anchor=north}{$\phi$}
+
+  \tdplotsetthetaplanecoords{70}
+
+  \tdplotdrawarc[->, tzAmber, semithick, tdplot_rotated_coords]{(0,0,0)}{0.88}{0}{54}{anchor=south west}{$\theta$}
+
+\end{tikzpicture}
+\end{center}
+\tcblower
+\begin{tzcode}
+% Углы камеры: theta=68, phi=112.
+\tdplotsetmaincoords{68}{112}
+\begin{tikzpicture}[tdplot_main_coords, scale=1.05]
+  \draw[->, tzSlate, semithick] (0,0,0) -- (2.5,0,0)
+    node[anchor=north east] {$x$};
+
+  \draw[->, tzSlate, semithick] (0,0,0) -- (0,2.5,0)
+    node[anchor=north west] {$y$};
+
+  \draw[->, tzSlate, semithick] (0,0,0) -- (0,0,2.4)
+    node[anchor=south] {$z$};
+
+  % Сферические координаты (r, theta, phi).
+  \tdplotsetcoord{P}{2.3}{54}{70}
+
+  \draw[->, very thick, tzNavy] (0,0,0) -- (P)
+    node[anchor=south west] {$\vec{r}$};
+
+  \draw[dashed, tzBlue] (0,0,0) -- (Pxy);
+
+  \draw[dashed, tzBlue] (P) -- (Pxy);
+
+  \draw[dashed, tzSlate] (P) -- (Pz);
+
+  % Дуга азимута phi в плоскости xy.
+  \tdplotdrawarc[->, tzTeal, semithick]{(0,0,0)}{0.75}{0}{70}
+    {anchor=north}{$\phi$}
+
+  % Поворот плоскости для дуги theta.
+  \tdplotsetthetaplanecoords{70}
+  \tdplotdrawarc[->, tzAmber, semithick,
+    tdplot_rotated_coords]{(0,0,0)}{0.88}{0}{54}
+    {anchor=south west}{$\theta$}
+\end{tikzpicture}
+\end{tzcode}
+\end{tzexside}
+
+% ============================================================================
+\section{\texttt{tikz-optics} — оптические схемы}
+% ============================================================================
+
+\begin{tzcallout}[tzAmber]{tzAmberBg}{ВНИМАНИЕ: правильный способ подключения}
+Файла \code{tikz-optics.sty} нет в дистрибутивах MiKTeX и TeX Live.
+Подключайте библиотеку командой \code{\textbackslash usetikzlibrary\{optics\}} (файл \code{tikzlibrary\brk optics.\brk code.tex}).
+Не пишите \code{\textbackslash usepackage\{tikz-optics\}}, иначе \texttt{XeLaTeX} прервёт сборку.
+\end{tzcallout}
+
+Манифест \code{tikz-optics.toml} проверяет наличие \code{tikzlibrary\brk optics.\brk code.tex} (движок \texttt{XeLaTeX}).
+Внутренние стили элементов становятся доступны внутри области \code{[use optics]}.
+Таблица ниже перечисляет все семь элементов, которые распознаёт массив \code{OPTICS\_ELEMENTS} в \code{packages.rs}.
+
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{@{}L{34mm}C{24mm}Y@{}}
+\toprule
+\rowcolor{tzTint}
+{\sffamily\footnotesize\bfseries\color{tzNavy}Элемент в сканере} & {\sffamily\footnotesize\bfseries\color{tzNavy}Статус} & {\sffamily\footnotesize\bfseries\color{tzNavy}Поведение в \code{tikzlibraryoptics.code.tex} v0.2.3} \\
+\midrule
+\code{lens} & \statusbadge{tzBlueBg}{tzBlue}{ME-L3} & Тонкая собирающая линза (\code{lens type=converging} по умолчанию). \\
+\code{concave lens} & \statusbadge{tzAmberBg}{tzAmber}{ME-L2} & Токен учтён в \code{packages.rs}. В библиотеке v0.2.3 используйте \code{lens, lens type=diverging}. \\
+\code{mirror} & \statusbadge{tzBlueBg}{tzBlue}{ME-L3} & Плоское зеркало со штриховкой тыльной стороны. \\
+\code{beam splitter} & \statusbadge{tzBlueBg}{tzBlue}{ME-L3} & Полупрозрачный светоделительный куб на базе формы \code{polarizer}. \\
+\code{screen} & \statusbadge{tzBlueBg}{tzBlue}{ME-L3} & Экран наблюдения (утолщённый элемент \code{thin optics element}). \\
+\code{laser} & \statusbadge{tzBlueBg}{tzBlue}{ME-L3} & Источник лазерного пучка с выходной апертурой справа. \\
+\code{slit} & \statusbadge{tzBlueBg}{tzBlue}{ME-L3} & Экран с одной щелью ширины \code{slit height}. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection*{Пошаговый разбор кода}
+
+Среда \code{scope} включает ключ \code{use optics}, чтобы короткие имена элементов не конфликтовали с обычными узлами TikZ.
+Сначала на оптической оси размещают узлы \code{laser}, \code{slit}, \code{lens}, \code{beam splitter}, \code{mirror} и \code{screen}.
+Затем обычные команды \code{\textbackslash draw} соединяют центры узлов красными линиями хода лучей.
+
+\begin{tzexwide}{Пример 2.3 — Простая оптическая скамья (\texttt{\textbackslash usetikzlibrary\{optics\}})}
+\begin{center}
+\begin{tikzpicture}[use optics]
+  \draw[dashed, tzBorder, semithick] (-0.8,0) -- (10.7,0);
+
+  \node[laser, fill=tzTint] (las) at (0,0) {};
+
+  \node[below=5pt of las, font=\scriptsize, tzSlate] {Лазер};
+
+  \node[slit, slit height=0.22, object height=1.7cm] (sl) at (2.2,0) {};
+
+  \node[below=2pt of sl, font=\scriptsize, tzSlate] {Щель};
+
+  \node[lens, lens height=0.88, object height=1.9cm, tzNavy] (l1) at (4.4,0) {};
+
+  \node[below=2pt of l1, font=\scriptsize, tzSlate] {Линза};
+
+  \node[beam splitter, tzBlue, fill=tzBlueBg!55] (bs) at (7.0,0) {};
+
+  \node[below=2pt of bs, font=\scriptsize, tzSlate] {Делитель};
+
+  \node[mirror, rotate=-90, object height=1.4cm, tzNavy] (mir) at (7.0,1.75) {};
+
+  \node[above=5pt of mir, font=\scriptsize, tzSlate] {Зеркало};
+
+  \node[screen, object height=1.7cm, tzSlate] (scr) at (9.9,0) {};
+
+  \node[below=2pt of scr, font=\scriptsize, tzSlate] {Экран};
+
+  \draw[tzRed, thick] (las.east) -- (sl.west);
+
+  \draw[tzRed, thick] (sl.east) -- (l1.center);
+
+  \draw[tzRed, thick] (l1.center) -- (bs.center);
+
+  \draw[tzRed, thick] (bs.center) -- (mir.center);
+
+  \draw[tzRed, thick] (bs.center) -- (scr.west);
+\end{tikzpicture}
+\end{center}
+\tcblower
+\begin{tzcode}
+\begin{tikzpicture}[use optics] % Ключ активирует стили библиотеки optics.
+  \draw[dashed, tzBorder, semithick] (-0.8,0) -- (10.7,0);
+
+  \node[laser, fill=tzTint] (las) at (0,0) {};
+  \node[below=5pt of las, font=\scriptsize, tzSlate] {Лазер};
+
+  \node[slit, slit height=0.22, object height=1.7cm] (sl) at (2.2,0) {};
+  \node[below=2pt of sl, font=\scriptsize, tzSlate] {Щель};
+
+  \node[lens, lens height=0.88, object height=1.9cm, tzNavy] (l1) at (4.4,0) {};
+  \node[below=2pt of l1, font=\scriptsize, tzSlate] {Линза};
+
+  \node[beam splitter, tzBlue, fill=tzBlueBg!55] (bs) at (7.0,0) {};
+  \node[below=2pt of bs, font=\scriptsize, tzSlate] {Делитель};
+
+  \node[mirror, rotate=-90, object height=1.4cm, tzNavy] (mir) at (7.0,1.75) {};
+  \node[above=5pt of mir, font=\scriptsize, tzSlate] {Зеркало};
+
+  \node[screen, object height=1.7cm, tzSlate] (scr) at (9.9,0) {};
+  \node[below=2pt of scr, font=\scriptsize, tzSlate] {Экран};
+
+  % Ход опорных лучей между центрами элементов.
+  \draw[tzRed, thick] (las.east) -- (sl.west);
+
+  \draw[tzRed, thick] (sl.east) -- (l1.center);
+
+  \draw[tzRed, thick] (l1.center) -- (bs.center);
+
+  \draw[tzRed, thick] (bs.center) -- (mir.center);
+
+  \draw[tzRed, thick] (bs.center) -- (scr.west);
+\end{tikzpicture}
+\end{tzcode}
+\end{tzexwide}
+
+% ============================================================================
+\section{\texttt{tkz-euclide} — евклидова геометрия}
+% ============================================================================
+
+Пакет \code{tkz-euclide} (\code{tkz-euclide.toml}, файл \code{tkz-euclide.sty}, движок \texttt{XeLaTeX}) автоматизирует построения с циркулем и линейкой.
+Подключайте пакет строкой \code{\textbackslash usepackage\{tkz-euclide\}}.
+Таблица ниже содержит все 12 команд из списка \code{TKZ\_EUCLIDE\_COMMANDS} в \code{packages.rs}.
+
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{@{}L{40mm}C{24mm}Y@{}}
+\toprule
+\rowcolor{tzTint}
+{\sffamily\footnotesize\bfseries\color{tzNavy}Команда} & {\sffamily\footnotesize\bfseries\color{tzNavy}Статус} & {\sffamily\footnotesize\bfseries\color{tzNavy}Назначение} \\
+\midrule
+\code{\textbackslash tkzDefPoint} & \statusbadge{tzBlueBg}{tzBlue}{ME-L3} & Задаёт именованную точку по декартовым или полярным координатам. \\
+\code{\textbackslash tkzDefMidPoint} & \statusbadge{tzBlueBg}{tzBlue}{ME-L3} & Строит середину отрезка и сохраняет её в \code{tkzPointResult}. \\
+\code{\textbackslash tkzDefLine} & \statusbadge{tzBlueBg}{tzBlue}{ME-L3} & Определяет перпендикуляр, параллель, биссектрису или медиатрису. \\
+\code{\textbackslash tkzInterLL} & \statusbadge{tzBlueBg}{tzBlue}{ME-L3} & Находит пересечение двух прямых. \\
+\code{\textbackslash tkzInterLC} & \statusbadge{tzBlueBg}{tzBlue}{ME-L3} & Находит пересечение прямой и окружности. \\
+\code{\textbackslash tkzInterCC} & \statusbadge{tzBlueBg}{tzBlue}{ME-L3} & Находит точки пересечения двух окружностей. \\
+\code{\textbackslash tkzDrawSegment} & \statusbadge{tzBlueBg}{tzBlue}{ME-L3} & Рисует отрезок между двумя определёнными точками. \\
+\code{\textbackslash tkzDrawPolygon} & \statusbadge{tzBlueBg}{tzBlue}{ME-L3} & Вычерчивает замкнутый многоугольник по списку вершин. \\
+\code{\textbackslash tkzDrawCircle} & \statusbadge{tzBlueBg}{tzBlue}{ME-L3} & Строит окружность по центру и точке или радиусу. \\
+\code{\textbackslash tkzMarkAngle} & \statusbadge{tzBlueBg}{tzBlue}{ME-L3} & Отмечает угол дугой между лучами трёх точек. \\
+\code{\textbackslash tkzMarkRightAngle} & \statusbadge{tzBlueBg}{tzBlue}{ME-L3} & Ставит знак прямого угла у указанной вершины. \\
+\code{\textbackslash tkzLabelPoints} & \statusbadge{tzBlueBg}{tzBlue}{ME-L3} & Печатает имена точек возле их координат. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection*{Пошаговый разбор кода}
+
+Построение идёт строго в три шага: объявление точек, вычисление производных объектов и отрисовка.
+Команда \code{\textbackslash tkzDefMidPoint(A,B)} вычисляет середину гипотенузы, а \code{\textbackslash tkzGetPoint\{M\}} сохраняет её под именем \code{M}.
+Описанная окружность прямоугольного треугольника проходит через вершину \code{C} при центре \code{M}.
+
+\begin{tzexside}[0.42]{Пример 2.4 — Прямоугольный треугольник, медиана и окружность}
+
+\begin{center}
+\begin{tikzpicture}[scale=0.85]
+  \tkzDefPoint(0,0){C}
+
+  \tkzDefPoint(4,0){A}
+
+  \tkzDefPoint(0,3){B}
+
+  \tkzDefMidPoint(A,B)\tkzGetPoint{M}
+
+  \tkzDrawCircle[tzBlue, semithick](M,A)
+
+  \tkzDrawPolygon[tzNavy, thick](A,B,C)
+
+  \tkzDrawSegment[dashed, tzTeal](C,M)
+
+  \tkzMarkRightAngle[size=0.35, tzAmber, fill=tzAmberBg!70](A,C,B)
+
+  \tkzDrawPoints[size=3, fill=tzNavy](A,B,C,M)
+
+  \tkzLabelPoints[below left](C)
+
+  \tkzLabelPoints[below right](A)
+
+  \tkzLabelPoints[above left](B)
+
+  \tkzLabelPoints[above right](M)
+\end{tikzpicture}
+\end{center}
+\tcblower
+\begin{tzcode}
+\begin{tikzpicture}[scale=0.85]
+  % Шаг 1: опорные вершины треугольника.
+  \tkzDefPoint(0,0){C}
+  \tkzDefPoint(4,0){A}
+  \tkzDefPoint(0,3){B}
+  % Шаг 2: середина гипотенузы M.
+  \tkzDefMidPoint(A,B)\tkzGetPoint{M}
+  % Шаг 3: окружность, стороны, медиана.
+  \tkzDrawCircle[tzBlue, semithick](M,A)
+  \tkzDrawPolygon[tzNavy, thick](A,B,C)
+  \tkzDrawSegment[dashed, tzTeal](C,M)
+  \tkzMarkRightAngle[size=0.35, tzAmber,
+    fill=tzAmberBg!70](A,C,B)
+  \tkzDrawPoints[size=3, fill=tzNavy](A,B,C,M)
+  \tkzLabelPoints[below left](C)
+  \tkzLabelPoints[below right](A)
+  \tkzLabelPoints[above left](B)
+  \tkzLabelPoints[above right](M)
+\end{tikzpicture}
+\end{tzcode}
+\end{tzexside}
+
+\begin{tzcallout}[tzRed]{tzRedBg}{ВНИМАНИЕ: \texttt{tkz-elements} и \texttt{\textbackslash directlua} (AI88 \#65)}
+Если исходник содержит \code{\textbackslash usepackage\{tkz-elements\}} или команду \code{\textbackslash directlua}, сканер ставит флаг \code{requires\_lualatex = true}.
+Такие файлы требуют явного выбора компилятора \texttt{LuaLaTeX}.
+TikZarium Studio никогда не переключает \texttt{XeLaTeX} на \texttt{LuaLaTeX} молча.
+\end{tzcallout}
+
+% ============================================================================
+\section{Коммутативные диаграммы, деревья и графы}
+% ============================================================================
+
+\subsection{\texttt{tikz-cd} — коммутативные диаграммы}
+
+Пакет \code{tikz-cd} (\code{tikz-cd.toml}, файл \code{tikz-cd.sty}, движок \texttt{XeLaTeX}) строит сетку объектов и стрелок морфизмов.
+Подключайте пакет строкой \code{\textbackslash usepackage\{tikz-cd\}}.
+
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{@{}L{38mm}C{24mm}Y@{}}
+\toprule
+\rowcolor{tzTint}
+{\sffamily\footnotesize\bfseries\color{tzNavy}Конструкция} & {\sffamily\footnotesize\bfseries\color{tzNavy}Статус} & {\sffamily\footnotesize\bfseries\color{tzNavy}Назначение} \\
+\midrule
+\code{tikzcd} & \statusbadge{tzBlueBg}{tzBlue}{ME-L3} & Окружение матрицы объектов и морфизмов. \\
+\code{\textbackslash arrow} / \code{\textbackslash ar} & \statusbadge{tzBlueBg}{tzBlue}{ME-L3} & Стрелка из текущей ячейки; оба имени читает \code{packages.rs}. \\
+\code{r}, \code{l}, \code{d}, \code{u} & \statusbadge{tzBlueBg}{tzBlue}{ME-L3} & Шаги направления: вправо, влево, вниз и вверх (можно сочетать: \code{rd}). \\
+\code{hook}, \code{two heads}, \code{dashed} & \statusbadge{tzAmberBg}{tzAmber}{ME-L2} & Стили инъекции, сюръекции и пунктирного морфизма. \\
+\code{"f"}, \code{"g"'} & \statusbadge{tzAmberBg}{tzAmber}{ME-L2} & Подпись стрелки слева или справа по ходу направления. \\
+\code{bend left} & \statusbadge{tzAmberBg}{tzAmber}{ME-L2} & Изгибает стрелку влево, чтобы избежать пересечений. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+Ячейки разделяет символ \code{\&}, а строки завершает команда \code{\textbackslash\textbackslash}.
+Каждая стрелка \code{\textbackslash arrow} живёт внутри ячейки-источника и задаёт цель буквами направления.
+
+\begin{tzexside}[0.38]{Пример 2.5.1 — Коммутативный квадрат}
+\begin{center}
+\begin{tikzcd}[row sep=large, column sep=large]
+  A \arrow[r, "f"] \arrow[d, "g"']
+    & B \arrow[d, hook, "h"] \\
+  C \arrow[r, dashed, "k"']
+    & D
+\end{tikzcd}
+\end{center}
+\tcblower
+\begin{tzcode}
+\begin{tikzcd}[row sep=large, column sep=large]
+  % Стрелка r идёт к B, стрелка d идёт к C.
+  A \arrow[r, "f"] \arrow[d, "g"']
+    & B \arrow[d, hook, "h"] \\
+  % Пунктирный морфизм замыкает квадрат.
+  C \arrow[r, dashed, "k"']
+    & D
+\end{tikzcd}
+\end{tzcode}
+\end{tzexside}
+
+\subsection{\texttt{forest} — деревья}
+
+Пакет \code{forest} (\code{forest.toml}, файл \code{forest.sty}, движок \texttt{XeLaTeX}) описывает деревья скобочной записью.
+Подключайте пакет строкой \code{\textbackslash usepackage\{forest\}}.
+Сканер \code{packages.rs} ограничивает рекурсию константой \code{MAX\_FOREST\_DEPTH = 32} для защиты от вредоносной вложенности.
+
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{@{}L{40mm}C{24mm}Y@{}}
+\toprule
+\rowcolor{tzTint}
+{\sffamily\footnotesize\bfseries\color{tzNavy}Конструкция} & {\sffamily\footnotesize\bfseries\color{tzNavy}Статус} & {\sffamily\footnotesize\bfseries\color{tzNavy}Назначение} \\
+\midrule
+\code{forest} & \statusbadge{tzBlueBg}{tzBlue}{ME-L3} & Окружение иерархического дерева. \\
+\code{[A [B] [C]]} & \statusbadge{tzBlueBg}{tzBlue}{ME-L3} & Вложенные скобки задают корень и дочерние узлы. \\
+\code{for tree} & \statusbadge{tzAmberBg}{tzAmber}{ME-L2} & Применяет общий стиль и отступы ко всем узлам дерева. \\
+\code{grow} & \statusbadge{tzAmberBg}{tzAmber}{ME-L2} & Задаёт направление роста ветвей (\code{south}, \code{east}, \code{0}). \\
+\code{edge} & \statusbadge{tzAmberBg}{tzAmber}{ME-L2} & Настраивает внешний вид ребра от родителя к потомку. \\
+\code{MAX\_FOREST\_DEPTH = 32} & \statusbadge{tzTint}{tzSlate}{Лимит} & Жёсткий порог глубины рекурсии в \code{packages.rs}. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+Сначала внутри \code{forest} пишут блок \code{for tree} с единым оформлением узлов и рёбер.
+Далее корень и ветви перечисляют в квадратных скобках без явных координат.
+
+\begin{tzexside}[0.43]{Пример 2.5.2 — Компактное дерево иерархии}
+
+\begin{center}
+\begin{forest}
+  for tree={
+    draw=tzNavy,
+    fill=tzTint,
+    rounded corners=2pt,
+    % Шрифт, отступы и стиль рёбер.
+    font=\sffamily\scriptsize,
+    inner sep=3.5pt,
+    l sep=10pt,
+    s sep=7pt,
+    edge={tzSlate, ->, semithick}
+  }
+  % Скобочная запись иерархии (глубина <= 32).
+  [Корень
+    [Слой A
+      [Узел 1]
+      [Узел 2]
+    ]
+    [Слой B
+      [Узел 3]
+    ]
+  ]
+\end{forest}
+\end{center}
+\tcblower
+\begin{tzcode}
+\begin{forest}
+  for tree={
+    draw=tzNavy, fill=tzTint, rounded corners=2pt,
+    % Шрифт, отступы и стиль рёбер.
+    font=\sffamily\scriptsize, inner sep=3.5pt,
+    l sep=10pt, s sep=7pt,
+    edge={tzSlate, ->, semithick}
+  }
+  % Скобочная запись иерархии (глубина <= 32).
+  [Корень
+    [Слой A
+      [Узел 1]
+      [Узел 2]
+    ]
+    [Слой B
+      [Узел 3]
+    ]
+  ]
+\end{forest}
+\end{tzcode}
+\end{tzexside}
+
+\subsection{\texttt{graphdrawing} — алгоритмические графы (LuaLaTeX)}
+
+\begin{tzcallout}[tzRed]{tzRedBg}{ВНИМАНИЕ: только явный движок \texttt{LuaLaTeX} (AI88 \#68)}
+Библиотека \code{graphdrawing} (\code{graphdrawing-lua.toml}, файл \code{tikzlibrarygraphdrawing.code.tex}) запускает алгоритмы раскладки на Lua.
+Сборка под \texttt{XeLaTeX} завершается ошибкой.
+Выберите \texttt{LuaLaTeX} вручную; TikZarium Studio не меняет движок без согласия оператора.
+\end{tzcallout}
+
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{@{}L{36mm}C{24mm}Y@{}}
+\toprule
+\rowcolor{tzTint}
+{\sffamily\footnotesize\bfseries\color{tzNavy}Ключ или команда} & {\sffamily\footnotesize\bfseries\color{tzNavy}Статус} & {\sffamily\footnotesize\bfseries\color{tzNavy}Назначение (требует \texttt{LuaLaTeX})} \\
+\midrule
+\code{layered layout} & \statusbadge{tzAmberBg}{tzAmber}{ME-L2} & Послойная иерархическая укладка ориентированного графа. \\
+\code{spring layout} & \statusbadge{tzAmberBg}{tzAmber}{ME-L2} & Силовая модель пружин для неориентированных графов. \\
+\code{tree layout} & \statusbadge{tzAmberBg}{tzAmber}{ME-L2} & Автоматическая раскладка корня и поддеревьев. \\
+\code{\textbackslash graph} & \statusbadge{tzAmberBg}{tzAmber}{ME-L2} & Компактное описание вершин и рёбер (\code{a -> b -> c}). \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\begin{tzexside}[0.42]{Пример 2.5.3 — Иллюстративная схема (код требует \texttt{LuaLaTeX})}
+
+\begin{center}
+\begin{tikzpicture}[
+  node distance=8mm and 11mm,
+  v/.style={circle, draw=tzNavy, fill=tzBlueBg, minimum size=6mm, font=\sffamily\scriptsize\bfseries}
+]
+
+  \node[v] (a) at (0,1.2) {a};
+
+  \node[v] (b) at (-0.9,0.2) {b};
+
+  \node[v] (c) at (0.9,0.2) {c};
+
+  \node[v] (d) at (0,-0.8) {d};
+
+  \draw[->, tzSlate, semithick] (a) -- (b);
+
+  \draw[->, tzSlate, semithick] (a) -- (c);
+
+  \draw[->, tzSlate, semithick] (b) -- (d);
+
+  \draw[->, tzSlate, semithick] (c) -- (d);
+
+  \node[font=\sffamily\tiny, tzAmber] at (0,-1.45) {Схематичный макет без Lua};
+\end{tikzpicture}
+\end{center}
+\tcblower
+\begin{tzcode}
+% Компилируйте этот фрагмент только через LuaLaTeX.
+\usetikzlibrary{graphs,graphdrawing}
+\usegdlibrary{layered}
+
+\begin{tikzpicture}
+  \graph[layered layout, nodes={circle, draw}] {
+    a -> {b, c} -> d
+  };
+\end{tikzpicture}
+\end{tzcode}
+\end{tzexside}
+
+% ============================================================================
+\section{Квантовые схемы и научная нотация}
+% ============================================================================
+
+\subsection{\texttt{quantikz} — квантовые схемы}
+
+Манифест \code{quantikz.toml} ищет файл \code{quantikz.sty} (движок \texttt{XeLaTeX}).
+В преамбуле этого документа подключена современная версия библиотеки: \code{\textbackslash usetikzlibrary\{quantikz2\}}.
+Таблица ниже содержит все шесть директив из списка \code{QUANTIKZ\_DIRECTIVES} в \code{packages.rs}.
+
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{@{}L{34mm}C{24mm}Y@{}}
+\toprule
+\rowcolor{tzTint}
+{\sffamily\footnotesize\bfseries\color{tzNavy}Директива} & {\sffamily\footnotesize\bfseries\color{tzNavy}Статус} & {\sffamily\footnotesize\bfseries\color{tzNavy}Назначение} \\
+\midrule
+\code{\textbackslash lstick} & \statusbadge{tzBlueBg}{tzBlue}{ME-L3} & Подписывает начальное состояние кубита слева. \\
+\code{\textbackslash qw} & \statusbadge{tzBlueBg}{tzBlue}{ME-L3} & Продлевает квантовый провод до следующего столбца. \\
+\code{\textbackslash gate} & \statusbadge{tzBlueBg}{tzBlue}{ME-L3} & Рисует однокубитный вентиль (например, \code{H}, \code{X}, \code{Z}). \\
+\code{\textbackslash ctrl} & \statusbadge{tzBlueBg}{tzBlue}{ME-L3} & Ставит управляющую точку с вертикальной связью на указанную строку. \\
+\code{\textbackslash targ} & \statusbadge{tzBlueBg}{tzBlue}{ME-L3} & Ставит символ мишени $\oplus$ вентиля \code{CNOT}. \\
+\code{\textbackslash meter} & \statusbadge{tzBlueBg}{tzBlue}{ME-L3} & Добавляет блок проективного измерения. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+Каждая строка окружения \code{quantikz} описывает один кубит, а столбцы разделяет знак \code{\&}.
+Относительный сдвиг \code{\textbackslash ctrl\{1\}} опускает управляющую линию на одну строку вниз к вентилю \code{\textbackslash targ\{\}}.
+
+\begin{tzexside}[0.42]{Пример 2.6.1 — Схема приготовления состояния Белла}
+\begin{center}
+\begin{quantikz}
+  \lstick{$\lvert 0\rangle$} & \gate{H} & \ctrl{1} & \meter{} \\
+  \lstick{$\lvert 0\rangle$} & \qw      & \targ{}  & \meter{}
+\end{quantikz}
+\end{center}
+\tcblower
+\begin{tzcode}
+\begin{quantikz}
+  % Первая строка: вентиль Адамара, контроль и измерение.
+  \lstick{$\lvert 0\rangle$} & \gate{H} & \ctrl{1} & \meter{} \\
+  % Вторая строка: провод, мишень CNOT и измерение.
+  \lstick{$\lvert 0\rangle$} & \qw      & \targ{}  & \meter{}
+\end{quantikz}
+\end{tzcode}
+\end{tzexside}
+
+\subsection{\texttt{siunitx}, \texttt{mathtools} и \texttt{physics}}
+
+Манифест \code{siunitx.toml} проверяет наличие \code{siunitx.sty} и \code{mathtools.sty} (движок \texttt{XeLaTeX}, уровень \code{ME-L2}).
+В преамбуле этого справочника загружены \code{siunitx} и \code{mathtools}, а пакет \code{physics} не подключён.
+
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{@{}L{36mm}C{24mm}Y@{}}
+\toprule
+\rowcolor{tzTint}
+{\sffamily\footnotesize\bfseries\color{tzNavy}Команда} & {\sffamily\footnotesize\bfseries\color{tzNavy}Статус} & {\sffamily\footnotesize\bfseries\color{tzNavy}Назначение и пакет} \\
+\midrule
+\code{\textbackslash SI} / \code{\textbackslash qty} & \statusbadge{tzAmberBg}{tzAmber}{ME-L2} & Печатает число и единицу СИ с неразрывным пробелом (\code{siunitx}). \\
+\code{\textbackslash si} / \code{\textbackslash unit} & \statusbadge{tzAmberBg}{tzAmber}{ME-L2} & Оформляет единицу измерения без числа (\code{siunitx}). \\
+\code{\textbackslash num} & \statusbadge{tzAmberBg}{tzAmber}{ME-L2} & Форматирует числовые значения и экспоненту (\code{siunitx}). \\
+\code{\textbackslash ket}, \code{\textbackslash bra}, \code{\textbackslash dv} & \statusbadge{tzAmberBg}{tzAmber}{ME-L2} & Квантовые скобки и производная (отдельный пакет \code{physics}). \\
+\code{\textbackslash coloneqq} & \statusbadge{tzAmberBg}{tzAmber}{ME-L2} & Выровненный знак определения $:=$ (\code{mathtools}). \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+Команда \code{\textbackslash qty\{10\}\{\textbackslash newton\}} задаёт правильный прямой шрифт единицы и тонкий пробел после числа.
+Векторные формулы без пакета \code{physics} записывают через стандартные скобки \code{amsmath}: \code{\textbackslash lvert\textbackslash psi\textbackslash rangle}.
+
+\begin{tzexside}[0.42]{Пример 2.6.2 — Вектор силы с единицами СИ и формула}
+
+\begin{center}
+\begin{tikzpicture}[scale=0.92]
+
+  \draw[fill=tzTint, draw=tzNavy, thick] (0,0) rectangle (1.3,0.9);
+
+  \node[font=\sffamily\scriptsize] at (0.65,0.45) {$m$};
+
+  \draw[->, very thick, tzRed] (1.3,0.45) -- (3.1,0.45)
+    node[above, midway, font=\scriptsize] {$\vec{F} = \qty{10}{\newton}$};
+
+  \draw[<->, tzBlue, semithick] (0,-0.35) -- (2.5,-0.35)
+    node[below, midway, font=\scriptsize] {$s = \qty{2.5}{\meter}$};
+
+  \node[font=\scriptsize, tzSlate] at (1.55,-1.05) {$\lvert\psi\rangle \coloneqq \lvert 1\rangle$};
+\end{tikzpicture}
+\end{center}
+\tcblower
+\begin{tzcode}
+\begin{tikzpicture}[scale=0.92]
+  \draw[fill=tzTint, draw=tzNavy, thick] (0,0) rectangle (1.3,0.9);
+
+  \node[font=\sffamily\scriptsize] at (0.65,0.45) {$m$};
+
+  \draw[->, very thick, tzRed] (1.3,0.45) -- (3.1,0.45)
+    node[above, midway, font=\scriptsize] {$\vec{F} = \qty{10}{\newton}$};
+
+  \draw[<->, tzBlue, semithick] (0,-0.35) -- (2.5,-0.35)
+    node[below, midway, font=\scriptsize] {$s = \qty{2.5}{\meter}$};
+
+  % При подключённом physics допустима запись \ket{1}.
+  \node[font=\scriptsize, tzSlate] at (1.55,-1.05)
+    {$\lvert\psi\rangle \coloneqq \lvert 1\rangle$};
+\end{tikzpicture}
+\end{tzcode}
+\end{tzexside}
+
+\section{Электротехника и цифровая логика}
+\label{sec:eng-elec}
+
+Этот раздел охватывает электрические схемы \code{circuitikz} и цифровые временные диаграммы \code{tikz-timing}.
+Оба пакета работают на движке \texttt{XeLaTeX} без внешних скриптов.
+
+\subsection{\texttt{circuitikz} — электрические схемы}
+\label{subsec:circuitikz}
+
+\noindent\textbf{Подключение:} \code{\textbackslash usepackage\{circuitikz\}}.
+\textbf{Манифест:} \code{circuitikz.toml} (\code{circuitikz.sty}).
+\textbf{Статус:} \statusbadge{tzBlueBg}{tzBlue}{ME-L3} (сканер в \code{packages.rs}).
+
+Пакет строит схемы поверх обычных путей \code{\textbackslash draw} и оператора \code{to[...]}.
+Модуль \code{packages.rs} распознаёт двухполюсники из массива \code{CIRCUITIKZ\_BIPOLES} и шесть многополюсников из массива \code{CIRCUITIKZ\_MULTIPOLES}.
+Функция \code{circuitikz\_pin\_anchors} возвращает точные имена выводов для каждого многополюсника.
+
+\begin{longtable}{@{}L{34mm}L{31mm}L{87mm}@{}}
+\caption{Основные двухполюсники и шесть сканируемых многополюсников \texttt{circuitikz}.}\\
+\toprule
+\rowcolor{tzTint}
+{\sffamily\footnotesize\bfseries\color{tzNavy}Элемент} & {\sffamily\footnotesize\bfseries\color{tzNavy}Группа} & {\sffamily\footnotesize\bfseries\color{tzNavy}Назначение и якоря выводов} \\
+\midrule
+\endfirsthead
+\toprule
+\rowcolor{tzTint}
+{\sffamily\footnotesize\bfseries\color{tzNavy}Элемент} & {\sffamily\footnotesize\bfseries\color{tzNavy}Группа} & {\sffamily\footnotesize\bfseries\color{tzNavy}Назначение и якоря выводов} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\code{R} & Двухполюсник & Резистор на пути \code{to[R, l=\$R\$]}. \\
+\code{C} & Двухполюсник & Конденсатор на пути \code{to[C, l=\$C\$]}. \\
+\code{L} & Двухполюсник & Катушка индуктивности. \\
+\code{D} / \code{Do} & Двухполюсник & Диод и открытый контур диода. \\
+\code{V} & Двухполюсник & Источник напряжения (европейский стиль по умолчанию). \\
+\code{I} & Двухполюсник & Источник тока. \\
+\code{sV} & Двухполюсник & Синусоидальный источник напряжения. \\
+\code{ground} & Узел земли & Символ заземления \code{node[ground] \{\}}. \\
+\code{switch} / \code{spst} & Двухполюсник & Однополюсный ключ с одним направлением. \\
+\code{short} & Двухполюсник & Соединительный провод без падения напряжения. \\
+\code{open} & Двухполюсник & Разрыв цепи с клеммами для измерения напряжения. \\
+\code{o-o} & Двухполюсник & Незакрашенные клеммы на концах сегмента. \\
+\midrule
+\code{op amp} & Многополюсник & ОУ. Якоря: \code{.in 1}, \code{.in 2}, \code{.out}, \code{.+}, \code{.-}, \code{.up}, \code{.down}. \\
+\code{nmos} & Многополюсник & Полевой n-МОП транзистор. Якоря: \code{.G}, \code{.D}, \code{.S}. \\
+\code{pmos} & Многополюсник & Полевой p-МОП транзистор. Якоря: \code{.G}, \code{.D}, \code{.S}. \\
+\code{npn} & Многополюсник & Биполярный NPN-транзистор. Якоря: \code{.B}, \code{.C}, \code{.E}. \\
+\code{pnp} & Многополюсник & Биполярный PNP-транзистор. Якоря: \code{.B}, \code{.C}, \code{.E}. \\
+\code{transformer} & Многополюсник & Трансформатор. Якоря: \code{.A1}, \code{.A2}, \code{.B1}, \code{.B2}, \code{.up}, \code{.down}. \\
+\end{longtable}
+
+\textbf{Разбор типовой схемы.}
+Начните цепь с узла земли \code{(0,0)} и проведите контур через \code{to[V]} к верхней шине.
+Добавьте резистор \code{to[R]} со стрелкой тока \code{i=\$I\$} и замкните ветвь через конденсатор \code{to[C]}.
+Точки соединения отметьте ключом \code{-*}, а выходные клеммы выведите ключом \code{-o}.
+
+\begin{tzexwide}{Пример 2.7.1 — RC-фильтр нижних частот в \texttt{circuitikz}}
+\begin{center}
+\begin{circuitikz}[scale=0.95]
+  % Источник.
+  \draw (0,0) to[V, l=$U_{\text{вх}}$] (0,2.4)%
+  % Резистор.
+        to[R, l=$R$, i=$I$] (3.0,2.4)%
+  % Узел.
+        to[short, -*] (4.2,2.4)%
+  % Конденсатор.
+        to[C, l=$C$, v=$U_C$] (4.2,0)%
+  % Замыкание.
+        to[short, -*] (0,0);
+
+  \draw (4.2,2.4) to[short, -o] (5.4,2.4) node[right] {$U_{\text{вых}}$};
+
+  \draw (4.2,0) to[short, -o] (5.4,0);
+
+  \draw (0,0) node[ground] {};
+\end{circuitikz}
+\end{center}
+\tcblower
+\begin{tzcode}
+% Основной замкнутый контур RC-фильтра.
+\begin{circuitikz}[scale=0.95]
+  \draw (0,0) to[V, l=$U_{\text{вх}}$] (0,2.4)%
+  % Резистор.
+        to[R, l=$R$, i=$I$] (3.0,2.4)%
+  % Узел.
+        to[short, -*] (4.2,2.4)%
+  % Конденсатор.
+        to[C, l=$C$, v=$U_C$] (4.2,0)%
+  % Замыкание.
+        to[short, -*] (0,0);
+
+  % Выходные измерительные клеммы и заземление.
+  \draw (4.2,2.4) to[short, -o] (5.4,2.4) node[right] {$U_{\text{вых}}$};
+
+  \draw (4.2,0) to[short, -o] (5.4,0);
+
+  \draw (0,0) node[ground] {};
+\end{circuitikz}
+\end{tzcode}
+\end{tzexwide}
+
+\subsection{\texttt{tikz-timing} — временные диаграммы}
+\label{subsec:tikz-timing}
+
+\noindent\textbf{Подключение:} \code{\textbackslash usepackage\{tikz-timing\}}.
+\textbf{Манифест:} \code{tikz-timing.toml} (\code{tikz-timing.sty}).
+\textbf{Статус:} \statusbadge{tzAmberBg}{tzAmber}{ME-L2} (справка \code{F1} и \code{QuickFix}).
+
+Пакет описывает цифровые сигналы коротким строковым кодом внутри таблицы \code{tikztimingtable}.
+Число перед символом задаёт длительность в тактах, например \code{2H} или \code{10\{C\}}.
+Окружение \code{tikztimingtable} внутри вызывает шрифт \code{\textbackslash sffamily}, поэтому для латинских меток безопасно обернуть его в \code{english}.
+
+\begin{longtable}{@{}L{34mm}L{31mm}L{87mm}@{}}
+\caption{Базовые символы и окружение пакета \texttt{tikz-timing}.}\\
+\toprule
+\rowcolor{tzTint}
+{\sffamily\footnotesize\bfseries\color{tzNavy}Символ} & {\sffamily\footnotesize\bfseries\color{tzNavy}Форма} & {\sffamily\footnotesize\bfseries\color{tzNavy}Значение на временной оси} \\
+\midrule
+\endfirsthead
+\toprule
+\rowcolor{tzTint}
+{\sffamily\footnotesize\bfseries\color{tzNavy}Символ} & {\sffamily\footnotesize\bfseries\color{tzNavy}Форма} & {\sffamily\footnotesize\bfseries\color{tzNavy}Значение на временной оси} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\code{H} & Верхняя линия & Высокий логический уровень (единица). \\
+\code{L} & Нижняя линия & Низкий логический уровень (ноль). \\
+\code{D\{...\}} & Шестиугольник & Значение многоразрядной шины данных с подписью. \\
+\code{Z} & Средняя линия & Высокоимпедансное состояние выхода. \\
+\code{C} & Полупериод & Тактовый импульс со сменой уровня. \\
+\code{U} & Двойная полоса & Неопределённое или нестабильное состояние сигнала. \\
+\code{G} & Штриховка & Зона неопределённого перехода или помехи. \\
+\code{N} & Пунктир & Разрыв временной оси или пропуск тактов. \\
+\code{S} & Пробел & Невидимый интервал без линии сигнала. \\
+\code{tikztimingtable} & Окружение & Выровненная таблица сигналов с блоком \code{\textbackslash extracode}. \\
+\end{longtable}
+
+\textbf{Разбор диаграммы.}
+Каждая строка таблицы содержит имя линии, знак \code{\&} и цепочку длительностей.
+Блок \code{\textbackslash extracode} позволяет добавить вертикальную сетку \code{\textbackslash vertlines} на слой \code{background}.
+Для кириллических подписей внутри \code{tikztimingtable} задайте шрифт \code{\textbackslash cyrillicfontsf} в преамбуле документа.
+
+\begin{tzexwide}{Пример 2.7.2 — временная диаграмма \texttt{CLK}, \texttt{EN} и \texttt{DATA}}
+\begin{center}
+\begin{english}
+
+\begin{tikztimingtable}[timing/slope=0.15, xscale=1.6, yscale=1.4]
+
+  % Такт.
+  \texttt{CLK}  & 10{C} \\
+  % Разрешение.
+  \texttt{EN}   & 2L 6H 2L \\
+  % Данные.
+  \texttt{DATA} & 2Z 2D{A0} 2D{A1} 2D{A2} 2Z \\
+  \extracode
+  \begin{pgfonlayer}{background}
+    \vertlines[help lines]{2,4,6,8}
+  \end{pgfonlayer}
+\end{tikztimingtable}
+\end{english}
+\end{center}
+\tcblower
+\begin{tzcode}
+% Обёртка english исключает ошибку polyglossia для \sffamily.
+\begin{english}
+\begin{tikztimingtable}[timing/slope=0.15, xscale=1.6, yscale=1.4]
+  % Такт.
+  \texttt{CLK}  & 10{C} \\
+  % Разрешение.
+  \texttt{EN}   & 2L 6H 2L \\
+  % Данные.
+  \texttt{DATA} & 2Z 2D{A0} 2D{A1} 2D{A2} 2Z \\
+  \extracode
+  \begin{pgfonlayer}{background}
+    \vertlines[help lines]{2,4,6,8}
+  \end{pgfonlayer}
+\end{tikztimingtable}
+\end{english}
+\end{tzcode}
+\end{tzexwide}
+
+\section{Инженерные чертежи и строительная механика}
+\label{sec:eng-mech}
+
+Раздел разбирает размерные линии \code{tikz-dimline} и строительную механику \code{stanli}.
+Обратите особое внимание на конфликт преамбулы между \code{stanli} и \code{tikz-3dplot}.
+
+\subsection{\texttt{tikz-dimline} — размерные линии}
+\label{subsec:tikz-dimline}
+
+\noindent\textbf{Подключение:} \code{\textbackslash usepackage\{tikz-dimline\}}.
+\textbf{Манифест:} \code{tikz-dimline.toml} (\code{tikz-dimline.sty}).
+\textbf{Статус:} \statusbadge{tzBlueBg}{tzBlue}{ME-L3} (CST-сканер в \code{packages.rs}).
+
+Макрос \code{\textbackslash dimline} рисует стрелку размера, выносные линии и подпись между двумя точками.
+Не ставьте точку с запятой после закрывающей скобки \code{\textbackslash dimline}: лишний символ попадает в \code{nullfont}.
+
+\begin{longtable}{@{}L{58mm}L{94mm}@{}}
+\caption{Основные команды и ключи пакета \texttt{tikz-dimline}.}\\
+\toprule
+\rowcolor{tzTint}
+{\sffamily\footnotesize\bfseries\color{tzNavy}Команда или ключ} & {\sffamily\footnotesize\bfseries\color{tzNavy}Назначение и влияние на чертёж} \\
+\midrule
+\endfirsthead
+\toprule
+\rowcolor{tzTint}
+{\sffamily\footnotesize\bfseries\color{tzNavy}Команда или ключ} & {\sffamily\footnotesize\bfseries\color{tzNavy}Назначение и влияние на чертёж} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\code{\textbackslash dimline[опции]\{(A)\}\{(B)\}\{подпись\}} & Строит размерную линию от \code{(A)} до \code{(B)} с текстом. \\
+\code{line style} & Задаёт стиль основной линии размера и стрелок. \\
+\code{extension start length} & Задаёт длину выносной линии в начальной точке \code{(A)}. \\
+\code{extension end length} & Задаёт длину выносной линии в конечной точке \code{(B)}. \\
+\code{label style} & Задаёт шрифт, цвет и отступ текстовой подписи. \\
+\end{longtable}
+
+\textbf{Разбор чертежа.}
+Положительная или отрицательная длина выносных линий определяет сторону отступа относительно контура детали.
+Задайте ключ \code{label style=\{font=\textbackslash rmfamily\textbackslash small\}}, чтобы кириллические единицы \texttt{мм} брали основной шрифт документа.
+
+\begin{tzexside}[0.44]{Пример 2.8.1 — прямоугольная деталь с размерами}
+\begin{center}
+\begin{tikzpicture}[x=1cm, y=1cm]
+  \draw[fill=tzBlueBg, draw=tzNavy, line width=0.8pt] (0,0) rectangle (3.6,2.0);
+
+  \dimline[extension start length=-0.25, extension end length=-0.25, label style={font=\rmfamily\small}]{(0,-0.6)}{(3.6,-0.6)}{36~мм}
+
+  \dimline[extension start length=0.25, extension end length=0.25, label style={font=\rmfamily\small}]{(4.2,0)}{(4.2,2.0)}{20~мм}
+\end{tikzpicture}
+\end{center}
+\tcblower
+\begin{tzcode}
+\begin{tikzpicture}[x=1cm, y=1cm]
+  % Контур детали без лишней обводки.
+  \draw[fill=tzBlueBg, draw=tzNavy]
+    (0,0) rectangle (3.6,2.0);
+
+  % Горизонтальный размер (без ';').
+  \dimline[extension start length=-0.25,
+    extension end length=-0.25,
+    label style={font=\rmfamily\small}]
+    {(0,-0.6)}{(3.6,-0.6)}{36~мм}
+
+  % Вертикальный размер справа.
+  \dimline[extension start length=0.25,
+    extension end length=0.25,
+    label style={font=\rmfamily\small}]
+    {(4.2,0)}{(4.2,2.0)}{20~мм}
+\end{tikzpicture}
+\end{tzcode}
+\end{tzexside}
+
+\subsection{\texttt{stanli} — строительная механика}
+\label{subsec:stanli}
+
+\noindent\textbf{Подключение:} \code{\textbackslash usepackage\{stanli\}}.
+\textbf{Манифест:} \code{stanli.toml} (\code{stanli.sty}).
+\textbf{Статус:} \statusbadge{tzBlueBg}{tzBlue}{ME-L3} (CST-сканер в \code{packages.rs}).
+
+\begin{tzcallout}[tzAmber]{tzAmberBg}{ВНИМАНИЕ: прямой конфликт \texttt{stanli} и \texttt{tikz-3dplot}}
+Пакет \code{stanli} переопределяет макросы из \code{tikz-3dplot} в одной преамбуле.
+Пробная сборка в TeX Live~2023 выдаёт ошибку \code{! LaTeX Error: Command \textbackslash tdplotsinandcos already defined.} и аналогичные конфликты для \code{\textbackslash tdplotmult}, \code{\textbackslash tdplotsetrotatedcoords}, \code{\textbackslash tdplotsetrotatedcoordsorigin} и \code{\textbackslash tdplotresetrotatedcoordsorigin}.
+Не подключайте оба пакета в одном файле \texttt{.tex}: выносите схемы \code{stanli} в отдельный документ.
+\end{tzcallout}
+
+Массив \code{STANLI\_COMMANDS} в \code{packages.rs} сканирует семь базовых команд строительной механики.
+
+\begin{longtable}{@{}L{34mm}L{118mm}@{}}
+\caption{Все семь сканируемых команд пакета \texttt{stanli}.}\\
+\toprule
+\rowcolor{tzTint}
+{\sffamily\footnotesize\bfseries\color{tzNavy}Команда} & {\sffamily\footnotesize\bfseries\color{tzNavy}Назначение на расчётной схеме} \\
+\midrule
+\endfirsthead
+\toprule
+\rowcolor{tzTint}
+{\sffamily\footnotesize\bfseries\color{tzNavy}Команда} & {\sffamily\footnotesize\bfseries\color{tzNavy}Назначение на расчётной схеме} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\code{\textbackslash point} & Объявляет именованную точку с декартовыми координатами. \\
+\code{\textbackslash beam} & Рисует стержень или балку между двумя объявленными точками. \\
+\code{\textbackslash support} & Ставит шарнирную, подвижную или жёсткую опору в узле. \\
+\code{\textbackslash hinge} & Добавляет внутренний или опорный шарнир. \\
+\code{\textbackslash load} & Изображает сосредоточенную силу или изгибающий момент. \\
+\code{\textbackslash lineload} & Строит равномерно или линейно распределённую нагрузку. \\
+\code{\textbackslash dimensioning} & Добавляет выносной размер пролёта в осях балки. \\
+\end{longtable}
+
+\textbf{Разбор схемы.}
+В коде справа объявлены две точки опор \code{a} и \code{b}, а между ними проведена балка типа \code{2}.
+Команды \code{\textbackslash support} задают неподвижный и подвижный шарниры, а \code{\textbackslash lineload} добавляет нагрузку \code{q}.
+Слева показана иллюстративная схема на чистом TikZ, потому что эта книга уже загружает \code{tikz-3dplot}.
+
+\begin{tzexside}[0.46]{Пример 2.8.2 — схема балки (чистый TikZ и код \texttt{stanli})}
+
+\begin{center}
+
+\begin{tikzpicture}[x=1cm, y=1cm]
+  \draw[line width=2pt, tzNavy] (0,0) -- (4.2,0);
+
+  \draw[fill=tzTint, draw=tzNavy, line width=0.6pt] (0,0) -- (-0.28,-0.45) -- (0.28,-0.45) -- cycle;
+
+  \draw[line width=0.6pt, tzNavy] (-0.38,-0.45) -- (0.38,-0.45);
+
+  \draw[fill=tzTint, draw=tzNavy, line width=0.6pt] (4.2,0) -- (3.92,-0.38) -- (4.48,-0.38) -- cycle;
+
+  \draw[line width=0.6pt, tzNavy] (3.82,-0.48) -- (4.58,-0.48);
+
+  \draw[fill=tzBlueBg, draw=tzBlue, line width=0.6pt] (0,0.95) rectangle (4.2,0.12);
+
+  \foreach \x in {0.3, 1.02, 1.74, 2.46, 3.18, 3.9} {
+    \draw[-{Stealth[length=2mm]}, tzBlue, line width=0.65pt] (\x,0.95) -- (\x,0.12);
+  }
+
+  \node[above, font=\small\color{tzBlue}] at (2.1,0.98) {$q$};
+
+  \draw[<->, tzSlate, line width=0.5pt] (0,-0.82) -- (4.2,-0.82) node[midway, below, font=\scriptsize] {$L = 4{,}2~\text{м}$};
+
+  \node[below, font=\scriptsize\color{tzSlate}] at (2.1,-1.28) {Иллюстративная схема (чистый TikZ).};
+\end{tikzpicture}
+\end{center}
+\tcblower
+\begin{tzcode}
+% Компилируется отдельно без tikz-3dplot.
+\begin{tikzpicture}
+  % Опоры.
+  \point{a}{0}{0};
+  \point{b}{4.2}{0};
+  % Балка.
+  \beam{2}{a}{b};
+  \support{1}{a};
+  \support{2}{b};
+  % Нагрузка.
+  \lineload{1}{a}{b}[0.6][0.6][0.12];
+  % Размер.
+  \dimensioning{1}{a}{b}{-0.8}[$L$];
+\end{tikzpicture}
+\end{tzcode}
+\end{tzexside}
+
+\section{Химия и молекулярные орбитали}
+\label{sec:chem-mo}
+
+Этот раздел описывает структурные формулы \code{chemfig}, уравнения реакций \code{mhchem} и диаграммы орбиталей \code{modiagram}.
+
+\subsection{\texttt{chemfig} и \texttt{mhchem} — формулы и реакции}
+\label{subsec:chemfig-mhchem}
+
+\noindent\textbf{Подключение:} \code{\textbackslash usepackage\{chemfig\}}, \code{\textbackslash usepackage[version=4]\{mhchem\}}.
+\textbf{Манифест:} \code{chemfig.toml} (\code{chemfig.sty}, \code{mhchem.sty}).
+\textbf{Статус:} \statusbadge{tzBlueBg}{tzBlue}{ME-L3} (CST-сканер тегов и \code{\textbackslash ce} в \code{packages.rs}).
+
+Пакет \code{chemfig} рисует структурные формулы как линейную запись связей, углов и колец.
+Пакет \code{mhchem} набирает стехиометрию, индексы, заряды и стрелки реакций внутри команды \code{\textbackslash ce\{...\}}.
+
+\begin{longtable}{@{}L{36mm}L{116mm}@{}}
+\caption{Базовый синтаксис пакетов \texttt{chemfig} и \texttt{mhchem}.}\\
+\toprule
+\rowcolor{tzTint}
+{\sffamily\footnotesize\bfseries\color{tzNavy}Конструкция} & {\sffamily\footnotesize\bfseries\color{tzNavy}Назначение} \\
+\midrule
+\endfirsthead
+\toprule
+\rowcolor{tzTint}
+{\sffamily\footnotesize\bfseries\color{tzNavy}Конструкция} & {\sffamily\footnotesize\bfseries\color{tzNavy}Назначение} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\code{\textbackslash chemfig\{...\}} & Строит двумерную структурную формулу молекулы. \\
+\code{-}, \code{=}, \code{\textasciitilde} & Задают одинарную, двойную и тройную химическую связь. \\
+\code{[:угол]} & Поворачивает следующую связь на абсолютный угол в градусах. \\
+\code{(...)} & Создаёт ответвление от текущего атома и затем возвращает курсор. \\
+\code{*6(...)} & Замыкает шестичленное кольцо (например, бензольное). \\
+\code{@\{a\}} & Ставит именованный узел, к которому затем ведут стрелку. \\
+\code{\textbackslash chemmove\{...\}} & Рисует дуги переноса электронов между метками \code{@\{a\}}. \\
+\code{\textbackslash ce\{...\}} & Набирает брутто-формулу, ион или уравнение реакции в \code{mhchem}. \\
+\end{longtable}
+
+\textbf{Разбор примера.}
+Выражение \code{*6(-=(-OH)-=-=)} строит кольцо фенола из шести связей с одной группой \code{-OH}.
+Команда \code{\textbackslash ce\{2H2 + O2 -> 2H2O\}} автоматически ставит нижние индексы и стрелку реакции.
+
+\begin{tzexside}[0.42]{Пример 2.9.1 — кольцо фенола (\texttt{chemfig}) и реакция (\texttt{mhchem})}
+\begin{center}
+\chemfig{*6(-=(-OH)-=-=)}
+
+\vspace{8pt}
+$\ce{2H2 + O2 -> 2H2O}$
+\end{center}
+\tcblower
+\begin{tzcode}
+% Структурная формула фенола.
+\chemfig{*6(-=(-OH)-=-=)}
+
+% Стехиометрическое уравнение.
+$\ce{2H2 + O2 -> 2H2O}$
+\end{tzcode}
+\end{tzexside}
+
+\subsection{\texttt{modiagram} — молекулярные орбитали}
+\label{subsec:modiagram}
+
+\noindent\textbf{Подключение:} \code{\textbackslash usepackage\{modiagram\}}.
+\textbf{Манифест:} \code{modiagram.toml} (\code{modiagram.sty}).
+\textbf{Статус:} \statusbadge{tzBlueBg}{tzBlue}{ME-L3} (CST-сканер в \code{packages.rs}).
+
+Пакет строит энергетические диаграммы метода молекулярных орбиталей (МО ЛКАО).
+В современной версии \code{modiagram.sty} основное окружение называется \code{modiagram}, а имя \code{MOdiagram} сохранено как устаревший синоним.
+Массив \code{MODIAGRAM\_COMMANDS} в \code{packages.rs} проверяет три ключевые директивы: \code{AO}, \code{MO} и \code{connect}.
+
+\begin{longtable}{@{}L{40mm}L{112mm}@{}}
+\caption{Окружения и команды пакета \texttt{modiagram}.}\\
+\toprule
+\rowcolor{tzTint}
+{\sffamily\footnotesize\bfseries\color{tzNavy}Элемент} & {\sffamily\footnotesize\bfseries\color{tzNavy}Назначение и статус сканера} \\
+\midrule
+\endfirsthead
+\toprule
+\rowcolor{tzTint}
+{\sffamily\footnotesize\bfseries\color{tzNavy}Элемент} & {\sffamily\footnotesize\bfseries\color{tzNavy}Назначение и статус сканера} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\code{\textbackslash begin\{modiagram\}} & Основное окружение диаграммы (синоним \code{MOdiagram} устарел). \\
+\code{\textbackslash begin\{MOdiagram\}} & Устаревшее имя окружения (пакет выводит предупреждение). \\
+\code{\textbackslash AO(x)\{тип\}\{уровень; спин\}} & Произвольная атомная орбиталь. Сканируется в \code{packages.rs}. \\
+\code{\textbackslash MO} & Входит в список \code{MODIAGRAM\_COMMANDS}. В \code{sty} задают \code{\textbackslash molecule}. \\
+\code{\textbackslash connect\{AO1 \& AO2\}} & Рисует пунктирные линии корреляции. Сканируется в \code{packages.rs}. \\
+\end{longtable}
+
+\textbf{Разбор диаграммы $\mathrm{H}_2$.}
+Две команды \code{\textbackslash atom} помещают орбитали \code{1s} слева и справа с противоположными спинами.
+Команда \code{\textbackslash molecule} создаёт связывающую орбиталь с парой электронов и антисвязывающий уровень сверху.
+Ключи \code{names} и \code{labels} автоматически подписывают атомы и уровни энергии.
+
+\begin{tzexside}[0.46]{Пример 2.9.2 — диаграмма молекулярных орбиталей $\mathrm{H}_2$}
+\begin{center}
+\begin{modiagram}[names, labels]
+  % Атом a.
+  \atom[H$_a$]{left}{1s = {0; up}}
+  % Атом b.
+  \atom[H$_b$]{right}{1s = {0; down}}
+  % Молекула.
+  \molecule[H$_2$]{1sMO = {0.9; pair}}
+\end{modiagram}
+\end{center}
+\tcblower
+\begin{tzcode}
+% Современное окружение modiagram.
+\begin{modiagram}[names, labels]
+  \atom[H$_a$]{left}{1s = {0; up}}
+  \atom[H$_b$]{right}{1s = {0; down}}
+  \molecule[H$_2$]{1sMO = {0.9; pair}}
+\end{modiagram}
+\end{tzcode}
+\end{tzexside}
+
+\section{Диаграммы UML (\texttt{preview}) и отложенные пакеты (\texttt{ST-DATA})}
+\label{sec:uml-data}
+
+\begin{tzcallout}[tzNavy]{tzBlueBg}{ПРИМЕЧАНИЕ: статус этапов \texttt{ST-UML} и \texttt{ST-DATA}}
+Пакеты \code{pgf-umlcd} и \code{pgf-umlsd} относятся к этапу \code{ST-UML}. Они работают за флагом \code{UX-WS-01} со статусом \code{preview / HOSTED\_GUI}.
+Новые графические инструменты для \code{pgfgantt} отложены в этап \code{ST-DATA} и не входят в базовый профиль \code{ST-SCI}.
+\end{tzcallout}
+
+\subsection{\texttt{pgf-umlcd} — диаграммы классов}
+\label{subsec:pgf-umlcd}
+
+\noindent\textbf{Подключение:} \code{\textbackslash usepackage\{pgf-umlcd\}}.
+\textbf{Манифест:} \code{pgf-umlcd.toml} (\code{pgf-umlcd.sty}, \code{tikzlibraryumlcd.code.tex}, версия \code{v0.3}).
+\textbf{Статус:} \statusbadge{tzRedBg}{tzRed}{preview} (\code{ME-L2/L3}, \code{HOSTED\_GUI}).
+
+Пакет строит структурные диаграммы классов UML~2.5 внутри обычного окружения \code{tikzpicture}.
+Внешний инструмент \code{PlantUML} не требуется.
+
+\begin{longtable}{@{}L{36mm}L{116mm}@{}}
+\caption{Основные окружения и команды пакета \texttt{pgf-umlcd}.}\\
+\toprule
+\rowcolor{tzTint}
+{\sffamily\footnotesize\bfseries\color{tzNavy}Команда или блок} & {\sffamily\footnotesize\bfseries\color{tzNavy}Назначение на диаграмме классов} \\
+\midrule
+\endfirsthead
+\toprule
+\rowcolor{tzTint}
+{\sffamily\footnotesize\bfseries\color{tzNavy}Команда или блок} & {\sffamily\footnotesize\bfseries\color{tzNavy}Назначение на диаграмме классов} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\code{class} & Окружение обычного или абстрактного класса UML. \\
+\code{interface} & Окружение интерфейса со стереотипом. \\
+\code{object} & Окружение экземпляра класса с подчёркнутым именем. \\
+\code{package} & Контейнер пакета, охватывающий несколько классификаторов. \\
+\code{\textbackslash attribute} & Добавляет строку поля данных в верхнюю секцию блока. \\
+\code{\textbackslash operation} & Добавляет строку метода в нижнюю секцию блока. \\
+\code{\textbackslash inherit} & Проводит стрелку наследования к родительскому классу. \\
+\code{\textbackslash implement} & Проводит пунктирную стрелку реализации интерфейса. \\
+\code{\textbackslash aggregation} & Соединяет классы связью агрегации с пустым ромбом. \\
+\code{\textbackslash composition} & Соединяет классы связью композиции с закрашенным ромбом. \\
+\end{longtable}
+
+\textbf{Разбор диаграммы.}
+Класс \code{Shape} объявлен в точке \code{(0,0)} с двумя полями и одним методом.
+Класс \code{Circle} расположен правее и вызывает \code{\textbackslash inherit\{Shape\}}, чтобы автоматически соединить блоки стрелкой обобщения.
+
+\begin{tzexwide}{Пример 2.10.1 — наследование двух классов в \texttt{pgf-umlcd}}
+\begin{center}
+\begin{tikzpicture}[scale=0.85, transform shape]
+  % Базовый класс.
+  \begin{class}[text width=4.0cm]{Shape}{0,0}
+    % Поля.
+    \attribute{- x : double}
+    \attribute{- y : double}
+    % Метод.
+    \operation{+ draw() : void}
+  \end{class}
+
+  \begin{class}[text width=4.0cm]{Circle}{5.8,0}
+    \inherit{Shape}
+    \attribute{- radius : double}
+    \operation{+ area() : double}
+  \end{class}
+\end{tikzpicture}
+\end{center}
+\tcblower
+\begin{tzcode}
+% Базовый класс и потомок с наследованием.
+\begin{tikzpicture}[scale=0.85, transform shape]
+  \begin{class}[text width=4.0cm]{Shape}{0,0}
+    \attribute{- x : double}
+    \attribute{- y : double}
+    \operation{+ draw() : void}
+  \end{class}
+
+  \begin{class}[text width=4.0cm]{Circle}{5.8,0}
+    \inherit{Shape}
+    \attribute{- radius : double}
+    \operation{+ area() : double}
+  \end{class}
+\end{tikzpicture}
+\end{tzcode}
+\end{tzexwide}
+
+\subsection{\texttt{pgf-umlsd} — диаграммы последовательностей}
+\label{subsec:pgf-umlsd}
+
+\noindent\textbf{Подключение:} \code{\textbackslash usepackage\{pgf-umlsd\}}.
+\textbf{Манифест:} \code{pgf-umlsd.toml} (\code{pgf-umlsd.sty}, версия \code{v0.7}).
+\textbf{Статус:} \statusbadge{tzRedBg}{tzRed}{preview} (\code{ME-L2/L3}, \code{HOSTED\_GUI}).
+
+Пакет строит поведенческие диаграммы последовательностей с линиями жизни, вызовами и комбинированными фрагментами.
+Команда \code{\textbackslash newthread} задаёт активный поток, а \code{\textbackslash newinst} добавляет участника со смещением.
+
+\begin{longtable}{@{}L{36mm}L{116mm}@{}}
+\caption{Основные окружения и команды пакета \texttt{pgf-umlsd}.}\\
+\toprule
+\rowcolor{tzTint}
+{\sffamily\footnotesize\bfseries\color{tzNavy}Команда или блок} & {\sffamily\footnotesize\bfseries\color{tzNavy}Назначение на диаграмме последовательностей} \\
+\midrule
+\endfirsthead
+\toprule
+\rowcolor{tzTint}
+{\sffamily\footnotesize\bfseries\color{tzNavy}Команда или блок} & {\sffamily\footnotesize\bfseries\color{tzNavy}Назначение на диаграмме последовательностей} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\code{sequencediagram} & Главное окружение диаграммы последовательностей. \\
+\code{\textbackslash newthread} & Создаёт активного участника с вертикальной полосой потока. \\
+\code{\textbackslash newinst} & Создаёт пассивного участника справа от предыдущего. \\
+\code{call} & Окружение синхронного вызова со стрелкой возврата. \\
+\code{messcall} & Окружение асинхронного сообщения без обязательного ответа. \\
+\code{sdblock} & Рамка комбинированного фрагмента (\code{alt}, \code{loop}, \code{opt}). \\
+\end{longtable}
+
+\textbf{Разбор вызова.}
+Поток \code{cli} вызывает метод \code{build(rev)} у участника \code{srv} и получает результат \code{pdf}.
+Необязательный аргумент \code{[2.4]} задаёт горизонтальный зазор между линиями жизни.
+
+\begin{tzexwide}{Пример 2.10.2 — синхронный вызов в \texttt{pgf-umlsd}}
+\begin{center}
+\begin{sequencediagram}
+  \newthread{cli}{Client}
+  \newinst[2.4]{srv}{Engine}
+  \begin{call}{cli}{build(rev)}{srv}{pdf}
+  \end{call}
+\end{sequencediagram}
+\end{center}
+\tcblower
+\begin{tzcode}
+% Вызов клиента к движку сборки.
+\begin{sequencediagram}
+  \newthread{cli}{Client}
+  \newinst[2.4]{srv}{Engine}
+  \begin{call}{cli}{build(rev)}{srv}{pdf}
+  \end{call}
+\end{sequencediagram}
+\end{tzcode}
+\end{tzexwide}
+
+\subsection{\texttt{pgfgantt} — графики работ (очередь \texttt{ST-DATA})}
+\label{subsec:pgfgantt}
+
+Пакет \code{pgfgantt} упомянут в каталоге \code{catalog.ts} для календарных графиков НИОКР.
+Мастер-преамбула этого справочника не загружает \code{pgfgantt.sty}, поэтому пример ниже приведён только как исходный код.
+Новые визуальные инструменты для таблиц и графиков Ганта относятся к очереди \code{ST-DATA}.
+
+\begin{longtable}{@{}L{36mm}L{116mm}@{}}
+\caption{Базовые команды пакета \texttt{pgfgantt} (справочно, без загрузки в сборку).}\\
+\toprule
+\rowcolor{tzTint}
+{\sffamily\footnotesize\bfseries\color{tzNavy}Команда или блок} & {\sffamily\footnotesize\bfseries\color{tzNavy}Назначение} \\
+\midrule
+\endfirsthead
+\toprule
+\rowcolor{tzTint}
+{\sffamily\footnotesize\bfseries\color{tzNavy}Команда или блок} & {\sffamily\footnotesize\bfseries\color{tzNavy}Назначение} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\code{ganttchart} & Задаёт шкалу времени от начальной до конечной позиции. \\
+\code{\textbackslash gantttitle} & Выводит заголовок периода или этапа над шкалой. \\
+\code{\textbackslash ganttbar} & Рисует полосу задачи с указанием старта и конца. \\
+\code{\textbackslash ganttlink} & Соединяет зависимые задачи стрелкой последовательности. \\
+\end{longtable}
+
+\begin{tcolorbox}[tzexcommon,colback=tzTint,title={Пример кода \texttt{pgfgantt} (справочно, без загрузки пакета)}]
+\begin{tzcode}
+% Требует \usepackage{pgfgantt} в отдельном файле.
+\begin{ganttchart}{1}{8}
+  \gantttitle{Недели}{8} \\
+  \ganttbar{Проектирование}{1}{3} \\
+  \ganttbar{Реализация}{4}{8}
+  \ganttlink{elem0}{elem1}
+\end{ganttchart}
+\end{tzcode}
+\end{tcolorbox}
+
+\section{Сводная матрица 18 TOML-манифестов расширений}
+\label{sec:toml-matrix}
+
+\begin{tzcallout}[tzAmber]{tzAmberBg}{ВНИМАНИЕ: отличие поиска файла от визуальной правки}
+Во всех 18 файлах \code{extensions/*.toml} поле \code{visual\_features} пока пусто (\code{[]}).
+Поиск \code{.sty} через \code{findtexmf} или \code{kpsewhich} не доказывает сборку или двустороннюю визуальную правку.
+Структурное сканирование научных конструкций выполняет отдельный модуль \code{packages.rs}.
+\end{tzcallout}
+
+Реестр \code{Registry::new()} загружает ровно 18 манифестов из каталога \code{extensions/}.
+В списке \code{requires\_files} указаны точные имена файлов из каждого TOML-файла.
+
+\begin{longtable}{@{}L{30mm}L{16mm}L{34mm}L{22mm}L{48mm}@{}}
+\caption{Все 18 TOML-манифестов расширений в TikZarium Studio.}\\
+\toprule
+\rowcolor{tzTint}
+{\sffamily\footnotesize\bfseries\color{tzNavy}Манифест} & {\sffamily\footnotesize\bfseries\color{tzNavy}Движок} & {\sffamily\footnotesize\bfseries\color{tzNavy}\texttt{requires\_files}} & {\sffamily\footnotesize\bfseries\color{tzNavy}Уровень} & {\sffamily\footnotesize\bfseries\color{tzNavy}Область и статус} \\
+\midrule
+\endfirsthead
+\toprule
+\rowcolor{tzTint}
+{\sffamily\footnotesize\bfseries\color{tzNavy}Манифест} & {\sffamily\footnotesize\bfseries\color{tzNavy}Движок} & {\sffamily\footnotesize\bfseries\color{tzNavy}\texttt{requires\_files}} & {\sffamily\footnotesize\bfseries\color{tzNavy}Уровень} & {\sffamily\footnotesize\bfseries\color{tzNavy}Область и статус} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\code{core.toml} & \texttt{xelatex} & \code{tikz.sty}, \code{pgf.sty}. & \texttt{ME-L3/L4}. & Базовое ядро CST (PGF/TikZ). \\
+\code{pgfplots.toml} & \texttt{xelatex} & \code{pgfplots.sty}. & \texttt{ME-L3/L4}. & Графики \code{axis}, \code{groupplot}, \code{polaraxis}. \\
+\code{tikz-3dplot.toml} & \texttt{xelatex} & \code{tikz-3dplot.sty}. & \texttt{ME-L3} (CST). & Камера \code{\textbackslash tdplotsetmaincoords} и 3D-проекция. \\
+\code{circuitikz.toml} & \texttt{xelatex} & \code{circuitikz.sty}. & \texttt{ME-L3}. & Схемы, двухполюсники и пин-якоря. \\
+\code{chemfig.toml} & \texttt{xelatex} & \code{chemfig.sty}, \code{mhchem.sty}. & \texttt{ME-L3} (CST). & Химия: теги \code{@\{a\}}, \code{\textbackslash chemmove}, \code{\textbackslash ce}. \\
+\code{modiagram.toml} & \texttt{xelatex} & \code{modiagram.sty}. & \texttt{ME-L3} (CST). & Орбитали \code{\textbackslash AO}, \code{\textbackslash MO} и \code{\textbackslash connect}. \\
+\code{tikz-cd.toml} & \texttt{xelatex} & \code{tikz-cd.sty}. & \texttt{ME-L3}. & Диаграммы \code{tikzcd} и стрелки \code{\textbackslash ar}. \\
+\code{forest.toml} & \texttt{xelatex} & \code{forest.sty}. & \texttt{ME-L3} (CST). & Деревья до глубины \code{MAX\_FOREST\_DEPTH = 32}. \\
+\code{tkz-euclide.toml} & \texttt{xelatex} & \code{tkz-euclide.sty}. & \texttt{ME-L3} (CST). & Планиметрия. \code{tkz-elements} — Lua (\code{\#65}). \\
+\code{tikz-optics.toml} & \texttt{xelatex} & \code{tikzlibrary\brk optics.code.tex}. & \texttt{ME-L3} (CST). & Оптика через \code{\textbackslash usetikzlibrary\{optics\}}. \\
+\code{quantikz.toml} & \texttt{xelatex} & \code{quantikz.sty}. & \texttt{ME-L3} (CST). & Квантовые схемы: кубиты и вентили. \\
+\code{tikz-timing.toml} & \texttt{xelatex} & \code{tikz-timing.sty}. & \texttt{ME-L2}. & Временные диаграммы. \code{QuickFix} и \code{F1}. \\
+\code{tikz-dimline.toml} & \texttt{xelatex} & \code{tikz-dimline.sty}. & \texttt{ME-L3} (CST). & Размерные линии \code{\textbackslash dimline[...]}. \\
+\code{stanli.toml} & \texttt{xelatex} & \code{stanli.sty}. & \texttt{ME-L3} (CST). & Строймеханика. Конфликт с \code{tikz-3dplot}. \\
+\code{siunitx.toml} & \texttt{xelatex} & \code{siunitx.sty}, \code{mathtools.sty}. & \texttt{ME-L2}. & Единицы СИ. Проверка в \code{Doctor}. \\
+\code{pgf-umlcd.toml} & \texttt{xelatex} & \code{pgf-umlcd.sty}, \code{tikzlibrary\brk umlcd.code.tex}. & \texttt{ME-L2/L3}. & \code{ST-UML}. Метка \code{preview / HOSTED\_GUI}. \\
+\code{pgf-umlsd.toml} & \texttt{xelatex} & \code{pgf-umlsd.sty}. & \texttt{ME-L2/L3}. & \code{ST-UML}. Метка \code{preview / HOSTED\_GUI}. \\
+\code{graphdrawing-\brk lua.toml} & \textbf{\texttt{lualatex}} & \code{tikzlibrary\brk graphdrawing.\brk code.tex}. & \texttt{ME-L2} (Lua). & Кейс \code{AI88 \#68}. Скрытый fallback запрещён. \\
+\end{longtable}
+
+% Глава 3. Внутреннее устройство («под капотом» TikZarium Studio).
+% Стандарт языка: УТР (ГОСТ Р 58049-2017), строгий режим.
+% Актуализация: 2026-12-27, ветка develop, коммит 24316c0.
+
+\chapter{Внутреннее устройство («под капотом» TikZarium Studio)}
+
+Эта глава собирает все архитектурные, метрические, защитные и операторские сведения студии.
+Они отделены от пользовательского справочника PGF/TikZ в главах~1 и~2, чтобы не мешать чтению примеров.
+Документ фиксирует точные параметры ветки \texttt{develop} на \textbf{2026-12-27} (коммит \texttt{24316c0}).
+
+% ---------------------------------------------------------------------------
+% Раздел 3.1
+% ---------------------------------------------------------------------------
+\section{Четырёхслойный стек PGF и точная метрика TeX/PDF}
+
+\subsection{Четыре слоя архитектуры}
+
+Стек PGF и TikZ делит работу на четыре последовательных слоя.
+Макросы верхнего уровня переходят в примитивы PDF и сохраняют авторскую логику.
 
 \begin{itemize}
-  \item \textbf{Системный слой (\code{pgfsys}):} файлы \code{pgfsys-xetex.def}, \code{pgfsys-luatex.def} и \code{pgfsys-pdftex.def} переводят пути и цвета в команды драйвера PDF.
+  \item \textbf{Системный слой (\code{pgfsys}):} файлы \code{pgfsys-xetex.def}, \code{pgfsys-luatex.def} и \code{pgfsys-pdftex.def} переводят пути и цвета в команды PDF.
   \item \textbf{Базовый слой (\code{pgfcore}, \code{pgfmath}, \code{pgffor}, \code{pgflayer}):} ядро хранит мягкие пути, матрицу \code{CTM}, формы, якоря и цикл \code{\textbackslash foreach}.
   \item \textbf{Утилитный слой (\code{pgfkeys}, \code{pgfcalendar}, \code{pgfparser}):} дерево ключей задаёт наследование через \code{/.style}, \code{/.append style} и \code{/.default}.
   \item \textbf{Фронтенд-слой (TikZ DSL и пакеты):} команды \code{\textbackslash draw}, \code{\textbackslash node}, \code{\textbackslash pic}, библиотеки и пакеты задают декларативный рисунок.
 \end{itemize}
 
-\subsection{Точная метрическая модель TeX и PDF}
+Приоритет свойств идёт от общих уровней к частным: дефолты, \code{every *}, \code{tikzpicture}, \code{scope}, команда и инлайн-ключи.
+
+\subsection{Точная метрика TeX и PDF}
 
 Типографский пункт TeX (\texttt{pt}) отличается от большого пункта PDF (\texttt{bp}).
 Смешение этих единиц даёт дрейф $0{,}56~\text{мм}$ на рисунке шириной $15~\text{см}$.
@@ -358,7 +2684,7 @@ PGF и TikZ образуют четыре слоя.
   1~\text{pt}_{\mathrm{TeX}} = 65536~\text{sp} = 2^{16}~\text{sp}.
 \end{equation}
 
-Крейты \code{pgf\_telemetry.rs} и \code{pgfmath.rs} применяют точные переводные коэффициенты к сантиметрам полотна:
+Модули \code{pgf\_telemetry.rs} и \code{pgfmath.rs} применяют точные коэффициенты перевода к сантиметрам полотна:
 
 \begin{equation}
   k_{\mathrm{pt/cm}} = \frac{72{,}27}{2{,}54} \approx 28{,}4527559~\text{pt/cm}, \qquad
@@ -375,17 +2701,21 @@ PGF и TikZ образуют четыре слоя.
   x_{\mathrm{cm}} = \frac{x_{\mathrm{sp}}}{65536 \cdot k_{\mathrm{pt/cm}}}.
 \end{equation}
 
-\subsection{Области видимости и перехватчики \texttt{every *}}
+\subsection{Аффинная матрица \texttt{CTM}}
 
-Состояние TikZ (цвет, толщина, шрифт, матрица \code{CTM}, \code{\textbackslash clip}) подчинено группированию TeX:
+Ключи \code{shift}, \code{rotate}, \code{scale}, \code{xslant}, \code{yslant}, \code{cm} и \code{reset cm} формируют аффинную матрицу \textbf{CTM} ($3\times 3$ в \texttt{cm}):
 
-\begin{itemize}
-  \item \textbf{Группы \code{\{...\}} и \code{\textbackslash begingroup\ldots\brk\textbackslash endgroup}:} ограничивают локальные \code{\textbackslash tikzset}, \code{\textbackslash colorlet} и \code{\textbackslash pgfmath\brk setmacro}.
-  \item \textbf{Область \code{\textbackslash begin\{scope\}[opts]\ldots\textbackslash end\{scope\}}:} изолирует локальный \code{CTM}, стили и \code{\textbackslash clip} (PDF \texttt{q \ldots Q}).
-  \item \textbf{Хуки \code{EVERY\_HOOKS}:} \code{every picture}, \code{every scope}, \code{every path}, \code{every node}, \code{every label} и \code{every pin} передают общие ключи.
-\end{itemize}
+\begin{equation}
+  \begin{pmatrix} x' \\ y' \\ 1 \end{pmatrix}
+  =
+  \begin{pmatrix} a & c & t_x \\ b & d & t_y \\ 0 & 0 & 1 \end{pmatrix}
+  \begin{pmatrix} x \\ y \\ 1 \end{pmatrix},
+  \qquad
+  |\det \mathbf{M}| = |ad - bc| > 10^{-9}.
+\end{equation}
 
-Приоритет свойств идёт от общих уровней к частным: дефолты, затем \code{every *}, затем \code{tikzpicture}, затем \code{scope}, далее команда и инлайн-ключи.
+Обратный пересчёт перетаскивания (\code{invert\_\brk world\_\brk delta\_\brk to\_\brk local}) требует $|\det \mathbf{M}| > 10^{-9}$.
+Ключ \code{transform canvas} искажает рамку страницы в PDF, поэтому детектор выдаёт код \code{PGF-\brk TRANSFORM-\brk CANVAS}.
 
 \begin{figure}[htbp]
 \centering
@@ -394,7 +2724,7 @@ PGF и TikZ образуют четыре слоя.
 
   \tikzset{layer/.append style={line width=0.6pt, rounded corners=2.2pt}}
 
-  \tikzset{layer/.append style={minimum width=130mm, minimum height=13mm, anchor=west}}
+  \tikzset{layer/.append style={minimum width=128mm, minimum height=14mm, anchor=west}}
 
   \tikzset{subbox/.style={draw=tzBorder!90!tzSlate, fill=white, line width=0.45pt}}
 
@@ -410,255 +2740,118 @@ PGF и TikZ образуют четыре слоя.
 
   \tikzset{darr/.style={-{Stealth[length=2.1mm,width=1.5mm]}, line width=0.6pt, dashed, color=tzAmber}}
 
-  \node[layer=tzNavy] (L4) at (0,52) {};
+  \node[layer=tzNavy] (L4) at (0,52.5) {};
 
-  \node[font=\sffamily\scriptsize\bfseries, text=tzNavy, anchor=west] at (2,55.5) {Слой 4 $\cdot$ Фронтенд (TikZ DSL и пакеты).};
+  \node[font=\sffamily\scriptsize\bfseries, text=tzNavy, anchor=west] at (2,56.5) {Слой 4 $\cdot$ Фронтенд (TikZ DSL и пакеты).};
 
-  \node[subbox, minimum width=36mm] at (22,49.5) {\texttt{\textbackslash draw, \textbackslash node, \textbackslash pic}};
+  \node[subbox, minimum width=36mm] at (21.5,49.8) {\texttt{\textbackslash draw, \textbackslash node, \textbackslash pic}};
 
-  \node[subbox, minimum width=41mm] at (63,49.5) {Библиотеки \texttt{calc}, \texttt{arrows.meta}};
+  \node[subbox, minimum width=40mm] at (62.5,49.8) {Библиотеки \texttt{calc}, \texttt{arrows.meta}};
 
-  \node[subbox, minimum width=42mm] at (107,49.5) {\texttt{pgfplots}, \texttt{circuitikz}, \texttt{tikz-cd}};
+  \node[subbox, minimum width=40mm] at (105.5,49.8) {\texttt{pgfplots}, \texttt{circuitikz}, \texttt{tikz-cd}};
 
   \node[layer=tzBlue] (L3) at (0,35) {};
 
-  \node[font=\sffamily\scriptsize\bfseries, text=tzBlue, anchor=west] at (2,38.5) {Слой 3 $\cdot$ Утилиты, ключи и слои.};
+  \node[font=\sffamily\scriptsize\bfseries, text=tzBlue, anchor=west] at (2,39) {Слой 3 $\cdot$ Утилиты, ключи и слои.};
 
-  \node[subbox, minimum width=36mm] at (22,32.5) {\texttt{pgfkeys} (\texttt{/.style}, \texttt{\#1})};
+  \node[subbox, minimum width=36mm] at (21.5,32.3) {\texttt{pgfkeys} (\texttt{/.style}, \texttt{\#1})};
 
-  \node[subbox, minimum width=41mm] at (63,32.5) {Хуки \texttt{every *}, \texttt{scope}};
+  \node[subbox, minimum width=40mm] at (62.5,32.3) {Хуки \texttt{every *}, \texttt{scope}};
 
-  \node[subbox, minimum width=42mm] at (107,32.5) {\texttt{pgfonlayer}, \texttt{backgrounds}};
+  \node[subbox, minimum width=40mm] at (105.5,32.3) {\texttt{pgfonlayer}, \texttt{backgrounds}};
 
-  \node[layer=tzTeal] (L2) at (0,18) {};
+  \node[layer=tzTeal] (L2) at (0,17.5) {};
 
   \node[font=\sffamily\scriptsize\bfseries, text=tzTeal, anchor=west] at (2,21.5) {Слой 2 $\cdot$ Базовый слой PGF (\texttt{pgfcore}).};
 
-  \node[subbox, minimum width=36mm] at (22,15.5) {Мягкие пути и стек \texttt{CTM}};
+  \node[subbox, minimum width=36mm] at (21.5,14.8) {Мягкие пути и стек \texttt{CTM}};
 
-  \node[subbox, minimum width=41mm] at (63,15.5) {Узлы и якоря \texttt{pgf@sh@ns@*}};
+  \node[subbox, minimum width=40mm] at (62.5,14.8) {Узлы и якоря \texttt{pgf@sh@ns@*}};
 
-  \node[subbox, minimum width=42mm] at (107,15.5) {\texttt{pgfmath}, \texttt{\textbackslash foreach}};
+  \node[subbox, minimum width=40mm] at (105.5,14.8) {\texttt{pgfmath}, \texttt{\textbackslash foreach}};
 
-  \node[layer=tzSlate] (L1) at (0,1) {};
+  \node[layer=tzSlate] (L1) at (0,0) {};
 
-  \node[font=\sffamily\scriptsize\bfseries, text=tzSlate, anchor=west] at (2,4.5) {Слой 1 $\cdot$ Системный слой (\texttt{pgfsys}) и PDF.};
+  \node[font=\sffamily\scriptsize\bfseries, text=tzSlate, anchor=west] at (2,4) {Слой 1 $\cdot$ Системный слой (\texttt{pgfsys}) и PDF.};
 
-  \node[subbox, minimum width=36mm] at (22,-1.5) {\texttt{pgfsys-xetex} (\texttt{xdvipdfmx})};
+  \node[subbox, minimum width=36mm] at (21.5,-2.7) {\texttt{pgfsys-xetex} (\texttt{xdvipdfmx})};
 
-  \node[subbox, minimum width=41mm] at (63,-1.5) {\texttt{pgfsys-luatex} (PDF)};
+  \node[subbox, minimum width=40mm] at (62.5,-2.7) {\texttt{pgfsys-luatex} (PDF)};
 
-  \node[subbox, minimum width=42mm] at (107,-1.5) {\texttt{/CropBox} (PDF \texttt{bp})};
+  \node[subbox, minimum width=40mm] at (105.5,-2.7) {\texttt{/CropBox} (PDF \texttt{bp})};
 
-  \node[bus, minimum width=34mm, minimum height=62mm, text width=31mm] (T2) at (153,26.5) {%
+  \node[bus, minimum width=34mm, minimum height=66.5mm, text width=30mm] (T2) at (151,26.25) {%
     Телеметрия Tier~2\par\vspace{4pt}%
     \normalfont\scriptsize
+
     \texttt{\_tz\_driver.tex}\\
+
     (в \texttt{work\_dir}).\par\vspace{3pt}
+
     Хуки\\
+
     \texttt{\textbackslash pgfmultipartnode}\\
+
     и \texttt{after end axis}.\par\vspace{3pt}
+
     Поток \texttt{\textbackslash wlog} (\texttt{-1}).\\
+
     0 \texttt{\textbackslash newwrite}.\par\vspace{3pt}
+
     \texttt{TZP:*} $\le 4096$.%
   };
 
-  \draw[arr] (65,45.5) -- (65,41.5);
+  \draw[arr] (64,45.5) -- (64,42);
 
-  \draw[arr] (65,28.5) -- (65,24.5);
+  \draw[arr] (64,28) -- (64,24.5);
 
-  \draw[arr] (65,11.5) -- (65,7.5);
+  \draw[arr] (64,10.5) -- (64,7);
 
-  \draw[darr] (130,49.5) -- (136,49.5);
+  \draw[darr] (128,49.8) -- (134,49.8);
 
-  \draw[darr] (130,32.5) -- (136,32.5);
+  \draw[darr] (128,32.3) -- (134,32.3);
 
-  \draw[darr] (130,15.5) -- (136,15.5);
+  \draw[darr] (128,14.8) -- (134,14.8);
 
-  \draw[darr] (130,-1.5) -- (136,-1.5);
+  \draw[darr] (128,-2.7) -- (134,-2.7);
+
 \end{tikzpicture}
 \caption{Четырёхслойная архитектура PGF/TikZ 3.1.10--3.1.12 и шина телеметрии Tier~2. Драйвер не меняет авторский файл и пишет записи \texttt{TZP:*} через поток \texttt{-1}.}
 \label{fig:pgf-layers}
 \end{figure}
 
-\subsection{Уровни 1--2: координаты, \texttt{CTM}, алгебра \texttt{calc} и \texttt{let\ldots in}}
-
-PGF/TikZ поддерживает \textbf{10} координатных систем (7 основных плюс касания, пересечения и сдвиги):
-
-\begin{enumerate}
-  \item \textbf{\texttt{canvas cs:}} явные смещения $(x, y)$ в единицах \texttt{cm}, \texttt{mm}, \texttt{pt}, \texttt{bp}, \texttt{in}, \texttt{em}, \texttt{ex}.
-  \item \textbf{\texttt{xyz cs:}} трёхмерные координаты $(x, y, z)$. Стандартный базис задаёт $\mathbf{e}_x = (1,0)$ (вправо), $\mathbf{e}_y = (0,1)$ (вверх) и $\mathbf{e}_z = (-0{,}385, -0{,}385)~\text{cm}$.
-  \item \textbf{\texttt{3d}-плоскости:} ключи \code{canvas is xy/xz/yz plane at ...} проецируют 2D-фигуры на грань в 3D.
-  \item \textbf{Полярная система:} \code{(\(\theta\):r)} и эллиптическая \code{(\(\theta\):rx and ry)} в градусах против часовой стрелки.
-  \item \textbf{\texttt{barycentric cs:}} взвешенное среднее $\mathbf{p} = \sum_i w_i \mathbf{p}_i / \sum_i w_i$ именованных узлов.
-  \item \textbf{\texttt{node cs:}} 9 базовых якорей (\code{center}, \code{north}, \code{south}, \code{east}, \code{west} и углы), \code{base}/\code{mid} и угловые точки \code{(N.35)}.
-  \item \textbf{\texttt{perpendicular cs:}} проекции \code{(A |- B)} $= (x_A, y_B)$ и \code{(A -| B)} $= (x_B, y_A)$.
-  \item \textbf{\texttt{tangent cs:}} точка касания окружности или эллипса из внешней точки.
-  \item \textbf{\texttt{intersection cs:}} пересечения линий и путей через \code{intersections}.
-  \item \textbf{Относительные сдвиги:} \code{+(dx,dy)}, \code{++(dx,dy)} и касательный шаг \code{([turn]angle:dist)}.
-\end{enumerate}
-
-Аффинную матрицу \textbf{CTM} ($3\times 3$ в \texttt{cm}) формируют ключи \code{shift}, \code{rotate}, \code{scale}, \code{xslant}, \code{yslant}, \code{cm} и \code{reset cm}:
-
-\begin{equation}
-  \begin{pmatrix} x' \\ y' \\ 1 \end{pmatrix}
-  =
-  \begin{pmatrix} a & c & t_x \\ b & d & t_y \\ 0 & 0 & 1 \end{pmatrix}
-  \begin{pmatrix} x \\ y \\ 1 \end{pmatrix},
-  \qquad
-  |\det \mathbf{M}| = |ad - bc| > 10^{-9}.
-\end{equation}
-
-Обратный пересчёт перетаскивания (\code{invert\_\brk world\_\brk delta\_\brk to\_\brk local}) требует $|\det \mathbf{M}| > 10^{-9}$.
-Ключ \code{transform canvas} искажает bounding box в PDF, поэтому детектор выдаёт код \code{PGF-\brk TRANSFORM-\brk CANVAS}.
-Библиотека \code{calc} внутри \code{(\$...\$)} считает линейные комбинации, доли \code{!t!}, повороты \code{!t!angle:}, длины \code{!len!angle:} и проекции \code{!(P)!}.
-Оператор \code{let \textbackslash p1=(...), \textbackslash n1=\{...\} in} сохраняет компоненты \code{\textbackslash x1}/\code{\textbackslash y1} в \texttt{pt} и скаляры в \code{\textbackslash n1}.
-
-\subsection{Уровень 3: 24 операции пути в \texttt{PathActionGraph}}
-
-Модуль \code{path\_graph.rs} разбирает \textbf{9 действий пути} (\code{PathActionKind}): \code{\textbackslash path}, \code{\textbackslash draw}, \code{\textbackslash fill}, \code{\textbackslash filldraw}, \code{\textbackslash pattern}, \code{\textbackslash shade}, \code{\textbackslash shadedraw}, \code{\textbackslash clip} и \code{\textbackslash useasboundingbox}.
-Сюда же входят модификаторы \code{preaction} и \code{postaction}.
-Перечисление \code{PathSegmentKind} содержит \textbf{17} вариантов AST (14 операторов сегментов плюс \code{MoveTo}, \code{EdgeSubpath} и \code{Cycle}):
-
-\begin{itemize}
-  \item \textbf{Линии и углы:} \code{MoveTo}, \code{--}, \code{|-} (\code{HVTo}), \code{-|} (\code{VHTo}), \code{edge[...]} и замыкание \code{-- cycle}.
-  \item \textbf{Кривые и дуги:} Безье \code{.. controls c1 and c2 ..}, гибкие \code{to[out,in,bend,looseness]}, \code{arc[...]} и \code{parabola[bend]}.
-  \item \textbf{Фигуры и графики:} \code{rectangle}, \code{circle}, \code{ellipse}, \code{grid}, \code{sin}/\code{cos}, мини-язык \code{svg "..."} и безопасный \code{plot} без \texttt{gnuplot}.
-  \item \textbf{Инлайн-вставки:} \code{node}, \code{coordinate} и \code{pic} с ключами \code{pos}, \code{midway}, \code{sloped}, \code{auto}, \code{swap}.
-\end{itemize}
-
-\subsection{Уровни 4--8: узлы, ключи, реляционная геометрия, \texttt{\textbackslash foreach} и пакеты}
-
-\begin{itemize}
-  \item \textbf{Уровень 4 (узлы и раскладки):} \code{\textbackslash node}, \code{\textbackslash coordinate}, \code{\textbackslash pic}, формы \code{shapes.*}, выноски \code{label}/\code{pin}, \code{positioning}, \code{fit}, \code{\textbackslash matrix}, \code{chains}, деревья и \code{\textbackslash graph}. Алгоритмический \code{graphdrawing} требует \texttt{LuaLaTeX} (\texttt{\#68}).
-  \item \textbf{Уровень 5 (ключи, слои и эффекты):} полный AST \code{pgfkeys} хранит порядок ключей и происхождение свойств (\code{PropertyProvenance}). Слои \code{pgfonlayer} и стек \code{\textbackslash clip} переводятся в SVG \code{<clipPath>}. Сюда же входят \code{arrows.meta}, \code{patterns.meta}, \code{shadings}, \code{fadings}, \code{shadows} и \code{spy}.
-  \item \textbf{Уровень 6 (реляционная геометрия):} библиотеки \code{intersections}, \code{through}, \code{angles} и \code{quotes}. В русских текстах активные кавычки \texttt{"} конфликтуют с \code{polyglossia}/\code{babel}. Детектор \code{detect\_\brk quotes\_\brk babel\_\brk warning} подсказывает подключить библиотеку \code{babel}. Сюда входят декорации, \code{turtle} и L-системы.
-  \item \textbf{Уровень 7 (программируемый TikZ):} безопасный вычислитель \code{pgfmath} работает без \code{eval} и \code{new Function}. Лимит глубины равен \code{MAX\_EXPR\_DEPTH = 32}. Модуль понимает \code{\textbackslash pgfmathsetmacro}, \code{\textbackslash tikzmath} (\code{MAX\_FOR\_STEPS = 1000}) и цикл \code{\textbackslash foreach} (\code{MAX\_FOREACH\_PREVIEW = 256}).
-  \item \textbf{Уровень 8 (научные пакеты):} пакеты \code{pgfplots}, \code{circuitikz}, \code{chemfig}, \code{tikz-cd}, \code{forest} и другие работают поверх уровней 1--7. Неразрешимые макросы TeX изолирует контракт \code{OPAQUE}.
-\end{itemize}
-
-\begin{figure}[htbp]
-\centering
-\begin{tikzpicture}[x=1cm, y=1cm, >=Stealth]
-  \tikzset{pt/.style={circle, fill=#1, inner sep=1.7pt}}
-
-  \draw[tzBorder!65, step=1, line width=0.35pt] (-0.5,-0.5) grid (12.5,5.0);
-
-  \draw[->, tzSlate, line width=0.6pt] (-0.5,0) -- (12.6,0) node[right, font=\sffamily\scriptsize]{$x$ (см)};
-
-  \draw[->, tzSlate, line width=0.6pt] (0,-0.5) -- (0,5.15) node[above, font=\sffamily\scriptsize]{$y$ (см)};
-
-  \tikzset{mainbox/.style={draw=tzNavy, fill=tzBlueBg, line width=0.7pt, rounded corners=2pt}}
-
-  \tikzset{mainbox/.append style={minimum width=2.4cm, minimum height=1.25cm, font=\sffamily\scriptsize\bfseries, text=tzNavy}}
-
-  \node[mainbox] (N) at (2.0, 2.2) {Узел \texttt{(N)}};
-
-  \foreach \anc/\pos in {north/above,south/below,east/right,west/left,north east/above right} {\fill[tzTeal] (N.\anc) circle (1.3pt);}
-
-  \node[font=\sffamily\tiny, text=tzTeal, anchor=south west] at (N.north east) {\texttt{N.north east}};
-
-  \node[font=\sffamily\tiny, text=tzTeal, anchor=north] at (N.south) {\texttt{N.south}};
-
-  \tikzset{lbln/.style={right, xshift=2pt, yshift=-2pt, fill=white, fill opacity=0.92}}
-
-  \tikzset{lbln/.append style={text opacity=1, inner sep=0.9pt, font=\sffamily\tiny, text=tzRed}}
-
-  \draw[->, tzRed, line width=0.55pt] (N.center) -- (N.32) node[lbln]{\texttt{(N.32)}};
-
-  \coordinate (A) at (4.8, 0.8);
-
-  \coordinate (B) at (8.5, 4.1);
-
-  \coordinate (P) at (5.3, 3.8);
-
-  \coordinate (H) at ($(A)!(P)!(B)$);
-
-  \coordinate (M) at ($(A)!0.42!(B)$);
-
-  \draw[tzBlue, line width=0.9pt] (A) -- (B);
-
-  \draw[tzAmber, line width=0.7pt, dashed] (P) -- (H);
-
-  \coordinate (h1) at ($(H)!0.22cm!(A)$);
-
-  \coordinate (h2) at ($(H)!0.22cm!(P)$);
-
-  \coordinate (h3) at ($(h1)+(h2)-(H)$);
-
-  \draw[tzAmber, line width=0.55pt] (h1) -- (h3) -- (h2);
-
-  \node[pt=tzNavy] at (A) {};
-
-  \node[pt=tzNavy] at (B) {};
-
-  \node[pt=tzAmber] at (P) {};
-
-  \node[pt=tzAmber] at (H) {};
-
-  \node[pt=tzTeal] at (M) {};
-
-  \node[font=\sffamily\scriptsize, below left, text=tzNavy] at (A) {$A$};
-
-  \node[font=\sffamily\scriptsize, above, text=tzNavy] at (B) {$B$};
-
-  \node[font=\sffamily\scriptsize, above, text=tzAmber] at (P) {$P$};
-
-  \node[font=\sffamily\tiny, right, xshift=2pt, yshift=2pt, text=tzAmber] at (H) {\texttt{H=\$(A)!(P)!(B)\$}};
-
-  \node[font=\sffamily\tiny, below right, xshift=1pt, yshift=-2pt, text=tzTeal] at (M) {\texttt{!0.42!}};
-
-  \draw[->, tzTeal, line width=0.7pt] (A) -- ++(25:1.5) node[right, font=\sffamily\tiny, text=tzTeal]{\texttt{+(25:1.5)}};
-
-  \begin{scope}[shift={(10.2,1.6)}, rotate=24]
-    \draw[tzRed!65, dashed, line width=0.5pt] (-0.3,-0.3) grid[step=0.6] (1.8,1.8);
-
-    \draw[->, tzRed, line width=0.75pt] (0,0) -- (1.85,0) node[right, font=\sffamily\tiny]{$x_{\mathrm{loc}}$};
-
-    \draw[->, tzRed, line width=0.75pt] (0,0) -- (0,1.85) node[above, font=\sffamily\tiny]{$y_{\mathrm{loc}}$};
-
-    \draw[tzNavy, fill=tzAmberBg, fill opacity=0.75, line width=0.65pt] (0.25,0.25) rectangle (1.45,1.1);
-
-    \node[font=\sffamily\tiny\bfseries, text=tzNavy] at (0.85,0.68) {CTM};
-  \end{scope}
-
-  \node[font=\sffamily\tiny, text=tzRed, align=center] at (10.5, 0.55) {\texttt{scope[shift=\{(10.2,1.6)\},}\\[-1pt]\texttt{rotate=24]}};
-\end{tikzpicture}
-\caption{Базовые конструкции PGF/TikZ. Слева: узел и якоря. В центре: сдвиг \texttt{+(25:1.5)}, доля \texttt{!0.42!} и проекция \texttt{calc}. Справа: локальная матрица CTM внутри \texttt{scope}.}
-\label{fig:coord-ctm}
-\end{figure}
-
-% Раздел 3.
-
+% ---------------------------------------------------------------------------
+% Раздел 3.2
+% ---------------------------------------------------------------------------
 \section{Двухрантаймное дерево Clean-TikZ CST и классы разрешимости}
 
 \subsection{Чистый исходник без меток \texttt{n1}}
 
-Инструменты студии пишут только чистый \texttt{.tex} и \texttt{.tikz} без служебных комментариев \texttt{\%\,tikzarium:\brk n1:\brk <hex>}.
-Старые файлы остаются читаемыми для обратной совместимости.
-Явная команда \code{tikz.\brk clean\_legacy\_n1} удаляет подтверждённые метки \texttt{n1}, но не трогает авторские комментарии и \code{verbatim}.
+Студия записывает только чистый TikZ без служебных hex-меток \texttt{\%\,tikzarium:\brk n1:\brk <hex>}.
+Старые файлы остаются читаемыми для совместимости.
+Явная команда \code{tikz.\brk clean\_legacy\_n1} удаляет подтверждённые метки \code{n1} и сохраняет авторские комментарии и \code{verbatim}.
 
 \subsection{Байтовый паритет Rust и TypeScript}
 
-Чтобы не добавлять \texttt{wasm-pack} в CI, студия держит два зеркальных парсера:
+Студия поддерживает два зеркальных парсера, чтобы не добавлять \code{wasm-pack} в конвейер CI:
 
 \begin{itemize}
-  \item \textbf{Ядро Rust:} \code{crates/\brk tikzarium-extensions/\brk src/\brk tikz\_cst/} содержит 14 модулей без regex.
-  \item \textbf{Зеркало TypeScript:} \code{apps/\brk tikzarium-studio-tauri/\brk src/\brk domain/\brk tikz-cst/} содержит 17 модулей для синхронного UI.
-  \item \textbf{Общий тест:} \code{tests/\brk tikz-cst-\brk patch-\brk contract-v1.json} сверяет границы токенов и планы патчей.
-  \item \textbf{Жёсткие лимиты:} \code{MAX\_CST\_SOURCE\_BYTES = 12 MiB}, \code{MAX\_GROUP\_DEPTH = 96}, \code{MAX\_CST\_NODES = 16\,384}.
-  \item \textbf{Защита UTF-16 и UTF-8:} функция \code{utf16\_to\_utf8\_byte} возвращает \code{None} и даёт русский отказ внутри суррогатной пары.
-  \item \textbf{Целостность патча:} \code{plan\_span\_replace} проверяет \code{SHA-256}, запрещает разрыв \texttt{CRLF} и отклоняет вставку токенов Class~C.
+  \item \textbf{Ядро Rust:} каталог \code{crates/\brk tikzarium-extensions/\brk src/\brk tikz\_cst/} содержит 14 модулей без регулярных выражений.
+  \item \textbf{Зеркало TypeScript:} каталог \code{apps/\brk tikzarium-studio-tauri/\brk src/\brk domain/\brk tikz-cst/} содержит 17 модулей для синхронного интерфейса.
+  \item \textbf{Общий контракт:} файл \code{apps/\brk tikzarium-studio-tauri/\brk tests/\brk tikz-cst-\brk patch-\brk contract-v1.json} сверяет границы токенов и планы патчей.
+  \item \textbf{Лимиты разбора:} \code{MAX\_CST\_SOURCE\_BYTES = 12 MiB}, \code{MAX\_GROUP\_DEPTH = 96}, \code{MAX\_CST\_NODES = 16\,384}.
+  \item \textbf{Индексы UTF-16 и UTF-8:} функция \code{utf16\_to\_utf8\_byte} возвращает \code{None} и выдаёт русский отказ внутри суррогатной пары.
+  \item \textbf{Проверка патча:} функция \code{plan\_span\_replace} сверяет \code{SHA-256}, бережёт переводы \texttt{CRLF} и отклоняет вставку токенов Class~C.
 \end{itemize}
 
 \subsection{Классы разрешимости (A / B / C)}
 
-Парсер \code{parse\_tikz\_cst} не отклоняет весь документ из-за неизвестного макроса.
+Парсер \code{parse\_tikz\_cst} не отклоняет весь исходник из-за неизвестного макроса.
 Каждая команда получает один из трёх классов \code{DecidabilityClass}.
 
 \begin{center}
 \small
-\begin{tabular}{@{}L{28mm}L{26mm}L{54mm}L{52mm}@{}}
+\begin{tabular}{@{}L{24mm}L{29mm}L{51mm}L{48mm}@{}}
 \toprule
 \rowcolor{tzTint}
 {\sffamily\bfseries\color{tzNavy}Класс} & {\sffamily\bfseries\color{tzNavy}Узел CST} & {\sffamily\bfseries\color{tzNavy}Примеры конструкций} & {\sffamily\bfseries\color{tzNavy}Реакция парсера и патчера} \\
@@ -670,13 +2863,15 @@ PGF/TikZ поддерживает \textbf{10} координатных сист�
 \end{tabular}
 \end{center}
 
-\begin{tzcallout}[tzBlue]{tzBlueBg}{ПРИМЕЧАНИЕ: исключение для LuaLaTeX}
-Звёздочка в таблице означает, что \code{\textbackslash directlua} разрешают только явные профили \texttt{LuaLaTeX} (\texttt{\#65}, \texttt{\#68}, \texttt{\#86}).
+\begin{tzcallout}[tzBlue]{tzBlueBg}{ПРИМЕЧАНИЕ: поведение \code{\textbackslash directlua} и LuaLaTeX}
+В дереве CST команда \code{\textbackslash directlua} всегда остаётся узлом \code{Class C} (\code{RefusedControlNode}).
+Явный выбор профиля \texttt{LuaLaTeX} разрешает компиляцию кейсов \texttt{\#65}, \texttt{\#68} и \texttt{\#86} без скрытого отката.
+Визуальный патч CST для самой команды \code{\textbackslash directlua} остаётся заблокированным.
 \end{tzcallout}
 
-\subsection{Четыре режима редактируемости параметров}
+\subsection{Четыре режима редактируемости}
 
-Функция \code{classify\_token\_editability} защищает авторские формулы и связи при работе на холсте:
+Функция \code{classify\_token\_editability} защищает авторские формулы и связи на холсте:
 
 \begin{enumerate}
   \item \textbf{\code{FreeLiteral}:} свободное число или размер (\code{2.40cm}). Патчер меняет число и сохраняет единицу.
@@ -729,51 +2924,53 @@ PGF/TikZ поддерживает \textbf{10} координатных сист�
   \node[font=\sffamily\tiny\bfseries, text=tzBlue, fill=white, inner sep=1.5pt] at (51,46) {Контракт: \texttt{tikz-cst-patch-contract-v1.json}.};
 
   \node[font=\sffamily\tiny, text=tzTeal, fill=white, inner sep=1.5pt] at (80,1.5) {Атомарный патч и откат по \texttt{Ctrl+Z}.};
+
 \end{tikzpicture}
 \caption{Поток данных Clean-TikZ в TikZarium Studio. Зеркальный CST и телеметрия Tier~2 питают холст, а фиксация строит один обратимый \texttt{MultiSpanCheckedPatch}.}
 \label{fig:cst-dataflow}
 \end{figure}
 
-% Раздел 4.
+% ---------------------------------------------------------------------------
+% Раздел 3.3
+% ---------------------------------------------------------------------------
+\section{Двухуровневая геометрия, телеметрия PGF и проверка \texttt{.fls}}
 
-\section{Двухуровневая геометрия, телеметрия PGF и верификация \texttt{.fls}}
-
-\subsection{Уровень Tier~1: синхронный drag без IPC}
+\subsection{Уровень Tier~1: синхронное перетаскивание без IPC}
 
 На событие \code{pointermove} граф \code{SceneDependencyDag} (\code{dependencyDag.ts}) обновляет только затронутый конус зависимостей.
-Время пересчёта держится ниже \textbf{2~мс} при \textbf{0} вызовах IPC.
-Граф берёт реальные габариты узлов из кэша \code{intrinsicAnchorOffsetsCm}, который строит Tier~2.
+Пересчёт длится меньше \textbf{2~мс} при \textbf{0} вызовах IPC.
+Граф берёт смещения якорей из \code{resolveAnchorOffset} (\code{relationalGeometrySolver.ts}) и полей \code{anchorOffsetX}/\code{anchorOffsetY} (\code{CanvasStage.tsx}).
 На событие \code{pointerup} клиент формирует один атомарный \code{MultiSpanCheckedPatch}.
 
 \subsection{Уровень Tier~2: неинвазивная телеметрия через поток \texttt{-1}}
 
 Модуль \code{crates/\brk tikzarium-core/\brk src/\brk pgf\_telemetry.rs} создаёт \code{\_tz\_driver.tex} и \code{\_tz\_pgf\_telemetry.tex} только в \code{work\_dir}.
-Авторский файл не меняется.
-Публикационный экспорт \code{tz\_export\_pdf} всегда компилирует чистый исходник без драйвера.
+Авторский исходник остаётся нетронутым.
+Публикационный экспорт \code{tz\_export\_pdf} всегда компилирует чистый файл без драйвера.
 
 \begin{itemize}
   \item \textbf{Отключение рекурсии:} драйвер вызывает \code{\textbackslash tikzexternaldisable}.
-  \item \textbf{Точки съёма:} обёртка читает 4-аргументный \code{\textbackslash pgfmultipartnode} PGF~3.x и хук \code{after end axis}.
-  \item \textbf{Поток журнала:} записи \code{TZP:P0}, \code{P1}, \code{O}, \code{N}, \code{NS}, \code{NM}, \code{C}, \code{A}, \code{X0/X1}, \code{XL0/XL1} идут в \code{\textbackslash wlog} (stream \texttt{-1}, 0~\code{\textbackslash newwrite}).
-  \item \textbf{Жёсткий лимит:} парсер принимает не более \code{MAX\_TELEMETRY\_RECORDS = 4096} записей.
-  \item \textbf{Нулевой сдвиг рамки:} съём идёт в \code{pgfinterruptboundingbox}, поэтому сдвиг \code{/CropBox} равен \textbf{0,00000~pt}.
-  \item \textbf{Точность масштаба:} пересчёт из $72{,}27~\text{pt/дюйм}$ и $72{,}00~\text{bp/дюйм}$ держит совмещение SVG и PDF лучше \textbf{0,05~мм}.
-  \item \textbf{Диагностика:} функция \code{remap\_telemetry\_node\_lines} сохраняет точные номера строк исходника.
+  \item \textbf{Точки съёма:} обёртка перехватывает 4-аргументный \code{\textbackslash pgfmultipartnode} PGF~3.x и хук \code{after end axis}.
+  \item \textbf{Поток журнала:} записи \code{TZP:P0}, \code{P1}, \code{N}, \code{NS}, \code{NM}, \code{C}, \code{A}, \code{X0/X1} и \code{XL0/XL1} идут в \code{\textbackslash wlog} (поток \texttt{-1}). Тег \code{TZP:O} пишет отложенный \code{\textbackslash write-1} (0~\code{\textbackslash newwrite}).
+  \item \textbf{Лимит записей:} константа \code{MAX\_TELEMETRY\_RECORDS = 4096} ограничивает каждую коллекцию (\code{pics}, \code{nodes}, \code{axes}) отдельно.
+  \item \textbf{Нулевой сдвиг рамки:} съём идёт внутри \code{pgfinterruptboundingbox}, поэтому сдвиг \code{/CropBox} равен \textbf{0,00000~pt}.
+  \item \textbf{Точность масштаба:} пересчёт из $72{,}27~\text{pt/in}$ и $72{,}00~\text{bp/in}$ держит совмещение SVG и PDF лучше \textbf{0,05~мм}.
+  \item \textbf{Обратный маппинг строк:} функция \code{remap\_telemetry\_node\_lines} сохраняет точные номера строк исходника.
 \end{itemize}
 
-\subsection{Сквозная проверка зависимостей \texttt{.fls} и защита от симлинков}
+\subsection{Сквозная проверка \texttt{.fls} и защита от симлинков}
 
-В волне 2 проверка свежести сборки стала сквозной и закрывает атаки через симлинки.
-Контур связывает три компонента:
+Сквозная проверка связывает пути из файла \texttt{.fls} с пред- и постснимками проекта и отклоняет подмену:
 
 \begin{itemize}
-  \item \textbf{\code{BuildArtifact.recorded\_inputs}:} функция \code{parse\_fls\_with\_cwd\_preserving\_links} в \code{build.rs} сохраняет исходные неканонизированные пути \texttt{INPUT} из файла \texttt{.fls}.
-  \item \textbf{\code{SnapshotProjectBaseline::capture}:} снимок до запуска драйвера пишет хеши \code{SHA-256} файлов внутри \code{project\_root}. Прямой путь без драйвера берёт \code{ProjectBuildBaseline}.
-  \item \textbf{\code{SnapshotProjectBaseline::verify}:} проверка в \code{tex\_underlay.rs} сверяет записанные пути \texttt{.fls} с базовым снимком и флагом полноты рекордера.
+  \item \textbf{\code{BuildArtifact.recorded\_inputs}:} функция \code{parse\_fls\_with\_cwd\_preserving\_links} в \code{build.rs} сохраняет исходные неканонизированные пути \texttt{INPUT} без раскрытия ссылок.
+  \item \textbf{\code{SnapshotProjectBaseline::capture}:} снимок до запуска драйвера пишет хеши \code{SHA-256} файлов внутри \code{project\_root}. Прямая сборка берёт \code{ProjectBuildBaseline}.
+  \item \textbf{\code{SnapshotProjectBaseline::verify}:} проверка в \code{tex\_underlay.rs} сверяет пути \texttt{.fls}, хеши и флаг полноты рекордера.
 \end{itemize}
 
-Верификатор отклоняет выход симлинка за пределы \code{project\_root} и любые внутрипроектные симлинки на пути к входному файлу.
-Если файл изменился или рекордер неполный, сборка теряет статус свежей (fail-closed).
+Верификатор отклоняет выход симлинка за пределы \code{project\_root} и внутрипроектные симлинки к входным файлам.
+Если файл изменился или рекордер оборвался, сборка теряет свежий статус (fail-closed).
+При ошибке \code{File \textasciigrave./...' not found} сборочный путь откатывается на прямую сборку \code{compile\_source}.
 
 \begin{figure}[htbp]
 \centering
@@ -815,230 +3012,25 @@ PGF/TikZ поддерживает \textbf{10} координатных сист�
   \draw[arr] (S4.east) -- (OK.west);
 
   \draw[fail] (S4.south) -- (ERR.north);
+
 \end{tikzpicture}
 \caption{Сквозная проверка \texttt{.fls} в волне 2. Исходные пути \texttt{INPUT} сохраняют симлинки, чтобы \texttt{verify} отклонял подмену до публикации свежего статуса.}
 \label{fig:fls-verify}
 \end{figure}
 
-% Раздел 5.
-
-\section{Матрица поддержки базы и библиотек PGF/TikZ}
-
-\subsection{Уровни зрелости \texttt{ME-L1..ME-L4}}
-
-Шкала \texttt{ME} отделяет простое чтение от проверенной двусторонней правки.
-
-\begin{center}
-\small
-\begin{tabular}{@{}L{22mm}L{138mm}@{}}
-\toprule
-\rowcolor{tzTint}
-{\sffamily\bfseries\color{tzNavy}Уровень} & {\sffamily\bfseries\color{tzNavy}Критерий приёмки} \\
-\midrule
-\textbf{\texttt{ME-L1}} & Приложение открывает и показывает исходник без сбоя. \\
-\textbf{\texttt{ME-L2}} & Работают редактор и сборка, а также диагностика, отмена и экспорт в режиме \code{OPAQUE}. \\
-\textbf{\texttt{ME-L3}} & Работают узкие визуальные операции с обратимым патчем \code{SourcePatch}. \\
-\textbf{\texttt{ME-L4}} & Проверена двусторонняя правка заявленного подмножества без потери байтов. \\
-\bottomrule
-\end{tabular}
-\end{center}
-
-\subsection{Поддержка 8 уровней базового PGF/TikZ}
-
-\begin{longtable}{@{}L{34mm}L{21mm}L{53mm}L{52mm}@{}}
-\caption{Поддержка 8 уровней PGF/TikZ в ядре CST и \texttt{StudioControlEngine}.}\\
-\toprule
-\rowcolor{tzTint}
-{\sffamily\footnotesize\bfseries\color{tzNavy}Уровень / волна} & {\sffamily\footnotesize\bfseries\color{tzNavy}Статус \texttt{ME}} & {\sffamily\footnotesize\bfseries\color{tzNavy}Операции \texttt{ARCH-API-01}} & {\sffamily\footnotesize\bfseries\color{tzNavy}Ограничения} \\
-\midrule
-\endfirsthead
-\toprule
-\rowcolor{tzTint}
-{\sffamily\footnotesize\bfseries\color{tzNavy}Уровень / волна} & {\sffamily\footnotesize\bfseries\color{tzNavy}Статус \texttt{ME}} & {\sffamily\footnotesize\bfseries\color{tzNavy}Операции \texttt{ARCH-API-01}} & {\sffamily\footnotesize\bfseries\color{tzNavy}Ограничения} \\
-\midrule
-\endhead
-\bottomrule
-\endfoot
-\textbf{Ядро CST} (\texttt{TS-1}) & \texttt{ME-L3/L4}. & \code{tikz.cst.parse}, \code{patch}, \code{clean\_legacy\_n1}. & До 12~MiB и глубина 96. Карточка и ручки работают в UI. \\
-\textbf{1. Координаты и CTM} & \texttt{ME-L3/L4} (2D). & \code{tikz.coord.convert\_system}, \code{tikz.scope.wrap}. & 3D в \texttt{ME-L2+T2}. Предупреждение \code{PGF-TRANSFORM-CANVAS}. \\
-\textbf{2. \texttt{calc} и \texttt{let\ldots in}} & \texttt{ME-L3/L4}. & \code{tikz.calc.construct}. & Поддержка \code{!t!}, \code{!len!angle:}, \code{!(P)!}, \code{\textbackslash x1/\textbackslash y1} в \texttt{pt}. \\
-\textbf{3. Автомат путей} & \texttt{ME-L3/L4}. & \code{tikz.path.inspect\_segments}, \code{append\_segment}, \code{convert\_segment}, \code{upsert\_inline\_node}. & 9 действий и 17 вариантов AST. Безопасный \code{plot} без \code{gnuplot}. \\
-\textbf{4. Узлы и раскладки} & \texttt{ME-L3/L4+T2}. & \code{tikz.node.*}, \code{tikz.matrix.*}, \code{tikz.chain.*}, \code{tikz.tree.*}, \code{tikz.graph.*}. & \code{graphdrawing} требует \texttt{LuaLaTeX}. Есть проверка \code{\textbackslash\&} в \code{beamer}. \\
-\textbf{5. Ключи и эффекты} & \texttt{ME-L3/L4}. & \code{tikz.style.*}, \code{tikz.layer.*}, \code{tikz.arrow\_meta.patch}, \code{tikz.decoration.patch}, \code{tikz.spy.upsert}. & Полный AST \code{pgfkeys}. Стек \code{<clipPath>} в SVG. \\
-\textbf{6. Реляционная геометрия} & \texttt{ME-L3/L4}. & \code{tikz.geom.intersect}, \code{perpendicular}, \code{circle\_through}, \code{angle\_pic}. & Проверка \code{quotes}/\code{babel}. Точки пересечения: \code{DerivedZeroDof}. \\
-\textbf{7. Программируемый TikZ} & \texttt{ME-L3}. & \code{tikz.math.eval}, \code{tikz.tikzmath.*}, \code{tikz.foreach.inspect}. & Без \code{eval}. Глубина 32. Превью \code{\textbackslash foreach} до 256 шагов. \\
-\textbf{8. Научные пакеты} & \texttt{ME-L3/L4}*. & 9 операций \code{tikz.pkg.*} (см. раздел~6). & Неизвестные макросы и \code{\textbackslash input} остаются в \texttt{OPAQUE}. \\
-\end{longtable}
-
-\subsection{Библиотеки \texttt{\textbackslash usetikzlibrary} и \texttt{\textbackslash usepgfplotslibrary}}
-
-Каталог \code{TIKZ\_LIBRARIES} содержит \textbf{42} библиотеки TikZ, а \code{PGFPLOTS\_LIBRARIES} — \textbf{4} библиотеки PGFPlots.
-Таблица ниже включает \textbf{28} ключевых библиотек TikZ (включая все частотные из курсов МГУ), compat-запись \code{overlay-beamer-styles} и все \textbf{4} библиотеки PGFPlots.
-
-\begin{longtable}{@{}L{46mm}R{19mm}R{19mm}R{16mm}L{54mm}@{}}
-\caption{Матрица ключевых библиотек TikZ и PGFPlots (частоты из 5 курсов МГУ).}\\
-\toprule
-\rowcolor{tzTint}
-{\sffamily\footnotesize\bfseries\color{tzNavy}Библиотека} & {\sffamily\footnotesize\bfseries\color{tzNavy}Объявл.} & {\sffamily\footnotesize\bfseries\color{tzNavy}В 573 рис.} & {\sffamily\footnotesize\bfseries\color{tzNavy}В 20 обр.} & {\sffamily\footnotesize\bfseries\color{tzNavy}Статус в каталоге} \\
-\midrule
-\endfirsthead
-\toprule
-\rowcolor{tzTint}
-{\sffamily\footnotesize\bfseries\color{tzNavy}Библиотека} & {\sffamily\footnotesize\bfseries\color{tzNavy}Объявл.} & {\sffamily\footnotesize\bfseries\color{tzNavy}В 573 рис.} & {\sffamily\footnotesize\bfseries\color{tzNavy}В 20 обр.} & {\sffamily\footnotesize\bfseries\color{tzNavy}Статус в каталоге} \\
-\midrule
-\endhead
-\bottomrule
-\endfoot
-\multicolumn{5}{@{}l}{\cellcolor{tzBlueBg}{\sffamily\scriptsize\bfseries\color{tzNavy}Библиотеки TikZ (28 из 42 в \texttt{TIKZ\_LIBRARIES} + 1 compat-note).}} \\
-\code{arrows.meta} & 136 & 428 & 11 & Есть. \texttt{ME-L3}, \code{SC-PATH-009}. \\
-\code{calc} & 135 & 299 & 9 & Есть. Модуль \code{coord\_calc.rs}. \\
-\code{positioning} & 103 & 78 & 4 & Есть. \texttt{ME-L3}. \\
-\code{patterns} & 120 & 65 & 3 & Есть. \texttt{ME-L3}. \\
-\code{shapes.geometric} & 66 & 58 & 5 & Есть. \texttt{ME-L3}. \\
-\code{quotes} & 4 & 55 & 6 & Есть. Проверка \code{babel}/\code{polyglossia}. \\
-\code{intersections} & 2 & 47 & 3 & Есть. \code{SC-GEO-001/004}. \\
-\code{angles} & 4 & 46 & 5 & Есть. \code{SC-GEO-008}. \\
-\code{patterns.meta} & 2 & 40 & 3 & Есть. \code{PGF-PATTERNS-META}. \\
-\code{shapes.arrows} & 2 & 40 & 3 & Есть. Справка \code{F1}. \\
-\code{decorations.pathmorphing} & 95 & 35 & 1 & Есть. \texttt{ME-L3}. \\
-\code{backgrounds} & 34 & 25 & 1 & Есть. \code{pgfonlayer}. \\
-\code{decorations.pathreplacing} & 93 & 24 & 3 & Есть. \texttt{ME-L3}. \\
-\code{decorations.markings} & 84 & 24 & 1 & Есть. \code{PGF-DECOR-MARKINGS}. \\
-\code{shadings} & 0 & 7 & 1 & Есть. Справка \code{F1}. \\
-\code{fit} & 62 & 0 & 0 & Есть. \code{upsert\_fit}. \\
-\code{3d} & 24 & 0 & 0 & Есть. \code{PGF-3D-LIB}. \\
-\code{babel} & 2 & 0 & 0 & Есть. Совместимость \code{quotes}. \\
-\code{matrix} & --- & --- & --- & Есть. \code{layouts.rs}. \\
-\code{chains} & --- & --- & --- & Есть. \code{layouts.rs}. \\
-\code{trees} & --- & --- & --- & Есть. Лимит \code{MAX\_TREE\_DEPTH}. \\
-\code{mindmap} & --- & --- & --- & Есть. \code{layouts.rs}. \\
-\code{graphs} & --- & --- & --- & Есть. Чистый \texttt{XeLaTeX}. \\
-\code{graphdrawing} & --- & --- & --- & Есть. Только \texttt{LuaLaTeX} (\texttt{\#68}). \\
-\code{through} & --- & --- & --- & Есть. \code{relational\_geom.rs}. \\
-\code{math} & --- & --- & --- & Есть. \code{tikzmath.rs}. \\
-\code{spy} & --- & --- & --- & Есть. \code{tikz.spy.upsert}. \\
-\code{optics} & --- & --- & --- & Есть. Через \code{\textbackslash usetikzlibrary}. \\
-\code{overlay-beamer-styles} & 1 & 0 & 0 & \statusbadge{tzRedBg}{tzRed}{Нет} Compat-note для Beamer. \\
-\midrule
-\multicolumn{5}{@{}l}{\cellcolor{tzTealBg}{\sffamily\scriptsize\bfseries\color{tzNavy}Библиотеки PGFPlots (4 из 4 в \texttt{PGFPLOTS\_LIBRARIES}).}} \\
-\code{fillbetween} & 2 & 47 & 3 & Есть. \code{QuickFix}. \\
-\code{statistics} & 1 & 6 & 1 & Есть. \code{QuickFix}. \\
-\code{groupplots} & 28 & 5 & 1 & Есть. \code{groupplot} CST. \\
-\code{polar} & 0 & 0 & 0 & Есть. \code{polaraxis} CST. \\
-\end{longtable}
-
-% Раздел 6.
-
-\section{Матрица поддержки 18 пакетов научных расширений}
-
-\begin{tzcallout}[tzAmber]{tzAmberBg}{ВНИМАНИЕ: отличие Discovery от визуальной правки}
-Во всех 18 файлах \code{extensions/*.toml} поле \code{visual\_features} пока пусто (\code{[]}).
-Поиск \code{.sty} через \code{kpsewhich} не повышает \code{compilation\_verified} и \code{visual\_editable}.
-Структурное сканирование 11 научных экосистем ведёт отдельный модуль \code{packages.rs}.
-\end{tzcallout}
-
-\subsection{Все 18 TOML-манифестов расширений}
-
-Реестр \code{Registry::new()} загружает ровно \textbf{18} манифестов (\code{deny\_unknown\_fields}).
-В списке \code{requires\_files} разрешены от 1 до 32 безопасных имён файлов без \code{..} и ведущих точек.
-
-\begin{longtable}{@{}L{30mm}L{16mm}L{34mm}L{24mm}L{56mm}@{}}
-\caption{Все 18 TOML-манифестов расширений в TikZarium Studio.}\\
-\toprule
-\rowcolor{tzTint}
-{\sffamily\footnotesize\bfseries\color{tzNavy}Манифест} & {\sffamily\footnotesize\bfseries\color{tzNavy}Движок} & {\sffamily\footnotesize\bfseries\color{tzNavy}\texttt{requires\_files}} & {\sffamily\footnotesize\bfseries\color{tzNavy}Уровень} & {\sffamily\footnotesize\bfseries\color{tzNavy}Область и статус} \\
-\midrule
-\endfirsthead
-\toprule
-\rowcolor{tzTint}
-{\sffamily\footnotesize\bfseries\color{tzNavy}Манифест} & {\sffamily\footnotesize\bfseries\color{tzNavy}Движок} & {\sffamily\footnotesize\bfseries\color{tzNavy}\texttt{requires\_files}} & {\sffamily\footnotesize\bfseries\color{tzNavy}Уровень} & {\sffamily\footnotesize\bfseries\color{tzNavy}Область и статус} \\
-\midrule
-\endhead
-\bottomrule
-\endfoot
-\code{core.toml} & \texttt{xelatex} & \code{tikz.sty}, \code{pgf.sty}. & \texttt{ME-L3/L4}. & Базовое ядро CST. \\
-\code{pgfplots.toml} & \texttt{xelatex} & \code{pgfplots.sty}. & \texttt{ME-L3/L4}. & \code{axis}, \code{groupplot}, \code{polaraxis}, \code{pgfplotstable}. \\
-\code{tikz-3dplot.toml} & \texttt{xelatex} & \code{tikz-3dplot.sty}. & \texttt{ME-L3} (CST). & Камера \code{\textbackslash tdplotsetmaincoords} и 3D-проекция. \\
-\code{circuitikz.toml} & \texttt{xelatex} & \code{circuitikz.sty}. & \texttt{ME-L3}. & Двухполюсники и пин-якоря. Ф4 в очереди. \\
-\code{chemfig.toml} & \texttt{xelatex} & \code{chemfig.sty}, \code{mhchem.sty}. & \texttt{ME-L3} (CST). & Теги \code{@\{a\}}, \code{\textbackslash chemmove} и \code{\textbackslash ce}. \\
-\code{modiagram.toml} & \texttt{xelatex} & \code{modiagram.sty}. & \texttt{ME-L3} (CST). & Орбитали \code{\textbackslash AO}, \code{\textbackslash MO} и \code{\textbackslash connect}. \\
-\code{tikz-cd.toml} & \texttt{xelatex} & \code{tikz-cd.sty}. & \texttt{ME-L3}. & Диаграммы \code{tikzcd} и стрелки \code{\textbackslash ar}. \\
-\code{forest.toml} & \texttt{xelatex} & \code{forest.sty}. & \texttt{ME-L3} (CST). & Деревья до глубины \code{MAX\_FOREST\_DEPTH = 32}. \\
-\code{tkz-euclide.toml} & \texttt{xelatex} & \code{tkz-euclide.sty}. & \texttt{ME-L3} (CST). & Геометрия на плоскости. \code{tkz-elements} — Lua. \\
-\code{tikz-optics.toml} & \texttt{xelatex} & \code{tikzlibrary\brk optics.code.tex}. & \texttt{ME-L3} (CST). & Подключайте через \code{\textbackslash usetikzlibrary\{optics\}}. \\
-\code{quantikz.toml} & \texttt{xelatex} & \code{quantikz.sty}. & \texttt{ME-L3} (CST). & Строки кубитов и квантовые вентили. \\
-\code{tikz-timing.toml} & \texttt{xelatex} & \code{tikz-timing.sty}. & \texttt{ME-L2}. & Временные диаграммы. \code{QuickFix} и \code{F1}. \\
-\code{tikz-dimline.toml} & \texttt{xelatex} & \code{tikz-dimline.sty}. & \texttt{ME-L3} (CST). & Размерные линии \code{\textbackslash dimline[...]}. \\
-\code{stanli.toml} & \texttt{xelatex} & \code{stanli.sty}. & \texttt{ME-L3} (CST). & Строительная механика. Ф4 в очереди. \\
-\code{siunitx.toml} & \texttt{xelatex} & \code{siunitx.sty}, \code{mathtools.sty}. & \texttt{ME-L2}. & Единицы СИ. Проверка в \code{Doctor}. \\
-\code{pgf-umlcd.toml} & \texttt{xelatex} & \code{pgf-umlcd.sty}, \code{umlcd.code.tex}. & \texttt{ME-L2/L3}. & \code{ST-UML}. Метка \code{preview / HOSTED\_GUI}. \\
-\code{pgf-umlsd.toml} & \texttt{xelatex} & \code{pgf-umlsd.sty}. & \texttt{ME-L2/L3}. & \code{ST-UML}. Метка \code{preview / HOSTED\_GUI}. \\
-\code{graphdrawing-\brk lua.toml} & \textbf{\texttt{lualatex}} & \code{tikzlibrary\brk graphdrawing.\brk code.tex}. & \texttt{ME-L2} (Lua). & Кейс \texttt{AI88 \#68}. Скрытый fallback запрещён. \\
-\end{longtable}
-
-\subsection{Компаньоны и пакет \texttt{pgfgantt} (очередь \texttt{ST-DATA})}
-
-Помимо 18 манифестов, каталог и научные рисунки учитывают четыре дополнительных пакета:
-
-\begin{itemize}
-  \item \textbf{\code{siunitx} и \code{mathtools}:} задают единицы СИ и расширенную математику внутри подписей узлов.
-  \item \textbf{\code{physics}:} даёт нотацию \code{\textbackslash ket}, \code{\textbackslash bra} и \code{\textbackslash dv} в квантовых рисунках.
-  \item \textbf{\code{pgfplotstable}:} читает статические файлы \texttt{.dat}/\texttt{.csv} внутри \code{pgfplots} с учётом хешей.
-  \item \textbf{\code{pgfgantt}:} описан в каталоге \code{catalog.ts} для графиков НИОКР. Новые UI-инструменты отложены в \texttt{ST-DATA}.
-\end{itemize}
-
-\subsection{Явная граница движков: \texttt{XeLaTeX} против \texttt{LuaLaTeX}}
-
-Студия никогда не меняет движок тайно.
-Кейсы с Lua-ядром требуют явного выбора \texttt{LuaLaTeX} и проверенного формата \code{lualatex.fmt} в \code{Doctor}.
-
-\begin{center}
-\small
-\begin{tabular}{@{}L{28mm}L{28mm}L{24mm}L{80mm}@{}}
-\toprule
-\rowcolor{tzTint}
-{\sffamily\bfseries\color{tzNavy}Движок} & {\sffamily\bfseries\color{tzNavy}Кейсы \texttt{AI88}} & {\sffamily\bfseries\color{tzNavy}Fallback} & {\sffamily\bfseries\color{tzNavy}Назначение и пакеты} \\
-\midrule
-\textbf{\texttt{XeLaTeX}} & 85 из 88. & Запрещён. & Основной профиль: \texttt{fontspec}, кириллица, \texttt{SCI142}, 20/20 курсов МГУ, 17 манифестов. \\
-\textbf{\texttt{LuaLaTeX}} & \textbf{\#65}, \textbf{\#68}, \textbf{\#86}. & Запрещён. & \textbf{\#65} \code{tkz-elements}, \textbf{\#68} \code{graphdrawing}, \textbf{\#86} \code{luamath}. \\
-\bottomrule
-\end{tabular}
-\end{center}
-
-\subsection{Три корпуса верификации и слепые пятна}
-
-\begin{center}
-\small
-\begin{tabular}{@{}L{28mm}L{38mm}L{94mm}@{}}
-\toprule
-\rowcolor{tzTint}
-{\sffamily\bfseries\color{tzNavy}Корпус} & {\sffamily\bfseries\color{tzNavy}Состав} & {\sffamily\bfseries\color{tzNavy}Что проверяет} \\
-\midrule
-\textbf{\texttt{SCI142}} & 142 файла (\texttt{100 AK + 42 Sarov}). & 103 требования \code{SC-*}, \code{SHA-256} no-op, \code{inversePatch}, кириллицу и формулы. \\
-\textbf{\texttt{courses-tikz}} & 573 рис. $\to$ 20 образцов МГУ. & 73/73 средств языка, 20/20 сборок, \code{nullfont\_real = 0}. \\
-\textbf{\texttt{AI88}} & 88 сценариев (\texttt{85 + 3}). & 35 пакетов, 23 библиотеки, 13 skill-контрактов. \\
-\bottomrule
-\end{tabular}
-\end{center}
-
-В старых корпусах нет готовых фикстур для \code{barycentric cs:}, \code{tangent cs:}, \code{[turn]}, \code{xslant/cm}, \code{transform canvas}, \code{parabola}, \code{svg "..."} и \code{double}.
-Также отсутствуют образцы для \code{shapes.multipart}, \code{through}, \code{on grid}, \code{fadings}, \code{shadows}, \code{spy}, \code{blend mode}, \code{turtle} и \code{\textbackslash tikzmath}.
-Эти пробелы закрывают синтетические тесты в волнах \texttt{TS-0\ldots TS-5}.
-
-% Раздел 7.
-
-\clearpage
-
-\section{Автоматизация, 24 IPC-команды, процедуры и ограничения}
+% ---------------------------------------------------------------------------
+% Раздел 3.4
+% ---------------------------------------------------------------------------
+\section{Автоматизация, 24 команды IPC и эргономика волны 2}
 
 \subsection{Контракт \texttt{ARCH-API-01} и все 24 команды Tauri v2}
 
-Интерфейс \code{StudioControlEngine} содержит \textbf{162} канонические операции (\textbf{64} базовые $+$ \textbf{98} многодоменных) и \textbf{18} алиасов \textbf{ТЗ v3.2}.
-Мост \code{window.\_\_TIKZARIUM\_STUDIO\_API\_\_} работает только по явному флагу \code{--devtools}, \code{TIKZARIUM\_DEVTOOLS=1} или \code{?automation=1}.
-Консольный \code{tikzarium-cli} даёт команды \code{doctor}, \code{help}, \code{build}, \code{export}, \code{scan}, \code{patch}, \code{deps} и \code{control} (JSONL до 1~MiB).
+Интерфейс \code{StudioControlEngine} содержит \textbf{162} канонические операции (\textbf{64} базовые $+$ \textbf{98} многодоменных) и \textbf{18} алиасов.
+Мост \code{window.\_\_TIKZARIUM\_STUDIO\_API\_\_} открывает доступ только по флагу \code{--devtools}, \code{TIKZARIUM\_DEVTOOLS=1} или \code{?automation=1}.
+Утилита \code{tikzarium-cli} выполняет команды \code{doctor}, \code{help}, \code{build}, \code{export}, \code{scan}, \code{patch}, \code{deps} и \code{control} (JSONL до 1~MiB).
 
-\begin{longtable}{@{}L{38mm}L{10mm}L{112mm}@{}}
-\caption{Все 24 зарегистрированные команды \texttt{\#[tauri::command]} в \texttt{lib.rs}.}\\
+\begin{longtable}{@{}L{36mm}C{10mm}L{108mm}@{}}
+\caption{Все 24 зарегистрированные команды \texttt{\#[tauri::command]} в \texttt{src-tauri/src/lib.rs}.}\\
 \toprule
 \rowcolor{tzTint}
 {\sffamily\footnotesize\bfseries\color{tzNavy}Группа} & {\sffamily\footnotesize\bfseries\color{tzNavy}Шт.} & {\sffamily\footnotesize\bfseries\color{tzNavy}Имена IPC-команд} \\
@@ -1062,17 +3054,89 @@ UML и BPMN (preview) & 2 & \code{tz\_render\_plantuml}, \code{tz\_validate\_and
 
 \subsection{Эргономика интерфейса волны 2}
 
-Волна 2 упрощает прямой цикл правки на холсте:
+Волна 2 сокращает путь курсора и держит частые действия рядом с выделением:
 
 \begin{itemize}
-  \item \textbf{Быстрая панель выделения:} компонент \code{CanvasSelectionQuickBar} собирает частые действия рядом с выбранным объектом.
+  \item \textbf{Плавающая панель \code{CanvasSelectionQuickBar}:} панель встаёт над отрезком без обрезки и даёт кнопки \texttt{Дублировать}, \texttt{Копировать TikZ}, \texttt{К строке N} и \texttt{Удалить}.
+  \item \textbf{Карточка \code{InspectorCleanPrimitiveCard}:} показывает все 7 полей стиля чистого TikZ и меняет исходник через \code{cleanPrimitiveBridge.ts}.
+  \item \textbf{Пол размеров кнопок:} интерактивные цели на десктопе не меньше $28\times 28~\text{px}$ (0 целей ниже пола на 5 вьюпортах).
   \item \textbf{Кнопка сборки у подложки:} кнопка \code{[▷ Собрать]} стоит рядом с подписью \code{PDF-подложка} без диагонального перелёта.
-  \item \textbf{Минимальный размер кнопок:} настольные интерактивные цели держат пол не ниже $28\times 28~\text{px}$.
-  \item \textbf{Чистая правка в UI:} карточка \code{InspectorCleanPrimitiveCard.tsx} и ручки \code{CanvasStage.tsx} меняют чистый TikZ через \code{cleanPrimitiveBridge.ts}.
-  \item \textbf{Чистое рабочее поле:} кнопка \code{[Пакеты]} скрывает третью полосу с пакетами. Подписи узлов очищает \code{formatLatexForCanvasSketch}.
+  \item \textbf{Скрытие полосы пакетов:} кнопка \code{[Пакеты]} сворачивает третью панель, а подписи узлов очищает \code{formatLatexForCanvasSketch}.
+  \item \textbf{Откат PGFPlots (\texttt{D.3.5}):} клавиши \texttt{Enter} и \texttt{Tab} фиксируют правку, а \code{Escape} отменяет ввод. Два \texttt{Ctrl+Z} возвращают код и карточку к \texttt{10.00/6.00}.
 \end{itemize}
 
+% ---------------------------------------------------------------------------
+% Раздел 3.5
+% ---------------------------------------------------------------------------
+\section{Движки, диагностика 79/80 колонок и корпуса верификации}
+
+\subsection{Явная граница движков: \texttt{XeLaTeX} и \texttt{LuaLaTeX}}
+
+Студия не переключает движок тайно.
+Файлы с Lua-ядром требуют явного выбора \texttt{LuaLaTeX} и проверенного формата \code{lualatex.fmt} в окне \code{Doctor}.
+
+\begin{center}
+\small
+\begin{tabular}{@{}L{26mm}L{26mm}L{24mm}L{76mm}@{}}
+\toprule
+\rowcolor{tzTint}
+{\sffamily\bfseries\color{tzNavy}Движок} & {\sffamily\bfseries\color{tzNavy}Кейсы \texttt{AI88}} & {\sffamily\bfseries\color{tzNavy}Fallback} & {\sffamily\bfseries\color{tzNavy}Назначение и пакеты} \\
+\midrule
+\textbf{\texttt{XeLaTeX}} & 85 из 88. & Запрещён. & Основной профиль: \texttt{fontspec}, кириллица, \texttt{SCI142}, 20/20 курсов МГУ, 17 манифестов. \\
+\textbf{\texttt{LuaLaTeX}} & \textbf{\#65}, \textbf{\#68}, \textbf{\#86}. & Запрещён. & \textbf{\#65} \code{tkz-elements}, \textbf{\#68} \code{graphdrawing}, \textbf{\#86} \code{lua-tikz3dtools}. \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Исправление переноса строк \texttt{.log} на 79/80 колонках (\texttt{24316c0})}
+
+На стенде \texttt{VM-15971F09-E44} (\texttt{MiKTeX 26.5}) прямой зонд показал разную ширину переноса журналов \texttt{.log}.
+Компилятор \texttt{MiKTeX-XeTeX 4.18} режет строки \texttt{.log} на \textbf{79} символах.
+Компилятор \texttt{LuaHBTeX 1.25.7} режет строки \texttt{.log} на \textbf{80} символах, а вывод \texttt{stdout} — на 79.
+Обе программы игнорируют переменную окружения \code{max\_print\_line=10000}.
+
+Когда длина пути каталога равна 80 символам, \texttt{LuaHBTeX} переносит строку перед \code{/surface-\brk scratch.tex:7:}.
+Старая проверка \code{raw.len() == 79} пропускала такой перенос и считала файл внешним.
+В коммите \texttt{24316c0} модуль \code{crates/\brk tikzarium-core/\brk src/\brk diagnostics.rs} получил четыре правки:
+
+\begin{itemize}
+  \item \textbf{Детектор ширины:} \code{detect\_tex\_wrap\_width} читает первые 5 строк \texttt{.log}. Значения равны 80 для \texttt{LuaHBTeX}/\texttt{LuaTeX}, 79 для \texttt{XeTeX}/\texttt{pdfTeX} и $79\text{..=}80$ без заголовка.
+  \item \textbf{Единые префиксы:} \code{starts\_new\_tex\_diagnostic\_record} и \code{is\_non\_path\_log\_record} синхронно отсекают \code{LaTeX Font Info:}, \code{File:}, \code{Document Class:} и \code{Class }.
+  \item \textbf{Защита путей:} разбор учитывает скобку \code{(}, пути Windows/UNC (\code{\textbackslash\textbackslash?\textbackslash}, \code{\textbackslash\textbackslash server\textbackslash\brk share\textbackslash...}, \code{[A-Za-z]:[/\textbackslash]}) и пути \code{/}, \code{./}.
+  \item \textbf{Просмотр вперёд:} \code{starts\_wrapped\_file\_line\_error} проверяет до 2 следующих строк, чтобы предупреждения без \code{:line:} не обрезались.
+\end{itemize}
+
+Ограничение на 40-символьные кириллические строки остаётся открытым до прямого замера байтового переноса \texttt{LuaHBTeX}.
+
+\subsection{Три корпуса верификации и слепые пятна}
+
+\begin{center}
+\small
+\begin{tabular}{@{}L{28mm}L{38mm}L{88mm}@{}}
+\toprule
+\rowcolor{tzTint}
+{\sffamily\bfseries\color{tzNavy}Корпус} & {\sffamily\bfseries\color{tzNavy}Состав} & {\sffamily\bfseries\color{tzNavy}Что проверяет} \\
+\midrule
+\textbf{\texttt{SCI142}} & 142 файла (\texttt{100 AK + 42 Sarov}). & 103 требования \code{SC-*}, \code{SHA-256} no-op, \code{inversePatch}, кириллицу и формулы. \\
+\textbf{\texttt{courses-tikz}} & 573 рис. $\to$ 20 образцов МГУ. & 73/73 средств языка, 20/20 сборок, \code{nullfont\_real = 0}. \\
+\textbf{\texttt{AI88}} & 88 сценариев (\texttt{85 + 3}). & 35 пакетов, 23 библиотеки, 13 skill-контрактов. \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+В старых корпусах нет готовых фикстур для \code{barycentric cs:}, \code{tangent cs:}, \code{[turn]}, \code{xslant/cm}, \code{transform canvas}, \code{parabola}, \code{svg "..."} и \code{double}.
+Также отсутствуют образцы для \code{shapes.multipart}, \code{through}, \code{on grid}, \code{fadings}, \code{shadows}, \code{spy}, \code{blend mode}, \code{turtle} и \code{\textbackslash tikzmath}.
+Эти пробелы закрывают синтетические тесты в волнах \texttt{TS-0\ldots TS-5}.
+
+% ---------------------------------------------------------------------------
+% Раздел 3.6
+% ---------------------------------------------------------------------------
+\section{Процедуры оператора, безопасность и честные ограничения}
+
 \subsection{Процедуры оператора}
+
+Все шаги ниже не превышают 20 слов и начинаются с глагола в повелительном наклонении.
+Блок \texttt{ВНИМАНИЕ} стоит строго перед опасным шагом.
 
 \subsubsection{Правка чистого рисунка на холсте}
 
@@ -1084,7 +3148,7 @@ UML и BPMN (preview) & 2 & \code{tz\_render\_plantuml}, \code{tz\_validate\_and
 \begin{enumerate}
   \item Откройте проект или отдельный файл \texttt{.tex}.
   \item Выберите нужный узел или сегмент на холсте.
-  \item Если точка имеет статус \code{DerivedZeroDof}, отредактируйте родительский узел.
+  \item Отредактируйте родительский узел для точки со статусом \code{DerivedZeroDof}.
   \item Перетащите ручку или измените число в карточке инспектора.
   \item Нажмите \texttt{Ctrl+Z}, чтобы отменить правку одним шагом.
   \item Проверьте отсутствие меток \texttt{\%\,tikzarium:\brk n1:} в исходнике.
@@ -1094,14 +3158,14 @@ UML и BPMN (preview) & 2 & \code{tz\_render\_plantuml}, \code{tz\_validate\_and
 
 \begin{tzcallout}[tzAmber]{tzAmberBg}{ВНИМАНИЕ: явный выбор движка}
 Проверьте выбранный движок перед сборкой.
-Для файлов \code{tkz-elements}, \code{graphdrawing} и \code{luamath} включите \texttt{LuaLaTeX} вручную.
+Для файлов \code{tkz-elements}, \code{graphdrawing} и \code{lua-tikz3dtools} включите \texttt{LuaLaTeX} вручную.
 \end{tzcallout}
 
 \begin{enumerate}
   \item Выберите профиль \texttt{XeLaTeX} или \texttt{LuaLaTeX} на панели сборки.
   \item Нажмите кнопку \code{[▷ Собрать]} рядом с полем \code{PDF-подложка}.
   \item Дождитесь окончания компиляции и чтения записей \code{TZP:*}.
-  \item Если статус стал устаревшим, проверьте сообщения о симлинках в \texttt{.fls}.
+  \item Проверьте сообщения о симлинках в \texttt{.fls}, если статус стал устаревшим.
   \item Откройте панель диагностики и перейдите к нужной строке файла.
 \end{enumerate}
 
@@ -1125,7 +3189,7 @@ UML и BPMN (preview) & 2 & \code{tz\_render\_plantuml}, \code{tz\_validate\_and
 \begin{enumerate}
   \item Откройте окно \code{Doctor} из верхней панели приложения.
   \item Проверьте наличие \texttt{XeLaTeX}, \texttt{LuaLaTeX} (\code{lualatex.fmt}) и утилит \texttt{Poppler}.
-  \item Если сборка зависла, нажмите кнопку отмены, чтобы остановить дерево процессов.
+  \item Остановите зависшую сборку кнопкой отмены, чтобы завершить дерево процессов.
   \item Сохраните JSON-отчёт \code{Doctor} для журнала приёмки.
 \end{enumerate}
 
@@ -1133,31 +3197,28 @@ UML и BPMN (preview) & 2 & \code{tz\_render\_plantuml}, \code{tz\_validate\_and
 
 \begin{itemize}
   \item \textbf{Оффлайн-запуск:} \texttt{XeLaTeX} и \texttt{LuaLaTeX} стартуют прямым \code{argv} с \code{-no-shell-escape} и \code{--disable-\brk installer}.
-  \item \textbf{Другие движки:} Asymptote работает в \code{-safe -noglobalread -noglobalwrite}. Typst проверяет локальный кэш \code{@preview/*}.
-  \item \textbf{Только Poppler:} Ghostscript удалён решением от 2026-12-23. Работают только \code{pdftoppm} и \code{pdftocairo}.
-  \item \textbf{Защита SVG и объёма:} экспорт ограничен \code{MAX\_PUBLICATION\_EXPORT\_BYTES = 32 MiB}. Аудит блокирует скрипты и внешние ссылки в SVG.
-  \item \textbf{Изоляция процессов:} сборка BPMN идёт в отдельном \code{active\_bpmn\_build}. Отмена завершает всё дерево процессов (\code{killpg} / \code{taskkill /T /F}).
-  \item \textbf{Честная граница изоляции:} таймауты и \code{-no-shell-escape} не заменяют песочницу ОС.
+  \item \textbf{Дополнительные движки:} Asymptote работает с \code{-safe -noglobalread -noglobalwrite}. Typst проверяет локальный кэш \code{@preview/*} без скачиваний.
+  \item \textbf{Только Poppler:} запасной путь Ghostscript (\code{gs}) полностью удалён. Работают только \code{pdftoppm} и \code{pdftocairo}.
+  \item \textbf{Лимиты SVG и объёма:} экспорт ограничен порогом \code{MAX\_\brk PUBLICATION\_\brk EXPORT\_\brk BYTES = 32 MiB}. Аудит блокирует скрипты и внешние ссылки в SVG.
+  \item \textbf{Изоляция BPMN:} сборка BPMN идёт в отдельном \code{active\_bpmn\_build}. При ошибке \code{BPMN-XML-\brk MALFORMED} экспорт SVG закрывается (fail-closed).
+  \item \textbf{Остановка дерева процессов:} кнопка отмены завершает все дочерние процессы через \code{killpg} или \code{taskkill /T /F}.
+  \item \textbf{Граница изоляции:} таймауты и \code{-no-shell-escape} не заменяют песочницу операционной системы.
 \end{itemize}
 
-\subsection{Честные ограничения на 2026-12-26}
+\subsection{Честные статусы и ограничения на 2026-12-27}
 
-\begin{tzcallout}[tzRed]{tzRedBg}{ВНИМАНИЕ: неподтверждённые и отложенные режимы}
+\begin{tzcallout}[tzRed]{tzRedBg}{ВНИМАНИЕ: подтверждённые и отложенные режимы (2026-12-27)}
 
 \begin{enumerate}
-  \item \textbf{Масштаб Windows \texttt{120/192 DPI}:} статус \code{NOT\_RUN / BLOCKED\_BY\_RDP\_SCALING}. Квалифицирован только режим \textbf{96~DPI (100\,\%)} на Windows~11 Pro x64.
-  \item \textbf{Японский и CJK IME:} исключён из активных гейтов \texttt{W3} с 2026-12-23. Исторический прогон \texttt{v1.0.0} (\texttt{a878b3ac}) сохранён.
+  \item \textbf{Windows~11 Pro x64 (\texttt{96 DPI}):} стенд \texttt{VM-15971F09-E44} (\texttt{25H2 build 26200}) закрыл \textbf{4/4 дефекта} (\code{PASS}) на \texttt{develop @ 24316c0}. Базовый \texttt{W3} и корпус МГУ \texttt{20/20} прошли на \texttt{d45a782}. Ретесты 2--4 прошли на \texttt{ff39e2d}, ретест~1 (\texttt{XeLaTeX}+\texttt{LuaLaTeX}) — на \texttt{24316c0}.
+  \item \textbf{Масштаб Windows \texttt{120/192 DPI}:} статус \code{NOT\_RUN / BLOCKED\_BY\_RDP\_SCALING}. Подтверждён только режим \textbf{96~DPI (100\,\%)}.
+  \item \textbf{Японский и CJK IME:} исключён из обязательных ворот \texttt{W3} с 2026-12-23. Исторический прогон \texttt{v1.0.0} (\texttt{a878b3ac}) сохранён.
+  \item \textbf{Windows~10 и подпись \texttt{Authenticode}:} физическая приёмка Windows~10 \texttt{W3} и подпись бинарников остаются в пост-\texttt{1.0} бэклоге.
   \item \textbf{Домены \texttt{UML 2.5} и \texttt{BPMN 2.0}:} работают за флагом \code{UX-WS-01} со статусом \code{preview / HOSTED\_GUI}.
-  \item \textbf{Ghostscript:} fallback на \texttt{gs} полностью удалён. Приложение требует утилиты \texttt{Poppler}.
+  \item \textbf{Ghostscript:} fallback на \code{gs} полностью удалён. Приложение требует утилиты \texttt{Poppler}.
   \item \textbf{Граница \texttt{shiny239}:} прогоны Linux / Xvfb / WebKitGTK / Playwright не заменяют нативную приёмку Windows~11 WebView2/DWM.
-  \item \textbf{Крупные UI-модули:} в очереди остаётся разбиение \code{App.tsx} (280~kB), \code{InspectorAndHelpPane.tsx} (195~kB), \code{CanvasStage.tsx} (208~kB) и \code{TexSourceEditor.tsx} (131~kB).
+  \item \textbf{Крупные UI-модули:} в очереди остаётся разбиение \code{App.tsx} (285~kB), \code{CanvasStage.tsx} (216~kB), \code{InspectorAndHelpPane.tsx} (201~kB) и \code{TexSourceEditor.tsx} (131~kB).
 \end{enumerate}
 \end{tzcallout}
-
-\subsection{Итоги}
-
-Семантическое ядро \textbf{TikZarium Studio} на ветке \texttt{develop} даёт чистый и проверяемый цикл работы с \textbf{PGF/TikZ 3.1.10--3.1.12}.
-Двухрантаймный CST, телеметрия Tier~2 через поток \texttt{-1} и сквозная проверка \texttt{.fls} защищают исходник от порчи и подмены.
-Следующий обязательный шаг до тега \texttt{v1.2.0} — нативная приёмка на Windows~11 Pro x64 (\texttt{W0}, \texttt{W1}, \texttt{W3}, \texttt{W4}).
 
 \end{document}
