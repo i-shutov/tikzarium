@@ -52,3 +52,43 @@
 ## 4. Следующий шаг
 
 Пересобрать новый коммит `develop` на `VM-15971F09-E44` (`W0` + `M4` + `W4` + `W3 PrepareWorkspace`) и выполнить минимальный 1-пунктовый дельта-ретест **только Ретеста 1** (оба движка `XeLaTeX` и `LuaLaTeX` на пути каталога длиной `>= 80` символов) в RDP `Session 2` (`96 DPI`).
+
+---
+
+## 5. Итог приёмки Win11 VPS `.151` (`develop @ 24316c0`)
+
+### Сборка и автоматические ворота (`Win11-Tauri-24316c0`)
+
+| Артефакт / проверка | Статус / SHA-256 |
+| --- | --- |
+| `source_sha` | `24316c0ad2096076278a60b598c8be4e3f744602` (`LOCKFILES_UNTOUCHED=OK`, `C:` свободно `10.63 GB`) |
+| `Tikzarium-Studio-Tauri-windows-x86_64-portable.zip` (`v1.1.0`) | `d3f095373e1bdfb4035f01c61ed20004b62732009ecb7628f558dc2b756caebd` |
+| `tikzarium-studio-tauri.exe` (PE subsystem `2`, GUI) | `30ddceb294c515cab60394a4cdc63bf75ee6f661c1be9c9d3a1ade2b899cc500` |
+| `tikzarium-cli.exe` (PE subsystem `3`, CLI) | `65e822ffb2d4ebd0f5bef10504e198c16ceb836278373d9f531f29689d7c99bc` |
+| `MANIFEST.sha256` | `ffb42b361598ab9ef51aa9b04ecea80f6f9dafa0bae173c65db54914841f7f32` |
+| Portable Audit | **`PASS_WINDOWS_PORTABLE_PACKAGE_NOT_PHYSICAL_WIN10`** (`members_verified=6`, `PASS_HELP_NO_XELATEX_HOSTED_WINDOWS`) |
+| `M4 Preflight` | **`PASS_M4_PREFLIGHT`** (`MiKTeX-XeTeX 4.18`, `LuaHBTeX 1.25.7`, `Poppler 26.09.0`, `WebView2 159.0.4402.78`, `windows-cyrillic` + `surface-gaussian` PASS) |
+| `M4 W4DeployRollback` | **`PASS_W4_DEPLOY_ROLLBACK`** (`manifest_entries_verified=5`, `doctor_exit_code=0`, `rollback_clean_removal=true`) |
+| `W3 PrepareWorkspace` | **`PASS_W3_WORKSPACE_PREPARED`** (`system_dpi=96`, `Get-GuiContext.ps1` и `evidence-retest\` готовы) |
+
+### Интерактивный 1-пунктовый ретест (`TikZarium_W3_24316c0_retest1.zip`)
+
+- **Целостность архива:** `1 044 203` Б, SHA-256 `57f9dbeff91de90c078c6bcc0a92c4934b29cfa9aa0df78008f8b03d54d9c0a3`, `testzip() = None`, `7` файлов, `0` traversal/symlink, `ARTIFACT_SHA256.txt` `6/6 OK`, `binary-sha256.txt` = `30ddceb294c515cab60394a4cdc63bf75ee6f661c1be9c9d3a1ade2b899cc500`.
+- **Контекст сессии (`gui-context-session2.json`):** `Session 2`, `WinSta0\Default`, `input_desktop = Default`, `wts_state = 0`, `directory_path_length = 80`.
+- **Ретест 1 (`D.2`, `surface-scratch.tex`, строка 7 `\nonexistentTikzCommandTest{}`):**
+  - **`XeLaTeX` — `PASS`** (`retest-01-xelatex-active.png`): `Строка 7 · XELATEX-ERR`, кнопка `К строке 7 →` переводит курсор на `Стр. 7, стлб. 1`, ведущий `\` виден.
+  - **`LuaLaTeX` — `PASS`** (`retest-01-lualatex-active.png`): `Строка 7 · LUALATEX-ERR` (НЕ внешний файл `/surface-scratch.tex`!), кнопка `К строке 7 →` переводит курсор на `Стр. 7, стлб. 1`, ведущий `\` виден.
+
+### Сводное закрытие `4/4` дефектов Win11 VPS `.151` (`96 DPI`)
+
+- **Базовый прогон `d45a782`:** классический `W3`, `v1.1.0/v1.2.0` (`01–07`, `09`), Волны 1–2 и корпус курсов МГУ `20/20` — `PASS` ([2026-12-26_WIN11_VPS_151_D45A782_TRIAGE_AND_FIXES_RU.md](2026-12-26_WIN11_VPS_151_D45A782_TRIAGE_AND_FIXES_RU.md)).
+- **Дельта-ретест `ff39e2d`:** Ретесты 2 (`BPMN-XML-MALFORMED`), 3 (`PGFPlots` `10.00/6.00` + `Escape` + `2× Ctrl+Z`), 4 (плавающий `CanvasSelectionQuickBar` + 7 стилей `InspectorCleanPrimitiveCard` + `Дублировать`/`Ctrl+Z`) — **`PASS`**.
+- **Точечный ретест `24316c0`:** Ретест 1 (`D.2` перенос длинных путей `79/80` колонок: `XeLaTeX` + `LuaLaTeX`) — **`PASS`**.
+
+### Честные границы квалификации
+
+- `120 DPI (125%)` / `192 DPI (200%)`: **`NOT_RUN / BLOCKED_BY_RDP_SCALING`**.
+- Японский / CJK IME: исключён из обязательных ворот `W3` решением владельца `2026-12-23`.
+- Физический `Windows 10 Pro x64` `W3` и подпись `Authenticode`: остаются в пост-`1.0` бэклоге (не заявляются как `PASS`).
+- Ветка остаётся `develop` (слияние в `main` и создание тегов не выполнялись).
+
