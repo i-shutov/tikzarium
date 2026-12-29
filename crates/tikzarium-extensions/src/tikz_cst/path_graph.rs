@@ -1391,6 +1391,53 @@ pub fn parse_path_action_graph(
     })
 }
 
+fn relative_prefix(coord: &str) -> &str {
+    if coord.starts_with("++") {
+        "++"
+    } else if coord.starts_with('+') {
+        "+"
+    } else {
+        ""
+    }
+}
+
+fn is_calc_coord(coord: &str) -> bool {
+    coord
+        .get(relative_prefix(coord).len() + 1..)
+        .is_some_and(|inner| inner.trim_start().starts_with('$'))
+}
+
+// Covers the same single literal interpolation factor as the TypeScript path planner.
+fn calc_factor_span(coord: &str) -> Option<(usize, usize)> {
+    let body = coord.strip_prefix("($")?.strip_suffix("$)")?;
+    let (left, rest) = body.split_once('!')?;
+    let (raw_factor, right) = rest.split_once('!')?;
+    let is_point = |point: &str| {
+        let point = point.trim();
+        point
+            .strip_prefix('(')
+            .and_then(|inner| inner.strip_suffix(')'))
+            .is_some_and(|inner| !inner.contains(['!', '(', ')']))
+    };
+    if !is_point(left) || !is_point(right) {
+        return None;
+    }
+    let factor = raw_factor.trim();
+    let unsigned = factor.strip_prefix(['+', '-']).unwrap_or(factor);
+    let (integer, fractional) = unsigned.split_once('.').unwrap_or((unsigned, ""));
+    if (integer.is_empty() && fractional.is_empty())
+        || !integer
+            .bytes()
+            .chain(fractional.bytes())
+            .all(|b| b.is_ascii_digit())
+        || !factor.parse::<f64>().ok()?.is_finite()
+    {
+        return None;
+    }
+    let start = 2 + left.len() + 1 + raw_factor.len() - raw_factor.trim_start().len();
+    Some((start, start + factor.len()))
+}
+
 /// Plan a surgical byte-range replacement targeting ONLY the coordinate span of `segment_index`.
 ///
 /// Inline `node` / `coordinate` / `pic` decorations, comments, whitespace, and every other path
@@ -1470,7 +1517,12 @@ pub fn plan_patch_path_segment_coord(
         .strip_prefix("++")
         .or_else(|| trimmed_coord.strip_prefix('+'))
         .unwrap_or(trimmed_coord);
-    if !(inner_coord.starts_with('(') && inner_coord.ends_with(')')) {
+    if !inner_coord.starts_with('(')
+        || scan_balanced_parens_checked(inner_coord.as_bytes(), 0)
+            .ok()
+            .flatten()
+            != Some(inner_coord.len())
+    {
         return Err("Координата должна быть в формате (...), +(...) или ++(...)".to_owned());
     }
     let mut b_depth = 0i32;
@@ -1516,14 +1568,49 @@ pub fn plan_patch_path_segment_coord(
         return Err("Несбалансированные скобки в координате".to_owned());
     }
 
+    let previous = &source[target_span.start..target_span.end];
+    if relative_prefix(previous) != relative_prefix(trimmed_coord) {
+        return Err(
+            "Патч координаты должен сохранить режим +, ++ или абсолютной координаты".to_owned(),
+        );
+    }
+    if previous
+        .bytes()
+        .enumerate()
+        .any(|(i, b)| b == b'%' && !is_escaped(previous.as_bytes(), i))
+    {
+        return Err("Координата содержит комментарий автора. Измените её в исходнике".to_owned());
+    }
+
+    let (start, end, replacement) = if is_calc_coord(previous) || is_calc_coord(trimmed_coord) {
+        let refusal = || {
+            "В calc можно изменить только подтверждённый числовой коэффициент между теми же точками"
+                .to_owned()
+        };
+        let (old_start, old_end) = calc_factor_span(previous).ok_or_else(refusal)?;
+        let (new_start, new_end) = calc_factor_span(trimmed_coord).ok_or_else(refusal)?;
+        if previous[..old_start] != trimmed_coord[..new_start]
+            || previous[old_end..] != trimmed_coord[new_end..]
+        {
+            return Err(refusal());
+        }
+        (
+            target_span.start + old_start,
+            target_span.start + old_end,
+            &trimmed_coord[new_start..new_end],
+        )
+    } else {
+        (target_span.start, target_span.end, trimmed_coord)
+    };
+
     let sha = sha256_hex(source.as_bytes());
     let plan = plan_span_replace(
         source,
         0,
         &sha,
-        target_span.start,
-        target_span.end,
-        new_coord,
+        start,
+        end,
+        replacement,
         "Обновление координаты сегмента пути",
     );
     if !plan.ok {
@@ -1540,6 +1627,43 @@ pub fn plan_patch_path_segment_coord(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn path_patch_preserves_relative_mode_and_edits_only_calc_factor() {
+        let path = r"\draw (0,0) -- +(2,0) -- ++(3,0) -- ($(A.base)! 0.25 !(B.center)$);";
+        let document = format!("% автор 😀\r\n{path}\r\n");
+        let start = document.find(path).unwrap();
+        let span = ByteSpan {
+            start,
+            end: start + path.len(),
+            line_start: 2,
+            line_end: 2,
+        };
+        let relative = plan_patch_path_segment_coord(&document, span.clone(), 1, "+(7,0)").unwrap();
+        assert_eq!(relative.expected_old, "+(2,0)");
+        assert_eq!(relative.replacement, "+(7,0)");
+        let calc = plan_patch_path_segment_coord(
+            &document,
+            span.clone(),
+            3,
+            "($(A.base)! .75 !(B.center)$)",
+        )
+        .unwrap();
+        assert_eq!(calc.expected_old, "0.25");
+        assert_eq!(calc.replacement, ".75");
+        assert_eq!(calc.start_byte, document.find("0.25").unwrap());
+        for (index, replacement) in [
+            (1, "(7,0)"),
+            (1, "++(7,0)"),
+            (2, "+(8,0)"),
+            (3, "(1,2)"),
+            (3, "($(C.base)! .75 !(B.center)$)"),
+        ] {
+            assert!(
+                plan_patch_path_segment_coord(&document, span.clone(), index, replacement).is_err()
+            );
+        }
+    }
 
     #[test]
     fn parses_heterogeneous_multiline_path_all_operators() {

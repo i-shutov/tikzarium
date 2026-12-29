@@ -211,6 +211,39 @@ test('parsePathActionGraph parses every supported segment kind and exact coordSp
 // 3. Inline decorations, surgical CRLF patch & exact Undo
 // ---------------------------------------------------------------------------
 
+test('path coordinate edits preserve + and ++ and only patch the confirmed calc literal', () => {
+  const source = [
+    '% автор 😀',
+    '\\begin{tikzpicture}',
+    '  \\draw (0,0) -- +(2,0) -- ++(3,0) -- ($(A.base)! 0.25 !(B.center)$);',
+    '\\end{tikzpicture}',
+  ].join('\r\n');
+  const [stmt] = parseTikzCst(source).pictures[0].statements;
+  const digest = computeSourceDigest(source);
+  for (const [index, coord, expected] of [
+    [1, '+(7,0)', source.replace('+(2,0)', '+(7,0)')],
+    [2, '++(8,0)', source.replace('++(3,0)', '++(8,0)')],
+    [3, '($(A.base)! .75 !(B.center)$)', source.replace('0.25', '.75')],
+  ] as const) {
+    const patch = planPatchPathSegmentCoord(source, stmt.id, index, coord, digest);
+    assert.equal(patch.nextSource, expected);
+    assertExactUndo(source, patch);
+    if (index === 3) assert.equal(patch.inverseItems[0].expectedText, '.75');
+  }
+  for (const [index, coord] of [
+    [1, '(7,0)'], [1, '++(7,0)'], [2, '+(8,0)'],
+    [3, '(1,2)'], [3, '($(C.base)! .75 !(B.center)$)'],
+    [3, '($(A.base)! {\\ratio} !(B.center)$)'],
+  ] as const) {
+    const patch = planPatchPathSegmentCoord(source, stmt.id, index, coord, digest);
+    assert.equal(patch.ok, false, coord);
+    assert.equal(patch.nextSource, source);
+  }
+  const opaque = source.replace('0.25', '\\ratio');
+  const opaqueStmt = parseTikzCst(opaque).pictures[0].statements[0];
+  assert.equal(planPatchPathSegmentCoord(opaque, opaqueStmt.id, 3, '($(A.base)! .75 !(B.center)$)').ok, false);
+});
+
 test('planPatchPathSegmentCoord preserves multi-line inline nodes, comments, and CRLF with exact Undo', () => {
   const source = [
     '\\begin{tikzpicture}',

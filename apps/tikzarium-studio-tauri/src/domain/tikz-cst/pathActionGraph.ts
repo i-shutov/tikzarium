@@ -1276,6 +1276,17 @@ export function parsePathActionGraph(stmtSrc: string, baseOffset = 0): PathActio
 // Surgical patch planners
 // ---------------------------------------------------------------------------
 
+function relativePrefix(coord: string): string {
+  return coord.startsWith('++') ? '++' : coord.startsWith('+') ? '+' : '';
+}
+
+function isCalcCoord(coord: string): boolean {
+  return coord.slice(relativePrefix(coord).length + 1).trimStart().startsWith('$');
+}
+
+// Only a single literal interpolation factor between two parenthesized points can be patched.
+const CALC_FACTOR = /^(\(\$\s*\([^!()]*\)\s*!\s*)([+-]?(?:\d+(?:\.\d*)?|\.\d+))(\s*!\s*\([^!()]*\)\s*\$\))$/;
+
 /**
  * Surgically replaces ONLY the `coordSpan` of segment `segmentIndex` inside path statement
  * `statementId`, preserving inline nodes, comments, formatting, and CRLF/LF byte-for-byte.
@@ -1324,14 +1335,37 @@ export function planPatchPathSegmentCoord(
     return failPatch(source, `Сегмент #${segmentIndex} (${seg.kind}) не имеет редактируемого coordSpan.`);
   }
 
+  let startOffset = seg.coordSpan.start;
+  let endOffset = seg.coordSpan.end;
+  const previous = source.slice(startOffset, endOffset);
+  if (relativePrefix(previous) !== relativePrefix(trimmed)) {
+    return failPatch(source, 'Патч координаты должен сохранить режим +, ++ или абсолютной координаты.');
+  }
+  if (Array.from(previous.matchAll(/%/g)).some(({ index }) => !isEscapedAt(previous, index))) {
+    return failPatch(source, 'Координата содержит комментарий автора. Измените её в исходнике.');
+  }
+
+  let replacement = trimmed;
+  if (isCalcCoord(previous) || isCalcCoord(trimmed)) {
+    const oldCalc = CALC_FACTOR.exec(previous);
+    const newCalc = CALC_FACTOR.exec(trimmed);
+    if (!oldCalc || !newCalc || oldCalc[1] !== newCalc[1] || oldCalc[3] !== newCalc[3]
+      || !Number.isFinite(Number(oldCalc[2])) || !Number.isFinite(Number(newCalc[2]))) {
+      return failPatch(source, 'В calc можно изменить только подтверждённый числовой коэффициент между теми же точками.');
+    }
+    startOffset += oldCalc[1].length;
+    endOffset = startOffset + oldCalc[2].length;
+    replacement = newCalc[2];
+  }
+
   return applyMultiSpanCheckedPatch(
     source,
     [
       {
-        startOffset: seg.coordSpan.start,
-        endOffset: seg.coordSpan.end,
-        replacement: trimmed,
-        expectedText: source.slice(seg.coordSpan.start, seg.coordSpan.end),
+        startOffset,
+        endOffset,
+        replacement,
+        expectedText: source.slice(startOffset, endOffset),
         lineEndingPolicy: 'exact',
         descriptionRu: `Правка координаты сегмента #${segmentIndex} (${seg.kind}) в ${statementId}`,
       },

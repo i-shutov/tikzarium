@@ -20,7 +20,9 @@ import {
 } from './lexer';
 import { findStatementById, parseTikzCst } from './parser';
 import { applyMultiSpanCheckedPatch } from './multiSpanPatch';
+import { parsePgfKeysAst, patchPgfKeyInBracket } from './pgfkeysCascade';
 import type { MultiSpanPatchResult } from './multiSpanPatch';
+import type { TikzStatement } from './model';
 
 export type CleanPrimitiveTool = 'line' | 'arrow' | 'rectangle' | 'circle' | 'node' | 'cubic';
 
@@ -285,6 +287,8 @@ function parseSimpleCommandText(rawCommand: string): ParsedCommandResult | null 
   const clean = stripped.trim();
   const len = clean.length;
   if (len === 0) return null;
+  const endsAtSemicolon = (offset: number) => skipWsAndComments(clean, offset, len) === len - 1
+    && clean.charCodeAt(len - 1) === CC_SEMI;
 
   let p = 0;
   const values: Record<string, string> = {};
@@ -405,12 +409,14 @@ function parseSimpleCommandText(rawCommand: string): ParsedCommandResult | null 
     if (p < len && clean.charCodeAt(p) === CC_LBRACKET) {
       const close = findMatchingBracket(clean, p, len);
       if (close === -1) return null;
-      const radMatch = /\bradius\s*=\s*([^,\]]+)/.exec(clean.slice(p + 1, close - 1));
-      if (radMatch) values.radius = radMatch[1].trim();
+      const radMatch = /^\s*radius\s*=\s*([^,\]]+)\s*$/.exec(clean.slice(p + 1, close - 1));
+      if (!radMatch || !radMatch[1].trim() || !endsAtSemicolon(close)) return null;
+      values.radius = radMatch[1].trim();
     } else if (p < len && clean.charCodeAt(p) === CC_LPAREN) {
       const close = findMatchingParen(clean, p, len);
       if (close === -1) return null;
       values.radius = clean.slice(p + 1, close - 1).trim();
+      if (!values.radius || !endsAtSemicolon(close)) return null;
     } else {
       return null;
     }
@@ -429,7 +435,7 @@ function parseSimpleCommandText(rawCommand: string): ParsedCommandResult | null 
     p = skipWsAndComments(clean, p + 9, len);
     if (p >= len || clean.charCodeAt(p) !== CC_LPAREN) return null;
     const secondClose = findMatchingParen(clean, p, len);
-    if (secondClose === -1) return null;
+    if (secondClose === -1 || !endsAtSemicolon(secondClose)) return null;
     const p2 = splitTopLevelCoordPair(clean.slice(p + 1, secondClose - 1));
     if (!p2) return null;
     values.start_x = p1[0];
@@ -469,7 +475,7 @@ function parseSimpleCommandText(rawCommand: string): ParsedCommandResult | null 
     p = skipWsAndComments(clean, p + 2, len);
     if (p >= len || clean.charCodeAt(p) !== CC_LPAREN) return null;
     const p2Close = findMatchingParen(clean, p, len);
-    if (p2Close === -1) return null;
+    if (p2Close === -1 || !endsAtSemicolon(p2Close)) return null;
     const p2 = splitTopLevelCoordPair(clean.slice(p + 1, p2Close - 1));
     if (!p2) return null;
 
@@ -537,7 +543,7 @@ function parseSimpleCommandText(rawCommand: string): ParsedCommandResult | null 
 
     if (p >= len || clean.charCodeAt(p) !== CC_LPAREN) return null;
     const secondClose = findMatchingParen(clean, p, len);
-    if (secondClose === -1) return null;
+    if (secondClose === -1 || !endsAtSemicolon(secondClose)) return null;
     const p2 = splitTopLevelCoordPair(clean.slice(p + 1, secondClose - 1));
     if (!p2) return null;
 
@@ -751,11 +757,11 @@ export function generateCleanTikzPrimitive(
   switch (toolId) {
     case 'line': {
       const opt = formatCleanOptionList(values, formatArrowTipOpt(values.tip, undefined), false);
-      return `${indent}\\draw${opt} (${formatCleanDim(values.start_x)},${formatCleanDim(values.start_y)}) -- (${formatCleanDim(values.end_x)},${formatCleanDim(values.end_y)});`;
+      return `${indent}\\draw${opt} (${formatCleanDim(values.start_x)},${formatCleanDim(values.start_y)}) ${values.routing === '|-' || values.routing === '-|' ? values.routing : '--'} (${formatCleanDim(values.end_x)},${formatCleanDim(values.end_y)});`;
     }
     case 'arrow': {
       const opt = formatCleanOptionList(values, formatArrowTipOpt(values.tip, 'Stealth'), false);
-      return `${indent}\\draw${opt} (${formatCleanDim(values.start_x)},${formatCleanDim(values.start_y)}) -- (${formatCleanDim(values.end_x)},${formatCleanDim(values.end_y)});`;
+      return `${indent}\\draw${opt} (${formatCleanDim(values.start_x)},${formatCleanDim(values.start_y)}) ${values.routing === '|-' || values.routing === '-|' ? values.routing : '--'} (${formatCleanDim(values.end_x)},${formatCleanDim(values.end_y)});`;
     }
     case 'rectangle': {
       const opt = formatCleanOptionList(values, [], false);
@@ -821,6 +827,72 @@ export function insertCleanPrimitiveIntoSource(
   return { nextSource, insertedLine, spanStart, spanEnd: spanStart + (cleanLine.length - indent.length) };
 }
 
+const GEOMETRY_FIELDS = new Set([
+  'start_x', 'start_y', 'end_x', 'end_y', 'control1_x', 'control1_y', 'control2_x', 'control2_y',
+  'center_x', 'center_y', 'radius', 'x', 'y', 'routing',
+]);
+
+function preservePrimitiveOptions(generated: string, originalOptions: string): string {
+  const commandEnd = '\\draw'.length; // Clean output uses only \draw or \node here.
+  const optionsEnd = generated[commandEnd] === '['
+    ? findMatchingBracket(generated, commandEnd, generated.length)
+    : commandEnd;
+  if (optionsEnd === -1) throw new Error('Несбалансированные параметры команды TikZ.');
+  return generated.slice(0, commandEnd) + originalOptions + generated.slice(optionsEnd);
+}
+
+const PATH_WIDTH_COMMANDS = new Set(['\\draw', '\\path', '\\fill', '\\filldraw', '\\clip']);
+
+/** Change only a path's local width option, even when its geometry is not a simple primitive. */
+function patchPathStrokeWidth(
+  source: string,
+  stmt: TikzStatement,
+  width: string,
+  expectedDigest?: string,
+): MultiSpanPatchResult {
+  const fail = (errorRu: string) => ({
+    ...applyMultiSpanCheckedPatch(source, [], expectedDigest),
+    ok: false,
+    errorRu,
+  });
+  if (width && !KNOWN_STROKE_WIDTHS.has(width)) {
+    return fail('Выберите известное значение толщины линии TikZ.');
+  }
+  if (!source.slice(stmt.span.start, stmt.span.end).trimEnd().endsWith(';')) {
+    return fail('Путь должен завершаться точкой с запятой.');
+  }
+  const span = stmt.optionsSpan;
+  const bracket = span ? source.slice(span.start, span.end) : '[]';
+  const entries = parsePgfKeysAst(bracket.slice(1, -1), 1);
+  const localWidths = entries.filter((entry) => entry.valueRaw === undefined
+    && KNOWN_STROKE_WIDTHS.has(entry.keyRaw));
+  const last = entries.at(-1);
+  let replacement = bracket;
+  if (width) {
+    if (last && localWidths.includes(last)) {
+      replacement = bracket.slice(0, last.keyStart) + width + bracket.slice(last.keyEnd);
+    } else {
+      const insert = last?.entryEnd ?? 1;
+      replacement = bracket.slice(0, insert) + (last ? ',' : '') + width + bracket.slice(insert);
+    }
+  } else if (localWidths.length === 1 && !entries.some((entry) => entry.keyName === 'line width')) {
+    replacement = patchPgfKeyInBracket(bracket, localWidths[0].keyRaw, null);
+  } else if (localWidths.length || entries.some((entry) => entry.keyName === 'line width')) {
+    return fail('Несколько или нестандартная толщина: измените параметры в исходнике.');
+  }
+  if (replacement === bracket) return applyMultiSpanCheckedPatch(source, [], expectedDigest);
+  const start = span?.start ?? stmt.span.start + stmt.head.length;
+  const end = span?.end ?? start;
+  return applyMultiSpanCheckedPatch(source, [{
+    startOffset: start,
+    endOffset: end,
+    expectedText: source.slice(start, end),
+    replacement,
+    lineEndingPolicy: 'exact',
+    descriptionRu: 'Изменение толщины линии без изменения пути',
+  }], expectedDigest);
+}
+
 /**
  * Surgically replaces a CST statement (and strips any trailing legacy `% tikzarium:n1:` suffix)
  * with clean idiomatic TikZ using `applyMultiSpanCheckedPatch`.
@@ -840,6 +912,13 @@ export function patchCleanPrimitiveInSource(
   const stmt = findStatementById(doc, statementId);
   if (!stmt) {
     return fail(`Узел CST '${statementId}' не найден в документе.`);
+  }
+  if (stmt.decidability !== 'class-a') {
+    return fail('Выбранная команда содержит непрозрачный или запрещённый TeX.');
+  }
+  if (stmt.kind === 'path' && PATH_WIDTH_COMMANDS.has(stmt.head)
+    && Object.keys(nextValues).length === 1 && typeof nextValues.stroke_width === 'string') {
+    return patchPathStrokeWidth(source, stmt, nextValues.stroke_width.trim(), expectedDigest);
   }
   const raw = source.slice(stmt.span.start, stmt.span.end);
   const parsed = parseSimpleCommandText(raw);
@@ -861,10 +940,16 @@ export function patchCleanPrimitiveInSource(
       `Отказ перезаписи '${statementId}': обнаружены неподдерживаемые опции ${parsed.rawOptions} (используйте исходник или pgfkeys-патч).`
     );
   }
+  if (parsed.values.beamer_spec !== undefined) {
+    return fail('Измените команду с обёрткой Beamer в исходнике.');
+  }
   const merged = { ...parsed.values, ...nextValues };
   let replacement: string;
   try {
-    replacement = generateCleanTikzPrimitive(parsed.tool, merged, '');
+    const generated = generateCleanTikzPrimitive(parsed.tool, merged, '');
+    replacement = Object.keys(nextValues).every((key) => GEOMETRY_FIELDS.has(key))
+      ? preservePrimitiveOptions(generated, parsed.rawOptions)
+      : generated;
   } catch (err) {
     return fail(err instanceof Error ? err.message : 'Недопустимые значения примитива TikZ.');
   }
@@ -921,7 +1006,8 @@ export function duplicateCleanPrimitiveInSource(
       errorRu: `Не удалось дублировать '${statementId}': поддерживаются только базовые примитивы TikZ.`,
     };
   }
-  if (parsed.hasInlineNode || stmt.hasInlineNode || parsed.hasInternalComment || parsed.hasUnknownOption) {
+  if (parsed.hasInlineNode || stmt.hasInlineNode || parsed.hasInternalComment
+    || parsed.hasUnknownOption || parsed.values.beamer_spec !== undefined) {
     return {
       ok: false,
       nextSource: source,
@@ -953,8 +1039,22 @@ export function duplicateCleanPrimitiveInSource(
     shiftPair('end_x', 'end_y');
   }
   try {
-    const ins = insertCleanPrimitiveIntoSource(source, parsed.tool, shifted);
-    return { ok: true, nextSource: ins.nextSource, insertedLine: ins.insertedLine };
+    // Insert beside the selected statement, inside the same picture and enclosing scope.
+    // Keep an author's trailing comment attached to the original statement.
+    const eol = source.includes('\r\n') ? '\r\n' : '\n';
+    const lineStart = source.lastIndexOf('\n', stmt.span.start - 1) + 1;
+    const indent = /^[ \t]*/.exec(source.slice(lineStart, stmt.span.start))?.[0] ?? '';
+    const originalEnd = Math.max(stmt.span.end, stmt.legacyN1Span?.end ?? 0);
+    const nextLf = source.indexOf('\n', originalEnd);
+    const lineEnd = nextLf < 0 ? source.length : nextLf - Number(source[nextLf - 1] === '\r');
+    const insertion = /^[ \t]*%/.test(source.slice(originalEnd, lineEnd)) ? lineEnd : originalEnd;
+    const generated = generateCleanTikzPrimitive(parsed.tool, shifted, '');
+    const copy = indent + preservePrimitiveOptions(generated, parsed.rawOptions);
+    return {
+      ok: true,
+      nextSource: source.slice(0, insertion) + eol + copy + source.slice(insertion),
+      insertedLine: source.slice(0, insertion).split('\n').length + 1,
+    };
   } catch (err) {
     return {
       ok: false,

@@ -365,6 +365,62 @@ test('clean-TikZ authoring emits zero legacy n1 markers and patches/undoes byte-
   assert.equal(undo.nextSource, ins.nextSource);
 });
 
+test('width edit preserves a compound path and complex geometry cannot be rewritten as a line', () => {
+  const commands = ['\\draw', '\\path', '\\fill', '\\clip'];
+  const geometries = [
+    '(0,0) -- (1,0) arc[start angle=0,end angle=90,radius=1cm] -- cycle',
+    '(0,0) circle[radius=1cm] ellipse[x radius=2cm,y radius=1cm]',
+    '(0,0) rectangle (2,1) -- (3,0)',
+    '(0,0) .. controls (1,1) and (2,1) .. (3,0) -- cycle',
+  ];
+  for (const command of commands) {
+    for (const geometry of geometries) {
+      const source = [
+        '% Автор 😀',
+        '\\begin{tikzpicture}',
+        '  ' + command + '[red, % сохранить стиль',
+        '    thin] ' + geometry + ';',
+        '\\end{tikzpicture}',
+      ].join('\r\n');
+      const [stmt] = parseTikzCst(source).pictures[0].statements;
+      const digest = computeSourceDigest(source);
+      const width = patchCleanPrimitiveInSource(source, stmt.id, { stroke_width: 'thick' }, digest);
+      assert.equal(width.ok, true, width.errorRu);
+      assert.equal(width.nextSource, source.replace('    thin]', '    thick]'));
+      assert.equal(applyMultiSpanCheckedPatch(width.nextSource, width.inverseItems, width.afterDigest).nextSource, source);
+      assert.equal(patchCleanPrimitiveInSource(source, stmt.id, { end_x: '4cm' }, digest).ok, false);
+      assert.equal(duplicateCleanPrimitiveInSource(source, stmt.id).ok, false);
+      assert.equal(patchCleanPrimitiveInSource(source, stmt.id, { stroke_width: 'thick' }, 'stale').ok, false);
+    }
+  }
+
+  const source = '\\begin{tikzpicture}\n\\draw (0,0) |- (2,1);\n\\end{tikzpicture}\n';
+  const [primitive] = parseScenePrimitives(source);
+  const edit = patchCleanPrimitiveInSource(source, primitive.statementId, { end_x: '3cm' });
+  assert.equal(edit.ok, true, edit.errorRu);
+  assert.match(edit.nextSource, /\\draw \(0,0\) \|- \(3cm,1\);/);
+});
+
+test('duplicating a path keeps it in its own nested scope and picture', () => {
+  const source = [
+    '\\begin{tikzpicture}',
+    '  \\begin{scope}[shift={(4,1)}]',
+    '    \\begin{scope}[red,rotate=30,scale=2]',
+    '      \\draw[draw=black] (1,2) -- (3,4); % исходник',
+    '    \\end{scope}',
+    '  \\end{scope}',
+    '\\end{tikzpicture}',
+    '\\begin{tikzpicture}',
+    '  \\draw (0,0) -- (1,1);',
+    '\\end{tikzpicture}',
+  ].join('\r\n');
+  const [primitive] = parseScenePrimitives(source);
+  const result = duplicateCleanPrimitiveInSource(source, primitive.statementId, 1, 0);
+  assert.equal(result.ok, true, result.errorRu);
+  assert.equal(result.insertedLine, 5);
+  assert.equal(result.nextSource, source.replace('% исходник', '% исходник\r\n      \\draw[draw=black] (2.00cm,2.00cm) -- (4.00cm,4.00cm);'));
+});
+
 test('20/20 courses-tikz MSU samples parse cleanly through TS Clean-TikZ CST', () => {
   const root = '../../fixtures/courses-tikz';
   const texFiles: string[] = [];
