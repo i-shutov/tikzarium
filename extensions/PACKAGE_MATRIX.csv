@@ -5,10 +5,10 @@ PGFPlots,org.tikzarium.pgfplots,xelatex,NOT_PROBED,NOT_TESTED,NOT_IMPLEMENTED,NO
 pgfplotstable,,xelatex,NOT_PROBED,NOT_TESTED,NOT_IMPLEMENTED,NOT_IMPLEMENTED,Separate table fixture pending
 CircuitikZ,org.tikzarium.circuitikz,xelatex,NOT_PROBED,NOT_TESTED,NOT_IMPLEMENTED,NOT_IMPLEMENTED,Versioned circuit fixture pending
 TikZ-CD,org.tikzarium.tikz-cd,xelatex,NOT_PROBED,NOT_TESTED,NOT_IMPLEMENTED,NOT_IMPLEMENTED,Versioned diagram fixture pending
-tkz-euclide,,xelatex,NOT_PROBED,NOT_TESTED,NOT_IMPLEMENTED,NOT_IMPLEMENTED,Versioned geometry fixture pending
+tkz-euclide,org.tikzarium.tkz-euclide,xelatex,NOT_PROBED,NOT_TESTED,NOT_IMPLEMENTED,NOT_IMPLEMENTED,Versioned geometry fixture pending
 automata and petri,,xelatex,NOT_PROBED,NOT_TESTED,NOT_IMPLEMENTED,NOT_IMPLEMENTED,Package and feature-level verification pending
-forest,,xelatex,NOT_PROBED,NOT_TESTED,NOT_IMPLEMENTED,NOT_IMPLEMENTED,Versioned trees fixture pending
-quantikz,,xelatex,NOT_PROBED,NOT_TESTED,NOT_IMPLEMENTED,NOT_IMPLEMENTED,Versioned quantum-circuit fixture pending
+forest,org.tikzarium.forest,xelatex,NOT_PROBED,NOT_TESTED,NOT_IMPLEMENTED,NOT_IMPLEMENTED,Versioned trees fixture pending
+quantikz,org.tikzarium.quantikz,xelatex,NOT_PROBED,NOT_TESTED,NOT_IMPLEMENTED,NOT_IMPLEMENTED,Versioned quantum-circuit fixture pending
 chemfig,org.tikzarium.chemfig,xelatex,NOT_PROBED,NOT_TESTED,NOT_IMPLEMENTED,NOT_IMPLEMENTED,Versioned chemfig and mhchem chemistry fixture pending
 tikz-feynman explicit layout,,xelatex,NOT_PROBED,NOT_TESTED,NOT_IMPLEMENTED,NOT_IMPLEMENTED,Manual layout only; verify engine-specific features separately
 TikZ Lua graphdrawing,org.tikzarium.graphdrawing-lua,lualatex,NOT_PROBED,INCOMPATIBLE_ENGINE,NOT_IMPLEMENTED,NOT_IMPLEMENTED,Lua-driven algorithmic layout is not XeLaTeX-native
@@ -19,3 +19,7 @@ tikz-timing,org.tikzarium.tikz-timing,xelatex,NOT_PROBED,NOT_TESTED,NOT_IMPLEMEN
 siunitx,org.tikzarium.siunitx,xelatex,NOT_PROBED,NOT_TESTED,NOT_IMPLEMENTED,NOT_IMPLEMENTED,Versioned SI units and math fixture pending
 pgf-umlcd,org.tikzarium.pgf-umlcd,xelatex,NOT_PROBED,NOT_TESTED,NOT_IMPLEMENTED,NOT_IMPLEMENTED,Structural UML class and package diagram macros
 pgf-umlsd,org.tikzarium.pgf-umlsd,xelatex,NOT_PROBED,NOT_TESTED,NOT_IMPLEMENTED,NOT_IMPLEMENTED,Behavioral UML sequence diagram macros
+stanli,org.tikzarium.stanli,xelatex,NOT_PROBED,NOT_TESTED,NOT_IMPLEMENTED,NOT_IMPLEMENTED,Versioned structural analysis fixture pending
+tikz-3dplot,org.tikzarium.tikz-3dplot,xelatex,NOT_PROBED,NOT_TESTED,NOT_IMPLEMENTED,NOT_IMPLEMENTED,Versioned 3D coordinates fixture pending
+tikz-dimline,org.tikzarium.tikz-dimline,xelatex,NOT_PROBED,NOT_TESTED,NOT_IMPLEMENTED,NOT_IMPLEMENTED,Versioned dimension lines fixture pending
+tikz-optics,org.tikzarium.tikz-optics,xelatex,NOT_PROBED,NOT_TESTED,NOT_IMPLEMENTED,NOT_IMPLEMENTED,Versioned optics fixture pending
