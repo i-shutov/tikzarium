@@ -3,6 +3,7 @@ import { AlertTriangle, Crosshair, Lock, Sparkles, Trash2 } from 'lucide-react';
 import { isImeComposingEvent } from '../StudioModalShell';
 import { computeSourceDigest } from '../../domain/sourceDigest';
 import {
+  parseDirectFillBetweenStyle,
   parsePgfKeysAst,
   patchCleanPrimitiveInSource,
 } from '../../domain/tikz-cst';
@@ -491,7 +492,10 @@ export const InspectorCleanPrimitiveCard: React.FC<InspectorCleanPrimitiveCardPr
     rawOptions.startsWith('[') && rawOptions.endsWith(']')
       ? rawOptions.slice(1, -1)
       : rawOptions;
-  const pgfEntries = innerOptions ? parsePgfKeysAst(innerOptions) : [];
+  const entryGroups = [
+    { label: '', entries: innerOptions ? parsePgfKeysAst(innerOptions) : [] },
+    { label: 'Стиль заливки', entries: parseDirectFillBetweenStyle(source, stmt) },
+  ];
 
   return (
     <section
@@ -542,18 +546,21 @@ export const InspectorCleanPrimitiveCard: React.FC<InspectorCleanPrimitiveCardPr
         {explainLockedStatement(stmt)}
       </p>
 
-      {pgfEntries.length > 0 && (
-        <div className="flex flex-wrap gap-1">
-          {pgfEntries.map((entry, idx) => (
-            <span
-              key={`${entry.keyStart}-${idx}`}
-              className="inline-flex items-center rounded border border-[var(--tz-outline)] bg-[var(--tz-inset)] px-1.5 py-0.5 text-[11px] font-mono text-[var(--tz-text)]"
-            >
-              {entry.valueRaw !== undefined ? `${entry.keyName}=${entry.valueRaw}` : entry.keyName}
-            </span>
-          ))}
+      {entryGroups.filter(({ entries }) => entries.length > 0).map(({ label, entries }) => (
+        <div key={label} className="space-y-1">
+          {label && <p className="text-[var(--tz-muted)]">{label}</p>}
+          <div className="flex flex-wrap gap-1">
+            {entries.map((entry, idx) => (
+              <span
+                key={`${entry.keyStart}-${idx}`}
+                className="inline-flex items-center rounded border border-[var(--tz-outline)] bg-[var(--tz-inset)] px-1.5 py-0.5 text-[11px] font-mono text-[var(--tz-text)]"
+              >
+                {entry.valueRaw !== undefined ? `${entry.keyName}=${entry.valueRaw}` : entry.keyName}
+              </span>
+            ))}
+          </div>
         </div>
-      )}
+      ))}
 
       {previewText && (
         <pre className="max-h-24 overflow-auto rounded border border-[var(--tz-outline)]/70 bg-[var(--tz-inset)] p-1.5 text-[11px] font-mono text-[var(--tz-text)] whitespace-pre-wrap break-all">

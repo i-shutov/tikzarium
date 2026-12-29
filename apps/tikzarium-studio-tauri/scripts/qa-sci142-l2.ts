@@ -10,15 +10,17 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import {
   buildStyleCascadeFromSource, extractPgfMathEnvFromSource, parsePathActionGraph,
-  parsePgfKeysAst, parseTikzCst, resolveTikzCoord, scanAllScientificPackages,
+  parseDirectFillBetweenStyle, parsePgfKeysAst, parseTikzCst, resolveTikzCoord, scanAllScientificPackages,
 } from '../src/domain/tikz-cst';
 import type { TikzStatement } from '../src/domain/tikz-cst';
 import { isSourceBoundary } from '../src/domain/sourceDigest';
+import { parseScenePackageObjects } from '../src/domain/packageCanvasSemantics';
+import { SCI142_HINT_REVIEW } from './qa-sci142-l2-hints';
 
 type Fixture = { id: string; corpus: string; source_path: string; source_sha256: string; features: string[] };
 type NativeSpan = { start: number; end: number; line_start: number };
 type NativeNode = {
-  kind: string | Record<string, { body?: NativeNode[] }>;
+  kind: string | Record<string, { body?: NativeNode[]; body_span?: NativeSpan }>;
   span: NativeSpan;
   raw_command: string;
   decidability: string;
@@ -126,6 +128,8 @@ const cases = sources.map(({ id, corpus, features, file, source, bytes, source_s
     ...Object.values(style.styles).map((entry) => entry.bodyRaw),
   ].filter((s): s is string => !!s);
   const keys = pathOptions.flatMap((options) => parsePgfKeysAst(options.replace(/^\[|\]$/g, '')));
+  const directFills = statements.filter((s) => s.kind === 'package' && s.head === '\\tikzfillbetween');
+  const fillStyles = directFills.map((stmt) => parseDirectFillBetweenStyle(source, stmt));
   const coords = segments.flatMap((seg) => [seg.coordRaw, seg.control1Raw, seg.control2Raw])
     .filter((coord): coord is string => !!coord);
   const plots = segments.filter((s) => s.kind === 'plot').map((s) => s.plotBodyRaw ?? '');
@@ -140,14 +144,14 @@ const cases = sources.map(({ id, corpus, features, file, source, bytes, source_s
     || coords.some((raw) => /\[\s*(?:shift|rotate|scale|xshift|yshift)\s*=/.test(raw)));
   record('foreach', statements.some((s) => s.kind === 'foreach'));
   record('bezier', segments.some((s) => s.kind === 'bezierControls' || s.kind === 'toCurve'));
-  record('patterns', keys.some(({ keyName }) => /^pattern(?:$|[ .])/.test(keyName)));
+  const hasPatternKey = (entry: { keyName: string }) => /^pattern(?:$|[ .])/.test(entry.keyName);
+  record('patterns', keys.some(hasPatternKey) || fillStyles.some((entries) => entries.some(hasPatternKey)));
   record('named_path', keys.some(({ keyName }) => /^name path(?: global)?$/.test(keyName)));
   record('tikz_plot_formula', plots.some((raw) => /^\s*[{(]/.test(raw)));
   record('tikz_plot_coordinates', plots.some((raw) => /^\s*coordinates\b/.test(raw)));
   record('tikz_plot_file', plots.some((raw) => /^\s*file\b/.test(raw)));
   record('pgfplots_axis', pkg.pgfplotsAxes.some((axis) => axis.closed));
   record('pgfplots_series', series.length > 0);
-  const directFills = statements.filter((s) => s.kind === 'package' && s.head === '\\tikzfillbetween');
   record('pgfplots_fillbetween', directFills.length > 0
     || series.some((s) => /\bfill\s+between\b/.test(source.slice(s.span.start, s.span.end))));
   record('calc_coordinates', coords.some((raw) => /\(\s*\$/.test(raw))
@@ -173,7 +177,25 @@ const cases = sources.map(({ id, corpus, features, file, source, bytes, source_s
     counts: { tsStatements: statements.length, rustStatements: rsStatements.length, pathGraphs: graphs.length,
       segments: segments.length, tsOpaque: ts.opaqueCount, rustOpaque: rs.opaque_count,
       tsRefused: ts.refusedCount, rustRefused: rs.refused_count },
-    directFillBetween: directFills.map((stmt) => ({ line: stmt.span.lineStart, options: stmt.optionsSpan && source.slice(stmt.optionsSpan.start, stmt.optionsSpan.end) })),
+    directFillBetween: directFills.map((stmt, i) => ({
+      line: stmt.span.lineStart,
+      options: stmt.optionsSpan && source.slice(stmt.optionsSpan.start, stmt.optionsSpan.end),
+      styleArgument: stmt.bodySpan && source.slice(stmt.bodySpan.start, stmt.bodySpan.end),
+      styleKeys: fillStyles[i],
+    })),
+    nativeFillStyleArguments: rsStatements
+      .filter((stmt) => stmt.raw_command === '\\tikzfillbetween' && typeof stmt.kind !== 'string')
+      .map((stmt) => (stmt.kind as Record<string, { body_span?: NativeSpan }>).PackageStatement?.body_span)
+      .filter((span): span is NativeSpan => !!span)
+      .map((span) => bytes.subarray(span.start, span.end).toString('utf8')),
+    softClips: id === 'SV-007'
+      ? parseScenePackageObjects(source).filter((obj) => obj.kind === 'pgfplots-fillbetween')
+        .map((obj) => ({ ofA: obj.props?.ofA, ofB: obj.props?.ofB, softClip: obj.props?.softClip }))
+      : [],
+    opaqueArrowInvocations: id === 'SV-035' || id === 'SV-038' ? {
+      ts: statements.filter((stmt) => stmt.head === '\\myarrow' && stmt.decidability === 'class-b').length,
+      rust: rsStatements.filter((stmt) => stmt.raw_command === '\\myarrow' && stmt.decidability === 'ClassB').length,
+    } : undefined,
     macroPaths: macroCandidates.map((n) => ({ line: n.span.lineStart, kind: n.kind, decidability: n.decidability })),
     nativeMacroPaths: nativeMacroCandidates.map((n) => ({ line: n.span.line_start, kind: Object.keys(n.kind)[0], decidability: n.decidability })),
     spacedRelative: spacedRelative.map((s) => ({
@@ -187,6 +209,25 @@ const hintCounts = Object.fromEntries([...new Set(cases.flatMap((c) => c.hints))
     observedAmongHinted: cases.filter((c) => c.hints.includes(feature) && c.observed.includes(feature)).length,
   },
 ]));
+const rowsById = new Map(cases.map((row) => [row.id, row]));
+const sourceById = new Map(sources.map((row) => [row.id, row.source]));
+const reviewedHints = SCI142_HINT_REVIEW.flatMap(({ hint, finding, reason, fixtures }) =>
+  Object.entries(fixtures).map(([id, lines]) => {
+    const row = rowsById.get(id);
+    assert.ok(row, id);
+    assert.ok(row.hints.includes(hint), `${id}/${hint}: reviewed hint missing from the manifest`);
+    const sourceLines = sourceById.get(id)!.split(/\r?\n/);
+    const evidence = lines.map((line) => {
+      assert.ok(sourceLines[line - 1]?.trim(), `${id}:${line}`);
+      return { line, text: sourceLines[line - 1].trim().slice(0, 180) };
+    });
+    return { id, hint, finding, reason, evidence, observed: row.observed.includes(hint) };
+  }));
+const key = (id: string, hint: string) => `${id}/${hint}`;
+const knownUnmatched = new Set(reviewedHints.filter((row) => row.finding !== 'parser-fix')
+  .map((row) => key(row.id, row.hint)));
+const currentUnmatched = cases.flatMap((row) => row.hintsNotObserved.map((hint) => key(row.id, hint))).sort();
+const unreviewedMismatches = currentUnmatched.filter((value) => !knownUnmatched.has(value));
 const summary = {
   fixtures: cases.length, AK: cases.filter((c) => c.corpus === 'AK').length,
   Sarov: cases.filter((c) => c.corpus === 'SR').length, manifestSource: manifest.source_git_sha,
@@ -198,8 +239,15 @@ const summary = {
   directFillBetweenCommands: cases.flatMap((c) => c.directFillBetween).length,
   casesWithExplicitBoundaries: cases.filter((c) => c.counts.tsOpaque + c.counts.rustOpaque
     + c.counts.tsRefused + c.counts.rustRefused > 0).length,
+  review: {
+    figures: new Set(reviewedHints.map((row) => row.id)).size,
+    hints: reviewedHints.length,
+    findings: Object.fromEntries([...new Set(reviewedHints.map((row) => row.finding))].sort()
+      .map((finding) => [finding, reviewedHints.filter((row) => row.finding === finding).length])),
+    unreviewedMismatches,
+  },
 };
-writeFileSync(output, JSON.stringify({ ...summary, cases }, null, 2) + '\n', 'utf8');
+writeFileSync(output, JSON.stringify({ ...summary, cases, reviewedHints }, null, 2) + '\n', 'utf8');
 console.log(JSON.stringify(summary, null, 2));
 
 
@@ -220,5 +268,14 @@ if (mode !== '--observe') {
   const fill = cases.find((fixture) => fixture.id === 'SV-006');
   assert.equal(fill?.directFillBetween.length, 2, 'SV-006');
   assert.ok(fill?.directFillBetween.every((command) =>
-    command.options?.includes('on layer=ft')), 'SV-006');
+    command.options?.includes('on layer=ft')
+    && command.styleArgument === '{pattern=north east lines}'
+    && command.styleKeys.some((entry) => entry.keyName === 'pattern' && entry.valueRaw === 'north east lines')), 'SV-006');
+  assert.deepEqual(fill.nativeFillStyleArguments, fill.directFillBetween.map((cmd) => cmd.styleArgument));
+  assert.deepEqual(rowsById.get('SV-007')?.softClips, [{ ofA: 'S', ofB: 'G', softClip: 'domain=90:7*90' }]);
+  for (const id of ['SV-035', 'SV-038']) {
+    assert.deepEqual(rowsById.get(id)?.opaqueArrowInvocations, { ts: 2, rust: 2 }, id);
+  }
+  assert.equal(new Set(reviewedHints.map((row) => key(row.id, row.hint))).size, 28);
+  assert.deepEqual(currentUnmatched, [...knownUnmatched].sort(), 'reviewed manifest mismatches changed');
 }

@@ -84,6 +84,8 @@ export interface TikzStatement {
   /** Leading command or environment name (e.g. `\\draw`, `scope`, `pgfonlayer`, `axis`). */
   head: string;
   optionsSpan?: CharSpan;
+  /** Exact braced body of package statements that expose a separate argument. */
+  bodySpan?: CharSpan;
   nodeName?: string;
   nodeAtRaw?: string;
   hasInlineNode?: boolean;

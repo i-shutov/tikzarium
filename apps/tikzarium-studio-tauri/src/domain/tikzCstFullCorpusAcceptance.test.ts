@@ -13,6 +13,7 @@ import {
   parseTikzCst,
   parsePathActionGraph,
   parsePgfKeysAst,
+  parseDirectFillBetweenStyle,
   planPatchPathSegmentCoord,
   resolveTikzCoord,
   planUpsertTikzStyle,
@@ -126,6 +127,13 @@ test('SCI142 P0: the CST preserves relative, opaque macro, and fill-between owne
     assert.equal(stmt.kind, 'package');
     assert.ok(stmt.optionsSpan);
     assert.match(raw(fill, stmt.span), /\]\{pattern=north east lines\}$/);
+    assert.ok(stmt.bodySpan);
+    assert.equal(raw(fill, stmt.bodySpan), '{pattern=north east lines}');
+    const keys = parseDirectFillBetweenStyle(fill, stmt);
+    assert.equal(keys.length, 1);
+    assert.equal(keys[0].keyName, 'pattern');
+    assert.equal(keys[0].valueRaw, 'north east lines');
+    assert.equal(fill.slice(keys[0].keyStart, keys[0].keyEnd), 'pattern');
     return parsePgfKeysAst(raw(fill, stmt.optionsSpan).slice(1, -1))
       .filter((e) => e.keyName === 'of' || e.keyName === 'on layer')
       .map((e) => e.valueRaw);

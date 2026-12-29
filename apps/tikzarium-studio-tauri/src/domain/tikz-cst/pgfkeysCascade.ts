@@ -382,6 +382,16 @@ function findNextCommaOutsideComment(src: string, from: number, limit: number): 
   return -1;
 }
 
+/** Reads the braced paint-style argument, separate from the path/layer options. */
+export function parseDirectFillBetweenStyle(source: string, stmt: TikzStatement): PgfKeyEntry[] {
+  const span = stmt.bodySpan;
+  if (stmt.kind !== 'package' || stmt.decidability !== 'class-a'
+    || stmt.head !== '\\tikzfillbetween' || !span
+    || span.start < stmt.span.start || span.end > stmt.span.end || span.end - span.start < 2
+    || source[span.start] !== '{' || source[span.end - 1] !== '}') return [];
+  return parsePgfKeysAst(source.slice(span.start + 1, span.end - 1), span.start + 1);
+}
+
 function findPrevCommaOutsideComment(src: string, from: number, startLimit: number): number {
   let p = from - 1;
   while (p >= startLimit) {

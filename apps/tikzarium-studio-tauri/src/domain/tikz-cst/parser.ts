@@ -885,11 +885,13 @@ function parseStatementSequence(
       if (isPackageControlWord(cmd)) {
         let endPos: number;
         let optionsSpan: CharSpan | undefined;
+        let bodySpan: CharSpan | undefined;
         if (cmd === '\\tikzfillbetween') {
           const opts = consumeOptionalBracket(source, cw.end, limit);
           const style = consumeOptionalBrace(source, opts.end, limit);
           endPos = style.end;
           if (opts.span) optionsSpan = makeCharSpan(ctx.lineStarts, opts.span.start, opts.span.end);
+          if (style.span) bodySpan = makeCharSpan(ctx.lineStarts, style.span.start, style.span.end);
         } else if (
           cmd === '\\tikzset' ||
           cmd === '\\pgfplotsset' ||
@@ -913,7 +915,7 @@ function parseStatementSequence(
           cmd,
           pos,
           endPos,
-          { optionsSpan, reason: innerClassC ?? undefined }
+          { optionsSpan, ...(bodySpan && !innerClassC ? { bodySpan } : {}), reason: innerClassC ?? undefined }
         );
         attachLegacyN1(ctx, stmt);
         statements.push(stmt);

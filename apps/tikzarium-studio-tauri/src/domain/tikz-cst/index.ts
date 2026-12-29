@@ -73,6 +73,7 @@ export type { CleanParsedPrimitive, CleanPrimitiveTool } from './cleanPrimitiveB
 export {
   buildStyleCascadeFromSource,
   extractPgfLayersAndClips,
+  parseDirectFillBetweenStyle,
   parsePgfKeysAst,
   patchPgfKeyInBracket,
   planDeclarePgfLayer,
