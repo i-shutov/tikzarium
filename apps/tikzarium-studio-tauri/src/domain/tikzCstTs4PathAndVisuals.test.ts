@@ -329,6 +329,29 @@ test('planAppendPathSegment inserts before trailing semicolon with exact Undo an
 // 5. buildPathSvgD
 // ---------------------------------------------------------------------------
 
+test('buildPathSvgD keeps single-plus chains relative to the last absolute or double-plus point', () => {
+  const identity = (x: number, y: number) => ({ x, y });
+  const cases = [
+    [
+      '\\draw (0,0) -- +(1,0) -- +(0,1);',
+      'M 0 0 L 1 0 L 0 1',
+    ],
+    [
+      '\\draw (2,1) -- + (1,0) -- ++(0,2) -- +(2,0) -- (10,0) -- +(0,1);',
+      'M 2 1 L 3 1 L 2 3 L 4 3 L 10 0 L 10 1',
+    ],
+    [
+      '\\draw (0,0) -- +(2,1) -| +(1,3) -- ++(2,4);',
+      'M 0 0 L 2 1 L 1 1 L 1 3 L 2 4',
+    ],
+  ];
+  for (const [source, expected] of cases) {
+    const graph = parsePathActionGraph(source);
+    assert.ok(graph, source);
+    assert.equal(buildPathSvgD(graph, emptyCtx(), identity), expected, source);
+  }
+});
+
 test('buildPathSvgD converts move/line/hv/vh/bezier/toCurve/rectangle/circle/ellipse/arc/cycle', () => {
   const identity = (x: number, y: number) => ({ x, y });
   const flipY = (x: number, y: number) => ({ x: x * 10, y: -y * 10 });

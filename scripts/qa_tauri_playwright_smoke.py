@@ -24,7 +24,7 @@ import time
 import urllib.request
 from pathlib import Path
 
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import expect, sync_playwright
 
 
 def wait_for_server(url: str, proc: subprocess.Popen[bytes], timeout_s: float = 15.0) -> None:
@@ -45,6 +45,7 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--app-dir", required=True, help="Path to apps/tikzarium-studio-tauri")
     parser.add_argument("--port", type=int, default=4179)
+    parser.add_argument("--browser-channel", default=None, help="Optional installed Chromium channel, e.g. msedge")
     parser.add_argument("--screenshots-dir", default="", help="Optional dir for 1360x820 PNG visual review")
     args = parser.parse_args()
 
@@ -58,11 +59,13 @@ def main() -> int:
         shots_dir.mkdir(parents=True, exist_ok=True)
 
     vite_bin = app_dir / "node_modules" / ".bin" / ("vite.cmd" if os.name == "nt" else "vite")
-    cmd = (
-        [str(vite_bin), "preview", "--port", str(args.port), "--strictPort", "--host", "127.0.0.1"]
-        if vite_bin.is_file()
-        else ["npx", "vite", "preview", "--port", str(args.port), "--strictPort", "--host", "127.0.0.1"]
-    )
+    vite_entry = app_dir / "node_modules" / "vite" / "bin" / "vite.js"
+    preview_args = ["preview", "--port", str(args.port), "--strictPort", "--host", "127.0.0.1"]
+    if os.name == "nt" and vite_entry.is_file():
+        # Own the Node process directly, so terminating preview also stops the server.
+        cmd = ["node", str(vite_entry), *preview_args]
+    else:
+        cmd = ([str(vite_bin)] if vite_bin.is_file() else ["npx", "vite"]) + preview_args
     url = f"http://127.0.0.1:{args.port}/"
     proc = subprocess.Popen(
         cmd,
@@ -74,7 +77,7 @@ def main() -> int:
     try:
         wait_for_server(url, proc)
         with sync_playwright() as p:
-            browser = p.chromium.launch()
+            browser = p.chromium.launch(channel=args.browser_channel)
             page = browser.new_page(viewport={"width": 1360, "height": 820})
             errors: list[str] = []
             page.on("pageerror", lambda e: errors.append(str(e)))
@@ -287,6 +290,43 @@ def main() -> int:
             assert page.locator('header [data-testid="save-doc-btn"]').count() == 0, "Doctor leaked .tex Save button"
             page.locator('[data-testid="back-to-studio-btn"]').click()
             page.wait_for_timeout(150)
+
+            # A match message belongs to the source and query that produced it.
+            ta = page.get_by_test_id("tex-body-textarea")
+            original = ta.input_value()
+            token = "qa-search-notice-token"
+            source_with_match = original + "\n% " + token
+            ta.fill(source_with_match)
+            search_button = page.get_by_role("button", name="Поиск", exact=True)
+            if search_button.get_attribute("aria-expanded") == "true":
+                search_button.click()
+            search_button.click()
+            query = page.get_by_role("textbox", name="Строка поиска в исходном коде")
+            next_hit = page.get_by_test_id("editor-find-next-btn")
+            count = page.get_by_test_id("editor-search-match-count")
+            notice = page.get_by_test_id("editor-nav-notice")
+            previous_hit = notice.filter(has_text="Совпадение 1 из 1")
+            query.fill(token)
+            next_hit.click()
+            expect(previous_hit).to_be_visible()
+            ta.fill(original)
+            expect(count).to_have_text("0")
+            expect(previous_hit).to_have_count(0)
+
+            ta.fill(source_with_match)
+            next_hit.click()
+            expect(previous_hit).to_be_visible()
+            query.fill(token + "-missing")
+            expect(count).to_have_text("0")
+            expect(previous_hit).to_have_count(0)
+
+            query.fill(token)
+            page.get_by_test_id("editor-search-toggle-replace-btn").click()
+            page.get_by_role("textbox", name="Текст замены").fill("qa-search-notice-updated")
+            page.get_by_role("button", name="Заменить", exact=True).click()
+            expect(count).to_have_text("0")
+            expect(notice).to_contain_text("Заменено 1 вхождение")
+            print("SEARCH_NOTICE_REGRESSION_PASS")
 
             assert len(errors) == 0, f"pageerrors at end: {errors}"
             browser.close()

@@ -5634,6 +5634,7 @@ export default function App() {
 
           const texEditorNode = (
             <TexSourceEditor
+              documentId={specimenId}
               filename={filename}
               source={source}
               onChangeSource={pushSourceChange}

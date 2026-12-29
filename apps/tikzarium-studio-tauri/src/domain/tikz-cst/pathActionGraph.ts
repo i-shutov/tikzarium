@@ -1485,6 +1485,9 @@ export function buildPathSvgD(
   const cmds: string[] = [];
   let curX = ctx.currentPoint?.x ?? 0;
   let curY = ctx.currentPoint?.y ?? 0;
+  // The actual SVG endpoint and the origin of the next relative coordinate
+  // diverge after a single +: TikZ draws to that point without advancing the origin.
+  let relativeOrigin = { x: curX, y: curY };
   let startX = curX;
   let startY = curY;
   let curDirDeg = ctx.currentDirectionDeg ?? 0;
@@ -1496,15 +1499,23 @@ export function buildPathSvgD(
   const scaleY = Math.hypot(py.x - p0.x, py.y - p0.y);
   const cross = (px.x - p0.x) * (py.y - p0.y) - (px.y - p0.y) * (py.x - p0.x);
 
-  const resolvePt = (raw: string | undefined): { x: number; y: number } | null => {
+  const resolvePt = (raw: string | undefined, from = relativeOrigin): { x: number; y: number } | null => {
     if (!raw) return null;
     const res = resolveTikzCoord(raw, {
       ...ctx,
-      currentPoint: { x: curX, y: curY },
+      currentPoint: from,
       currentDirectionDeg: curDirDeg,
     });
     if (!res.ok) return null;
     return { x: res.x, y: res.y };
+  };
+
+  const advance = (point: { x: number; y: number }, coordinate?: string): void => {
+    curX = point.x;
+    curY = point.y;
+    if (relativePrefix(coordinate?.trimStart() ?? '') !== '+') {
+      relativeOrigin = point;
+    }
   };
 
   for (let i = 0; i < graph.segments.length; i++) {
@@ -1516,8 +1527,7 @@ export function buildPathSvgD(
         if (!pt) break;
         const s = cmToSvg(pt.x, pt.y);
         cmds.push(`M ${formatSvgNum(s.x)} ${formatSvgNum(s.y)}`);
-        curX = pt.x;
-        curY = pt.y;
+        advance(pt, seg.coordRaw);
         startX = pt.x;
         startY = pt.y;
         break;
@@ -1531,8 +1541,7 @@ export function buildPathSvgD(
         if (Math.hypot(pt.x - curX, pt.y - curY) > 1e-12) {
           curDirDeg = Math.atan2(pt.y - curY, pt.x - curX) * RAD_TO_DEG;
         }
-        curX = pt.x;
-        curY = pt.y;
+        advance(pt, seg.coordRaw);
         break;
       }
 
@@ -1548,8 +1557,7 @@ export function buildPathSvgD(
         } else if (Math.abs(pt.x - curX) > 1e-12) {
           curDirDeg = pt.x > curX ? 0 : 180;
         }
-        curX = pt.x;
-        curY = pt.y;
+        advance(pt, seg.coordRaw);
         break;
       }
 
@@ -1565,15 +1573,15 @@ export function buildPathSvgD(
         } else if (Math.abs(pt.y - curY) > 1e-12) {
           curDirDeg = pt.y > curY ? 90 : -90;
         }
-        curX = pt.x;
-        curY = pt.y;
+        advance(pt, seg.coordRaw);
         break;
       }
 
       case 'bezierControls': {
-        const c1 = resolvePt(seg.control1Raw);
-        const c2 = resolvePt(seg.control2Raw);
-        const pt = resolvePt(seg.coordRaw);
+        const curveStart = { x: curX, y: curY };
+        const c1 = resolvePt(seg.control1Raw, curveStart);
+        const c2 = resolvePt(seg.control2Raw, curveStart);
+        const pt = resolvePt(seg.coordRaw, curveStart);
         if (!c1 || !pt) break;
         const sc1 = cmToSvg(c1.x, c1.y);
         const sp = cmToSvg(pt.x, pt.y);
@@ -1593,8 +1601,7 @@ export function buildPathSvgD(
             curDirDeg = Math.atan2(pt.y - c1.y, pt.x - c1.x) * RAD_TO_DEG;
           }
         }
-        curX = pt.x;
-        curY = pt.y;
+        advance(pt, seg.coordRaw);
         break;
       }
 
@@ -1616,8 +1623,7 @@ export function buildPathSvgD(
           const sp = cmToSvg(pt.x, pt.y);
           cmds.push(`L ${formatSvgNum(sp.x)} ${formatSvgNum(sp.y)}`);
           if (dist > 1e-12) curDirDeg = chordDeg;
-          curX = pt.x;
-          curY = pt.y;
+          advance(pt, seg.coordRaw);
           break;
         }
 
@@ -1666,8 +1672,7 @@ export function buildPathSvgD(
           `C ${formatSvgNum(c1.x)} ${formatSvgNum(c1.y)} ${formatSvgNum(c2.x)} ${formatSvgNum(c2.y)} ${formatSvgNum(sp.x)} ${formatSvgNum(sp.y)}`
         );
         curDirDeg = inDeg + 180;
-        curX = pt.x;
-        curY = pt.y;
+        advance(pt, seg.coordRaw);
         break;
       }
 
@@ -1681,8 +1686,7 @@ export function buildPathSvgD(
         cmds.push(`L ${formatSvgNum(c2.x)} ${formatSvgNum(c2.y)}`);
         cmds.push(`L ${formatSvgNum(c3.x)} ${formatSvgNum(c3.y)}`);
         cmds.push('Z');
-        curX = pt.x;
-        curY = pt.y;
+        advance(pt, seg.coordRaw);
         break;
       }
 
@@ -1749,8 +1753,7 @@ export function buildPathSvgD(
           cmds.push(
             `A ${formatSvgNum(svgRx)} ${formatSvgNum(svgRy)} 0 ${largeArc} ${sweepFlag} ${formatSvgNum(end.x)} ${formatSvgNum(end.y)}`
           );
-          curX = ex;
-          curY = ey;
+          advance({ x: ex, y: ey });
         }
         curDirDeg = endDeg + (mathCCW ? 90 : -90);
         break;
@@ -1758,8 +1761,7 @@ export function buildPathSvgD(
 
       case 'cycle': {
         cmds.push('Z');
-        curX = startX;
-        curY = startY;
+        advance({ x: startX, y: startY });
         break;
       }
 

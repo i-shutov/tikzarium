@@ -1,4 +1,4 @@
-import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   Search,
   WrapText,
@@ -64,7 +64,19 @@ import {
   detectMissingTikzLibrariesAndPackages,
 } from '../domain/tikzSemanticEngine';
 
+interface EditorSearchMatches {
+  matches: Array<{ start: number; end: number }>;
+  invalidRegex: boolean;
+}
+
+interface EditorNotice {
+  message: string;
+  // Search notices are valid only for the document and search results that produced them.
+  searchMatches?: EditorSearchMatches;
+}
+
 interface TexSourceEditorProps {
+  documentId: string;
   filename: string;
   source: string;
   onChangeSource: (nextSource: string, descriptionRu: string) => void;
@@ -135,6 +147,7 @@ const TOKEN_COLOR_CLASSES: Record<TokenKind, string> = {
 };
 
 export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
+  documentId,
   filename,
   source,
   onChangeSource,
@@ -276,7 +289,10 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
   const [findCaseSensitive, setFindCaseSensitive] = useState(true);
   const [findUseRegex, setFindUseRegex] = useState(false);
   const [goToLineInput, setGoToLineInput] = useState('');
-  const [navNotice, setNavNotice] = useState<string | null>(null);
+  const [editorNotice, setEditorNotice] = useState<EditorNotice | null>(null);
+  const setNavNotice = useCallback((message: string | null) => {
+    setEditorNotice(message === null ? null : { message });
+  }, []);
   const [hoverInfo, setHoverInfo] = useState<TexCommandHoverInfo | null>(null);
   const [tooltipDock, setTooltipDock] = useState<'top' | 'bottom'>('bottom');
 function lineFirstTokenOffset(src: string, lineNum: number): { offset: number; col: number } {
@@ -468,10 +484,10 @@ function lineFirstTokenOffset(src: string, lineNum: number): { offset: number; c
     return map;
   }, [diagnostics]);
 
-  const searchMatches = useMemo(() => {
+  const searchMatches = useMemo<EditorSearchMatches>(() => {
     if (!findQuery) {
       return {
-        matches: [] as Array<{ start: number; end: number }>,
+        matches: [],
         invalidRegex: false,
       };
     }
@@ -494,11 +510,19 @@ function lineFirstTokenOffset(src: string, lineNum: number): { offset: number; c
       return { matches, invalidRegex: false };
     } catch {
       return {
-        matches: [] as Array<{ start: number; end: number }>,
+        matches: [],
         invalidRegex: true,
       };
     }
-  }, [source, findQuery, findCaseSensitive, findUseRegex]);
+  }, [documentId, source, findQuery, findCaseSensitive, findUseRegex]);
+
+  const navNotice = editorNotice?.searchMatches &&
+    (!searchBarOpen || activeSearchMode === 'goto' || editorNotice.searchMatches !== searchMatches)
+    ? null
+    : editorNotice?.message;
+  const setSearchNotice = (message: string) => {
+    setEditorNotice({ message, searchMatches });
+  };
 
   const matchCount = searchMatches.matches.length;
   const activeMatchIndex = useMemo(() => {
@@ -1023,12 +1047,12 @@ function lineFirstTokenOffset(src: string, lineNum: number): { offset: number; c
   const handleFindNext = () => {
     if (!findQuery) return;
     if (searchMatches.invalidRegex) {
-      setNavNotice('Некорректное регулярное выражение RegExp');
+      setSearchNotice('Некорректное регулярное выражение RegExp');
       return;
     }
     const { matches } = searchMatches;
     if (matches.length === 0) {
-      setNavNotice('Совпадений не найдено');
+      setSearchNotice('Совпадений не найдено');
       return;
     }
     let idx = matches.findIndex((m) => m.start > caretOffset);
@@ -1036,18 +1060,18 @@ function lineFirstTokenOffset(src: string, lineNum: number): { offset: number; c
     const hit = matches[idx];
     const foundLine = source.slice(0, hit.start).split('\n').length;
     focusGlobalOffset(hit.start, foundLine, hit.end);
-    setNavNotice(`Совпадение ${idx + 1} из ${matches.length} (стр. ${foundLine})`);
+    setSearchNotice(`Совпадение ${idx + 1} из ${matches.length} (стр. ${foundLine})`);
   };
 
   const handleFindPrev = () => {
     if (!findQuery) return;
     if (searchMatches.invalidRegex) {
-      setNavNotice('Некорректное регулярное выражение RegExp');
+      setSearchNotice('Некорректное регулярное выражение RegExp');
       return;
     }
     const { matches } = searchMatches;
     if (matches.length === 0) {
-      setNavNotice('Совпадений не найдено');
+      setSearchNotice('Совпадений не найдено');
       return;
     }
     let idx = -1;
@@ -1061,18 +1085,18 @@ function lineFirstTokenOffset(src: string, lineNum: number): { offset: number; c
     const hit = matches[idx];
     const foundLine = source.slice(0, hit.start).split('\n').length;
     focusGlobalOffset(hit.start, foundLine, hit.end);
-    setNavNotice(`Совпадение ${idx + 1} из ${matches.length} (стр. ${foundLine})`);
+    setSearchNotice(`Совпадение ${idx + 1} из ${matches.length} (стр. ${foundLine})`);
   };
 
   const handleReplaceSingle = () => {
     if (!findQuery) return;
     if (searchMatches.invalidRegex) {
-      setNavNotice('Некорректное регулярное выражение RegExp');
+      setSearchNotice('Некорректное регулярное выражение RegExp');
       return;
     }
     const { matches } = searchMatches;
     if (matches.length === 0) {
-      setNavNotice('Нет совпадений для замены');
+      setSearchNotice('Нет совпадений для замены');
       return;
     }
     let hit = matches.find((m) => m.start >= caretOffset);
@@ -1082,7 +1106,7 @@ function lineFirstTokenOffset(src: string, lineNum: number): { offset: number; c
     const lineSlice = source.slice(lineStart, lineEndNl === -1 ? source.length : lineEndNl);
     const markerPos = lineSlice.indexOf(OWNERSHIP_MARKER);
     if (markerPos !== -1 && hit.start - lineStart >= markerPos) {
-      setNavNotice('Пропущен служебный хвост % tikzarium:n1: — используйте «Заменить все»');
+      setSearchNotice('Пропущен служебный хвост % tikzarium:n1: — используйте «Заменить все»');
       return;
     }
     const next = source.slice(0, hit.start) + replaceText + source.slice(hit.end);
@@ -1100,7 +1124,7 @@ function lineFirstTokenOffset(src: string, lineNum: number): { offset: number; c
       useRegex: findUseRegex,
     });
     if (res.replacementsCount === 0) {
-      setNavNotice('Совпадений вне защищённых маркеров % tikzarium:n1: не найдено');
+      setSearchNotice('Совпадений вне защищённых маркеров % tikzarium:n1: не найдено');
       return;
     }
     onChangeSource(
