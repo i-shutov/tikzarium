@@ -1,7 +1,7 @@
 % !TeX program = xelatex.
 % !TeX encoding = UTF-8.
 % TikZarium Studio. Справочник по семантике PGF/TikZ и пакетов расширений.
-% Редакция: 2026-12-27. Ветка develop (база v1.1.0, приёмка Win11 96 DPI на 24316c0).
+% Редакция: 2026-12-29. Рабочая карта по develop 35d6880, стабильная линия v1.1.0.
 % Стандарт языка: УТР (ГОСТ Р 58049-2017).
 
 \documentclass[10pt,a4paper]{report}
@@ -36,7 +36,7 @@
 
 \usepackage{amsmath,amssymb,mathtools}
 
-\usepackage{booktabs,longtable,tabularx,array,multirow}
+\usepackage{booktabs,longtable,tabularx,array}
 
 \usepackage[table]{xcolor}
 
@@ -222,7 +222,7 @@
 
 \fancypagestyle{plain}{%
   \fancyhf{}
-  \fancyfoot[L]{\sffamily\scriptsize\color{tzSlate}Справочник по семантике PGF/TikZ (2026-12-27)}
+  \fancyfoot[L]{\sffamily\scriptsize\color{tzSlate}Справочник по семантике PGF/TikZ (2026-12-29)}
   \fancyfoot[R]{\sffamily\scriptsize\bfseries\color{tzNavy}\thepage}
   \renewcommand{\headrulewidth}{0pt}
   \renewcommand{\footrulewidth}{0.3pt}
@@ -282,8 +282,8 @@
 
 \vspace{4mm}
 {\sffamily\large\color{tzSlate}
-Главы 1--2: таблицы элементов, код LaTeX и живые векторные примеры.\\
-Глава 3: архитектура, телеметрия, проверка \texttt{.fls} и процедуры оператора.\par}
+Рабочая карта возможностей и шесть сценариев правки.\\
+Справочник по конструкциям, пакетам и устройству Studio.\par}
 
 \vspace{7mm}
 
@@ -292,10 +292,10 @@
 \rowcolor{tzTint}
 {\sffamily\footnotesize\bfseries\color{tzNavy}Параметр} & {\sffamily\footnotesize\bfseries\color{tzNavy}Значение} \\
 \midrule
-Дата редакции & \textbf{2026-12-27}. \\
-Активная ветка & \texttt{develop} (проверенный билд Win11 \texttt{96 DPI}: \texttt{24316c0}). \\
+Дата редакции & \textbf{2026-12-29}. \\
+Снимок продукта & \texttt{develop} \texttt{35d6880}. Нативные сценарии SCI142 L3 проверены на \texttt{88eef0b}. \\
 Базовый релиз (\texttt{main}) & \texttt{v1.1.0} (\texttt{857740b3}). Прежние релизы: \texttt{v1.0.0} (\texttt{f3a5829a}), \texttt{v1.0.1} (\texttt{66b80eaf}). \\
-Стандарт языка & \textbf{УТР (ГОСТ Р 58049-2017)}, строгий режим 100\,\%. \\
+Стандарт языка & \textbf{УТР (ГОСТ Р 58049-2017)}. Описание и процедуры. \\
 Первичная оболочка & \textbf{Tauri v2 + Rust}. Крейты: \code{tikzarium-core}, \code{tikzarium-extensions}, \code{tikzarium-cli}. \\
 Движки компиляции & \texttt{XeLaTeX} по умолчанию. Явный \texttt{LuaLaTeX} для \texttt{\#65}, \texttt{\#68}, \texttt{\#86}. \\
 Обработка PDF & Только \texttt{Poppler} (\code{pdftoppm}, \code{pdftocairo}). Ghostscript удалён. \\
@@ -312,7 +312,7 @@
 
   \node[fill=tzTint,draw=tzBorder,line width=0.5pt,rounded corners=3pt,minimum width=40mm,minimum height=17mm,align=center] (k3) at (87mm,0) {{\sffamily\Large\bfseries\color{tzTeal}24 IPC / 162+18}\\[2pt]{\sffamily\scriptsize\color{tzSlate}Команд и операций.}};
 
-  \node[fill=tzTint,draw=tzBorder,line width=0.5pt,rounded corners=3pt,minimum width=40mm,minimum height=17mm,align=center] (k4) at (130.5mm,0) {{\sffamily\Large\bfseries\color{tzAmber}4/4 PASS}\\[2pt]{\sffamily\scriptsize\color{tzSlate}Win11 96 DPI (24316c0).}};
+  \node[fill=tzTint,draw=tzBorder,line width=0.5pt,rounded corners=3pt,minimum width=40mm,minimum height=17mm,align=center] (k4) at (130.5mm,0) {{\sffamily\Large\bfseries\color{tzAmber}L1 142/142}\\[2pt]{\sffamily\scriptsize\color{tzSlate}SCI142, XeLaTeX, Win11.}};
 \end{tikzpicture}
 
 \vspace{6mm}
@@ -325,7 +325,7 @@
 
 \vfill
 {\sffamily\footnotesize\color{tzSlate}
-\textbf{Состав:} 3 главы $\cdot$ таблицы по элементам $\cdot$ примеры кода LaTeX $\cdot$ архитектура и процедуры.}
+\textbf{Состав:} рабочая карта и примеры $\cdot$ 3 главы справочника $\cdot$ архитектура и процедуры.}
 
 \newpage
 
@@ -335,9 +335,9 @@
 \chapter*{Как читать справочник}
 \addcontentsline{toc}{chapter}{Как читать справочник}
 
-Документ устроен по образцу официального \textbf{PGF/TikZ Manual}.
-Сначала читатель видит таблицы элементов и живой код LaTeX.
-Инженерные детали ядра собраны отдельно в главе~3.
+Откройте рабочую карту, если нужно выбрать способ правки рисунка.
+Она показывает поддерживаемую операцию, способ проверки и ограничение.
+Главы 1 и 2 содержат каталог языка и пакетов. Инженерные детали собраны в главе~3.
 
 \begin{itemize}
   \setlength{\itemsep}{1.5pt}\setlength{\parskip}{0pt}
@@ -348,17 +348,19 @@
 
 \section*{Шкала уровней поддержки \texttt{ME-L1..ME-L4}}
 
-Шкала \texttt{ME} отделяет простое открытие файла от проверенной двусторонней правки.
+Шкала \texttt{ME} описывает возможности отдельной операции Studio.
+Уровни \texttt{L0--L4} корпуса SCI142 описывают приёмку: целостность, сборку, распознавание, GUI и научные инварианты.
+Например, \texttt{L1 PASS} корпуса означает успешную компиляцию. Из него нельзя вывести \texttt{ME-L3} для элемента.
 
 \begin{center}
 \small
 \begin{tabular}{@{}L{28mm}L{132mm}@{}}
 \toprule
 \rowcolor{tzTint}
-{\sffamily\bfseries\color{tzNavy}Метка} & {\sffamily\bfseries\color{tzNavy}Что гарантирует TikZarium Studio} \\
+{\sffamily\bfseries\color{tzNavy}Метка} & {\sffamily\bfseries\color{tzNavy}Смысл метки для указанной операции} \\
 \midrule
 \statusbadge{tzTint}{tzSlate}{ME-L1} & Приложение открывает и показывает исходник без сбоя. \\
-\statusbadge{tzAmberBg}{tzAmber}{ME-L2} & Редактор, сборка и диагностика работают в режиме \code{OPAQUE} вместе с отменой и экспортом. \\
+\statusbadge{tzAmberBg}{tzAmber}{ME-L2} & Доступен текстовый маршрут: редактор, внешний движок, диагностика и экспорт после сборки. \\
 \statusbadge{tzBlueBg}{tzBlue}{ME-L3} & Работают узкие визуальные операции с обратимым патчем \code{SourcePatch}. \\
 \statusbadge{tzTealBg}{tzTeal}{ME-L4} & Проверена двусторонняя правка заявленного подмножества без потери байтов. \\
 \statusbadge{tzRedBg}{tzRed}{preview} & Модуль работает под флагом \code{UX-WS-01} со статусом \code{HOSTED\_GUI}. \\
@@ -413,6 +415,193 @@
 \tableofcontents
 \endgroup
 \newpage
+
+\chapter*{Рабочая карта поддержки}
+\phantomsection
+\addcontentsline{toc}{chapter}{Рабочая карта поддержки}
+\markboth{Рабочая карта поддержки}{Рабочая карта поддержки}
+
+Эта карта отвечает на три вопроса: что распознаётся, что можно изменить и как проверить результат.
+Состояние зафиксировано на \texttt{develop} \texttt{35d6880} от 29 декабря 2026 года.
+Версия \texttt{1.1.0} остаётся стабильной линией. Карта включает работу после её выпуска.
+
+\begin{tzcallout}[tzBlue]{tzBlueBg}{Как проверить правку}
+Сначала сохраните исходник. Соберите его выбранным движком и откройте вкладку PDF.
+После правки проверьте новую ревизию. Для проверки Undo отмените правку, сохраните исходник и пересоберите PDF.
+Холст помогает выбрать элемент. Точную геометрию проверяйте по актуальному PDF.
+\end{tzcallout}
+
+\small
+\begin{longtable}{@{}L{33mm}L{66mm}L{63mm}@{}}
+\toprule
+\rowcolor{tzTint}
+\textbf{Конструкция} & \textbf{Что можно сделать в Studio} & \textbf{Граница и проверка} \\
+\midrule
+\endfirsthead
+\toprule
+\rowcolor{tzTint}
+\textbf{Конструкция} & \textbf{Что можно сделать в Studio} & \textbf{Граница и проверка} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+Простой путь или узел &
+Выбрать поддерживаемый примитив и изменить литерал в Инспекторе. &
+Точный набор полей зависит от примитива. Составной путь не преобразуется в простую линию ради правки. \\
+Составной путь &
+Распознать сегменты, включая дугу, эллипс и \code{cycle}. Отдельно изменить локальную толщину поддерживаемого пути. &
+Полный визуальный редактор параметров дуг и произвольных сегментов остаётся открытым. \\
+\code{+}, \code{++}, \code{scope} &
+Распознать относительный конец и сохранить его префикс при точечной правке. Сохранить область при дублировании простого пути. &
+В эскизе цепочка одиночных \code{+} может использовать неверную базу. Сверяйте PDF. Перетаскивание произвольных дельт не принято. \\
+\code{calc}, якоря &
+Распознать ссылки и формулы. Патчер сегмента меняет один числовой коэффициент простой интерполяции между прежними точками. &
+Ручка для любого выражения не гарантирована. В остальных случаях правьте исходник и пересобирайте PDF. \\
+\code{pgfkeys}, слой, \code{clip} &
+Читать локальные ключи и часть каскада. Распознавать слои и обрезку как конструкции. &
+При попадании мышью обрезка учитывается не полностью. Это отдельная граница эскиза. \\
+\code{pgfplots} &
+Читать оси и серии. Менять некоторые литеральные поля, например ширину, высоту и границы оси. &
+Формулы и внешние данные остаются авторским исходником. Полный каталог параметров не редактируется визуально. \\
+\code{fill between} &
+Читать привязки и \code{soft clip} для формы \code{addplot}. У \code{\textbackslash tikzfillbetween} читать параметры и стиль заливки отдельно. &
+Для прямой команды подтверждён просмотр стиля. Правку её аргумента выполняйте в исходнике. \\
+Макросы, \code{foreach} &
+Читать исходные команды и отдельные границы. Неизвестную геометрию сохранять как \code{OPAQUE}. &
+Вычисленный TeX элемент не становится отдельным объектом для правки. Пакеты и внешние файлы проверяйте отдельно. \\
+\end{longtable}
+\normalsize
+
+\clearpage
+\section*{1. Простой отрезок: проверить визуальную правку}
+
+Сохраните первый пример целиком в файл \code{figure.tex}.
+В следующих примерах меняйте тело \code{tikzpicture} и добавляйте указанные пакеты в преамбулу.
+
+\begin{tzexwide}{Готовый файл figure.tex}
+\begin{tzcode}
+\documentclass{standalone}
+\usepackage{tikz}
+\begin{document}
+\begin{tikzpicture}
+  \draw[thick] (0,0) -- (2,1);
+\end{tikzpicture}
+\end{document}
+\end{tzcode}
+\end{tzexwide}
+
+\textbf{Действие.} Выберите отрезок. В Инспекторе измените конечный X с 2 на 3.
+Проверьте, что начало осталось в $(0,0)$, а конец перешёл из $(2,1)$ в $(3,1)$.
+Затем соберите PDF и проверьте результат Undo.
+
+\begin{center}
+\begin{tikzpicture}[x=10mm,y=8mm]
+  \draw[tzSlate,dashed] (0,0) -- (2,1) node[above]{\small до};
+  \draw[tzTeal,thick] (0,0) -- (3,1) node[right]{\small после};
+  \fill[tzTeal] (0,0) circle[radius=1.5pt];
+\end{tikzpicture}
+\end{center}
+
+\textbf{Граница.} Если команда содержит встроенный узел, сложное продолжение или неизвестные ключи, правьте геометрию в исходнике.
+Отказ визуальной правки сохраняет исходные токены.
+
+\section*{2. Относительные координаты: сохранить базу}
+
+\begin{tzexwide}{Относительный конец с пробелом после префикса}
+\begin{tzcode}
+\draw[gray,->] (-2,0) -- ++ (0,7) node[left] {$n$};
+\end{tzcode}
+\end{tzexwide}
+
+\textbf{Действие.} Измените в исходнике только \code{7} на \code{6}.
+Сохраните оба плюса и пробел. Проверьте, что стрелка в PDF стала короче.
+Этот маршрут с сохранением кнопкой и Undo прошёл на \texttt{SV-012}.
+
+\textbf{Граница.} Префикс \code{++} обновляет базу следующей относительной точки. Одиночный \code{+} оставляет базу.
+В текущем эскизе цепочка \code{(0,0) -- +(1,0) -- +(0,1)} может закончиться в $(1,1)$.
+По правилам TikZ и в PDF она заканчивается в $(0,1)$.
+Проверяйте цепочки одиночных \code{+} по PDF и сохраняйте авторские префиксы.
+\href{https://tikz.dev/tikz-coordinates}{Руководство PGF/TikZ, раздел 13.4.}
+
+\clearpage
+\section*{3. Calc: править коэффициент, сохраняя зависимости}
+
+Подключите \code{\textbackslash usetikzlibrary\{calc\}} в преамбуле.
+
+\begin{tzexwide}{Точка на четверти отрезка AB}
+\begin{tzcode}
+\coordinate (A) at (0,0);
+\coordinate (B) at (4,0);
+\draw (0,1) -- ($(A)!0.25!(B)$);
+\end{tzcode}
+\end{tzexwide}
+
+\textbf{Действие.} Измените \code{0.25} на \code{0.75} в исходнике или точечным патчем сегмента.
+Проверьте в PDF, что конец перешёл с $x=1$ на $x=3$.
+Имена A и B и запись \code{calc} должны сохраниться после правки.
+Патчер отклоняет замену обеих ссылок или подстановку абсолютной пары вместо выражения.
+
+\textbf{Граница.} Автоматическая правка поддерживает один числовой коэффициент простой интерполяции.
+Проекции, формулы с макросами и составные выражения оставляйте в исходнике.
+Распознавание выражения не гарантирует ручку на холсте.
+
+\section*{4. PGFPlots: изменить размер, сохранив формулу}
+
+Подключите \code{\textbackslash usepackage\{pgfplots\}} в преамбуле.
+
+\begin{tzexwide}{Литеральный размер оси и неизменная формула}
+\begin{tzcode}
+\begin{axis}[width=6cm,height=4cm,xmin=0,xmax=2]
+  \addplot[domain=0:2,samples=60] {x^2};
+\end{axis}
+\end{tzcode}
+\end{tzexwide}
+
+\textbf{Действие.} Выберите ось. Измените ширину с \code{6cm} на \code{7cm}.
+Проверьте, что формула \code{x\string^2}, диапазон и частота выборки не изменились.
+Пересоберите PDF и проверьте ширину. Для возврата отмените изменение и соберите снова.
+
+\textbf{Граница.} Поле оси доступно при однозначном значении и поддерживаемой форме команды.
+Не принимайте отображаемый эскиз серии за результат внешней компиляции.
+Для внешних таблиц проверьте наличие файлов данных перед сборкой.
+
+\clearpage
+\section*{5. Заливка: различать параметры и аргумент стиля}
+
+Подключите \code{pgfplots}, библиотеку \code{fillbetween} для PGFPlots и библиотеку \code{patterns} для TikZ.
+
+\begin{tzexwide}{Именованные границы и отдельный стиль}
+\begin{tzcode}
+\path[name path=A] (0,0) -- (2,0);
+\path[name path=B] (0,1) -- (2,1.3);
+\tikzfillbetween[of=A and B]{pattern=north east lines}
+\end{tzcode}
+\end{tzexwide}
+
+\textbf{Что видно.} Для прямой команды \code{\textbackslash tikzfillbetween} Инспектор показывает ключи стиля отдельно.
+\code{of} указывает границы, а \code{pattern} задаёт штриховку.
+Измените \code{north east lines} на \code{north west lines} в исходнике и проверьте смену направления в PDF.
+Этот маршрут прошёл на \texttt{SV-006} с сохранением кнопкой.
+
+\textbf{Граница.} Для прямой команды подтверждён просмотр стиля, а не его визуальный редактор.
+Команда завершена фигурной скобкой. Дополнительная точка с запятой после неё не нужна.
+Сохраняйте точки с запятой, которые завершают обычные пути и серии \code{\textbackslash addplot}.
+
+\section*{6. Макрос: править определение в исходнике}
+
+\begin{tzexwide}{Путь целиком задан макросом}
+\begin{tzcode}
+\def\myrect{(0,0) rectangle (2,1)}
+\draw \myrect;
+\end{tzcode}
+\end{tzexwide}
+
+\textbf{Действие.} Измените \code{(2,1)} на \code{(3,1)} в определении.
+Соберите PDF. Контур станет шире. После Undo и новой сборки проверьте исходные размеры.
+На \texttt{SV-035} прошла правка определения, на \texttt{SV-038} — правка вызова макроса.
+
+\textbf{Граница.} Studio хранит путь как непрозрачный фрагмент и не формирует из него явные сегменты.
+Ожидаемое поведение — доступный исходник и PDF от TeX без обещания визуальной правки результата раскрытия.
 
 % !TeX encoding = UTF-8.
 % Глава 1. Базовый PGF/TikZ и стандартные библиотеки.
@@ -2652,7 +2841,8 @@ $\ce{2H2 + O2 -> 2H2O}$
 
 Эта глава собирает все архитектурные, метрические, защитные и операторские сведения студии.
 Они отделены от пользовательского справочника PGF/TikZ в главах~1 и~2, чтобы не мешать чтению примеров.
-Документ фиксирует точные параметры ветки \texttt{develop} на \textbf{2026-12-27} (коммит \texttt{24316c0}).
+Архитектурное описание опирается на снимок от 27 декабря 2026 года (\texttt{24316c0}).
+Результаты предметной приёмки обновлены в рабочей карте и в разделе о корпусах.
 
 % ---------------------------------------------------------------------------
 % Раздел 3.1
@@ -3117,16 +3307,17 @@ UML и BPMN (preview) & 2 & \code{tz\_render\_plantuml}, \code{tz\_validate\_and
 \rowcolor{tzTint}
 {\sffamily\bfseries\color{tzNavy}Корпус} & {\sffamily\bfseries\color{tzNavy}Состав} & {\sffamily\bfseries\color{tzNavy}Что проверяет} \\
 \midrule
-\textbf{\texttt{SCI142}} & 142 файла (\texttt{100 AK + 42 Sarov}). & 103 требования \code{SC-*}, \code{SHA-256} no-op, \code{inversePatch}, кириллицу и формулы. \\
+\textbf{\texttt{SCI142}} & 142 файла (\texttt{100 AK + 42 Sarov}). & L1: 142/142 одностраничных PDF на Win11. L2: структурные проверки всех файлов, полная семантическая приёмка частична. L3: 4 нативных сценария правки исходника, PDF и Undo. L4 остаётся открытым. \\
 \textbf{\texttt{courses-tikz}} & 573 рис. $\to$ 20 образцов МГУ. & 73/73 средств языка, 20/20 сборок, \code{nullfont\_real = 0}. \\
-\textbf{\texttt{AI88}} & 88 сценариев (\texttt{85 + 3}). & 35 пакетов, 23 библиотеки, 13 skill-контрактов. \\
+\textbf{\texttt{AI88}} & 88 сценариев (\texttt{85 + 3}). & Реестр движков и разбор имеющихся примеров. Этот аудит не подтверждает 88 визуальных правок или 88 реальных сборок. \\
 \bottomrule
 \end{tabular}
 \end{center}
 
 В старых корпусах нет готовых фикстур для \code{barycentric cs:}, \code{tangent cs:}, \code{[turn]}, \code{xslant/cm}, \code{transform canvas}, \code{parabola}, \code{svg "..."} и \code{double}.
 Также отсутствуют образцы для \code{shapes.multipart}, \code{through}, \code{on grid}, \code{fadings}, \code{shadows}, \code{spy}, \code{blend mode}, \code{turtle} и \code{\textbackslash tikzmath}.
-Эти пробелы закрывают синтетические тесты в волнах \texttt{TS-0\ldots TS-5}.
+Синтетические тесты \texttt{TS-0\ldots TS-5} проверяют отдельные операции с этими конструкциями.
+Результаты таких тестов не подтверждают визуальную правку на всём корпусе SCI142.
 
 % ---------------------------------------------------------------------------
 % Раздел 3.6
@@ -3205,9 +3396,9 @@ UML и BPMN (preview) & 2 & \code{tz\_render\_plantuml}, \code{tz\_validate\_and
   \item \textbf{Граница изоляции:} таймауты и \code{-no-shell-escape} не заменяют песочницу операционной системы.
 \end{itemize}
 
-\subsection{Честные статусы и ограничения на 2026-12-27}
+\subsection{Статусы и ограничения на 2026-12-29}
 
-\begin{tzcallout}[tzRed]{tzRedBg}{ВНИМАНИЕ: подтверждённые и отложенные режимы (2026-12-27)}
+\begin{tzcallout}[tzRed]{tzRedBg}{Подтверждённые и открытые режимы}
 
 \begin{enumerate}
   \item \textbf{Windows~11 Pro x64 (\texttt{96 DPI}):} стенд \texttt{VM-15971F09-E44} (\texttt{25H2 build 26200}) закрыл \textbf{4/4 дефекта} (\code{PASS}) на \texttt{develop @ 24316c0}. Базовый \texttt{W3} и корпус МГУ \texttt{20/20} прошли на \texttt{d45a782}. Ретесты 2--4 прошли на \texttt{ff39e2d}, ретест~1 (\texttt{XeLaTeX}+\texttt{LuaLaTeX}) — на \texttt{24316c0}.
@@ -3217,6 +3408,7 @@ UML и BPMN (preview) & 2 & \code{tz\_render\_plantuml}, \code{tz\_validate\_and
   \item \textbf{Домены \texttt{UML 2.5} и \texttt{BPMN 2.0}:} работают за флагом \code{UX-WS-01} со статусом \code{preview / HOSTED\_GUI}.
   \item \textbf{Ghostscript:} fallback на \code{gs} полностью удалён. Приложение требует утилиты \texttt{Poppler}.
   \item \textbf{Граница \texttt{shiny239}:} прогоны Linux / Xvfb / WebKitGTK / Playwright не заменяют нативную приёмку Windows~11 WebView2/DWM.
+  \item \textbf{Клавиатура Win11:} сохранение кнопкой прошло на четырёх фигурах SCI142. Синтетический \texttt{Ctrl+S} не сохранил файл. Физические клавиши \texttt{Ctrl+S/F} требуют проверки в WebView2.
   \item \textbf{Крупные UI-модули:} в очереди остаётся разбиение \code{App.tsx} (285~kB), \code{CanvasStage.tsx} (216~kB), \code{InspectorAndHelpPane.tsx} (201~kB) и \code{TexSourceEditor.tsx} (131~kB).
 \end{enumerate}
 \end{tzcallout}

@@ -1,6 +1,6 @@
 # Навигатор документации TikZarium Studio (`INDEX_RU`)
 
-Актуализировано: **`2026-12-23`** (`main` = **`v1.1.0`**, тег `v1.1.0`; на `develop` утверждено **`ТЗ v3.2`** и мастер-план `TS-0…TS-8` полной нативной семантики PGF/TikZ 3.1.10–3.1.12).
+Актуализировано: **`2026-12-29`** (`main` = **`v1.1.0`**, тег `v1.1.0`; на `develop` утверждено **`ТЗ v3.2`** и мастер-план `TS-0…TS-8` полной нативной семантики PGF/TikZ 3.1.10–3.1.12).
 
 ---
 
@@ -8,7 +8,8 @@
 
 - [PRODUCT_SPEC.md](PRODUCT_SPEC.md) — **ТЗ v3.2 (отфазированная редакция `Ф0`–`Ф9` + Full Native TikZ Semantics `TS-0…TS-8`)**: приоритет `SCIENCE_FIRST_DATA_LAST`, 13 инвариантов (вкл. `ARCH-API-01`), шкалы `ME-L*`/`SCI-L*`/`AI-S*` и критерии входа/выхода по каждой фазе.
 - [TIKZ_FULL_SEMANTICS_SPEC_RU.md](TIKZ_FULL_SEMANTICS_SPEC_RU.md) — **нормативная спецификация полного нативного семантического ядра PGF/TikZ 3.1.10–3.1.12** (8 уровней, граница `OPAQUE`, `Tier 1`/`Tier 2`, отказ от `n1`, полный реестр `ARCH-API-01`).
-- [TIKZ_PGF_SEMANTICS_AND_STUDIO_SUPPORT_RU.pdf](TIKZ_PGF_SEMANTICS_AND_STUDIO_SUPPORT_RU.pdf) ([исходник `.tex`](TIKZ_PGF_SEMANTICS_AND_STUDIO_SUPPORT_RU.tex)) — **детальная монография-справочник LaTeX/PDF по правилам УТР (ГОСТ Р 58049-2017, `utr_ste_linter.py` = `0` нарушений, 15 стр. A4)** по обобщённой семантике PGF/TikZ 3.1.10–3.1.12 (база + `18` пакетов расширений), сквозной symlink-safe проверке `.fls` и матрице поддержки элементов в TikZarium Studio (с 4 нативными TikZ-диаграммами).
+- [Справочник поддержки PGF/TikZ](TIKZ_PGF_SEMANTICS_AND_STUDIO_SUPPORT_RU.pdf) ([исходник LaTeX](TIKZ_PGF_SEMANTICS_AND_STUDIO_SUPPORT_RU.tex)) — редакция 29.12.2026. Рабочая матрица с границами поддержки, шесть примеров и технический каталог PGF/TikZ и пакетов. Статусы SCI142 разделены по уровням L1–L4.
+- [Ревью эргономики и функциональности v1.2.0](../insights/2026-12-29_V1_2_0_ERGONOMICS_AND_FUNCTIONAL_REVIEW_RU.md) — наблюдения Win11, воспроизведённые расхождения и критерии закрытия.
 - [2026-12-23_TIKZ_FULL_SEMANTICS_MASTER_PLAN_RU.md](../plans/2026-12-23_TIKZ_FULL_SEMANTICS_MASTER_PLAN_RU.md) — **мастер-план реализации волн `TS-0…TS-8`** и [глубинный аудит](../insights/2026-12-23_TIKZ_SEMANTICS_DEEP_AUDIT_RU.md).
 - [ARCHITECTURE.md](ARCHITECTURE.md) — фактическая архитектура `Tauri v2 + Rust` (`tikzarium-core`, `tikzarium-extensions`, `tikzarium-cli`, `src-tauri` `24` IPC, Poppler-only без Ghostscript, Vite code-splitting).
 - [ROADMAP.md](ROADMAP.md) — единый roadmap (`ST-SCI → ST-UML → ST-BPMN → ST-ENG → ST-CHEMBIO → ST-ANIM → ST-OTHER → ST-DATA`).
