@@ -594,6 +594,10 @@ pub fn parse_path_action_graph(
         }
     }
 
+    // A leading control word can expand to the entire path.
+    if read_control_seq(bytes, pos).is_some() {
+        return None;
+    }
     let mut segments: Vec<PathSegment> = Vec::new();
     let mut pending_decorations: Vec<InlinePathDecoration> = Vec::new();
     let mut stmt_end = pos;
@@ -1403,7 +1407,7 @@ fn relative_prefix(coord: &str) -> &str {
 
 fn is_calc_coord(coord: &str) -> bool {
     coord
-        .get(relative_prefix(coord).len() + 1..)
+        .get(skip_ws_and_comments(coord.as_bytes(), relative_prefix(coord).len()) + 1..)
         .is_some_and(|inner| inner.trim_start().starts_with('$'))
 }
 
@@ -1516,7 +1520,8 @@ pub fn plan_patch_path_segment_coord(
     let inner_coord = trimmed_coord
         .strip_prefix("++")
         .or_else(|| trimmed_coord.strip_prefix('+'))
-        .unwrap_or(trimmed_coord);
+        .unwrap_or(trimmed_coord)
+        .trim_start();
     if !inner_coord.starts_with('(')
         || scan_balanced_parens_checked(inner_coord.as_bytes(), 0)
             .ok()

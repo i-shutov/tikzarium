@@ -11,6 +11,10 @@ import {
   detectGraphdrawingLuaLatexRequirement,
   detectTkzElementsLuaGuard,
   parseTikzCst,
+  parsePathActionGraph,
+  parsePgfKeysAst,
+  planPatchPathSegmentCoord,
+  resolveTikzCoord,
   planUpsertTikzStyle,
   recomputeFromNode,
   scanAllScientificPackages,
@@ -62,15 +66,70 @@ test('TS-8: all 142 SCI142 fixtures parse losslessly through CST, style cascade,
     const before = fs.readFileSync(figPath, 'utf8');
     const cst = parseTikzCst(before);
     assert.equal(cst.sourceLength, before.length);
+    assert.equal(cst.truncated, false, figPath);
+    assert.equal(cst.pictures.length, 1, figPath);
+    assert.ok(cst.pictures[0].closed, figPath);
     pictures += cst.pictures.length;
     const cascade = buildStyleCascadeFromSource(before);
     styles += Object.keys(cascade.styles).length;
     const report = scanAllScientificPackages(before);
     pgfplotsAxes += report.pgfplotsAxes.length;
   }
-  assert.ok(pictures >= 100);
+  assert.equal(pictures, 142);
   assert.ok(pgfplotsAxes > 0);
   assert.ok(styles >= 0);
+});
+
+test('SCI142 P0: the CST preserves relative, opaque macro, and fill-between ownership', () => {
+  const fixtures = path.join(resolveRepoRoot(), 'roadmap/Tikzarium_Scientific_142_R4/fixtures/SR');
+  const read = (id: string) => fs.readFileSync(path.join(fixtures, id, 'figure.tex'), 'utf8');
+
+  const source = read('SV-012');
+  const raw = (input: string, span: { start: number; end: number }) => input.slice(span.start, span.end);
+  const draw = parseTikzCst(source).pictures[0].statements
+    .find((s) => s.kind === 'path' && raw(source, s.span).includes('++ (0,7)'));
+  assert.ok(draw);
+  const graph = parsePathActionGraph(raw(source, draw.span), draw.span.start);
+  assert.ok(graph);
+  const segment = graph.segments.find((s) => s.coordRaw === '++ (0,7)');
+  assert.ok(segment?.coordSpan);
+  assert.equal(segment.kind, 'lineTo');
+  assert.equal(raw(source, segment.coordSpan), '++ (0,7)');
+  const endpoint = resolveTikzCoord(segment.coordRaw!, { env: { vars: {} }, currentPoint: { x: -2, y: 0 } });
+  assert.ok(endpoint.ok);
+  assert.deepEqual([endpoint.x, endpoint.y, endpoint.isRelative], [-2, 7, true]);
+  const index = graph.segments.indexOf(segment);
+  const edit = planPatchPathSegmentCoord(source, draw.id, index, '++ (0,8)', computeSourceDigest(source));
+  assert.equal(edit.ok, true, edit.errorRu);
+  assert.equal(edit.nextSource, source.replace('++ (0,7)', '++ (0,8)'));
+  assert.equal(planPatchPathSegmentCoord(source, draw.id, index, '(0,8)').ok, false);
+
+  for (const id of ['SV-035', 'SV-038']) {
+    const input = read(id);
+    const doc = parseTikzCst(input);
+    const all = doc.pictures[0].statements.flatMap((stmt) => [stmt, ...stmt.children]);
+    const macroPaths = all.filter((s) => /^(?:\\draw|\\fill)$/.test(s.head)
+      && raw(input, s.span).endsWith('\\myrect;'));
+    assert.equal(macroPaths.length, 2, id);
+    for (const stmt of macroPaths) {
+      assert.equal(stmt.decidability, 'class-b');
+      assert.equal(stmt.kind, 'opaque');
+      assert.equal(parsePathActionGraph(raw(input, stmt.span)), null);
+    }
+    assert.ok(all.some((s) => s.head === '\\clip' && s.kind === 'path'));
+  }
+
+  const fill = read('SV-006');
+  const fills = parseTikzCst(fill).pictures[0].statements.filter((stmt) => stmt.head === '\\tikzfillbetween');
+  assert.equal(fills.length, 2);
+  assert.deepEqual(fills.map((stmt) => {
+    assert.equal(stmt.kind, 'package');
+    assert.ok(stmt.optionsSpan);
+    assert.match(raw(fill, stmt.span), /\]\{pattern=north east lines\}$/);
+    return parsePgfKeysAst(raw(fill, stmt.optionsSpan).slice(1, -1))
+      .filter((e) => e.keyName === 'of' || e.keyName === 'on layer')
+      .map((e) => e.valueRaw);
+  }), [['floor line and A', 'ft'], ['ceil line and B', 'ft']]);
 });
 
 test('TS-8: all 20 MSU courses-tikz samples parse cleanly with in-memory surgical patch + SHA-256 Undo round-trip', () => {

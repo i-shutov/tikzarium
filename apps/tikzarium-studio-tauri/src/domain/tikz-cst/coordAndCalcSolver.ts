@@ -16,6 +16,7 @@ import {
   findMatchingBrace,
   findMatchingBracket,
   findMatchingParen,
+  relativeCoordinateParenAt,
 } from './lexer';
 import type { EditabilityMode } from './model';
 import {
@@ -666,9 +667,9 @@ export function resolveTikzCoord(raw: string, ctx: CoordEvalContext): ResolvedCo
   const basis = nextCtx.basis3d ?? DEFAULT_BASIS_3D;
 
   // 1. Relative prefix `++(...)` or `+(...)`
-  if (trimmed.startsWith('++') || (trimmed.startsWith('+') && trimmed[1] === '(')) {
-    const isUpdate = trimmed.startsWith('++');
-    const rest = trimmed.slice(isUpdate ? 2 : 1).trim();
+  const relativeOpen = relativeCoordinateParenAt(trimmed, 0, trimmed.length);
+  if (relativeOpen !== -1) {
+    const rest = trimmed.slice(relativeOpen);
     const innerRes = resolveTikzCoord(rest, { ...nextCtx, currentPoint: undefined });
     if (!innerRes.ok) return { ...innerRes, raw };
     const cp = nextCtx.currentPoint ?? { x: 0, y: 0 };

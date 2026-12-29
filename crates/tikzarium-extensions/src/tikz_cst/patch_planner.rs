@@ -265,8 +265,9 @@ pub fn classify_token_editability(raw: &str) -> EditabilityMode {
     if s.contains("$(") && s.contains(")$") {
         return EditabilityMode::RelationalOffset;
     }
-    if s.starts_with("+(")
-        || s.starts_with("++(")
+    if s.strip_prefix("++")
+        .or_else(|| s.strip_prefix('+'))
+        .is_some_and(|rest| rest.trim_start().starts_with('('))
         || s.starts_with("shift=")
         || s.starts_with("xshift=")
         || s.starts_with("yshift=")

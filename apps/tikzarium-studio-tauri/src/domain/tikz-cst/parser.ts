@@ -40,6 +40,7 @@ import {
   makeCharSpan,
   matchBeginOrEndEnv,
   readControlWord,
+  relativeCoordinateParenAt,
   skipHorizontalWs,
   skipLineComment,
   skipWsAndComments,
@@ -127,6 +128,7 @@ const PACKAGE_COMMANDS: ReadonlySet<string> = new Set([
   '\\visible',
   '\\alt',
   '\\circuitikz',
+  '\\tikzfillbetween',
   '\\chemfig',
   '\\chemmove',
   '\\quantikz',
@@ -828,17 +830,20 @@ function parseStatementSequence(
           ? makeCharSpan(ctx.lineStarts, opt.span.start, opt.span.end)
           : undefined;
 
+        const body = skipWsAndComments(source, opt.end, stmtEnd.end);
+        const macroGeometry = readControlWord(source, body, stmtEnd.end);
+        const opaqueReason = macroGeometry ? 'macro-path-geometry' : !stmtEnd.hasSemicolon ? 'unterminated-path' : undefined;
         const stmt = makeStmt(
           ctx,
-          innerClassC ? 'refused' : 'path',
-          innerClassC ? 'class-c' : 'class-a',
+          innerClassC ? 'refused' : opaqueReason ? 'opaque' : 'path',
+          innerClassC ? 'class-c' : opaqueReason ? 'class-b' : 'class-a',
           cmd,
           pos,
           stmtEnd.end,
           {
             optionsSpan,
-            hasInlineNode: innerClassC ? undefined : hasInlineNodeInPath(source, pos, stmtEnd.end),
-            reason: innerClassC ?? undefined,
+            hasInlineNode: innerClassC || opaqueReason ? undefined : hasInlineNodeInPath(source, pos, stmtEnd.end),
+            reason: innerClassC ?? opaqueReason,
           }
         );
         attachLegacyN1(ctx, stmt);
@@ -879,7 +884,13 @@ function parseStatementSequence(
       // 3g. Package statements (`\matrix`, `\graph`, `\tikzset`, `\tkz...`, `\ctikz...`, ...)
       if (isPackageControlWord(cmd)) {
         let endPos: number;
-        if (
+        let optionsSpan: CharSpan | undefined;
+        if (cmd === '\\tikzfillbetween') {
+          const opts = consumeOptionalBracket(source, cw.end, limit);
+          const style = consumeOptionalBrace(source, opts.end, limit);
+          endPos = style.end;
+          if (opts.span) optionsSpan = makeCharSpan(ctx.lineStarts, opts.span.start, opts.span.end);
+        } else if (
           cmd === '\\tikzset' ||
           cmd === '\\pgfplotsset' ||
           cmd === '\\scoped' ||
@@ -902,7 +913,7 @@ function parseStatementSequence(
           cmd,
           pos,
           endPos,
-          innerClassC ? { reason: innerClassC } : undefined
+          { optionsSpan, reason: innerClassC ?? undefined }
         );
         attachLegacyN1(ctx, stmt);
         statements.push(stmt);
@@ -1221,8 +1232,7 @@ export function classifyTokenEditability(raw: string): EditabilityMode {
   // Relational offsets (`positioning`, `calc` `!t!`, polar `(θ:r)`, incremental `+/++`)
   if (
     RELATIONAL_POSITION_RE.test(s) ||
-    s.startsWith('++(') ||
-    s.startsWith('+(') ||
+    relativeCoordinateParenAt(s, 0, s.length) !== -1 ||
     (s.includes('$') && s.includes('!')) ||
     POLAR_COORD_RE.test(s) ||
     POLAR_BARE_RE.test(s)

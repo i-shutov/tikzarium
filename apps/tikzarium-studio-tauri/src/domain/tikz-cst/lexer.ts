@@ -287,6 +287,14 @@ export function skipWsAndComments(source: string, pos: number, limit: number): n
   return p;
 }
 
+/** Opening parenthesis of a relative coordinate after a + or ++ prefix and TeX trivia. */
+export function relativeCoordinateParenAt(source: string, start: number, limit: number): number {
+  if (source[start] !== '+') return -1;
+  const afterPrefix = start + (source[start + 1] === '+' ? 2 : 1);
+  const pos = skipWsAndComments(source, afterPrefix, limit);
+  return pos < limit && source[pos] === '(' ? pos : -1;
+}
+
 /** Advances past horizontal whitespace only (`space` / `tab`). */
 export function skipHorizontalWs(source: string, pos: number, limit: number): number {
   let p = pos;

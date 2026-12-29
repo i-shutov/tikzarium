@@ -1111,6 +1111,21 @@ fn parse_path_stmt(
         body_start = skip_ws_and_comments(bytes, close).min(stmt_end - 1);
     }
     let body_end = stmt_end - 1;
+    if read_control_seq(bytes, body_start).is_some() && body_start < body_end {
+        state.opaque_count += 1;
+        return Ok((
+            TikzStatement {
+                id,
+                kind: TikzStatementKind::OpaqueSpanNode {
+                    reason: "macro-path-geometry".to_owned(),
+                },
+                span: state.span(start, stmt_end),
+                decidability: DecidabilityClass::ClassB,
+                raw_command,
+            },
+            stmt_end,
+        ));
+    }
     let is_multiline = bytes[start..stmt_end].contains(&b'\n');
     let has_inline_node = has_inline_node_in_path(bytes, body_start, body_end);
     let legacy_n1_span = state.legacy_n1_after_semicolon(stmt_end - 1);
@@ -1436,6 +1451,7 @@ fn classify_package_command(cmd: &[u8]) -> Option<(&'static str, &'static str, b
         b"addplot" => Some(("pgfplots", "plot", true)),
         b"addplot3" => Some(("pgfplots", "plot3d", true)),
         b"nextgroupplot" => Some(("pgfplots", "groupplot", false)),
+        b"tikzfillbetween" => Some(("pgfplots", "fillbetween", false)),
         b"pgfplotstabletypeset" => Some(("pgfplotstable", "table", false)),
         b"spy" => Some(("tikz-spy", "spy", true)),
         b"graph" => Some(("tikz-graph", "graph", true)),

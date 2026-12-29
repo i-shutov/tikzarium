@@ -7,8 +7,9 @@ use std::{
     path::{Path, PathBuf},
 };
 use tikzarium_extensions::tikz_cst::{
-    TikzStatementKind, detect_graphdrawing_lualatex_requirement, parse_path_action_graph,
-    parse_pgfkeys_ast, parse_tikz_cst, scan_scientific_package_constructs,
+    DecidabilityClass, PathSegmentKind, TikzStatementKind,
+    detect_graphdrawing_lualatex_requirement, parse_path_action_graph, parse_pgfkeys_ast,
+    parse_tikz_cst, plan_patch_path_segment_coord, scan_scientific_package_constructs,
 };
 
 fn collect_tex_files(dir: &Path, out: &mut Vec<PathBuf>) {
@@ -66,6 +67,7 @@ fn ts8_sci142_full_semantics_scan_is_lossless_and_readonly() {
         let doc = parse_tikz_cst(&src, 1)
             .unwrap_or_else(|e| panic!("CST parse failed on {}: {e}", path.display()));
         assert_eq!(doc.byte_len, src.len());
+        assert_eq!(doc.pictures.len(), 1, "{}", path.display());
         total_pictures += doc.pictures.len();
 
         for pic in &doc.pictures {
@@ -102,8 +104,99 @@ fn ts8_sci142_full_semantics_scan_is_lossless_and_readonly() {
     println!(
         "TS8_SCI142_FULL,fixtures=142,pictures={total_pictures},paths={total_paths},pgfplots_axes={total_pgfplots_axes},keys={total_key_entries}"
     );
-    assert!(total_pictures >= 100);
+    assert_eq!(total_pictures, 142);
     assert!(total_pgfplots_axes > 0);
+}
+
+#[test]
+fn sci142_p0_relative_macro_geometry_and_fillbetween_have_their_own_spans() {
+    let source =
+        include_str!("../../../roadmap/Tikzarium_Scientific_142_R4/fixtures/SR/SV-012/figure.tex");
+    let doc = parse_tikz_cst(source, 1).unwrap();
+    let draw = doc.pictures[0]
+        .statements
+        .iter()
+        .find(|stmt| stmt.span.slice(source).unwrap().contains("++ (0,7)"))
+        .unwrap();
+    let graph = parse_path_action_graph(
+        draw.span.slice(source).unwrap(),
+        draw.span.start,
+        draw.span.line_start,
+    )
+    .unwrap();
+    let (index, coord) = graph
+        .segments
+        .iter()
+        .enumerate()
+        .find_map(|(i, segment)| match &segment.kind {
+            PathSegmentKind::LineTo { coord, coord_span } if coord == "++ (0,7)" => {
+                Some((i, coord_span))
+            }
+            _ => None,
+        })
+        .unwrap();
+    assert_eq!(coord.slice(source), Some("++ (0,7)"));
+    let edit = plan_patch_path_segment_coord(source, draw.span.clone(), index, "++ (0,8)").unwrap();
+    assert_eq!(edit.expected_old, "++ (0,7)");
+    assert_eq!(edit.replacement, "++ (0,8)");
+    assert!(plan_patch_path_segment_coord(source, draw.span.clone(), index, "(0,8)").is_err());
+
+    for source in [
+        include_str!("../../../roadmap/Tikzarium_Scientific_142_R4/fixtures/SR/SV-035/figure.tex"),
+        include_str!("../../../roadmap/Tikzarium_Scientific_142_R4/fixtures/SR/SV-038/figure.tex"),
+    ] {
+        let doc = parse_tikz_cst(source, 1).unwrap();
+        let paths = doc.pictures[0].statements.iter().flat_map(|stmt| {
+            let children = match &stmt.kind {
+                TikzStatementKind::ScopeBlock { body, .. } => body.as_slice(),
+                _ => &[],
+            };
+            std::iter::once(stmt).chain(children)
+        });
+        let mut count = 0;
+        for stmt in paths {
+            if matches!(stmt.raw_command.as_str(), "\\draw" | "\\fill")
+                && stmt.span.slice(source).unwrap().ends_with("\\myrect;")
+            {
+                count += 1;
+                assert_eq!(stmt.decidability, DecidabilityClass::ClassB);
+                assert!(matches!(
+                    stmt.kind,
+                    TikzStatementKind::OpaqueSpanNode { .. }
+                ));
+                assert!(parse_path_action_graph(stmt.span.slice(source).unwrap(), 0, 1).is_none());
+            }
+        }
+        assert_eq!(count, 2);
+    }
+
+    let source =
+        include_str!("../../../roadmap/Tikzarium_Scientific_142_R4/fixtures/SR/SV-006/figure.tex");
+    let doc = parse_tikz_cst(source, 1).unwrap();
+    let fills = doc.pictures[0]
+        .statements
+        .iter()
+        .filter_map(|stmt| {
+            if let TikzStatementKind::PackageStatement {
+                package,
+                command,
+                options_span: Some(span),
+                body_span,
+                ..
+            } = &stmt.kind
+                && command == "\\tikzfillbetween"
+            {
+                assert_eq!(package, "pgfplots");
+                assert_eq!(body_span.slice(source), Some("{pattern=north east lines}"));
+                Some(span.slice(source).unwrap())
+            } else {
+                None
+            }
+        })
+        .collect::<Vec<_>>();
+    assert_eq!(fills.len(), 2);
+    assert!(fills[0].contains("of=floor line and A,on layer=ft"));
+    assert!(fills[1].contains("of=ceil line and B,on layer=ft"));
 }
 
 #[test]

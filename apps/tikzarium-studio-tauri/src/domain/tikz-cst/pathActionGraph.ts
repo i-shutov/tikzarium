@@ -23,6 +23,7 @@ import {
   isHorizontalWhitespaceCode,
   isWhitespaceCode,
   readControlWord,
+  relativeCoordinateParenAt,
   skipWsAndComments,
   startsWithAt,
   trySkipVerb,
@@ -407,11 +408,7 @@ function failPatch(source: string, errorRu: string): MultiSpanPatchResult {
 
 function isCoordToken(raw: string): boolean {
   const s = raw.trim();
-  let parenStart = 0;
-  if (s.startsWith('++(')) parenStart = 2;
-  else if (s.startsWith('+(')) parenStart = 1;
-  else if (!s.startsWith('(')) return false;
-  return findMatchingParen(s, parenStart, s.length) === s.length;
+  return readPathCoord(s, 0, s.length)?.end === s.length;
 }
 
 // ---------------------------------------------------------------------------
@@ -425,15 +422,9 @@ function readPathCoord(
 ): { start: number; end: number; raw: string } | null {
   const p = skipWsAndComments(source, pos, limit);
   if (p >= limit) return null;
-  let parenPos = p;
-  if (source.charCodeAt(p) === CC_PLUS) {
-    if (p + 1 < limit && source.charCodeAt(p + 1) === CC_PLUS) {
-      parenPos = p + 2;
-    } else {
-      parenPos = p + 1;
-    }
-  }
-  if (parenPos >= limit || source.charCodeAt(parenPos) !== CC_LPAREN) return null;
+  const parenPos = source.charCodeAt(p) === CC_PLUS
+    ? relativeCoordinateParenAt(source, p, limit) : p;
+  if (parenPos < 0 || source.charCodeAt(parenPos) !== CC_LPAREN) return null;
   const close = findMatchingParen(source, parenPos, limit);
   if (close === -1) return null;
   return { start: p, end: close, raw: source.slice(p, close) };
@@ -785,6 +776,8 @@ export function parsePathActionGraph(stmtSrc: string, baseOffset = 0): PathActio
     p = optBr.end;
   }
 
+  // A leading control word can expand to the whole geometry. Do not invent its path.
+  if (readControlWord(stmtSrc, skipWsAndComments(stmtSrc, p, len), len)) return null;
   const { preactions, postactions } = parsePrePostActions(optionsRaw);
   const segments: PathSegment[] = [];
 
@@ -1281,7 +1274,8 @@ function relativePrefix(coord: string): string {
 }
 
 function isCalcCoord(coord: string): boolean {
-  return coord.slice(relativePrefix(coord).length + 1).trimStart().startsWith('$');
+  const open = skipWsAndComments(coord, relativePrefix(coord).length, coord.length);
+  return coord[open] === '(' && coord.slice(open + 1).trimStart().startsWith('$');
 }
 
 // Only a single literal interpolation factor between two parenthesized points can be patched.
