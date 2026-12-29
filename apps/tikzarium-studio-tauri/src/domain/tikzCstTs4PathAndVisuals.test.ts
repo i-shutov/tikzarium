@@ -366,7 +366,7 @@ test('buildPathSvgD converts move/line/hv/vh/bezier/toCurve/rectangle/circle/ell
   assert.ok(bezier);
   assert.equal(
     buildPathSvgD(bezier, emptyCtx(), identity),
-    'M 0 0 C 1 2 3 2 4 0 Q 5 -1 6 0'
+    'M 0 0 C 1 2 3 2 4 0 C 5 -1 5 -1 6 0'
   );
 
   // to[bend left=45] from (0,0) to (2,0) bows above chord (positive y in math coords)

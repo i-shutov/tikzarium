@@ -1,0 +1,17 @@
+\documentclass[tikz,border=4pt]{standalone}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\pgfplotstableread{
+  group value upper lower
+  Cold  2     0.6   0.2
+  Warm  3     0.3   0.8
+}\measurements
+\begin{document}
+\begin{tikzpicture}
+  \begin{axis}[symbolic x coords={Cold,Warm},xtick=data,
+    xlabel={Condition},ymin=0,ymax=4,enlarge x limits=0.5]
+    \addplot+[only marks, error bars/.cd, y dir=both, y explicit]
+      table[x=group,y=value,y error plus=upper,y error minus=lower] {\measurements};
+  \end{axis}
+\end{tikzpicture}
+\end{document}

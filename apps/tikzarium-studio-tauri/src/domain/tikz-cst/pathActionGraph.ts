@@ -1580,26 +1580,20 @@ export function buildPathSvgD(
       case 'bezierControls': {
         const curveStart = { x: curX, y: curY };
         const c1 = resolvePt(seg.control1Raw, curveStart);
-        const c2 = resolvePt(seg.control2Raw, curveStart);
-        const pt = resolvePt(seg.coordRaw, curveStart);
+        const pt = resolvePt(seg.coordRaw);
         if (!c1 || !pt) break;
+        // A relative second control is measured from the endpoint. TikZ repeats
+        // the first control when the second one is omitted.
+        const c2 = seg.control2Raw ? resolvePt(seg.control2Raw, pt) : c1;
+        if (!c2) break;
         const sc1 = cmToSvg(c1.x, c1.y);
+        const sc2 = cmToSvg(c2.x, c2.y);
         const sp = cmToSvg(pt.x, pt.y);
-        if (c2) {
-          const sc2 = cmToSvg(c2.x, c2.y);
-          cmds.push(
-            `C ${formatSvgNum(sc1.x)} ${formatSvgNum(sc1.y)} ${formatSvgNum(sc2.x)} ${formatSvgNum(sc2.y)} ${formatSvgNum(sp.x)} ${formatSvgNum(sp.y)}`
-          );
-          if (Math.hypot(pt.x - c2.x, pt.y - c2.y) > 1e-12) {
-            curDirDeg = Math.atan2(pt.y - c2.y, pt.x - c2.x) * RAD_TO_DEG;
-          }
-        } else {
-          cmds.push(
-            `Q ${formatSvgNum(sc1.x)} ${formatSvgNum(sc1.y)} ${formatSvgNum(sp.x)} ${formatSvgNum(sp.y)}`
-          );
-          if (Math.hypot(pt.x - c1.x, pt.y - c1.y) > 1e-12) {
-            curDirDeg = Math.atan2(pt.y - c1.y, pt.x - c1.x) * RAD_TO_DEG;
-          }
+        cmds.push(
+          `C ${formatSvgNum(sc1.x)} ${formatSvgNum(sc1.y)} ${formatSvgNum(sc2.x)} ${formatSvgNum(sc2.y)} ${formatSvgNum(sp.x)} ${formatSvgNum(sp.y)}`
+        );
+        if (Math.hypot(pt.x - c2.x, pt.y - c2.y) > 1e-12) {
+          curDirDeg = Math.atan2(pt.y - c2.y, pt.x - c2.x) * RAD_TO_DEG;
         }
         advance(pt, seg.coordRaw);
         break;

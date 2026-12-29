@@ -1,0 +1,12 @@
+\documentclass[tikz,border=4pt]{standalone}
+\begin{document}
+\begin{tikzpicture}
+  % Absolute reference under the equivalent relative path.
+  \draw[gray!45,line width=2pt] (1,1) -- (3,1)
+    .. controls (3,2) and (5,2) .. (4,3) -- (4,4);
+  \draw[blue] (1,1) -- +(2,0)
+    .. controls +(0,1) and +(1,-1) .. ++(3,2) -- +(0,1);
+  \draw[gray!45,line width=2pt] (1,0) .. controls (2,-1) and (2,-1) .. (4,0);
+  \draw[blue] (1,0) .. controls +(1,-1) .. (4,0);
+\end{tikzpicture}
+\end{document}

@@ -1,0 +1,10 @@
+\documentclass[tikz,border=4pt]{standalone}
+\begin{document}
+\begin{tikzpicture}
+  \foreach \x [evaluate=\x as \height using \x*\x,
+    remember=\height as \lastheight (initially 0), count=\step] in {1,2,3} {
+    \draw[blue] (\x,\lastheight/4) -- (\x,\height/4);
+    \node[above] at (\x,\height/4) {\step};
+  }
+\end{tikzpicture}
+\end{document}

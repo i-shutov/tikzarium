@@ -346,6 +346,24 @@ jobs:
         run: |
           python3 -m unittest discover -s extensions/qa -p 'test_verify_catalog.py' -v
           python3 extensions/qa/verify_catalog.py --report /tmp/tikzarium-ci/catalog-audit.json
+      - name: Compile TikZ semantics regression fixtures
+        run: |
+          set -euo pipefail
+          export LC_ALL=C
+          output=/tmp/tikzarium-ci/tikz-semantics
+          mkdir -p "$output"
+          fixtures=(fixtures/tikz-semantics/*.tex)
+          for source in "${fixtures[@]}"; do
+            name="$(basename "$source" .tex)"
+            log="$output/$name.console.log"
+            if ! timeout 60 xelatex -no-shell-escape -halt-on-error -file-line-error \
+              -interaction=nonstopmode -output-directory="$output" "$source" > "$log" 2>&1; then
+              tail -n 40 "$log"
+              exit 1
+            fi
+            pdfinfo "$output/$name.pdf" | grep -Eq '^Pages:[[:space:]]+1$'
+            printf '%s PASS\n' "$name"
+          done
       - name: Audit XeLaTeX PGF/TikZ extension fixtures with actual artifacts
         run: |
           python3 -m unittest discover -s extensions/qa -p 'test_run_smoke.py' -v

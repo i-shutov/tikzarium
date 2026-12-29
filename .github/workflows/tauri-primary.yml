@@ -5,6 +5,7 @@ on:
     branches: [main, develop]
     paths:
       - 'apps/tikzarium-studio-tauri/**'
+      - 'fixtures/tikz-semantics/**'
       - '.github/workflows/tauri-primary.yml'
       - 'scripts/qa_tauri_*'
       - 'crates/tikzarium-core/**'
@@ -13,6 +14,7 @@ on:
     branches: [main, develop]
     paths:
       - 'apps/tikzarium-studio-tauri/**'
+      - 'fixtures/tikz-semantics/**'
       - '.github/workflows/tauri-primary.yml'
       - 'scripts/qa_tauri_*'
       - 'crates/tikzarium-core/**'

@@ -1,7 +1,7 @@
 % !TeX program = xelatex.
 % !TeX encoding = UTF-8.
 % TikZarium Studio. Справочник по семантике PGF/TikZ и пакетов расширений.
-% Редакция: 2026-12-29. Рабочая карта по develop 35d6880, стабильная линия v1.1.0.
+% Редакция: 2026-12-29. Рабочая карта develop, включая регрессии TeX Stack Exchange. Стабильная линия v1.1.0.
 % Стандарт языка: УТР (ГОСТ Р 58049-2017).
 
 \documentclass[10pt,a4paper]{report}
@@ -293,7 +293,7 @@
 {\sffamily\footnotesize\bfseries\color{tzNavy}Параметр} & {\sffamily\footnotesize\bfseries\color{tzNavy}Значение} \\
 \midrule
 Дата редакции & \textbf{2026-12-29}. \\
-Снимок продукта & \texttt{develop} \texttt{35d6880}. Нативные сценарии SCI142 L3 проверены на \texttt{88eef0b}. \\
+Снимок продукта & \texttt{develop} \texttt{47f4222} и регрессии TeX Stack Exchange. Нативные сценарии SCI142 L3 проверены на \texttt{88eef0b}. \\
 Базовый релиз (\texttt{main}) & \texttt{v1.1.0} (\texttt{857740b3}). Прежние релизы: \texttt{v1.0.0} (\texttt{f3a5829a}), \texttt{v1.0.1} (\texttt{66b80eaf}). \\
 Стандарт языка & \textbf{УТР (ГОСТ Р 58049-2017)}. Описание и процедуры. \\
 Первичная оболочка & \textbf{Tauri v2 + Rust}. Крейты: \code{tikzarium-core}, \code{tikzarium-extensions}, \code{tikzarium-cli}. \\
@@ -422,7 +422,7 @@
 \markboth{Рабочая карта поддержки}{Рабочая карта поддержки}
 
 Эта карта отвечает на три вопроса: что распознаётся, что можно изменить и как проверить результат.
-Состояние зафиксировано на \texttt{develop} \texttt{35d6880} от 29 декабря 2026 года.
+Карта описывает \texttt{develop} на базе \texttt{47f4222} с регрессиями TeX Stack Exchange.
 Версия \texttt{1.1.0} остаётся стабильной линией. Карта включает работу после её выпуска.
 
 \begin{tzcallout}[tzBlue]{tzBlueBg}{Как проверить правку}
@@ -453,7 +453,7 @@
 Полный визуальный редактор параметров дуг и произвольных сегментов остаётся открытым. \\
 \code{+}, \code{++}, \code{scope} &
 Распознать относительный конец и сохранить его префикс при точечной правке. Сохранить область при дублировании простого пути. &
-В эскизе цепочка одиночных \code{+} может использовать неверную базу. Сверяйте PDF. Перетаскивание произвольных дельт не принято. \\
+В эскизе одиночный \code{+} сохраняет базу цепочки. Перетаскивание произвольных дельт не принято. \\
 \code{calc}, якоря &
 Распознать ссылки и формулы. Патчер сегмента меняет один числовой коэффициент простой интерполяции между прежними точками. &
 Ручка для любого выражения не гарантирована. В остальных случаях правьте исходник и пересобирайте PDF. \\
@@ -518,9 +518,8 @@
 Этот маршрут с сохранением кнопкой и Undo прошёл на \texttt{SV-012}.
 
 \textbf{Граница.} Префикс \code{++} обновляет базу следующей относительной точки. Одиночный \code{+} оставляет базу.
-В текущем эскизе цепочка \code{(0,0) -- +(1,0) -- +(0,1)} может закончиться в $(1,1)$.
-По правилам TikZ и в PDF она заканчивается в $(0,1)$.
-Проверяйте цепочки одиночных \code{+} по PDF и сохраняйте авторские префиксы.
+Цепочка \code{(0,0) -- +(1,0) -- +(0,1)} заканчивается в $(0,1)$ в PDF и в проверенном эскизе Studio.
+Сохраняйте авторские префиксы при правке исходника.
 \href{https://tikz.dev/tikz-coordinates}{Руководство PGF/TikZ, раздел 13.4.}
 
 \clearpage
@@ -604,6 +603,96 @@
 Ожидаемое поведение — доступный исходник и PDF от TeX без обещания визуальной правки результата раскрытия.
 
 % !TeX encoding = UTF-8.
+\chapter*{Регрессионные примеры из TeX Stack Exchange}
+\phantomsection
+\addcontentsline{toc}{chapter}{Регрессионные примеры из TeX Stack Exchange}
+\markboth{Регрессионные примеры}{Регрессионные примеры}
+
+Полные компилируемые исходники лежат в \nolinkurl{fixtures/tikz-semantics/}.
+Шесть примеров проверяются тестами Studio. Для каждого отдельно собирается PDF в XeLaTeX.
+Ниже указано, что именно проверяют тесты. Правки через нативный GUI в этом наборе не проверяются.
+
+\section*{Путь с относительными управляющими точками}
+\begin{tzexside}[0.60]{Фрагмент \nolinkurl{relative-bezier.tex}}
+\begin{tzcode}
+\draw (1,1) -- +(2,0)
+  .. controls +(0,1) and +(1,-1) .. ++(3,2) -- +(0,1);
+\draw (1,0) .. controls +(1,-1) .. (4,0);
+\end{tzcode}
+\tcblower
+\centering
+\begin{tikzpicture}[scale=0.58]
+  \draw[tzBorder,dashed] (3,1) -- (3,2) (4,3) -- (5,2);
+  \fill[tzSlate] (3,2) circle[radius=2pt] (5,2) circle[radius=2pt];
+  \draw[tzBlue,thick] (1,1) -- +(2,0)
+    .. controls +(0,1) and +(1,-1) .. ++(3,2) -- +(0,1);
+  \draw[tzBlue,thick] (1,0) .. controls +(1,-1) .. (4,0);
+\end{tikzpicture}
+\end{tzexside}
+После прямого отрезка перо находится в $(3,1)$, а сохранённая база остаётся в $(1,1)$.
+От неё вычисляется конец кривой $(4,3)$. Первая управляющая точка отсчитывается от пера и равна $(3,2)$.
+Вторая отсчитывается от конца и равна $(5,2)$. Вторая строка задаёт кубическую кривую
+с двумя совпадающими управляющими точками $(2,-1)$.
+Тест сравнивает эскиз с абсолютными эталонами и проверяет точечную замену конца с сохранением \code{++} и Undo.
+\href{https://tex.stackexchange.com/questions/596167/tikz-use-relative-coordinate-with-control-command}{TeX Stack Exchange.}
+
+\section*{Взвешенный центр и проекция}
+В \nolinkurl{weighted-projection.tex} координата
+\code{(barycentric cs:A=1,B=2,C=1)} вычисляет центр $G=(2,2)$ для трёх опорных точек.
+Выражение \code{(\$(A)!(G)!(B)\$)} проецирует его на наклонную $AB$.
+Решатель Studio даёт $(2{,}4;\,1{,}2)$ и сообщает об ошибке, если $G$ отсутствует.
+Для изменения весов правьте исходник.
+\href{https://tex.stackexchange.com/questions/192099/how-to-divide-with-tikz-calc-to-find-center-of-mass}{TeX Stack Exchange.}
+
+\section*{Поворот, обрезка и локальная область}
+В \nolinkurl{rotated-scope-clip.tex} область \code{scope} сдвигается на $(4,1)$ и поворачивается на $90^\circ$.
+Угол обрезки $(2,1)$ попадает в $(3,3)$. Тест проверяет матрицу преобразования, принадлежность \code{clip} внутренней области и координаты пути после выхода из неё.
+Фактическую видимую область и попадание мышью проверяйте отдельно.
+\href{https://tex.stackexchange.com/questions/513121/tikz-scope-with-local-coordinate-system}{TeX Stack Exchange.}
+
+\newpage
+\section*{Вычисление и память итерации}
+В \nolinkurl{foreach-remember-evaluated.tex} \code{evaluate} вычисляет высоты $1,4,9$, а \code{remember} передаёт в следующую итерацию предыдущую высоту.
+В первой итерации используется \code{initially 0}.
+Тест проверяет три экземпляра предпросмотра, их значения и общий диапазон шаблона.
+Правьте список и тело цикла в исходнике.
+\href{https://tex.stackexchange.com/questions/503625/change-related-to-foreach-xremember-x-as-mylastx-in-texlive2019}{TeX Stack Exchange.}
+
+\section*{Именованный \code{pic} внутри пути}
+В \nolinkurl{pic-local-coordinate.tex} конструкция \code{pic[rotate=90] (sensor) \{port\}} создаёт внутреннюю координату \code{sensor-pin}.
+Studio распознаёт вставку с именем, параметрами и диапазоном исходника.
+Без раскрытия \code{pic} решатель не располагает координатой \code{sensor-pin}. Её положение видно в PDF.
+\href{https://tex.stackexchange.com/questions/619620/relative-and-absolute-position-inside-a-tikzpicture}{TeX Stack Exchange.}
+
+\section*{Символьная ось и несимметричные погрешности}
+\begin{tzexside}[0.60]{Фрагмент \nolinkurl{pgfplots-asymmetric-errors.tex}}
+\begin{tzcode}
+\addplot+[only marks, error bars/.cd, y dir=both, y explicit]
+  table[x=group,y=value,y error plus=upper,y error minus=lower]
+  {\measurements};
+\end{tzcode}
+\tcblower
+\centering
+\begin{tikzpicture}
+  \pgfplotstableread{
+    group value upper lower
+    Cold  2     0.6   0.2
+    Warm  3     0.3   0.8
+  }\measurements
+  \begin{axis}[width=5.0cm,height=4.0cm,
+    symbolic x coords={Cold,Warm},xtick=data,
+    tick label style={font=\footnotesize},
+    ymin=0,ymax=4,enlarge x limits=0.5]
+    \addplot+[tzBlue,only marks,error bars/.cd,y dir=both,y explicit]
+      table[x=group,y=value,y error plus=upper,y error minus=lower] {\measurements};
+  \end{axis}
+\end{tikzpicture}
+\end{tzexside}
+Таблица задаёт категории \code{Cold}, \code{Warm} и две отдельные величины погрешности.
+Studio читает параметры оси. Тест меняет \code{xlabel}, сохраняет данные и настройки серии и возвращает точный исходник через Undo.
+Категории и погрешности вычисляет PGFPlots. Значения правьте в таблице.
+\href{https://tex.stackexchange.com/questions/81693/pgfplots-with-symbolic-x-coords-and-error-bars}{TeX Stack Exchange.}
+
 % Глава 1. Базовый PGF/TikZ и стандартные библиотеки.
 % Стандарт языка: УТР (ГОСТ Р 58049-2017).
 

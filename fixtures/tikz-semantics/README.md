@@ -1,0 +1,14 @@
+# Регрессии семантики TikZ по TeX Stack Exchange
+
+Шесть самостоятельных примеров. Код и данные написаны для тестов TikZarium. Ссылки ведут к обсуждениям, из которых взяты сценарии.
+
+| Файл | Что проверяет тест Studio | Обсуждение |
+| --- | --- | --- |
+| [relative-bezier.tex](relative-bezier.tex) | Начало кривой, база относительного конца и база второй управляющей точки могут различаться. Обе кривые совпадают с абсолютными эталонами в эскизе. Патч конца сохраняет `++` и точно отменяется. | [Относительные управляющие точки](https://tex.stackexchange.com/questions/596167/tikz-use-relative-coordinate-with-control-command), [сохранённая база `+`/`++`](https://tex.stackexchange.com/questions/66094/tikz-dash-dash-plus-plus) |
+| [weighted-projection.tex](weighted-projection.tex) | Взвешенный центр `G = (2,2)` служит входом для `calc`. Проекция на наклонную `AB` даёт `(2.4,1.2)`. Без координаты `G` вычисление отклоняется. | [Взвешенный центр](https://tex.stackexchange.com/questions/192099/how-to-divide-with-tikz-calc-to-find-center-of-mass) |
+| [rotated-scope-clip.tex](rotated-scope-clip.tex) | Поворот и сдвиг переводят угол `clip` из `(2,1)` в `(3,3)`. Обрезка принадлежит внутреннему `scope`, а внешний путь сохраняет собственную систему координат. | [Локальная система координат в `scope`](https://tex.stackexchange.com/questions/513121/tikz-scope-with-local-coordinate-system) |
+| [foreach-remember-evaluated.tex](foreach-remember-evaluated.tex) | Предпросмотр получает значения `1,4,9` и запоминает `0,1,4` для трёх итераций. Экземпляры ссылаются на исходный шаблон и доступны для чтения. | [Область действия `remember`](https://tex.stackexchange.com/questions/503625/change-related-to-foreach-xremember-x-as-mylastx-in-texlive2019) |
+| [pic-local-coordinate.tex](pic-local-coordinate.tex) | Разбирается точный диапазон именованного `pic` внутри пути. Для координаты `sensor-pin` требуется раскрытие `pic` в TeX. | [Локальные координаты внутри `pic`](https://tex.stackexchange.com/questions/619620/relative-and-absolute-position-inside-a-tikzpicture) |
+| [pgfplots-asymmetric-errors.tex](pgfplots-asymmetric-errors.tex) | Патч подписи оси сохраняет категории, таблицу и отдельные столбцы верхней и нижней погрешности. Undo возвращает исходник побайтно. | [Символьная ось и асимметричные погрешности](https://tex.stackexchange.com/questions/81693/pgfplots-with-symbolic-x-coords-and-error-bars) |
+
+`npm test` из `apps/tikzarium-studio-tauri` запускает [проверки CST, эскиза и патчей](../../apps/tikzarium-studio-tauri/src/domain/tikzCstTeXStackExchange.test.ts) на этих файлах. Задание `xelatex-linux-smoke` компилирует каждый файл в одностраничный PDF и сохраняет результаты среди артефактов. Геометрию `pic`, обрезку и столбики погрешности рисует TeX. Проверки уровня GUI и приёмка SCI142 проводятся отдельно.

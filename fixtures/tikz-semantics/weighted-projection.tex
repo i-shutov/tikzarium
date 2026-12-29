@@ -1,0 +1,13 @@
+\documentclass[tikz,border=4pt]{standalone}
+\usetikzlibrary{calc}
+\begin{document}
+\begin{tikzpicture}
+  \coordinate (A) at (0,0);
+  \coordinate (B) at (4,2);
+  \coordinate (C) at (0,4);
+  \coordinate (G) at (barycentric cs:A=1,B=2,C=1);
+  \draw[gray] (A) -- (B) -- (C) -- cycle;
+  \draw[blue,dashed] (G) -- ($(A)!(G)!(B)$);
+  \fill[blue] (G) circle[radius=2pt] node[above] {$G$};
+\end{tikzpicture}
+\end{document}
