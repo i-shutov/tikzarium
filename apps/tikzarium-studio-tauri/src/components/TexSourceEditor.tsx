@@ -94,6 +94,7 @@ interface TexSourceEditorProps {
   softWrap: boolean;
   onToggleSoftWrap: () => void;
   searchBarOpen: boolean;
+  searchFocusRequest: number;
   onToggleSearchBar: (open: boolean) => void;
   highlightedZone: 'editor' | 'search' | null;
   indentSpaces?: 2 | 4;
@@ -165,6 +166,7 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
   softWrap,
   onToggleSoftWrap,
   searchBarOpen,
+  searchFocusRequest,
   onToggleSearchBar,
   highlightedZone,
   indentSpaces = 2,
@@ -535,7 +537,7 @@ function lineFirstTokenOffset(src: string, lineNum: number): { offset: number; c
 
   useEffect(() => {
     if (!searchBarOpen) return;
-    requestAnimationFrame(() => {
+    const frame = requestAnimationFrame(() => {
       if (activeSearchMode === 'goto') {
         gotoInputRef.current?.focus();
         gotoInputRef.current?.select();
@@ -543,7 +545,8 @@ function lineFirstTokenOffset(src: string, lineNum: number): { offset: number; c
         findInputRef.current?.focus();
       }
     });
-  }, [searchBarOpen, activeSearchMode]);
+    return () => cancelAnimationFrame(frame);
+  }, [searchBarOpen, activeSearchMode, searchFocusRequest]);
 
   const forwardGutterWheel = (
     e: React.WheelEvent<HTMLDivElement>,
@@ -1179,12 +1182,6 @@ function lineFirstTokenOffset(src: string, lineNum: number): { offset: number; c
       onToggleSoftWrap();
       return;
     }
-    if (mod && matchesPhysicalKey(e, 'KeyF', 'f')) {
-      e.preventDefault();
-      setSearchModeUnified('find');
-      onToggleSearchBar(true);
-      return;
-    }
     if (mod && matchesPhysicalKey(e, 'KeyH', 'h')) {
       e.preventDefault();
       setSearchModeUnified('replace');
@@ -1471,11 +1468,7 @@ function lineFirstTokenOffset(src: string, lineNum: number): { offset: number; c
       onKeyDown={(e) => {
         const mod = e.ctrlKey || e.metaKey;
         if (!mod) return;
-        if (matchesPhysicalKey(e, 'KeyF', 'f')) {
-          e.preventDefault();
-          setSearchModeUnified('find');
-          onToggleSearchBar(true);
-        } else if (matchesPhysicalKey(e, 'KeyH', 'h')) {
+        if (matchesPhysicalKey(e, 'KeyH', 'h')) {
           e.preventDefault();
           setSearchModeUnified('replace');
           onToggleSearchBar(true);

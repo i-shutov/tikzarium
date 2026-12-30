@@ -302,6 +302,18 @@ def main() -> int:
                 search_button.click()
             search_button.click()
             query = page.get_by_role("textbox", name="Строка поиска в исходном коде")
+            query.fill(token)
+            ta.click()
+            page.keyboard.press("Control+f")
+            expect(query).to_be_focused()
+            expect(query).to_have_value(token)
+            ta.click()
+            ta.evaluate("""editor => editor.dispatchEvent(new KeyboardEvent('keydown', {
+                key: 'а', code: 'KeyF', ctrlKey: true, bubbles: true, cancelable: true
+            }))""")
+            expect(query).to_be_focused()
+            expect(query).to_have_value(token)
+            print("FIND_SHORTCUT_REFOCUS_EN_RU_PASS")
             next_hit = page.get_by_test_id("editor-find-next-btn")
             count = page.get_by_test_id("editor-search-match-count")
             notice = page.get_by_test_id("editor-nav-notice")

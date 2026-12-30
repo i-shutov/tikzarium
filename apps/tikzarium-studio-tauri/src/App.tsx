@@ -525,6 +525,7 @@ export default function App() {
   });
   const [searchBarOpen, setSearchBarOpen] = useState<boolean>(false);
   const [searchMode, setSearchMode] = useState<'find' | 'replace' | 'goto'>('find');
+  const [searchFocusRequest, setSearchFocusRequest] = useState(0);
   const [splitCodeCollapsed, setSplitCodeCollapsed] = useState<boolean>(false);
   const [highlightedZone, setHighlightedZone] = useState<string | null>(null);
   const [tauriRuntimeInfo, setTauriRuntimeInfo] = useState<TauriRuntimeInfo | null>(null);
@@ -4066,13 +4067,15 @@ export default function App() {
         return;
       }
 
+      const findShortcut = matchesPhysicalKey(ev, 'KeyF', 'f');
       if (
         mod &&
-        (matchesPhysicalKey(ev, 'KeyF', 'f') ||
+        (findShortcut ||
           matchesPhysicalKey(ev, 'KeyH', 'h') ||
           (matchesPhysicalKey(ev, 'KeyG', 'g') && !ev.shiftKey)) &&
         activeTab === 'studio'
       ) {
+        if (findShortcut && isImeComposingEvent(ev)) return;
         ev.preventDefault();
         if (layoutFocus === 'focus-canvas') setLayoutFocus('tri-pane');
         if (canvasMode === 'split') setSplitCodeCollapsed(false);
@@ -4084,6 +4087,7 @@ export default function App() {
               : 'find'
         );
         setSearchBarOpen(true);
+        if (findShortcut) setSearchFocusRequest((request) => request + 1);
         return;
       }
 
@@ -5624,6 +5628,7 @@ export default function App() {
               softWrap={softWrap}
               onToggleSoftWrap={() => setSoftWrap((v) => !v)}
               searchBarOpen={searchBarOpen}
+              searchFocusRequest={searchFocusRequest}
               onToggleSearchBar={setSearchBarOpen}
               searchMode={searchMode}
               onChangeSearchMode={setSearchMode}
