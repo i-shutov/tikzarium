@@ -1,6 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   Check,
+  ChevronDown,
+  Undo2,
   RotateCcw,
   AlertCircle,
   BookOpen,
@@ -132,6 +134,8 @@ interface InspectorAndHelpPaneProps {
   ownedPrimitives: OwnedPrimitive[];
   selectedPrimitive: OwnedPrimitive | null;
   selectedPrimitives: OwnedPrimitive[];
+  onUndo: () => void;
+  canUndo: boolean;
   activeTool: ActiveCanvasTool;
   arrowsMetaLoaded: boolean;
   onApplyPrimitivePatch: (primitiveId: number, nextValues: Record<string, string>) => void;
@@ -316,10 +320,16 @@ function splitDimensionValue(raw: string, fallbackUnit = 'cm'): { numPart: strin
   return { numPart: raw, unitPart: fallbackUnit };
 }
 
+function DisclosureChevron({ expanded }: { expanded: boolean }) {
+  return <ChevronDown aria-hidden="true" className={'size-4 shrink-0 transition-transform ' + (expanded ? '' : '-rotate-90')} />;
+}
+
 export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
   ownedPrimitives,
   selectedPrimitive,
   selectedPrimitives,
+  onUndo,
+  canUndo,
   activeTool,
   arrowsMetaLoaded,
   onApplyPrimitivePatch,
@@ -469,9 +479,15 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
   const [f1TopicId, setF1TopicId] = useState<string>(toolSpec.catalogId);
   const [autoApplySteps, setAutoApplySteps] = useState<boolean>(true);
   const [activeTab, setActiveTab] = useState<InspectorTabId>('object');
+  const selectionKey = selectedCstStatementId ?? selectedPackageObject?.objectId ?? selectedPrimitive?.id ?? null;
+  const hasSelection = selectionKey !== null || selectedPrimitives.length > 0;
+  useEffect(() => {
+    if (selectionKey !== null) setActiveTab('object');
+  }, [selectionKey]);
   const [showEmptyCoordForm, setShowEmptyCoordForm] = useState<boolean>(false);
   const [sciDrafts, setSciDrafts] = useState<Record<string, string>>({});
   const [sciExpanded, setSciExpanded] = useState<boolean>(true);
+  const [expandedScientificLine, setExpandedScientificLine] = useState<number | null>(null);
   const [advancedTikzToolsOpen, setAdvancedTikzToolsOpen] = useState<boolean>(false);
   const [newPgfLayerName, setNewPgfLayerName] = useState<string>('background');
   const [pgfLayerFeedback, setPgfLayerFeedback] = useState<string | null>(null);
@@ -788,17 +804,213 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
     ? TIKZ_EXTENSION_PACKAGES.find((ext) => `ext:${ext.id}` === f1TopicId)
     : undefined;
 
+  const renderScientificInspector = (selectedOnly: boolean) => {
+    if (!scientificScan) return null;
+    const activeLine = selectedCstStatement?.span.lineStart ?? selectedPackageObject?.startLine ?? null;
+    const instances = selectedOnly
+      ? scientificScan.instances.filter((instance) => instance.lineStart === activeLine && instance.properties.length > 0)
+      : scientificScan.instances;
+    const resources = selectedOnly ? [] : scientificScan.resources;
+    if (instances.length === 0 && resources.length === 0 && (selectedOnly || scientificScan.ok)) return null;
+    return (
+              <div
+                data-testid="cp09-scientific-inspector-card"
+                className="px-3 py-2 border-b border-[var(--tz-outline)] bg-[var(--tz-inset)]/40 flex flex-col gap-1.5"
+              >
+                <button
+                  type="button"
+                  aria-expanded={sciExpanded}
+                  onClick={() => setSciExpanded((v) => !v)}
+                  className="min-h-[32px] flex items-center justify-between gap-2 text-left text-[14px] font-semibold text-[var(--tz-text)] hover:bg-[var(--tz-hover)] focus-visible:outline-2 focus-visible:outline-[var(--tz-link)]"
+                >
+                  <span className="truncate">
+                    {selectedOnly ? 'Параметры объекта' : 'Конструкции в исходнике'} ·{' '}
+                    <span className="font-mono text-[var(--tz-link)]">
+                      {instances.length}
+                    </span>
+                    {resources.length > 0 && (
+                      <span className="text-[var(--tz-muted)] font-normal">
+                        {' '}
+                        · рес. {resources.length}
+                      </span>
+                    )}
+                  </span>
+                  <DisclosureChevron expanded={sciExpanded} />
+                </button>
+
+                {sciExpanded && !scientificScan.ok && (
+                  <div className="p-2 rounded border border-amber-500/40 bg-amber-500/10 text-[11px] text-[var(--tz-text)]">
+                    <span className="font-mono font-semibold text-[var(--tz-warn)]">Только код:</span>{' '}
+                    {scientificScan.refusalRu ?? 'Неподдерживаемая конструкция TeX.'}
+                  </div>
+                )}
+
+                {sciExpanded && scientificScan.ok && instances.length > 0 && (
+                  <div className="flex flex-col divide-y divide-[var(--tz-outline)]">
+                    {instances.map((inst) => (
+                      <div
+                        key={`${inst.index}-${inst.utf16Start}`}
+                        className="py-1 flex flex-col gap-1"
+                      >
+                        <div className="min-h-[32px] flex items-center justify-between gap-2 text-[14px]">
+                          <div className="flex items-center gap-1 min-w-0">
+                            {!selectedOnly && inst.properties.length > 0 ? (
+                              <button type="button" aria-expanded={expandedScientificLine === inst.index}
+                                className="min-h-[32px] flex items-center gap-1.5 rounded px-1 text-left font-medium hover:bg-[var(--tz-hover)] focus-visible:outline-2 focus-visible:outline-[var(--tz-link)]"
+                                onClick={() => setExpandedScientificLine((previous) => previous === inst.index ? null : inst.index)}>
+                                <span className="truncate">{inst.kindLabelRu}</span>
+                                <DisclosureChevron expanded={expandedScientificLine === inst.index} />
+                              </button>
+                            ) : <span className="font-medium text-[var(--tz-text)] truncate">{inst.kindLabelRu}</span>}
+                            {inst.confidence === 'opaque' ? (
+                              <span className="px-1.5 py-0 rounded text-[11px] bg-[var(--tz-warn-bg)] text-[var(--tz-warn)] border border-[var(--tz-warn-border)] shrink-0">
+                                Только код (сложный макрос)
+                              </span>
+                            ) : (
+                              <span className="px-1.5 py-0 rounded text-[11px] bg-[var(--tz-inset)] text-[var(--tz-muted)] border border-[var(--tz-outline)] shrink-0">
+                                Код
+                              </span>
+                            )}
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => onJumpToLine(inst.lineStart)}
+                            className="min-h-7 px-2 rounded text-[12px] tabular-nums text-[var(--tz-muted)] hover:text-[var(--tz-text)] hover:bg-[var(--tz-button)] shrink-0"
+                          >
+                            Стр.{inst.lineStart}
+                          </button>
+                        </div>
+
+                        {(selectedOnly || expandedScientificLine === inst.index) && inst.properties.length > 0 && (
+                          <div className="flex flex-col gap-1 pt-0.5 border-t border-[var(--tz-outline)]/60">
+                            {inst.properties.map((prop) => {
+                              const draftKey = `${scientificScan.revision}:${inst.index}:${prop.key}`;
+                              const draftVal = sciDrafts[draftKey] ?? prop.currentValue;
+                              const dirtyProp = draftVal !== prop.currentValue;
+                              const justApplied = sciAppliedKey === `${inst.index}:${prop.key}`;
+                              const canEditSci = Boolean(onApplyScientificLiteralEdit);
+                              const titleHint = prop.help
+                                ? `${prop.help.effect}\nОграничение: ${prop.help.editorLimit}\nDefault: ${prop.help.verifiedTexDefault} (${prop.help.manualSection})`
+                                : prop.key;
+                              return (
+                                <div
+                                  key={prop.key}
+                                  title={titleHint}
+                                  className="flex flex-wrap items-center gap-1 text-[11px]"
+                                >
+                                  <span className="font-mono text-[var(--tz-muted)] min-w-[68px] truncate">
+                                    {prop.key}
+                                  </span>
+                                  <input
+                                    type="text"
+                                    value={draftVal}
+                                    disabled={!canEditSci}
+                                    onChange={(e) => {
+                                      delete sciLastCommittedRef.current[draftKey];
+                                      setSciDrafts((prev) => ({
+                                        ...prev,
+                                        [draftKey]: e.target.value,
+                                      }));
+                                    }}
+                                    onKeyDown={(e) => {
+                                      if (e.key === 'Enter' && dirtyProp && canEditSci) {
+                                        e.preventDefault();
+                                        commitScientificProperty(
+                                          inst.index,
+                                          prop.key,
+                                          prop.currentValue,
+                                          draftVal,
+                                          draftKey
+                                        );
+                                      } else if (e.key === 'Escape' && dirtyProp) {
+                                        e.preventDefault();
+                                        setSciDrafts((prev) => {
+                                          const next = { ...prev };
+                                          delete next[draftKey];
+                                          return next;
+                                        });
+                                      }
+                                    }}
+                                    onBlur={() => {
+                                      if (dirtyProp && canEditSci) {
+                                        commitScientificProperty(
+                                          inst.index,
+                                          prop.key,
+                                          prop.currentValue,
+                                          draftVal,
+                                          draftKey
+                                        );
+                                      }
+                                    }}
+                                    className="flex-1 min-w-0 min-h-[32px] px-2 rounded bg-[var(--tz-inset)] text-[var(--tz-text)] border border-[var(--tz-outline)] font-mono text-[14px] disabled:opacity-60 disabled:cursor-not-allowed"
+                                  />
+                                  {justApplied ? (
+                                    <span className="text-[11px] text-[var(--tz-ok)] font-medium whitespace-nowrap shrink-0">
+                                      ✓ Применено
+                                    </span>
+                                  ) : dirtyProp && canEditSci ? (
+                                    <span className="text-[11px] font-mono text-[var(--tz-muted)] whitespace-nowrap shrink-0">
+                                      Enter/Tab
+                                    </span>
+                                  ) : null}
+                                </div>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {sciExpanded && resources.length > 0 && (
+                  <div className="py-1 flex flex-col gap-1">
+                    <div className="text-[11px] font-semibold text-[var(--tz-muted)]">
+                      Внешние научные ресурсы ({resources.length})
+                    </div>
+                    {resources.map((res, rIdx) => (
+                      <div
+                        key={`${res.kind}-${res.line}-${rIdx}`}
+                        className="flex items-center justify-between gap-1 text-[11px]"
+                      >
+                        <span className="truncate font-mono text-[var(--tz-text)]">
+                          <span
+                            className={`mr-1 px-1 rounded text-[11px] ${
+                              res.status === 'unresolved_literal'
+                                ? 'bg-[var(--tz-info-bg)] text-[var(--tz-info)]'
+                                : 'bg-[var(--tz-warn-bg)] text-[var(--tz-warn)]'
+                            }`}
+                          >
+                            {res.status === 'unresolved_literal' ? 'literal' : 'macro'}
+                          </span>
+                          {res.path}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => onJumpToLine(res.line)}
+                          className="min-h-7 px-2 rounded text-[12px] tabular-nums text-[var(--tz-muted)] hover:text-[var(--tz-text)] hover:bg-[var(--tz-button)] shrink-0"
+                        >
+                          Стр.{res.line}
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+    );
+  };
+
   return (
     <aside
       aria-label="Инспектор свойств, справка F1 и диагностика"
-      className="flex flex-col h-full min-h-0 bg-[var(--tz-panel)] overflow-hidden"
+      className="flex flex-col h-full min-h-0 bg-[var(--tz-panel)] overflow-hidden text-[14px] leading-[20px]"
     >
       {/* Unified 3-Tab Right Dock: Свойства | Объекты и слои | Проверка · F1 */}
       <div
         data-testid="inspector-tabs"
         role="tablist"
         aria-label="Разделы инспектора"
-        className="shrink-0 grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,0.85fr)] border-b border-[var(--tz-outline)] bg-[var(--tz-inset)] text-[11px] font-medium"
+        className="shrink-0 grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,0.85fr)] border-b border-[var(--tz-outline)] bg-[var(--tz-inset)] text-[14px] leading-[20px] font-medium"
       >
         <button
           type="button"
@@ -807,7 +1019,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
           title="Параметры и стили выбранного объекта или группы"
           aria-selected={activeTab === 'object'}
           onClick={() => setActiveTab('object')}
-          className={`px-1.5 py-1.5 border-r border-[var(--tz-outline)] truncate transition-colors ${
+          className={`min-h-[36px] px-1.5 py-1.5 border-r border-[var(--tz-outline)] truncate transition-colors ${
             activeTab === 'object'
               ? 'bg-[var(--tz-panel)] text-[var(--tz-text)] font-semibold border-b-2 border-b-[var(--tz-accent)]'
               : 'text-[var(--tz-muted)] hover:text-[var(--tz-text)] hover:bg-[var(--tz-hover)]'
@@ -826,7 +1038,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
           title="Дерево объектов рисунка, слои, подложка PDF и фоновый скан"
           aria-selected={activeTab === 'layers-objects'}
           onClick={() => setActiveTab('layers-objects')}
-          className={`px-1.5 py-1.5 border-r border-[var(--tz-outline)] truncate tabular-nums transition-colors inline-flex items-center justify-center gap-1 ${
+          className={`min-h-[36px] px-1.5 py-1.5 border-r border-[var(--tz-outline)] truncate tabular-nums transition-colors inline-flex items-center justify-center gap-1 ${
             activeTab === 'layers-objects'
               ? 'bg-[var(--tz-panel)] text-[var(--tz-text)] font-semibold border-b-2 border-b-[var(--tz-accent)]'
               : 'text-[var(--tz-muted)] hover:text-[var(--tz-text)] hover:bg-[var(--tz-hover)]'
@@ -843,7 +1055,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
           title="Диагностика сборки TeX, ошибки и контекстная справка F1"
           aria-selected={activeTab === 'diagnostics-f1'}
           onClick={() => setActiveTab('diagnostics-f1')}
-          className={`px-1.5 py-1.5 truncate tabular-nums transition-colors ${
+          className={`min-h-[36px] px-1.5 py-1.5 truncate tabular-nums transition-colors ${
             activeTab === 'diagnostics-f1'
               ? 'bg-[var(--tz-panel)] text-[var(--tz-text)] font-semibold border-b-2 border-b-[var(--tz-accent)]'
               : actionableDiagCount > 0
@@ -863,6 +1075,16 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
       <div className="flex-1 min-h-0 overflow-y-auto flex flex-col">
         {activeTab === 'object' && (
           <>
+            {hasSelection && (
+              <div className="shrink-0 flex justify-end items-center px-3 py-1 border-b border-[var(--tz-outline)]">
+                <button type="button" data-testid="inspector-undo" onClick={onUndo} disabled={!canUndo}
+                  title="Отменить последнее изменение исходника (Ctrl+Z)"
+                  className="min-h-[32px] flex items-center gap-1.5 rounded px-2 text-[14px] text-[var(--tz-text)] hover:bg-[var(--tz-hover)] focus-visible:outline-2 focus-visible:outline-[var(--tz-link)] disabled:opacity-40">
+                  <Undo2 className="size-4" aria-hidden="true" />
+                  Отменить
+                </button>
+              </div>
+            )}
             {/* Unified Clean-TikZ CST Inspector (direct editable coordinates/styles for pure .tex!) */}
             {showCleanPrimitiveCard && source && onApplyDirectSourcePatch && (
               <InspectorCleanPrimitiveCard
@@ -880,7 +1102,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
             {selectedPackageObject && onPatchPackageObject && !showCleanPrimitiveCard && (
               <div
                 data-testid="inspector-package-object-card"
-                className="p-3 border-b border-[var(--tz-outline)] bg-[var(--tz-window)] flex flex-col gap-2.5 text-xs"
+                className="px-3 py-2 border-b border-[var(--tz-outline)] flex flex-col gap-2 text-[14px] leading-[20px]"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0 flex items-start gap-2">
@@ -892,7 +1114,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                       />
                     </span>
                     <div className="min-w-0">
-                      <h2 className="text-xs font-semibold text-[var(--tz-text)] truncate">
+                      <h2 className="text-[14px] font-semibold text-[var(--tz-text)] truncate">
                         {formatRecognizedPackageObjectLabelRu(selectedPackageObject)} ·{' '}
                         <span className="font-mono text-[var(--tz-link)]">
                           {selectedPackageObject.packageOwner}
@@ -1467,7 +1689,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                 className="p-3 border-b border-[var(--tz-outline)] flex flex-col gap-2"
               >
                 {sciInstancesCount > 0 ? (
-                  <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-[11px]">
+                  <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-[14px]">
                     <span className="tabular-nums text-[var(--tz-muted)]">
                       Объектов на холсте:{' '}
                       <strong className="text-[var(--tz-text)]">{totalCanvasObjects}</strong>
@@ -1587,221 +1809,32 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
             );
           })()}
 
-          {/* M2-B: Scientific Object Parameters (shown when no CAD primitive is selected) */}
-          {!selectedPrimitive &&
-            scientificScan &&
-            (!scientificScan.ok ||
-              scientificScan.instances.length > 0 ||
-              scientificScan.resources.length > 0) && (
-              <div
-                data-testid="cp09-scientific-inspector-card"
-                className="px-3 py-2 border-b border-[var(--tz-outline)] bg-[var(--tz-inset)]/40 flex flex-col gap-1.5"
-              >
-                <button
-                  type="button"
-                  onClick={() => setSciExpanded((v) => !v)}
-                  className="flex items-center justify-between gap-2 text-left text-[11px] font-semibold text-[var(--tz-text)]"
-                >
-                  <span className="truncate">
-                    Параметры объекта ·{' '}
-                    <span className="font-mono text-[var(--tz-link)]">
-                      {scientificScan.instances.length}
-                    </span>
-                    {scientificScan.resources.length > 0 && (
-                      <span className="text-[var(--tz-muted)] font-normal">
-                        {' '}
-                        · рес. {scientificScan.resources.length}
-                      </span>
-                    )}
-                  </span>
-                  <span className="text-[11px] font-mono text-[var(--tz-muted)] shrink-0">
-                    {sciExpanded ? '−' : '+'}
-                  </span>
-                </button>
-
-                {sciExpanded && !scientificScan.ok && (
-                  <div className="p-2 rounded border border-amber-500/40 bg-amber-500/10 text-[11px] text-[var(--tz-text)]">
-                    <span className="font-mono font-semibold text-[var(--tz-warn)]">Только код:</span>{' '}
-                    {scientificScan.refusalRu ?? 'Неподдерживаемая конструкция TeX.'}
-                  </div>
-                )}
-
-                {sciExpanded && scientificScan.ok && scientificScan.instances.length > 0 && (
-                  <div className="max-h-72 overflow-y-auto flex flex-col gap-1.5 pr-0.5">
-                    {scientificScan.instances.map((inst) => (
-                      <div
-                        key={`${inst.index}-${inst.utf16Start}`}
-                        className="rounded border border-[var(--tz-outline)] bg-[var(--tz-window)] p-1.5 flex flex-col gap-1"
-                      >
-                        <div className="flex items-center justify-between gap-1.5 text-[11px]">
-                          <div className="flex items-center gap-1 min-w-0">
-                            <span className="font-medium text-[var(--tz-text)] truncate">
-                              #{inst.index + 1} {inst.kindLabelRu}
-                            </span>
-                            {inst.confidence === 'opaque' ? (
-                              <span className="px-1.5 py-0 rounded text-[11px] bg-[var(--tz-warn-bg)] text-[var(--tz-warn)] border border-[var(--tz-warn-border)] shrink-0">
-                                Только код (сложный макрос)
-                              </span>
-                            ) : (
-                              <span className="px-1.5 py-0 rounded text-[11px] bg-[var(--tz-inset)] text-[var(--tz-muted)] border border-[var(--tz-outline)] shrink-0">
-                                Код
-                              </span>
-                            )}
-                          </div>
-                          <button
-                            type="button"
-                            onClick={() => onJumpToLine(inst.lineStart)}
-                            className="px-1 py-0.5 rounded text-[11px] tabular-nums text-[var(--tz-muted)] hover:text-[var(--tz-text)] hover:bg-[var(--tz-button)] shrink-0"
-                          >
-                            Стр.{inst.lineStart}
-                          </button>
-                        </div>
-
-                        {inst.properties.length > 0 && (
-                          <div className="flex flex-col gap-1 pt-0.5 border-t border-[var(--tz-outline)]/60">
-                            {inst.properties.map((prop) => {
-                              const draftKey = `${scientificScan.revision}:${inst.index}:${prop.key}`;
-                              const draftVal = sciDrafts[draftKey] ?? prop.currentValue;
-                              const dirtyProp = draftVal !== prop.currentValue;
-                              const justApplied = sciAppliedKey === `${inst.index}:${prop.key}`;
-                              const canEditSci = Boolean(onApplyScientificLiteralEdit);
-                              const titleHint = prop.help
-                                ? `${prop.help.effect}\nОграничение: ${prop.help.editorLimit}\nDefault: ${prop.help.verifiedTexDefault} (${prop.help.manualSection})`
-                                : prop.key;
-                              return (
-                                <div
-                                  key={prop.key}
-                                  title={titleHint}
-                                  className="flex flex-wrap items-center gap-1 text-[11px]"
-                                >
-                                  <span className="font-mono text-[var(--tz-muted)] min-w-[68px] truncate">
-                                    {prop.key}
-                                  </span>
-                                  <input
-                                    type="text"
-                                    value={draftVal}
-                                    disabled={!canEditSci}
-                                    onChange={(e) => {
-                                      delete sciLastCommittedRef.current[draftKey];
-                                      setSciDrafts((prev) => ({
-                                        ...prev,
-                                        [draftKey]: e.target.value,
-                                      }));
-                                    }}
-                                    onKeyDown={(e) => {
-                                      if (e.key === 'Enter' && dirtyProp && canEditSci) {
-                                        e.preventDefault();
-                                        commitScientificProperty(
-                                          inst.index,
-                                          prop.key,
-                                          prop.currentValue,
-                                          draftVal,
-                                          draftKey
-                                        );
-                                      } else if (e.key === 'Escape' && dirtyProp) {
-                                        e.preventDefault();
-                                        setSciDrafts((prev) => {
-                                          const next = { ...prev };
-                                          delete next[draftKey];
-                                          return next;
-                                        });
-                                      }
-                                    }}
-                                    onBlur={() => {
-                                      if (dirtyProp && canEditSci) {
-                                        commitScientificProperty(
-                                          inst.index,
-                                          prop.key,
-                                          prop.currentValue,
-                                          draftVal,
-                                          draftKey
-                                        );
-                                      }
-                                    }}
-                                    className="flex-1 min-w-0 px-1.5 py-0.5 rounded bg-[var(--tz-inset)] text-[var(--tz-text)] border border-[var(--tz-outline)] font-mono text-[11px] disabled:opacity-60 disabled:cursor-not-allowed"
-                                  />
-                                  {justApplied ? (
-                                    <span className="text-[11px] text-[var(--tz-ok)] font-medium whitespace-nowrap shrink-0">
-                                      ✓ Применено
-                                    </span>
-                                  ) : dirtyProp && canEditSci ? (
-                                    <span className="text-[11px] font-mono text-[var(--tz-muted)] whitespace-nowrap shrink-0">
-                                      Enter/Tab
-                                    </span>
-                                  ) : null}
-                                </div>
-                              );
-                            })}
-                          </div>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                )}
-
-                {sciExpanded && scientificScan.resources.length > 0 && (
-                  <div className="rounded border border-[var(--tz-outline)] bg-[var(--tz-window)] p-1.5 flex flex-col gap-1">
-                    <div className="text-[11px] font-semibold text-[var(--tz-muted)]">
-                      Внешние научные ресурсы ({scientificScan.resources.length})
-                    </div>
-                    {scientificScan.resources.map((res, rIdx) => (
-                      <div
-                        key={`${res.kind}-${res.line}-${rIdx}`}
-                        className="flex items-center justify-between gap-1 text-[11px]"
-                      >
-                        <span className="truncate font-mono text-[var(--tz-text)]">
-                          <span
-                            className={`mr-1 px-1 rounded text-[11px] ${
-                              res.status === 'unresolved_literal'
-                                ? 'bg-[var(--tz-info-bg)] text-[var(--tz-info)]'
-                                : 'bg-[var(--tz-warn-bg)] text-[var(--tz-warn)]'
-                            }`}
-                          >
-                            {res.status === 'unresolved_literal' ? 'literal' : 'macro'}
-                          </span>
-                          {res.path}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => onJumpToLine(res.line)}
-                          className="px-1 py-0.5 rounded text-[11px] tabular-nums text-[var(--tz-muted)] hover:text-[var(--tz-text)] hover:bg-[var(--tz-button)] shrink-0"
-                        >
-                          Стр.{res.line}
-                        </button>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            )}
+          {renderScientificInspector(true)}
 
           {/* Single-Primitive CAD Inspector OR Clean Disclosure Button when nothing / clean object is selected in select/marquee mode */}
-          {shouldCollapseManualInsert && (
+          {isEmptySelectMode && (
             <button
               type="button"
               data-testid="inspector-toggle-manual-insert-btn"
               aria-expanded={showEmptyCoordForm}
               onClick={() => setShowEmptyCoordForm((v) => !v)}
-              className="w-full px-3 py-2 border-b border-[var(--tz-outline)] text-left text-[11px] font-medium text-[var(--tz-link)] hover:bg-[var(--tz-hover)] flex items-center justify-between gap-2 transition-colors"
+              className="w-full min-h-[36px] px-3 py-1 border-b border-[var(--tz-outline)] text-left text-[14px] font-medium text-[var(--tz-text)] hover:bg-[var(--tz-hover)] flex items-center justify-between gap-2 transition-colors"
             >
-              <span>
-                {showEmptyCoordForm
-                  ? '− Скрыть ввод по координатам'
-                  : '+ Вставить примитив по точным координатам'}
-              </span>
-              <span className="text-[11px] font-mono text-[var(--tz-muted)]">
+              <span>Вставка по координатам</span>
+              <span className="flex items-center gap-2 text-xs text-[var(--tz-muted)]">
                 {toolSpec.shortLabelRu}
+                <DisclosureChevron expanded={showEmptyCoordForm} />
               </span>
             </button>
           )}
-          {(!shouldCollapseManualInsert || showEmptyCoordForm) && (
+          {(!shouldCollapseManualInsert || (isEmptySelectMode && showEmptyCoordForm)) && (
             <form
               onSubmit={handleSubmit}
               className={`p-3 border-b border-[var(--tz-outline)] ${
                 highlightedZone === 'inspector' ? 'ring-2 ring-inset ring-sky-500' : ''
               }`}
             >
-              {shouldCollapseManualInsert && (
+              {isEmptySelectMode && (
                 <div className="mb-2.5 flex items-center justify-between gap-2 text-[11px]">
                   <span className="text-[var(--tz-muted)]">Тип фигуры:</span>
                   <select
@@ -1820,7 +1853,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
               )}
               <div className="flex items-start justify-between gap-2 mb-2">
                 <div className="min-w-0">
-                  <h2 className="text-xs font-semibold text-[var(--tz-text)] truncate">
+                  <h2 className="text-[14px] font-semibold text-[var(--tz-text)] truncate">
                     {selectedPrimitive
                       ? `#${selectedPrimitive.id} ${toolSpec.titleRu}`
                       : `Новый объект · ${toolSpec.titleRu}`}
@@ -2693,11 +2726,11 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
             {/* SECONDARY COLLAPSIBLE ACCORDION: Z-Order, Transforms, Contour Metrics & Snippets */}
             <details
               data-testid="inspector-secondary-cad-accordion"
-              className="p-3 border-b border-[var(--tz-outline)] bg-[var(--tz-inset)]/30 text-xs"
+              className="group px-3 py-1 border-b border-[var(--tz-outline)] text-sm"
               open={selectedPrimitives.length >= 2}
             >
-              <summary className="cursor-pointer text-[11px] font-medium text-[var(--tz-muted)] hover:text-[var(--tz-text)] select-none flex items-center justify-between gap-2">
-                <span>Трансформации, порядок Z и метрики</span>
+              <summary className="min-h-[32px] cursor-pointer font-medium text-[var(--tz-text)] hover:bg-[var(--tz-hover)] select-none flex items-center justify-between gap-2 focus-visible:outline-2 focus-visible:outline-[var(--tz-link)]">
+                <span className="flex-1">Трансформации, порядок Z и метрики</span>
                 {selectionGeometryMetrics && (
                   <span className="tabular-nums text-[11px] text-[var(--tz-link)]">
                     {selectionGeometryMetrics.hasClosedArea
@@ -2705,6 +2738,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                       : `L=${selectionGeometryMetrics.totalLengthCm.toFixed(2)} см`}
                   </span>
                 )}
+                <ChevronDown aria-hidden="true" className="size-4 shrink-0 -rotate-90 group-open:rotate-0" />
               </summary>
 
               <div className="mt-2.5 flex flex-col gap-2.5">
@@ -2919,12 +2953,10 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                   data-testid="inspector-tikz-tools-toggle"
                   aria-expanded={advancedTikzToolsOpen}
                   onClick={() => setAdvancedTikzToolsOpen((v) => !v)}
-                  className="w-full px-3 py-2 flex items-center justify-between gap-2 text-left text-[11px] font-semibold text-[var(--tz-text)] hover:bg-[var(--tz-hover)] transition-colors"
+                  className="w-full min-h-[36px] px-3 py-1 flex items-center justify-between gap-2 text-left text-[14px] font-medium text-[var(--tz-text)] hover:bg-[var(--tz-hover)] focus-visible:outline-2 focus-visible:outline-[var(--tz-link)] transition-colors"
                 >
                   <span className="truncate">Инструменты TikZ: переменные, стили и структуры</span>
-                  <span className="text-[var(--tz-muted)] shrink-0">
-                    {advancedTikzToolsOpen ? '▴' : '▾'}
-                  </span>
+                  <DisclosureChevron expanded={advancedTikzToolsOpen} />
                 </button>
                 {advancedTikzToolsOpen && (
                   <div className="border-t border-[var(--tz-outline)]">
@@ -2971,6 +3003,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
             data-testid="inspector-layers-objects-pane"
             className="flex flex-col divide-y divide-[var(--tz-outline)] text-xs"
           >
+            {renderScientificInspector(false)}
             {/* 1. Photoshop-Style Composite Layer & Tracing Stack */}
             <div className="p-3 bg-[var(--tz-panel)] flex flex-col gap-2.5">
               {(() => {
@@ -3427,7 +3460,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
               className="p-3 flex flex-col gap-2"
             >
               <div className="flex items-center justify-between gap-1.5">
-                <h2 className="text-xs font-semibold text-[var(--tz-text)] truncate">
+                <h2 className="text-[14px] font-semibold text-[var(--tz-text)] truncate">
                   Дерево объектов сцены
                 </h2>
                 <div className="flex items-center gap-1 shrink-0">

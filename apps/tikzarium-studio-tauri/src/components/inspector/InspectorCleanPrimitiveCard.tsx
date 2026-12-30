@@ -154,10 +154,10 @@ function explainLockedStatement(stmt: TikzStatement): string {
 }
 
 const INPUT_CLASS =
-  'w-full min-h-[28px] rounded border border-[var(--tz-outline)] bg-[var(--tz-inset)] px-1.5 py-0.5 text-[11px] font-mono text-[var(--tz-text)] focus:outline-none focus:border-[var(--tz-link)]';
+  'w-full min-h-[32px] rounded border border-[var(--tz-outline)] bg-[var(--tz-inset)] px-1.5 py-0.5 text-[14px] leading-[20px] font-mono text-[var(--tz-text)] focus:outline-none focus:border-[var(--tz-link)]';
 
 const SELECT_CLASS =
-  'w-full min-h-[28px] rounded border border-[var(--tz-outline)] bg-[var(--tz-inset)] px-1 py-0.5 text-[11px] text-[var(--tz-text)] focus:outline-none focus:border-[var(--tz-link)]';
+  'w-full min-h-[32px] rounded border border-[var(--tz-outline)] bg-[var(--tz-inset)] px-1 py-0.5 text-[14px] leading-[20px] text-[var(--tz-text)] focus:outline-none focus:border-[var(--tz-link)]';
 
 export const InspectorCleanPrimitiveCard: React.FC<InspectorCleanPrimitiveCardProps> = ({
   source,
@@ -209,8 +209,15 @@ export const InspectorCleanPrimitiveCard: React.FC<InspectorCleanPrimitiveCardPr
   };
 
   const handleKeyDown = (ev: React.KeyboardEvent<HTMLInputElement>, key: string, labelRu: string) => {
-    if (ev.key !== 'Enter') return;
     if (isImeComposingEvent(ev)) return;
+    if (ev.key === 'Escape') {
+      ev.preventDefault();
+      ev.stopPropagation();
+      setDraft((prev) => ({ ...prev, [key]: buildInitialDraft(cleanPrimitive)[key] ?? '' }));
+      setErrorRu(null);
+      return;
+    }
+    if (ev.key !== 'Enter') return;
     ev.preventDefault();
     commitField(key, labelRu);
   };
@@ -238,16 +245,16 @@ export const InspectorCleanPrimitiveCard: React.FC<InspectorCleanPrimitiveCardPr
     return (
       <section
         data-testid="inspector-clean-primitive-card"
-        className="border-b border-[var(--tz-outline)] bg-[var(--tz-panel)] px-3 py-2 text-[11px] space-y-2"
+        className="border-b border-[var(--tz-outline)] bg-[var(--tz-panel)] px-3 py-2 text-[14px] leading-[20px] space-y-2"
       >
         <div className="flex items-start justify-between gap-2">
           <div className="flex items-start gap-1.5 min-w-0">
             <Sparkles className="w-3.5 h-3.5 mt-0.5 text-[var(--tz-link)] shrink-0" />
             <div className="min-w-0">
-              <h2 className="text-xs font-semibold text-[var(--tz-text)] leading-tight truncate">
+              <h2 className="text-[12px] font-semibold text-[var(--tz-text)] leading-tight truncate">
                 {TOOL_TITLES_RU[cleanPrimitive.tool]}
               </h2>
-              <p className="text-[11px] text-[var(--tz-ok)] leading-tight">
+              <p className="text-[12px] text-[var(--tz-muted)] leading-4">
                 чистый .tex
               </p>
             </div>
@@ -257,7 +264,7 @@ export const InspectorCleanPrimitiveCard: React.FC<InspectorCleanPrimitiveCardPr
               type="button"
               onClick={() => onJumpToLine(cleanPrimitive.lineNumber)}
               title={`Перейти к строке ${cleanPrimitive.lineNumber}`}
-              className="tz-btn min-h-[28px] min-w-[28px] px-2 text-[11px] tabular-nums inline-flex items-center gap-1"
+              className="tz-btn min-h-[28px] min-w-[28px] px-2 text-[14px] leading-[20px] tabular-nums inline-flex items-center gap-1"
             >
               <Crosshair className="w-3 h-3" />
               <span>Стр. {cleanPrimitive.lineNumber}</span>
@@ -289,7 +296,7 @@ export const InspectorCleanPrimitiveCard: React.FC<InspectorCleanPrimitiveCardPr
         </div>
 
         {cleanPrimitive.hasInlineNode && (
-          <div className="flex items-start gap-1.5 rounded border border-[var(--tz-warn-border)] bg-[var(--tz-warn-bg)] px-2 py-1 text-[11px] text-[var(--tz-warn)]">
+          <div className="flex items-start gap-1.5 rounded border border-[var(--tz-warn-border)] bg-[var(--tz-warn-bg)] px-2 py-1 text-[14px] leading-[20px] text-[var(--tz-warn)]">
             <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
             <span>
               Путь содержит встроенный node/coordinate/pic — прямая перезапись будет отклонена для защиты данных.
@@ -304,7 +311,7 @@ export const InspectorCleanPrimitiveCard: React.FC<InspectorCleanPrimitiveCardPr
               key={field.key}
               className={`flex flex-col gap-0.5 ${field.fullWidth ? 'col-span-2' : ''}`}
             >
-              <span className="text-[11px] text-[var(--tz-muted)] truncate">{field.labelRu}</span>
+              <span className="text-[14px] leading-[20px] text-[var(--tz-muted)] truncate">{field.labelRu}</span>
               <input
                 type="text"
                 data-testid={`clean-prim-field-${field.key}`}
@@ -325,7 +332,7 @@ export const InspectorCleanPrimitiveCard: React.FC<InspectorCleanPrimitiveCardPr
         {/* Common style controls (7 editable attributes) */}
         <div className="pt-1 border-t border-[var(--tz-outline)]/60 grid grid-cols-2 gap-1.5">
           <label className="flex flex-col gap-0.5">
-            <span className="text-[11px] text-[var(--tz-muted)]">Цвет линии</span>
+            <span className="text-[14px] leading-[20px] text-[var(--tz-muted)]">Цвет линии</span>
             <input
               type="text"
               data-testid="clean-prim-field-stroke_color"
@@ -342,7 +349,7 @@ export const InspectorCleanPrimitiveCard: React.FC<InspectorCleanPrimitiveCardPr
           </label>
 
           <label className="flex flex-col gap-0.5">
-            <span className="text-[11px] text-[var(--tz-muted)]">Заливка</span>
+            <span className="text-[14px] leading-[20px] text-[var(--tz-muted)]">Заливка</span>
             <input
               type="text"
               data-testid="clean-prim-field-fill_color"
@@ -359,7 +366,7 @@ export const InspectorCleanPrimitiveCard: React.FC<InspectorCleanPrimitiveCardPr
           </label>
 
           <label className="flex flex-col gap-0.5">
-            <span className="text-[11px] text-[var(--tz-muted)]">Толщина</span>
+            <span className="text-[14px] leading-[20px] text-[var(--tz-muted)]">Толщина</span>
             <select
               data-testid="clean-prim-field-stroke_width"
               value={currentWidth}
@@ -380,7 +387,7 @@ export const InspectorCleanPrimitiveCard: React.FC<InspectorCleanPrimitiveCardPr
           </label>
 
           <label className="flex flex-col gap-0.5">
-            <span className="text-[11px] text-[var(--tz-muted)]">Штрих</span>
+            <span className="text-[14px] leading-[20px] text-[var(--tz-muted)]">Штрих</span>
             <select
               data-testid="clean-prim-field-line_style"
               value={currentLineStyle}
@@ -403,7 +410,7 @@ export const InspectorCleanPrimitiveCard: React.FC<InspectorCleanPrimitiveCardPr
             cleanPrimitive.tool === 'arrow' ||
             cleanPrimitive.tool === 'cubic') && (
             <label className="flex flex-col gap-0.5">
-              <span className="text-[11px] text-[var(--tz-muted)]">Стрелки (arrows)</span>
+              <span className="text-[14px] leading-[20px] text-[var(--tz-muted)]">Стрелки (arrows)</span>
               <select
                 data-testid="clean-prim-field-arrows"
                 value={currentTip || (cleanPrimitive.tool === 'arrow' ? 'Stealth' : 'none')}
@@ -429,7 +436,7 @@ export const InspectorCleanPrimitiveCard: React.FC<InspectorCleanPrimitiveCardPr
 
           {cleanPrimitive.tool !== 'node' && (
             <label className="flex flex-col gap-0.5">
-              <span className="text-[11px] text-[var(--tz-muted)]">Углы (lineJoin)</span>
+              <span className="text-[14px] leading-[20px] text-[var(--tz-muted)]">Углы (lineJoin)</span>
               <select
                 data-testid="clean-prim-field-line_join"
                 value={draft.line_join ?? ''}
@@ -451,7 +458,7 @@ export const InspectorCleanPrimitiveCard: React.FC<InspectorCleanPrimitiveCardPr
           )}
 
           <label className="flex flex-col gap-0.5">
-            <span className="text-[11px] text-[var(--tz-muted)]">Непрозрачность (opacity)</span>
+            <span className="text-[14px] leading-[20px] text-[var(--tz-muted)]">Непрозрачность (opacity)</span>
             <input
               type="text"
               data-testid="clean-prim-field-opacity"
@@ -472,7 +479,7 @@ export const InspectorCleanPrimitiveCard: React.FC<InspectorCleanPrimitiveCardPr
           <div
             role="alert"
             data-testid="clean-prim-error"
-            className="rounded border border-[var(--tz-err-border)] bg-[var(--tz-err-bg)] px-2 py-1 text-[11px] text-[var(--tz-err)]"
+            className="rounded border border-[var(--tz-err-border)] bg-[var(--tz-err-bg)] px-2 py-1 text-[14px] leading-[20px] text-[var(--tz-err)]"
           >
             {errorRu}
           </div>
@@ -500,12 +507,12 @@ export const InspectorCleanPrimitiveCard: React.FC<InspectorCleanPrimitiveCardPr
   return (
     <section
       data-testid="inspector-clean-primitive-card"
-      className="border-b border-[var(--tz-outline)] bg-[var(--tz-panel)] px-3 py-2 text-[11px] space-y-2"
+      className="border-b border-[var(--tz-outline)] bg-[var(--tz-panel)] px-3 py-2 text-[14px] leading-[20px] space-y-2"
     >
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-1.5 min-w-0">
           <Lock className="w-3.5 h-3.5 text-[var(--tz-muted)] shrink-0" />
-          <h2 className="text-xs font-semibold text-[var(--tz-text)] truncate">
+          <h2 className="text-[12px] font-semibold text-[var(--tz-text)] truncate">
             {STATEMENT_KIND_RU[stmt.kind]}
           </h2>
         </div>
@@ -514,7 +521,7 @@ export const InspectorCleanPrimitiveCard: React.FC<InspectorCleanPrimitiveCardPr
             type="button"
             onClick={() => onJumpToLine(stmt.span.lineStart)}
             title={`Перейти к строке ${stmt.span.lineStart}`}
-            className="tz-btn min-h-[28px] min-w-[28px] px-2 text-[11px] tabular-nums inline-flex items-center gap-1"
+            className="tz-btn min-h-[28px] min-w-[28px] px-2 text-[14px] leading-[20px] tabular-nums inline-flex items-center gap-1"
           >
             <Crosshair className="w-3 h-3" />
             <span>Стр. {stmt.span.lineStart}</span>
@@ -542,7 +549,7 @@ export const InspectorCleanPrimitiveCard: React.FC<InspectorCleanPrimitiveCardPr
         </div>
       </div>
 
-      <p className="text-[11px] text-[var(--tz-muted)] leading-snug">
+      <p className="text-[14px] leading-[20px] text-[var(--tz-muted)] leading-snug">
         {explainLockedStatement(stmt)}
       </p>
 
@@ -553,7 +560,7 @@ export const InspectorCleanPrimitiveCard: React.FC<InspectorCleanPrimitiveCardPr
             {entries.map((entry, idx) => (
               <span
                 key={`${entry.keyStart}-${idx}`}
-                className="inline-flex items-center rounded border border-[var(--tz-outline)] bg-[var(--tz-inset)] px-1.5 py-0.5 text-[11px] font-mono text-[var(--tz-text)]"
+                className="inline-flex items-center rounded border border-[var(--tz-outline)] bg-[var(--tz-inset)] px-1.5 py-0.5 text-[14px] leading-[20px] font-mono text-[var(--tz-text)]"
               >
                 {entry.valueRaw !== undefined ? `${entry.keyName}=${entry.valueRaw}` : entry.keyName}
               </span>
@@ -563,7 +570,7 @@ export const InspectorCleanPrimitiveCard: React.FC<InspectorCleanPrimitiveCardPr
       ))}
 
       {previewText && (
-        <pre className="max-h-24 overflow-auto rounded border border-[var(--tz-outline)]/70 bg-[var(--tz-inset)] p-1.5 text-[11px] font-mono text-[var(--tz-text)] whitespace-pre-wrap break-all">
+        <pre className="max-h-24 overflow-auto rounded border border-[var(--tz-outline)]/70 bg-[var(--tz-inset)] p-1.5 text-[14px] leading-[20px] font-mono text-[var(--tz-text)] whitespace-pre-wrap break-all">
           {previewText}
         </pre>
       )}

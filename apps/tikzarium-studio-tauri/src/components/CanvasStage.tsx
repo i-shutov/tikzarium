@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
   MousePointer,
   BoxSelect,
@@ -44,11 +44,10 @@ import {
 import { PRIMITIVE_TOOLS } from '../domain/catalog';
 import type { ToolId } from '../domain/catalog';
 import { formatLatexForCanvasSketch } from '../domain/cleanLatexPreview';
-import { parseTikzCoordLiteralToCm } from '../domain/tikz-cst';
-import type { CleanParsedPrimitive } from '../domain/tikz-cst';
+import { applyAffinePoint, invertWorldDeltaToLocalCm, parseTikzCoordLiteralToCm } from '../domain/tikz-cst';
+import type { Affine2D, CleanParsedPrimitive } from '../domain/tikz-cst';
 import {
   CanvasPdfHatchDefs,
-  CanvasScopedClipsDefs,
   CanvasSyncTexFooter,
   resolveDashArray,
   resolveFillColorRgba,
@@ -60,7 +59,8 @@ import {
   CanvasPdfUnderlayLayer,
   computePdfUnderlaySvgRect,
 } from './canvas/CanvasPdfUnderlayLayer';
-import { CanvasCleanSceneLayer } from './canvas/CanvasCleanSceneLayer';
+import { CanvasCleanSceneLayer, CanvasClipGroup } from './canvas/CanvasCleanSceneLayer';
+import { buildCanvasSceneGeometry } from './canvas/canvasSceneGeometry';
 import { CanvasRelationalSnapOverlay } from './canvas/CanvasRelationalSnapOverlay';
 import { CanvasSelectionQuickBar } from './canvas/CanvasSelectionQuickBar';
 import {
@@ -244,7 +244,7 @@ interface CanvasStageProps {
   isBeamerActive?: boolean;
   onOpenProfileWorkshop?: () => void;
   selectedCstStatementId?: string | null;
-  onSelectCstStatement?: (statementId: string) => void;
+  onSelectCstStatement?: (statementId: string | null) => void;
   selectedCleanPrimitive?: CleanParsedPrimitive | null;
   onPatchCleanPrimitive?: (statementId: string, values: Record<string, string>) => void;
   onDuplicateCleanPrimitive?: (statementId: string) => void;
@@ -472,6 +472,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
   cleanHandleDragRef.current = cleanHandleDrag;
   const [pkgMoveDrag, setPkgMoveDrag] = useState<{
     objectId: string;
+    localTransform?: Affine2D;
     originCm: { x: number; y: number };
     deltaCm: { x: number; y: number };
   } | null>(null);
@@ -755,12 +756,44 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
   const cmToSvgY = (cm: number): number =>
     Math.round((stageBounds.maxYCm - cm) * PX_PER_CM * 10) / 10;
 
+  const clipPrefix = 'tz-canvas-' + useId();
+  const sceneGeometry = useMemo(() => buildCanvasSceneGeometry(
+    source ?? '',
+    (x) => (x - stageBounds.minXCm) * PX_PER_CM,
+    (y) => (stageBounds.maxYCm - y) * PX_PER_CM,
+    PX_PER_CM,
+  ), [source, stageBounds.minXCm, stageBounds.maxYCm]);
+  const packageSceneStatements = useMemo(() => new Map(packageObjects.map((obj) => {
+    const candidates = sceneGeometry.byLine.get(obj.startLine) ?? [];
+    const exact = candidates.find((candidate) => candidate.raw.trim() === obj.rawSnippet.trim());
+    return [obj.objectId, exact ?? (candidates.length === 1 ? candidates[0] : undefined)];
+  })), [packageObjects, sceneGeometry]);
+  const renderedSceneIds = useMemo(() => new Set(sceneGeometry.paths.map(({ statement }) => statement.id)), [sceneGeometry]);
+  const suppressedPackagePaths = useMemo(() => new Set(packageObjects.filter((obj) => {
+    const item = packageSceneStatements.get(obj.objectId);
+    return item && renderedSceneIds.has(item.statement.id) &&
+      (item.transform || item.clipIds.length > 0) &&
+      (obj.kind === 'clean-rect' || obj.kind === 'clean-circle' || obj.kind === 'clean-line');
+  }).map((obj) => obj.objectId)), [packageObjects, packageSceneStatements, renderedSceneIds]);
+  const draggableScenePaths = useMemo(() => new Map(packageObjects.flatMap((object) => {
+    const item = packageSceneStatements.get(object.objectId);
+    return item && suppressedPackagePaths.has(object.objectId) ? [[item.statement.id, object] as const] : [];
+  })), [packageObjects, packageSceneStatements, suppressedPackagePaths]);
+  const movingCstPath = pkgMoveDrag ? packageSceneStatements.get(pkgMoveDrag.objectId) : undefined;
+  const movingScopedPath = pkgMoveDrag && movingCstPath && suppressedPackagePaths.has(pkgMoveDrag.objectId)
+    ? { statementId: movingCstPath.statement.id, dx: pkgMoveDrag.deltaCm.x, dy: pkgMoveDrag.deltaCm.y }
+    : undefined;
+  const excludedCstPaths = movingCstPath && !movingScopedPath ? new Set([movingCstPath.statement.id]) : undefined;
+  const selectedSceneStatement = selectedCleanPrimitive
+    ? sceneGeometry.byLine.get(selectedCleanPrimitive.lineNumber)?.find(({ statement }) => statement.id === selectedCleanPrimitive.statementId)
+    : undefined;
+
   // Global keyboard modifiers for Space+drag pan & Escape gesture cancel
   useEffect(() => {
     const onKeyDown = (ev: KeyboardEvent) => {
-      const tag = (ev.target as HTMLElement | null)?.tagName;
-      const inInput = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
-      if (ev.code === 'Space' && !inInput && isCanvasHovered) {
+      const interactiveTarget = ev.target instanceof Element &&
+        ev.target.closest('input, textarea, select, button, summary, a[href], [contenteditable="true"], [role="button"], [role="tab"], [role="separator"]');
+      if (ev.code === 'Space' && !ev.defaultPrevented && !interactiveTarget && isCanvasHovered) {
         ev.preventDefault();
         setSpaceHeld(true);
       }
@@ -856,11 +889,11 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
   ): { x: number; y: number; polarRadiusCm?: number; polarAngleDeg?: number } => {
     const svg = svgRef.current;
     if (!svg) return { x: 1, y: 1 };
-    const rect = svg.getBoundingClientRect();
-    const normX = (clientX - rect.left) / Math.max(1, rect.width);
-    const normY = (clientY - rect.top) / Math.max(1, rect.height);
-    const svgX = vbX + normX * vbW;
-    const svgY = vbY + normY * vbH;
+    const matrix = svg.getScreenCTM();
+    if (!matrix) return { x: 1, y: 1 };
+    const position = new DOMPoint(clientX, clientY).matrixTransform(matrix.inverse());
+    const svgX = position.x;
+    const svgY = position.y;
     const rawX = stageBounds.minXCm + svgX / PX_PER_CM;
     const rawY = stageBounds.maxYCm - svgY / PX_PER_CM;
     const clampedX = Math.max(stageBounds.minXCm, Math.min(stageBounds.maxXCm, rawX));
@@ -992,6 +1025,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
         if (!e.shiftKey) {
           onSelectPrimitive(null);
           onSelectPackageObject?.(null);
+          onSelectCstStatement?.(null);
         }
         // Dragging on empty canvas in select mode starts marquee lasso (P03)!
         const pt = clientToCm(e.clientX, e.clientY, false);
@@ -1047,7 +1081,12 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
       setActiveGuides(guides);
       const dx = snapCoordinateCm(pt.x - pkgMoveDrag.originCm.x, gridSnap);
       const dy = snapCoordinateCm(pt.y - pkgMoveDrag.originCm.y, gridSnap);
-      setPkgMoveDrag((prev) => (prev ? { ...prev, deltaCm: { x: dx, y: dy } } : null));
+      const offset = pkgMoveDrag.localTransform
+        ? invertWorldDeltaToLocalCm(pkgMoveDrag.localTransform, dx, dy)
+        : { dx, dy };
+      if (offset) setPkgMoveDrag((prev) => prev ? {
+        ...prev, deltaCm: { x: offset.dx, y: offset.dy },
+      } : null);
       return;
     }
 
@@ -2106,6 +2145,19 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
     );
   };
 
+  const beginPackageDrag = (object: RecognizedPackageObject, event: React.PointerEvent) => {
+    if (event.button !== 0 || spaceHeld || activeTool !== 'select') return;
+    event.stopPropagation();
+    onSelectPrimitive(null, false);
+    onSelectPackageObject?.(object.objectId);
+    if (!onMovePackageObjectCm) return;
+    svgRef.current?.setPointerCapture(event.pointerId);
+    const originCm = clientToCm(event.clientX, event.clientY, true);
+    const item = packageSceneStatements.get(object.objectId);
+    const localTransform = object.kind.startsWith('clean-') && item?.transform ? item.ctm?.ctm : undefined;
+    setPkgMoveDrag({ objectId: object.objectId, localTransform, originCm, deltaCm: { x: 0, y: 0 } });
+  };
+
   const renderPackageObjectSvg = (rawObj: RecognizedPackageObject) => {
     const isMoving = pkgMoveDrag && pkgMoveDrag.objectId === rawObj.objectId;
     const dxCm = isMoving ? pkgMoveDrag.deltaCm.x : 0;
@@ -2133,14 +2185,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
     const x2 = cmToSvgX(obj.x2Cm);
     const y2 = cmToSvgY(obj.y2Cm);
 
-    const onPkgPointerDown = (ev: React.PointerEvent) => {
-      if (spaceHeld || activeTool !== 'select') return;
-      ev.stopPropagation();
-      onSelectPrimitive(null, false);
-      onSelectPackageObject?.(obj.objectId);
-      const pt = clientToCm(ev.clientX, ev.clientY, true);
-      setPkgMoveDrag({ objectId: obj.objectId, originCm: pt, deltaCm: { x: 0, y: 0 } });
-    };
+    const onPkgPointerDown = (ev: React.PointerEvent) => beginPackageDrag(obj, ev);
 
     const interactiveProps =
       activeTool === 'select' && !spaceHeld
@@ -3608,6 +3653,12 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                     </div>
                   );
                 })()}
+              {sceneGeometry.hasUnsupportedClip && compositeLayers.vectorVisible && (
+                <div role="status" data-testid="canvas-unsupported-clip"
+                  className="absolute left-3 top-3 z-20 rounded border border-[var(--tz-warn-border)] bg-[var(--tz-warn-bg)] px-2 py-1 text-xs text-[var(--tz-warn)] pointer-events-none">
+                  Часть обрезки не вычислена. Точный результат в PDF.
+                </div>
+              )}
               {(canvasMode === 'sketch' || canvasMode === 'onion') &&
                 pdfState.status === 'stale' &&
                 pdfUnderlay?.enabled && (
@@ -3637,6 +3688,11 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                 onPointerDown={handlePointerDown}
                 onPointerMove={handlePointerMove}
                 onPointerUp={handlePointerUp}
+                onPointerCancel={() => {
+                  setPkgMoveDrag(null);
+                  setCleanHandleDrag(null);
+                  setActiveGuides([]);
+                }}
                 onPointerLeave={handlePointerLeave}
                 onContextMenu={handleCanvasContextMenu}
                 className={`w-full h-full max-h-full select-none border border-[var(--tz-outline)] bg-[var(--tz-inset)] ${
@@ -3717,14 +3773,6 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                   <pattern id="sketch-hatch-horiz" width="8" height="6" patternUnits="userSpaceOnUse">
                     <line x1="0" y1="3" x2="8" y2="3" stroke="#475569" strokeWidth="1" />
                   </pattern>
-                  {source && (
-                    <CanvasScopedClipsDefs
-                      source={source}
-                      cmToSvgX={(cm) => (cm - stageBounds.minXCm) * PX_PER_CM}
-                      cmToSvgY={(cm) => (stageBounds.maxYCm - cm) * PX_PER_CM}
-                      pxPerCm={PX_PER_CM}
-                    />
-                  )}
                 </defs>
 
                 {/* Outer desk hit surface (themed in Dark/Midnight) */}
@@ -3878,18 +3926,52 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                         cmToSvgX={(cm) => (cm - stageBounds.minXCm) * PX_PER_CM}
                         cmToSvgY={(cm) => (stageBounds.maxYCm - cm) * PX_PER_CM}
                         pxPerCm={PX_PER_CM}
+                        geometry={sceneGeometry}
+                        clipPrefix={clipPrefix}
+                        excludedStatementIds={excludedCstPaths}
+                        movingPath={movingScopedPath}
+                        getDragHandler={activeTool === 'select' && !spaceHeld ? (id) => {
+                          const object = draggableScenePaths.get(id);
+                          return object ? (event) => beginPackageDrag(object, event) : undefined;
+                        } : undefined}
                         selectedStatementId={selectedCstStatementId}
-                        onSelectStatement={onSelectCstStatement}
+                        onSelectStatement={activeTool === 'select' && !spaceHeld ? onSelectCstStatement : undefined}
                       />
                     )}
-                    {packageObjects.map((pkgObj) => renderPackageObjectSvg(pkgObj))}
-                    {livePrimitives.map((item) =>
-                      renderPrimitiveSvg(item, livePrimitives, true, '#0f172a')
-                    )}
+                    {packageObjects.map((obj) => {
+                      const item = packageSceneStatements.get(obj.objectId);
+                      if (item?.isClip || item?.unsupportedClip || suppressedPackagePaths.has(obj.objectId)) return null;
+                      let transform = obj.kind.startsWith('clean-') ? item?.transform : undefined;
+                      if (obj.kind === 'clean-node' && transform && item?.ctm && !item.ctm.transformShape) {
+                        const offset = pkgMoveDrag?.objectId === obj.objectId ? pkgMoveDrag.deltaCm : null;
+                        const x = obj.x1Cm + (offset?.x ?? 0);
+                        const y = obj.y1Cm + (offset?.y ?? 0);
+                        const anchor = applyAffinePoint(item.ctm.ctm, x, y);
+                        transform = 'translate(' + ((anchor.x - x) * PX_PER_CM) + ' ' +
+                          ((y - anchor.y) * PX_PER_CM) + ')';
+                      }
+                      return (
+                        <CanvasClipGroup key={obj.objectId} ids={item?.clipIds ?? []} prefix={clipPrefix}>
+                          <g transform={transform}>{renderPackageObjectSvg(obj)}</g>
+                        </CanvasClipGroup>
+                      );
+                    })}
+                    {livePrimitives.map((item) => {
+                      const statement = sceneGeometry.byLine.get(item.lineNumber)?.find(({ statement }) => statement.legacyN1Span);
+                      if (statement?.isClip || statement?.unsupportedClip) return null;
+                      return (
+                        <CanvasClipGroup key={item.id} ids={statement?.clipIds ?? []} prefix={clipPrefix}>
+                          {renderPrimitiveSvg(item, livePrimitives, true, '#0f172a')}
+                        </CanvasClipGroup>
+                      );
+                    })}
                     {/* Direct interactive SVG handles for active Clean-TikZ primitive */}
                     {selectedCleanPrimitive &&
                       onPatchCleanPrimitive &&
                       !selectedCleanPrimitive.hasInlineNode &&
+                      !selectedSceneStatement?.transform &&
+                      !selectedSceneStatement?.clipIds.length &&
+                      !selectedSceneStatement?.unsupportedClip &&
                       (() => {
                         const v = selectedCleanPrimitive.values;
                         const activeDrag =
@@ -3975,7 +4057,9 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                                   key={h.key}
                                   data-testid={`clean-handle-${h.key}`}
                                   onPointerDown={(ev) => {
+                                    if (ev.button !== 0) return;
                                     ev.stopPropagation();
+                                    svgRef.current?.setPointerCapture(ev.pointerId);
                                     setCleanHandleDrag({
                                       statementId: selectedCleanPrimitive.statementId,
                                       handleKey: h.key,

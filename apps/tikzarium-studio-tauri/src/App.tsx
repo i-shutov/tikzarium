@@ -20,6 +20,8 @@ import {
   Star,
   ArrowLeft,
   ChevronDown,
+  GripVertical,
+  GripHorizontal,
   BookOpen,
   Save,
   Menu,
@@ -1149,9 +1151,11 @@ export default function App() {
     };
     window.addEventListener('pointermove', onPointerMove);
     window.addEventListener('pointerup', onPointerUp);
+    window.addEventListener('pointercancel', onPointerUp);
     return () => {
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('pointerup', onPointerUp);
+      window.removeEventListener('pointercancel', onPointerUp);
     };
   }, [inspectorCollapsed]);
 
@@ -1651,6 +1655,7 @@ export default function App() {
 
   const handleSelectPrimitiveOnCanvas = useCallback(
     (id: number | null, toggleMulti = false) => {
+      setSelectedCstStatementId(null);
       if (id === null) {
         setSelectedPrimitiveId(null);
         setSelectedPrimitiveIds([]);
@@ -1677,6 +1682,7 @@ export default function App() {
 
   const handleSelectPackageObject = useCallback(
     (objectId: string | null) => {
+      setSelectedCstStatementId(null);
       if (objectId === null) {
         setSelectedPackageObjectId(null);
         return;
@@ -5582,6 +5588,7 @@ export default function App() {
               }}
               onSelectCstStatement={(stmtId) => {
                 setSelectedCstStatementId(stmtId);
+                if (stmtId === null) return;
                 setSelectedPrimitiveId(null);
                 setSelectedPrimitiveIds([]);
                 const matched = findMatchingCleanSelection(source, { statementId: stmtId });
@@ -5683,6 +5690,8 @@ export default function App() {
 
           const inspectorPaneNode = (
             <InspectorAndHelpPane
+              onUndo={handleUndo}
+              canUndo={historyIndex > 0}
               ownedPrimitives={ownedPrimitives}
               selectedPrimitive={selectedPrimitive}
               selectedPrimitives={selectedPrimitivesList}
@@ -5885,9 +5894,9 @@ export default function App() {
                       window.addEventListener('pointerup', cleanup);
                       window.addEventListener('pointercancel', cleanup);
                     }}
-                    className="h-2 shrink-0 cursor-row-resize flex items-center justify-center bg-[var(--tz-window)] hover:bg-[var(--tz-accent)]/35 border-t border-[var(--tz-outline)] transition-colors select-none"
+                    className="h-3 shrink-0 cursor-row-resize flex items-center justify-center bg-[var(--tz-inset)] hover:bg-[var(--tz-hover)] focus-visible:bg-[var(--tz-hover)] border-t border-[var(--tz-outline)] transition-colors select-none touch-none"
                   >
-                    <span className="h-0.5 w-10 rounded-full bg-[var(--tz-muted)]/50" />
+                    <GripHorizontal aria-hidden="true" className="w-5 h-3 text-[var(--tz-muted)] pointer-events-none" />
                   </div>
                 )}
                 <div
@@ -5937,6 +5946,7 @@ export default function App() {
                   }}
                   title="Потяните или используйте ←/→ · Двойной клик — сброс 10:8:6"
                   onPointerDown={(e) => {
+                    if (e.button !== 0) return;
                     e.preventDefault();
                     splitterDragRef.current = {
                       which: 'canvas-code',
@@ -5945,9 +5955,9 @@ export default function App() {
                     };
                   }}
                   onDoubleClick={() => setPanelCols({ canvas: 10, code: 8, inspector: 6 })}
-                  className="hidden lg:flex relative w-2 shrink-0 cursor-col-resize items-center justify-center bg-[var(--tz-window)] hover:bg-[var(--tz-accent)]/35 border-x border-[var(--tz-outline)] transition-colors select-none group before:content-[''] before:absolute before:inset-y-0 before:-inset-x-1 before:z-10"
+                  className="hidden lg:flex w-3 shrink-0 cursor-col-resize items-center justify-center bg-[var(--tz-inset)] hover:bg-[var(--tz-hover)] focus-visible:bg-[var(--tz-hover)] border-x border-[var(--tz-outline)] transition-colors select-none touch-none"
                 >
-                  <span className="w-0.5 h-8 rounded-full bg-[var(--tz-muted)]/45 group-hover:bg-[var(--tz-accent)]" />
+                  <GripVertical aria-hidden="true" className="h-5 w-3 shrink-0 text-[var(--tz-muted)] pointer-events-none" />
                 </div>
               )}
 
@@ -5981,6 +5991,7 @@ export default function App() {
                   }}
                   title="Потяните или используйте ←/→ · Двойной клик — сброс 10:8:6"
                   onPointerDown={(e) => {
+                    if (e.button !== 0) return;
                     e.preventDefault();
                     splitterDragRef.current = {
                       which: 'code-inspector',
@@ -5989,9 +6000,9 @@ export default function App() {
                     };
                   }}
                   onDoubleClick={() => setPanelCols({ canvas: 10, code: 8, inspector: 6 })}
-                  className="hidden lg:flex relative w-2 shrink-0 cursor-col-resize items-center justify-center bg-[var(--tz-window)] hover:bg-[var(--tz-accent)]/35 border-x border-[var(--tz-outline)] transition-colors select-none group before:content-[''] before:absolute before:inset-y-0 before:-inset-x-1 before:z-10"
+                  className="hidden lg:flex w-3 shrink-0 cursor-col-resize items-center justify-center bg-[var(--tz-inset)] hover:bg-[var(--tz-hover)] focus-visible:bg-[var(--tz-hover)] border-x border-[var(--tz-outline)] transition-colors select-none touch-none"
                 >
-                  <span className="w-0.5 h-8 rounded-full bg-[var(--tz-muted)]/45 group-hover:bg-[var(--tz-accent)]" />
+                  <GripVertical aria-hidden="true" className="h-5 w-3 shrink-0 text-[var(--tz-muted)] pointer-events-none" />
                 </div>
               )}
 
