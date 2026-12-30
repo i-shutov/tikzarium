@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Exercise scoped SVG picking and the Inspector transaction on Windows Edge or Tauri WebView2."""
+"""Exercise SVG picking and Inspector transactions on Windows Edge or Tauri WebView2."""
 import argparse
 import subprocess
 from pathlib import Path
@@ -26,8 +26,11 @@ def click_world(page, x, y, reference):
 
 
 def load_source(page, source):
-    page.get_by_test_id("editor-tab-full").click()
     editor = page.get_by_test_id("tex-body-textarea")
+    editor.wait_for()
+    full_tab = page.get_by_test_id("editor-tab-full")
+    if full_tab.count():
+        full_tab.click()
     editor.fill(source)
     expect(editor).to_have_value(source)
     return editor
@@ -143,6 +146,42 @@ def verify(page, fixture, shots):
     print("INSPECTOR: expand/collapse, select, edit, exact Undo, Escape, drag and exact Undo, splitter PASS")
 
 
+def verify_inspector_hatch(page, shots):
+    page.get_by_test_id("canvas-mode-sketch-btn").click()
+    source = (
+        "\\documentclass[tikz,border=4pt]{standalone}\n"
+        "\\begin{document}\n"
+        "\\begin{tikzpicture}\n"
+        "% Контрольный комментарий\n"
+        "\\end{tikzpicture}\n"
+        "\\end{document}\n"
+    )
+    editor = load_source(page, source)
+    toggle = page.get_by_test_id("inspector-toggle-manual-insert-btn")
+    expect(toggle).to_be_visible()
+    if toggle.get_attribute("aria-expanded") != "true":
+        toggle.click()
+    page.get_by_label("Тип создаваемого примитива по координатам").select_option("rectangle")
+    page.get_by_label("Векторная штриховка ГОСТ TikZ").select_option("north east lines")
+    page.get_by_test_id("inspector-apply-btn").click()
+    expect(editor).not_to_have_value(source)
+    inserted = editor.input_value()
+    assert inserted.count("\\usetikzlibrary{patterns}") == 1, inserted
+    assert "pattern=north east lines" in inserted and "pattern color=" in inserted, inserted
+    assert "% tikzarium:n1:" not in inserted, inserted
+    target = page.get_by_test_id("inspector-clean-primitive-card")
+    expect(target).to_contain_text("Прямоугольник")
+    expect(page.get_by_test_id("canvas-clean-scene-layer").locator('path[fill="url(#sketch-hatch-ne)"]')).to_have_count(1)
+    (shots / "hatched-inspector.tex").write_text(inserted, encoding="utf-8", newline="\n")
+    page.screenshot(path=str(shots / "05-inspector-hatch.png"))
+
+    page.get_by_test_id("inspector-undo").click()
+    expect(editor).to_have_value(source)
+    assert editor.input_value().encode("utf-8") == source.encode("utf-8")
+    page.screenshot(path=str(shots / "06-inspector-hatch-undo.png"))
+    print("INSPECTOR HATCH: pattern preview and source, one-step exact Undo, zero new n1 markers PASS")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--app-dir", type=Path, required=True)
@@ -150,6 +189,7 @@ def main():
     parser.add_argument("--shots", type=Path, required=True)
     parser.add_argument("--port", type=int, default=4207)
     parser.add_argument("--native-cdp", help="Loopback CDP endpoint of a disposable native Tauri process")
+    parser.add_argument("--inspector-hatch-only", action="store_true", help="Run only the Inspector hatch transaction")
     args = parser.parse_args()
     args.shots.mkdir(parents=True, exist_ok=True)
     proc = None
@@ -179,7 +219,9 @@ def main():
                 browser = playwright.chromium.launch(channel="msedge")
                 page = browser.new_page(viewport={"width": 1440, "height": 900})
                 page.goto(url)
-            verify(page, args.fixture, args.shots)
+            if not args.inspector_hatch_only:
+                verify(page, args.fixture, args.shots)
+            verify_inspector_hatch(page, args.shots)
             if not args.native_cdp:
                 browser.close()
     finally:

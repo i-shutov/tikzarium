@@ -40,6 +40,20 @@ export function resolveStrokeColorHex(rawColor: string | undefined, defaultColor
   }
 }
 
+const HATCH_PATTERN_SUFFIX: Readonly<Record<string, string>> = {
+  'north east lines': 'ne',
+  'north west lines': 'nw',
+  crosshatch: 'cross',
+  dots: 'dots',
+  'horizontal lines': 'horiz',
+};
+
+export function resolveHatchPatternUrl(pattern: string | undefined, prefix: 'sketch-hatch' | 'pdf-hatch'): string | undefined {
+  return pattern && Object.hasOwn(HATCH_PATTERN_SUFFIX, pattern)
+    ? 'url(#' + prefix + '-' + HATCH_PATTERN_SUFFIX[pattern] + ')'
+    : undefined;
+}
+
 export function resolveFillColorRgba(rawFill: string | undefined, isSelected: boolean): string {
   if (rawFill && (rawFill.startsWith('#') || rawFill.startsWith('rgb'))) {
     return rawFill;

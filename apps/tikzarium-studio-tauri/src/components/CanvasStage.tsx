@@ -51,6 +51,7 @@ import {
   CanvasSyncTexFooter,
   resolveDashArray,
   resolveFillColorRgba,
+  resolveHatchPatternUrl,
   resolveStrokeColorHex,
   resolveStrokeWidthPx,
 } from './canvas/CanvasOverlayWidgets';
@@ -1352,20 +1353,8 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
     const baseW = isSelected ? 2.6 : isHovered ? 2.3 : 1.9;
     const strokeWidth = resolveStrokeWidthPx(v.stroke_width, baseW);
     const dashArray = resolveDashArray(v.line_style);
-    const baseFill = resolveFillColorRgba(v.fill_color, isSelected);
     const hatchPrefix = interactive ? 'sketch-hatch' : 'pdf-hatch';
-    const fill =
-      v.hatch_pattern === 'north east lines'
-        ? `url(#${hatchPrefix}-ne)`
-        : v.hatch_pattern === 'north west lines'
-          ? `url(#${hatchPrefix}-nw)`
-          : v.hatch_pattern === 'crosshatch'
-            ? `url(#${hatchPrefix}-cross)`
-            : v.hatch_pattern === 'dots'
-              ? `url(#${hatchPrefix}-dots)`
-              : v.hatch_pattern === 'horizontal lines'
-                ? `url(#${hatchPrefix}-horiz)`
-                : baseFill;
+    const fill = resolveHatchPatternUrl(v.hatch_pattern, hatchPrefix) ?? resolveFillColorRgba(v.fill_color, isSelected);
 
     const handleShapePointerDown = (ev: React.PointerEvent) => {
       if (!interactive || isLocked || !visibleOnSlide || spaceHeld) return;

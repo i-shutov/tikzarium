@@ -348,6 +348,7 @@ import {
   togglePackageInPreamble,
 } from './domain/atomicFigureProfile';
 import type { AtomicFigureProfileId } from './domain/atomicFigureProfile';
+import { planInspectorPrimitiveInsert } from './domain/inspectorPrimitiveInsert';
 import { PdfManualAnchorModal } from './components/PdfManualAnchorModal';
 import type { ManualModalTabId } from './components/PdfManualAnchorModal';
 import type { StudioControlSnapshot } from './domain/studioControlApi';
@@ -2332,56 +2333,20 @@ export default function App() {
   );
 
   const handleInsertNewFromInspector = (toolId: ToolId, values: Record<string, string>) => {
-    let base = source;
-    if (values.stroke_color?.startsWith('oi')) {
-      base = ensureDefineColorInPreamble(base, values.stroke_color);
-    }
-    if (values.fill_color?.startsWith('oi')) {
-      base = ensureDefineColorInPreamble(base, values.fill_color);
-    }
-    const autoLibs = ensureRequiredLibsForInspectorPatch(base, toolId, values);
-    base = autoLibs.nextSource;
-    const hasLegacyOnly =
-      Boolean(values.from_node?.trim()) ||
-      Boolean(values.to_node?.trim()) ||
-      Boolean(values.hatch_pattern?.trim()) ||
-      Boolean(values.decoration_kind?.trim()) ||
-      Boolean(values.custom_style?.trim()) ||
-      Boolean(values.group_id?.trim()) ||
-      Boolean(values.poly_points?.trim());
-    if (!hasLegacyOnly) {
-      try {
-        const res = insertCleanPrimitiveIntoSource(base, toolId, values);
-        pushSourceChange(res.nextSource, `Добавлен чистый TikZ (${toolId})`);
-        const insertedObj = parseScenePackageObjects(res.nextSource).find(
-          (o) => o.startLine === res.insertedLine
-        );
-        setSelectedPrimitiveId(null);
-        setSelectedPrimitiveIds([]);
-        setSelectedPackageObjectId(insertedObj?.objectId ?? null);
-        setSelectedCstStatementId(null);
-        setActiveLine(res.insertedLine);
-        if (autoLibs.autoConnectedLibs.length > 0) {
-          setToastBanner(
-            `Добавлен чистый объект · в преамбулу подключено: ${autoLibs.autoConnectedLibs.join(', ')}.`
-          );
-        }
-        return;
-      } catch {
-        // Fallback below if clean emitter rejects an exotic option.
+    try {
+      const result = planInspectorPrimitiveInsert(source, toolId, values);
+      const inserted = findMatchingCleanSelection(result.nextSource, { line: result.insertedLine });
+      pushSourceChange(result.nextSource, 'Добавлен чистый TikZ (' + toolId + ')');
+      setSelectedPrimitiveId(null);
+      setSelectedPrimitiveIds([]);
+      setSelectedPackageObjectId(inserted.packageObject?.objectId ?? null);
+      setSelectedCstStatementId(inserted.cstStatement?.id ?? null);
+      setActiveLine(result.insertedLine);
+      if (result.autoConnectedLibs.length > 0) {
+        setToastBanner('Добавлен чистый объект · в преамбулу подключено: ' + result.autoConnectedLibs.join(', ') + '.');
       }
-    }
-    const { nextSource, newId, insertedLine } = insertOwnedPrimitiveIntoSource(base, toolId, values);
-    pushSourceChange(nextSource, `Добавлен примитив #${newId}`);
-    setSelectedPrimitiveId(newId);
-    setSelectedPrimitiveIds([newId]);
-    setSelectedPackageObjectId(null);
-    setSelectedCstStatementId(null);
-    setActiveLine(insertedLine);
-    if (autoLibs.autoConnectedLibs.length > 0) {
-      setToastBanner(
-        `Добавлен примитив #${newId} · в преамбулу подключено: ${autoLibs.autoConnectedLibs.join(', ')}.`
-      );
+    } catch (error) {
+      setToastBanner(error instanceof Error ? error.message : 'Не удалось вставить примитив в исходник.');
     }
   };
 

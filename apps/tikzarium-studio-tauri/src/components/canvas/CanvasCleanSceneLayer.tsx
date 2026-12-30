@@ -2,7 +2,7 @@ import React, { useId, useMemo } from 'react';
 import { parsePgfKeysAst } from '../../domain/tikz-cst';
 import { buildCanvasSceneGeometry } from './canvasSceneGeometry';
 import type { CanvasSceneGeometry } from './canvasSceneGeometry';
-import { resolveFillColorRgba, resolveStrokeColorHex, resolveStrokeWidthPx } from './CanvasOverlayWidgets';
+import { resolveFillColorRgba, resolveHatchPatternUrl, resolveStrokeColorHex, resolveStrokeWidthPx } from './CanvasOverlayWidgets';
 
 export interface CanvasCleanSceneLayerProps {
   source: string;
@@ -73,7 +73,8 @@ export const CanvasCleanSceneLayer: React.FC<CanvasCleanSceneLayerProps> = ({
         const color = options.find(({ keyName }) => Object.hasOwn(BASIC_INKS, keyName) || /^[a-z]+!\d/.test(keyName))?.keyName;
         const fillKey = options.find(({ keyName }) => keyName === 'fill');
         const drawKey = options.find(({ keyName }) => keyName === 'draw');
-        const filled = fillKey ? fillKey.valueRaw !== 'none' : graph.action === 'fill' || graph.action === 'filldraw' || graph.action === 'shade' || graph.action === 'shadedraw';
+        const hatch = resolveHatchPatternUrl(options.find(({ keyName }) => keyName === 'pattern')?.valueRaw, 'sketch-hatch');
+        const filled = hatch !== undefined || (fillKey ? fillKey.valueRaw !== 'none' : graph.action === 'fill' || graph.action === 'filldraw' || graph.action === 'shade' || graph.action === 'shadedraw');
         const drawn = drawKey ? drawKey.valueRaw !== 'none' : graph.action !== 'fill' && graph.action !== 'shade' && graph.action !== 'path';
         if (!filled && !drawn) return null;
 
@@ -87,7 +88,7 @@ export const CanvasCleanSceneLayer: React.FC<CanvasCleanSceneLayerProps> = ({
         const stroke = isSelected
           ? 'var(--tz-link)'
           : drawn ? sketchColor(drawKey?.valueRaw ?? color, (raw) => resolveStrokeColorHex(raw, '#0f172a')) : 'none';
-        const fill = filled ? sketchColor(fillKey?.valueRaw ?? color, (raw) => resolveFillColorRgba(raw ?? 'blue!8', isSelected)) : 'none';
+        const fill = hatch ?? (filled ? sketchColor(fillKey?.valueRaw ?? color, (raw) => resolveFillColorRgba(raw ?? 'blue!8', isSelected)) : 'none');
         const localOffset = movingPath?.statementId === statement.id
           ? 'translate(' + (movingPath.dx * pxPerCm) + ' ' + (-movingPath.dy * pxPerCm) + ')'
           : undefined;

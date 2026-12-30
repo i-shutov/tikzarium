@@ -62,6 +62,7 @@ export {
   duplicateCleanPrimitiveInSource,
   generateCleanTikzPrimitive,
   insertCleanPrimitiveIntoSource,
+  insertCheckedTikzCommandIntoFigure,
   parseCleanPrimitivesFromCst,
   parseScenePrimitives,
   parseTikzCoordLiteralToCm,

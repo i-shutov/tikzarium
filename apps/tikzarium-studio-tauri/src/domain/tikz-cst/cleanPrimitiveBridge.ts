@@ -207,6 +207,18 @@ function extractOptionValues(
       target.fill_color = tok.slice(5).trim();
       continue;
     }
+    if (!isNode) {
+      const pattern = /^pattern\s*=\s*([A-Za-z][A-Za-z0-9 ._-]*)$/.exec(tok);
+      if (pattern) {
+        target.hatch_pattern = pattern[1].trim();
+        continue;
+      }
+      const patternColor = /^pattern color\s*=\s*([A-Za-z][A-Za-z0-9]*(?:![A-Za-z0-9.]+)*)$/.exec(tok);
+      if (patternColor) {
+        target.hatch_color = patternColor[1];
+        continue;
+      }
+    }
     if (tok.startsWith('rotate=')) {
       target.rotate_deg = tok.slice(7).trim();
       continue;
@@ -698,6 +710,8 @@ function formatCleanOptionList(values: Record<string, string>, baseOpts: string[
   if (values.fill_color?.trim() && values.fill_color.trim() !== 'none') {
     opts.push(`fill=${values.fill_color.trim()}`);
   }
+  if (!isNode && values.hatch_pattern?.trim()) opts.push('pattern=' + values.hatch_pattern.trim());
+  if (!isNode && values.hatch_color?.trim()) opts.push('pattern color=' + values.hatch_color.trim());
   if (isNode && values.anchor?.trim() && values.anchor.trim() !== 'center') {
     opts.push(`anchor=${values.anchor.trim()}`);
   }
@@ -808,23 +822,36 @@ export function insertCleanPrimitiveIntoSource(
   values: Record<string, string>,
   indent = '  '
 ): { nextSource: string; insertedLine: number; spanStart: number; spanEnd: number } {
+  return insertCheckedTikzCommandIntoFigure(source, generateCleanTikzPrimitive(toolId, values, ''), indent);
+}
+
+/** Insert an already serialized, single-line TikZ command without ownership metadata. */
+export function insertCheckedTikzCommandIntoFigure(
+  source: string,
+  command: string,
+  indent = '  '
+): { nextSource: string; insertedLine: number; spanStart: number; spanEnd: number } {
+  assertCleanValuesSafe({ command });
   const eol = source.includes('\r\n') ? '\r\n' : '\n';
-  const cleanLine = generateCleanTikzPrimitive(toolId, values, indent);
-  const doc = parseTikzCst(source);
-  const lastPic = doc.pictures.length > 0 ? doc.pictures[doc.pictures.length - 1] : null;
-  if (lastPic && lastPic.closed) {
-    let lineStart = lastPic.bodySpan.end;
-    while (lineStart > 0 && source.charCodeAt(lineStart - 1) !== 10) lineStart--;
-    const nextSource = source.slice(0, lineStart) + cleanLine + eol + source.slice(lineStart);
-    const insertedLine = nextSource.slice(0, lineStart).split('\n').length;
-    const spanStart = lineStart + indent.length;
-    return { nextSource, insertedLine, spanStart, spanEnd: lineStart + cleanLine.length };
+  const pictures = parseTikzCst(source).pictures;
+  const lastPicture = pictures.at(-1);
+  let offset = source.length;
+  let separator = source.length === 0 || source.endsWith('\n') ? '' : eol;
+  if (lastPicture?.closed) {
+    const end = lastPicture.bodySpan.end;
+    const lineStart = source.lastIndexOf('\n', end - 1) + 1;
+    const closingIsOnOwnLine = source.slice(lineStart, end).trim() === '';
+    offset = closingIsOnOwnLine ? lineStart : end;
+    separator = closingIsOnOwnLine ? '' : eol;
   }
-  const sep = source.length === 0 || source.endsWith('\n') ? '' : eol;
-  const spanStart = source.length + sep.length + indent.length;
-  const nextSource = source + sep + cleanLine + eol;
-  const insertedLine = nextSource.slice(0, spanStart).split('\n').length;
-  return { nextSource, insertedLine, spanStart, spanEnd: spanStart + (cleanLine.length - indent.length) };
+  const spanStart = offset + separator.length + indent.length;
+  const nextSource = source.slice(0, offset) + separator + indent + command + eol + source.slice(offset);
+  return {
+    nextSource,
+    insertedLine: nextSource.slice(0, spanStart).split('\n').length,
+    spanStart,
+    spanEnd: spanStart + command.length,
+  };
 }
 
 const GEOMETRY_FIELDS = new Set([
