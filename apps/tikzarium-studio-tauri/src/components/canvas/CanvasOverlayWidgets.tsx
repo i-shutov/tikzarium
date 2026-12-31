@@ -88,14 +88,20 @@ export function resolveFillColorRgba(rawFill: string | undefined, isSelected: bo
 
 export function resolveStrokeWidthPx(rawWidth: string | undefined, base: number): number {
   switch (rawWidth) {
+    case 'ultra thin':
+      return Math.max(0.35, base - 0.8);
+    case 'very thin':
+      return Math.max(0.5, base - 0.65);
     case 'thin':
-      return Math.max(1.1, base - 0.6);
+      return Math.max(0.75, base - 0.35);
     case 'semithick':
       return base;
     case 'thick':
       return base + 0.85;
     case 'very thick':
       return base + 1.8;
+    case 'ultra thick':
+      return base + 2.7;
     default:
       return base;
   }

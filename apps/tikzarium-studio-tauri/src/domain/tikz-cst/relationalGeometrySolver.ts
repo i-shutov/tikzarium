@@ -280,6 +280,9 @@ const KNOWN_NODE_SHAPES: ReadonlySet<string> = new Set([
   'strike out',
   'rounded rectangle',
   'chamfered rectangle',
+  'single arrow',
+  'double arrow',
+  'arrow box',
   'forbidden sign',
   'magnifying glass',
   'cloud',
@@ -996,6 +999,188 @@ export function parseCleanNodeSpec(stmtSrc: string, baseOffset = 0): CleanNodeSp
     startOffset,
     endOffset: baseOffset + p,
   };
+}
+
+const arrowShapes = ['single arrow', 'double arrow', 'arrow box'] as const;
+type ArrowShape = typeof arrowShapes[number];
+const arrowSides = ['east', 'south', 'west', 'north'] as const;
+const arrowStrokeWidths: Readonly<Record<string, number>> = {
+  'ultra thin': 0.1, 'very thin': 0.2, thin: 0.4, 'semithick': 0.6,
+  thick: 0.8, 'very thick': 1.2, 'ultra thick': 1.6,
+};
+const texPointCm = 2.54 / 72.27;
+const dimensionLiteral = /^([+-]?(?:\d+(?:\.\d*)?|\.\d+))(cm|mm|pt|bp|in)?$/;
+const arrowInk = /^(?:[a-zA-Z]+)(?:!\d+(?:\.\d+)?)*$/;
+
+export interface ArrowNodeSketch {
+  shape: ArrowShape;
+  points: Point2D[];
+  rotationDeg: number;
+  lineWidthCm: number;
+  stroke?: string;
+  fill?: string;
+  dashed: boolean;
+}
+
+function parseArrowLength(value: string) {
+  const match = dimensionLiteral.exec(value);
+  if (!match) return undefined;
+  // PGF shape dimensions use TeX points for a unitless literal, unlike coordinates.
+  const cm = parseLengthCm(match[2] ? value : `${value}pt`);
+  return cm !== undefined && Math.abs(cm) < 16_384 * texPointCm ? cm : undefined;
+}
+
+function arrowBoxOutline(halfWidth: number, halfHeight: number, shaft: number, head: number,
+  indent: number, cot: number, extensions: readonly number[]) {
+  const corners = [[halfWidth, halfHeight], [halfWidth, -halfHeight],
+    [-halfWidth, -halfHeight], [-halfWidth, halfHeight]];
+  const points: Point2D[] = [];
+  for (let side = 0; side < corners.length; side++) {
+    const [x, y] = corners[side];
+    points.push({ x, y });
+    if (extensions[side] <= 0) continue;
+    const vertical = side % 2 !== 0;
+    const base = vertical ? halfHeight : halfWidth;
+    const baseCross = vertical ? halfWidth : halfHeight;
+    const tip = extensions[side];
+    const back = tip - head * cot;
+    if (shaft > baseCross || back < base || back + indent > tip - shaft * cot) return null;
+    const edge = [[base, shaft], [back + indent, shaft], [back, head], [tip, 0],
+      [back, -head], [back + indent, -shaft], [base, -shaft]];
+    for (const [along, cross] of edge) {
+      if (side === 0) points.push({ x: along, y: cross });
+      else if (side === 1) points.push({ x: cross, y: -along });
+      else if (side === 2) points.push({ x: -along, y: -cross });
+      else points.push({ x: -cross, y: along });
+    }
+  }
+  return points;
+}
+
+/** Local outline of an empty, explicitly styled PGF arrow node. Text metrics remain with TeX. */
+export function resolveArrowNodeSketch(spec: CleanNodeSpec): ArrowNodeSketch | null {
+  const shape = arrowShapes.find((name) => name === spec.shape);
+  if (!shape || spec.kind !== 'node' || !spec.atRaw || spec.content?.trim() !== '') return null;
+
+  let minimumWidth = texPointCm;
+  let minimumHeight = texPointCm;
+  // The unlabelled sketch uses the ordinary 10pt node font for the default .3333em padding.
+  let innerX = 3.333 * texPointCm;
+  let innerY = innerX;
+  let outerX: number | undefined;
+  let outerY: number | undefined;
+  let lineWidthCm = 0.4 * texPointCm;
+  let headExtend = shape === 'arrow box' ? 0.125 : 0.25;
+  let headIndent = 0;
+  let shaftWidth = 0.125;
+  let halfAngle = Math.PI / 4;
+  let rotationDeg = 0;
+  let anchor = 'center';
+  let color = 'black';
+  let draw: string | null = null;
+  let fill: string | null = null;
+  let dashed = false;
+  const extensions = [0.5, 0.5, 0.5, 0.5];
+  const fromCenter = [false, false, false, false];
+  for (const entry of parsePgfKeysAst(spec.optionsRaw ?? '')) {
+    if (entry.handler) return null;
+    const key = normalizeSpaces(entry.keyName);
+    const value = entry.valueRaw === undefined ? undefined : stripOuterBraces(entry.valueRaw).trim();
+    if ((key === shape && value === undefined) || (key === 'shape' && value === shape)) continue;
+    if (key === 'draw' || key === 'fill' || key === 'color') {
+      if (value !== undefined && !arrowInk.test(value)) return null;
+      if (key === 'draw') draw = value ?? '';
+      else if (key === 'fill') fill = value ?? '';
+      else if (value) color = value;
+      else return null;
+      continue;
+    }
+    if (value === undefined && (key === 'dashed' || key === 'dotted' || key === 'solid')) {
+      dashed = key !== 'solid';
+      continue;
+    }
+    if (value === undefined && Object.hasOwn(arrowStrokeWidths, key)) {
+      lineWidthCm = arrowStrokeWidths[key] * texPointCm;
+      continue;
+    }
+    if (key === 'transform shape' && (value === undefined || value === 'true' || value === 'false')) continue;
+    if (key === 'anchor' && value && ['center', 'east', 'west'].includes(value)) {
+      anchor = value;
+      continue;
+    }
+    if (key === 'rotate' || key === `${shape} tip angle`) {
+      const degrees = value && dimensionLiteral.exec(value);
+      if (!degrees || degrees[2] || !Number.isFinite(Number(degrees[1]))) return null;
+      if (key === 'rotate') rotationDeg = (rotationDeg + (Number(degrees[1]) % 360)) % 360;
+      else halfAngle = (Number(degrees[1]) * Math.PI) / 360;
+      continue;
+    }
+    const side = shape === 'arrow box' ? arrowSides.findIndex((direction) => key === `arrow box ${direction} arrow`) : -1;
+    if (side >= 0 && value) {
+      const from = /^(.*?)(?:\s+from (center|border))?$/.exec(value);
+      const length = from && (from[1] === 'none' ? 0 : parseArrowLength(from[1]));
+      if (length === null || length === undefined) return null;
+      extensions[side] = length;
+      fromCenter[side] = from?.[2] === 'center';
+      continue;
+    }
+    if (value === undefined) return null;
+    const length = parseArrowLength(value);
+    if (length === undefined || length < 0) return null;
+    if (key === 'minimum size') minimumWidth = minimumHeight = length;
+    else if (key === 'minimum width') minimumWidth = length;
+    else if (key === 'minimum height') minimumHeight = length;
+    else if (key === 'inner sep') innerX = innerY = length;
+    else if (key === 'inner xsep') innerX = length;
+    else if (key === 'inner ysep') innerY = length;
+    else if (key === 'outer sep') outerX = outerY = length;
+    else if (key === 'outer xsep') outerX = length;
+    else if (key === 'outer ysep') outerY = length;
+    else if (key === 'line width') lineWidthCm = length;
+    else if (key === `${shape} head extend`) headExtend = length;
+    else if (key === `${shape} head indent`) headIndent = length;
+    else if (shape === 'arrow box' && key === 'arrow box shaft width') shaftWidth = length;
+    else return null;
+  }
+
+  if (halfAngle <= 0 || halfAngle >= Math.PI / 2 || headExtend <= 0) return null;
+  const cot = 1 / Math.tan(halfAngle);
+  const outsideX = outerX ?? lineWidthCm / 2;
+  const outsideY = outerY ?? lineWidthCm / 2;
+  let points: Point2D[] | null;
+  if (shape === 'arrow box') {
+    if (anchor !== 'center' || shaftWidth <= 0) return null;
+    const halfWidth = Math.max(innerX, minimumWidth / 2);
+    const halfHeight = Math.max(innerY, minimumHeight / 2);
+    const reach = extensions.map((extension, side) => extension <= 0 || fromCenter[side] ? extension
+      : extension + (side % 2 === 0 ? halfWidth + outsideX : halfHeight + outsideY));
+    points = arrowBoxOutline(halfWidth, halfHeight, shaftWidth / 2, shaftWidth / 2 + headExtend, headIndent, cot, reach);
+  } else {
+    const double = shape === 'double arrow';
+    const initialShaft = innerY + lineWidthCm / 2;
+    const initialHead = initialShaft + headExtend;
+    const head = Math.max(initialHead, minimumWidth / 2);
+    const shaft = initialShaft * head / initialHead;
+    const headDepth = head * cot;
+    const body = innerX + lineWidthCm / 2;
+    const length = Math.max(minimumHeight, 2 * body + (double ? 2 : 1) * shaft * cot);
+    const tip = double ? length / 2 : (length + shaft * cot) / 2;
+    const back = tip - headDepth;
+    const join = back + headIndent;
+    const left = tip - length;
+    if (join >= tip || headIndent > (head - shaft) * cot) return null;
+    const anchorX = anchor === 'center' ? 0 : anchor === 'east' ? tip + outsideX / Math.sin(halfAngle)
+      : left - outsideX / (double ? Math.sin(halfAngle) : 1);
+    const top = [[tip, 0], [back, head], [join, shaft]];
+    if (double) top.push([-join, shaft], [-back, head], [-tip, 0]);
+    else top.push([left, shaft]);
+    points = [...top, ...top.filter(([, y]) => y !== 0).reverse().map(([x, y]) => [x, -y])]
+      .map(([x, y]) => ({ x: x - anchorX, y }));
+  }
+  const stroke = draw === null || draw === 'none' ? undefined : draw || color;
+  const fillColor = fill === null || fill === 'none' ? undefined : fill || color;
+  if (!points || (!stroke && !fillColor) || points.some(({ x, y }) => !Number.isFinite(x) || !Number.isFinite(y))) return null;
+  return { shape, points, rotationDeg, lineWidthCm, stroke, fill: fillColor, dashed };
 }
 
 // ---------------------------------------------------------------------------

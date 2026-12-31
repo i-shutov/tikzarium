@@ -82,7 +82,7 @@ function formatArrowTipOpt(rawTip: string | undefined, defaultTip?: string): str
   return [`-{${eff}}`];
 }
 
-const KNOWN_STROKE_WIDTHS: ReadonlySet<string> = new Set([
+export const TIKZ_STROKE_WIDTH_PRESETS = [
   'ultra thin',
   'very thin',
   'thin',
@@ -90,7 +90,8 @@ const KNOWN_STROKE_WIDTHS: ReadonlySet<string> = new Set([
   'thick',
   'very thick',
   'ultra thick',
-]);
+] as const;
+const KNOWN_STROKE_WIDTHS: ReadonlySet<string> = new Set(TIKZ_STROKE_WIDTH_PRESETS);
 
 /** Strips unescaped `%` comments from a statement snippet while keeping line breaks/spacing. */
 function stripComments(snippet: string): string {
@@ -869,6 +870,18 @@ function preservePrimitiveOptions(generated: string, originalOptions: string): s
 }
 
 const PATH_WIDTH_COMMANDS = new Set(['\\draw', '\\path', '\\fill', '\\filldraw', '\\clip']);
+
+/** Local preset shown by the compound-path Inspector. The blank value means no final literal preset. */
+export function readPathStrokeWidthPreset(source: string, stmt: TikzStatement): string | null {
+  if (stmt.kind !== 'path' || stmt.decidability !== 'class-a' || !PATH_WIDTH_COMMANDS.has(stmt.head)
+    || !source.slice(stmt.span.start, stmt.span.end).trimEnd().endsWith(';')) return null;
+  const span = stmt.optionsSpan;
+  if (!span) return '';
+  const entries = parsePgfKeysAst(source.slice(span.start + 1, span.end - 1));
+  if (entries.some(({ keyRaw }) => /[{}%\\]|\/\s*\./.test(keyRaw))) return null;
+  const last = entries.at(-1);
+  return last && last.valueRaw === undefined && KNOWN_STROKE_WIDTHS.has(last.keyRaw) ? last.keyRaw : '';
+}
 
 /** Change only a path's local width option, even when its geometry is not a simple primitive. */
 function patchPathStrokeWidth(

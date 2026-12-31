@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Exercise SVG picking and Inspector transactions on Windows Edge or Tauri WebView2."""
 import argparse
+import re
 import subprocess
 from pathlib import Path
 
@@ -32,6 +33,8 @@ def load_source(page, source):
     if full_tab.count():
         full_tab.click()
     editor.fill(source)
+    if full_tab.count() and full_tab.get_attribute("aria-selected") == "false":
+        full_tab.click()
     expect(editor).to_have_value(source)
     return editor
 
@@ -146,6 +149,45 @@ def verify(page, fixture, shots):
     print("INSPECTOR: expand/collapse, select, edit, exact Undo, Escape, drag and exact Undo, splitter PASS")
 
 
+def verify_nested_scope_drag(page):
+    source = r"""\documentclass[tikz]{standalone}
+\begin{document}
+\begin{tikzpicture}
+\begin{scope}[shift={(2,1)},rotate=90]
+  \begin{scope}[scale=1.5]
+    \filldraw[blue,draw=blue,fill=blue] (0,0) rectangle (2,1); % локальные координаты
+  \end{scope}
+\end{scope}
+\draw[gray] (0,0) -- (1,0);
+\end{tikzpicture}
+\end{document}
+"""
+    editor = load_source(page, source)
+    path = page.get_by_test_id('canvas-clean-scene-layer').locator('path[data-cst-statement-id][fill="#0000ff"]')
+    expect(path).to_be_visible()
+    start = world_position(path, .8, .45)
+    target = world_position(path, 1.2, .45)
+    page.mouse.move(*start)
+    page.mouse.down()
+    page.mouse.move(*target, steps=6)
+    page.mouse.up()
+    expect(editor).not_to_have_value(source)
+
+    before = source.splitlines()
+    after = editor.input_value().splitlines()
+    assert len(before) == len(after)
+    assert [index for index, (old, new) in enumerate(zip(before, after)) if old != new] == [5], after
+    updated = after[5]
+    assert updated.startswith(r'    \filldraw[blue,draw=blue,fill=blue] ')
+    assert updated.endswith('; % локальные координаты')
+    values = re.findall(r'([+-]?\d+(?:\.\d+)?)cm', updated)
+    assert len(values) == 4, updated
+    assert all(abs(float(actual) - expected) < .02 for actual, expected in zip(values, [.4, 0, 2.4, 1])), updated
+    page.get_by_role('button', name='Отменить правку (Undo)', exact=True).click()
+    expect(editor).to_have_value(source)
+    print('Nested shift/rotate/scale: exact scope and source retained, movement mapped to local coordinates, one Undo PASS')
+
+
 def verify_inspector_hatch(page, shots):
     page.get_by_test_id("canvas-mode-sketch-btn").click()
     source = (
@@ -221,6 +263,7 @@ def main():
                 page.goto(url)
             if not args.inspector_hatch_only:
                 verify(page, args.fixture, args.shots)
+                verify_nested_scope_drag(page)
             verify_inspector_hatch(page, args.shots)
             if not args.native_cdp:
                 browser.close()

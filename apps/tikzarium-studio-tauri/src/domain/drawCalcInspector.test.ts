@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { getEditableDrawCalcInterpolations, readDrawLineCoordinates } from './tikz-cst/drawLineEdits';
+import { getEditableRelativeLineEnds } from '../components/inspector/InspectorRelativeLineEnd';
 import { parseTikzCst, planPatchPathSegmentCoord } from './tikz-cst';
 import { computeSourceDigest } from './sourceDigest';
 import { commitSourceChange, createSourceTransactionState, getActiveSourceEntry, undoSourceTransaction } from './sourceTransactionStore';
@@ -14,6 +15,18 @@ function statement(source: string) {
   assert.ok(found);
   return found;
 }
+
+test('relative Inspector selects a specific literal end without changing another mode or inline node', () => {
+  const source = document('\\draw[blue] (0,0) -- + (1,0) -- ++ (0,1) node[above]{Точка} -- +(\\R,0);');
+  const draw = statement(source);
+  const coordinates = readDrawLineCoordinates(source, draw);
+  assert.ok(coordinates);
+  const targets = getEditableRelativeLineEnds(coordinates);
+  assert.deepEqual(targets.map(({ segmentIndex, mode }) => [segmentIndex, mode]), [[1, '+'], [2, '++']]);
+  const patch = planPatchPathSegmentCoord(source, draw.id, targets[1].segmentIndex, '++ (0,1.5)', computeSourceDigest(source));
+  assert.ok(patch.ok, patch.errorRu);
+  assert.equal(patch.nextSource, source.replace('++ (0,1)', '++ (0,1.5)'));
+});
 
 test('calc Inspector targets the selected factor and Undo restores all original bytes', () => {
   const source = document('\\draw[blue] ($(0,0)!.25!(4,0)$) -- (1,1) -- ($(A) ! 0.5 ! (B)$) node[above]{Точка};');

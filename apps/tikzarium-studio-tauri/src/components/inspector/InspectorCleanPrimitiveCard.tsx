@@ -4,9 +4,10 @@ import { isImeComposingEvent } from '../StudioModalShell';
 import { computeSourceDigest } from '../../domain/sourceDigest';
 import { getEditableDrawCalcInterpolations, readDrawLineCoordinates } from '../../domain/tikz-cst/drawLineEdits';
 import { readEditablePathCurves } from '../../domain/tikz-cst/pathCurveEdits';
+import { readPathStrokeWidthPreset, TIKZ_STROKE_WIDTH_PRESETS } from '../../domain/tikz-cst/cleanPrimitiveBridge';
 import { InspectorCalcInterpolation } from './InspectorCalcInterpolation';
 import { InspectorPathCurves } from './InspectorPathCurves';
-import { getEditableRelativeLineEnd, InspectorRelativeLineEnd } from './InspectorRelativeLineEnd';
+import { getEditableRelativeLineEnds, InspectorRelativeLineEnd } from './InspectorRelativeLineEnd';
 import type { CheckedInspectorSourceEdit } from './checkedInspectorSourceEdit';
 import {
   parseDirectFillBetweenStyle,
@@ -191,7 +192,7 @@ export const InspectorCleanPrimitiveCard: React.FC<InspectorCleanPrimitiveCardPr
     setErrorRu(null);
     // Sync draft whenever selected primitive or its parsed source values change
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [primValuesSig]);
+  }, [primValuesSig, cstStatement?.id]);
 
   if (!cleanPrimitive && !cstStatement) {
     return null;
@@ -502,10 +503,11 @@ export const InspectorCleanPrimitiveCard: React.FC<InspectorCleanPrimitiveCardPr
   // Fallback: non-simple CST statement (multi-segment path, inline node, Class B/C, etc.)
   const stmt = cstStatement!;
   const drawCoordinates = checkedSourceEdit ? readDrawLineCoordinates(source, stmt) : null;
-  const relativeLineEnd = drawCoordinates ? getEditableRelativeLineEnd(drawCoordinates) : null;
+  const relativeLineEnds = drawCoordinates ? getEditableRelativeLineEnds(drawCoordinates) : [];
   const calcInterpolations = drawCoordinates ? getEditableDrawCalcInterpolations(drawCoordinates) : [];
   const pathCurves = checkedSourceEdit && !drawCoordinates ? readEditablePathCurves(source, stmt) : [];
-  const hasEditableGeometry = relativeLineEnd !== null || calcInterpolations.length > 0 || pathCurves.length > 0;
+  const strokeWidth = checkedSourceEdit ? readPathStrokeWidthPreset(source, stmt) : null;
+  const hasEditableFields = relativeLineEnds.length > 0 || calcInterpolations.length > 0 || pathCurves.length > 0 || strokeWidth !== null;
   const rawSnippet = source.slice(stmt.span.start, stmt.span.end).trim();
   const previewText = rawSnippet.length > 420 ? `${rawSnippet.slice(0, 420)}…` : rawSnippet;
   const rawOptions = stmt.optionsSpan
@@ -527,7 +529,7 @@ export const InspectorCleanPrimitiveCard: React.FC<InspectorCleanPrimitiveCardPr
     >
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-1.5 min-w-0">
-          {hasEditableGeometry
+          {hasEditableFields
             ? <Crosshair className="w-3.5 h-3.5 text-[var(--tz-muted)] shrink-0" />
             : <Lock className="w-3.5 h-3.5 text-[var(--tz-muted)] shrink-0" />}
           <h2 className="text-[12px] font-semibold text-[var(--tz-text)] truncate">
@@ -567,12 +569,12 @@ export const InspectorCleanPrimitiveCard: React.FC<InspectorCleanPrimitiveCardPr
         </div>
       </div>
 
-      {relativeLineEnd && checkedSourceEdit && (
+      {relativeLineEnds.length > 0 && checkedSourceEdit && (
         <InspectorRelativeLineEnd
           key={`relative:${checkedSourceEdit.revisionKey}:${stmt.id}`}
           source={source}
           statementId={stmt.id}
-          lineEnd={relativeLineEnd}
+          lineEnds={relativeLineEnds}
           apply={checkedSourceEdit.apply}
         />
       )}
@@ -594,7 +596,26 @@ export const InspectorCleanPrimitiveCard: React.FC<InspectorCleanPrimitiveCardPr
           apply={checkedSourceEdit.apply}
         />
       )}
-      {!hasEditableGeometry && (
+      {strokeWidth !== null && checkedSourceEdit && (
+        <label className="flex flex-col gap-1">
+          <span className="text-[var(--tz-muted)]">Локальная толщина обводки</span>
+          <select className={SELECT_CLASS} value={strokeWidth} onChange={(event) => {
+            const result = patchCleanPrimitiveInSource(source, stmt.id, { stroke_width: event.currentTarget.value }, computeSourceDigest(source));
+            if (!result.ok) {
+              setErrorRu(result.errorRu ?? 'Не удалось изменить толщину.');
+            } else if (!checkedSourceEdit.apply(result.nextSource, 'Толщина обводки пути TikZ')) {
+              setErrorRu('Исходник изменился. Выберите путь снова и повторите правку.');
+            } else {
+              setErrorRu(null);
+            }
+          }}>
+            <option value="" disabled>Выберите толщину</option>
+            {TIKZ_STROKE_WIDTH_PRESETS.map((width) => <option key={width} value={width}>{width}</option>)}
+          </select>
+        </label>
+      )}
+      {errorRu && <p role="alert" className="text-[var(--tz-err)]">{errorRu}</p>}
+      {!hasEditableFields && (
         <p className="text-[14px] leading-[20px] text-[var(--tz-muted)] leading-snug">
           {stmt.reason !== 'macro-path-geometry' && 'Параметры доступны для чтения. '}
           {explainLockedStatement(stmt)}

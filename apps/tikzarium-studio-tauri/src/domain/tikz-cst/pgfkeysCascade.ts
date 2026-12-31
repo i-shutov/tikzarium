@@ -907,8 +907,7 @@ function isClipStatement(source: string, stmt: TikzStatement): boolean {
  * Extracts declared PGF layers (`\pgfdeclarelayer`), layer order (`\pgfsetlayers`),
  * `\begin{pgfonlayer}{name}` blocks, and scoped `\clip` / `\path[clip]` statements.
  */
-export function extractPgfLayersAndClips(source: string): PgfLayersAndClipsResult {
-  const doc = parseTikzCst(source);
+export function extractPgfLayersAndClips(source: string, doc = parseTikzCst(source)): PgfLayersAndClipsResult {
   const declaredLayers: string[] = [];
   const seenDeclared = new Set<string>();
   let layerOrder: string[] = [];

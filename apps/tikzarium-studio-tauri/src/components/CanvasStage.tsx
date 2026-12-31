@@ -44,7 +44,7 @@ import {
 import { PRIMITIVE_TOOLS } from '../domain/catalog';
 import type { ToolId } from '../domain/catalog';
 import { formatLatexForCanvasSketch } from '../domain/cleanLatexPreview';
-import { applyAffinePoint, invertWorldDeltaToLocalCm, parseTikzCoordLiteralToCm } from '../domain/tikz-cst';
+import { applyAffinePoint, invertWorldDeltaToLocalCm, parsePgfKeysAst, parseTikzCoordLiteralToCm } from '../domain/tikz-cst';
 import type { Affine2D, CleanParsedPrimitive } from '../domain/tikz-cst';
 import {
   CanvasPdfHatchDefs,
@@ -60,8 +60,10 @@ import {
   CanvasPdfUnderlayLayer,
   computePdfUnderlaySvgRect,
 } from './canvas/CanvasPdfUnderlayLayer';
-import { CanvasCleanSceneLayer, CanvasClipGroup } from './canvas/CanvasCleanSceneLayer';
+import { CanvasCleanSceneLayer, CanvasClipGroup, collectArrowNodes } from './canvas/CanvasCleanSceneLayer';
+import type { ArrowSceneStatement, CanvasPackageSceneStatement } from './canvas/CanvasCleanSceneLayer';
 import { buildCanvasSceneGeometry } from './canvas/canvasSceneGeometry';
+import type { CanvasSceneStatement } from './canvas/canvasSceneGeometry';
 import { CanvasRelationalSnapOverlay } from './canvas/CanvasRelationalSnapOverlay';
 import { CanvasSelectionQuickBar } from './canvas/CanvasSelectionQuickBar';
 import {
@@ -119,7 +121,7 @@ import type {
   AtomicFigureProfileId,
   ContextualRailToolId,
 } from '../domain/atomicFigureProfile';
-import { PACKAGE_CANVAS_TOOLS } from '../domain/packageCanvasSemantics';
+import { PACKAGE_CANVAS_TOOLS, splitTikzCommandsOnLine } from '../domain/packageCanvasSemantics';
 import type {
   PackageCanvasToolSpec,
   PackageToolId,
@@ -474,6 +476,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
   const [pkgMoveDrag, setPkgMoveDrag] = useState<{
     objectId: string;
     localTransform?: Affine2D;
+    arrowStatementId?: string;
     originCm: { x: number; y: number };
     deltaCm: { x: number; y: number };
   } | null>(null);
@@ -764,24 +767,71 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
     (y) => (stageBounds.maxYCm - y) * PX_PER_CM,
     PX_PER_CM,
   ), [source, stageBounds.minXCm, stageBounds.maxYCm]);
+  const arrowNodes = useMemo(() => collectArrowNodes(source ?? '', sceneGeometry), [source, sceneGeometry]);
+  const arrowNodesById = useMemo(() => new Map(arrowNodes.map((item) => [item.statement.id, item])), [arrowNodes]);
   const packageSceneStatements = useMemo(() => new Map(packageObjects.map((obj) => {
     const candidates = sceneGeometry.byLine.get(obj.startLine) ?? [];
-    const exact = candidates.find((candidate) => candidate.raw.trim() === obj.rawSnippet.trim());
-    return [obj.objectId, exact ?? (candidates.length === 1 ? candidates[0] : undefined)];
-  })), [packageObjects, sceneGeometry]);
+    const snippet = obj.rawSnippet.trim();
+    const exact = candidates.filter((candidate) => candidate.raw.trim() === snippet);
+    if (!exact.length) return [obj.objectId, candidates.length === 1 ? candidates[0] : undefined];
+    const matchingCommand = exact.filter(({ statement: { span } }) => {
+      if (span.lineStart !== span.lineEnd || !source) return exact.length === 1;
+      const start = source.lastIndexOf('\n', span.start - 1) + 1;
+      const commands = splitTikzCommandsOnLine(source.slice(start, span.end));
+      const index = commands.length - 1;
+      const lineId = `pkg-L${obj.startLine}`;
+      return commands[index] === snippet && obj.objectId === (index === 0 ? lineId : `${lineId}-c${index}`);
+    });
+    return [obj.objectId, matchingCommand.length === 1 ? matchingCommand[0] : undefined];
+  })), [packageObjects, sceneGeometry, source]);
   const renderedSceneIds = useMemo(() => new Set(sceneGeometry.paths.map(({ statement }) => statement.id)), [sceneGeometry]);
+  const paintInSceneOrder = arrowNodes.length > 0 || sceneGeometry.hasExplicitLayerOrder;
   const suppressedPackagePaths = useMemo(() => new Set(packageObjects.filter((obj) => {
     const item = packageSceneStatements.get(obj.objectId);
-    return item && renderedSceneIds.has(item.statement.id) &&
-      (item.transform || item.clipIds.length > 0) &&
-      (obj.kind === 'clean-rect' || obj.kind === 'clean-circle' || obj.kind === 'clean-line');
-  }).map((obj) => obj.objectId)), [packageObjects, packageSceneStatements, renderedSceneIds]);
-  const draggableScenePaths = useMemo(() => new Map(packageObjects.flatMap((object) => {
+    if (!item?.graph || !renderedSceneIds.has(item.statement.id) || item.raw.trim() !== obj.rawSnippet.trim()) return false;
+    if (!paintInSceneOrder && !item.transform && item.clipIds.length === 0) return false;
+    const commands = item.d?.match(/[A-Z]/g)?.join('');
+    // An unresolved coordinate can leave only part of the SVG path command sequence.
+    const hasCompleteGeometry = (obj.kind === 'clean-rect' && commands === 'MLLLZ') ||
+        (obj.kind === 'clean-circle' && commands === 'MMAAZ') ||
+        (obj.kind === 'clean-line' && commands === 'ML');
+    if (!hasCompleteGeometry) return false;
+    const { action, optionsRaw } = item.graph;
+    const options = optionsRaw ? parsePgfKeysAst(optionsRaw.slice(1, -1)) : [];
+    const draw = options.find(({ keyName }) => keyName === 'draw');
+    const fill = options.find(({ keyName }) => keyName === 'fill');
+    const pattern = options.find(({ keyName }) => keyName === 'pattern');
+    const drawn = draw ? draw.valueRaw !== 'none' : action !== 'fill';
+    const filled = fill ? fill.valueRaw !== 'none' : action === 'fill' || action === 'filldraw';
+    return drawn || filled || resolveHatchPatternUrl(pattern?.valueRaw, 'sketch-hatch') !== undefined;
+  }).map((obj) => obj.objectId)), [packageObjects, packageSceneStatements, renderedSceneIds, paintInSceneOrder]);
+  const replacedArrowPackages = useMemo(() => new Set(packageObjects.filter((object) => {
     const item = packageSceneStatements.get(object.objectId);
-    return item && suppressedPackagePaths.has(object.objectId) ? [[item.statement.id, object] as const] : [];
-  })), [packageObjects, packageSceneStatements, suppressedPackagePaths]);
+    return object.kind === 'clean-node' && item && item.raw.trim() === object.rawSnippet.trim() &&
+      arrowNodesById.has(item.statement.id);
+  }).map(({ objectId }) => objectId)), [packageObjects, packageSceneStatements, arrowNodesById]);
+  const orderedPackageObjects = useMemo(() => {
+    const ordered = new Map<string, { object: RecognizedPackageObject; item: CanvasPackageSceneStatement }>();
+    if (!paintInSceneOrder) return ordered;
+    for (const object of packageObjects) {
+      const { kind, objectId } = object;
+      if (kind !== 'clean-node' && kind !== 'clean-arrow' && kind !== 'clean-rect' &&
+          kind !== 'clean-circle' && kind !== 'clean-line') continue;
+      const item = packageSceneStatements.get(objectId);
+      if (!item || item.raw.trim() !== object.rawSnippet.trim() || item.isClip || item.unsupportedClip ||
+          replacedArrowPackages.has(objectId) || suppressedPackagePaths.has(objectId)) continue;
+      ordered.set(objectId, { object, item: { ...item, packageObjectId: objectId } });
+    }
+    return ordered;
+  }, [paintInSceneOrder, packageObjects, packageSceneStatements, replacedArrowPackages, suppressedPackagePaths]);
+  const orderedPackageItems = useMemo(() => Array.from(orderedPackageObjects.values(), ({ item }) => item), [orderedPackageObjects]);
+  const draggableSceneObjects = useMemo(() => new Map(packageObjects.flatMap((object) => {
+    const item = packageSceneStatements.get(object.objectId);
+    return item && (suppressedPackagePaths.has(object.objectId) || replacedArrowPackages.has(object.objectId))
+      ? [[item.statement.id, object] as const] : [];
+  })), [packageObjects, packageSceneStatements, suppressedPackagePaths, replacedArrowPackages]);
   const movingCstPath = pkgMoveDrag ? packageSceneStatements.get(pkgMoveDrag.objectId) : undefined;
-  const movingScopedPath = pkgMoveDrag && movingCstPath && suppressedPackagePaths.has(pkgMoveDrag.objectId)
+  const movingScopedPath = pkgMoveDrag && movingCstPath && draggableSceneObjects.has(movingCstPath.statement.id)
     ? { statementId: movingCstPath.statement.id, dx: pkgMoveDrag.deltaCm.x, dy: pkgMoveDrag.deltaCm.y }
     : undefined;
   const excludedCstPaths = movingCstPath && !movingScopedPath ? new Set([movingCstPath.statement.id]) : undefined;
@@ -1153,6 +1203,8 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
           pkgMoveDrag.deltaCm.x,
           pkgMoveDrag.deltaCm.y
         );
+      } else if (pkgMoveDrag.arrowStatementId) {
+        onSelectCstStatement?.(pkgMoveDrag.arrowStatementId);
       }
       setPkgMoveDrag(null);
       return;
@@ -2134,7 +2186,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
     );
   };
 
-  const beginPackageDrag = (object: RecognizedPackageObject, event: React.PointerEvent) => {
+  const beginPackageDrag = (object: RecognizedPackageObject, event: React.PointerEvent, arrow?: ArrowSceneStatement) => {
     if (event.button !== 0 || spaceHeld || activeTool !== 'select') return;
     event.stopPropagation();
     onSelectPrimitive(null, false);
@@ -2143,8 +2195,10 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
     svgRef.current?.setPointerCapture(event.pointerId);
     const originCm = clientToCm(event.clientX, event.clientY, true);
     const item = packageSceneStatements.get(object.objectId);
-    const localTransform = object.kind.startsWith('clean-') && item?.transform ? item.ctm?.ctm : undefined;
-    setPkgMoveDrag({ objectId: object.objectId, localTransform, originCm, deltaCm: { x: 0, y: 0 } });
+    const localTransform = arrow ? arrow.anchorTransform
+      : object.kind.startsWith('clean-') && item?.transform ? item.ctm?.ctm : undefined;
+    setPkgMoveDrag({ objectId: object.objectId, localTransform, arrowStatementId: arrow?.statement.id,
+      originCm, deltaCm: { x: 0, y: 0 } });
   };
 
   const renderPackageObjectSvg = (rawObj: RecognizedPackageObject) => {
@@ -2382,6 +2436,22 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
       </g>
     );
   };
+
+  function renderScenePackageObject(obj: RecognizedPackageObject, item?: CanvasSceneStatement) {
+    let transform = obj.kind.startsWith('clean-') ? item?.transform : undefined;
+    if (obj.kind === 'clean-node' && transform && item?.ctm && !item.ctm.transformShape) {
+      const offset = pkgMoveDrag?.objectId === obj.objectId ? pkgMoveDrag.deltaCm : null;
+      const x = obj.x1Cm + (offset?.x ?? 0);
+      const y = obj.y1Cm + (offset?.y ?? 0);
+      const anchor = applyAffinePoint(item.ctm.ctm, x, y);
+      transform = 'translate(' + ((anchor.x - x) * PX_PER_CM) + ' ' + ((y - anchor.y) * PX_PER_CM) + ')';
+    }
+    return (
+      <CanvasClipGroup key={obj.objectId} ids={item?.clipIds ?? []} prefix={clipPrefix}>
+        <g transform={transform}>{renderPackageObjectSvg(obj)}</g>
+      </CanvasClipGroup>
+    );
+  }
 
   // Integer centimeter ticks for dynamic stage bounds (P04 + P05)
   const xTickIntegers = useMemo(() => {
@@ -3916,12 +3986,20 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                         cmToSvgY={(cm) => (stageBounds.maxYCm - cm) * PX_PER_CM}
                         pxPerCm={PX_PER_CM}
                         geometry={sceneGeometry}
+                        arrowNodes={arrowNodes}
+                        packageItems={orderedPackageItems}
+                        renderPackageItem={(item) => {
+                          const ordered = orderedPackageObjects.get(item.packageObjectId);
+                          return ordered && renderScenePackageObject(ordered.object, item);
+                        }}
                         clipPrefix={clipPrefix}
                         excludedStatementIds={excludedCstPaths}
                         movingPath={movingScopedPath}
                         getDragHandler={activeTool === 'select' && !spaceHeld ? (id) => {
-                          const object = draggableScenePaths.get(id);
-                          return object ? (event) => beginPackageDrag(object, event) : undefined;
+                          const object = draggableSceneObjects.get(id);
+                          const arrow = arrowNodesById.get(id);
+                          if (arrow && !onMovePackageObjectCm) return undefined;
+                          return object ? (event) => beginPackageDrag(object, event, arrow) : undefined;
                         } : undefined}
                         selectedStatementId={selectedCstStatementId}
                         onSelectStatement={activeTool === 'select' && !spaceHeld ? onSelectCstStatement : undefined}
@@ -3929,21 +4007,10 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                     )}
                     {packageObjects.map((obj) => {
                       const item = packageSceneStatements.get(obj.objectId);
-                      if (item?.isClip || item?.unsupportedClip || suppressedPackagePaths.has(obj.objectId)) return null;
-                      let transform = obj.kind.startsWith('clean-') ? item?.transform : undefined;
-                      if (obj.kind === 'clean-node' && transform && item?.ctm && !item.ctm.transformShape) {
-                        const offset = pkgMoveDrag?.objectId === obj.objectId ? pkgMoveDrag.deltaCm : null;
-                        const x = obj.x1Cm + (offset?.x ?? 0);
-                        const y = obj.y1Cm + (offset?.y ?? 0);
-                        const anchor = applyAffinePoint(item.ctm.ctm, x, y);
-                        transform = 'translate(' + ((anchor.x - x) * PX_PER_CM) + ' ' +
-                          ((y - anchor.y) * PX_PER_CM) + ')';
-                      }
-                      return (
-                        <CanvasClipGroup key={obj.objectId} ids={item?.clipIds ?? []} prefix={clipPrefix}>
-                          <g transform={transform}>{renderPackageObjectSvg(obj)}</g>
-                        </CanvasClipGroup>
-                      );
+                      if (item?.isClip || item?.unsupportedClip || suppressedPackagePaths.has(obj.objectId) ||
+                          orderedPackageObjects.has(obj.objectId)) return null;
+                      if (replacedArrowPackages.has(obj.objectId)) return null;
+                      return renderScenePackageObject(obj, item);
                     })}
                     {livePrimitives.map((item) => {
                       const statement = sceneGeometry.byLine.get(item.lineNumber)?.find(({ statement }) => statement.legacyN1Span);

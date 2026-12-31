@@ -23,6 +23,7 @@ import type {
   TikzStatementKind,
 } from './tikz-cst';
 import { computeSourceDigest } from './sourceDigest';
+import { readPathStrokeWidthPreset } from './tikz-cst/cleanPrimitiveBridge';
 import { buildSpecimenDocuments, analyzeTexDiagnostics } from './tikzEngine';
 import { buildDocumentFromTemplate } from './documentTemplates';
 import { parseScenePackageObjects } from './packageCanvasSemantics';
@@ -384,6 +385,7 @@ test('width edit preserves a compound path and complex geometry cannot be rewrit
       ].join('\r\n');
       const [stmt] = parseTikzCst(source).pictures[0].statements;
       const digest = computeSourceDigest(source);
+      assert.equal(readPathStrokeWidthPreset(source, stmt), 'thin');
       const width = patchCleanPrimitiveInSource(source, stmt.id, { stroke_width: 'thick' }, digest);
       assert.equal(width.ok, true, width.errorRu);
       assert.equal(width.nextSource, source.replace('    thin]', '    thick]'));

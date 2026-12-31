@@ -8,15 +8,14 @@ import {
 import { isImeComposingEvent } from '../StudioModalShell';
 import type { CheckedInspectorSourceEdit } from './checkedInspectorSourceEdit';
 
-export function getEditableRelativeLineEnd(coordinates: readonly string[]) {
-  if (coordinates.length !== 2) return null;
-  const raw = coordinates[1];
-  const match = /^(\+\+?)([ \t]*\([ \t]*)([^,()\s]+)([ \t]*,[ \t]*)([^,()\s]+)([ \t]*\))$/.exec(raw);
-  if (!match) return null;
-  const [, mode, opening, x, separator, y, closing] = match;
-  if (!isLiteral(x) || !isLiteral(y)) return null;
-
-  return { mode, opening, x, separator, y, closing };
+export function getEditableRelativeLineEnds(coordinates: readonly string[]) {
+  return coordinates.slice(1).flatMap((raw, index) => {
+    const match = /^(\+\+?)([ \t]*\([ \t]*)([^,()\s]+)([ \t]*,[ \t]*)([^,()\s]+)([ \t]*\))$/.exec(raw);
+    if (!match) return [];
+    const [, mode, opening, x, separator, y, closing] = match;
+    if (!isLiteral(x) || !isLiteral(y)) return [];
+    return [{ segmentIndex: index + 1, mode, opening, x, separator, y, closing }];
+  });
 }
 
 function isLiteral(value: string) {
@@ -27,11 +26,13 @@ function isLiteral(value: string) {
 interface InspectorRelativeLineEndProps {
   source: string;
   statementId: string;
-  lineEnd: NonNullable<ReturnType<typeof getEditableRelativeLineEnd>>;
+  lineEnds: ReturnType<typeof getEditableRelativeLineEnds>;
   apply: CheckedInspectorSourceEdit['apply'];
 }
 
-export function InspectorRelativeLineEnd({ source, statementId, lineEnd, apply }: InspectorRelativeLineEndProps) {
+export function InspectorRelativeLineEnd({ source, statementId, lineEnds, apply }: InspectorRelativeLineEndProps) {
+  const [index, setIndex] = useState(0);
+  const lineEnd = lineEnds[index];
   const [x, setX] = useState(lineEnd.x);
   const [y, setY] = useState(lineEnd.y);
   const [errorRu, setErrorRu] = useState<string | null>(null);
@@ -46,7 +47,7 @@ export function InspectorRelativeLineEnd({ source, statementId, lineEnd, apply }
 
     const { mode, opening, separator, closing } = lineEnd;
     const coordinate = `${mode}${opening}${x.trim()}${separator}${y.trim()}${closing}`;
-    const result = planPatchPathSegmentCoord(source, statementId, 1, coordinate, computeSourceDigest(source));
+    const result = planPatchPathSegmentCoord(source, statementId, lineEnd.segmentIndex, coordinate, computeSourceDigest(source));
     if (!result.ok) {
       setErrorRu(result.errorRu ?? 'Не удалось изменить конец отрезка.');
       return;
@@ -78,6 +79,19 @@ export function InspectorRelativeLineEnd({ source, statementId, lineEnd, apply }
   return (
     <fieldset className="space-y-1">
       <legend className="text-[var(--tz-text)]">Смещение конца <code>{lineEnd.mode}</code></legend>
+      {lineEnds.length > 1 && (
+        <select aria-label="Относительный сегмент пути" value={index} className={inputClass} onChange={(event) => {
+          const next = event.currentTarget.selectedIndex;
+          setIndex(next);
+          setX(lineEnds[next].x);
+          setY(lineEnds[next].y);
+          setErrorRu(null);
+        }}>
+          {lineEnds.map(({ segmentIndex, mode }, optionIndex) => (
+            <option key={segmentIndex} value={optionIndex}>Сегмент {segmentIndex} ({mode})</option>
+          ))}
+        </select>
+      )}
       <div className="grid grid-cols-2 gap-2">
         <label className="text-[var(--tz-muted)]">
           ΔX

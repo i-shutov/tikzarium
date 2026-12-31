@@ -50,6 +50,9 @@ const KNOWN_SHAPES: &[&str] = &[
     "semicircle",
     "chamfered rectangle",
     "rounded rectangle",
+    "single arrow",
+    "double arrow",
+    "arrow box",
     "forbidden sign",
     "cross out",
     "strike out",
@@ -1577,6 +1580,21 @@ fn check_pic_quotes_option(source: &str, after_pic: usize) -> Option<usize> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn recognizes_bare_arrow_shapes_and_keeps_source_options() {
+        for shape in ["single arrow", "double arrow", "arrow box"] {
+            let source = format!("\\node[draw, {shape}, minimum width=40] at (7,-4) {{}};");
+            let node = parse_clean_node_spec(&source, 19, 3).expect("arrow node");
+            assert_eq!(node.shape.as_deref(), Some(shape));
+            assert_eq!(node.at_raw.as_deref(), Some("(7,-4)"));
+            assert_eq!(node.minimum_width.as_deref(), Some("40"));
+            assert!(node.options_raw.unwrap().contains(shape));
+            assert_eq!((node.span.start, node.span.end), (19, 19 + source.len()));
+        }
+        let custom = parse_clean_node_spec("\\node[author arrow, draw] at (0,0) {};", 0, 1);
+        assert!(custom.expect("node").shape.is_none());
+    }
 
     #[test]
     fn parses_clean_node_with_multipart_shape_sizing_labels_and_pins() {

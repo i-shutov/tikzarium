@@ -21,7 +21,7 @@ SOURCE = r"""\documentclass[tikz,border=4pt]{standalone}
 """
 
 
-def verify(page, url):
+def verify(page, url, check_stroke_width=False):
     page.goto(url)
     page.get_by_test_id('canvas-mode-sketch-btn').click()
     editor = load_source(page, SOURCE)
@@ -70,6 +70,20 @@ def verify(page, url):
     expect(path).to_have_attribute('d', baseline_path)
     copies['undo-ellipse'] = editor.input_value()
 
+    if check_stroke_width:
+        page.mouse.click(*visible_midpoint(page, path))
+        width = page.get_by_role('combobox', name='Локальная толщина обводки')
+        expect(width).to_have_value('thick')
+        thickness_before = float(path.get_attribute('stroke-width'))
+        width.select_option('ultra thick')
+        expect(editor).to_have_value(SOURCE.replace('[blue,thick]', '[blue,ultra thick]'))
+        expect(path).to_have_attribute('d', baseline_path)
+        page.mouse.click(*visible_midpoint(page, path))
+        expect(width).to_have_value('ultra thick')
+        assert float(path.get_attribute('stroke-width')) > thickness_before
+        undo.click()
+        expect(editor).to_have_value(SOURCE)
+
     page.mouse.click(*visible_midpoint(page, path))
     angle.fill('60')
     modified = SOURCE.replace('\\draw[blue', '\\draw (0,1) -- (1,1);\n\\draw[blue', 1)
@@ -83,6 +97,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--url', required=True)
     parser.add_argument('--browser-channel')
+    parser.add_argument('--check-stroke-width', action='store_true')
     parser.add_argument('--out', type=Path)
     args = parser.parse_args()
     with sync_playwright() as playwright:
@@ -90,7 +105,7 @@ def main():
         page = browser.new_page(viewport={'width': 1440, 'height': 900})
         errors = []
         page.on('pageerror', lambda error: errors.append(str(error)))
-        copies = verify(page, args.url)
+        copies = verify(page, args.url, args.check_stroke_width)
         assert not errors, errors
         browser.close()
     if args.out:

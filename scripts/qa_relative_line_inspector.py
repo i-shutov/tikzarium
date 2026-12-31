@@ -94,10 +94,41 @@ def verify(page, url):
     return {'baseline': source, 'edited': edited, 'undo': restored}
 
 
+def verify_chain(page, url):
+    source = r"""\begin{tikzpicture}
+\draw[blue,thick] (0,0) -- + (1,0) -- ++ (0,1) -- +(2,0); % keep both relative modes
+\end{tikzpicture}
+"""
+    page.goto(url)
+    page.get_by_test_id('canvas-mode-sketch-btn').click()
+    editor = load_source(page, source)
+    path = page.get_by_test_id('canvas-clean-scene-layer').locator('path[data-cst-statement-id]').last
+    before = path.get_attribute('d')
+    card = page.get_by_test_id('inspector-clean-primitive-card')
+    segments = card.get_by_role('combobox', name='Относительный сегмент пути')
+    y = card.get_by_role('textbox', name='ΔY')
+    apply = card.get_by_role('button', name='Применить смещение')
+
+    page.mouse.click(*visible_midpoint(page, path))
+    expect(segments).to_have_value('0')
+    y.fill('.2')
+    segments.select_option('1')
+    expect(y).to_have_value('1')
+    expect(apply).to_be_disabled()
+    y.fill('1.5')
+    apply.click()
+    expect(editor).to_have_value(source.replace('++ (0,1)', '++ (0,1.5)'))
+    expect(path).not_to_have_attribute('d', before)
+    page.get_by_role('button', name='Отменить правку (Undo)', exact=True).click()
+    expect(editor).to_have_value(source)
+    expect(path).to_have_attribute('d', before)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--url', required=True)
     parser.add_argument('--browser-channel')
+    parser.add_argument('--check-chain', action='store_true')
     parser.add_argument('--out', type=Path)
     args = parser.parse_args()
     with sync_playwright() as playwright:
@@ -106,6 +137,8 @@ def main():
         errors = []
         page.on('pageerror', lambda error: errors.append(str(error)))
         copies = verify(page, args.url)
+        if args.check_chain:
+            verify_chain(page, args.url)
         assert not errors, errors
         browser.close()
     if args.out:
