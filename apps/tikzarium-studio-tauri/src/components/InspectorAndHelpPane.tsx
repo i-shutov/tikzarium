@@ -118,6 +118,7 @@ import {
   PackageSchematicIcon,
   formatRecognizedPackageObjectLabelRu,
 } from './PackageSchematicIcon';
+import { InspectorPdfSourceCard } from './inspector/InspectorPdfSourceCard';
 
 export type InspectorTabId = 'object' | 'layers-objects' | 'diagnostics-f1';
 
@@ -131,6 +132,7 @@ export interface CompositeCanvasLayersState {
 }
 
 interface InspectorAndHelpPaneProps {
+  pdfOnly?: boolean;
   ownedPrimitives: OwnedPrimitive[];
   selectedPrimitive: OwnedPrimitive | null;
   selectedPrimitives: OwnedPrimitive[];
@@ -325,6 +327,7 @@ function DisclosureChevron({ expanded }: { expanded: boolean }) {
 }
 
 export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
+  pdfOnly = false,
   ownedPrimitives,
   selectedPrimitive,
   selectedPrimitives,
@@ -824,7 +827,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                   className="min-h-[32px] flex items-center justify-between gap-2 text-left text-[14px] font-semibold text-[var(--tz-text)] hover:bg-[var(--tz-hover)] focus-visible:outline-2 focus-visible:outline-[var(--tz-link)]"
                 >
                   <span className="truncate">
-                    {selectedOnly ? 'Параметры объекта' : 'Конструкции в исходнике'} ·{' '}
+                    {selectedOnly && !pdfOnly ? 'Параметры объекта' : 'Конструкции в исходнике'} ·{' '}
                     <span className="font-mono text-[var(--tz-link)]">
                       {instances.length}
                     </span>
@@ -853,7 +856,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                         className="py-1 flex flex-col gap-1"
                       >
                         <div className="min-h-[32px] flex items-center justify-between gap-2 text-[14px]">
-                          <div className="flex items-center gap-1 min-w-0">
+                          <div className="flex flex-wrap items-center gap-1 min-w-0">
                             {!selectedOnly && inst.properties.length > 0 ? (
                               <button type="button" aria-expanded={expandedScientificLine === inst.index}
                                 className="min-h-[32px] flex items-center gap-1.5 rounded px-1 text-left font-medium hover:bg-[var(--tz-hover)] focus-visible:outline-2 focus-visible:outline-[var(--tz-link)]"
@@ -864,18 +867,21 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                             ) : <span className="font-medium text-[var(--tz-text)] truncate">{inst.kindLabelRu}</span>}
                             {inst.confidence === 'opaque' ? (
                               <span className="px-1.5 py-0 rounded text-[11px] bg-[var(--tz-warn-bg)] text-[var(--tz-warn)] border border-[var(--tz-warn-border)] shrink-0">
-                                Только код (сложный макрос)
+                                Только исходник
                               </span>
                             ) : (
                               <span className="px-1.5 py-0 rounded text-[11px] bg-[var(--tz-inset)] text-[var(--tz-muted)] border border-[var(--tz-outline)] shrink-0">
-                                Код
+                                {onApplyScientificLiteralEdit && inst.properties.length > 0
+                                  ? 'Доступна правка полей'
+                                  : 'Только чтение'}
                               </span>
                             )}
                           </div>
                           <button
                             type="button"
                             onClick={() => onJumpToLine(inst.lineStart)}
-                            className="min-h-7 px-2 rounded text-[12px] tabular-nums text-[var(--tz-muted)] hover:text-[var(--tz-text)] hover:bg-[var(--tz-button)] shrink-0"
+                            aria-label={`Перейти к строке ${inst.lineStart} в исходнике`}
+                            className="min-h-7 px-2 rounded text-[12px] tabular-nums text-[var(--tz-muted)] hover:text-[var(--tz-text)] hover:bg-[var(--tz-button)] focus-visible:outline-2 focus-visible:outline-[var(--tz-link)] shrink-0"
                           >
                             Стр.{inst.lineStart}
                           </button>
@@ -888,7 +894,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                               const draftVal = sciDrafts[draftKey] ?? prop.currentValue;
                               const dirtyProp = draftVal !== prop.currentValue;
                               const justApplied = sciAppliedKey === `${inst.index}:${prop.key}`;
-                              const canEditSci = Boolean(onApplyScientificLiteralEdit);
+                              const canEditSci = inst.confidence === 'lexical' && Boolean(onApplyScientificLiteralEdit);
                               const titleHint = prop.help
                                 ? `${prop.help.effect}\nОграничение: ${prop.help.editorLimit}\nDefault: ${prop.help.verifiedTexDefault} (${prop.help.manualSection})`
                                 : prop.key;
@@ -1075,6 +1081,9 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
       <div className="flex-1 min-h-0 overflow-y-auto flex flex-col">
         {activeTab === 'object' && (
           <>
+            {pdfOnly && source !== undefined && (
+              <InspectorPdfSourceCard source={source} onJumpToLine={onJumpToLine} />
+            )}
             {hasSelection && (
               <div className="shrink-0 flex justify-end items-center px-3 py-1 border-b border-[var(--tz-outline)]">
                 <button type="button" data-testid="inspector-undo" onClick={onUndo} disabled={!canUndo}
@@ -1680,7 +1689,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
         </div>
       ) : (
         <>
-          {isEmptySelectMode && (() => {
+          {isEmptySelectMode && (!pdfOnly || activeExtensions.length > 0 || connectedLibraries.length > 0) && (() => {
             const totalCanvasObjects = ownedPrimitives.length + packageObjects.length;
             const sciInstancesCount = scientificScan?.instances.length ?? 0;
             return (
@@ -1688,7 +1697,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                 data-testid="inspector-empty-summary"
                 className="p-3 border-b border-[var(--tz-outline)] flex flex-col gap-2"
               >
-                {sciInstancesCount > 0 ? (
+                {!pdfOnly && (sciInstancesCount > 0 ? (
                   <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-[14px]">
                     <span className="tabular-nums text-[var(--tz-muted)]">
                       Объектов на холсте:{' '}
@@ -1734,7 +1743,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                       </div>
                     )}
                   </>
-                )}
+                ))}
 
               {activeExtensions.length > 0 && (
                 <div

@@ -865,10 +865,17 @@ export default function App() {
     }
     return { statementId: null, lineNumber: null, options: '', scopeOptions: [], kind: 'path' };
   }, [effectiveCstStatementId, source]);
-  const [scientificScan, setScientificScan] = useState<TauriScientificScanResponse | null>(null);
+  const [completedScientificScan, setCompletedScientificScan] = useState<{
+    source: string;
+    result: TauriScientificScanResponse;
+  } | null>(null);
+  const scientificScan = completedScientificScan?.source === source &&
+    completedScientificScan.result.revision === sourceRevision
+    ? completedScientificScan.result
+    : null;
   useEffect(() => {
     if (!isTauriRuntime()) {
-      setScientificScan(null);
+      setCompletedScientificScan(null);
       return;
     }
     const targetSource = source;
@@ -886,10 +893,10 @@ export default function App() {
           ) {
             return;
           }
-          setScientificScan(res);
+          setCompletedScientificScan({ source: targetSource, result: res });
         })
         .catch(() => {
-          if (!cancelled) setScientificScan(null);
+          if (!cancelled) setCompletedScientificScan(null);
         });
     }, 180);
     return () => {
@@ -5660,6 +5667,7 @@ export default function App() {
 
           const inspectorPaneNode = (
             <InspectorAndHelpPane
+              pdfOnly={canvasMode === 'pdf'}
               onUndo={handleUndo}
               canUndo={historyIndex > 0}
               ownedPrimitives={ownedPrimitives}

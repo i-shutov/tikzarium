@@ -129,6 +129,9 @@ function buildInitialDraft(prim: CleanParsedPrimitive | null): Record<string, st
 }
 
 function explainLockedStatement(stmt: TikzStatement): string {
+  if (stmt.reason === 'macro-path-geometry') {
+    return 'Геометрия задана макросом. Перейдите к вызову в исходнике, чтобы отредактировать его.';
+  }
   if (stmt.decidability === 'class-c') {
     return stmt.reason
       ? `Визуальное редактирование отключено (Class C): ${stmt.reason}`
@@ -255,7 +258,7 @@ export const InspectorCleanPrimitiveCard: React.FC<InspectorCleanPrimitiveCardPr
                 {TOOL_TITLES_RU[cleanPrimitive.tool]}
               </h2>
               <p className="text-[12px] text-[var(--tz-muted)] leading-4">
-                чистый .tex
+                Поля исходника · чистый .tex
               </p>
             </div>
           </div>
@@ -550,6 +553,7 @@ export const InspectorCleanPrimitiveCard: React.FC<InspectorCleanPrimitiveCardPr
       </div>
 
       <p className="text-[14px] leading-[20px] text-[var(--tz-muted)] leading-snug">
+        {stmt.reason !== 'macro-path-geometry' && 'Параметры доступны для чтения. '}
         {explainLockedStatement(stmt)}
       </p>
 
