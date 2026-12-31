@@ -514,6 +514,11 @@ export default function App() {
     defaultSpecimen.id === 'optics-clean' ? (initialCleanObj?.objectId ?? null) : null
   );
   const [selectedCstStatementId, setSelectedCstStatementId] = useState<string | null>(null);
+  const [checkedPathSelection, setCheckedPathSelection] = useState<{
+    statementId: string;
+    specimenId: string;
+    entry: ReturnType<typeof getActiveSourceEntry>;
+  } | null>(null);
   const [hoveredPrimitiveId, setHoveredPrimitiveId] = useState<number | null>(null);
   const [referenceImageUrl, setReferenceImageUrl] = useState<string | null>(null);
   const [activeLine, setActiveLine] = useState<number>(() => {
@@ -5564,6 +5569,7 @@ export default function App() {
               }}
               onSelectCstStatement={(stmtId) => {
                 setSelectedCstStatementId(stmtId);
+                setCheckedPathSelection(stmtId === null ? null : { statementId: stmtId, specimenId, entry: currentEntry });
                 if (stmtId === null) return;
                 setSelectedPrimitiveId(null);
                 setSelectedPrimitiveIds([]);
@@ -5768,6 +5774,18 @@ export default function App() {
               onPatchPackageObject={handlePatchPackageObject}
               onDeletePackageObject={handleDeletePackageObject}
               onApplyDirectSourcePatch={pushSourceChange}
+              checkedSourceEdit={checkedPathSelection?.statementId === selectedCstStatementId
+                && checkedPathSelection.specimenId === specimenId && checkedPathSelection.entry === currentEntry ? {
+                revisionKey: JSON.stringify([specimenId, sourceRevision]),
+                apply: (nextSource, labelRu) => {
+                  if (activeDocIdRef.current !== specimenId || getActiveSourceEntry(txStateRef.current) !== currentEntry) {
+                    return false;
+                  }
+                  pushSourceChange(nextSource, labelRu);
+                  setCheckedPathSelection({ ...checkedPathSelection, entry: getActiveSourceEntry(txStateRef.current) });
+                  return true;
+                },
+              } : undefined}
               declaredDataFiles={activeSpecimenMeta.dataDependencies}
               dataDependencyStatuses={dataDepItems}
               dataDependencyLoading={dataDepLoading}

@@ -34,6 +34,7 @@ import { PRIMITIVE_TOOLS, TIKZ_LIBRARIES } from '../domain/catalog';
 import type { ToolId } from '../domain/catalog';
 import { isImeComposingEvent } from './StudioModalShell';
 import { InspectorCleanPrimitiveCard } from './inspector/InspectorCleanPrimitiveCard';
+import type { CheckedInspectorSourceEdit } from './inspector/InspectorRelativeLineEnd';
 import type { CleanParsedPrimitive, TikzStatement } from '../domain/tikz-cst';
 import {
   resolveManualAnchorForDiagnosticCode,
@@ -188,6 +189,7 @@ interface InspectorAndHelpPaneProps {
   onPatchPackageObject?: (objectId: string, patch: PackageObjectSemanticPatch) => void;
   onDeletePackageObject?: (objectId: string) => void;
   onApplyDirectSourcePatch?: (nextSource: string, summaryRu: string) => void;
+  checkedSourceEdit?: CheckedInspectorSourceEdit;
   declaredDataFiles?: string[];
   dataDependencyStatuses?: TauriDataDependencyStatusDto[];
   dataDependencyLoading?: boolean;
@@ -384,6 +386,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
   onPatchPackageObject,
   onDeletePackageObject,
   onApplyDirectSourcePatch,
+  checkedSourceEdit,
   declaredDataFiles = [],
   dataDependencyStatuses = [],
   dataDependencyLoading = false,
@@ -1103,6 +1106,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                 cleanPrimitive={selectedCleanPrimitive}
                 cstStatement={selectedCstStatement}
                 onApplyDirectSourcePatch={onApplyDirectSourcePatch}
+                checkedSourceEdit={checkedSourceEdit}
                 onJumpToLine={onJumpToLine}
                 onDeleteRange={onDeleteSourceRange}
                 onDeleteStatement={onDeleteCstStatement}

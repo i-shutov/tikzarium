@@ -2,6 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { AlertTriangle, Crosshair, Lock, Sparkles, Trash2 } from 'lucide-react';
 import { isImeComposingEvent } from '../StudioModalShell';
 import { computeSourceDigest } from '../../domain/sourceDigest';
+import { getEditableRelativeLineEnd, InspectorRelativeLineEnd } from './InspectorRelativeLineEnd';
+import type { CheckedInspectorSourceEdit } from './InspectorRelativeLineEnd';
 import {
   parseDirectFillBetweenStyle,
   parsePgfKeysAst,
@@ -14,6 +16,7 @@ export interface InspectorCleanPrimitiveCardProps {
   cleanPrimitive: CleanParsedPrimitive | null;
   cstStatement: TikzStatement | null;
   onApplyDirectSourcePatch: (nextSource: string, summaryRu: string) => void;
+  checkedSourceEdit?: CheckedInspectorSourceEdit;
   onJumpToLine: (line: number) => void;
   onDeleteRange?: (startOffset: number, endOffset: number, lineNumber: number) => void;
   onDeleteStatement?: (statementId: string, lineNumber: number) => void;
@@ -167,6 +170,7 @@ export const InspectorCleanPrimitiveCard: React.FC<InspectorCleanPrimitiveCardPr
   cleanPrimitive,
   cstStatement,
   onApplyDirectSourcePatch,
+  checkedSourceEdit,
   onJumpToLine,
   onDeleteRange,
   onDeleteStatement,
@@ -493,6 +497,7 @@ export const InspectorCleanPrimitiveCard: React.FC<InspectorCleanPrimitiveCardPr
 
   // Fallback: non-simple CST statement (multi-segment path, inline node, Class B/C, etc.)
   const stmt = cstStatement!;
+  const relativeLineEnd = checkedSourceEdit ? getEditableRelativeLineEnd(source, stmt) : null;
   const rawSnippet = source.slice(stmt.span.start, stmt.span.end).trim();
   const previewText = rawSnippet.length > 420 ? `${rawSnippet.slice(0, 420)}…` : rawSnippet;
   const rawOptions = stmt.optionsSpan
@@ -514,7 +519,9 @@ export const InspectorCleanPrimitiveCard: React.FC<InspectorCleanPrimitiveCardPr
     >
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-1.5 min-w-0">
-          <Lock className="w-3.5 h-3.5 text-[var(--tz-muted)] shrink-0" />
+          {relativeLineEnd
+            ? <Crosshair className="w-3.5 h-3.5 text-[var(--tz-muted)] shrink-0" />
+            : <Lock className="w-3.5 h-3.5 text-[var(--tz-muted)] shrink-0" />}
           <h2 className="text-[12px] font-semibold text-[var(--tz-text)] truncate">
             {STATEMENT_KIND_RU[stmt.kind]}
           </h2>
@@ -552,10 +559,20 @@ export const InspectorCleanPrimitiveCard: React.FC<InspectorCleanPrimitiveCardPr
         </div>
       </div>
 
-      <p className="text-[14px] leading-[20px] text-[var(--tz-muted)] leading-snug">
-        {stmt.reason !== 'macro-path-geometry' && 'Параметры доступны для чтения. '}
-        {explainLockedStatement(stmt)}
-      </p>
+      {relativeLineEnd && checkedSourceEdit ? (
+        <InspectorRelativeLineEnd
+          key={`${checkedSourceEdit.revisionKey}:${stmt.id}`}
+          source={source}
+          statementId={stmt.id}
+          lineEnd={relativeLineEnd}
+          apply={checkedSourceEdit.apply}
+        />
+      ) : (
+        <p className="text-[14px] leading-[20px] text-[var(--tz-muted)] leading-snug">
+          {stmt.reason !== 'macro-path-geometry' && 'Параметры доступны для чтения. '}
+          {explainLockedStatement(stmt)}
+        </p>
+      )}
 
       {entryGroups.filter(({ entries }) => entries.length > 0).map(({ label, entries }) => (
         <div key={label} className="space-y-1">
