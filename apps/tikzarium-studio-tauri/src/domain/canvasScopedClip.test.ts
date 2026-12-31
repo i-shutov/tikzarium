@@ -45,6 +45,66 @@ test('clips affect only subsequent commands and accumulate in nested scopes', ()
   assert.equal(scene.clips[1].transform, 'matrix(1 0 0 1 100 -100)');
 });
 
+const polygon = String.raw`\clip[even odd rule,nonzero rule] (0,0) -- (2,0) % keep the vertex comment
+  -- (2,2);`;
+
+function scopedClipSource(clip: string) {
+  return String.raw`
+\begin{tikzpicture}
+  \begin{scope}[shift={(1,1)}]
+    \draw (0,0) -- (0,.5);
+    ${clip}
+    \fill[red] (0,0) rectangle (2,2);
+  \end{scope}
+  \draw (0,0) -- (1,0);
+\end{tikzpicture}
+`;
+}
+
+test('a straight clip implicitly closes only its preview and respects its scope', () => {
+  const scene = buildCanvasSceneGeometry(scopedClipSource(polygon), (x) => x, (y) => -y, 1);
+  const explicit = buildCanvasSceneGeometry(scopedClipSource(polygon.replace(';', ' -- cycle;')), (x) => x, (y) => -y, 1);
+  assert.equal(scene.hasUnsupportedClip, false);
+  assert.equal(scene.clips.length, 1);
+  assert.equal(scene.clips[0].d, 'M 0 0 L 2 0 L 2 -2 Z');
+  assert.deepEqual(scene.clips, explicit.clips);
+  assert.equal(scene.clips[0].rule, undefined);
+  assert.equal(scene.clips[0].transform, 'matrix(1 0 0 1 1 -1)');
+  assert.deepEqual(scene.paths.map(({ clipIds }) => clipIds), [[], [scene.clips[0].id], []]);
+  assert.equal([...scene.byLine.values()].flat().find(({ isClip }) => isClip)?.raw, polygon);
+});
+
+test('opaque or incomplete implicit clips close no region and do not leak out of scope', () => {
+  const variants = [
+    polygon.replace('-- (2,2)', String.raw`-- (2,2) \unknown`),
+    polygon.replace('-- (2,2)', '-- (unbound)'),
+    polygon.replace('-- (2,2)', '(2,2)'),
+    polygon.replace('-- (2,2)', '-- (2,2) [rounded corners=1cm]'),
+    polygon.replace('nonzero rule', 'rounded corners=1cm'),
+    polygon.replace('-- (2,2)', '--'),
+    String.raw`\clip (0,0) -- (2,0) .. controls (2,2) and (unbound) .. cycle;`,
+  ];
+  for (const clip of variants) {
+    const scene = buildCanvasSceneGeometry(scopedClipSource(clip), (x) => x, (y) => y, 1);
+    assert.equal(scene.hasUnsupportedClip, true, clip);
+    assert.deepEqual(scene.clips, [], clip);
+    assert.deepEqual(scene.paths.map(({ unsupportedClip }) => unsupportedClip), [false, true, false], clip);
+  }
+});
+
+test('AK-F20_2 preserves the authored cubic closing segment in local clip coordinates', () => {
+  const source = readFileSync(new URL('../../../../roadmap/Tikzarium_Scientific_142_R4/fixtures/AK/F20_2/figure.tex', import.meta.url), 'utf8');
+  const scene = buildCanvasSceneGeometry(source, (x) => x, (y) => -y, 1);
+  const original = scene.byLine.get(63)?.[0];
+  assert.equal(original?.raw, String.raw`\clip (440,389)--(504,529) -- (604,478)
+     .. controls (543,463) and (468,427) .. cycle;`);
+  assert.equal(scene.clips.length, 1);
+  assert.equal(scene.clips[0].d, 'M 440 -389 L 504 -529 L 604 -478 C 543 -463 468 -427 440 -389 Z');
+  assert.equal(scene.clips[0].id, original?.statement.id);
+  assert.deepEqual(scene.byLine.get(65)?.[0]?.clipIds, [scene.clips[0].id]);
+  assert.deepEqual(scene.byLine.get(71)?.[0]?.clipIds, []);
+});
+
 const layeredSource = String.raw`
 \pgfdeclarelayer{background}
 \pgfdeclarelayer{foreground}

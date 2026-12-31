@@ -2061,7 +2061,7 @@ interface LineCommandSpan {
   end: number;
 }
 
-function splitTikzCommandSpansOnLine(line: string): LineCommandSpan[] {
+export function splitTikzCommandSpansOnLine(line: string): LineCommandSpan[] {
   const out: LineCommandSpan[] = [];
   let braceDepth = 0;
   let bracketDepth = 0;

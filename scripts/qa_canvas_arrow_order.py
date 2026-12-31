@@ -133,6 +133,12 @@ def verify_arrow_drag(page):
     expected = source.replace(pair, f"{rotated} {rotated.replace('(1.5,1.5)', '(1.70cm,1.50cm)')}")
     expect(editor).to_have_value(expected)
     expect(arrows).to_have_count(2)
+    expect(front).to_have_attribute('stroke', 'var(--tz-link)')
+    expect(arrows.first).not_to_have_attribute('stroke', 'var(--tz-link)')
+    page.get_by_test_id('inspector-clean-primitive-card').get_by_role('button', name='Удалить элемент', exact=True).click()
+    expect(editor).to_have_value(expected.replace(rotated.replace('(1.5,1.5)', '(1.70cm,1.50cm)'), '', 1))
+    page.get_by_role('button', name='Отменить правку (Undo)', exact=True).click()
+    expect(editor).to_have_value(expected)
     page.get_by_role('button', name='Отменить правку (Undo)', exact=True).click()
     expect(editor).to_have_value(source)
 

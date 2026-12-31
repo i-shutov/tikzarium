@@ -5,7 +5,10 @@ import test from 'node:test';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { CanvasCleanSceneLayer } from '../components/canvas/CanvasCleanSceneLayer';
+import { mapPackageSceneStatements } from '../components/canvas/canvasPackageSelection';
+import { buildCanvasSceneGeometry } from '../components/canvas/canvasSceneGeometry';
 import { findMatchingCleanSelection } from './cleanLatexPreview';
+import { parseScenePackageObjects } from './packageCanvasSemantics';
 import { patchCleanPrimitiveInSource } from './tikz-cst/cleanPrimitiveBridge';
 import { parseCleanNodeSpec, resolveArrowNodeSketch } from './tikz-cst/relationalGeometrySolver';
 
@@ -23,6 +26,19 @@ function outline(source: string) {
   assert.ok(spec);
   return resolveArrowNodeSketch(spec);
 }
+
+test('one line of repeated commands maps each package object to its own CST span', () => {
+  const command = '\\draw[blue,->,very thick] (0,1.5) -- (3,1.5);';
+  const source = ['\\begin{tikzpicture}', Array(225).fill(command).join(' '), '\\end{tikzpicture}'].join('\r\n');
+  const objects = parseScenePackageObjects(source);
+  const geometry = buildCanvasSceneGeometry(source, (x) => x, (y) => y, 1);
+  const mapped = mapPackageSceneStatements(source, objects, geometry.byLine);
+  assert.equal(objects.length, 225);
+  assert.equal(mapped.size, 225);
+  for (const [index, object] of objects.entries()) {
+    assert.equal(mapped.get(object.objectId)?.statement.span.start, source.indexOf(command) + index * (command.length + 1));
+  }
+});
 
 test('SV-035 literal single arrow contour agrees with its compiled PDF edge vectors', () => {
   const original = fixture.match(/\\node \[draw, single arrow,[\s\S]*?at \(#1\) \{\};/)?.[0];

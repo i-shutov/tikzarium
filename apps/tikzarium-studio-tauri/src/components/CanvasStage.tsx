@@ -121,7 +121,8 @@ import type {
   AtomicFigureProfileId,
   ContextualRailToolId,
 } from '../domain/atomicFigureProfile';
-import { PACKAGE_CANVAS_TOOLS, splitTikzCommandsOnLine } from '../domain/packageCanvasSemantics';
+import { PACKAGE_CANVAS_TOOLS } from '../domain/packageCanvasSemantics';
+import { mapPackageSceneStatements } from './canvas/canvasPackageSelection';
 import type {
   PackageCanvasToolSpec,
   PackageToolId,
@@ -247,7 +248,7 @@ interface CanvasStageProps {
   isBeamerActive?: boolean;
   onOpenProfileWorkshop?: () => void;
   selectedCstStatementId?: string | null;
-  onSelectCstStatement?: (statementId: string | null) => void;
+  onSelectCstStatement?: (statementId: string | null, packageObjectId?: string) => void;
   selectedCleanPrimitive?: CleanParsedPrimitive | null;
   onPatchCleanPrimitive?: (statementId: string, values: Record<string, string>) => void;
   onDuplicateCleanPrimitive?: (statementId: string) => void;
@@ -264,7 +265,7 @@ interface CanvasStageProps {
     startCm: { x: number; y: number },
     endCm: { x: number; y: number }
   ) => void;
-  onMovePackageObjectCm?: (objectId: string, dxCm: number, dyCm: number) => void;
+  onMovePackageObjectCm?: (objectId: string, dxCm: number, dyCm: number, statementId?: string) => void;
   onDeletePackageObject?: (objectId: string) => void;
   pdfUnderlay?: {
     enabled: boolean;
@@ -475,6 +476,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
   cleanHandleDragRef.current = cleanHandleDrag;
   const [pkgMoveDrag, setPkgMoveDrag] = useState<{
     objectId: string;
+    sourceAtPointerDown?: string;
     localTransform?: Affine2D;
     arrowStatementId?: string;
     originCm: { x: number; y: number };
@@ -769,21 +771,10 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
   ), [source, stageBounds.minXCm, stageBounds.maxYCm]);
   const arrowNodes = useMemo(() => collectArrowNodes(source ?? '', sceneGeometry), [source, sceneGeometry]);
   const arrowNodesById = useMemo(() => new Map(arrowNodes.map((item) => [item.statement.id, item])), [arrowNodes]);
-  const packageSceneStatements = useMemo(() => new Map(packageObjects.map((obj) => {
-    const candidates = sceneGeometry.byLine.get(obj.startLine) ?? [];
-    const snippet = obj.rawSnippet.trim();
-    const exact = candidates.filter((candidate) => candidate.raw.trim() === snippet);
-    if (!exact.length) return [obj.objectId, candidates.length === 1 ? candidates[0] : undefined];
-    const matchingCommand = exact.filter(({ statement: { span } }) => {
-      if (span.lineStart !== span.lineEnd || !source) return exact.length === 1;
-      const start = source.lastIndexOf('\n', span.start - 1) + 1;
-      const commands = splitTikzCommandsOnLine(source.slice(start, span.end));
-      const index = commands.length - 1;
-      const lineId = `pkg-L${obj.startLine}`;
-      return commands[index] === snippet && obj.objectId === (index === 0 ? lineId : `${lineId}-c${index}`);
-    });
-    return [obj.objectId, matchingCommand.length === 1 ? matchingCommand[0] : undefined];
-  })), [packageObjects, sceneGeometry, source]);
+  const packageSceneStatements = useMemo(
+    () => mapPackageSceneStatements(source ?? '', packageObjects, sceneGeometry.byLine),
+    [packageObjects, sceneGeometry, source],
+  );
   const renderedSceneIds = useMemo(() => new Set(sceneGeometry.paths.map(({ statement }) => statement.id)), [sceneGeometry]);
   const paintInSceneOrder = arrowNodes.length > 0 || sceneGeometry.hasExplicitLayerOrder;
   const suppressedPackagePaths = useMemo(() => new Set(packageObjects.filter((obj) => {
@@ -1197,14 +1188,19 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
     }
 
     if (pkgMoveDrag) {
+      if (pkgMoveDrag.sourceAtPointerDown !== source) {
+        setPkgMoveDrag(null);
+        return;
+      }
       if (Math.abs(pkgMoveDrag.deltaCm.x) >= 0.01 || Math.abs(pkgMoveDrag.deltaCm.y) >= 0.01) {
         onMovePackageObjectCm?.(
           pkgMoveDrag.objectId,
           pkgMoveDrag.deltaCm.x,
-          pkgMoveDrag.deltaCm.y
+          pkgMoveDrag.deltaCm.y,
+          pkgMoveDrag.arrowStatementId,
         );
       } else if (pkgMoveDrag.arrowStatementId) {
-        onSelectCstStatement?.(pkgMoveDrag.arrowStatementId);
+        onSelectCstStatement?.(pkgMoveDrag.arrowStatementId, pkgMoveDrag.objectId);
       }
       setPkgMoveDrag(null);
       return;
@@ -2190,14 +2186,15 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
     if (event.button !== 0 || spaceHeld || activeTool !== 'select') return;
     event.stopPropagation();
     onSelectPrimitive(null, false);
-    onSelectPackageObject?.(object.objectId);
+    if (arrow && onSelectCstStatement) onSelectCstStatement(arrow.statement.id, object.objectId);
+    else onSelectPackageObject?.(object.objectId);
     if (!onMovePackageObjectCm) return;
     svgRef.current?.setPointerCapture(event.pointerId);
     const originCm = clientToCm(event.clientX, event.clientY, true);
     const item = packageSceneStatements.get(object.objectId);
     const localTransform = arrow ? arrow.anchorTransform
       : object.kind.startsWith('clean-') && item?.transform ? item.ctm?.ctm : undefined;
-    setPkgMoveDrag({ objectId: object.objectId, localTransform, arrowStatementId: arrow?.statement.id,
+    setPkgMoveDrag({ objectId: object.objectId, sourceAtPointerDown: source, localTransform, arrowStatementId: arrow?.statement.id,
       originCm, deltaCm: { x: 0, y: 0 } });
   };
 

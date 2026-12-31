@@ -8,8 +8,9 @@ import {
   parsePgfKeysAst,
   parseTikzCst,
   resolveTikzCoord,
+  skipWsAndComments,
 } from '../../domain/tikz-cst';
-import type { CtmState, PathActionGraph, TikzCstDocument, TikzStatement } from '../../domain/tikz-cst';
+import type { CtmState, PathActionGraph, PathSegment, TikzCstDocument, TikzStatement } from '../../domain/tikz-cst';
 import { collectNamedCalcSketchNodes } from './namedCalcSketch';
 
 export interface CanvasSceneStatement {
@@ -90,6 +91,20 @@ export function toCanvasSvgTransform(
   ]);
 }
 
+function isStraightClipSegment(segment: PathSegment) {
+  return Boolean(segment.coordRaw) && (segment.kind === 'lineTo' || segment.kind === 'hvTo' || segment.kind === 'vhTo');
+}
+
+function hasCompleteClipPath(source: string, graph: PathActionGraph, start: number, end: number) {
+  if (graph.endOffset !== end || source[end - 1] !== ';') return false;
+  let cursor = start;
+  return graph.segments.every((segment) => {
+    if (segment.inlineNodes.length || skipWsAndComments(source, cursor, segment.startOffset) !== segment.startOffset) return false;
+    cursor = segment.endOffset;
+    return true;
+  }) && skipWsAndComments(source, cursor, end - 1) === end - 1;
+}
+
 export function buildCanvasSceneGeometry(
   source: string,
   cmToSvgX: (cm: number) => number,
@@ -112,6 +127,52 @@ export function buildCanvasSceneGeometry(
   const x0 = cmToSvgX(0);
   const y0 = cmToSvgY(0);
 
+  function clipCoordinatesResolve(segments: readonly PathSegment[], absolute = false) {
+    return segments.every(({ coordRaw, control1Raw, control2Raw }) =>
+      [coordRaw, control1Raw, control2Raw].every((coordinate) => {
+        if (!coordinate) return true;
+        const point = resolveTikzCoord(coordinate, { env, currentPoint: { x: 0, y: 0 } });
+        return point.ok && Number.isFinite(point.x) && Number.isFinite(point.y) && (!absolute || !point.isRelative);
+      }));
+  }
+
+  function getClipD(item: CanvasSceneStatement) {
+    const { statement, raw, graph, d, ctm } = item;
+    if (!graph || statement.decidability !== 'class-a' || ctm?.hasTransformCanvasWarning) return undefined;
+    const { segments } = graph;
+    const [start, shape] = segments;
+    if (start?.kind !== 'moveTo' || !start.coordRaw) return undefined;
+    const bodyStart = statement.optionsSpan?.end ?? statement.span.start + statement.head.length;
+    const complete = hasCompleteClipPath(source, graph, bodyStart, statement.span.end);
+    const last = segments.at(-1);
+    const closedShape = segments.length === 2 &&
+      (shape.kind === 'rectangle' || shape.kind === 'circle' || shape.kind === 'ellipse');
+    const closedPolygon = segments.length >= 4 && last?.kind === 'cycle' && segments.slice(1, -1).every(isStraightClipSegment);
+    if (complete && (closedShape || closedPolygon) && d && /[LA]/.test(d) && clipCoordinatesResolve(segments)) return d;
+
+    // The added geometry only covers pure clipping and literal fill-rule keys.
+    const options = graph.optionsRaw ? parsePgfKeysAst(graph.optionsRaw.slice(1, -1)) : [];
+    if (ctm?.canvasPlane || (graph.action !== 'clip' && graph.action !== 'path') || options.some(({ keyRaw, valueRaw }) =>
+      valueRaw !== undefined || (keyRaw !== 'clip' && keyRaw !== 'even odd rule' && keyRaw !== 'nonzero rule'))) return undefined;
+
+    const edges = segments.slice(1);
+    if (complete && d && (edges.length >= 2 || edges[0]?.kind === 'hvTo' || edges[0]?.kind === 'vhTo') &&
+        edges.every(isStraightClipSegment) && clipCoordinatesResolve(segments)) return `${d} Z`;
+
+    if (last?.kind !== 'cycle' || source.slice(last.startOffset, last.endOffset) !== 'cycle') return undefined;
+    // PGF substitutes the start of the subpath as the target of a terminal curve-to cycle.
+    // Reparse only the SVG input. Keep the CST and its source offsets from the original path.
+    const expanded = raw.slice(0, last.startOffset - statement.span.start) + start.coordRaw + ' -- cycle' +
+      raw.slice(last.endOffset - statement.span.start);
+    const curved = parsePathActionGraph(expanded);
+    if (!curved || curved.segments.length < 4 || curved.segments.at(-2)?.kind !== 'bezierControls' ||
+        curved.segments.at(-1)?.kind !== 'cycle' ||
+        !curved.segments.slice(1, -2).every(isStraightClipSegment) ||
+        !hasCompleteClipPath(expanded, curved, bodyStart - statement.span.start, expanded.length) ||
+        !clipCoordinatesResolve(curved.segments, true)) return undefined;
+    return buildPathSvgD(curved, { env }, cmToSvg) || undefined;
+  }
+
   const walk = (statements: readonly TikzStatement[], inherited: readonly string[], unresolved: boolean, layerRank: number) => {
     let clipIds = inherited;
     let unsupportedClip = unresolved;
@@ -132,18 +193,11 @@ export function buildCanvasSceneGeometry(
       else byLine.set(statement.span.lineStart, [item]);
 
       if (isClip) {
-        const segments = graph?.segments ?? [];
-        const [start, shape] = segments;
-        const closedShape = segments.length === 2 && start.kind === 'moveTo' &&
-          (shape.kind === 'rectangle' || shape.kind === 'circle' || shape.kind === 'ellipse');
-        const closedPolygon = segments.length >= 4 && start.kind === 'moveTo' &&
-          segments.at(-1)?.kind === 'cycle' && segments.slice(1, -1).every((segment) =>
-            segment.kind === 'lineTo' || segment.kind === 'hvTo' || segment.kind === 'vhTo');
-        const coordinatesResolve = (closedShape || closedPolygon) && segments.every((segment) =>
-          !segment.coordRaw || resolveTikzCoord(segment.coordRaw, { env, currentPoint: { x: 0, y: 0 } }).ok);
-        if (d && coordinatesResolve && !ctm?.hasTransformCanvasWarning && /[LA]/.test(d)) {
+        const clipD = getClipD(item);
+        if (clipD) {
           const id = statement.id;
-          clips.push({ id, d, transform, rule: options.some(({ keyName }) => keyName === 'even odd rule') ? 'evenodd' : undefined });
+          const rule = options.filter(({ keyRaw }) => keyRaw === 'even odd rule' || keyRaw === 'nonzero rule').at(-1)?.keyRaw;
+          clips.push({ id, d: clipD, transform, rule: rule === 'even odd rule' ? 'evenodd' : undefined });
           clipIds = [...clipIds, id];
         } else {
           unsupportedClip = true;

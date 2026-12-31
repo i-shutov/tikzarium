@@ -1794,13 +1794,26 @@ export default function App() {
   );
 
   const handleMovePackageObjectCm = useCallback(
-    (objectId: string, dxCm: number, dyCm: number) => {
+    (objectId: string, dxCm: number, dyCm: number, statementId?: string) => {
+      if (activeDocIdRef.current !== specimenId || liveSourceRef.current.source !== source) return;
       const res = translatePackageObjectInSource(source, objectId, dxCm, dyCm);
       if (res.ok && res.nextSource !== source) {
         pushSourceChange(res.nextSource, res.summaryRu);
       }
+      if (!statementId) return;
+      const entry = getActiveSourceEntry(txStateRef.current);
+      const matched = findMatchingCleanSelection(entry.source, { statementId, packageObjectId: objectId });
+      if (matched.cstStatement?.id !== statementId || matched.packageObject?.objectId !== objectId) {
+        setSelectedCstStatementId(null);
+        setSelectedPackageObjectId(null);
+        setCheckedInspectorSelection(null);
+        return;
+      }
+      setSelectedCstStatementId(statementId);
+      setSelectedPackageObjectId(objectId);
+      setCheckedInspectorSelection({ kind: 'path', id: statementId, specimenId, entry });
     },
-    [pushSourceChange, source]
+    [pushSourceChange, source, specimenId]
   );
 
   const handlePatchPackageObject = useCallback(
@@ -5628,13 +5641,13 @@ export default function App() {
                         activeLine);
                 handleDeleteCstStatement(stmtId, ln);
               }}
-              onSelectCstStatement={(stmtId) => {
+              onSelectCstStatement={(stmtId, packageObjectId) => {
                 setSelectedCstStatementId(stmtId);
                 setCheckedInspectorSelection(stmtId === null ? null : { kind: 'path', id: stmtId, specimenId, entry: currentEntry });
                 if (stmtId === null) return;
                 setSelectedPrimitiveId(null);
                 setSelectedPrimitiveIds([]);
-                const matched = findMatchingCleanSelection(source, { statementId: stmtId });
+                const matched = findMatchingCleanSelection(source, { statementId: stmtId, packageObjectId });
                 setSelectedPackageObjectId(matched.packageObject?.objectId ?? null);
                 const ln = matched.lineNumber;
                 if (ln !== null) {
