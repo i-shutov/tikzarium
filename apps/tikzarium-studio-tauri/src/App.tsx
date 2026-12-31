@@ -5665,6 +5665,12 @@ export default function App() {
             />
           );
 
+          const jumpFromInspector = (line: number) => {
+            if (layoutFocus === 'focus-canvas') setLayoutFocus('tri-pane');
+            if (isHorizontalSplitDock) setSplitCodeCollapsed(false);
+            requestJumpToLine(line);
+          };
+
           const inspectorPaneNode = (
             <InspectorAndHelpPane
               pdfOnly={canvasMode === 'pdf'}
@@ -5699,10 +5705,11 @@ export default function App() {
               }}
               onConstructGeometry={handleConstructGeometry}
               diagnostics={diagnostics}
-              onJumpToLine={(ln) => {
-                if (layoutFocus === 'focus-canvas') setLayoutFocus('tri-pane');
-                if (isHorizontalSplitDock) setSplitCodeCollapsed(false);
-                requestJumpToLine(ln);
+              onJumpToLine={jumpFromInspector}
+              onJumpToPdfSource={(line) => {
+                handleSelectPrimitiveOnCanvas(null);
+                handleSelectPackageObject(null);
+                jumpFromInspector(line);
               }}
               onApplyQuickFix={handleApplyQuickFix}
               onQuickConnectLibrary={(libName) => {

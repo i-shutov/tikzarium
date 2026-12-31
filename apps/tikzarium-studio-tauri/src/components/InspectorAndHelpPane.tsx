@@ -133,6 +133,7 @@ export interface CompositeCanvasLayersState {
 
 interface InspectorAndHelpPaneProps {
   pdfOnly?: boolean;
+  onJumpToPdfSource: (line: number) => void;
   ownedPrimitives: OwnedPrimitive[];
   selectedPrimitive: OwnedPrimitive | null;
   selectedPrimitives: OwnedPrimitive[];
@@ -328,6 +329,7 @@ function DisclosureChevron({ expanded }: { expanded: boolean }) {
 
 export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
   pdfOnly = false,
+  onJumpToPdfSource,
   ownedPrimitives,
   selectedPrimitive,
   selectedPrimitives,
@@ -1082,7 +1084,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
         {activeTab === 'object' && (
           <>
             {pdfOnly && source !== undefined && (
-              <InspectorPdfSourceCard source={source} onJumpToLine={onJumpToLine} />
+              <InspectorPdfSourceCard source={source} onJumpToLine={onJumpToPdfSource} />
             )}
             {hasSelection && (
               <div className="shrink-0 flex justify-end items-center px-3 py-1 border-b border-[var(--tz-outline)]">

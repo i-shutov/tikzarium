@@ -17,6 +17,33 @@ CASES = {
 }
 
 
+def verify_navigation_clears_previous_canvas_selection(page, url):
+    page.goto(url)
+    source = '\\begin{tikzpicture}\n  \\draw (0,0) -- (1,0);\n  \\draw (0,1) -- (1,1);\n\\end{tikzpicture}\n'
+    editor = load_source(page, source)
+    paths = page.get_by_test_id('canvas-clean-scene-layer').locator('path[data-cst-statement-id]')
+    expect(paths).to_have_count(2)
+    point = paths.last.evaluate('''el => {
+      const local = el.getPointAtLength(el.getTotalLength() / 2);
+      const point = local.matrixTransform(el.getScreenCTM());
+      return [point.x, point.y];
+    }''')
+    page.mouse.click(*point)
+    old_card = page.get_by_test_id('inspector-clean-primitive-card')
+    expect(old_card.get_by_role('button', name='Стр. 3')).to_be_visible()
+
+    page.get_by_test_id('canvas-mode-pdf-btn').click()
+    expect(old_card.get_by_role('button', name='Стр. 3')).to_be_visible()
+    card = page.get_by_test_id('inspector-pdf-source-card')
+    card.get_by_role('button', name='Объекты исходника').click()
+    row = card.get_by_role('button').filter(has=page.get_by_text('Стр. 2', exact=True))
+    row.click()
+    expect(editor).to_be_focused()
+    expect(old_card).to_have_count(0)
+    expect(editor).to_have_value(source)
+    print('PDF source navigation clears the previous canvas selection without editing')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--url', required=True, help='URL of the running Studio frontend')
@@ -78,6 +105,8 @@ def main():
             assert not errors, errors
             page.close()
             print(f'{case}: PDF source navigation, exact line, unchanged source, and updated line PASS')
+        page = browser.new_page(viewport={'width': 1440, 'height': 900})
+        verify_navigation_clears_previous_canvas_selection(page, args.url)
         browser.close()
 
 
