@@ -504,8 +504,10 @@ function Invoke-M4W4DeployRollback {
     }
 
     Add-Type -AssemblyName System.IO.Compression.FileSystem
-    $sandboxRoot = Join-Path ([IO.Path]::GetTempPath()) ('tikzarium-m4-w4-' + [Guid]::NewGuid().ToString('N').Substring(0, 8))
+    $tempRoot = (Resolve-Path -LiteralPath ([IO.Path]::GetTempPath())).ProviderPath
+    $sandboxRoot = Join-Path $tempRoot ('tikzarium-m4-w4-' + [Guid]::NewGuid().ToString('N').Substring(0, 8))
     $deployDir = Join-Path $sandboxRoot 'Тест с пробелом'
+    $createdSandbox = $false
 
     $verifiedCount = 0
     $doctorExit = $null
@@ -514,7 +516,9 @@ function Invoke-M4W4DeployRollback {
     $manifestError = $null
 
     try {
-        New-Item -ItemType Directory -Path $deployDir -Force | Out-Null
+        New-Item -ItemType Directory -Path $sandboxRoot | Out-Null
+        $createdSandbox = $true
+        New-Item -ItemType Directory -Path $deployDir | Out-Null
         [System.IO.Compression.ZipFile]::ExtractToDirectory($zipFull, $deployDir)
 
         $bundleRoot = Join-Path $deployDir 'Tikzarium-Studio-Tauri'
@@ -563,8 +567,15 @@ function Invoke-M4W4DeployRollback {
     } catch {
         $manifestError = $_.Exception.Message
     } finally {
-        if (Test-Path -LiteralPath $sandboxRoot) {
-            Remove-Item -LiteralPath $sandboxRoot -Recurse -Force
+        if ($createdSandbox -and (Test-Path -LiteralPath $sandboxRoot)) {
+            $resolvedSandbox = (Resolve-Path -LiteralPath $sandboxRoot).ProviderPath
+            $sandbox = Get-Item -LiteralPath $resolvedSandbox -Force
+            if ($resolvedSandbox -ine $sandboxRoot -or
+                (Split-Path -LiteralPath $resolvedSandbox).TrimEnd('\') -ine $tempRoot.TrimEnd('\') -or
+                ($sandbox.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+                throw "Unexpected W4 sandbox path, refusing cleanup: $resolvedSandbox"
+            }
+            Remove-Item -LiteralPath $resolvedSandbox -Recurse -Force
         }
     }
 
