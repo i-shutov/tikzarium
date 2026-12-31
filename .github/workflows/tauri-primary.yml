@@ -4,19 +4,25 @@ on:
   push:
     branches: [main, develop]
     paths:
+      - 'Cargo.toml'
       - 'apps/tikzarium-studio-tauri/**'
       - 'fixtures/tikz-semantics/**'
       - '.github/workflows/tauri-primary.yml'
+      - 'scripts/package_tauri_windows_portable.py'
       - 'scripts/qa_tauri_*'
+      - 'crates/tikzarium-cli/**'
       - 'crates/tikzarium-core/**'
       - 'crates/tikzarium-extensions/**'
   pull_request:
     branches: [main, develop]
     paths:
+      - 'Cargo.toml'
       - 'apps/tikzarium-studio-tauri/**'
       - 'fixtures/tikz-semantics/**'
       - '.github/workflows/tauri-primary.yml'
+      - 'scripts/package_tauri_windows_portable.py'
       - 'scripts/qa_tauri_*'
+      - 'crates/tikzarium-cli/**'
       - 'crates/tikzarium-core/**'
       - 'crates/tikzarium-extensions/**'
   workflow_dispatch:
@@ -295,8 +301,7 @@ jobs:
             --app $appExe `
             --cli $cliExe `
             --source-sha $env:TIKZARIUM_SOURCE_SHA `
-            --out-zip $zipPath `
-            --version 1.1.0
+            --out-zip $zipPath
           if ($LASTEXITCODE -ne 0) { throw 'Windows portable ZIP packaging failed' }
           python -B scripts/package_tauri_windows_portable.py `
             --audit `

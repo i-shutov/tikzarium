@@ -19,6 +19,7 @@ import struct
 import subprocess
 import sys
 import tempfile
+import tomllib
 import zipfile
 
 _SCRIPTS_DIR = str(Path(__file__).resolve().parent)
@@ -29,7 +30,8 @@ from package_n5_preview import WIN, check_binary, fixture  # noqa: E402
 
 ROOT = "Tikzarium-Studio-Tauri/"
 PLATFORM = "windows-x86_64"
-DEFAULT_VERSION = "1.1.0"
+REPO_ROOT = Path(_SCRIPTS_DIR).parent
+STUDIO_ROOT = Path("apps/tikzarium-studio-tauri")
 SOURCE_SHA_RE = re.compile(r"[0-9a-f]{40}\Z")
 MEMBERS = frozenset({
     "tikzarium-studio-tauri.exe",
@@ -51,8 +53,40 @@ def validate_source_sha(source_sha: str) -> None:
 
 
 def validate_version(version: str) -> None:
-    if not version or any(ch in version for ch in ("\r", "\n", "\x00")):
+    if not isinstance(version, str) or not version or any(ch in version for ch in ("\r", "\n", "\x00")):
         raise ValueError(f"Invalid version string: {version!r}")
+
+
+def checkout_version(expected: str | None = None, *, repo_root: Path = REPO_ROOT) -> str:
+    manifests = {
+        Path("Cargo.toml"): (("workspace", "package", "version"),),
+        STUDIO_ROOT / "src-tauri/Cargo.toml": (("package", "version"),),
+        STUDIO_ROOT / "src-tauri/tauri.conf.json": (("version",),),
+        STUDIO_ROOT / "package.json": (("version",),),
+        STUDIO_ROOT / "package-lock.json": (("version",), ("packages", "", "version")),
+    }
+    versions = {}
+    for path, fields in manifests.items():
+        with (repo_root / path).open("rb") as source:
+            manifest = tomllib.load(source) if path.suffix == ".toml" else json.load(source)
+        for field in fields:
+            locator = f"{path.as_posix()} {field!r}"
+            value = manifest
+            try:
+                for key in field:
+                    value = value[key]
+            except (KeyError, TypeError) as exc:
+                raise ValueError(f"Missing version field in {locator}") from exc
+            validate_version(value)
+            versions[locator] = value
+
+    canonical = next(iter(versions.values()))
+    for locator, value in versions.items():
+        if value != canonical:
+            raise ValueError(f"{locator} version {value!r} differs from workspace version {canonical!r}")
+    if expected is not None and expected != canonical:
+        raise ValueError(f"Requested version {expected!r} differs from workspace version {canonical!r}")
+    return canonical
 
 
 def check_pe64_binaries(app_bytes: bytes, cli_bytes: bytes) -> None:
@@ -139,7 +173,8 @@ def write_zip(out_zip: Path, files: dict[str, tuple[bytes, int]]) -> None:
             zf.writestr(info, data, compress_type=zipfile.ZIP_DEFLATED, compresslevel=8)
 
 
-def package_bundle(app: Path, cli: Path, source_sha: str, out_zip: Path, version: str = DEFAULT_VERSION) -> dict:
+def package_bundle(app: Path, cli: Path, source_sha: str, out_zip: Path, version: str | None = None) -> dict:
+    version = checkout_version(version)
     app_bytes = app.read_bytes()
     cli_bytes = cli.read_bytes()
     files = make_bundle(app_bytes, cli_bytes, source_sha, version)
@@ -164,11 +199,11 @@ def audit_bundle(
     app: Path,
     cli: Path,
     source_sha: str,
-    version: str = DEFAULT_VERSION,
+    version: str | None = None,
     run_extracted_cli: bool = False,
 ) -> dict:
     validate_source_sha(source_sha)
-    validate_version(version)
+    version = checkout_version(version)
     native_app = app.read_bytes()
     native_cli = cli.read_bytes()
     check_pe64_binaries(native_app, native_cli)
@@ -196,7 +231,10 @@ def audit_bundle(
         readme_text = readme_bytes.decode("utf-8")
     except UnicodeDecodeError as exc:
         raise ValueError("README_RU.md is not valid UTF-8") from exc
-    if source_sha not in readme_text or version not in readme_text or "webviewInstallMode: skip" not in readme_text:
+    readme_lines = readme_text.splitlines()
+    if (f"Источник (полный Git SHA): {source_sha}" not in readme_lines
+            or f"Версия: {version}" not in readme_lines
+            or "webviewInstallMode: skip" not in readme_text):
         raise ValueError("README_RU.md missing required source_sha, version, or webviewInstallMode: skip policy")
 
     expected_manifest = "".join(
@@ -241,6 +279,7 @@ def audit_bundle(
         "members_verified": len(items),
         "app_pe_subsystem": 2,
         "cli_pe_subsystem": 3,
+        "binary_version_audit": "NOT_RUN",
         "webview_install_mode": "skip",
         "tex_or_fonts_bundled": False,
         "hosted_extracted_cli": "NOT_RUN",
@@ -256,7 +295,11 @@ def audit_bundle(
             folder.mkdir(parents=True, exist_ok=True)
             binary = folder / "tikzarium-cli.exe"
             binary.write_bytes(items["tikzarium-cli.exe"])
+            studio_binary = folder / "tikzarium-studio-tauri.exe"
+            studio_binary.write_bytes(items["tikzarium-studio-tauri.exe"])
             env = dict(os.environ, TIKZARIUM_XELATEX="Z:/no-external-tex/disabled.exe")
+            result.update(audit_extracted_windows_versions(studio_binary, binary, version, env))
+            result["binary_version_audit"] = "PASS"
             child = subprocess.run(
                 [str(binary), "help", "tikz.circle"],
                 cwd=folder,
@@ -277,6 +320,54 @@ def audit_bundle(
             result["cli_stdout_excerpt"] = child.stdout[:700]
 
     return result
+
+
+def audit_extracted_windows_versions(app: Path, cli: Path, version: str, env: dict[str, str]) -> dict[str, str]:
+    pe_metadata = subprocess.run(
+        [
+            "powershell.exe", "-NoProfile", "-NonInteractive", "-Command",
+            "$info = [Diagnostics.FileVersionInfo]::GetVersionInfo($env:TIKZARIUM_PORTABLE_APP); "
+            "[Console]::WriteLine($info.FileVersion); [Console]::WriteLine($info.ProductVersion)",
+        ],
+        env=dict(env, TIKZARIUM_PORTABLE_APP=str(app)),
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        timeout=30,
+        check=False,
+    )
+    if pe_metadata.returncode != 0 or pe_metadata.stdout.splitlines() != [version, version]:
+        raise ValueError(
+            f"Studio PE FileVersion and ProductVersion must both equal {version!r}: "
+            f"exit={pe_metadata.returncode}, stdout={pe_metadata.stdout[:500]!r}, "
+            f"stderr={pe_metadata.stderr[:500]!r}"
+        )
+
+    cli_description = subprocess.run(
+        [str(cli), "control"],
+        cwd=cli.parent,
+        env=env,
+        input='{"id":1,"op":"api.describe","params":{}}\n',
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        timeout=30,
+        check=False,
+    )
+    try:
+        description = json.loads(cli_description.stdout)
+        cli_version = description["result"]["version"] if description["ok"] is True else None
+    except (ValueError, KeyError, TypeError):
+        cli_version = None
+    if cli_description.returncode != 0 or cli_version != version:
+        raise ValueError(
+            f"Extracted Windows CLI runtime version must equal {version!r}: "
+            f"exit={cli_description.returncode}, version={cli_version!r}, "
+            f"stderr={cli_description.stderr[:500]!r}"
+        )
+    return {"app_file_version": version, "app_product_version": version, "cli_runtime_version": cli_version}
 
 
 def _make_synthetic_pe64(subsystem: int) -> bytes:
@@ -314,6 +405,7 @@ def _expect_fail(label: str, fn) -> None:
 
 def run_self_test() -> dict:
     dummy_sha = "a" * 40
+    version = checkout_version()
     with tempfile.TemporaryDirectory(prefix="tikzarium-tauri-pkg-selftest-") as tmp:
         root = Path(tmp)
         app_path = root / "tikzarium-studio-tauri.exe"
@@ -324,11 +416,14 @@ def run_self_test() -> dict:
         app_path.write_bytes(_make_synthetic_pe64(2))
         cli_path.write_bytes(_make_synthetic_pe64(3))
 
-        pkg_res = package_bundle(app_path, cli_path, dummy_sha, zip_path, DEFAULT_VERSION)
-        audit_res = audit_bundle(zip_path, app_path, cli_path, dummy_sha, DEFAULT_VERSION, run_extracted_cli=False)
+        pkg_res = package_bundle(app_path, cli_path, dummy_sha, zip_path)
+        audit_res = audit_bundle(zip_path, app_path, cli_path, dummy_sha, version)
         report_path.write_text(json.dumps(audit_res, ensure_ascii=False, indent=2, sort_keys=True) + "\n", encoding="utf-8")
         assert audit_res["status"] == "PASS_WINDOWS_PORTABLE_PACKAGE_NOT_PHYSICAL_WIN10"
         assert audit_res["members_verified"] == 6
+        assert audit_res["binary_version_audit"] == "NOT_RUN"
+        assert pkg_res["version"] == audit_res["version"] == version
+        _expect_fail("mismatched explicit version", lambda: package_bundle(app_path, cli_path, dummy_sha, zip_path, version + ".1"))
 
         # 1. Tamper MANIFEST.sha256
         tampered_manifest_zip = root / "tampered-manifest.zip"
@@ -371,7 +466,7 @@ def run_self_test() -> dict:
         return {
             "status": "SELF_TEST_PASS",
             "packaged_archive_sha256": pkg_res["archive_sha256"],
-            "tamper_checks": ["manifest", "provenance", "subsystem", "extra_entry", "missing_entry"],
+            "tamper_checks": ["version_override", "manifest", "provenance", "subsystem", "extra_entry", "missing_entry"],
         }
 
 
@@ -391,9 +486,9 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--source-sha", help="Exact 40-char lowercase hex git commit SHA")
     p.add_argument("--out-zip", type=Path, help="Output ZIP path (for --package)")
     p.add_argument("--zip", type=Path, help="Input ZIP path (for --audit)")
-    p.add_argument("--version", default=DEFAULT_VERSION, help=f"Candidate version (default: {DEFAULT_VERSION})")
+    p.add_argument("--version", help="Require this exact version from the checkout's workspace Cargo.toml")
     p.add_argument("--out-report", type=Path, help="Optional JSON audit report path (for --audit)")
-    p.add_argument("--run-extracted-cli", action="store_true", help="On Windows, extract CLI to Cyrillic+space dir and run help tikz.circle")
+    p.add_argument("--run-extracted-cli", action="store_true", help="On Windows, audit extracted Studio and CLI versions and run CLI help")
     return p
 
 
@@ -429,7 +524,7 @@ def main() -> int:
                 )
             print(console_json(res))
             return 0
-    except (ValueError, RuntimeError, OSError, zipfile.BadZipFile) as exc:
+    except (ValueError, RuntimeError, OSError, subprocess.TimeoutExpired, zipfile.BadZipFile) as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 1
     return 0
