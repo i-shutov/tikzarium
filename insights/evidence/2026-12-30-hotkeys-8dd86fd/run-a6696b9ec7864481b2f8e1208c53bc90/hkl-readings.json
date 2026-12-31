@@ -1,0 +1,17 @@
+[
+  {
+    "time": 1798664321.8220775,
+    "stage": "before-open",
+    "lang": "EN",
+    "win32": {
+      "hwnd": 6817822,
+      "pid": 17988,
+      "thread": 14144,
+      "focus": 1835988,
+      "focus_pid": 13748,
+      "focus_thread": 8136,
+      "hkl": "0x04090409",
+      "class": "Tauri Window"
+    }
+  }
+]

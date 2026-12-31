@@ -1,0 +1,7 @@
+{
+  "title": "hotkeys-EN.tex — TikZarium Studio",
+  "focus": "<input placeholder=\"Найти в .tex…\" aria-label=\"Строка поиска в исходном коде\" class=\"flex-1 min-w-[140px] px-2 py-1 rounded bg-[var(--tz-window)] text-[var(--tz-text)] border font-mono text-xs border-[var(--tz-outline)]\" type=\"text\" value=\"FindProbeEN\">",
+  "query": "FindProbeEN",
+  "editor": "\\begin{tikzpicture}\n  % SAVEPROBE_EN_AFTER\n  \\node at (0,0) {FindProbeEN};\n\\end{tikzpicture}",
+  "dirty": false
+}

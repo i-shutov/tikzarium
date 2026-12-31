@@ -1,0 +1,11 @@
+Traceback (most recent call last):
+  File "C:\Users\Admin\Documents\TikZarium-QA\Hotkey-8dd86fd-20261230\run_hotkeys.py", line 211, in <module>
+    print(json.dumps(run(),ensure_ascii=False,indent=2))
+                     ~~~^^
+  File "C:\Users\Admin\Documents\TikZarium-QA\Hotkey-8dd86fd-20261230\run_hotkeys.py", line 167, in run
+    click(app.pid,hwnd,editor);layout(app.pid,hwnd,lang,log,'before-open')
+    ~~~~~^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Admin\Documents\TikZarium-QA\Hotkey-8dd86fd-20261230\run_hotkeys.py", line 106, in click
+    if not rect or rect['dpr']!=1: raise RuntimeError('Unsupported element or scaling: '+str(rect))
+                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+RuntimeError: Unsupported element or scaling: {'x': 938.6187591552734, 'y': 432.6750183105469, 'dpr': 1.25}

@@ -1,0 +1,242 @@
+[
+  {
+    "time": 1798664370.0112507,
+    "stage": "before-open",
+    "lang": "EN",
+    "win32": {
+      "hwnd": 5768314,
+      "pid": 9936,
+      "thread": 7164,
+      "focus": 264920,
+      "focus_pid": 18244,
+      "focus_thread": 3696,
+      "hkl": "0x04090409",
+      "class": "Tauri Window"
+    }
+  },
+  {
+    "time": 1798664379.547312,
+    "stage": "before-edit",
+    "lang": "EN",
+    "win32": {
+      "hwnd": 5768314,
+      "pid": 9936,
+      "thread": 7164,
+      "focus": 264920,
+      "focus_pid": 18244,
+      "focus_thread": 3696,
+      "hkl": "0x04090409",
+      "class": "Tauri Window"
+    }
+  },
+  {
+    "time": 1798664383.4717765,
+    "stage": "before-ctrl-s",
+    "lang": "EN",
+    "win32": {
+      "hwnd": 5768314,
+      "pid": 9936,
+      "thread": 7164,
+      "focus": 264920,
+      "focus_pid": 18244,
+      "focus_thread": 3696,
+      "hkl": "0x04090409",
+      "class": "Tauri Window"
+    }
+  },
+  {
+    "time": 1798664384.082913,
+    "stage": "after-ctrl-s",
+    "lang": "EN",
+    "win32": {
+      "hwnd": 5768314,
+      "pid": 9936,
+      "thread": 7164,
+      "focus": 264920,
+      "focus_pid": 18244,
+      "focus_thread": 3696,
+      "hkl": "0x04090409",
+      "class": "Tauri Window"
+    }
+  },
+  {
+    "time": 1798664386.1311529,
+    "stage": "before-first-ctrl-f",
+    "lang": "EN",
+    "win32": {
+      "hwnd": 5768314,
+      "pid": 9936,
+      "thread": 7164,
+      "focus": 264920,
+      "focus_pid": 18244,
+      "focus_thread": 3696,
+      "hkl": "0x04090409",
+      "class": "Tauri Window"
+    }
+  },
+  {
+    "time": 1798664386.8122883,
+    "stage": "after-first-ctrl-f",
+    "lang": "EN",
+    "win32": {
+      "hwnd": 5768314,
+      "pid": 9936,
+      "thread": 7164,
+      "focus": 264920,
+      "focus_pid": 18244,
+      "focus_thread": 3696,
+      "hkl": "0x04090409",
+      "class": "Tauri Window"
+    }
+  },
+  {
+    "time": 1798664389.7901654,
+    "stage": "before-repeat-ctrl-f",
+    "lang": "EN",
+    "win32": {
+      "hwnd": 5768314,
+      "pid": 9936,
+      "thread": 7164,
+      "focus": 264920,
+      "focus_pid": 18244,
+      "focus_thread": 3696,
+      "hkl": "0x04090409",
+      "class": "Tauri Window"
+    }
+  },
+  {
+    "time": 1798664390.3632402,
+    "stage": "after-repeat-ctrl-f",
+    "lang": "EN",
+    "win32": {
+      "hwnd": 5768314,
+      "pid": 9936,
+      "thread": 7164,
+      "focus": 264920,
+      "focus_pid": 18244,
+      "focus_thread": 3696,
+      "hkl": "0x04090409",
+      "class": "Tauri Window"
+    }
+  },
+  {
+    "time": 1798664393.906266,
+    "stage": "before-open",
+    "lang": "RU",
+    "win32": {
+      "hwnd": 5768314,
+      "pid": 9936,
+      "thread": 7164,
+      "focus": 264920,
+      "focus_pid": 18244,
+      "focus_thread": 3696,
+      "hkl": "0x04190419",
+      "class": "Tauri Window"
+    }
+  },
+  {
+    "time": 1798664405.7001936,
+    "stage": "before-edit",
+    "lang": "RU",
+    "win32": {
+      "hwnd": 5768314,
+      "pid": 9936,
+      "thread": 7164,
+      "focus": 264920,
+      "focus_pid": 18244,
+      "focus_thread": 3696,
+      "hkl": "0x04190419",
+      "class": "Tauri Window"
+    }
+  },
+  {
+    "time": 1798664409.6123595,
+    "stage": "before-ctrl-s",
+    "lang": "RU",
+    "win32": {
+      "hwnd": 5768314,
+      "pid": 9936,
+      "thread": 7164,
+      "focus": 264920,
+      "focus_pid": 18244,
+      "focus_thread": 3696,
+      "hkl": "0x04190419",
+      "class": "Tauri Window"
+    }
+  },
+  {
+    "time": 1798664410.3314073,
+    "stage": "after-ctrl-s",
+    "lang": "RU",
+    "win32": {
+      "hwnd": 5768314,
+      "pid": 9936,
+      "thread": 7164,
+      "focus": 264920,
+      "focus_pid": 18244,
+      "focus_thread": 3696,
+      "hkl": "0x04190419",
+      "class": "Tauri Window"
+    }
+  },
+  {
+    "time": 1798664412.1746728,
+    "stage": "before-first-ctrl-f",
+    "lang": "RU",
+    "win32": {
+      "hwnd": 5768314,
+      "pid": 9936,
+      "thread": 7164,
+      "focus": 264920,
+      "focus_pid": 18244,
+      "focus_thread": 3696,
+      "hkl": "0x04190419",
+      "class": "Tauri Window"
+    }
+  },
+  {
+    "time": 1798664412.8970184,
+    "stage": "after-first-ctrl-f",
+    "lang": "RU",
+    "win32": {
+      "hwnd": 5768314,
+      "pid": 9936,
+      "thread": 7164,
+      "focus": 264920,
+      "focus_pid": 18244,
+      "focus_thread": 3696,
+      "hkl": "0x04190419",
+      "class": "Tauri Window"
+    }
+  },
+  {
+    "time": 1798664415.7254865,
+    "stage": "before-repeat-ctrl-f",
+    "lang": "RU",
+    "win32": {
+      "hwnd": 5768314,
+      "pid": 9936,
+      "thread": 7164,
+      "focus": 264920,
+      "focus_pid": 18244,
+      "focus_thread": 3696,
+      "hkl": "0x04190419",
+      "class": "Tauri Window"
+    }
+  },
+  {
+    "time": 1798664416.3282313,
+    "stage": "after-repeat-ctrl-f",
+    "lang": "RU",
+    "win32": {
+      "hwnd": 5768314,
+      "pid": 9936,
+      "thread": 7164,
+      "focus": 264920,
+      "focus_pid": 18244,
+      "focus_thread": 3696,
+      "hkl": "0x04190419",
+      "class": "Tauri Window"
+    }
+  }
+]

@@ -12,6 +12,10 @@ examples/windows-cyrillic.tex text eol=lf
 /roadmap/Tikzarium_Scientific_142_R4/provenance/** -text
 /roadmap/AI_TIKZ_SKILLS_2026-11-10/** -text
 
+# Win11 QA evidence is covered by SHA-256 manifests over the original bytes.
+/insights/evidence/2026-12-30-hotkeys-win11/** -text
+/insights/evidence/2026-12-30-hotkeys-8dd86fd/** -text
+
 # Generated Russian ledger/insights docs are byte-compared against LF TypeScript generators.
 docs/INSIGHTS_AND_PLANS_RU.md text eol=lf
 docs/REQUIREMENTS_AND_FE_LEDGER_RU.md text eol=lf

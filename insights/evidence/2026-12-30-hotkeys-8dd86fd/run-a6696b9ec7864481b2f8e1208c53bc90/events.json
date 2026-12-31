@@ -1,0 +1,22 @@
+[
+  {
+    "time": 1798664321967,
+    "key": "Control",
+    "code": "ControlLeft",
+    "ctrl": true,
+    "shift": false,
+    "alt": false,
+    "trusted": true,
+    "focus": "<textarea data-testid=\"tex-body-textarea\" spellcheck=\"false\" autocapitalize=\"off\" autocomplete=\"off\" autocorrect=\"off\" aria-label=\"Код рисунка TeX/TikZ файла optics_lens.tex (стр. 10–18)\" wrap=\"off\" class=\"absolute inset-0 z-10 w-full h-full overflow-auto py-2.5 pl-3 pr-3 font-mono bg-transparent te"
+  },
+  {
+    "time": 1798664321969,
+    "key": "o",
+    "code": "KeyO",
+    "ctrl": true,
+    "shift": false,
+    "alt": false,
+    "trusted": true,
+    "focus": "<textarea data-testid=\"tex-body-textarea\" spellcheck=\"false\" autocapitalize=\"off\" autocomplete=\"off\" autocorrect=\"off\" aria-label=\"Код рисунка TeX/TikZ файла optics_lens.tex (стр. 10–18)\" wrap=\"off\" class=\"absolute inset-0 z-10 w-full h-full overflow-auto py-2.5 pl-3 pr-3 font-mono bg-transparent te"
+  }
+]

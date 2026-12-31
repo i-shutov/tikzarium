@@ -1,0 +1,19 @@
+{
+  "app_pe_subsystem": 2,
+  "app_sha256": "aa499bbf2170dac54d7dc4d83179e7d6aa7c671722a662c870f736dad58ac862",
+  "archive_sha256": "9d2aa98f9dff94170cee930e66a3d4f5b9e412bf64ead1fe9a966c82ee35a15c",
+  "cli_pe_subsystem": 3,
+  "cli_sha256": "a54cc9a469f74ee53448845a27cbc7e06167b9e69def98738618ed1d557d4d0d",
+  "cli_stdout_excerpt": "tikz.circle\nОкружность\nПояснение: Рисует окружность с центром в точке и буквальным положительным радиусом.\nСинтаксис: \\draw (${center_x},${center_y}) circle[radius=${radius}];\nПример: \\draw (1cm,1cm) circle[radius=8mm];\nПакеты: tikz\nБиблиотеки: core\nДвижок: xelatex\nСверено с PGF/TikZ: 3.1.12\nМинимальная версия: UNKNOWN\nОграничения: Эффективная форма зависит от трансформаций текущего tikzpicture; это не самостоятельный CAD-объект.\nВзаимодействие: Радиус и координаты действуют только на текущий оператор circle.\nРуководство PGF/TikZ: §14.6 · https://tikz.dev/tikz-paths\nСостояние установки пакета и подключения в проекте: NOT_CHECKED (офлайн-справка, не doctor).\n",
+  "hosted_extracted_cli": "PASS_HELP_NO_XELATEX_HOSTED_WINDOWS",
+  "manifest_sha256": "6faea4b4134d7e185fccaf01c7844706dc1dadb11f3d219e9c794eaea830313e",
+  "members_verified": 6,
+  "physical_windows10": "NOT_RUN",
+  "platform": "windows-x86_64",
+  "source_sha": "8dd86fd0a1591f630d227a9a323d218522f6e5e2",
+  "status": "PASS_WINDOWS_PORTABLE_PACKAGE_NOT_PHYSICAL_WIN10",
+  "tex_or_fonts_bundled": false,
+  "version": "1.1.0",
+  "w3_interactive_ime_dpi": "NOT_RUN",
+  "webview_install_mode": "skip"
+}

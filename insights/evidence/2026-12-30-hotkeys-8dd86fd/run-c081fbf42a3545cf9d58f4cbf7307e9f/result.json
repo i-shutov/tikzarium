@@ -1,0 +1,30 @@
+{
+  "source_sha": "8dd86fd0a1591f630d227a9a323d218522f6e5e2",
+  "exe_sha256": "aa499bbf2170dac54d7dc4d83179e7d6aa7c671722a662c870f736dad58ac862",
+  "session": 2,
+  "app_pid": 9936,
+  "matrix": {
+    "EN/Ctrl+S": {
+      "status": "PASS",
+      "before_sha256": "a8c7e7cccfa17b4e8918a31657da18ea0b31d1cb6c9f2dbac8c19dfc53145b4b",
+      "after_sha256": "6084701f58b5d631877a9989fd6e1a2e80e847c8e04e60ce6207cc91c52730f0",
+      "expected_sha256": "6084701f58b5d631877a9989fd6e1a2e80e847c8e04e60ce6207cc91c52730f0"
+    },
+    "EN/Ctrl+F": {
+      "status": "PASS",
+      "query": "FindProbeEN",
+      "search_focused": true
+    },
+    "RU/Ctrl+S": {
+      "status": "PASS",
+      "before_sha256": "bd20cefcf34eec5069789718b9c4e76da3259ccf7046641c14b34b3c82308575",
+      "after_sha256": "f88c3f3c868f33caf1ba7d1770dc28188f66b3138331ff9520974305ac618839",
+      "expected_sha256": "f88c3f3c868f33caf1ba7d1770dc28188f66b3138331ff9520974305ac618839"
+    },
+    "RU/Ctrl+F": {
+      "status": "PASS",
+      "query": "FindProbeRU",
+      "search_focused": true
+    }
+  }
+}

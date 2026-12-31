@@ -1,0 +1,10 @@
+Traceback (most recent call last):
+  File "C:\Users\Admin\Documents\TikZarium-QA\Hotkey-8dd86fd-20261230\run_hotkeys_dpr.py", line 211, in <module>
+    print(json.dumps(run(),ensure_ascii=False,indent=2))
+                     ~~~^^
+  File "C:\Users\Admin\Documents\TikZarium-QA\Hotkey-8dd86fd-20261230\run_hotkeys_dpr.py", line 171, in run
+    wait_for(lambda: f'hotkeys-{lang}.tex' in (gui_state()['title'] or ''),'active file')
+    ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Admin\Documents\TikZarium-QA\Hotkey-8dd86fd-20261230\run_hotkeys_dpr.py", line 75, in wait_for
+    raise RuntimeError('Timed out: '+label)
+RuntimeError: Timed out: active file

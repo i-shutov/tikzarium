@@ -1,0 +1,742 @@
+[
+  {
+    "time": 1798664370149,
+    "key": "Control",
+    "code": "ControlLeft",
+    "ctrl": true,
+    "shift": false,
+    "alt": false,
+    "trusted": true,
+    "focus": "<textarea data-testid=\"tex-body-textarea\" spellcheck=\"false\" autocapitalize=\"off\" autocomplete=\"off\" autocorrect=\"off\" aria-label=\"Код рисунка TeX/TikZ файла optics_lens.tex (стр. 10–18)\" wrap=\"off\" class=\"absolute inset-0 z-10 w-full h-full overflow-auto py-2.5 pl-3 pr-3 font-mono bg-transparent te"
+  },
+  {
+    "time": 1798664370151,
+    "key": "o",
+    "code": "KeyO",
+    "ctrl": true,
+    "shift": false,
+    "alt": false,
+    "trusted": true,
+    "focus": "<textarea data-testid=\"tex-body-textarea\" spellcheck=\"false\" autocapitalize=\"off\" autocomplete=\"off\" autocorrect=\"off\" aria-label=\"Код рисунка TeX/TikZ файла optics_lens.tex (стр. 10–18)\" wrap=\"off\" class=\"absolute inset-0 z-10 w-full h-full overflow-auto py-2.5 pl-3 pr-3 font-mono bg-transparent te"
+  },
+  {
+    "time": 1798664379552,
+    "key": "Control",
+    "code": "ControlLeft",
+    "ctrl": true,
+    "shift": false,
+    "alt": false,
+    "trusted": true,
+    "focus": "<textarea data-testid=\"tex-body-textarea\" spellcheck=\"false\" autocapitalize=\"off\" autocomplete=\"off\" autocorrect=\"off\" aria-label=\"Код рисунка TeX/TikZ файла hotkeys-EN.tex (стр. 3–6)\" wrap=\"off\" class=\"absolute inset-0 z-10 w-full h-full overflow-auto py-2.5 pl-3 pr-3 font-mono bg-transparent text-"
+  },
+  {
+    "time": 1798664379552,
+    "key": "Home",
+    "code": "Home",
+    "ctrl": true,
+    "shift": false,
+    "alt": false,
+    "trusted": true,
+    "focus": "<textarea data-testid=\"tex-body-textarea\" spellcheck=\"false\" autocapitalize=\"off\" autocomplete=\"off\" autocorrect=\"off\" aria-label=\"Код рисунка TeX/TikZ файла hotkeys-EN.tex (стр. 3–6)\" wrap=\"off\" class=\"absolute inset-0 z-10 w-full h-full overflow-auto py-2.5 pl-3 pr-3 font-mono bg-transparent text-"
+  },
+  {
+    "time": 1798664379807,
+    "key": "ArrowDown",
+    "code": "ArrowDown",
+    "ctrl": false,
+    "shift": false,
+    "alt": false,
+    "trusted": true,
+    "focus": "<textarea data-testid=\"tex-body-textarea\" spellcheck=\"false\" autocapitalize=\"off\" autocomplete=\"off\" autocorrect=\"off\" aria-label=\"Код рисунка TeX/TikZ файла hotkeys-EN.tex (стр. 3–6)\" wrap=\"off\" class=\"absolute inset-0 z-10 w-full h-full overflow-auto py-2.5 pl-3 pr-3 font-mono bg-transparent text-"
+  },
+  {
+    "time": 1798664380058,
+    "key": "End",
+    "code": "End",
+    "ctrl": false,
+    "shift": false,
+    "alt": false,
+    "trusted": true,
+    "focus": "<textarea data-testid=\"tex-body-textarea\" spellcheck=\"false\" autocapitalize=\"off\" autocomplete=\"off\" autocorrect=\"off\" aria-label=\"Код рисунка TeX/TikZ файла hotkeys-EN.tex (стр. 3–6)\" wrap=\"off\" class=\"absolute inset-0 z-10 w-full h-full overflow-auto py-2.5 pl-3 pr-3 font-mono bg-transparent text-"
+  },
+  {
+    "time": 1798664380327,
+    "key": "Backspace",
+    "code": "Backspace",
+    "ctrl": false,
+    "shift": false,
+    "alt": false,
+    "trusted": true,
+    "focus": "<textarea data-testid=\"tex-body-textarea\" spellcheck=\"false\" autocapitalize=\"off\" autocomplete=\"off\" autocorrect=\"off\" aria-label=\"Код рисунка TeX/TikZ файла hotkeys-EN.tex (стр. 3–6)\" wrap=\"off\" class=\"absolute inset-0 z-10 w-full h-full overflow-auto py-2.5 pl-3 pr-3 font-mono bg-transparent text-"
+  },
+  {
+    "time": 1798664380564,
+    "key": "Backspace",
+    "code": "Backspace",
+    "ctrl": false,
+    "shift": false,
+    "alt": false,
+    "trusted": true,
+    "focus": "<textarea data-testid=\"tex-body-textarea\" spellcheck=\"false\" autocapitalize=\"off\" autocomplete=\"off\" autocorrect=\"off\" aria-label=\"Код рисунка TeX/TikZ файла hotkeys-EN.tex (стр. 3–6)\" wrap=\"off\" class=\"absolute inset-0 z-10 w-full h-full overflow-auto py-2.5 pl-3 pr-3 font-mono bg-transparent text-"
+  },
+  {
+    "time": 1798664380821,
+    "key": "Backspace",
+    "code": "Backspace",
+    "ctrl": false,
+    "shift": false,
+    "alt": false,
+    "trusted": true,
+    "focus": "<textarea data-testid=\"tex-body-textarea\" spellcheck=\"false\" autocapitalize=\"off\" autocomplete=\"off\" autocorrect=\"off\" aria-label=\"Код рисунка TeX/TikZ файла hotkeys-EN.tex (стр. 3–6)\" wrap=\"off\" class=\"absolute inset-0 z-10 w-full h-full overflow-auto py-2.5 pl-3 pr-3 font-mono bg-transparent text-"
+  },
+  {
+    "time": 1798664381074,
+    "key": "Backspace",
+    "code": "Backspace",
+    "ctrl": false,
+    "shift": false,
+    "alt": false,
+    "trusted": true,
+    "focus": "<textarea data-testid=\"tex-body-textarea\" spellcheck=\"false\" autocapitalize=\"off\" autocomplete=\"off\" autocorrect=\"off\" aria-label=\"Код рисунка TeX/TikZ файла hotkeys-EN.tex (стр. 3–6)\" wrap=\"off\" class=\"absolute inset-0 z-10 w-full h-full overflow-auto py-2.5 pl-3 pr-3 font-mono bg-transparent text-"
+  },
+  {
+    "time": 1798664381329,
+    "key": "Backspace",
+    "code": "Backspace",
+    "ctrl": false,
+    "shift": false,
+    "alt": false,
+    "trusted": true,
+    "focus": "<textarea data-testid=\"tex-body-textarea\" spellcheck=\"false\" autocapitalize=\"off\" autocomplete=\"off\" autocorrect=\"off\" aria-label=\"Код рисунка TeX/TikZ файла hotkeys-EN.tex (стр. 3–6)\" wrap=\"off\" class=\"absolute inset-0 z-10 w-full h-full overflow-auto py-2.5 pl-3 pr-3 font-mono bg-transparent text-"
+  },
+  {
+    "time": 1798664381583,
+    "key": "Backspace",
+    "code": "Backspace",
+    "ctrl": false,
+    "shift": false,
+    "alt": false,
+    "trusted": true,
+    "focus": "<textarea data-testid=\"tex-body-textarea\" spellcheck=\"false\" autocapitalize=\"off\" autocomplete=\"off\" autocorrect=\"off\" aria-label=\"Код рисунка TeX/TikZ файла hotkeys-EN.tex (стр. 3–6)\" wrap=\"off\" class=\"absolute inset-0 z-10 w-full h-full overflow-auto py-2.5 pl-3 pr-3 font-mono bg-transparent text-"
+  },
+  {
+    "time": 1798664381841,
+    "key": "A",
+    "code": "",
+    "ctrl": false,
+    "shift": false,
+    "alt": false,
+    "trusted": true,
+    "focus": "<textarea data-testid=\"tex-body-textarea\" spellcheck=\"false\" autocapitalize=\"off\" autocomplete=\"off\" autocorrect=\"off\" aria-label=\"Код рисунка TeX/TikZ файла hotkeys-EN.tex (стр. 3–6)\" wrap=\"off\" class=\"absolute inset-0 z-10 w-full h-full overflow-auto py-2.5 pl-3 pr-3 font-mono bg-transparent text-"
+  },
+  {
+    "time": 1798664381856,
+    "key": "F",
+    "code": "",
+    "ctrl": false,
+    "shift": false,
+    "alt": false,
+    "trusted": true,
+    "focus": "<textarea data-testid=\"tex-body-textarea\" spellcheck=\"false\" autocapitalize=\"off\" autocomplete=\"off\" autocorrect=\"off\" aria-label=\"Код рисунка TeX/TikZ файла hotkeys-EN.tex (стр. 3–6)\" wrap=\"off\" class=\"absolute inset-0 z-10 w-full h-full overflow-auto py-2.5 pl-3 pr-3 font-mono bg-transparent text-"
+  },
+  {
+    "time": 1798664381866,
+    "key": "T",
+    "code": "",
+    "ctrl": false,
+    "shift": false,
+    "alt": false,
+    "trusted": true,
+    "focus": "<textarea data-testid=\"tex-body-textarea\" spellcheck=\"false\" autocapitalize=\"off\" autocomplete=\"off\" autocorrect=\"off\" aria-label=\"Код рисунка TeX/TikZ файла hotkeys-EN.tex (стр. 3–6)\" wrap=\"off\" class=\"absolute inset-0 z-10 w-full h-full overflow-auto py-2.5 pl-3 pr-3 font-mono bg-transparent text-"
+  },
+  {
+    "time": 1798664381880,
+    "key": "E",
+    "code": "",
+    "ctrl": false,
+    "shift": false,
+    "alt": false,
+    "trusted": true,
+    "focus": "<textarea data-testid=\"tex-body-textarea\" spellcheck=\"false\" autocapitalize=\"off\" autocomplete=\"off\" autocorrect=\"off\" aria-label=\"Код рисунка TeX/TikZ файла hotkeys-EN.tex (стр. 3–6)\" wrap=\"off\" class=\"absolute inset-0 z-10 w-full h-full overflow-auto py-2.5 pl-3 pr-3 font-mono bg-transparent text-"
+  },
+  {
+    "time": 1798664381889,
+    "key": "R",
+    "code": "",
+    "ctrl": false,
+    "shift": false,
+    "alt": false,
+    "trusted": true,
+    "focus": "<textarea data-testid=\"tex-body-textarea\" spellcheck=\"false\" autocapitalize=\"off\" autocomplete=\"off\" autocorrect=\"off\" aria-label=\"Код рисунка TeX/TikZ файла hotkeys-EN.tex (стр. 3–6)\" wrap=\"off\" class=\"absolute inset-0 z-10 w-full h-full overflow-auto py-2.5 pl-3 pr-3 font-mono bg-transparent text-"
+  },
+  {
+    "time": 1798664383833,
+    "key": "Control",
+    "code": "ControlLeft",
+    "ctrl": true,
+    "shift": false,
+    "alt": false,
+    "trusted": true,
+    "focus": "<textarea data-testid=\"tex-body-textarea\" spellcheck=\"false\" autocapitalize=\"off\" autocomplete=\"off\" autocorrect=\"off\" aria-label=\"Код рисунка TeX/TikZ файла hotkeys-EN.tex (стр. 3–6)\" wrap=\"off\" class=\"absolute inset-0 z-10 w-full h-full overflow-auto py-2.5 pl-3 pr-3 font-mono bg-transparent text-"
+  },
+  {
+    "time": 1798664383833,
+    "key": "s",
+    "code": "KeyS",
+    "ctrl": true,
+    "shift": false,
+    "alt": false,
+    "trusted": true,
+    "focus": "<textarea data-testid=\"tex-body-textarea\" spellcheck=\"false\" autocapitalize=\"off\" autocomplete=\"off\" autocorrect=\"off\" aria-label=\"Код рисунка TeX/TikZ файла hotkeys-EN.tex (стр. 3–6)\" wrap=\"off\" class=\"absolute inset-0 z-10 w-full h-full overflow-auto py-2.5 pl-3 pr-3 font-mono bg-transparent text-"
+  },
+  {
+    "time": 1798664386563,
+    "key": "Control",
+    "code": "ControlLeft",
+    "ctrl": true,
+    "shift": false,
+    "alt": false,
+    "trusted": true,
+    "focus": "<textarea data-testid=\"tex-body-textarea\" spellcheck=\"false\" autocapitalize=\"off\" autocomplete=\"off\" autocorrect=\"off\" aria-label=\"Код рисунка TeX/TikZ файла hotkeys-EN.tex (стр. 3–6)\" wrap=\"off\" class=\"absolute inset-0 z-10 w-full h-full overflow-auto py-2.5 pl-3 pr-3 font-mono bg-transparent text-"
+  },
+  {
+    "time": 1798664386563,
+    "key": "f",
+    "code": "KeyF",
+    "ctrl": true,
+    "shift": false,
+    "alt": false,
+    "trusted": true,
+    "focus": "<textarea data-testid=\"tex-body-textarea\" spellcheck=\"false\" autocapitalize=\"off\" autocomplete=\"off\" autocorrect=\"off\" aria-label=\"Код рисунка TeX/TikZ файла hotkeys-EN.tex (стр. 3–6)\" wrap=\"off\" class=\"absolute inset-0 z-10 w-full h-full overflow-auto py-2.5 pl-3 pr-3 font-mono bg-transparent text-"
+  },
+  {
+    "time": 1798664387564,
+    "key": "Control",
+    "code": "ControlLeft",
+    "ctrl": true,
+    "shift": false,
+    "alt": false,
+    "trusted": true,
+    "focus": "<input placeholder=\"Найти в .tex…\" aria-label=\"Строка поиска в исходном коде\" class=\"flex-1 min-w-[140px] px-2 py-1 rounded bg-[var(--tz-window)] text-[var(--tz-text)] border font-mono text-xs border-[var(--tz-outline)]\" type=\"text\" value=\"\">"
+  },
+  {
+    "time": 1798664387566,
+    "key": "a",
+    "code": "KeyA",
+    "ctrl": true,
+    "shift": false,
+    "alt": false,
+    "trusted": true,
+    "focus": "<input placeholder=\"Найти в .tex…\" aria-label=\"Строка поиска в исходном коде\" class=\"flex-1 min-w-[140px] px-2 py-1 rounded bg-[var(--tz-window)] text-[var(--tz-text)] border font-mono text-xs border-[var(--tz-outline)]\" type=\"text\" value=\"\">"
+  },
+  {
+    "time": 1798664387825,
+    "key": "F",
+    "code": "",
+    "ctrl": false,
+    "shift": false,
+    "alt": false,
+    "trusted": true,
+    "focus": "<input placeholder=\"Найти в .tex…\" aria-label=\"Строка поиска в исходном коде\" class=\"flex-1 min-w-[140px] px-2 py-1 rounded bg-[var(--tz-window)] text-[var(--tz-text)] border font-mono text-xs border-[var(--tz-outline)]\" type=\"text\" value=\"\">"
+  },
+  {
+    "time": 1798664387839,
+    "key": "i",
+    "code": "",
+    "ctrl": false,
+    "shift": false,
+    "alt": false,
+    "trusted": true,
+    "focus": "<input placeholder=\"Найти в .tex…\" aria-label=\"Строка поиска в исходном коде\" class=\"flex-1 min-w-[140px] px-2 py-1 rounded bg-[var(--tz-window)] text-[var(--tz-text)] border font-mono text-xs border-[var(--tz-outline)]\" type=\"text\" value=\"F\">"
+  },
+  {
+    "time": 1798664387885,
+    "key": "n",
+    "code": "",
+    "ctrl": false,
+    "shift": false,
+    "alt": false,
+    "trusted": true,
+    "focus": "<input placeholder=\"Найти в .tex…\" aria-label=\"Строка поиска в исходном коде\" class=\"flex-1 min-w-[140px] px-2 py-1 rounded bg-[var(--tz-window)] text-[var(--tz-text)] border font-mono text-xs border-[var(--tz-outline)]\" type=\"text\" value=\"Fi\">"
+  },
+  {
+    "time": 1798664387894,
+    "key": "d",
+    "code": "",
+    "ctrl": false,
+    "shift": false,
+    "alt": false,
+    "trusted": true,
+    "focus": "<input placeholder=\"Найти в .tex…\" aria-label=\"Строка поиска в исходном коде\" class=\"flex-1 min-w-[140px] px-2 py-1 rounded bg-[var(--tz-window)] text-[var(--tz-text)] border font-mono text-xs border-[var(--tz-outline)]\" type=\"text\" value=\"Fin\">"
+  },
+  {
+    "time": 1798664387896,
+    "key": "P",
+    "code": "",
+    "ctrl": false,
+    "shift": false,
+    "alt": false,
+    "trusted": true,
+    "focus": "<input placeholder=\"Найти в .tex…\" aria-label=\"Строка поиска в исходном коде\" class=\"flex-1 min-w-[140px] px-2 py-1 rounded bg-[var(--tz-window)] text-[var(--tz-text)] border font-mono text-xs border-[var(--tz-outline)]\" type=\"text\" value=\"Find\">"
+  },
+  {
+    "time": 1798664387900,
+    "key": "r",
+    "code": "",
+    "ctrl": false,
+    "shift": false,
+    "alt": false,
+    "trusted": true,
+    "focus": "<input placeholder=\"Найти в .tex…\" aria-label=\"Строка поиска в исходном коде\" class=\"flex-1 min-w-[140px] px-2 py-1 rounded bg-[var(--tz-window)] text-[var(--tz-text)] border font-mono text-xs border-[var(--tz-outline)]\" type=\"text\" value=\"FindP\">"
+  },
+  {
+    "time": 1798664387925,
+    "key": "o",
+    "code": "",
+    "ctrl": false,
+    "shift": false,
+    "alt": false,
+    "trusted": true,
+    "focus": "<input placeholder=\"Найти в .tex…\" aria-label=\"Строка поиска в исходном коде\" class=\"flex-1 min-w-[140px] px-2 py-1 rounded bg-[var(--tz-window)] text-[var(--tz-text)] border font-mono text-xs border-[var(--tz-outline)]\" type=\"text\" value=\"FindPr\">"
+  },
+  {
+    "time": 1798664387937,
+    "key": "b",
+    "code": "",
+    "ctrl": false,
+    "shift": false,
+    "alt": false,
+    "trusted": true,
+    "focus": "<input placeholder=\"Найти в .tex…\" aria-label=\"Строка поиска в исходном коде\" class=\"flex-1 min-w-[140px] px-2 py-1 rounded bg-[var(--tz-window)] text-[var(--tz-text)] border font-mono text-xs border-[var(--tz-outline)]\" type=\"text\" value=\"FindPro\">"
+  },
+  {
+    "time": 1798664387940,
+    "key": "e",
+    "code": "",
+    "ctrl": false,
+    "shift": false,
+    "alt": false,
+    "trusted": true,
+    "focus": "<input placeholder=\"Найти в .tex…\" aria-label=\"Строка поиска в исходном коде\" class=\"flex-1 min-w-[140px] px-2 py-1 rounded bg-[var(--tz-window)] text-[var(--tz-text)] border font-mono text-xs border-[var(--tz-outline)]\" type=\"text\" value=\"FindProb\">"
+  },
+  {
+    "time": 1798664387943,
+    "key": "E",
+    "code": "",
+    "ctrl": false,
+    "shift": false,
+    "alt": false,
+    "trusted": true,
+    "focus": "<input placeholder=\"Найти в .tex…\" aria-label=\"Строка поиска в исходном коде\" class=\"flex-1 min-w-[140px] px-2 py-1 rounded bg-[var(--tz-window)] text-[var(--tz-text)] border font-mono text-xs border-[var(--tz-outline)]\" type=\"text\" value=\"FindProbe\">"
+  },
+  {
+    "time": 1798664387957,
+    "key": "N",
+    "code": "",
+    "ctrl": false,
+    "shift": false,
+    "alt": false,
+    "trusted": true,
+    "focus": "<input placeholder=\"Найти в .tex…\" aria-label=\"Строка поиска в исходном коде\" class=\"flex-1 min-w-[140px] px-2 py-1 rounded bg-[var(--tz-window)] text-[var(--tz-text)] border font-mono text-xs border-[var(--tz-outline)]\" type=\"text\" value=\"FindProbeE\">"
+  },
+  {
+    "time": 1798664390113,
+    "key": "Control",
+    "code": "ControlLeft",
+    "ctrl": true,
+    "shift": false,
+    "alt": false,
+    "trusted": true,
+    "focus": "<textarea data-testid=\"tex-body-textarea\" spellcheck=\"false\" autocapitalize=\"off\" autocomplete=\"off\" autocorrect=\"off\" aria-label=\"Код рисунка TeX/TikZ файла hotkeys-EN.tex (стр. 3–6)\" wrap=\"off\" class=\"absolute inset-0 z-10 w-full h-full overflow-auto py-2.5 pl-3 pr-3 font-mono bg-transparent text-"
+  },
+  {
+    "time": 1798664390113,
+    "key": "f",
+    "code": "KeyF",
+    "ctrl": true,
+    "shift": false,
+    "alt": false,
+    "trusted": true,
+    "focus": "<textarea data-testid=\"tex-body-textarea\" spellcheck=\"false\" autocapitalize=\"off\" autocomplete=\"off\" autocorrect=\"off\" aria-label=\"Код рисунка TeX/TikZ файла hotkeys-EN.tex (стр. 3–6)\" wrap=\"off\" class=\"absolute inset-0 z-10 w-full h-full overflow-auto py-2.5 pl-3 pr-3 font-mono bg-transparent text-"
+  },
+  {
+    "time": 1798664392412,
+    "key": "Escape",
+    "code": "Escape",
+    "ctrl": false,
+    "shift": false,
+    "alt": false,
+    "trusted": true,
+    "focus": "<input placeholder=\"Найти в .tex…\" aria-label=\"Строка поиска в исходном коде\" class=\"flex-1 min-w-[140px] px-2 py-1 rounded bg-[var(--tz-window)] text-[var(--tz-text)] border font-mono text-xs border-[var(--tz-outline)]\" type=\"text\" value=\"FindProbeEN\">"
+  },
+  {
+    "time": 1798664394213,
+    "key": "Control",
+    "code": "ControlLeft",
+    "ctrl": true,
+    "shift": false,
+    "alt": false,
+    "trusted": true,
+    "focus": "<textarea data-testid=\"tex-body-textarea\" spellcheck=\"false\" autocapitalize=\"off\" autocomplete=\"off\" autocorrect=\"off\" aria-label=\"Код рисунка TeX/TikZ файла hotkeys-EN.tex (стр. 3–6)\" wrap=\"off\" class=\"absolute inset-0 z-10 w-full h-full overflow-auto py-2.5 pl-3 pr-3 font-mono bg-transparent text-"
+  },
+  {
+    "time": 1798664394215,
+    "key": "щ",
+    "code": "KeyO",
+    "ctrl": true,
+    "shift": false,
+    "alt": false,
+    "trusted": true,
+    "focus": "<textarea data-testid=\"tex-body-textarea\" spellcheck=\"false\" autocapitalize=\"off\" autocomplete=\"off\" autocorrect=\"off\" aria-label=\"Код рисунка TeX/TikZ файла hotkeys-EN.tex (стр. 3–6)\" wrap=\"off\" class=\"absolute inset-0 z-10 w-full h-full overflow-auto py-2.5 pl-3 pr-3 font-mono bg-transparent text-"
+  },
+  {
+    "time": 1798664405706,
+    "key": "Control",
+    "code": "ControlLeft",
+    "ctrl": true,
+    "shift": false,
+    "alt": false,
+    "trusted": true,
+    "focus": "<textarea data-testid=\"tex-body-textarea\" spellcheck=\"false\" autocapitalize=\"off\" autocomplete=\"off\" autocorrect=\"off\" aria-label=\"Код рисунка TeX/TikZ файла hotkeys-RU.tex (стр. 3–6)\" wrap=\"off\" class=\"absolute inset-0 z-10 w-full h-full overflow-auto py-2.5 pl-3 pr-3 font-mono bg-transparent text-"
+  },
+  {
+    "time": 1798664405706,
+    "key": "Home",
+    "code": "Home",
+    "ctrl": true,
+    "shift": false,
+    "alt": false,
+    "trusted": true,
+    "focus": "<textarea data-testid=\"tex-body-textarea\" spellcheck=\"false\" autocapitalize=\"off\" autocomplete=\"off\" autocorrect=\"off\" aria-label=\"Код рисунка TeX/TikZ файла hotkeys-RU.tex (стр. 3–6)\" wrap=\"off\" class=\"absolute inset-0 z-10 w-full h-full overflow-auto py-2.5 pl-3 pr-3 font-mono bg-transparent text-"
+  },
+  {
+    "time": 1798664405957,
+    "key": "ArrowDown",
+    "code": "ArrowDown",
+    "ctrl": false,
+    "shift": false,
+    "alt": false,
+    "trusted": true,
+    "focus": "<textarea data-testid=\"tex-body-textarea\" spellcheck=\"false\" autocapitalize=\"off\" autocomplete=\"off\" autocorrect=\"off\" aria-label=\"Код рисунка TeX/TikZ файла hotkeys-RU.tex (стр. 3–6)\" wrap=\"off\" class=\"absolute inset-0 z-10 w-full h-full overflow-auto py-2.5 pl-3 pr-3 font-mono bg-transparent text-"
+  },
+  {
+    "time": 1798664406210,
+    "key": "End",
+    "code": "End",
+    "ctrl": false,
+    "shift": false,
+    "alt": false,
+    "trusted": true,
+    "focus": "<textarea data-testid=\"tex-body-textarea\" spellcheck=\"false\" autocapitalize=\"off\" autocomplete=\"off\" autocorrect=\"off\" aria-label=\"Код рисунка TeX/TikZ файла hotkeys-RU.tex (стр. 3–6)\" wrap=\"off\" class=\"absolute inset-0 z-10 w-full h-full overflow-auto py-2.5 pl-3 pr-3 font-mono bg-transparent text-"
+  },
+  {
+    "time": 1798664406466,
+    "key": "Backspace",
+    "code": "Backspace",
+    "ctrl": false,
+    "shift": false,
+    "alt": false,
+    "trusted": true,
+    "focus": "<textarea data-testid=\"tex-body-textarea\" spellcheck=\"false\" autocapitalize=\"off\" autocomplete=\"off\" autocorrect=\"off\" aria-label=\"Код рисунка TeX/TikZ файла hotkeys-RU.tex (стр. 3–6)\" wrap=\"off\" class=\"absolute inset-0 z-10 w-full h-full overflow-auto py-2.5 pl-3 pr-3 font-mono bg-transparent text-"
+  },
+  {
+    "time": 1798664406714,
+    "key": "Backspace",
+    "code": "Backspace",
+    "ctrl": false,
+    "shift": false,
+    "alt": false,
+    "trusted": true,
+    "focus": "<textarea data-testid=\"tex-body-textarea\" spellcheck=\"false\" autocapitalize=\"off\" autocomplete=\"off\" autocorrect=\"off\" aria-label=\"Код рисунка TeX/TikZ файла hotkeys-RU.tex (стр. 3–6)\" wrap=\"off\" class=\"absolute inset-0 z-10 w-full h-full overflow-auto py-2.5 pl-3 pr-3 font-mono bg-transparent text-"
+  },
+  {
+    "time": 1798664406968,
+    "key": "Backspace",
+    "code": "Backspace",
+    "ctrl": false,
+    "shift": false,
+    "alt": false,
+    "trusted": true,
+    "focus": "<textarea data-testid=\"tex-body-textarea\" spellcheck=\"false\" autocapitalize=\"off\" autocomplete=\"off\" autocorrect=\"off\" aria-label=\"Код рисунка TeX/TikZ файла hotkeys-RU.tex (стр. 3–6)\" wrap=\"off\" class=\"absolute inset-0 z-10 w-full h-full overflow-auto py-2.5 pl-3 pr-3 font-mono bg-transparent text-"
+  },
+  {
+    "time": 1798664407239,
+    "key": "Backspace",
+    "code": "Backspace",
+    "ctrl": false,
+    "shift": false,
+    "alt": false,
+    "trusted": true,
+    "focus": "<textarea data-testid=\"tex-body-textarea\" spellcheck=\"false\" autocapitalize=\"off\" autocomplete=\"off\" autocorrect=\"off\" aria-label=\"Код рисунка TeX/TikZ файла hotkeys-RU.tex (стр. 3–6)\" wrap=\"off\" class=\"absolute inset-0 z-10 w-full h-full overflow-auto py-2.5 pl-3 pr-3 font-mono bg-transparent text-"
+  },
+  {
+    "time": 1798664407492,
+    "key": "Backspace",
+    "code": "Backspace",
+    "ctrl": false,
+    "shift": false,
+    "alt": false,
+    "trusted": true,
+    "focus": "<textarea data-testid=\"tex-body-textarea\" spellcheck=\"false\" autocapitalize=\"off\" autocomplete=\"off\" autocorrect=\"off\" aria-label=\"Код рисунка TeX/TikZ файла hotkeys-RU.tex (стр. 3–6)\" wrap=\"off\" class=\"absolute inset-0 z-10 w-full h-full overflow-auto py-2.5 pl-3 pr-3 font-mono bg-transparent text-"
+  },
+  {
+    "time": 1798664407750,
+    "key": "Backspace",
+    "code": "Backspace",
+    "ctrl": false,
+    "shift": false,
+    "alt": false,
+    "trusted": true,
+    "focus": "<textarea data-testid=\"tex-body-textarea\" spellcheck=\"false\" autocapitalize=\"off\" autocomplete=\"off\" autocorrect=\"off\" aria-label=\"Код рисунка TeX/TikZ файла hotkeys-RU.tex (стр. 3–6)\" wrap=\"off\" class=\"absolute inset-0 z-10 w-full h-full overflow-auto py-2.5 pl-3 pr-3 font-mono bg-transparent text-"
+  },
+  {
+    "time": 1798664408008,
+    "key": "A",
+    "code": "",
+    "ctrl": false,
+    "shift": false,
+    "alt": false,
+    "trusted": true,
+    "focus": "<textarea data-testid=\"tex-body-textarea\" spellcheck=\"false\" autocapitalize=\"off\" autocomplete=\"off\" autocorrect=\"off\" aria-label=\"Код рисунка TeX/TikZ файла hotkeys-RU.tex (стр. 3–6)\" wrap=\"off\" class=\"absolute inset-0 z-10 w-full h-full overflow-auto py-2.5 pl-3 pr-3 font-mono bg-transparent text-"
+  },
+  {
+    "time": 1798664408021,
+    "key": "F",
+    "code": "",
+    "ctrl": false,
+    "shift": false,
+    "alt": false,
+    "trusted": true,
+    "focus": "<textarea data-testid=\"tex-body-textarea\" spellcheck=\"false\" autocapitalize=\"off\" autocomplete=\"off\" autocorrect=\"off\" aria-label=\"Код рисунка TeX/TikZ файла hotkeys-RU.tex (стр. 3–6)\" wrap=\"off\" class=\"absolute inset-0 z-10 w-full h-full overflow-auto py-2.5 pl-3 pr-3 font-mono bg-transparent text-"
+  },
+  {
+    "time": 1798664408033,
+    "key": "T",
+    "code": "",
+    "ctrl": false,
+    "shift": false,
+    "alt": false,
+    "trusted": true,
+    "focus": "<textarea data-testid=\"tex-body-textarea\" spellcheck=\"false\" autocapitalize=\"off\" autocomplete=\"off\" autocorrect=\"off\" aria-label=\"Код рисунка TeX/TikZ файла hotkeys-RU.tex (стр. 3–6)\" wrap=\"off\" class=\"absolute inset-0 z-10 w-full h-full overflow-auto py-2.5 pl-3 pr-3 font-mono bg-transparent text-"
+  },
+  {
+    "time": 1798664408055,
+    "key": "E",
+    "code": "",
+    "ctrl": false,
+    "shift": false,
+    "alt": false,
+    "trusted": true,
+    "focus": "<textarea data-testid=\"tex-body-textarea\" spellcheck=\"false\" autocapitalize=\"off\" autocomplete=\"off\" autocorrect=\"off\" aria-label=\"Код рисунка TeX/TikZ файла hotkeys-RU.tex (стр. 3–6)\" wrap=\"off\" class=\"absolute inset-0 z-10 w-full h-full overflow-auto py-2.5 pl-3 pr-3 font-mono bg-transparent text-"
+  },
+  {
+    "time": 1798664408072,
+    "key": "R",
+    "code": "",
+    "ctrl": false,
+    "shift": false,
+    "alt": false,
+    "trusted": true,
+    "focus": "<textarea data-testid=\"tex-body-textarea\" spellcheck=\"false\" autocapitalize=\"off\" autocomplete=\"off\" autocorrect=\"off\" aria-label=\"Код рисунка TeX/TikZ файла hotkeys-RU.tex (стр. 3–6)\" wrap=\"off\" class=\"absolute inset-0 z-10 w-full h-full overflow-auto py-2.5 pl-3 pr-3 font-mono bg-transparent text-"
+  },
+  {
+    "time": 1798664410081,
+    "key": "Control",
+    "code": "ControlLeft",
+    "ctrl": true,
+    "shift": false,
+    "alt": false,
+    "trusted": true,
+    "focus": "<textarea data-testid=\"tex-body-textarea\" spellcheck=\"false\" autocapitalize=\"off\" autocomplete=\"off\" autocorrect=\"off\" aria-label=\"Код рисунка TeX/TikZ файла hotkeys-RU.tex (стр. 3–6)\" wrap=\"off\" class=\"absolute inset-0 z-10 w-full h-full overflow-auto py-2.5 pl-3 pr-3 font-mono bg-transparent text-"
+  },
+  {
+    "time": 1798664410086,
+    "key": "ы",
+    "code": "KeyS",
+    "ctrl": true,
+    "shift": false,
+    "alt": false,
+    "trusted": true,
+    "focus": "<textarea data-testid=\"tex-body-textarea\" spellcheck=\"false\" autocapitalize=\"off\" autocomplete=\"off\" autocorrect=\"off\" aria-label=\"Код рисунка TeX/TikZ файла hotkeys-RU.tex (стр. 3–6)\" wrap=\"off\" class=\"absolute inset-0 z-10 w-full h-full overflow-auto py-2.5 pl-3 pr-3 font-mono bg-transparent text-"
+  },
+  {
+    "time": 1798664412648,
+    "key": "Control",
+    "code": "ControlLeft",
+    "ctrl": true,
+    "shift": false,
+    "alt": false,
+    "trusted": true,
+    "focus": "<textarea data-testid=\"tex-body-textarea\" spellcheck=\"false\" autocapitalize=\"off\" autocomplete=\"off\" autocorrect=\"off\" aria-label=\"Код рисунка TeX/TikZ файла hotkeys-RU.tex (стр. 3–6)\" wrap=\"off\" class=\"absolute inset-0 z-10 w-full h-full overflow-auto py-2.5 pl-3 pr-3 font-mono bg-transparent text-"
+  },
+  {
+    "time": 1798664412656,
+    "key": "а",
+    "code": "KeyF",
+    "ctrl": true,
+    "shift": false,
+    "alt": false,
+    "trusted": true,
+    "focus": "<textarea data-testid=\"tex-body-textarea\" spellcheck=\"false\" autocapitalize=\"off\" autocomplete=\"off\" autocorrect=\"off\" aria-label=\"Код рисунка TeX/TikZ файла hotkeys-RU.tex (стр. 3–6)\" wrap=\"off\" class=\"absolute inset-0 z-10 w-full h-full overflow-auto py-2.5 pl-3 pr-3 font-mono bg-transparent text-"
+  },
+  {
+    "time": 1798664413592,
+    "key": "Control",
+    "code": "ControlLeft",
+    "ctrl": true,
+    "shift": false,
+    "alt": false,
+    "trusted": true,
+    "focus": "<input placeholder=\"Найти в .tex…\" aria-label=\"Строка поиска в исходном коде\" class=\"flex-1 min-w-[140px] px-2 py-1 rounded bg-[var(--tz-window)] text-[var(--tz-text)] border font-mono text-xs border-[var(--tz-outline)]\" type=\"text\" value=\"FindProbeEN\">"
+  },
+  {
+    "time": 1798664413594,
+    "key": "ф",
+    "code": "KeyA",
+    "ctrl": true,
+    "shift": false,
+    "alt": false,
+    "trusted": true,
+    "focus": "<input placeholder=\"Найти в .tex…\" aria-label=\"Строка поиска в исходном коде\" class=\"flex-1 min-w-[140px] px-2 py-1 rounded bg-[var(--tz-window)] text-[var(--tz-text)] border font-mono text-xs border-[var(--tz-outline)]\" type=\"text\" value=\"FindProbeEN\">"
+  },
+  {
+    "time": 1798664413848,
+    "key": "F",
+    "code": "",
+    "ctrl": false,
+    "shift": false,
+    "alt": false,
+    "trusted": true,
+    "focus": "<input placeholder=\"Найти в .tex…\" aria-label=\"Строка поиска в исходном коде\" class=\"flex-1 min-w-[140px] px-2 py-1 rounded bg-[var(--tz-window)] text-[var(--tz-text)] border font-mono text-xs border-[var(--tz-outline)]\" type=\"text\" value=\"FindProbeEN\">"
+  },
+  {
+    "time": 1798664413867,
+    "key": "i",
+    "code": "",
+    "ctrl": false,
+    "shift": false,
+    "alt": false,
+    "trusted": true,
+    "focus": "<input placeholder=\"Найти в .tex…\" aria-label=\"Строка поиска в исходном коде\" class=\"flex-1 min-w-[140px] px-2 py-1 rounded bg-[var(--tz-window)] text-[var(--tz-text)] border font-mono text-xs border-[var(--tz-outline)]\" type=\"text\" value=\"F\">"
+  },
+  {
+    "time": 1798664413885,
+    "key": "n",
+    "code": "",
+    "ctrl": false,
+    "shift": false,
+    "alt": false,
+    "trusted": true,
+    "focus": "<input placeholder=\"Найти в .tex…\" aria-label=\"Строка поиска в исходном коде\" class=\"flex-1 min-w-[140px] px-2 py-1 rounded bg-[var(--tz-window)] text-[var(--tz-text)] border font-mono text-xs border-[var(--tz-outline)]\" type=\"text\" value=\"Fi\">"
+  },
+  {
+    "time": 1798664413888,
+    "key": "d",
+    "code": "",
+    "ctrl": false,
+    "shift": false,
+    "alt": false,
+    "trusted": true,
+    "focus": "<input placeholder=\"Найти в .tex…\" aria-label=\"Строка поиска в исходном коде\" class=\"flex-1 min-w-[140px] px-2 py-1 rounded bg-[var(--tz-window)] text-[var(--tz-text)] border font-mono text-xs border-[var(--tz-outline)]\" type=\"text\" value=\"Fin\">"
+  },
+  {
+    "time": 1798664413907,
+    "key": "P",
+    "code": "",
+    "ctrl": false,
+    "shift": false,
+    "alt": false,
+    "trusted": true,
+    "focus": "<input placeholder=\"Найти в .tex…\" aria-label=\"Строка поиска в исходном коде\" class=\"flex-1 min-w-[140px] px-2 py-1 rounded bg-[var(--tz-window)] text-[var(--tz-text)] border font-mono text-xs border-[var(--tz-outline)]\" type=\"text\" value=\"Find\">"
+  },
+  {
+    "time": 1798664413912,
+    "key": "r",
+    "code": "",
+    "ctrl": false,
+    "shift": false,
+    "alt": false,
+    "trusted": true,
+    "focus": "<input placeholder=\"Найти в .tex…\" aria-label=\"Строка поиска в исходном коде\" class=\"flex-1 min-w-[140px] px-2 py-1 rounded bg-[var(--tz-window)] text-[var(--tz-text)] border font-mono text-xs border-[var(--tz-outline)]\" type=\"text\" value=\"FindP\">"
+  },
+  {
+    "time": 1798664413925,
+    "key": "o",
+    "code": "",
+    "ctrl": false,
+    "shift": false,
+    "alt": false,
+    "trusted": true,
+    "focus": "<input placeholder=\"Найти в .tex…\" aria-label=\"Строка поиска в исходном коде\" class=\"flex-1 min-w-[140px] px-2 py-1 rounded bg-[var(--tz-window)] text-[var(--tz-text)] border font-mono text-xs border-[var(--tz-outline)]\" type=\"text\" value=\"FindPr\">"
+  },
+  {
+    "time": 1798664413928,
+    "key": "b",
+    "code": "",
+    "ctrl": false,
+    "shift": false,
+    "alt": false,
+    "trusted": true,
+    "focus": "<input placeholder=\"Найти в .tex…\" aria-label=\"Строка поиска в исходном коде\" class=\"flex-1 min-w-[140px] px-2 py-1 rounded bg-[var(--tz-window)] text-[var(--tz-text)] border font-mono text-xs border-[var(--tz-outline)]\" type=\"text\" value=\"FindPro\">"
+  },
+  {
+    "time": 1798664413935,
+    "key": "e",
+    "code": "",
+    "ctrl": false,
+    "shift": false,
+    "alt": false,
+    "trusted": true,
+    "focus": "<input placeholder=\"Найти в .tex…\" aria-label=\"Строка поиска в исходном коде\" class=\"flex-1 min-w-[140px] px-2 py-1 rounded bg-[var(--tz-window)] text-[var(--tz-text)] border font-mono text-xs border-[var(--tz-outline)]\" type=\"text\" value=\"FindProb\">"
+  },
+  {
+    "time": 1798664413939,
+    "key": "R",
+    "code": "",
+    "ctrl": false,
+    "shift": false,
+    "alt": false,
+    "trusted": true,
+    "focus": "<input placeholder=\"Найти в .tex…\" aria-label=\"Строка поиска в исходном коде\" class=\"flex-1 min-w-[140px] px-2 py-1 rounded bg-[var(--tz-window)] text-[var(--tz-text)] border font-mono text-xs border-[var(--tz-outline)]\" type=\"text\" value=\"FindProbe\">"
+  },
+  {
+    "time": 1798664413950,
+    "key": "U",
+    "code": "",
+    "ctrl": false,
+    "shift": false,
+    "alt": false,
+    "trusted": true,
+    "focus": "<input placeholder=\"Найти в .tex…\" aria-label=\"Строка поиска в исходном коде\" class=\"flex-1 min-w-[140px] px-2 py-1 rounded bg-[var(--tz-window)] text-[var(--tz-text)] border font-mono text-xs border-[var(--tz-outline)]\" type=\"text\" value=\"FindProbeR\">"
+  },
+  {
+    "time": 1798664416081,
+    "key": "Control",
+    "code": "ControlLeft",
+    "ctrl": true,
+    "shift": false,
+    "alt": false,
+    "trusted": true,
+    "focus": "<textarea data-testid=\"tex-body-textarea\" spellcheck=\"false\" autocapitalize=\"off\" autocomplete=\"off\" autocorrect=\"off\" aria-label=\"Код рисунка TeX/TikZ файла hotkeys-RU.tex (стр. 3–6)\" wrap=\"off\" class=\"absolute inset-0 z-10 w-full h-full overflow-auto py-2.5 pl-3 pr-3 font-mono bg-transparent text-"
+  },
+  {
+    "time": 1798664416081,
+    "key": "а",
+    "code": "KeyF",
+    "ctrl": true,
+    "shift": false,
+    "alt": false,
+    "trusted": true,
+    "focus": "<textarea data-testid=\"tex-body-textarea\" spellcheck=\"false\" autocapitalize=\"off\" autocomplete=\"off\" autocorrect=\"off\" aria-label=\"Код рисунка TeX/TikZ файла hotkeys-RU.tex (стр. 3–6)\" wrap=\"off\" class=\"absolute inset-0 z-10 w-full h-full overflow-auto py-2.5 pl-3 pr-3 font-mono bg-transparent text-"
+  },
+  {
+    "time": 1798664418243,
+    "key": "Escape",
+    "code": "Escape",
+    "ctrl": false,
+    "shift": false,
+    "alt": false,
+    "trusted": true,
+    "focus": "<input placeholder=\"Найти в .tex…\" aria-label=\"Строка поиска в исходном коде\" class=\"flex-1 min-w-[140px] px-2 py-1 rounded bg-[var(--tz-window)] text-[var(--tz-text)] border font-mono text-xs border-[var(--tz-outline)]\" type=\"text\" value=\"FindProbeRU\">"
+  }
+]

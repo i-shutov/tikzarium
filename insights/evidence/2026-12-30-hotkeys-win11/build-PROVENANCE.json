@@ -1,0 +1,13 @@
+{
+  "app_sha256": "7d672d3930cd2f7fcb797760f6722cb1e717fb3e14979afd186e59768d1b7807",
+  "cli_sha256": "9279e5d6684d09395e2ec87456011241e9962af5489dc9e86ee6b3651b6a4ddd",
+  "packaging": "local_offline_pe64_and_hash_verified",
+  "physical_windows10": "NOT_RUN",
+  "platform": "windows-x86_64",
+  "schema_version": 1,
+  "source_sha": "b4fd3a2979099fdd823c0a0651bc2bd1db1a74bf",
+  "tex_or_fonts_bundled": false,
+  "version": "1.1.0",
+  "w3_interactive_ime_dpi": "NOT_RUN",
+  "webview_install_mode": "skip"
+}
