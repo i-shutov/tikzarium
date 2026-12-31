@@ -1,5 +1,5 @@
 param([Parameter(Mandatory)][string]$SourceSha, [Parameter(Mandatory)][string]$ExeSha256,
-    [ValidateSet('10000','100000')][string]$OnlyLines)
+    [ValidateSet('10000','100000')][string]$OnlyLines, [switch]$Profile)
 
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
@@ -33,7 +33,8 @@ try {
         build = $os.BuildNumber
     } | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $runRoot 'launch.json') -Encoding UTF8
     $node = (Get-Command node.exe).Source
-    $nodeArgs = '"{0}" "{1}" {2} {3} "{4}"' -f (Join-Path $runRoot 'qa_native_g3.cjs'), $runRoot, $port, $app.Id, 'C:\DevTools\Python313\python.exe'
+    $script = if ($Profile) { 'qa_native_g3_profile.cjs' } else { 'qa_native_g3.cjs' }
+    $nodeArgs = '"{0}" "{1}" {2} {3} "{4}"' -f (Join-Path $runRoot $script), $runRoot, $port, $app.Id, 'C:\DevTools\Python313\python.exe'
     if ($OnlyLines) { $nodeArgs += " $OnlyLines" }
     $probe = Start-Process -FilePath $node -WindowStyle Hidden -PassThru -Wait -ArgumentList $nodeArgs `
         -RedirectStandardOutput (Join-Path $runRoot 'run.stdout.log') -RedirectStandardError (Join-Path $runRoot 'run.stderr.log')
