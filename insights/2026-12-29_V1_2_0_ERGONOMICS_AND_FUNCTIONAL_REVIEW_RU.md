@@ -101,7 +101,16 @@ Windows-аудит сопоставляет версию в README и `PROVENANC
 
 Новый код прогнан локально на Windows по подлинному Portable `067e89d`. Все значения совпали на `1.1.0`, проверены шесть файлов архива. CLI отдал офлайн-справку из пути с кириллицей и пробелами. Повторная упаковка дала исходный SHA-256 `a15cce8570a55409af50fd0fdbff34e513590e2c4fc9d84eca4ff50d71aa620d`. Self-test и независимый обзор подтвердили отказ при расхождении версий и невалидном ответе CLI.
 
-Следующая проверка — запуск обновлённых workflow на точном коммите с упаковщиком и сверка `binary_version_audit` в их артефактах. После фиксации кандидата v1.2.0 остаются его полная сборка, аудит и развёртывание Win11. [Упаковщик](../scripts/package_tauri_windows_portable.py).
+## Контрольная точка 31.12.2026 — оба Windows workflow на `9335569`
+
+**PASS.** `90ea712` и `9335569` отправлены в `origin/develop`. Hosted workflow запустился от push, self-hosted Win11 получил явный `source_sha`. Оба задания завершились со статусом `success` и собрали `9335569d84d7050b701b625eac5a91b51157cf62`. Точный SHA сверён в журналах окружения, `windows-portable-audit.json` и `PROVENANCE.json` обоих архивов.
+
+| Задание | `binary_version_audit` | Studio FileVersion / ProductVersion, CLI, ZIP | SHA-256 Portable | Run и артефакт |
+| --- | --- | --- | --- | --- |
+| `windows-portable` (`windows-latest`) | `PASS` | `1.1.0` во всех полях | `74fc1c23509643242866a9c14a06ea39f3cca5d6578c0ff01b60bb2b94f039fc` | [Run 52972524674](https://github.com/i-shutov/tikzarium/actions/runs/52972524674), [артефакт 18333287223](https://github.com/i-shutov/tikzarium/actions/runs/52972524674/artifacts/18333287223) |
+| `win11-portable-build` (`win11-tikzarium`) | `PASS` | `1.1.0` во всех полях | `cdeb7bf4f7efb37e4cf0d7e8239d490715eef10e749ca0987e97612916e25966` | [Run 52972566518](https://github.com/i-shutov/tikzarium/actions/runs/52972566518), [артефакт 18334372072](https://github.com/i-shutov/tikzarium/actions/runs/52972566518/artifacts/18334372072) |
+
+Сверены SHA-256 обоих внешних артефактов GitHub, обеих упаковок Portable, всех пяти записей внутреннего манифеста и обоих EXE в каждой сборке. Повторный аудит на Windows прочитал PE Studio и вызвал `api.describe` в каждом извлечённом CLI. Значения совпали с отчётами CI. Архив доказательств содержит исходные аудиты, записи окружения и происхождения, результаты повторного аудита и манифест из 12 записей. SHA-256 архива `7b6a73da971bcb1d22d75d64d529db1dd7f51ddc6a3082e21a63552e7815ec4e`. [Отчёты и контрольные суммы](evidence/2026-12-31-win11-portable-9335569/Windows-Workflow-9335569-audits.zip).
 
 ## Контрольная точка 31.12.2026 — развёртывание рабочего Portable на Win11
 
