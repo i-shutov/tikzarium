@@ -27,6 +27,79 @@ SOURCE = r"""\documentclass[tikz,border=5pt]{standalone}
 """
 
 
+def verify_label_and_combined_axis(page, editor):
+    axis = page.locator('[data-testid^="canvas-pkg-object-"]').filter(has_text='pgfplots·axis')
+    controls = page.get_by_test_id('pgfplots-axis-options')
+    chooser = controls.get_by_role('combobox', name='Параметр оси')
+    apply = controls.get_by_role('button', name='Применить', exact=True)
+    undo = page.get_by_role('button', name='Отменить правку (Undo)', exact=True)
+    xlabel = controls.get_by_role('textbox', name='Подпись оси X (xlabel)')
+    ylabel = controls.get_by_role('textbox', name='Подпись оси Y (ylabel)')
+
+    expect(axis).to_have_count(1)
+    axis.locator('rect').click(position={'x': 40, 'y': 35})
+    chooser.select_option('xlabel')
+    expect(xlabel).to_have_count(0)
+    expect(apply).to_have_count(0)
+
+    plain = SOURCE.replace('xlabel={$x$}, ylabel={$y$}', 'xlabel={Energy [eV]}, ylabel={Intensity}')
+    editor.fill(plain)
+    expect(editor).to_have_value(plain)
+    axis.locator('rect').click(position={'x': 40, 'y': 35})
+    chooser.select_option('xlabel')
+    expect(xlabel).to_have_value('Energy [eV]')
+    expect(apply).to_be_disabled()
+    xlabel.fill(r'\textit{Energy}')
+    apply.click()
+    expect(controls.get_by_role('alert')).to_be_visible()
+    expect(editor).to_have_value(plain)
+    xlabel.fill('Energy, eV')
+    xlabel.press('Enter')
+    expect(editor).to_have_value(plain.replace('xlabel={Energy [eV]}', 'xlabel={Energy, eV}'))
+    edited_x = editor.input_value()
+    undo.click()
+    expect(editor).to_have_value(plain)
+
+    axis.locator('rect').click(position={'x': 40, 'y': 35})
+    chooser.select_option('ylabel')
+    expect(ylabel).to_have_value('Intensity')
+    ylabel.fill('Intensity, arb. units')
+    apply.click()
+    expect(editor).to_have_value(plain.replace('ylabel={Intensity}', 'ylabel={Intensity, arb. units}'))
+    edited_y = editor.input_value()
+    undo.click()
+    expect(editor).to_have_value(plain)
+
+    axis.locator('rect').click(position={'x': 40, 'y': 35})
+    chooser.select_option('ytick')
+    controls.get_by_role('textbox', name='Деления Y (ytick)').fill('0, 0.5, 2')
+    apply.click()
+    expect(editor).to_have_value(plain.replace('ylabel={Intensity}, %', 'ylabel={Intensity}, ytick={0, 0.5, 2} %'))
+    edited_y_ticks = editor.input_value()
+    undo.click()
+    expect(editor).to_have_value(plain)
+
+    combined = plain.replace('axis y line=left, axis x line=bottom,', 'axis lines=box,')
+    editor.fill(combined)
+    expect(editor).to_have_value(combined)
+    axis.locator('rect').click(position={'x': 40, 'y': 35})
+    chooser.select_option('axis lines')
+    placement = controls.get_by_role('combobox', name='Расположение осей (axis lines)')
+    expect(placement).to_have_value('box')
+    placement.select_option('middle')
+    apply.click()
+    expect(editor).to_have_value(combined.replace('axis lines=box', 'axis lines=middle'))
+    edited_combined = editor.input_value()
+    undo.click()
+    expect(editor).to_have_value(combined)
+
+    return {
+        'literal-label-baseline': plain, 'edited-xlabel': edited_x, 'edited-ylabel': edited_y,
+        'edited-y-ticks': edited_y_ticks, 'combined-placement-baseline': combined,
+        'edited-combined-placement': edited_combined,
+    }
+
+
 def verify(page, url):
     page.goto(url)
     page.get_by_test_id('canvas-mode-sketch-btn').click()
@@ -95,9 +168,13 @@ def verify(page, url):
     expect(controls).to_have_count(0)
     expect(editor).to_have_value(changed_source)
 
+    editor.fill(SOURCE)
+    expect(editor).to_have_value(SOURCE)
+    additional = verify_label_and_combined_axis(page, editor)
+
     return {
         'baseline': SOURCE, 'edited-ticks': edited_ticks, 'edited-position': edited_position,
-        'edited-labels': edited_labels, 'undo': restored,
+        'edited-labels': edited_labels, 'undo': restored, **additional,
     }
 
 
@@ -120,7 +197,7 @@ def main():
             path = args.out / phase / 'figure.tex'
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(text.encode('utf-8'))
-    print('PGFPlots: exact tick/label/axis position patches, one Undo per edit and stale axis refusal PASS')
+    print('PGFPlots: exact ticks, tick labels, axis labels, placement, one Undo per edit and stale axis refusal PASS')
 
 
 if __name__ == '__main__':

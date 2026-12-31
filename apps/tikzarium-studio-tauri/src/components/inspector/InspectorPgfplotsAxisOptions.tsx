@@ -14,6 +14,8 @@ const labels = {
   ytick: 'Деления Y (ytick)',
   xticklabels: 'Подписи делений X (xticklabels)',
   yticklabels: 'Подписи делений Y (yticklabels)',
+  xlabel: 'Подпись оси X (xlabel)',
+  ylabel: 'Подпись оси Y (ylabel)',
   'axis lines': 'Расположение осей (axis lines)',
   'axis x line': 'Расположение оси X (axis x line)',
   'axis y line': 'Расположение оси Y (axis y line)',
@@ -26,8 +28,14 @@ const placements = {
   'axis y line': ['box', 'left', 'middle', 'center', 'right', 'none'],
 };
 const cartesianEnvironments = new Set(['axis', 'semilogxaxis', 'semilogyaxis', 'loglogaxis']);
+
+export function isCartesianPgfplotsAxis(environment: string | undefined) {
+  return environment !== undefined && cartesianEnvironments.has(environment);
+}
+
 const literalNumber = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/;
 const literalLabel = /^[\p{L}\p{M}\p{N} .+:/()−–-]+$/u;
+const literalAxisLabel = /^[\p{L}\p{M}\p{N} .,+:/()\[\]−–—-]*$/u;
 type SelectedAxis = Pick<RecognizedPackageObject, 'kind' | 'axisEnv' | 'startLine' | 'endLine' | 'rawSnippet'>;
 
 function normalizedKey(entry: PgfKeyEntry) {
@@ -36,8 +44,30 @@ function normalizedKey(entry: PgfKeyEntry) {
 
 function containsOpaqueSetting(entry: PgfKeyEntry) {
   const handler = /\/\s*\.\s*(.+)$/.exec(entry.keyRaw)?.[1];
-  return entry.keyRaw.includes('%') || (handler !== undefined
+  // Braced or TeX-expanded keys can be aliases of the literal key we intend to patch.
+  return /[{}%\\]/.test(entry.keyRaw) || (handler !== undefined
     && !['style', 'append style', 'prefix style'].includes(handler));
+}
+
+function nestedSettingText({ keyRaw, valueRaw }: PgfKeyEntry) {
+  if (!valueRaw?.includes('=')) return null;
+  if (valueRaw.startsWith('{') && valueRaw.endsWith('}')) return valueRaw.slice(1, -1);
+  return /\/\s*\./.test(keyRaw) ? valueRaw : null;
+}
+
+function collectSettingKeys(text: string, keys: Set<string>) {
+  const groups = [{ text, depth: 0 }];
+  while (groups.length > 0) {
+    const { text, depth } = groups.pop()!;
+    if (depth > 16) return false;
+    for (const entry of parsePgfKeysAst(text)) {
+      if (containsOpaqueSetting(entry)) return false;
+      keys.add(normalizedKey(entry));
+      const nested = nestedSettingText(entry);
+      if (nested !== null) groups.push({ text: nested, depth: depth + 1 });
+    }
+  }
+  return true;
 }
 
 function externalSettingKeys(source: string) {
@@ -61,19 +91,7 @@ function externalSettingKeys(source: string) {
     if (source[start] !== '{') return null;
     end = findMatchingBrace(source, start, source.length);
     if (end < 0) return null;
-    const groups = [{ text: source.slice(start + 1, end - 1), depth: 0 }];
-    while (groups.length > 0) {
-      const { text, depth } = groups.pop()!;
-      if (depth > 16) return null;
-      const entries = parsePgfKeysAst(text);
-      for (const entry of entries) {
-        if (containsOpaqueSetting(entry)) return null;
-        keys.add(normalizedKey(entry));
-        if (entry.valueRaw?.startsWith('{') && entry.valueRaw.endsWith('}') && entry.valueRaw.includes('=')) {
-          groups.push({ text: entry.valueRaw.slice(1, -1), depth: depth + 1 });
-        }
-      }
-    }
+    if (!collectSettingKeys(source.slice(start + 1, end - 1), keys)) return null;
   }
   return keys;
 }
@@ -97,7 +115,7 @@ function readTickList(raw: string, logarithmic: boolean, labelCount?: number) {
 }
 
 export function resolvePgfplotsAxisOptions(source: string, selected: SelectedAxis) {
-  if (selected.kind !== 'pgfplots-axis' || !selected.axisEnv || !cartesianEnvironments.has(selected.axisEnv)) return null;
+  if (selected.kind !== 'pgfplots-axis' || !isCartesianPgfplotsAxis(selected.axisEnv)) return null;
   const axes = scanPgfplotsAxes(source);
   const candidates = axes.filter((axis) => axis.lineNumber === selected.startLine);
   const [axis] = candidates;
@@ -117,7 +135,13 @@ export function resolvePgfplotsAxisOptions(source: string, selected: SelectedAxi
   const outsideKeys = externalSettingKeys(source);
   if (!outsideKeys) return null;
 
-  return { axis, entries, outsideKeys };
+  const localStyleKeys = new Set<string>();
+  const knownLocalStyles = entries.every((entry) => {
+    if (!/\/\s*\./.test(entry.keyRaw)) return true;
+    const styleText = nestedSettingText(entry);
+    return styleText === null || collectSettingKeys(styleText, localStyleKeys);
+  });
+  return { axis, entries, outsideKeys, localStyleKeys: knownLocalStyles ? localStyleKeys : null };
 }
 
 type AxisOptions = NonNullable<ReturnType<typeof resolvePgfplotsAxisOptions>>;
@@ -134,8 +158,9 @@ function getLogMode({ axis, entries }: AxisOptions, dimension: 'x' | 'y') {
 }
 
 function readAxisOption(target: AxisOptions, key: AxisKey) {
-  const { entries, outsideKeys } = target;
+  const { entries, outsideKeys, localStyleKeys } = target;
   const positions = axisPlacements(key);
+  const axisLabel = key === 'xlabel' || key === 'ylabel';
   const dimension = key.startsWith('x') ? 'x' : 'y';
   const matching = entries.filter((entry) => normalizedKey(entry) === key);
   const [entry] = matching;
@@ -146,10 +171,11 @@ function readAxisOption(target: AxisOptions, key: AxisKey) {
   if (conflicting || matching.length > 1 || (entry && (entry.keyRaw !== key || entry.valueRaw === undefined))) return null;
 
   if (positions && Object.keys(placements).some((item) => outsideKeys.has(item))) return null;
-  const logarithmic = !positions && getLogMode(target, dimension);
+  if (axisLabel && (outsideKeys.has(key) || !localStyleKeys || localStyleKeys.has(key))) return null;
+  const logarithmic = !positions && !axisLabel && getLogMode(target, dimension);
   if (logarithmic === null) return null;
   let labelCount: number | undefined;
-  if (!positions) {
+  if (!positions && !axisLabel) {
     const tickKey = dimension + 'tick';
     const incompatible = [
       'symbolic ' + dimension + ' coords', dimension + ' coord trafo', dimension + ' coord inv trafo',
@@ -170,12 +196,14 @@ function readAxisOption(target: AxisOptions, key: AxisKey) {
   }
 
   const raw = entry?.valueRaw;
-  if (raw === undefined) return { entry, value: '', grouped: false, positions, logarithmic, labelCount };
+  if (raw === undefined) return { entry, value: '', grouped: false, positions, logarithmic, labelCount, axisLabel };
 
   const grouped = raw.startsWith('{') && raw.endsWith('}');
-  const value = positions && grouped ? raw.slice(1, -1).trim() : raw;
-  if (positions ? !positions.includes(value) : readTickList(raw, logarithmic, labelCount) !== raw) return null;
-  return { entry, value, grouped, positions, logarithmic, labelCount };
+  const value = (positions || axisLabel) && grouped ? raw.slice(1, -1).trim() : raw;
+  if (axisLabel) {
+    if (/[\r\n]/.test(raw) || !literalAxisLabel.test(value)) return null;
+  } else if (positions ? !positions.includes(value) : readTickList(raw, logarithmic, labelCount) !== raw) return null;
+  return { entry, value, grouped, positions, logarithmic, labelCount, axisLabel };
 }
 
 function isInsertion(before: string, after: string) {
@@ -199,13 +227,15 @@ export function planPgfplotsAxisOptionEdit(
   const input = draft.trim();
   if (input === option.value) return { nextSource: source };
 
-  const value = option.positions
-    ? (option.positions.includes(input) ? (option.grouped ? `{${input}}` : input) : null)
-    : readTickList(input, option.logarithmic, option.labelCount);
+  let value: string | null;
+  if (option.positions) value = option.positions.includes(input) ? (option.grouped ? `{${input}}` : input) : null;
+  else if (option.axisLabel) value = literalAxisLabel.test(input) ? `{${input}}` : null;
+  else value = readTickList(input, option.logarithmic, option.labelCount);
   if (value === null) {
     let errorRu = 'Укажите числа через запятую или \\empty. Для логарифмической оси нужны положительные числа.';
     if (option.positions) errorRu = 'Выберите положение оси из списка.';
     if (option.labelCount !== undefined) errorRu = 'Укажите по одной текстовой подписи на каждое деление. Команды TeX оставьте в исходнике.';
+    if (option.axisLabel) errorRu = 'Введите простой текст подписи. Формулы и команды TeX оставьте в исходнике.';
     return { errorRu };
   }
   if (value === option.entry?.valueRaw) return { nextSource: source };
@@ -268,7 +298,7 @@ export function InspectorPgfplotsAxisOptions({ source, selected, apply }: Inspec
 
   return (
     <fieldset className="space-y-1" data-testid="pgfplots-axis-options">
-      <legend>Деления и расположение осей</legend>
+      <legend>Подписи, деления и расположение осей</legend>
       <select aria-label="Параметр оси" className={inputClass} value={key} onChange={(event) => {
         setKey(event.currentTarget.value as AxisKey);
         setDraft(null);
@@ -286,7 +316,7 @@ export function InspectorPgfplotsAxisOptions({ source, selected, apply }: Inspec
             </select>
           ) : (
             <input aria-label={labels[key]} type="text" className={inputClass} value={value}
-              placeholder={option.labelCount === undefined ? '{0, 0.5, 1}' : '{ноль, половина, один}'}
+              placeholder={option.axisLabel ? 'Подпись оси' : option.labelCount === undefined ? '{0, 0.5, 1}' : '{ноль, половина, один}'}
               onChange={(event) => updateValue(event.currentTarget.value)}
               onKeyDown={(event) => {
                 if (isImeComposingEvent(event) || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;

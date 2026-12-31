@@ -1036,9 +1036,12 @@ export function parsePathActionGraph(stmtSrc: string, baseOffset = 0): PathActio
         let yRadiusRaw: string | undefined;
         if (opt) {
           cur = opt.end;
-          const kv = parseTopLevelKeyValues(opt.raw);
-          xRadiusRaw = kv.get('x radius');
-          yRadiusRaw = kv.get('y radius');
+          for (const entry of parsePgfKeysAst(opt.raw.slice(1, -1))) {
+            if (entry.handler) continue;
+            const value = entry.valueRaw === undefined ? undefined : stripOuterBraces(entry.valueRaw).trim();
+            if (entry.keyName === 'radius' || entry.keyName === 'x radius') xRadiusRaw = value;
+            if (entry.keyName === 'radius' || entry.keyName === 'y radius') yRadiusRaw = value;
+          }
         } else {
           const paren = readPathCoord(stmtSrc, cur, len);
           if (paren) {
@@ -1714,17 +1717,18 @@ export function buildPathSvgD(
       }
 
       case 'arc': {
-        const startDeg = evalDeg(seg.startAngleRaw, ctx.env);
+        let startDeg = evalDeg(seg.startAngleRaw, ctx.env);
         let endDeg = evalDeg(seg.endAngleRaw, ctx.env);
         const deltaDeg = evalDeg(seg.deltaAngleRaw, ctx.env);
         const r = evalDimCm(seg.radiusRaw, ctx.env);
         const rx = evalDimCm(seg.xRadiusRaw, ctx.env) ?? r;
         const ry = evalDimCm(seg.yRadiusRaw, ctx.env) ?? r;
 
-        if (startDeg === null || rx === null || ry === null || rx <= 0 || ry <= 0) break;
-        if (endDeg === null) {
-          endDeg = deltaDeg !== null ? startDeg + deltaDeg : startDeg;
+        if (deltaDeg !== null) {
+          if (!seg.startAngleRaw && endDeg !== null) startDeg = endDeg - deltaDeg;
+          if (!seg.endAngleRaw && startDeg !== null) endDeg = startDeg + deltaDeg;
         }
+        if (startDeg === null || endDeg === null || rx === null || ry === null || rx <= 0 || ry <= 0) break;
         const sweepDelta = endDeg - startDeg;
         if (Math.abs(sweepDelta) < 1e-9) break;
 

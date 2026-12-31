@@ -112,3 +112,60 @@ test('declared PGFPlots styles cannot silently change the meaning of direct edit
   const opaque = '\\pgfplotsset{author axes/.code={\\pgfkeys{/pgfplots/xmode=log}}}\n' + twoAxes;
   assert.equal(resolvePgfplotsAxisOptions(opaque, selectAxis(opaque, 1)), null);
 });
+
+test('literal axis labels preserve other bytes and share one source transaction', () => {
+  const source = twoAxes.replace('title={Вторая},', 'title={Вторая}, xlabel = {Длина [м]}, ylabel=Height,');
+  const changedX = editAxis(source, 1, 'xlabel', 'Расстояние, см').nextSource;
+  assert.ok(changedX);
+  assert.equal(changedX, source.replace('xlabel = {Длина [м]}', 'xlabel = {Расстояние, см}'));
+  assert.equal(editAxis(source, 1, 'ylabel', '').nextSource,
+    source.replace('ylabel=Height', 'ylabel={}'));
+  assert.equal(editAxis(source, 1, 'xlabel', ' Длина [м] ').nextSource, source);
+  const state = createSourceTransactionState(source);
+  const noop = commitSourceChange(state, source, 'xlabel');
+  assert.equal(noop.changed, false);
+  const applied = commitSourceChange(state, changedX, 'xlabel');
+  assert.equal(applied.state.entries.length, 2);
+  assert.equal(getActiveSourceEntry(undoSourceTransaction(applied.state)).source, source);
+
+  const target = resolvePgfplotsAxisOptions(source, selectAxis(source, 1));
+  assert.ok(target);
+  const stale = planPgfplotsAxisOptionEdit(changedX, target, 'ylabel', 'Другое', computeSourceDigest(source));
+  assert.match(stale.errorRu ?? '', /изменился/);
+  assert.equal(editAxis(twoAxes, 1, 'ylabel', 'Время, с').nextSource,
+    twoAxes.replace('xshift=1pt},\r\n', 'xshift=1pt}, ylabel={Время, с}\r\n'));
+});
+
+test('math, commands, duplicate and styled axis labels stay in the source', () => {
+  for (const settings of [
+    'xlabel={$E/k_B$}', 'xlabel={\\textit{Energy}}', 'xlabel={Old}, xlabel={Repeat}',
+    '/pgfplots/xlabel={Old}', 'label preset/.style={xlabel={Preset}}, label preset',
+  ]) {
+    const source = twoAxes.replace('title={Вторая},', `title={Вторая}, ${settings},`);
+    assert.match(editAxis(source, 1, 'xlabel', 'New label').errorRu ?? '', /исходнике/, settings);
+  }
+  const inherited = '\\pgfplotsset{author axis/.style=xlabel={Old}}\n' + twoAxes;
+  assert.match(editAxis(inherited, 1, 'xlabel', 'New label').errorRu ?? '', /исходнике/);
+  for (const settings of ['{xlabel}={Visible}', 'xlabel={Old}, {/pgfplots/xlabel}={Visible}', 'xla% author\nbel={Visible}']) {
+    const source = twoAxes.replace('title={Вторая},', `title={Вторая}, ${settings},`);
+    assert.equal(resolvePgfplotsAxisOptions(source, selectAxis(source, 1)), null, settings);
+  }
+  assert.match(editAxis(twoAxes, 1, 'ylabel', 'Text}, grid=major, other={').errorRu ?? '', /простой текст/);
+  assert.match(editAxis(twoAxes, 1, 'ylabel', '$U$').errorRu ?? '', /сложные|Формулы/);
+});
+
+test('Y ticks and existing axis placement edits keep the other axis settings', () => {
+  const source = twoAxes.replace('axis x line = bottom', 'axis y line = left, ytick={1,3}');
+  assert.equal(editAxis(source, 1, 'axis y line', 'right').nextSource,
+    source.replace('axis y line = left', 'axis y line = right'));
+  assert.equal(editAxis(source, 1, 'ytick', '1,2,3').nextSource,
+    source.replace('ytick={1,3}', 'ytick={1,2,3}'));
+  const labeled = source.replace('ytick={1,3}', 'ytick={1,3}, yticklabels={one,three}');
+  assert.equal(editAxis(labeled, 1, 'yticklabels', 'один, три').nextSource,
+    labeled.replace('yticklabels={one,three}', 'yticklabels={один, три}'));
+
+  const combined = source.replace('axis y line = left', 'axis lines = {box}');
+  assert.equal(editAxis(combined, 1, 'axis lines', 'middle').nextSource,
+    combined.replace('axis lines = {box}', 'axis lines = {middle}'));
+  assert.match(editAxis(combined, 1, 'axis y line', 'left').errorRu ?? '', /исходнике/);
+});

@@ -970,7 +970,14 @@ pub fn parse_path_action_graph(
                 let mut y_radius = String::new();
                 let mut rotate = None;
                 for entry in entries {
+                    if entry.handler.is_some() {
+                        continue;
+                    }
                     match entry.key_name.as_str() {
+                        "radius" => {
+                            x_radius = entry.value_raw.unwrap_or_default();
+                            y_radius = x_radius.clone();
+                        }
                         "x radius" => x_radius = entry.value_raw.unwrap_or_default(),
                         "y radius" => y_radius = entry.value_raw.unwrap_or_default(),
                         "rotate" => rotate = entry.value_raw,

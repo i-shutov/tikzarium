@@ -93,6 +93,7 @@ import {
   InspectorMathAndForeachCard,
   InspectorScientificAdaptersCard,
 } from './inspector/InspectorScientificAdaptersCard';
+import { isCartesianPgfplotsAxis } from './inspector/InspectorPgfplotsAxisOptions';
 import { InspectorDataDependenciesCard } from './inspector/InspectorDataDependenciesCard';
 import { InspectorTikzSemanticsCard } from './inspector/InspectorTikzSemanticsCard';
 import { InspectorStyleCascadeCard } from './inspector/InspectorStyleCascadeCard';
@@ -1218,40 +1219,22 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                         className="px-2 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] font-mono text-xs"
                       />
                     </label>
-                    <label className="flex flex-col gap-0.5">
-                      <span className="text-[var(--tz-muted)]">Подпись xlabel</span>
-                      <input
-                        type="text"
-                        value={axisDraft.xlabel}
-                        onChange={(e) => setAxisDraft((prev) => ({ ...prev, xlabel: e.target.value }))}
-                        onKeyDown={(e) =>
-                          handleAxisKeyDown(
-                            e,
-                            () => commitAxisTextField('xlabel'),
-                            () => setAxisDraft((prev) => ({ ...prev, xlabel: currentAxisXLabelStr }))
-                          )
-                        }
-                        onBlur={() => handleAxisBlur(() => commitAxisTextField('xlabel'))}
-                        className="px-2 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] font-mono text-xs"
-                      />
-                    </label>
-                    <label className="flex flex-col gap-0.5">
-                      <span className="text-[var(--tz-muted)]">Подпись ylabel</span>
-                      <input
-                        type="text"
-                        value={axisDraft.ylabel}
-                        onChange={(e) => setAxisDraft((prev) => ({ ...prev, ylabel: e.target.value }))}
-                        onKeyDown={(e) =>
-                          handleAxisKeyDown(
-                            e,
-                            () => commitAxisTextField('ylabel'),
-                            () => setAxisDraft((prev) => ({ ...prev, ylabel: currentAxisYLabelStr }))
-                          )
-                        }
-                        onBlur={() => handleAxisBlur(() => commitAxisTextField('ylabel'))}
-                        className="px-2 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] font-mono text-xs"
-                      />
-                    </label>
+                    {!isCartesianPgfplotsAxis(selectedPackageObject.axisEnv) && (['xlabel', 'ylabel'] as const).map((field) => (
+                      <label key={field} className="flex flex-col gap-0.5">
+                        <span className="text-[var(--tz-muted)]">Подпись {field}</span>
+                        <input
+                          type="text"
+                          value={axisDraft[field]}
+                          onChange={(e) => setAxisDraft((prev) => ({ ...prev, [field]: e.target.value }))}
+                          onKeyDown={(e) => handleAxisKeyDown(e, () => commitAxisTextField(field), () => {
+                            const original = field === 'xlabel' ? currentAxisXLabelStr : currentAxisYLabelStr;
+                            setAxisDraft((prev) => ({ ...prev, [field]: original }));
+                          })}
+                          onBlur={() => handleAxisBlur(() => commitAxisTextField(field))}
+                          className="px-2 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] font-mono text-xs"
+                        />
+                      </label>
+                    ))}
                     <label className="flex flex-col gap-0.5 min-w-0">
                       <span className="text-[var(--tz-muted)]">Ширина width (см)</span>
                       <input

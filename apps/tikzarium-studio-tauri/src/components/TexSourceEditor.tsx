@@ -202,16 +202,7 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
   const rulerRef = useRef<HTMLSpanElement | null>(null);
 
   // Tabbed buffer mode: 'body' (default, 100% height figure code), 'preamble' (hidden in tab), 'full' (entire .tex)
-  const [activeEditorTab, setActiveEditorTab] = useState<'body' | 'preamble' | 'full'>('body');
-  const editorBufferMode: 'split' | 'single' = activeEditorTab === 'full' ? 'single' : 'split';
-  const preambleCollapsed = activeEditorTab !== 'preamble';
-
-  // Ensure Ctrl+F / Search bar becomes visible even if triggered while viewing the collapsed Preamble tab.
-  useEffect(() => {
-    if (searchBarOpen && activeEditorTab === 'preamble') {
-      setActiveEditorTab('full');
-    }
-  }, [searchBarOpen, activeEditorTab]);
+  const [requestedEditorTab, setActiveEditorTab] = useState<'body' | 'preamble' | 'full'>('body');
 
   // Quick \tikzset inline creator in Preamble bar
   const [quickStyleOpen, setQuickStyleOpen] = useState(false);
@@ -337,7 +328,7 @@ function lineFirstTokenOffset(src: string, lineNum: number): { offset: number; c
   const splitDoc = useMemo(() => splitTexDocumentIntoPreambleAndBody(source), [source]);
   const packagePassport = useMemo(() => inspectFigurePackagePassport(source), [source]);
   const effectiveProfileId = figureProfileId ?? packagePassport.inferredProfileId;
-  const isTwoPaneActive = editorBufferMode === 'split' && splitDoc.hasPreamble;
+  const isTwoPaneActive = requestedEditorTab !== 'full' && splitDoc.hasPreamble;
 
   const lines = useMemo(() => source.split(/\r?\n/), [source]);
   const preambleLines = useMemo(
@@ -352,9 +343,23 @@ function lineFirstTokenOffset(src: string, lineNum: number): { offset: number; c
     [rawBodyStartCharOffset, rawBodyStartLine, rawBodyText]
   );
   const hasFullDocTab = splitDoc.hasPreamble || innerBody.hasDocumentWrapper;
-  const isBodyTabActive =
-    activeEditorTab === 'body' ||
-    (!splitDoc.hasPreamble && !(innerBody.hasDocumentWrapper && activeEditorTab === 'full'));
+  const requestedTabUnavailable =
+    (requestedEditorTab === 'preamble' && !splitDoc.hasPreamble) ||
+    (requestedEditorTab === 'full' && !hasFullDocTab);
+  const activeEditorTab = requestedTabUnavailable ? 'body' : requestedEditorTab;
+
+  useLayoutEffect(() => {
+    if (!requestedTabUnavailable) return;
+    setActiveEditorTab('body');
+    // A removed textarea can drop focus to the page. Leave other focused controls alone.
+    if (document.activeElement === document.body) bodyTextareaRef.current?.focus({ preventScroll: true });
+  }, [requestedTabUnavailable]);
+
+  useEffect(() => {
+    if (searchBarOpen && activeEditorTab === 'preamble') {
+      setActiveEditorTab('full');
+    }
+  }, [searchBarOpen, activeEditorTab]);
   const bodyEditorValue = activeEditorTab === 'body' ? innerBody.innerText : source;
   const bodyLines = useMemo(() => bodyEditorValue.split(/\r?\n/), [bodyEditorValue]);
   const bodyBaseLineNumber = activeEditorTab === 'body' ? innerBody.innerStartLine : 1;
@@ -730,13 +735,9 @@ function lineFirstTokenOffset(src: string, lineNum: number): { offset: number; c
         const nextSplit = splitTexDocumentIntoPreambleAndBody(next);
         let baseOff = 0;
         if (targetPane === 'body' && activeEditorTab === 'body') {
-          const nextRawBody =
-            editorBufferMode === 'split' && nextSplit.hasPreamble ? nextSplit.bodyText : next;
-          const nextRawLine =
-            editorBufferMode === 'split' && nextSplit.hasPreamble ? nextSplit.bodyStartLine : 1;
-          const nextRawOff =
-            editorBufferMode === 'split' && nextSplit.hasPreamble ? nextSplit.bodyStartCharOffset : 0;
-          baseOff = extractInnerFigureBody(nextRawBody, nextRawLine, nextRawOff).innerStartCharOffset;
+          baseOff = extractInnerFigureBody(
+            nextSplit.bodyText, nextSplit.bodyStartLine, nextSplit.bodyStartCharOffset
+          ).innerStartCharOffset;
         }
         const localCaret = Math.max(0, nextGlobalCaret - baseOff);
         ta.focus();
@@ -1534,7 +1535,7 @@ function lineFirstTokenOffset(src: string, lineNum: number): { offset: number; c
             type="button"
             role="tab"
             data-testid="editor-tab-body"
-            aria-selected={isBodyTabActive}
+            aria-selected={activeEditorTab === 'body'}
             onClick={() => {
               setActiveEditorTab('body');
               if (activeLine <= splitDoc.preambleLineCount) {
@@ -1542,7 +1543,7 @@ function lineFirstTokenOffset(src: string, lineNum: number): { offset: number; c
               }
             }}
             className={`px-2 py-0.5 rounded-sm font-medium whitespace-nowrap transition-colors ${
-              isBodyTabActive
+              activeEditorTab === 'body'
                 ? 'bg-[var(--tz-active)] text-[var(--tz-text)] font-semibold'
                 : 'text-[var(--tz-muted)] hover:text-[var(--tz-text)]'
             }`}

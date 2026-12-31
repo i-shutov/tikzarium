@@ -3,7 +3,9 @@ import { AlertTriangle, Crosshair, Lock, Sparkles, Trash2 } from 'lucide-react';
 import { isImeComposingEvent } from '../StudioModalShell';
 import { computeSourceDigest } from '../../domain/sourceDigest';
 import { getEditableDrawCalcInterpolations, readDrawLineCoordinates } from '../../domain/tikz-cst/drawLineEdits';
+import { readEditablePathCurves } from '../../domain/tikz-cst/pathCurveEdits';
 import { InspectorCalcInterpolation } from './InspectorCalcInterpolation';
+import { InspectorPathCurves } from './InspectorPathCurves';
 import { getEditableRelativeLineEnd, InspectorRelativeLineEnd } from './InspectorRelativeLineEnd';
 import type { CheckedInspectorSourceEdit } from './checkedInspectorSourceEdit';
 import {
@@ -502,7 +504,8 @@ export const InspectorCleanPrimitiveCard: React.FC<InspectorCleanPrimitiveCardPr
   const drawCoordinates = checkedSourceEdit ? readDrawLineCoordinates(source, stmt) : null;
   const relativeLineEnd = drawCoordinates ? getEditableRelativeLineEnd(drawCoordinates) : null;
   const calcInterpolations = drawCoordinates ? getEditableDrawCalcInterpolations(drawCoordinates) : [];
-  const hasEditableCoordinates = relativeLineEnd !== null || calcInterpolations.length > 0;
+  const pathCurves = checkedSourceEdit && !drawCoordinates ? readEditablePathCurves(source, stmt) : [];
+  const hasEditableGeometry = relativeLineEnd !== null || calcInterpolations.length > 0 || pathCurves.length > 0;
   const rawSnippet = source.slice(stmt.span.start, stmt.span.end).trim();
   const previewText = rawSnippet.length > 420 ? `${rawSnippet.slice(0, 420)}…` : rawSnippet;
   const rawOptions = stmt.optionsSpan
@@ -524,7 +527,7 @@ export const InspectorCleanPrimitiveCard: React.FC<InspectorCleanPrimitiveCardPr
     >
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-1.5 min-w-0">
-          {hasEditableCoordinates
+          {hasEditableGeometry
             ? <Crosshair className="w-3.5 h-3.5 text-[var(--tz-muted)] shrink-0" />
             : <Lock className="w-3.5 h-3.5 text-[var(--tz-muted)] shrink-0" />}
           <h2 className="text-[12px] font-semibold text-[var(--tz-text)] truncate">
@@ -582,7 +585,16 @@ export const InspectorCleanPrimitiveCard: React.FC<InspectorCleanPrimitiveCardPr
           apply={checkedSourceEdit.apply}
         />
       )}
-      {!hasEditableCoordinates && (
+      {pathCurves.length > 0 && checkedSourceEdit && (
+        <InspectorPathCurves
+          key={`curves:${checkedSourceEdit.revisionKey}:${stmt.id}`}
+          source={source}
+          statement={stmt}
+          targets={pathCurves}
+          apply={checkedSourceEdit.apply}
+        />
+      )}
+      {!hasEditableGeometry && (
         <p className="text-[14px] leading-[20px] text-[var(--tz-muted)] leading-snug">
           {stmt.reason !== 'macro-path-geometry' && 'Параметры доступны для чтения. '}
           {explainLockedStatement(stmt)}
