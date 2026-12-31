@@ -6,7 +6,8 @@ const { createHash } = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const [rootArg, port, pid] = process.argv.slice(2);
+const [rootArg, port, pid, scenario] = process.argv.slice(2);
+const checkSelectionReset = scenario === '--selection-reset';
 const root = path.resolve(rootArg);
 const out = path.join(root, 'evidence');
 const routes = [
@@ -95,6 +96,25 @@ async function main() {
     const expanded = await until(() => js(`document.querySelector(${q(selector)})?.getAttribute('aria-expanded')`), 'source list control');
     if (expanded === 'false') await click(selector);
   }
+  async function selectedCards() {
+    return js(`(() => {
+      const read = id => document.querySelector('[data-testid="' + id + '"]')?.innerText ?? null;
+      return {
+        clean: read('inspector-clean-primitive-card'),
+        package: read('inspector-package-object-card'),
+        undoVisible: Boolean(document.querySelector('[data-testid="inspector-undo"]')?.getClientRects().length),
+        objectTabSelected: document.querySelector('[data-testid="inspector-tab-object"]')?.getAttribute('aria-selected') === 'true',
+        sourceListExpanded: document.querySelector(${q(`${card} > button`)})?.getAttribute('aria-expanded') === 'true' &&
+          Boolean(document.querySelector(${q(`${card} li button`)})?.getClientRects().length),
+      };
+    })()`);
+  }
+  function verifyOldSelection(state) {
+    assert.match(state.clean ?? '', /Отрезок TikZ/);
+    assert.match(state.clean, /Стр\.\s*58\b/);
+    assert.equal(state.undoVisible, true);
+    assert.equal(state.objectTabSelected, true);
+  }
   async function dialog(action, selector, target) {
     await click(selector);
     const done = spawnSync('C:\\DevTools\\Python313\\python.exe', [
@@ -167,7 +187,8 @@ async function main() {
       catch { return false; } // Initial WebView navigation can replace the execution context.
     }, 'native Studio editor');
 
-    for (const [id, needle, label] of routes) {
+    const cases = checkSelectionReset ? routes.filter(([id]) => id === 'SV-035') : routes;
+    for (const [id, needle, label] of cases) {
       console.log(`${id} open`);
       const file = path.join(root, `${id}.tex`);
       const bytes = fs.readFileSync(file);
@@ -179,6 +200,8 @@ async function main() {
       await until(() => js(`document.title.includes(${q(`${id}.tex`)})`), `active ${id}`);
       await click(testId('editor-tab-full'));
       assert.equal(await js(`document.querySelector(${q(editor)}).value`), source);
+      const beforePdf = checkSelectionReset ? await selectedCards() : null;
+      if (beforePdf) verifyOldSelection(beforePdf);
       await click(testId('canvas-mode-pdf-btn'));
       console.log(`${id} build`);
       await click(testId('canvas-empty-pdf-build-btn'));
@@ -191,6 +214,14 @@ async function main() {
       assert.equal(png.subarray(1, 4).toString('ascii'), 'PNG');
       fs.writeFileSync(path.join(out, `${id}-rendered.png`), png);
       await expandSourceList();
+      const beforeJump = checkSelectionReset ? await until(async () => {
+        const cards = await selectedCards();
+        return cards.sourceListExpanded ? cards : false;
+      }, 'expanded PDF source list with objects') : null;
+      if (beforeJump) {
+        verifyOldSelection(beforeJump);
+        await shot(`${id}-before-jump`);
+      }
       const clicked = await until(() => js(`(() => {
         const target = [...document.querySelectorAll(${q(`${card} li button`)})].find(button =>
           button.lastElementChild?.textContent.trim() === ${q(`Стр. ${line}`)} && button.textContent.includes(${q(label)}));
@@ -206,8 +237,27 @@ async function main() {
       })()`), 'editor focus and line');
       assert.equal(state.source, source);
       assert.match(state.freshness, /Актуален/);
+      let selectionReset;
+      if (checkSelectionReset) {
+        const afterJump = await selectedCards();
+        assert.deepEqual(afterJump, {
+          clean: null, package: null, undoVisible: false,
+          objectTabSelected: true, sourceListExpanded: true,
+        });
+        assert.equal(await js(`document.querySelector(${q(raster)}).getAttribute('href')`), href);
+        selectionReset = { beforePdf, beforeJump, afterJump, pdfRasterUnchanged: true };
+      }
       await shot(`${id}-inspector`);
-      const result = { id, status: 'PASS', clicked, ...state, source: undefined, sourceSha256: sha(bytes), rasterSha256: sha(png), pdfSha256: await nativePdf(id, bytes) };
+      const pdfSha256 = await nativePdf(id, bytes);
+      if (selectionReset) {
+        const afterReturnToSketch = await selectedCards();
+        assert.deepEqual(afterReturnToSketch, {
+          clean: null, package: null, undoVisible: false,
+          objectTabSelected: true, sourceListExpanded: false,
+        });
+        selectionReset.afterReturnToSketch = afterReturnToSketch;
+      }
+      const result = { id, status: 'PASS', clicked, ...state, source: undefined, selectionReset, sourceSha256: sha(bytes), rasterSha256: sha(png), pdfSha256 };
       results.push(result);
       write('results.json', { results, staleRoute, errors });
       console.log(`${id} PDF, source navigation, bytes and export PASS`);
@@ -231,4 +281,5 @@ async function main() {
   } finally { ws.close(); }
 }
 
+if (scenario !== undefined && !checkSelectionReset) throw new Error(`Unknown scenario: ${scenario}`);
 main().catch(error => { console.error(error); process.exitCode = 1; });

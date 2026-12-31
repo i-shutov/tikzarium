@@ -1,4 +1,4 @@
-param([Parameter(Mandatory)][string]$SourceSha)
+param([Parameter(Mandatory)][string]$SourceSha, [switch]$SelectionReset)
 
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
@@ -59,6 +59,7 @@ try {
     $node = (Get-Command node.exe).Source
     $js = Join-Path $runRoot 'qa_native_pdf_inspector.cjs'
     $nodeArgs = ('"{0}" "{1}" {2} {3}' -f $js, $runRoot, $port, $app.Id)
+    if ($SelectionReset) { $nodeArgs += ' --selection-reset' }
     $probe = Start-Process -FilePath $node -ArgumentList $nodeArgs -WindowStyle Hidden -PassThru -Wait `
         -RedirectStandardOutput (Join-Path $runRoot 'run.stdout.log') -RedirectStandardError (Join-Path $runRoot 'run.stderr.log')
     $result = $probe.ExitCode
