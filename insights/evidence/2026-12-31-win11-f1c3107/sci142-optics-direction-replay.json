@@ -1,0 +1,40 @@
+{
+  "case": "AK-F6_5",
+  "input_archive_sha256": "f2e2ce7c5b4781026fb05527550fe1669bc70da8d6299183959d16a74a5ad090",
+  "script_sha256": "8bbf2683ed3588e754f12ac7cb19b840d1cb1e289ecc8c96f7ddea1aeebc14e2",
+  "checks": [
+    {
+      "run": "baseline",
+      "positive": "PASS",
+      "errors": {
+        "mirror_intersection_pt": 1.7763568394002505e-15,
+        "mirror_reflection": 1.1322097734007351e-15,
+        "combiner_reflection": 4.440892098500626e-16
+      },
+      "reversed_probe": "REJECTED",
+      "message": "The lower probe does not travel right from the laser to the mirror"
+    },
+    {
+      "run": "thickness",
+      "positive": "PASS",
+      "errors": {
+        "mirror_intersection_pt": 3.5355331338138285e-06,
+        "mirror_reflection": 4.360056042873698e-07,
+        "combiner_reflection": 4.440892098500626e-16
+      },
+      "reversed_probe": "REJECTED",
+      "message": "The lower probe does not travel right from the laser to the mirror"
+    },
+    {
+      "run": "index",
+      "positive": "PASS",
+      "errors": {
+        "mirror_intersection_pt": 3.535533117826617e-06,
+        "mirror_reflection": 4.360056042873698e-07,
+        "combiner_reflection": 4.440892098500626e-16
+      },
+      "reversed_probe": "REJECTED",
+      "message": "The lower probe does not travel right from the laser to the mirror"
+    }
+  ]
+}
