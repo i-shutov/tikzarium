@@ -978,6 +978,8 @@ function normalizeLegacyReconciledValues(
 }
 
 export function parseOwnedPrimitives(source: string): OwnedPrimitive[] {
+  if (!source.includes(OWNERSHIP_MARKER)) return [];
+
   const result: OwnedPrimitive[] = [];
   let offset = 0;
   let lineNum = 1;

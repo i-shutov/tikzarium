@@ -270,8 +270,7 @@ export const TexSourceEditor: React.FC<TexSourceEditorProps> = ({
   const [compactMetaPreview, setCompactMetaPreview] = useState(false);
   const [bodyScrollbarW, setBodyScrollbarW] = useState(0);
   const [preambleScrollbarW, setPreambleScrollbarW] = useState(0);
-  const prevSoftWrapRef = useRef<boolean>(softWrap);
-  const wrapHeightsAppliedRef = useRef<boolean>(false);
+  const wrappedGutterRowsRef = useRef<NodeListOf<HTMLElement> | null>(null);
   const [outlineOpen, setOutlineOpen] = useState(false);
   const [internalSearchMode, setInternalSearchMode] = useState<'find' | 'replace' | 'goto'>(
     searchMode ?? 'find'
@@ -557,30 +556,62 @@ function lineFirstTokenOffset(src: string, lineNum: number): { offset: number; c
     if (e.deltaX !== 0) target.scrollLeft += e.deltaX;
   };
 
-  useLayoutEffect(() => {
-    const wasSoftWrap = prevSoftWrapRef.current;
-    const isTurningOffSoftWrap = wasSoftWrap && !softWrap;
+  const isPreambleTab = isTwoPaneActive && activeEditorTab === 'preamble';
+  const activeTextareaRef = isPreambleTab ? preambleTextareaRef : bodyTextareaRef;
+  const activeTextareaVisible =
+    !(compactDock && compactDockCollapsed) &&
+    (isPreambleTab || (activeEditorTab !== 'preamble' && !compactMetaPreview));
+  const activePaneLineCount = isPreambleTab ? preambleLines.length : bodyLines.length;
+  const activeScrollbarW = isPreambleTab ? preambleScrollbarW : bodyScrollbarW;
 
-    const syncPaneWrapGeometry = (
-      ta: HTMLTextAreaElement | null,
-      backdrop: HTMLDivElement | null,
-      gutter: HTMLDivElement | null,
-      lineCount: number,
-      setScrollbarW: React.Dispatch<React.SetStateAction<number>>
-    ) => {
-      if (!ta || !backdrop || !gutter) return;
-      const sbw = Math.max(0, ta.offsetWidth - ta.clientWidth);
-      setScrollbarW((prev) => (prev === sbw ? prev : sbw));
-      if (!softWrap || lineCount > 2500) {
-        if (wrapHeightsAppliedRef.current && (isTurningOffSoftWrap || softWrap)) {
-          const gutterRows = gutter.querySelectorAll<HTMLElement>('[data-gutter-line]');
-          gutterRows.forEach((row) => {
-            if (row.style.height) row.style.height = '';
-          });
-          wrapHeightsAppliedRef.current = false;
-        }
-        return;
-      }
+  const syncScrollbarWidth = useCallback(() => {
+    const textarea = activeTextareaRef.current;
+    if (!textarea) return;
+    const width = Math.max(0, textarea.offsetWidth - textarea.clientWidth);
+    if (isPreambleTab) {
+      setPreambleScrollbarW(width);
+    } else {
+      setBodyScrollbarW(width);
+    }
+  }, [activeTextareaRef, isPreambleTab]);
+
+  useLayoutEffect(() => {
+    const textarea = activeTextareaRef.current;
+    if (!activeTextareaVisible || !textarea || typeof ResizeObserver === 'undefined') return;
+    // Observe the viewport as well in case its resize offsets a scrollbar change in the content box.
+    const observer = new ResizeObserver(syncScrollbarWidth);
+    observer.observe(textarea);
+    if (textarea.parentElement) observer.observe(textarea.parentElement);
+    return () => observer.disconnect();
+  }, [activeTextareaRef, activeTextareaVisible, syncScrollbarWidth]);
+
+  useEffect(() => {
+    if (!activeTextareaVisible || typeof ResizeObserver !== 'undefined') return;
+    let frame = requestAnimationFrame(syncScrollbarWidth);
+    const scheduleMeasure = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(syncScrollbarWidth);
+    };
+    window.addEventListener('resize', scheduleMeasure);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener('resize', scheduleMeasure);
+    };
+  }, [activeEditorTab, activeTextareaVisible, fontSizePt, softWrap, source, syncScrollbarWidth]);
+
+  useLayoutEffect(() => {
+    const textarea = activeTextareaRef.current;
+    const backdrop = isPreambleTab ? preambleBackdropRef.current : bodyBackdropRef.current;
+    const gutter = isPreambleTab ? preambleGutterRef.current : bodyGutterRef.current;
+    if (!textarea || !backdrop || !gutter || !softWrap || activePaneLineCount > 2500) {
+      wrappedGutterRowsRef.current?.forEach((row) => {
+        row.style.height = '';
+      });
+      wrappedGutterRowsRef.current = null;
+      return;
+    }
+
+    const syncWrappedRows = () => {
       const gutterRows = gutter.querySelectorAll<HTMLElement>('[data-gutter-line]');
       const backdropRows = backdrop.querySelectorAll<HTMLElement>('[data-backdrop-line]');
       const count = Math.min(gutterRows.length, backdropRows.length);
@@ -595,50 +626,23 @@ function lineFirstTokenOffset(src: string, lineNum: number): { offset: number; c
           gutterRows[i].style.height = nextHeight;
         }
       }
-      wrapHeightsAppliedRef.current = count > 0;
+      wrappedGutterRowsRef.current = gutterRows;
     };
 
-    const runSync = () => {
-      if (activeEditorTab === 'preamble' && splitDoc.hasPreamble) {
-        syncPaneWrapGeometry(
-          preambleTextareaRef.current,
-          preambleBackdropRef.current,
-          preambleGutterRef.current,
-          preambleLines.length,
-          setPreambleScrollbarW
-        );
-      } else if (!compactMetaPreview) {
-        syncPaneWrapGeometry(
-          bodyTextareaRef.current,
-          bodyBackdropRef.current,
-          bodyGutterRef.current,
-          bodyLines.length,
-          setBodyScrollbarW
-        );
-      }
-    };
-
-    runSync();
-    if (isTurningOffSoftWrap) {
-      wrapHeightsAppliedRef.current = false;
-    }
-    prevSoftWrapRef.current = softWrap;
-
+    syncWrappedRows();
     if (typeof ResizeObserver === 'undefined') return;
-    const ro = new ResizeObserver(() => runSync());
-    if (bodyTextareaRef.current) ro.observe(bodyTextareaRef.current);
-    if (preambleTextareaRef.current) ro.observe(preambleTextareaRef.current);
-    return () => ro.disconnect();
+    const observer = new ResizeObserver(syncWrappedRows);
+    observer.observe(textarea);
+    return () => observer.disconnect();
   }, [
     activeEditorTab,
-    bodyLines.length,
-    bodyScrollbarW,
-    compactMetaPreview,
+    activePaneLineCount,
+    activeScrollbarW,
+    activeTextareaRef,
+    activeTextareaVisible,
     fontSizePt,
-    preambleLines.length,
-    preambleScrollbarW,
+    isPreambleTab,
     softWrap,
-    splitDoc.hasPreamble,
     source,
   ]);
 
