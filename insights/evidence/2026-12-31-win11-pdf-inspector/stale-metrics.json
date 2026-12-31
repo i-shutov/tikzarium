@@ -1,0 +1,446 @@
+[
+  {
+    "state": "stale",
+    "viewport": {
+      "width": 1440,
+      "height": 900,
+      "dpr": 1.0000000149011612
+    },
+    "origin": {
+      "line": 46,
+      "expected": "6",
+      "textarea": {
+        "x": 645.5,
+        "y": 119.80000305175781,
+        "width": 443.4375,
+        "height": 702.6500244140625
+      },
+      "domLine": "  \\draw[gray, ->] (-2,0) -- ++ (0,6)",
+      "glyph": {
+        "x": 907.6500244140625,
+        "y": 434.7250061035156,
+        "width": 7.42498779296875,
+        "height": 16
+      },
+      "actual": "6",
+      "hitsEditor": true
+    },
+    "save": {
+      "rect": {
+        "x": 322.7749938964844,
+        "y": 1.850000023841858,
+        "width": 28,
+        "height": 28
+      },
+      "visibleRect": {
+        "x": 322.7749938964844,
+        "y": 1.850000023841858,
+        "width": 28,
+        "height": 28
+      },
+      "hit": true,
+      "displayed": true,
+      "disabled": false,
+      "label": "Сохранить документ (Ctrl+S)",
+      "title": "Сохранить документ .tex на диск (Ctrl+S)",
+      "canClick": true
+    },
+    "toolbar": {
+      "rect": {
+        "x": 1136.2249755859375,
+        "y": 1.850000023841858,
+        "width": 109.4000015258789,
+        "height": 28
+      },
+      "visibleRect": {
+        "x": 1136.2249755859375,
+        "y": 1.850000023841858,
+        "width": 109.4000015258789,
+        "height": 28
+      },
+      "hit": true,
+      "displayed": true,
+      "disabled": false,
+      "label": "Собрать · Устарел",
+      "title": "Код изменился с последней сборки — нажмите для обновления PDF (Ctrl+Enter)",
+      "canClick": true
+    },
+    "local": {
+      "rect": {
+        "x": 494.5375061035156,
+        "y": 84.82500457763672,
+        "width": 87.61250305175781,
+        "height": 28
+      },
+      "visibleRect": {
+        "x": 494.5375061035156,
+        "y": 84.82500457763672,
+        "width": 87.61250305175781,
+        "height": 28
+      },
+      "hit": true,
+      "displayed": true,
+      "disabled": false,
+      "label": "↻ Пересобрать",
+      "title": "",
+      "canClick": true
+    },
+    "overflow": 0,
+    "routes": {
+      "explicit_save_then_top_build": {
+        "status": "geometry",
+        "D_px": 1569.9,
+        "D_diag": 0.924,
+        "R_dir_gt300": 1,
+        "turn_gt90": true,
+        "plannedClicks": 2,
+        "hops": [
+          {
+            "distancePx": 715.8,
+            "distanceMm": 189.4,
+            "visualAngleDeg": 17.94,
+            "idBits": 4.428,
+            "pointingSec": 0.764
+          },
+          {
+            "distancePx": 854.1,
+            "distanceMm": 226.0,
+            "visualAngleDeg": 21.33,
+            "idBits": 3.139,
+            "pointingSec": 0.571
+          }
+        ]
+      },
+      "combined_toolbar": {
+        "status": "geometry",
+        "D_px": 510.3,
+        "D_diag": 0.301,
+        "R_dir_gt300": 0,
+        "turn_gt90": false,
+        "plannedClicks": 1,
+        "hops": [
+          {
+            "distancePx": 510.3,
+            "distanceMm": 135.0,
+            "visualAngleDeg": 12.84,
+            "idBits": 4.022,
+            "pointingSec": 0.703
+          }
+        ]
+      },
+      "combined_local": {
+        "status": "geometry",
+        "D_px": 507.4,
+        "D_diag": 0.299,
+        "R_dir_gt300": 0,
+        "turn_gt90": false,
+        "plannedClicks": 1,
+        "hops": [
+          {
+            "distancePx": 507.4,
+            "distanceMm": 134.2,
+            "visualAngleDeg": 12.77,
+            "idBits": 3.731,
+            "pointingSec": 0.66
+          }
+        ]
+      }
+    }
+  },
+  {
+    "state": "stale",
+    "viewport": {
+      "width": 1360,
+      "height": 820,
+      "dpr": 1.0000000149011612
+    },
+    "origin": {
+      "line": 46,
+      "expected": "6",
+      "textarea": {
+        "x": 612.1625366210938,
+        "y": 119.80000305175781,
+        "width": 416.7749938964844,
+        "height": 622.6500244140625
+      },
+      "domLine": "  \\draw[gray, ->] (-2,0) -- ++ (0,6)",
+      "glyph": {
+        "x": 874.3125,
+        "y": 354.7250061035156,
+        "width": 7.42498779296875,
+        "height": 16
+      },
+      "actual": "6",
+      "hitsEditor": true
+    },
+    "save": {
+      "rect": {
+        "x": 322.7749938964844,
+        "y": 1.850000023841858,
+        "width": 28,
+        "height": 28
+      },
+      "visibleRect": {
+        "x": 322.7749938964844,
+        "y": 1.850000023841858,
+        "width": 28,
+        "height": 28
+      },
+      "hit": true,
+      "displayed": true,
+      "disabled": false,
+      "label": "Сохранить документ (Ctrl+S)",
+      "title": "Сохранить документ .tex на диск (Ctrl+S)",
+      "canClick": true
+    },
+    "toolbar": {
+      "rect": {
+        "x": 1056.2249755859375,
+        "y": 1.850000023841858,
+        "width": 109.4000015258789,
+        "height": 28
+      },
+      "visibleRect": {
+        "x": 1056.2249755859375,
+        "y": 1.850000023841858,
+        "width": 109.4000015258789,
+        "height": 28
+      },
+      "hit": true,
+      "displayed": true,
+      "disabled": false,
+      "label": "Собрать · Устарел",
+      "title": "Код изменился с последней сборки — нажмите для обновления PDF (Ctrl+Enter)",
+      "canClick": true
+    },
+    "local": {
+      "rect": {
+        "x": 461.20001220703125,
+        "y": 84.82500457763672,
+        "width": 87.61250305175781,
+        "height": 28
+      },
+      "visibleRect": {
+        "x": 461.20001220703125,
+        "y": 84.82500457763672,
+        "width": 87.61250305175781,
+        "height": 28
+      },
+      "hit": true,
+      "displayed": true,
+      "disabled": false,
+      "label": "↻ Пересобрать",
+      "title": "",
+      "canClick": true
+    },
+    "overflow": 0,
+    "routes": {
+      "explicit_save_then_top_build": {
+        "status": "geometry",
+        "D_px": 1417.0,
+        "D_diag": 0.892,
+        "R_dir_gt300": 1,
+        "turn_gt90": true,
+        "plannedClicks": 2,
+        "hops": [
+          {
+            "distancePx": 642.9,
+            "distanceMm": 170.1,
+            "visualAngleDeg": 16.14,
+            "idBits": 4.346,
+            "pointingSec": 0.752
+          },
+          {
+            "distancePx": 774.1,
+            "distanceMm": 204.8,
+            "visualAngleDeg": 19.37,
+            "idBits": 3.014,
+            "pointingSec": 0.552
+          }
+        ]
+      },
+      "combined_toolbar": {
+        "status": "geometry",
+        "D_px": 417.8,
+        "D_diag": 0.263,
+        "R_dir_gt300": 0,
+        "turn_gt90": false,
+        "plannedClicks": 1,
+        "hops": [
+          {
+            "distancePx": 417.8,
+            "distanceMm": 110.5,
+            "visualAngleDeg": 10.53,
+            "idBits": 3.743,
+            "pointingSec": 0.661
+          }
+        ]
+      },
+      "combined_local": {
+        "status": "geometry",
+        "D_px": 456.9,
+        "D_diag": 0.288,
+        "R_dir_gt300": 0,
+        "turn_gt90": false,
+        "plannedClicks": 1,
+        "hops": [
+          {
+            "distancePx": 456.9,
+            "distanceMm": 120.9,
+            "visualAngleDeg": 11.51,
+            "idBits": 3.382,
+            "pointingSec": 0.607
+          }
+        ]
+      }
+    }
+  },
+  {
+    "state": "stale",
+    "viewport": {
+      "width": 1024,
+      "height": 640,
+      "dpr": 1.0000000149011612
+    },
+    "origin": {
+      "line": 46,
+      "expected": "6",
+      "textarea": {
+        "x": 472.1625061035156,
+        "y": 119.80000305175781,
+        "width": 304.7749938964844,
+        "height": 442.6499938964844
+      },
+      "domLine": "  \\draw[gray, ->] (-2,0) -- ++ (0,6)",
+      "glyph": {
+        "x": 734.3125,
+        "y": 196.3249969482422,
+        "width": 7.42498779296875,
+        "height": 16
+      },
+      "actual": "6",
+      "hitsEditor": true
+    },
+    "save": {
+      "rect": {
+        "x": 249.72500610351562,
+        "y": 1.850000023841858,
+        "width": 28,
+        "height": 28
+      },
+      "visibleRect": {
+        "x": 249.72500610351562,
+        "y": 1.850000023841858,
+        "width": 28,
+        "height": 28
+      },
+      "hit": true,
+      "displayed": true,
+      "disabled": false,
+      "label": "Сохранить документ (Ctrl+S)",
+      "title": "Сохранить документ .tex на диск (Ctrl+S)",
+      "canClick": true
+    },
+    "toolbar": {
+      "rect": {
+        "x": 820.8250122070312,
+        "y": 1.850000023841858,
+        "width": 65.57500457763672,
+        "height": 28
+      },
+      "visibleRect": {
+        "x": 820.8250122070312,
+        "y": 1.850000023841858,
+        "width": 65.57500457763672,
+        "height": 28
+      },
+      "hit": true,
+      "displayed": true,
+      "disabled": false,
+      "label": "Собрать · Устарел",
+      "title": "Код изменился с последней сборки — нажмите для обновления PDF (Ctrl+Enter)",
+      "canClick": true
+    },
+    "local": {
+      "rect": {
+        "x": 321.20001220703125,
+        "y": 84.82500457763672,
+        "width": 87.61250305175781,
+        "height": 28
+      },
+      "visibleRect": {
+        "x": 321.20001220703125,
+        "y": 84.82500457763672,
+        "width": 87.61250305175781,
+        "height": 28
+      },
+      "hit": true,
+      "displayed": true,
+      "disabled": false,
+      "label": "↻ Пересобрать",
+      "title": "",
+      "canClick": true
+    },
+    "overflow": 0,
+    "routes": {
+      "explicit_save_then_top_build": {
+        "status": "geometry",
+        "D_px": 1100.3,
+        "D_diag": 0.911,
+        "R_dir_gt300": 1,
+        "turn_gt90": true,
+        "plannedClicks": 2,
+        "hops": [
+          {
+            "distancePx": 510.4,
+            "distanceMm": 135.0,
+            "visualAngleDeg": 12.84,
+            "idBits": 4.165,
+            "pointingSec": 0.725
+          },
+          {
+            "distancePx": 589.9,
+            "distanceMm": 156.1,
+            "visualAngleDeg": 14.82,
+            "idBits": 3.321,
+            "pointingSec": 0.598
+          }
+        ]
+      },
+      "combined_toolbar": {
+        "status": "geometry",
+        "D_px": 221.1,
+        "D_diag": 0.183,
+        "R_dir_gt300": 0,
+        "turn_gt90": false,
+        "plannedClicks": 1,
+        "hops": [
+          {
+            "distancePx": 221.1,
+            "distanceMm": 58.5,
+            "visualAngleDeg": 5.58,
+            "idBits": 2.951,
+            "pointingSec": 0.543
+          }
+        ]
+      },
+      "combined_local": {
+        "status": "geometry",
+        "D_px": 387.7,
+        "D_diag": 0.321,
+        "R_dir_gt300": 0,
+        "turn_gt90": false,
+        "plannedClicks": 1,
+        "hops": [
+          {
+            "distancePx": 387.7,
+            "distanceMm": 102.6,
+            "visualAngleDeg": 9.77,
+            "idBits": 2.394,
+            "pointingSec": 0.459
+          }
+        ]
+      }
+    }
+  }
+]

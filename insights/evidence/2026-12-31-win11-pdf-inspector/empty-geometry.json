@@ -1,0 +1,451 @@
+{
+  "source": "roadmap\\Tikzarium_Scientific_142_R4\\fixtures\\SR\\SV-012\\figure.tex",
+  "source_edit": "(-2,0) -- ++ (0,7) -> (-2,0) -- ++ (0,6)",
+  "method": "CSS pixel DOM geometry in Edge while PDF is absent; first point is the changed glyph and targets use center of visible rect. No build or save clicked.",
+  "records": [
+    {
+      "state": "empty",
+      "viewport": {
+        "width": 1440,
+        "height": 900,
+        "dpr": 1
+      },
+      "origin": {
+        "line": 46,
+        "expected": "6",
+        "textarea": {
+          "x": 645.5,
+          "y": 120,
+          "width": 443.234375,
+          "height": 702.25
+        },
+        "domLine": "  \\draw[gray, ->] (-2,0) -- ++ (0,6)",
+        "glyph": {
+          "x": 924.375,
+          "y": 479.125,
+          "width": 7.921875,
+          "height": 16
+        },
+        "actual": "6",
+        "hitsEditor": true
+      },
+      "save": {
+        "rect": {
+          "x": 323.78125,
+          "y": 1.75,
+          "width": 28,
+          "height": 28
+        },
+        "visibleRect": {
+          "x": 323.78125,
+          "y": 1.75,
+          "width": 28,
+          "height": 28
+        },
+        "hit": true,
+        "displayed": true,
+        "disabled": false,
+        "label": "Сохранить документ (Ctrl+S)",
+        "title": "Сохранить документ .tex на диск (Ctrl+S)",
+        "canClick": true
+      },
+      "toolbar": {
+        "rect": {
+          "x": 1158.625,
+          "y": 1.75,
+          "width": 85.765625,
+          "height": 28
+        },
+        "visibleRect": {
+          "x": 1158.625,
+          "y": 1.75,
+          "width": 85.765625,
+          "height": 28
+        },
+        "hit": true,
+        "displayed": true,
+        "disabled": false,
+        "label": "Собрать PDF",
+        "title": "Сохранить буфер и собрать актуальный PDF (Ctrl+Enter)",
+        "canClick": true
+      },
+      "local": {
+        "rect": {
+          "x": 192.84375,
+          "y": 503.5,
+          "width": 213.296875,
+          "height": 30
+        },
+        "visibleRect": {
+          "x": 192.84375,
+          "y": 503.5,
+          "width": 213.296875,
+          "height": 30
+        },
+        "hit": true,
+        "displayed": true,
+        "disabled": false,
+        "label": "Сохранить и собрать PDF (Ctrl+Enter)",
+        "title": "",
+        "canClick": true
+      },
+      "overflow": 0,
+      "metrics": {
+        "explicit_save_then_top_build": {
+          "status": "geometry",
+          "D_px": 1619.3,
+          "D_diag": 0.954,
+          "R_dir_gt300": 1,
+          "turn_gt90": true,
+          "plannedClicks": 2,
+          "hops": [
+            {
+              "distancePx": 755.6,
+              "distanceMm": 199.9,
+              "visualAngleDeg": 18.92,
+              "idBits": 4.465,
+              "pointingSec": 0.77
+            },
+            {
+              "distancePx": 863.7,
+              "distanceMm": 228.5,
+              "visualAngleDeg": 21.56,
+              "idBits": 3.469,
+              "pointingSec": 0.62
+            }
+          ]
+        },
+        "combined_toolbar": {
+          "status": "geometry",
+          "D_px": 544.8,
+          "D_diag": 0.321,
+          "R_dir_gt300": 0,
+          "turn_gt90": false,
+          "plannedClicks": 1,
+          "hops": [
+            {
+              "distancePx": 544.8,
+              "distanceMm": 144.1,
+              "visualAngleDeg": 13.7,
+              "idBits": 4.157,
+              "pointingSec": 0.723
+            }
+          ]
+        },
+        "combined_local": {
+          "status": "geometry",
+          "D_px": 629.6,
+          "D_diag": 0.371,
+          "R_dir_gt300": 0,
+          "turn_gt90": false,
+          "plannedClicks": 1,
+          "hops": [
+            {
+              "distancePx": 629.6,
+              "distanceMm": 166.6,
+              "visualAngleDeg": 15.81,
+              "idBits": 1.981,
+              "pointingSec": 0.397
+            }
+          ]
+        }
+      }
+    },
+    {
+      "state": "empty",
+      "viewport": {
+        "width": 1360,
+        "height": 820,
+        "dpr": 1
+      },
+      "origin": {
+        "line": 46,
+        "expected": "6",
+        "textarea": {
+          "x": 612.15625,
+          "y": 120,
+          "width": 416.578125,
+          "height": 622.25
+        },
+        "domLine": "  \\draw[gray, ->] (-2,0) -- ++ (0,6)",
+        "glyph": {
+          "x": 891.03125,
+          "y": 399.125,
+          "width": 7.921875,
+          "height": 16
+        },
+        "actual": "6",
+        "hitsEditor": true
+      },
+      "save": {
+        "rect": {
+          "x": 323.78125,
+          "y": 1.75,
+          "width": 28,
+          "height": 28
+        },
+        "visibleRect": {
+          "x": 323.78125,
+          "y": 1.75,
+          "width": 28,
+          "height": 28
+        },
+        "hit": true,
+        "displayed": true,
+        "disabled": false,
+        "label": "Сохранить документ (Ctrl+S)",
+        "title": "Сохранить документ .tex на диск (Ctrl+S)",
+        "canClick": true
+      },
+      "toolbar": {
+        "rect": {
+          "x": 1078.625,
+          "y": 1.75,
+          "width": 85.765625,
+          "height": 28
+        },
+        "visibleRect": {
+          "x": 1078.625,
+          "y": 1.75,
+          "width": 85.765625,
+          "height": 28
+        },
+        "hit": true,
+        "displayed": true,
+        "disabled": false,
+        "label": "Собрать PDF",
+        "title": "Сохранить буфер и собрать актуальный PDF (Ctrl+Enter)",
+        "canClick": true
+      },
+      "local": {
+        "rect": {
+          "x": 176.171875,
+          "y": 463.5,
+          "width": 213.296875,
+          "height": 30
+        },
+        "visibleRect": {
+          "x": 176.171875,
+          "y": 463.5,
+          "width": 213.296875,
+          "height": 30
+        },
+        "hit": true,
+        "displayed": true,
+        "disabled": false,
+        "label": "Сохранить и собрать PDF (Ctrl+Enter)",
+        "title": "",
+        "canClick": true
+      },
+      "overflow": 0,
+      "metrics": {
+        "explicit_save_then_top_build": {
+          "status": "geometry",
+          "D_px": 1464.6,
+          "D_diag": 0.922,
+          "R_dir_gt300": 1,
+          "turn_gt90": true,
+          "plannedClicks": 2,
+          "hops": [
+            {
+              "distancePx": 680.9,
+              "distanceMm": 180.2,
+              "visualAngleDeg": 17.08,
+              "idBits": 4.385,
+              "pointingSec": 0.758
+            },
+            {
+              "distancePx": 783.7,
+              "distanceMm": 207.4,
+              "visualAngleDeg": 19.61,
+              "idBits": 3.342,
+              "pointingSec": 0.601
+            }
+          ]
+        },
+        "combined_toolbar": {
+          "status": "geometry",
+          "D_px": 452.2,
+          "D_diag": 0.285,
+          "R_dir_gt300": 0,
+          "turn_gt90": false,
+          "plannedClicks": 1,
+          "hops": [
+            {
+              "distancePx": 452.2,
+              "distanceMm": 119.6,
+              "visualAngleDeg": 11.39,
+              "idBits": 3.905,
+              "pointingSec": 0.686
+            }
+          ]
+        },
+        "combined_local": {
+          "status": "geometry",
+          "D_px": 616.3,
+          "D_diag": 0.388,
+          "R_dir_gt300": 0,
+          "turn_gt90": false,
+          "plannedClicks": 1,
+          "hops": [
+            {
+              "distancePx": 616.3,
+              "distanceMm": 163.1,
+              "visualAngleDeg": 15.48,
+              "idBits": 1.952,
+              "pointingSec": 0.393
+            }
+          ]
+        }
+      }
+    },
+    {
+      "state": "empty",
+      "viewport": {
+        "width": 1024,
+        "height": 640,
+        "dpr": 1
+      },
+      "origin": {
+        "line": 46,
+        "expected": "6",
+        "textarea": {
+          "x": 472.15625,
+          "y": 120,
+          "width": 304.578125,
+          "height": 442.25
+        },
+        "domLine": "  \\draw[gray, ->] (-2,0) -- ++ (0,6)",
+        "glyph": {
+          "x": 751.03125,
+          "y": 219.125,
+          "width": 7.921875,
+          "height": 16
+        },
+        "actual": "6",
+        "hitsEditor": true
+      },
+      "save": {
+        "rect": {
+          "x": 250.125,
+          "y": 1.75,
+          "width": 28,
+          "height": 28
+        },
+        "visibleRect": {
+          "x": 250.125,
+          "y": 1.75,
+          "width": 28,
+          "height": 28
+        },
+        "hit": true,
+        "displayed": true,
+        "disabled": false,
+        "label": "Сохранить документ (Ctrl+S)",
+        "title": "Сохранить документ .tex на диск (Ctrl+S)",
+        "canClick": true
+      },
+      "toolbar": {
+        "rect": {
+          "x": 820.515625,
+          "y": 1.75,
+          "width": 65.484375,
+          "height": 28
+        },
+        "visibleRect": {
+          "x": 820.515625,
+          "y": 1.75,
+          "width": 65.484375,
+          "height": 28
+        },
+        "hit": true,
+        "displayed": true,
+        "disabled": false,
+        "label": "Собрать PDF",
+        "title": "Сохранить буфер и собрать актуальный PDF (Ctrl+Enter)",
+        "canClick": true
+      },
+      "local": {
+        "rect": {
+          "x": 106.171875,
+          "y": 373.5,
+          "width": 213.296875,
+          "height": 30
+        },
+        "visibleRect": {
+          "x": 106.171875,
+          "y": 373.5,
+          "width": 213.296875,
+          "height": 30
+        },
+        "hit": true,
+        "displayed": true,
+        "disabled": false,
+        "label": "Сохранить и собрать PDF (Ctrl+Enter)",
+        "title": "",
+        "canClick": true
+      },
+      "overflow": 0,
+      "metrics": {
+        "explicit_save_then_top_build": {
+          "status": "geometry",
+          "D_px": 1123.5,
+          "D_diag": 0.93,
+          "R_dir_gt300": 1,
+          "turn_gt90": true,
+          "plannedClicks": 2,
+          "hops": [
+            {
+              "distancePx": 534.4,
+              "distanceMm": 141.4,
+              "visualAngleDeg": 13.44,
+              "idBits": 4.212,
+              "pointingSec": 0.732
+            },
+            {
+              "distancePx": 589.1,
+              "distanceMm": 155.9,
+              "visualAngleDeg": 14.8,
+              "idBits": 3.321,
+              "pointingSec": 0.598
+            }
+          ]
+        },
+        "combined_toolbar": {
+          "status": "geometry",
+          "D_px": 233.1,
+          "D_diag": 0.193,
+          "R_dir_gt300": 0,
+          "turn_gt90": false,
+          "plannedClicks": 1,
+          "hops": [
+            {
+              "distancePx": 233.1,
+              "distanceMm": 61.7,
+              "visualAngleDeg": 5.88,
+              "idBits": 3.096,
+              "pointingSec": 0.564
+            }
+          ]
+        },
+        "combined_local": {
+          "status": "geometry",
+          "D_px": 565.7,
+          "D_diag": 0.468,
+          "R_dir_gt300": 0,
+          "turn_gt90": false,
+          "plannedClicks": 1,
+          "hops": [
+            {
+              "distancePx": 565.7,
+              "distanceMm": 149.7,
+              "visualAngleDeg": 14.22,
+              "idBits": 2.673,
+              "pointingSec": 0.501
+            }
+          ]
+        }
+      }
+    }
+  ]
+}
