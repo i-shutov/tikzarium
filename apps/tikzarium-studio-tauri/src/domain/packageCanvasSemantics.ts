@@ -1404,7 +1404,10 @@ function maskCommentsPreservingOffsets(source: string): string {
         if (c === 10 || c === 13) break;
         end++;
       }
-      pushMaskedSpan(i, end);
+      // The line comment span ends before the separator, so it needs no further scan.
+      if (i > copyFrom) out.push(source.slice(copyFrom, i));
+      out.push(' '.repeat(end - i));
+      copyFrom = end;
       i = end;
       continue;
     }
