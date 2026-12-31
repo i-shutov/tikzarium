@@ -1,0 +1,81 @@
+{
+  "positive": {
+    "requirement": "SC-QA-002",
+    "count": 3,
+    "failed": 0,
+    "engine": "MiKTeX-XeTeX 4.18 (MiKTeX 26.5)",
+    "manifest_sha256": "dd2f3957c555b0ad45e9afdd864f28a5ebf0b4bed3192e1f8f636797c1ad5f33",
+    "marker": "TIKZARIUM-QA-ACTIVE-PICTURE-36212b4dc3010a74",
+    "figures": [
+      {
+        "id": "AK-F3_3",
+        "status": "PASS",
+        "source_sha256": "e9e05c073a704b64041b00900d0adbfe0d4039b43457b9fc3ededd84702bfdaf",
+        "exit_code": 0,
+        "dependency_sha256": {},
+        "sources_preserved": true,
+        "active_pictures": 1,
+        "marker_log_lines": [
+          1020
+        ],
+        "tex_log_sha256": "9a512c9408aa9ba673cbed4c42e2e1670d79ef7c63fdd131748cfb7d6968ce03"
+      },
+      {
+        "id": "AK-F6_4",
+        "status": "PASS",
+        "source_sha256": "bbb44f4d9a9a1d94ab6829dfe783b3f60fd63c709cabcb51b5f9c62333e90f33",
+        "exit_code": 0,
+        "dependency_sha256": {
+          "optics-common.tex": "ed5002ecb8ad354356d72f8ca52e39c51b3e93df836fafc2c9f70e1cf6c809a4"
+        },
+        "sources_preserved": true,
+        "active_pictures": 1,
+        "marker_log_lines": [
+          1066
+        ],
+        "tex_log_sha256": "d7a3127ca3de91535f4db7954bca530f6ba91eb2c4a3bb3d7434240d3ac9df19"
+      },
+      {
+        "id": "SV-012",
+        "status": "PASS",
+        "source_sha256": "b6dec4b8b7ad31975a781ffe822b6d961b7aa42899ff6f5009c8623dbf513378",
+        "exit_code": 0,
+        "dependency_sha256": {},
+        "sources_preserved": true,
+        "active_pictures": 1,
+        "marker_log_lines": [
+          775
+        ],
+        "tex_log_sha256": "d504a037bf82ea17c08f0e59f544128e5d642485d7488ab9e0e80eaf8ea44ce2"
+      }
+    ]
+  },
+  "negative": [
+    {
+      "id": "control-0",
+      "status": "FAIL",
+      "source_sha256": "b1175c695c95ac93d286eb9d4002d3b49166e176d9aefef1f906195fd01dd67b",
+      "exit_code": 0,
+      "dependency_sha256": {},
+      "sources_preserved": true,
+      "active_pictures": 0,
+      "marker_log_lines": [],
+      "tex_log_sha256": "04ad0f4b6bfb69aef78455dea2f389834c2b5cb614712845b6f3182ada853970"
+    },
+    {
+      "id": "control-2",
+      "status": "FAIL",
+      "source_sha256": "c6b62a493b1d15707c8d2f07b8ccabd0f3b6addf78ab1c68619ae3a636853ef3",
+      "exit_code": 0,
+      "dependency_sha256": {},
+      "sources_preserved": true,
+      "active_pictures": 2,
+      "marker_log_lines": [
+        351,
+        352
+      ],
+      "tex_log_sha256": "d6e63e37b73da7c3ceba5ec3d0d9b2cbc55fd9609fc7cbac40092890ed00a49c"
+    }
+  ],
+  "reviewed_runner_sha256": "fd3590a57f30d761160af673c7e7f8075c300732e1be30aea15b6807166250cb"
+}
