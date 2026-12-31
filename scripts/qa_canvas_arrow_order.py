@@ -99,11 +99,15 @@ def verify_package_overlap(page, package_command):
             expect(editor).to_have_value(source)
 
 
-def verify_arrow_drag(page):
+def verify_arrow_drag(page, focus_canvas=False):
     rotated = ARROW.replace('height=3cm]', 'height=3cm,rotate=90]')
     pair = f'{rotated} {rotated}'
     source = figure((r'\begin{scope}[xscale=2]', r'\clip (.5,.25) rectangle (2.5,2.25);', pair, r'\end{scope}'))
     editor = load_source(page, source)
+    layout_button = page.get_by_role('button', name='Режим компоновки панелей')
+    if focus_canvas:
+        layout_button.click()
+        page.get_by_role('button', name='Фокус на холсте').click()
     scene = page.get_by_test_id('canvas-clean-scene-layer')
     arrows = scene.locator('polygon[data-node-shape="single arrow"]')
     expect(arrows).to_have_count(2)
@@ -123,13 +127,21 @@ def verify_arrow_drag(page):
     }''')
     assert page.evaluate('([x,y]) => document.elementFromPoint(x,y)?.dataset.cstStatementId', start) == \
         front.get_attribute('data-cst-statement-id')
+    initial_scale = front.evaluate('shape => shape.getScreenCTM().a')
     page.mouse.move(*start)
     page.mouse.down()
+    assert abs(front.evaluate('shape => shape.getScreenCTM().a') - initial_scale) < 0.001
     page.mouse.move(*end, steps=6)
-    expect(editor).to_have_value(source)
+    if not focus_canvas:
+        expect(editor).to_have_value(source)
     assert front.evaluate('shape => Math.abs(shape.parentElement.transform.baseVal.getItem(0).matrix.e - 40) < 0.1')
     assert arrows.first.evaluate('shape => shape.parentElement.transform.baseVal.numberOfItems') == 0
     page.mouse.up()
+    if focus_canvas:
+        assert abs(front.evaluate('shape => shape.getScreenCTM().a') - initial_scale) < 0.001
+        layout_button.click()
+        page.get_by_role('button', name='Три панели').click()
+        page.get_by_test_id('editor-tab-full').click()
     expected = source.replace(pair, f"{rotated} {rotated.replace('(1.5,1.5)', '(1.70cm,1.50cm)')}")
     expect(editor).to_have_value(expected)
     expect(arrows).to_have_count(2)
@@ -199,6 +211,7 @@ def verify(page, url):
     verify_package_overlap(page, OTHER_NODE)
     verify_package_overlap(page, PATH_ARROW)
     verify_arrow_drag(page)
+    verify_arrow_drag(page, focus_canvas=True)
     verify_duplicate_package_arrows(page)
 
 

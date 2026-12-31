@@ -2186,8 +2186,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
     if (event.button !== 0 || spaceHeld || activeTool !== 'select') return;
     event.stopPropagation();
     onSelectPrimitive(null, false);
-    if (arrow && onSelectCstStatement) onSelectCstStatement(arrow.statement.id, object.objectId);
-    else onSelectPackageObject?.(object.objectId);
+    onSelectPackageObject?.(object.objectId);
     if (!onMovePackageObjectCm) return;
     svgRef.current?.setPointerCapture(event.pointerId);
     const originCm = clientToCm(event.clientX, event.clientY, true);
@@ -3998,7 +3997,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                           if (arrow && !onMovePackageObjectCm) return undefined;
                           return object ? (event) => beginPackageDrag(object, event, arrow) : undefined;
                         } : undefined}
-                        selectedStatementId={selectedCstStatementId}
+                        selectedStatementId={pkgMoveDrag?.arrowStatementId ?? selectedCstStatementId}
                         onSelectStatement={activeTool === 'select' && !spaceHeld ? onSelectCstStatement : undefined}
                       />
                     )}
