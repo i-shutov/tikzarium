@@ -1,0 +1,122 @@
+{
+  "status": "PASS",
+  "sourceSha": "f1c3107d492b249fcf1dfd08ef70f6b093257983",
+  "mode": "NATIVE_WEBVIEW2_CDP",
+  "cases": {
+    "arrow-order": {
+      "status": "PASS",
+      "durationSeconds": 58.401,
+      "pageErrors": [],
+      "artifacts": {
+        "arrow-order/final.png": "6b120e479eb913add04c9855ca37b7def65fac003ac5d57951b45b73a1a8ab82"
+      }
+    },
+    "implicit-clip": {
+      "status": "PASS",
+      "durationSeconds": 14.834,
+      "pageErrors": [],
+      "artifacts": {
+        "implicit-clip/final.png": "b5bc87628ae26309f344fd42815b2c13bb328eee8c5431fdc980dbb02adcbba4"
+      }
+    },
+    "scoped-clip": {
+      "status": "PASS",
+      "durationSeconds": 39.894,
+      "pageErrors": [],
+      "artifacts": {
+        "scoped-clip/01-visible-fill.png": "50a321ece570a8bb6f72c06425a9750122615d7cea79c05c878dff7992183b6f",
+        "scoped-clip/02-hidden-edge.png": "153b00ea27d01d89e6dfc7c922e2bf785c98cbba1f0aa666f04ad28013d5fcb4",
+        "scoped-clip/03-edit.png": "8d9e15c9d6bc7f3c743b27a858cec722522116dc83d9289e18c7d6aa775e33b9",
+        "scoped-clip/04-drag-and-undo.png": "36a542c44bd78e24a748bd290d2fa95818d7ca70f4664b23e376b1408485d19f",
+        "scoped-clip/05-inspector-hatch.png": "54f7ac2d5d0b41ce0b96f9b0b16e411248fe6123d918a811ef2a7090c3fd2be7",
+        "scoped-clip/06-inspector-hatch-undo.png": "17cab6ee0a7954200afbdd29366acfeb8b9c85f99397be2055558f62af0739f7",
+        "scoped-clip/final.png": "835144af9d002e74654f4d5a7dd974a6d48ffc4cd29de0e68411f543663aabb8",
+        "scoped-clip/hatched-inspector.tex": "164d391b49694f05385a695016573045a206008d828d5e44a3ee7fa52f02ac33"
+      }
+    }
+  },
+  "runtimeScope": "In-memory Sketch/Inspector gestures. No file Save, Build, or Win32 keyboard acceptance.",
+  "snapshot": {
+    "sourceSha": "f1c3107d492b249fcf1dfd08ef70f6b093257983",
+    "files": {
+      "qa_snapshot/qa_canvas_arrow_order.py": {
+        "source": "scripts/qa_canvas_arrow_order.py",
+        "sourceSha256": "41e6910f2006a0b482d9f697c96c4a8eca0f68156e6db65978ca17ee8353f3ad",
+        "bundleSha256": "3e07886f65409881b5421568cd7551925b81dcd2b15f564a94ff421173b52a66",
+        "adaptation": "Allow existing CDP page without a reload; test steps remain unchanged."
+      },
+      "qa_snapshot/qa_canvas_implicit_clip.py": {
+        "source": "scripts/qa_canvas_implicit_clip.py",
+        "sourceSha256": "5d3cc9ed906d102486920eae33993943c10b68e9198f43bae8805c639391645a",
+        "bundleSha256": "55ba77f6154eac99f5a9e268e62f0e20c6274d9005cf84a910b8f75a0f8c9228",
+        "adaptation": "Allow existing CDP page without a reload; test steps remain unchanged."
+      },
+      "qa_snapshot/qa_canvas_clip_inspector.py": {
+        "source": "scripts/qa_canvas_clip_inspector.py",
+        "sourceSha256": "b0fc4cc207cc6baca7259df227a80a043d607fd2695b42af688e451b6e9fe49f",
+        "bundleSha256": "b0fc4cc207cc6baca7259df227a80a043d607fd2695b42af688e451b6e9fe49f",
+        "adaptation": null
+      },
+      "qa_snapshot/qa_tauri_playwright_smoke.py": {
+        "source": "scripts/qa_tauri_playwright_smoke.py",
+        "sourceSha256": "87f116106b40f4fefc3f6ae96643825bd4d0281a935f376bb81dee59ca5c90a9",
+        "bundleSha256": "87f116106b40f4fefc3f6ae96643825bd4d0281a935f376bb81dee59ca5c90a9",
+        "adaptation": null
+      },
+      "fixtures/rotated-scope-clip.tex": {
+        "source": "fixtures/tikz-semantics/rotated-scope-clip.tex",
+        "sourceSha256": "3802379c6e0346e443a33fdef6d960ad79a1aa566c4f0b4cbea40a8ef5070b51",
+        "bundleSha256": "3802379c6e0346e443a33fdef6d960ad79a1aa566c4f0b4cbea40a8ef5070b51"
+      }
+    }
+  },
+  "launch": {
+    "sourceSha": "f1c3107d492b249fcf1dfd08ef70f6b093257983",
+    "exeSha256": "6b3145e799f7c4c3a4cb940bcb2cb5ea8fd91c38b23358051d9b7bf7c7872ab8",
+    "additionalExeHashVerified": true,
+    "builtProfile": "dev/custom-protocol",
+    "frontendSha256": "1c3fab6e78ad463762968c391ecb7449a7567b78a44bc4e65632d5b619e56a2d",
+    "launchPid": 16428,
+    "webviewPid": 1232,
+    "session": 2,
+    "os": "Microsoft Windows 11 Pro",
+    "build": "26200",
+    "cdp": "127.0.0.1:19524",
+    "port": 19524,
+    "startedUtc": "2026-12-31T21:34:37.3589150Z"
+  },
+  "webview": {
+    "Browser": "Edg/159.0.4402.78",
+    "Protocol-Version": "1.3",
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36 Edg/159.0.0.0"
+  },
+  "beforeViewportOverride": {
+    "inner": [
+      1360,
+      820
+    ],
+    "devicePixelRatio": 1.25,
+    "screen": [
+      1562,
+      929
+    ],
+    "hasNativeInvoke": true,
+    "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36 Edg/159.0.0.0"
+  },
+  "viewport": {
+    "inner": [
+      1440,
+      900
+    ],
+    "devicePixelRatio": 1.0000000149011612,
+    "screen": [
+      1562,
+      929
+    ],
+    "hasNativeInvoke": true,
+    "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36 Edg/159.0.0.0"
+  },
+  "pageOrigin": "tauri.localhost",
+  "browserVersion": "159.0.4402.78",
+  "pageErrors": []
+}
