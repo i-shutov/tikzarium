@@ -1,6 +1,8 @@
 /// <reference lib="webworker" />
 import type { TikzStatement } from '../domain/tikz-cst/model';
 import { parseTikzCst } from '../domain/tikz-cst/parser';
+import { getDirectFillBetweenPattern } from '../domain/directFillBetweenPattern';
+import type { DirectFillBetweenPattern } from '../domain/directFillBetweenPattern';
 
 const MAX_SOURCE_ROWS = 80;
 
@@ -11,6 +13,7 @@ export interface PdfSourceListing {
     line: number;
     decidability: TikzStatement['decidability'];
     macroGeometry: boolean;
+    directFillPattern: DirectFillBetweenPattern | null;
   }[];
   limited: boolean;
 }
@@ -27,6 +30,9 @@ self.onmessage = ({ data: source }: MessageEvent<string>) => {
         line: statement.span.lineStart,
         decidability: statement.decidability,
         macroGeometry: statement.reason === 'macro-path-geometry',
+        directFillPattern: statement.head === '\\tikzfillbetween'
+          ? getDirectFillBetweenPattern(source, statement)
+          : null,
       });
       collect(statement.children);
     }

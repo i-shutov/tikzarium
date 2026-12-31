@@ -8,11 +8,7 @@ import {
 } from '../../domain/tikz-cst';
 import type { TikzStatement } from '../../domain/tikz-cst';
 import { isImeComposingEvent } from '../StudioModalShell';
-
-export interface CheckedInspectorSourceEdit {
-  revisionKey: string;
-  apply: (nextSource: string, labelRu: string) => boolean;
-}
+import type { CheckedInspectorSourceEdit } from './checkedInspectorSourceEdit';
 
 export function getEditableRelativeLineEnd(source: string, statement: TikzStatement) {
   if (statement.kind !== 'path' || statement.decidability !== 'class-a') return null;

@@ -514,8 +514,9 @@ export default function App() {
     defaultSpecimen.id === 'optics-clean' ? (initialCleanObj?.objectId ?? null) : null
   );
   const [selectedCstStatementId, setSelectedCstStatementId] = useState<string | null>(null);
-  const [checkedPathSelection, setCheckedPathSelection] = useState<{
-    statementId: string;
+  const [checkedInspectorSelection, setCheckedInspectorSelection] = useState<{
+    kind: 'path' | 'axis';
+    id: string;
     specimenId: string;
     entry: ReturnType<typeof getActiveSourceEntry>;
   } | null>(null);
@@ -1306,6 +1307,26 @@ export default function App() {
     []
   );
 
+  const inspectorSourceEdit = {
+    revisionKey: JSON.stringify([specimenId, documentEpochRef.current, sourceRevision]),
+    apply: (nextSource: string, labelRu: string) => {
+      if (activeDocIdRef.current !== specimenId || getActiveSourceEntry(txStateRef.current) !== currentEntry) {
+        return false;
+      }
+      pushSourceChange(nextSource, labelRu);
+      return true;
+    },
+  };
+  const selectionSourceEdit = checkedInspectorSelection?.specimenId === specimenId
+    && checkedInspectorSelection.entry === currentEntry ? {
+      revisionKey: inspectorSourceEdit.revisionKey,
+      apply: (nextSource: string, labelRu: string) => {
+        if (!inspectorSourceEdit.apply(nextSource, labelRu)) return false;
+        setCheckedInspectorSelection({ ...checkedInspectorSelection, entry: getActiveSourceEntry(txStateRef.current) });
+        return true;
+      },
+    } : undefined;
+
   const handleApplyScientificLiteralEdit = useCallback(
     async (instanceIndex: number, key: string, expectedOld: string, replacement: string) => {
       if (!isTauriRuntime()) return;
@@ -1697,6 +1718,10 @@ export default function App() {
   const handleSelectPackageObject = useCallback(
     (objectId: string | null) => {
       setSelectedCstStatementId(null);
+      const found = packageObjects.find((object) => object.objectId === objectId);
+      setCheckedInspectorSelection(found?.kind === 'pgfplots-axis'
+        ? { kind: 'axis', id: found.objectId, specimenId, entry: currentEntry }
+        : null);
       if (objectId === null) {
         setSelectedPackageObjectId(null);
         return;
@@ -1704,12 +1729,11 @@ export default function App() {
       setSelectedPrimitiveId(null);
       setSelectedPrimitiveIds([]);
       setSelectedPackageObjectId(objectId);
-      const found = packageObjects.find((o) => o.objectId === objectId);
       if (found) {
         setActiveLine(found.startLine);
       }
     },
-    [packageObjects]
+    [currentEntry, packageObjects, specimenId]
   );
 
   const handleCreatePackageObjectFromGesture = useCallback(
@@ -5569,7 +5593,7 @@ export default function App() {
               }}
               onSelectCstStatement={(stmtId) => {
                 setSelectedCstStatementId(stmtId);
-                setCheckedPathSelection(stmtId === null ? null : { statementId: stmtId, specimenId, entry: currentEntry });
+                setCheckedInspectorSelection(stmtId === null ? null : { kind: 'path', id: stmtId, specimenId, entry: currentEntry });
                 if (stmtId === null) return;
                 setSelectedPrimitiveId(null);
                 setSelectedPrimitiveIds([]);
@@ -5774,18 +5798,11 @@ export default function App() {
               onPatchPackageObject={handlePatchPackageObject}
               onDeletePackageObject={handleDeletePackageObject}
               onApplyDirectSourcePatch={pushSourceChange}
-              checkedSourceEdit={checkedPathSelection?.statementId === selectedCstStatementId
-                && checkedPathSelection.specimenId === specimenId && checkedPathSelection.entry === currentEntry ? {
-                revisionKey: JSON.stringify([specimenId, sourceRevision]),
-                apply: (nextSource, labelRu) => {
-                  if (activeDocIdRef.current !== specimenId || getActiveSourceEntry(txStateRef.current) !== currentEntry) {
-                    return false;
-                  }
-                  pushSourceChange(nextSource, labelRu);
-                  setCheckedPathSelection({ ...checkedPathSelection, entry: getActiveSourceEntry(txStateRef.current) });
-                  return true;
-                },
-              } : undefined}
+              checkedInspectorSourceEdit={inspectorSourceEdit}
+              checkedSourceEdit={checkedInspectorSelection?.kind === 'path'
+                && checkedInspectorSelection.id === selectedCstStatementId ? selectionSourceEdit : undefined}
+              checkedAxisSourceEdit={checkedInspectorSelection?.kind === 'axis'
+                && checkedInspectorSelection.id === selectedPackageObjectId ? selectionSourceEdit : undefined}
               declaredDataFiles={activeSpecimenMeta.dataDependencies}
               dataDependencyStatuses={dataDepItems}
               dataDependencyLoading={dataDepLoading}

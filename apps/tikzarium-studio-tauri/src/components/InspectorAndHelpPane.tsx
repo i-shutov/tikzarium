@@ -34,7 +34,7 @@ import { PRIMITIVE_TOOLS, TIKZ_LIBRARIES } from '../domain/catalog';
 import type { ToolId } from '../domain/catalog';
 import { isImeComposingEvent } from './StudioModalShell';
 import { InspectorCleanPrimitiveCard } from './inspector/InspectorCleanPrimitiveCard';
-import type { CheckedInspectorSourceEdit } from './inspector/InspectorRelativeLineEnd';
+import type { CheckedInspectorSourceEdit } from './inspector/checkedInspectorSourceEdit';
 import type { CleanParsedPrimitive, TikzStatement } from '../domain/tikz-cst';
 import {
   resolveManualAnchorForDiagnosticCode,
@@ -190,6 +190,8 @@ interface InspectorAndHelpPaneProps {
   onDeletePackageObject?: (objectId: string) => void;
   onApplyDirectSourcePatch?: (nextSource: string, summaryRu: string) => void;
   checkedSourceEdit?: CheckedInspectorSourceEdit;
+  checkedInspectorSourceEdit?: CheckedInspectorSourceEdit;
+  checkedAxisSourceEdit?: CheckedInspectorSourceEdit;
   declaredDataFiles?: string[];
   dataDependencyStatuses?: TauriDataDependencyStatusDto[];
   dataDependencyLoading?: boolean;
@@ -387,6 +389,8 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
   onDeletePackageObject,
   onApplyDirectSourcePatch,
   checkedSourceEdit,
+  checkedInspectorSourceEdit,
+  checkedAxisSourceEdit,
   declaredDataFiles = [],
   dataDependencyStatuses = [],
   dataDependencyLoading = false,
@@ -1087,7 +1091,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
         {activeTab === 'object' && (
           <>
             {pdfOnly && source !== undefined && (
-              <InspectorPdfSourceCard source={source} onJumpToLine={onJumpToPdfSource} />
+              <InspectorPdfSourceCard source={source} onJumpToLine={onJumpToPdfSource} sourceEdit={checkedInspectorSourceEdit} />
             )}
             {hasSelection && (
               <div className="shrink-0 flex justify-end items-center px-3 py-1 border-b border-[var(--tz-outline)]">
@@ -1405,6 +1409,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                   source={source}
                   onPatchPackageObject={onPatchPackageObject}
                   onApplyDirectSourcePatch={onApplyDirectSourcePatch}
+                  sourceEdit={checkedAxisSourceEdit}
                 />
 
                 {(selectedPackageObject.kind === 'clean-node' ||

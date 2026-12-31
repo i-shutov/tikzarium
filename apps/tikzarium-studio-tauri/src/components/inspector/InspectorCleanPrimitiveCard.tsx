@@ -3,7 +3,7 @@ import { AlertTriangle, Crosshair, Lock, Sparkles, Trash2 } from 'lucide-react';
 import { isImeComposingEvent } from '../StudioModalShell';
 import { computeSourceDigest } from '../../domain/sourceDigest';
 import { getEditableRelativeLineEnd, InspectorRelativeLineEnd } from './InspectorRelativeLineEnd';
-import type { CheckedInspectorSourceEdit } from './InspectorRelativeLineEnd';
+import type { CheckedInspectorSourceEdit } from './checkedInspectorSourceEdit';
 import {
   parseDirectFillBetweenStyle,
   parsePgfKeysAst,

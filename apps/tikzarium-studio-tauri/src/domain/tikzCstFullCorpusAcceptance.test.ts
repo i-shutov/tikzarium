@@ -3,6 +3,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
 import { computeSourceDigest } from './sourceDigest';
+import { getDirectFillBetweenPattern } from './directFillBetweenPattern';
+import { applyCheckedSourcePatch } from './sourcePatchEngine';
 import { analyzeTexDiagnostics } from './tikzEngine';
 import {
   applyMultiSpanCheckedPatch,
@@ -138,6 +140,53 @@ test('SCI142 P0: the CST preserves relative, opaque macro, and fill-between owne
       .filter((e) => e.keyName === 'of' || e.keyName === 'on layer')
       .map((e) => e.valueRaw);
   }), [['floor line and A', 'ft'], ['ceil line and B', 'ft']]);
+});
+
+test('SV-006: the first hatching value has a checked span independent of both fill routes', () => {
+  const file = path.join(resolveRepoRoot(), 'roadmap/Tikzarium_Scientific_142_R4/fixtures/SR/SV-006/figure.tex');
+  const original = fs.readFileSync(file, 'utf8').replace(/\r?\n/g, '\r\n');
+  const bracketed = original.replace(
+    '{pattern=north east lines}',
+    '{pattern = { north east lines }, % сохранить штриховку\r\n  even odd rule}',
+  );
+  const [first, second] = parseTikzCst(bracketed).pictures[0].statements
+    .filter((statement) => statement.head === '\\tikzfillbetween');
+  const pattern = getDirectFillBetweenPattern(bracketed, first);
+  assert.ok(pattern);
+  assert.equal(getDirectFillBetweenPattern(bracketed, second)?.value, 'north east lines');
+  const digest = computeSourceDigest(bracketed);
+  const span = {
+    startOffset: pattern.startOffset,
+    endOffset: pattern.endOffset,
+    expectedText: pattern.value,
+    replacement: 'north west lines',
+    descriptionRu: 'Проба штриховки',
+  };
+  const result = applyCheckedSourcePatch(bracketed, span, digest);
+  assert.equal(result.ok, true, result.errorRu);
+  assert.equal(result.nextSource, bracketed.replace(' north east lines ', ' north west lines '));
+  assert.equal(applyCheckedSourcePatch(bracketed + '% другая ревизия', span, digest).ok, false);
+  assert.ok(result.inversePatch);
+  assert.equal(applyCheckedSourcePatch(result.nextSource, result.inversePatch, result.afterDigest).nextSource, bracketed);
+
+  for (const style of [
+    'pattern=\\authorPattern',
+    'pattern=unknown pattern',
+    'pattern=north east lines, pattern=dots',
+    'pattern=north east lines, /tikz/pattern=dots',
+    'pattern=north east lines, pattern/.style={fill=red}',
+    'pattern=north east lines, pattern/.expanded=dots',
+    'pattern=north east lines, pattern/.try=dots',
+    '/author/.cd, pattern=north east lines',
+    'pattern=north east lines, pat% comment\r\ntern=dots',
+    'pattern=north east lines, author style',
+  ]) {
+    const source = original.replace('{pattern=north east lines}', `{${style}}`);
+    const statement = parseTikzCst(source).pictures[0].statements
+      .find((item) => item.head === '\\tikzfillbetween');
+    assert.ok(statement);
+    assert.equal(getDirectFillBetweenPattern(source, statement), null, style);
+  }
 });
 
 test('TS-8: all 20 MSU courses-tikz samples parse cleanly with in-memory surgical patch + SHA-256 Undo round-trip', () => {

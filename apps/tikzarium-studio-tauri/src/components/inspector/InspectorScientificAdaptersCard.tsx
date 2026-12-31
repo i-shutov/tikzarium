@@ -14,12 +14,15 @@ import type {
   PackageObjectSemanticPatch,
   RecognizedPackageObject,
 } from '../../domain/packageCanvasSemantics';
+import type { CheckedInspectorSourceEdit } from './checkedInspectorSourceEdit';
+import { InspectorPgfplotsAxisOptions } from './InspectorPgfplotsAxisOptions';
 
 export interface InspectorScientificAdaptersCardProps {
   selectedPackageObject: RecognizedPackageObject;
   source?: string;
   onPatchPackageObject: (objectId: string, patch: PackageObjectSemanticPatch) => void;
   onApplyDirectSourcePatch?: (nextSource: string, summaryRu: string) => void;
+  sourceEdit?: CheckedInspectorSourceEdit;
 }
 
 const commitOnEnter = (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -42,7 +45,7 @@ const commitOnEnter = (e: React.KeyboardEvent<HTMLInputElement>) => {
  */
 export const InspectorScientificAdaptersCard: React.FC<
   InspectorScientificAdaptersCardProps
-> = ({ selectedPackageObject, source, onPatchPackageObject, onApplyDirectSourcePatch }) => {
+> = ({ selectedPackageObject, source, onPatchPackageObject, onApplyDirectSourcePatch, sourceEdit }) => {
   const availableNamedPaths = useMemo(
     () => (source ? scanNamedPathsInSource(source) : []),
     [source]
@@ -60,6 +63,14 @@ export const InspectorScientificAdaptersCard: React.FC<
 
   return (
     <>
+      {selectedPackageObject.kind === 'pgfplots-axis' && source && sourceEdit && (
+        <InspectorPgfplotsAxisOptions
+          key={`${sourceEdit.revisionKey}:${selectedPackageObject.objectId}`}
+          source={source}
+          selected={selectedPackageObject}
+          apply={sourceEdit.apply}
+        />
+      )}
       {(selectedPackageObject.props?.hasRelativeCoords ||
         selectedPackageObject.props?.enclosingScopeTransform) && (
         <div className="flex flex-wrap gap-1 text-[11px] font-mono">
