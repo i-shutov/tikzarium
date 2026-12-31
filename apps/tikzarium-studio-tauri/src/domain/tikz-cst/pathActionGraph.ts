@@ -1281,6 +1281,15 @@ function isCalcCoord(coord: string): boolean {
 // Only a single literal interpolation factor between two parenthesized points can be patched.
 const CALC_FACTOR = /^(\(\$\s*\([^!()]*\)\s*!\s*)([+-]?(?:\d+(?:\.\d*)?|\.\d+))(\s*!\s*\([^!()]*\)\s*\$\))$/;
 
+export function parseLiteralCalcInterpolation(coord: string) {
+  const match = CALC_FACTOR.exec(coord);
+  if (!match || !Number.isFinite(Number(match[2])) || validateCleanTexFragment(coord, 'Координата сегмента')) {
+    return null;
+  }
+  const [, prefix, factor, suffix] = match;
+  return { prefix, factor, suffix };
+}
+
 /**
  * Surgically replaces ONLY the `coordSpan` of segment `segmentIndex` inside path statement
  * `statementId`, preserving inline nodes, comments, formatting, and CRLF/LF byte-for-byte.
@@ -1341,15 +1350,14 @@ export function planPatchPathSegmentCoord(
 
   let replacement = trimmed;
   if (isCalcCoord(previous) || isCalcCoord(trimmed)) {
-    const oldCalc = CALC_FACTOR.exec(previous);
-    const newCalc = CALC_FACTOR.exec(trimmed);
-    if (!oldCalc || !newCalc || oldCalc[1] !== newCalc[1] || oldCalc[3] !== newCalc[3]
-      || !Number.isFinite(Number(oldCalc[2])) || !Number.isFinite(Number(newCalc[2]))) {
+    const oldCalc = parseLiteralCalcInterpolation(previous);
+    const newCalc = parseLiteralCalcInterpolation(trimmed);
+    if (!oldCalc || !newCalc || oldCalc.prefix !== newCalc.prefix || oldCalc.suffix !== newCalc.suffix) {
       return failPatch(source, 'В calc можно изменить только подтверждённый числовой коэффициент между теми же точками.');
     }
-    startOffset += oldCalc[1].length;
-    endOffset = startOffset + oldCalc[2].length;
-    replacement = newCalc[2];
+    startOffset += oldCalc.prefix.length;
+    endOffset = startOffset + oldCalc.factor.length;
+    replacement = newCalc.factor;
   }
 
   return applyMultiSpanCheckedPatch(

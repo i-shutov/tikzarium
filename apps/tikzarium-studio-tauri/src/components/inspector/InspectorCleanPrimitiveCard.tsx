@@ -2,6 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { AlertTriangle, Crosshair, Lock, Sparkles, Trash2 } from 'lucide-react';
 import { isImeComposingEvent } from '../StudioModalShell';
 import { computeSourceDigest } from '../../domain/sourceDigest';
+import { getEditableDrawCalcInterpolations, readDrawLineCoordinates } from '../../domain/tikz-cst/drawLineEdits';
+import { InspectorCalcInterpolation } from './InspectorCalcInterpolation';
 import { getEditableRelativeLineEnd, InspectorRelativeLineEnd } from './InspectorRelativeLineEnd';
 import type { CheckedInspectorSourceEdit } from './checkedInspectorSourceEdit';
 import {
@@ -497,7 +499,10 @@ export const InspectorCleanPrimitiveCard: React.FC<InspectorCleanPrimitiveCardPr
 
   // Fallback: non-simple CST statement (multi-segment path, inline node, Class B/C, etc.)
   const stmt = cstStatement!;
-  const relativeLineEnd = checkedSourceEdit ? getEditableRelativeLineEnd(source, stmt) : null;
+  const drawCoordinates = checkedSourceEdit ? readDrawLineCoordinates(source, stmt) : null;
+  const relativeLineEnd = drawCoordinates ? getEditableRelativeLineEnd(drawCoordinates) : null;
+  const calcInterpolations = drawCoordinates ? getEditableDrawCalcInterpolations(drawCoordinates) : [];
+  const hasEditableCoordinates = relativeLineEnd !== null || calcInterpolations.length > 0;
   const rawSnippet = source.slice(stmt.span.start, stmt.span.end).trim();
   const previewText = rawSnippet.length > 420 ? `${rawSnippet.slice(0, 420)}…` : rawSnippet;
   const rawOptions = stmt.optionsSpan
@@ -519,7 +524,7 @@ export const InspectorCleanPrimitiveCard: React.FC<InspectorCleanPrimitiveCardPr
     >
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-1.5 min-w-0">
-          {relativeLineEnd
+          {hasEditableCoordinates
             ? <Crosshair className="w-3.5 h-3.5 text-[var(--tz-muted)] shrink-0" />
             : <Lock className="w-3.5 h-3.5 text-[var(--tz-muted)] shrink-0" />}
           <h2 className="text-[12px] font-semibold text-[var(--tz-text)] truncate">
@@ -559,15 +564,25 @@ export const InspectorCleanPrimitiveCard: React.FC<InspectorCleanPrimitiveCardPr
         </div>
       </div>
 
-      {relativeLineEnd && checkedSourceEdit ? (
+      {relativeLineEnd && checkedSourceEdit && (
         <InspectorRelativeLineEnd
-          key={`${checkedSourceEdit.revisionKey}:${stmt.id}`}
+          key={`relative:${checkedSourceEdit.revisionKey}:${stmt.id}`}
           source={source}
           statementId={stmt.id}
           lineEnd={relativeLineEnd}
           apply={checkedSourceEdit.apply}
         />
-      ) : (
+      )}
+      {calcInterpolations.length > 0 && checkedSourceEdit && (
+        <InspectorCalcInterpolation
+          key={`calc:${checkedSourceEdit.revisionKey}:${stmt.id}`}
+          source={source}
+          statementId={stmt.id}
+          targets={calcInterpolations}
+          apply={checkedSourceEdit.apply}
+        />
+      )}
+      {!hasEditableCoordinates && (
         <p className="text-[14px] leading-[20px] text-[var(--tz-muted)] leading-snug">
           {stmt.reason !== 'macro-path-geometry' && 'Параметры доступны для чтения. '}
           {explainLockedStatement(stmt)}

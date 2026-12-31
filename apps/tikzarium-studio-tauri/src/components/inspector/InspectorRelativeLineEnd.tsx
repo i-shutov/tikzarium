@@ -2,43 +2,15 @@ import { useState } from 'react';
 import type { KeyboardEvent } from 'react';
 import { computeSourceDigest } from '../../domain/sourceDigest';
 import {
-  parsePathActionGraph,
   parseTikzCoordLiteralToCm,
   planPatchPathSegmentCoord,
 } from '../../domain/tikz-cst';
-import type { TikzStatement } from '../../domain/tikz-cst';
 import { isImeComposingEvent } from '../StudioModalShell';
 import type { CheckedInspectorSourceEdit } from './checkedInspectorSourceEdit';
 
-export function getEditableRelativeLineEnd(source: string, statement: TikzStatement) {
-  if (statement.kind !== 'path' || statement.decidability !== 'class-a') return null;
-
-  const { start, end } = statement.span;
-  const graph = parsePathActionGraph(source.slice(start, end), start);
-  if (!graph || graph.action !== 'draw' || graph.segments.length !== 2) return null;
-  const [origin, line] = graph.segments;
-  if (origin.kind !== 'moveTo' || !origin.coordSpan || line.kind !== 'lineTo' || !line.coordSpan) return null;
-  if (source.slice(line.startOffset, line.startOffset + 2) !== '--') return null;
-
-  const options = statement.optionsSpan;
-  if (source.slice(start, options?.start ?? origin.coordSpan.start).trim() !== '\\draw') return null;
-  const decorations = [...origin.inlineNodes, ...line.inlineNodes];
-  if (decorations.some(({ kind }) => kind === 'pic')) return null;
-  const spans = [
-    origin.coordSpan,
-    line.coordSpan,
-    { start: line.startOffset, end: line.startOffset + 2 },
-    ...decorations.map(({ startOffset, endOffset }) => ({ start: startOffset, end: endOffset })),
-  ].sort((a, b) => a.start - b.start);
-  // The graph also supports sketching paths with skipped tokens. A writable path must account for each span.
-  let scanned = options?.end ?? origin.coordSpan.start;
-  for (const span of spans) {
-    if (span.start < scanned || source.slice(scanned, span.start).trim() !== '') return null;
-    scanned = span.end;
-  }
-  if (source.slice(scanned, end).trim() !== ';') return null;
-
-  const raw = source.slice(line.coordSpan.start, line.coordSpan.end);
+export function getEditableRelativeLineEnd(coordinates: readonly string[]) {
+  if (coordinates.length !== 2) return null;
+  const raw = coordinates[1];
   const match = /^(\+\+?)([ \t]*\([ \t]*)([^,()\s]+)([ \t]*,[ \t]*)([^,()\s]+)([ \t]*\))$/.exec(raw);
   if (!match) return null;
   const [, mode, opening, x, separator, y, closing] = match;
