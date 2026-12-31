@@ -4,6 +4,8 @@
 //! fontspec can fail before a PDF is emitted. Audit the *real engine log* rather
 //! than attempting to infer coverage from a font family name or GUI settings.
 
+use crate::diagnostics::{file_line_error, starts_new_tex_diagnostic_record};
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum FontIssueKind {
     MissingGlyph,
@@ -72,30 +74,7 @@ pub fn audit_font_log(log: &str) -> FontLogAudit {
 
     while let Some(line) = lines.next() {
         let trimmed = line.trim();
-        if trimmed.starts_with("Missing character:") {
-            let mut message = trimmed.to_owned();
-            // TeX wraps long missing-glyph records at its print-line width.
-            // Never swallow a subsequent diagnostic or an arbitrary log block.
-            for _ in 0..3 {
-                if message.ends_with('!') {
-                    break;
-                }
-                let Some(next) = lines.peek().copied() else {
-                    break;
-                };
-                let continuation = next.trim();
-                if continuation.is_empty()
-                    || continuation.starts_with('(')
-                    || continuation.starts_with('!')
-                    || continuation.starts_with("Missing character:")
-                    || continuation.contains(" Warning:")
-                    || continuation.contains(" Error:")
-                {
-                    break;
-                }
-                // Wraps can split a token: joining with a space is incorrect.
-                message.push_str(lines.next().expect("peeked line exists").trim());
-            }
+        if let Some(message) = read_missing_glyph_message(trimmed, &mut lines) {
             audit.issues.push(FontIssue {
                 kind: FontIssueKind::MissingGlyph,
                 message,
@@ -148,6 +127,43 @@ pub fn audit_font_log(log: &str) -> FontLogAudit {
     }
 
     audit
+}
+
+pub(crate) fn read_missing_glyph_message<'a, I>(
+    header: &str,
+    lines: &mut std::iter::Peekable<I>,
+) -> Option<String>
+where
+    I: Iterator<Item = &'a str> + Clone,
+{
+    if !header.starts_with("Missing character:") {
+        return None;
+    }
+    if header.ends_with('!') {
+        return Some(header.to_owned());
+    }
+
+    let mut candidate = header.to_owned();
+    let mut following = lines.clone();
+    for next in following.by_ref().take(3) {
+        let continuation = next.trim();
+        if continuation.is_empty()
+            || continuation.starts_with(['(', ')', '[', '!'])
+            || starts_new_tex_diagnostic_record(continuation)
+            || continuation.contains(" Warning:")
+            || continuation.contains(" Error:")
+            || file_line_error(continuation).is_some()
+        {
+            break;
+        }
+        // Wraps can split a token. Consume the lookahead only for a complete record.
+        candidate.push_str(continuation);
+        if candidate.ends_with('!') {
+            *lines = following;
+            return Some(candidate);
+        }
+    }
+    Some(header.to_owned())
 }
 
 fn collect_fontspec_message(

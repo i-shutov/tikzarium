@@ -25,6 +25,7 @@ export const InspectorDataDependenciesCard: React.FC<InspectorDataDependenciesCa
     return null;
   }
   const matchedPaths = new Set(dataAuditEntries.map((e) => e.path));
+  const statusesByPath = new Map(dataDependencyStatuses.map((status) => [status.path, status]));
   const unmatchedStatuses = dataDependencyStatuses.filter((it) => !matchedPaths.has(it.path));
   const badgeClassFor = (status?: TauriDataDependencyStatusDto['status']) =>
     status === 'FRESH'
@@ -80,24 +81,36 @@ export const InspectorDataDependenciesCard: React.FC<InspectorDataDependenciesCa
         )}
       </div>
       {dataAuditEntries.map((entry, idx) => {
-        const statusItem = dataDependencyStatuses.find((it) => it.path === entry.path);
+        const statusItem = entry.conditional ? undefined : statusesByPath.get(entry.path);
+        const unknownDetail = entry.conditional
+          ? 'Исходник TeX содержит ссылку в условной ветке или непрозрачном фрагменте. Статическая проверка не определяет, загружался ли файл.'
+          : undefined;
         return (
           <div
             key={`${entry.path}-${idx}`}
+            data-dependency-path={entry.path}
+            data-dependency-line={entry.lineNumber}
             className="flex flex-col gap-0.5 py-1 border-t border-[var(--tz-outline)]/60 first:border-t-0"
           >
             <div className="flex items-center justify-between gap-2 tabular-nums">
               <span
                 className={
-                  entry.isRelativeSafe ? 'text-[var(--tz-ok)] truncate' : 'text-[var(--tz-err)] truncate'
+                  !entry.isRelativeSafe ? 'text-[var(--tz-err)] truncate'
+                    : entry.conditional ? 'text-[var(--tz-muted)] truncate' : 'text-[var(--tz-ok)] truncate'
                 }
-                title={entry.violationRu ?? statusItem?.detailRu ?? entry.command}
+                title={entry.violationRu ?? unknownDetail ?? statusItem?.detailRu ?? entry.command}
               >
                 {entry.path}
               </span>
               <div className="flex items-center gap-1.5 shrink-0">
-                {statusItem && (
+                {entry.conditional ? (
+                  <span data-dependency-status="UNKNOWN" title={unknownDetail}
+                    className={`px-1 py-0 rounded border text-[11px] font-semibold ${badgeClassFor()}`}>
+                    Неизвестно (UNKNOWN)
+                  </span>
+                ) : statusItem && (
                   <span
+                    data-dependency-status={statusItem.status}
                     title={statusItem.detailRu}
                     className={`px-1 py-0 rounded border text-[11px] font-semibold ${badgeClassFor(statusItem.status)}`}
                   >

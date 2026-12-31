@@ -25,6 +25,9 @@ import {
   detectDocumentLineEnding,
 } from './sourcePatchEngine';
 import type { SourcePatchSpan } from './sourcePatchEngine';
+import { readControlWord, skipWsAndComments, trySkipVerb, trySkipVerbatimEnv } from './tikz-cst/lexer';
+import { parseTikzCst } from './tikz-cst/parser';
+import type { TikzStatement } from './tikz-cst/model';
 
 export type RoadmapStageId =
   | 'ST-SCI'
@@ -725,16 +728,17 @@ function ensurePackagesAndLibsInPreamble(
 
 function collectMultilineAddplotStatements(
   lines: string[]
-): { startLineOffset: number; statement: string }[] {
-  const out: { startLineOffset: number; statement: string }[] = [];
+): { startLineOffset: number; startColumn: number; statement: string }[] {
+  const out: { startLineOffset: number; startColumn: number; statement: string }[] = [];
   let buf = '';
   let startOffset = -1;
+  let startColumn = 0;
   let braceDepth = 0;
 
   const flush = () => {
     const trimmed = buf.trim();
     if (trimmed) {
-      out.push({ startLineOffset: startOffset, statement: trimmed });
+      out.push({ startLineOffset: startOffset, startColumn, statement: trimmed });
     }
     buf = '';
     startOffset = -1;
@@ -760,6 +764,7 @@ function collectMultilineAddplotStatements(
           continue;
         }
         startOffset = i;
+        startColumn = lines[i].length - lines[i].trimStart().length + idx;
         buf = '';
         braceDepth = 0;
         pos = idx;
@@ -3987,7 +3992,104 @@ export interface DataDependencyAuditEntry {
   command: string;
   isRelativeSafe: boolean;
   isDeclaredInProject: boolean;
+  conditional?: true;
   violationRu?: string;
+}
+
+interface DataDependencySourceRange {
+  start: number;
+  end: number;
+}
+
+const LITERAL_TEX_CONDITIONALS = new Set([
+  '\\if', '\\ifcat', '\\ifnum', '\\ifdim', '\\ifodd', '\\ifvmode', '\\ifhmode', '\\ifmmode',
+  '\\ifinner', '\\ifvoid', '\\ifhbox', '\\ifvbox', '\\ifx', '\\ifeof', '\\iftrue', '\\iffalse',
+  '\\ifcase', '\\ifdefined', '\\ifcsname', '\\iffontchar',
+]);
+
+function literalTexConditionalRanges(source: string, opaqueRanges: readonly DataDependencySourceRange[]) {
+  const ranges: DataDependencySourceRange[] = [];
+  const opens: number[] = [];
+  let opaqueIndex = 0;
+  const limit = source.length;
+  let pos = 0;
+  while (pos < limit) {
+    pos = skipWsAndComments(source, pos, limit);
+    if (pos >= limit) break;
+    while (opaqueIndex < opaqueRanges.length && opaqueRanges[opaqueIndex].end <= pos) opaqueIndex++;
+    const opaque = opaqueRanges[opaqueIndex];
+    if (opaque && opaque.start <= pos) {
+      pos = opaque.end;
+      continue;
+    }
+    if (source[pos] !== '\\') {
+      pos++;
+      continue;
+    }
+    const verbEnd = trySkipVerb(source, pos, limit);
+    if (verbEnd !== -1) {
+      pos = verbEnd;
+      continue;
+    }
+    const verbatim = trySkipVerbatimEnv(source, pos, limit);
+    if (verbatim) {
+      pos = verbatim.end;
+      continue;
+    }
+    const word = readControlWord(source, pos, limit);
+    if (!word) {
+      pos += 2;
+      continue;
+    }
+
+    if (LITERAL_TEX_CONDITIONALS.has(word.name)) {
+      opens.push(pos);
+    } else if (word.name === '\\fi') {
+      const start = opens.pop();
+      if (start !== undefined && opens.length === 0) ranges.push({ start, end: word.end });
+    }
+    // Both \or and \else stay inside the outer interval. This is a lexical
+    // boundary only. For token comparisons, do not count operands as new opens.
+    const operands = word.name === '\\ifdefined' ? 1 :
+      (word.name === '\\ifx' || word.name === '\\if' || word.name === '\\ifcat') ? 2 : 0;
+    pos = word.end;
+    for (let i = 0; i < operands; i++) {
+      pos = skipWsAndComments(source, pos, limit);
+      pos = readControlWord(source, pos, limit)?.end ?? Math.min(limit, pos + (source[pos] === '\\' ? 2 : 1));
+    }
+  }
+  return ranges;
+}
+
+function opaqueDataDependencyRanges(source: string) {
+  if (!/\\(?:if[A-Za-z]*|[egx]?def|(?:new|renew|provide)command|input|include|savebox|lrbox|sbox|usebox|foreach)\b/.test(source)) return [];
+  const cst = parseTikzCst(source);
+  const ranges: DataDependencySourceRange[] = cst.preamble
+    .filter((item) => item.kind === 'command-def')
+    .map((item) => item.span);
+  const visit = (statements: readonly TikzStatement[]) => {
+    for (const statement of statements) {
+      if (LITERAL_TEX_CONDITIONALS.has(statement.head)) continue;
+      if (statement.reason === 'conditional' || statement.reason === 'macro-or-input'
+        || (statement.decidability !== 'class-a' && statement.head.startsWith('\\if'))) {
+        ranges.push(statement.span);
+      } else if (statement.children.length > 0) {
+        visit(statement.children);
+      }
+    }
+  };
+  for (const picture of cst.pictures) visit(picture.statements);
+  ranges.sort((a, b) => a.start - b.start);
+  if (!source.includes('\\fi')) return ranges;
+  const allRanges = [...ranges, ...literalTexConditionalRanges(source, ranges)]
+    .sort((a, b) => a.start - b.start);
+  const merged: DataDependencySourceRange[] = [];
+  for (const range of allRanges) {
+    const previous = merged.at(-1);
+    if (previous && range.start < previous.end) previous.end = Math.max(previous.end, range.end);
+    else merged.push({ start: range.start, end: range.end });
+  }
+  return merged;
 }
 
 export function inspectDataFileDependencies(
@@ -3998,11 +4100,26 @@ export function inspectDataFileDependencies(
   const lines = source.split(/\r?\n/);
   const declaredSet = new Set(declaredFiles.map((f) => f.trim()));
   const seen = new Set<string>();
+  let opaqueRanges: ReturnType<typeof opaqueDataDependencyRanges> | undefined;
+  let lineStarts: number[] | undefined;
 
-  const pushEntry = (rawPath: string, lineNumber: number, cmdPreview: string) => {
+  const pushEntry = (rawPath: string, lineNumber: number, column: number, cmdPreview: string) => {
     const trimmed = rawPath.trim();
     if (!trimmed || trimmed.includes('\\\\') || trimmed.includes(' ')) return;
-    const key = `${trimmed}@${lineNumber}`;
+    opaqueRanges ??= opaqueDataDependencyRanges(source);
+    lineStarts ??= computeLineStarts(source);
+    const offset = lineStarts[lineNumber - 1] + column;
+    // Outer opaque CST statements own the entire source range of each branch.
+    let first = 0;
+    let last = opaqueRanges.length;
+    while (first < last) {
+      const mid = Math.floor((first + last) / 2);
+      if (opaqueRanges[mid].end <= offset) first = mid + 1;
+      else last = mid;
+    }
+    const range = opaqueRanges[first];
+    const conditional = range !== undefined && range.start <= offset;
+    const key = `${trimmed}@${lineNumber}@${conditional}`;
     if (seen.has(key)) return;
     seen.add(key);
     const hasControl = /[\x00-\x1f\x7f]/.test(trimmed);
@@ -4018,6 +4135,7 @@ export function inspectDataFileDependencies(
       command: cmdPreview.slice(0, 42),
       isRelativeSafe: !hasTraversal,
       isDeclaredInProject: declaredSet.has(trimmed),
+      ...(conditional ? { conditional: true } : {}),
       violationRu: hasTraversal
         ? 'Нарушение SC-DATA-004: запрещены абсолютные пути, управляющие символы и выход `..` за каталог фигуры.'
         : undefined,
@@ -4026,11 +4144,11 @@ export function inspectDataFileDependencies(
 
   // 1. Multiline \addplot ... table[...]{path} statements
   const tableArgRe = /\btable\b(?:\s*\[[^\]]*\])?\s*\{\s*([^}\s]+)\s*\}/g;
-  for (const { startLineOffset, statement } of collectMultilineAddplotStatements(lines)) {
+  for (const { startLineOffset, startColumn, statement } of collectMultilineAddplotStatements(lines)) {
     tableArgRe.lastIndex = 0;
     let m: RegExpExecArray | null;
     while ((m = tableArgRe.exec(statement)) !== null) {
-      pushEntry(m[1], startLineOffset + 1, statement);
+      pushEntry(m[1], startLineOffset + 1, startColumn, statement);
     }
   }
 
@@ -4040,13 +4158,16 @@ export function inspectDataFileDependencies(
     const clean = stripInlineTexComment(lines[i]);
     if (!clean.includes('\\pgfplotstableread')) continue;
     let window = clean;
+    readRe.lastIndex = 0;
     if (!readRe.test(window) && i + 1 < lines.length) {
       window = `${clean} ${stripInlineTexComment(lines[i + 1])}`;
     }
     readRe.lastIndex = 0;
     let m: RegExpExecArray | null;
     while ((m = readRe.exec(window)) !== null) {
-      pushEntry(m[1], i + 1, m[0]);
+      if (m.index >= clean.length) break;
+      const column = lines[i].length - lines[i].trimStart().length + m.index;
+      pushEntry(m[1], i + 1, column, m[0]);
     }
   }
 

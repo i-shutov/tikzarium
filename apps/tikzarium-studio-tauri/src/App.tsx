@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   Undo2,
   Redo2,
@@ -114,7 +114,7 @@ import {
   redoSourceTransaction,
   undoSourceTransaction,
 } from './domain/sourceTransactionStore';
-import type { SourceTransactionState } from './domain/sourceTransactionStore';
+import type { SourceHistoryEntry, SourceTransactionState } from './domain/sourceTransactionStore';
 
 const SaveAndBuildModal = lazy(() =>
   import('./components/LibrariesAndUxViews').then((m) => ({
@@ -413,6 +413,15 @@ type ActiveTab = 'studio' | 'connections' | 'libraries' | 'ux-audit';
 type LayoutFocus = 'tri-pane' | 'focus-canvas' | 'focus-code';
 type BuildStatus = 'idle' | 'running' | 'succeeded' | 'failed' | 'cancelled';
 
+interface DataDependencyAuditSnapshot {
+  documentId: string;
+  baseDir: string | null;
+  entry: SourceHistoryEntry;
+  items: TauriDataDependencyStatusDto[];
+}
+
+const EMPTY_DATA_DEP_ITEMS: TauriDataDependencyStatusDto[] = [];
+
 const LG_FLEX_WIDTH_24: Record<number, string> = {
   5: 'lg:w-[20.8333%]',
   6: 'lg:w-[25%]',
@@ -568,9 +577,15 @@ export default function App() {
   const [lastGoodPrimitives, setLastGoodPrimitives] = useState<OwnedPrimitive[]>([]);
   const [builtSource, setBuiltSource] = useState<string | null>(null);
   const [builtDataDepHashes, setBuiltDataDepHashes] = useState<Record<string, string>>({});
-  const [dataDepItems, setDataDepItems] = useState<TauriDataDependencyStatusDto[]>([]);
+  const [dataDepAudit, setDataDepAudit] = useState<DataDependencyAuditSnapshot | null>(null);
   const [dataDepLoading, setDataDepLoading] = useState<boolean>(false);
   const dataDepSeqRef = useRef<number>(0);
+  const dataDepPendingRef = useRef(false);
+  const stopDataDepLoading = useCallback(() => {
+    if (!dataDepPendingRef.current) return;
+    dataDepPendingRef.current = false;
+    setDataDepLoading(false);
+  }, []);
   const lineJumpSeqRef = useRef<number>(0);
   const [lineJumpRequest, setLineJumpRequest] = useState<{ line: number; nonce: number } | null>(null);
   const requestJumpToLine = useCallback((line: number) => {
@@ -1016,7 +1031,20 @@ export default function App() {
     [allDocuments, pendingSpecimenId]
   );
 
-  const hasStaleDataDep = dataDepItems.some(
+  const dataDepBaseDir = nativeFilePath
+    ? nativeFilePath.replace(/[\\/][^\\/]+$/, '')
+    : (activeSpecimenMeta.resourceBaseDir ?? null);
+  const currentProjectAudit = dataDepAudit?.documentId === specimenId && dataDepAudit.baseDir === dataDepBaseDir
+    ? dataDepAudit : null;
+  const dataDepItems = currentProjectAudit?.entry === currentEntry ? currentProjectAudit.items : EMPTY_DATA_DEP_ITEMS;
+
+  useLayoutEffect(() => {
+    // An edit and Undo may revisit the same history entry while an old audit is still in flight.
+    dataDepSeqRef.current++;
+    stopDataDepLoading();
+  }, [specimenId, currentEntry, dataDepBaseDir, stopDataDepLoading]);
+
+  const hasStaleDataDep = currentProjectAudit?.items.some(
     (item) =>
       item.status === 'STALE' ||
       (item.builtSha256 !== null &&
@@ -1030,6 +1058,8 @@ export default function App() {
   const handleRefreshDataDependencies = useCallback(async () => {
     const reqEpoch = documentEpochRef.current;
     const reqSeq = ++dataDepSeqRef.current;
+    const isCurrent = () => reqEpoch === documentEpochRef.current && reqSeq === dataDepSeqRef.current
+      && getActiveSourceEntry(txStateRef.current) === currentEntry;
     const depPaths = Array.from(
       new Set([
         ...inspectDataFileDependencies(source, activeSpecimenMeta.dataDependencies).map((e) => e.path),
@@ -1037,33 +1067,29 @@ export default function App() {
       ])
     ).filter((p) => p.trim().length > 0);
     if (depPaths.length === 0) {
-      setDataDepItems([]);
-      setDataDepLoading(false);
+      setDataDepAudit(null);
+      stopDataDepLoading();
       return;
     }
-    const baseDir = nativeFilePath
-      ? nativeFilePath.replace(/[\\/][^\\/]+$/, '')
-      : (activeSpecimenMeta.resourceBaseDir ?? null);
+    dataDepPendingRef.current = true;
     setDataDepLoading(true);
     try {
       const resp = await tauriInspectDataDependencies({
-        baseDir,
+        baseDir: dataDepBaseDir,
         paths: depPaths,
         builtHashes: builtDataDepHashes,
       });
-      if (reqEpoch !== documentEpochRef.current || reqSeq !== dataDepSeqRef.current) return;
-      setDataDepItems(resp.items);
+      if (!isCurrent()) return;
+      setDataDepAudit({ documentId: specimenId, baseDir: dataDepBaseDir, entry: currentEntry, items: resp.items });
     } catch (err) {
-      if (reqEpoch !== documentEpochRef.current || reqSeq !== dataDepSeqRef.current) return;
+      if (!isCurrent()) return;
       setToastBanner(
         `Ошибка проверки SHA-256 зависимостей: ${err instanceof Error ? err.message : String(err)}`
       );
     } finally {
-      if (reqEpoch === documentEpochRef.current && reqSeq === dataDepSeqRef.current) {
-        setDataDepLoading(false);
-      }
+      if (isCurrent()) stopDataDepLoading();
     }
-  }, [activeSpecimenMeta.dataDependencies, activeSpecimenMeta.resourceBaseDir, builtDataDepHashes, nativeFilePath, source]);
+  }, [activeSpecimenMeta.dataDependencies, builtDataDepHashes, currentEntry, dataDepBaseDir, source, specimenId, stopDataDepLoading]);
 
   // Automatically inspect SHA-256 of external data dependencies when opening/switching a document.
   useEffect(() => {
@@ -1072,7 +1098,7 @@ export default function App() {
       activeSpecimenMeta.dataDependencies.length > 0 ||
       inspectDataFileDependencies(source, activeSpecimenMeta.dataDependencies).length > 0;
     if (!hasDeps) {
-      setDataDepItems([]);
+      setDataDepAudit(null);
       return;
     }
     void handleRefreshDataDependencies();
@@ -1477,19 +1503,30 @@ export default function App() {
           return;
         }
         assertAuthoritativePdf(buildReq, result);
-        setBuildDiagnostics([]);
+        setBuildDiagnostics(mapBuildDiagnosticsToTexDiagnostics({
+          engine: activeEngine,
+          diagnostics: result.diagnostics,
+          nativeFilePath,
+          filename,
+        }));
         setPdfUnderlayResponse(result);
         setBuildStatus('succeeded');
         setBuiltRevision(targetRev);
         setBuiltSource(targetSource);
         const postDepSeq = ++dataDepSeqRef.current;
+        stopDataDepLoading();
+        const depContext = {
+          documentId: activeDocIdRef.current,
+          baseDir: buildBaseDir,
+          entry: getActiveSourceEntry(txStateRef.current),
+        };
         if (preBuildHashes === null) {
           setBuiltDataDepHashes({});
-          setDataDepItems([]);
+          setDataDepAudit(null);
           setToastBanner('Предупреждение: не удалось зафиксировать SHA-256 файлов данных до сборки.');
         } else if (buildDepPaths.length > 0 && buildBaseDir && isTauriRuntime()) {
           setBuiltDataDepHashes(preBuildHashes);
-          setDataDepItems(preBuildItems);
+          setDataDepAudit({ ...depContext, items: preBuildItems });
           const baselineHashes = preBuildHashes;
           void tauriInspectDataDependencies({
             baseDir: buildBaseDir,
@@ -1498,14 +1535,14 @@ export default function App() {
           })
             .then((postResp) => {
               if (!current() || postDepSeq !== dataDepSeqRef.current) return;
-              setDataDepItems(postResp.items);
+              setDataDepAudit({ ...depContext, items: postResp.items });
             })
             .catch(() => {
               // Post-build re-check is best-effort; pre-build hashes remain authoritative.
             });
         } else {
           setBuiltDataDepHashes({});
-          setDataDepItems([]);
+          setDataDepAudit(null);
         }
         setBuiltAt(`${engineDisplay} · rev #${targetRev} · ${new Date().toLocaleTimeString('ru-RU')}`);
         setLastGoodPrimitives(parseOwnedPrimitives(targetSource));
@@ -1531,7 +1568,7 @@ export default function App() {
         if (current()) setPdfUnderlayLoading(false);
       }
     },
-    [activeSpecimenMeta.dataDependencies, activeSpecimenMeta.resourceBaseDir, engineAdapter, filename, nativeFilePath, stageBoundsCm.minXCm, stageBoundsCm.maxXCm, stageBoundsCm.minYCm, stageBoundsCm.maxYCm, texEngine]
+    [activeSpecimenMeta.dataDependencies, activeSpecimenMeta.resourceBaseDir, engineAdapter, filename, nativeFilePath, stageBoundsCm.minXCm, stageBoundsCm.maxXCm, stageBoundsCm.minYCm, stageBoundsCm.maxYCm, stopDataDepLoading, texEngine]
   );
 
   // P15: Debounced Live Auto-Build on idle (900ms) when enabled
@@ -1570,8 +1607,8 @@ export default function App() {
       setBuiltSource(null);
       dataDepSeqRef.current++;
       setBuiltDataDepHashes({});
-      setDataDepItems([]);
-      setDataDepLoading(false);
+      setDataDepAudit(null);
+      stopDataDepLoading();
       setSpecimenId(doc.id);
       setFilename(doc.filename);
       setExternalDiskChange(externalChangesByDocRef.current[doc.id] ?? null);
@@ -1608,7 +1645,7 @@ export default function App() {
       setBuiltAt(null);
       setLastGoodPrimitives([]);
     },
-    [recordRecentFile]
+    [recordRecentFile, stopDataDepLoading]
   );
 
   const loadSpecimenNow = useCallback(

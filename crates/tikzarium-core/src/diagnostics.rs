@@ -1,6 +1,8 @@
 //! Conservative TeX log diagnostics; never edits the TeX source.
 use std::path::{Path, PathBuf};
 
+use crate::font_audit::read_missing_glyph_message;
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Severity {
     Error,
@@ -64,8 +66,11 @@ fn is_non_path_log_record(trimmed_start: &str) -> bool {
     false
 }
 
-fn starts_new_tex_diagnostic_record(trimmed_start: &str) -> bool {
-    trimmed_start.starts_with("! ") || is_non_path_log_record(trimmed_start)
+pub(crate) fn starts_new_tex_diagnostic_record(trimmed_start: &str) -> bool {
+    trimmed_start.starts_with("! ")
+        || trimmed_start.starts_with("Output written on ")
+        || trimmed_start.starts_with("Transcript written on ")
+        || is_non_path_log_record(trimmed_start)
 }
 
 fn strip_single_open_paren(s: &str) -> &str {
@@ -139,15 +144,18 @@ fn unwrap_tex_log_lines(log: &str) -> Vec<String> {
 
     for (idx, &raw) in physical.iter().enumerate() {
         let next_trimmed = raw.trim_start();
-        let prev_is_non_path = logical
-            .last()
-            .is_some_and(|prev| is_non_path_log_record(prev.trim_start()));
+        let previous = logical.last().map(|line| line.trim_start());
+        let prev_is_non_path = previous.is_some_and(is_non_path_log_record);
+        let prev_is_complete_glyph = previous.is_some_and(|line| {
+            line.starts_with("Missing character:") && line.trim_end().ends_with('!')
+        });
         let looks_like_fresh_path = starts_with_windows_root(next_trimmed)
             || ((next_trimmed.starts_with('(') || prev_is_non_path)
                 && starts_with_fresh_file_path(next_trimmed));
         let is_fresh_file_err_start =
             looks_like_fresh_path && starts_wrapped_file_line_error(&physical, idx, engine_width);
         let should_join = prev_was_full_width
+            && !prev_is_complete_glyph
             && !raw.is_empty()
             && !starts_new_tex_diagnostic_record(next_trimmed)
             && !is_fresh_file_err_start;
@@ -169,9 +177,18 @@ fn unwrap_tex_log_lines(log: &str) -> Vec<String> {
 #[must_use]
 pub fn extract_diagnostics(log: &str) -> Vec<BuildDiagnostic> {
     let mut items: Vec<BuildDiagnostic> = Vec::new();
-    for line in unwrap_tex_log_lines(log) {
+    let logical = unwrap_tex_log_lines(log);
+    let mut lines = logical.iter().map(String::as_str).peekable();
+    while let Some(line) = lines.next() {
         let trimmed = line.trim();
-        if let Some((source, number, message)) = file_line_error(trimmed) {
+        if let Some(message) = read_missing_glyph_message(trimmed, &mut lines) {
+            items.push(BuildDiagnostic {
+                severity: Severity::Warning,
+                message,
+                source: None,
+                line: None,
+            });
+        } else if let Some((source, number, message)) = file_line_error(trimmed) {
             // The TeX log may repeat the preceding "! ..." message in
             // -file-line-error format. Keep one diagnostic with a location.
             if let Some(previous) = items.last_mut()
@@ -208,7 +225,6 @@ pub fn extract_diagnostics(log: &str) -> Vec<BuildDiagnostic> {
             || (trimmed.starts_with("Package ") && trimmed.contains(" Warning:"))
             || trimmed.starts_with("Overfull \\")
             || trimmed.starts_with("Underfull \\")
-            || trimmed.starts_with("Missing character:")
             || trimmed.starts_with("LaTeX Font Warning:")
         {
             items.push(BuildDiagnostic {
@@ -231,7 +247,7 @@ fn tex_line_marker(text: &str) -> Option<usize> {
     digits.parse::<usize>().ok()
 }
 
-fn file_line_error(text: &str) -> Option<(PathBuf, usize, String)> {
+pub(crate) fn file_line_error(text: &str) -> Option<(PathBuf, usize, String)> {
     // Scan for :<digits>: rather than splitting on the first colon: Windows
     // drive paths contain colons, and TeX diagnostics can contain more colons.
     for (index, character) in text.char_indices() {
@@ -300,6 +316,69 @@ mod tests {
         assert_eq!(out.len(), 3);
         assert!(out.iter().all(|item| item.severity == Severity::Warning));
         assert!(out.iter().all(|item| item.source.is_none()));
+    }
+
+    #[test]
+    fn successful_pdf_log_retains_complete_missing_glyph_warnings_without_a_location() {
+        let log = concat!(
+            "This is XeTeX\r\n",
+            "Missing character: There is no Ж (U+0416) in font nullfont!\r\n",
+            "Missing character: There is no α (U+03B1) in font Some Family Extended/OT:la\r\n",
+            "nguage=dflt;mapping=tex-text;!\r\n",
+            "Output written on figure.pdf (1 page).\r\n",
+        );
+        let expected = [
+            "Missing character: There is no Ж (U+0416) in font nullfont!",
+            "Missing character: There is no α (U+03B1) in font Some Family Extended/OT:language=dflt;mapping=tex-text;!",
+        ];
+        let out = extract_diagnostics(log);
+        assert_eq!(out.len(), expected.len());
+        for (warning, message) in out.iter().zip(expected) {
+            assert_eq!(warning.severity, Severity::Warning);
+            assert_eq!(warning.message, message);
+            assert_eq!((warning.source.as_deref(), warning.line), (None, None));
+        }
+        let audit = crate::font_audit::audit_font_log(log);
+        assert!(audit.has_missing_glyphs());
+        assert!(!audit.has_font_errors());
+        assert!(
+            audit
+                .issues
+                .iter()
+                .map(|issue| issue.message.as_str())
+                .eq(expected)
+        );
+    }
+
+    #[test]
+    fn incomplete_missing_glyph_record_does_not_consume_the_next_diagnostic() {
+        let log = concat!(
+            "Missing character: There is no α (U+03B1) in font\n",
+            "./figure.tex:7: Undefined control sequence!\n",
+            "Output written on figure.pdf (1 page).\n",
+        );
+        let out = extract_diagnostics(log);
+        assert_eq!(out.len(), 2);
+        assert_eq!(
+            out[0].message,
+            "Missing character: There is no α (U+03B1) in font"
+        );
+        assert_eq!(out[0].line, None);
+        assert_eq!(out[1].severity, Severity::Error);
+        assert_eq!(out[1].line, Some(7));
+        assert_eq!(out[1].source, Some(PathBuf::from("./figure.tex")));
+    }
+
+    #[test]
+    fn a_full_width_missing_glyph_warning_does_not_absorb_pdf_output() {
+        let prefix = "Missing character: There is no x in font ";
+        let warning = format!("{prefix}{}!", "F".repeat(78 - prefix.len()));
+        assert_eq!(warning.len(), 79);
+        let log =
+            format!("This is XeTeX\n{warning}\n[1]\nOutput written on figure.pdf (1 page).\n");
+        let out = extract_diagnostics(&log);
+        assert_eq!(out.len(), 1);
+        assert_eq!(out[0].message, warning);
     }
 
     #[test]

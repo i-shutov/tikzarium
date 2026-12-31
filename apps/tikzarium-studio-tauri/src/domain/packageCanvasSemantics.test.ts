@@ -552,6 +552,72 @@ test('Wave B3: multiline \\addplot table parsing and semilogyaxis/polaraxis/grou
   assert.equal(inspectDataFileDependencies(escapedAdd, []).length, 0);
 });
 
+test('SC-DATA-006 keeps conditional occurrences distinct from a direct reference on the same line', () => {
+  const source = [
+    '\\begin{tikzpicture}',
+    '\\begin{axis}',
+    '  \\ifdefined\\UseOptional \\addplot table {shared.dat}; \\else \\addplot table {else.dat}; \\fi \\addplot table {shared.dat};',
+    '  \\ifdefined\\UseOther % проверка CRLF',
+    '    \\pgfplotstableread',
+    '      {branch.dat}\\branchTable',
+    '  \\fi',
+    '  \\addplot table {direct.dat};',
+    '\\end{axis}',
+    '\\end{tikzpicture}',
+  ].join('\r\n');
+  const dependencies = inspectDataFileDependencies(source, ['shared.dat', 'branch.dat']);
+  assert.deepEqual(dependencies.map(({ path, lineNumber, conditional, isRelativeSafe }) =>
+    [path, lineNumber, conditional, isRelativeSafe]), [
+    ['shared.dat', 3, true, true],
+    ['else.dat', 3, true, true],
+    ['shared.dat', 3, undefined, true],
+    ['direct.dat', 8, undefined, true],
+    ['branch.dat', 5, true, true],
+  ]);
+});
+
+test('SC-DATA-006 recognizes all literal ifcase branches and document-level table reads', () => {
+  const source = [
+    '\\documentclass{article}',
+    '\\ifdefined\\ifcase',
+    '  \\pgfplotstableread{pre.dat}\\pre',
+    '\\fi \\pgfplotstableread{pre.dat}\\pre',
+    '\\begin{document}',
+    '\\begin{tikzpicture}',
+    '\\begin{axis}',
+    '\\ifcase\\Curve',
+    '  \\addplot table {zero.dat};',
+    '\\or \\addplot table {one.dat};',
+    '\\else \\addplot table {other.dat};',
+    '\\fi \\addplot table {one.dat};',
+    '\\end{axis}',
+    '\\end{tikzpicture}',
+    '% \\ifcase\\Ignored',
+    '\\verb|\\iffalse|',
+    '\\begin{verbatim}',
+    '\\iftrue',
+    '\\end{verbatim}',
+    '\\newcommand{\\KeepToken}{\\iftrue}',
+    '\\pgfplotstableread{direct.dat}\\direct',
+    '\\iftrue',
+    '  \\pgfplotstableread{between.dat}\\between',
+    '\\fi',
+    '\\begin{tikzpicture}\\end{tikzpicture}',
+    '\\end{document}',
+  ].join('\r\n');
+  const dependencies = inspectDataFileDependencies(source);
+  assert.deepEqual(dependencies.map(({ path, lineNumber, conditional }) => [path, lineNumber, conditional]), [
+    ['zero.dat', 9, true],
+    ['one.dat', 10, true],
+    ['other.dat', 11, true],
+    ['one.dat', 12, undefined],
+    ['pre.dat', 3, true],
+    ['pre.dat', 4, undefined],
+    ['direct.dat', 21, undefined],
+    ['between.dat', 23, true],
+  ]);
+});
+
 test('SC-GEO-001 & SC-GEO-004: scanNamedPathsInSource, pgfplots-fillbetween, atomic rename, collision rejection, CRLF & inversePatch', () => {
   const docCrlf = [
     '\\documentclass[tikz]{standalone}',
