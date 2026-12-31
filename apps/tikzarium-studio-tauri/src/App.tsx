@@ -1355,7 +1355,8 @@ export default function App() {
 
   const handleApplyScientificLiteralEdit = useCallback(
     async (instanceIndex: number, key: string, expectedOld: string, replacement: string) => {
-      if (!isTauriRuntime()) return;
+      if (!isTauriRuntime()) return false;
+      const targetEpoch = documentEpochRef.current;
       const targetSource = liveSourceRef.current.source;
       const targetRevision = liveSourceRef.current.revision;
       const expectedDigest = computeSourceDigest(targetSource);
@@ -1369,19 +1370,20 @@ export default function App() {
           replacement,
         });
         if (
+          documentEpochRef.current !== targetEpoch ||
           liveSourceRef.current.source !== targetSource ||
           liveSourceRef.current.revision !== targetRevision
         ) {
-          setToastBanner('Правка CP09 отклонена: документ успел измениться (устаревшая ревизия).');
-          return;
+          setToastBanner('Правка CP09 отклонена: активный документ или его ревизия изменились.');
+          return false;
         }
         if (!plan.ok) {
           setToastBanner(plan.refusalRu ?? 'Правка свойства CP09 отклонена.');
-          return;
+          return false;
         }
         if (plan.beforeSha256 !== expectedDigest) {
           setToastBanner('Правка CP09 отклонена: расхождение SHA-256 буфера перед применением патча.');
-          return;
+          return false;
         }
         const patchResult = applyCheckedSourcePatch(
           targetSource,
@@ -1396,15 +1398,17 @@ export default function App() {
         );
         if (!patchResult.ok) {
           setToastBanner(patchResult.errorRu ?? 'Не удалось применить патч CP09.');
-          return;
+          return false;
         }
         const label = plan.descriptionRu || patchResult.descriptionRu;
         pushSourceChange(patchResult.nextSource, label);
         setToastBanner(label);
+        return true;
       } catch (err) {
         setToastBanner(
           `Ошибка CP09: ${err instanceof Error ? err.message : String(err)}`
         );
+        return false;
       }
     },
     [pushSourceChange]
@@ -5891,6 +5895,7 @@ export default function App() {
               onDuplicatePrimitiveById={handleDuplicatePrimitive}
               onDeletePrimitiveById={handleDeletePrimitive}
               scientificScan={scientificScan}
+              scientificDocumentEpoch={documentEpochRef.current}
               onApplyScientificLiteralEdit={
                 isTauriRuntime() ? handleApplyScientificLiteralEdit : undefined
               }

@@ -226,12 +226,13 @@ interface InspectorAndHelpPaneProps {
   onDuplicatePrimitiveById?: (id: number) => void;
   onDeletePrimitiveById?: (id: number) => void;
   scientificScan?: TauriScientificScanResponse | null;
+  scientificDocumentEpoch?: number;
   onApplyScientificLiteralEdit?: (
     instanceIndex: number,
     key: string,
     expectedOld: string,
     replacement: string
-  ) => Promise<void> | void;
+  ) => Promise<boolean>;
   selectedCstStatementId?: string | null;
   selectedCstStatementOptions?: string;
   selectedCstScopeOptions?: string[];
@@ -425,6 +426,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
   onDuplicatePrimitiveById,
   onDeletePrimitiveById,
   scientificScan = null,
+  scientificDocumentEpoch = 0,
   onApplyScientificLiteralEdit,
   selectedCstStatementId = null,
   selectedCstStatementOptions = '',
@@ -504,7 +506,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
   const [advancedTikzToolsOpen, setAdvancedTikzToolsOpen] = useState<boolean>(false);
   const [newPgfLayerName, setNewPgfLayerName] = useState<string>('background');
   const [pgfLayerFeedback, setPgfLayerFeedback] = useState<string | null>(null);
-  const [sciAppliedKey, setSciAppliedKey] = useState<string | null>(null);
+  const [sciApplied, setSciApplied] = useState<{ key: string; value: string } | null>(null);
   const sciLastCommittedRef = React.useRef<Record<string, string>>({});
   const sciPendingKeysRef = React.useRef<Set<string>>(new Set());
   const axisSuppressBlurRef = React.useRef<boolean>(false);
@@ -608,7 +610,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
     sciScannedSourceRef.current = source;
     setSciDrafts((prev) => (Object.keys(prev).length === 0 ? prev : {}));
     sciLastCommittedRef.current = {};
-  }, [scientificScan?.revision, scientificScan?.sourceSha256]);
+  }, [scientificDocumentEpoch, scientificScan?.revision, scientificScan?.sourceSha256]);
 
   useEffect(() => {
     if (
@@ -660,16 +662,19 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
 
     sciPendingKeysRef.current.add(draftKey);
     sciLastCommittedRef.current[draftKey] = nextVal;
-    const appliedMarker = `${instIndex}:${propKey}`;
-    setSciAppliedKey(appliedMarker);
-    if (sciAppliedTimerRef.current !== null) {
-      window.clearTimeout(sciAppliedTimerRef.current);
-    }
-    sciAppliedTimerRef.current = window.setTimeout(() => {
-      setSciAppliedKey((prev) => (prev === appliedMarker ? null : prev));
-    }, 1800);
-
-    Promise.resolve(onApplyScientificLiteralEdit(instIndex, propKey, expectedOld, nextVal))
+    const appliedMarker = { key: `${scientificDocumentEpoch}:${instIndex}:${propKey}`, value: nextVal };
+    onApplyScientificLiteralEdit(instIndex, propKey, expectedOld, nextVal)
+      .then((applied) => {
+        if (!applied) {
+          delete sciLastCommittedRef.current[draftKey];
+          return;
+        }
+        setSciApplied(appliedMarker);
+        if (sciAppliedTimerRef.current !== null) window.clearTimeout(sciAppliedTimerRef.current);
+        sciAppliedTimerRef.current = window.setTimeout(() => {
+          setSciApplied((prev) => (prev === appliedMarker ? null : prev));
+        }, 1800);
+      })
       .catch(() => {
         delete sciLastCommittedRef.current[draftKey];
       })
@@ -900,10 +905,11 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                         {(selectedOnly || expandedScientificLine === inst.index) && inst.properties.length > 0 && (
                           <div className="flex flex-col gap-1 pt-0.5 border-t border-[var(--tz-outline)]/60">
                             {inst.properties.map((prop) => {
-                              const draftKey = `${scientificScan.revision}:${inst.index}:${prop.key}`;
+                              const draftKey = `${scientificDocumentEpoch}:${scientificScan.revision}:${inst.index}:${prop.key}`;
                               const draftVal = sciDrafts[draftKey] ?? prop.currentValue;
                               const dirtyProp = draftVal !== prop.currentValue;
-                              const justApplied = sciAppliedKey === `${inst.index}:${prop.key}`;
+                              const justApplied = !dirtyProp && sciApplied?.value === prop.currentValue
+                                && sciApplied.key === `${scientificDocumentEpoch}:${inst.index}:${prop.key}`;
                               const canEditSci = inst.confidence === 'lexical' && Boolean(onApplyScientificLiteralEdit);
                               const titleHint = prop.help
                                 ? `${prop.help.effect}\nОграничение: ${prop.help.editorLimit}\nDefault: ${prop.help.verifiedTexDefault} (${prop.help.manualSection})`
