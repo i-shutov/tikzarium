@@ -1,0 +1,507 @@
+{
+  "baseline_cli_exit": 1,
+  "baseline": {
+    "id": "AK-F15_9",
+    "level": "L4",
+    "source_sha256": "f5b2a26471e7c24fa5881eff0d1b3f01640abb843e2809d3f1d49fe36dda175e",
+    "status": "FAIL",
+    "checks": {
+      "origin_and_spacings": true,
+      "one_pair_per_labeled_state": true,
+      "label_and_energy_axis_alignment": true,
+      "both_strokes_match_linear_energy": true
+    },
+    "numerical_consistency": "PASS",
+    "common_formula_binding": "FAIL",
+    "binding_evidence": "Both energy strokes in every row use literal coordinates.",
+    "states": 55,
+    "distinct_energy_heights": 55,
+    "state_strokes": 55,
+    "axis_strokes": 55,
+    "states_by_m": {
+      "0": 7,
+      "1": 6,
+      "2": 6,
+      "3": 5,
+      "4": 5,
+      "5": 5,
+      "6": 4,
+      "7": 4,
+      "8": 3,
+      "9": 3,
+      "10": 3,
+      "11": 2,
+      "12": 2
+    },
+    "geometry_cm": {
+      "origin": "3/20",
+      "step_n": "93/100",
+      "step_m": "4371/10000",
+      "height_min": "3/20",
+      "height_max": "6381/1000"
+    },
+    "step_m_over_step_n": "47/100",
+    "deviations": [],
+    "detached_labels": []
+  },
+  "mutations": [
+    {
+      "variant": "first series one-millionth shift",
+      "replace_once": [
+        "--(2.260000,1.517100);",
+        "--(2.260000,1.517101);"
+      ],
+      "result": {
+        "id": "AK-F15_9",
+        "level": "L4",
+        "source_sha256": "39238528d9970d396b6c17fd5248ac5ccfe65c756fff87c4487c0386ba0196c4",
+        "status": "FAIL",
+        "checks": {
+          "origin_and_spacings": true,
+          "one_pair_per_labeled_state": true,
+          "label_and_energy_axis_alignment": true,
+          "both_strokes_match_linear_energy": false
+        },
+        "numerical_consistency": "FAIL",
+        "common_formula_binding": "FAIL",
+        "binding_evidence": "Both energy strokes in every row use literal coordinates.",
+        "states": 55,
+        "distinct_energy_heights": 55,
+        "state_strokes": 55,
+        "axis_strokes": 55,
+        "states_by_m": {
+          "0": 7,
+          "1": 6,
+          "2": 6,
+          "3": 5,
+          "4": 5,
+          "5": 5,
+          "6": 4,
+          "7": 4,
+          "8": 3,
+          "9": 3,
+          "10": 3,
+          "11": 2,
+          "12": 2
+        },
+        "geometry_cm": {
+          "origin": "3/20",
+          "step_n": "93/100",
+          "step_m": "4371/10000",
+          "height_min": "3/20",
+          "height_max": "6381/1000"
+        },
+        "step_m_over_step_n": "47/100",
+        "deviations": [
+          {
+            "n": 1,
+            "m": 1,
+            "expected_y": "15171/10000",
+            "max_residual": "1/1000000"
+          }
+        ],
+        "detached_labels": []
+      }
+    },
+    {
+      "variant": "energy-axis stroke transformed alone",
+      "replace_once": [
+        "(14.960000,0.587100)--(15.800000,0.587100)",
+        "(14.960000,0.587200)--(15.800000,0.587200)"
+      ],
+      "result": {
+        "id": "AK-F15_9",
+        "level": "L4",
+        "source_sha256": "264b91a3055185580ed6bd18711dd106e9cc39e385ef2013d4bde02d58f40155",
+        "status": "FAIL",
+        "checks": {
+          "origin_and_spacings": true,
+          "one_pair_per_labeled_state": true,
+          "label_and_energy_axis_alignment": true,
+          "both_strokes_match_linear_energy": false
+        },
+        "numerical_consistency": "FAIL",
+        "common_formula_binding": "FAIL",
+        "binding_evidence": "Both energy strokes in every row use literal coordinates.",
+        "states": 55,
+        "distinct_energy_heights": 55,
+        "state_strokes": 55,
+        "axis_strokes": 55,
+        "states_by_m": {
+          "0": 7,
+          "1": 6,
+          "2": 6,
+          "3": 5,
+          "4": 5,
+          "5": 5,
+          "6": 4,
+          "7": 4,
+          "8": 3,
+          "9": 3,
+          "10": 3,
+          "11": 2,
+          "12": 2
+        },
+        "geometry_cm": {
+          "origin": "3/20",
+          "step_n": "93/100",
+          "step_m": "4371/10000",
+          "height_min": "3/20",
+          "height_max": "6381/1000"
+        },
+        "step_m_over_step_n": "47/100",
+        "deviations": [
+          {
+            "n": 0,
+            "m": 1,
+            "expected_y": "5871/10000",
+            "max_residual": "1/10000"
+          }
+        ],
+        "detached_labels": []
+      }
+    },
+    {
+      "variant": "duplicate quantum state label",
+      "replace_once": [
+        "\\textit{1,3}",
+        "\\textit{1,4}"
+      ],
+      "result": {
+        "id": "AK-F15_9",
+        "level": "L4",
+        "source_sha256": "c97f86f1fe32e5e7cf4468109dc5f7bf2c0106409b32321cd9b7028cd0fe0997",
+        "status": "FAIL",
+        "checks": {
+          "origin_and_spacings": true,
+          "one_pair_per_labeled_state": false,
+          "label_and_energy_axis_alignment": true,
+          "both_strokes_match_linear_energy": false
+        },
+        "numerical_consistency": "FAIL",
+        "common_formula_binding": "FAIL",
+        "binding_evidence": "Both energy strokes in every row use literal coordinates.",
+        "states": 55,
+        "distinct_energy_heights": 55,
+        "state_strokes": 55,
+        "axis_strokes": 55,
+        "states_by_m": {
+          "0": 7,
+          "1": 6,
+          "2": 6,
+          "3": 4,
+          "4": 6,
+          "5": 5,
+          "6": 4,
+          "7": 4,
+          "8": 3,
+          "9": 3,
+          "10": 3,
+          "11": 2,
+          "12": 2
+        },
+        "geometry_cm": {
+          "origin": "3/20",
+          "step_n": "93/100",
+          "step_m": "4371/10000",
+          "height_min": "3/20",
+          "height_max": "6381/1000"
+        },
+        "step_m_over_step_n": "47/100",
+        "deviations": [
+          {
+            "n": 1,
+            "m": 4,
+            "expected_y": "7071/2500",
+            "max_residual": "4371/10000"
+          }
+        ],
+        "detached_labels": []
+      }
+    },
+    {
+      "variant": "moved individual annotation",
+      "replace_once": [
+        "(4.300000,1.536300)",
+        "(4.300000,1.636300)"
+      ],
+      "result": {
+        "id": "AK-F15_9",
+        "level": "L4",
+        "source_sha256": "c03a3a52ec42a07b33aeb59c356c577354672f67440052e315e8576ec05e0ed4",
+        "status": "FAIL",
+        "checks": {
+          "origin_and_spacings": true,
+          "one_pair_per_labeled_state": true,
+          "label_and_energy_axis_alignment": false,
+          "both_strokes_match_linear_energy": true
+        },
+        "numerical_consistency": "FAIL",
+        "common_formula_binding": "FAIL",
+        "binding_evidence": "Both energy strokes in every row use literal coordinates.",
+        "states": 55,
+        "distinct_energy_heights": 55,
+        "state_strokes": 55,
+        "axis_strokes": 55,
+        "states_by_m": {
+          "0": 7,
+          "1": 6,
+          "2": 6,
+          "3": 5,
+          "4": 5,
+          "5": 5,
+          "6": 4,
+          "7": 4,
+          "8": 3,
+          "9": 3,
+          "10": 3,
+          "11": 2,
+          "12": 2
+        },
+        "geometry_cm": {
+          "origin": "3/20",
+          "step_n": "93/100",
+          "step_m": "4371/10000",
+          "height_min": "3/20",
+          "height_max": "6381/1000"
+        },
+        "step_m_over_step_n": "47/100",
+        "deviations": [],
+        "detached_labels": []
+      }
+    },
+    {
+      "variant": "right stroke not crossing the energy axis",
+      "replace_once": [
+        "(14.960000,6.381000)--(15.800000,6.381000)",
+        "(13.960000,6.381000)--(14.800000,6.381000)"
+      ],
+      "result": {
+        "id": "AK-F15_9",
+        "level": "L4",
+        "source_sha256": "bfc38fea9b6688f11273b7a9d44f7ae2e63b5b413d6094d0b461f93310a4c856",
+        "status": "FAIL",
+        "checks": {
+          "origin_and_spacings": true,
+          "one_pair_per_labeled_state": false,
+          "label_and_energy_axis_alignment": false,
+          "both_strokes_match_linear_energy": true
+        },
+        "numerical_consistency": "FAIL",
+        "common_formula_binding": "FAIL",
+        "binding_evidence": "Both energy strokes in every row use literal coordinates.",
+        "states": 55,
+        "distinct_energy_heights": 55,
+        "state_strokes": 55,
+        "axis_strokes": 54,
+        "states_by_m": {
+          "0": 7,
+          "1": 6,
+          "2": 6,
+          "3": 5,
+          "4": 5,
+          "5": 5,
+          "6": 4,
+          "7": 4,
+          "8": 3,
+          "9": 3,
+          "10": 3,
+          "11": 2,
+          "12": 2
+        },
+        "geometry_cm": {
+          "origin": "3/20",
+          "step_n": "93/100",
+          "step_m": "4371/10000",
+          "height_min": "3/20",
+          "height_max": "6381/1000"
+        },
+        "step_m_over_step_n": "47/100",
+        "deviations": [],
+        "detached_labels": [
+          [
+            2,
+            10
+          ]
+        ]
+      }
+    },
+    {
+      "variant": "remove formula comment text",
+      "replace_once": [
+        "E(n,m)=n*hbar*omega1+m*hbar*omega2.",
+        "Illustrative energy strokes."
+      ],
+      "result": {
+        "id": "AK-F15_9",
+        "level": "L4",
+        "source_sha256": "b12f959eb4f651724ca53bd7130c81a526bb3da31a8e2545b3dbd4067f7b8d46",
+        "status": "FAIL",
+        "checks": {
+          "origin_and_spacings": true,
+          "one_pair_per_labeled_state": true,
+          "label_and_energy_axis_alignment": true,
+          "both_strokes_match_linear_energy": true
+        },
+        "numerical_consistency": "PASS",
+        "common_formula_binding": "FAIL",
+        "binding_evidence": "Both energy strokes in every row use literal coordinates.",
+        "states": 55,
+        "distinct_energy_heights": 55,
+        "state_strokes": 55,
+        "axis_strokes": 55,
+        "states_by_m": {
+          "0": 7,
+          "1": 6,
+          "2": 6,
+          "3": 5,
+          "4": 5,
+          "5": 5,
+          "6": 4,
+          "7": 4,
+          "8": 3,
+          "9": 3,
+          "10": 3,
+          "11": 2,
+          "12": 2
+        },
+        "geometry_cm": {
+          "origin": "3/20",
+          "step_n": "93/100",
+          "step_m": "4371/10000",
+          "height_min": "3/20",
+          "height_max": "6381/1000"
+        },
+        "step_m_over_step_n": "47/100",
+        "deviations": [],
+        "detached_labels": []
+      }
+    },
+    {
+      "variant": "unrecognized potential computed stroke",
+      "replace_once": [
+        "(1.040000,0.150000)--(1.560000,0.150000)",
+        "(1.040000,{\\Energy{0}{0}})--(1.560000,{\\Energy{0}{0}})"
+      ],
+      "result": {
+        "id": "AK-F15_9",
+        "level": "L4",
+        "source_sha256": "4fdb1b5d6f7d0401f8813464f7290f94bc09828576809b9e26170a4eaf0b6360",
+        "status": "NOT_RUN",
+        "numerical_consistency": "NOT_RUN",
+        "common_formula_binding": "NOT_RUN",
+        "reason": "Unsupported literal-level command or label options"
+      }
+    },
+    {
+      "variant": "unrecognized geometry modifier in the style",
+      "replace_once": [
+        "fine/.style={line width=.55pt}",
+        "fine/.style={line width=.55pt,yshift=.1cm}"
+      ],
+      "result": {
+        "id": "AK-F15_9",
+        "level": "L4",
+        "source_sha256": "ae425a2459a15dd0229a1763684cf25b14fc010d4fcf3ab97218ceebfbcd0311",
+        "status": "NOT_RUN",
+        "numerical_consistency": "NOT_RUN",
+        "common_formula_binding": "NOT_RUN",
+        "reason": "Level style has a non-paint effect"
+      }
+    },
+    {
+      "variant": "double every displayed y coordinate",
+      "result": {
+        "id": "AK-F15_9",
+        "level": "L4",
+        "source_sha256": "b1c812de670b7f800db404e3e9a30831144bcda297af09cef9392680030f85cd",
+        "status": "FAIL",
+        "checks": {
+          "origin_and_spacings": true,
+          "one_pair_per_labeled_state": true,
+          "label_and_energy_axis_alignment": true,
+          "both_strokes_match_linear_energy": true
+        },
+        "numerical_consistency": "PASS",
+        "common_formula_binding": "FAIL",
+        "binding_evidence": "Both energy strokes in every row use literal coordinates.",
+        "states": 55,
+        "distinct_energy_heights": 55,
+        "state_strokes": 55,
+        "axis_strokes": 55,
+        "states_by_m": {
+          "0": 7,
+          "1": 6,
+          "2": 6,
+          "3": 5,
+          "4": 5,
+          "5": 5,
+          "6": 4,
+          "7": 4,
+          "8": 3,
+          "9": 3,
+          "10": 3,
+          "11": 2,
+          "12": 2
+        },
+        "geometry_cm": {
+          "origin": "3/10",
+          "step_n": "93/50",
+          "step_m": "4371/5000",
+          "height_min": "3/10",
+          "height_max": "6381/500"
+        },
+        "step_m_over_step_n": "47/100",
+        "deviations": [],
+        "detached_labels": []
+      }
+    },
+    {
+      "variant": "UTF-8 BOM and CRLF",
+      "result": {
+        "id": "AK-F15_9",
+        "level": "L4",
+        "source_sha256": "257a72e0dbcfe5d086ccfcd3c2289102b61e6e97b2e39a9ac79a943944adaa9d",
+        "status": "FAIL",
+        "checks": {
+          "origin_and_spacings": true,
+          "one_pair_per_labeled_state": true,
+          "label_and_energy_axis_alignment": true,
+          "both_strokes_match_linear_energy": true
+        },
+        "numerical_consistency": "PASS",
+        "common_formula_binding": "FAIL",
+        "binding_evidence": "Both energy strokes in every row use literal coordinates.",
+        "states": 55,
+        "distinct_energy_heights": 55,
+        "state_strokes": 55,
+        "axis_strokes": 55,
+        "states_by_m": {
+          "0": 7,
+          "1": 6,
+          "2": 6,
+          "3": 5,
+          "4": 5,
+          "5": 5,
+          "6": 4,
+          "7": 4,
+          "8": 3,
+          "9": 3,
+          "10": 3,
+          "11": 2,
+          "12": 2
+        },
+        "geometry_cm": {
+          "origin": "3/20",
+          "step_n": "93/100",
+          "step_m": "4371/10000",
+          "height_min": "3/20",
+          "height_max": "6381/1000"
+        },
+        "step_m_over_step_n": "47/100",
+        "deviations": [],
+        "detached_labels": []
+      }
+    }
+  ]
+}

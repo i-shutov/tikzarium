@@ -1,0 +1,1099 @@
+{
+  "base_commit": "0a79c7d",
+  "script": "scripts/qa_sci142_l4.py",
+  "commands": {
+    "AK-F3_3": {
+      "command": "python scripts/qa_sci142_l4.py --case AK-F3_3",
+      "exit": 0,
+      "result": {
+        "id": "AK-F3_3",
+        "level": "L4",
+        "source_sha256": "e9e05c073a704b64041b00900d0adbfe0d4039b43457b9fc3ededd84702bfdaf",
+        "status": "PASS",
+        "full_domain_area_over_sqrt_pi": "0",
+        "plot_domain": [
+          -3.75,
+          3.75
+        ],
+        "plot_domain_area": 6.576428928095623e-06
+      }
+    },
+    "AK-F6_1": {
+      "command": "python scripts/qa_sci142_l4.py --case AK-F6_1",
+      "exit": 0,
+      "result": {
+        "id": "AK-F6_1",
+        "level": "L4",
+        "source_sha256": "e1734fd1b72eaacbbb6dd7cb4c8a545738b9d3f8beb5757890742efeb276a71d",
+        "status": "PASS",
+        "gaussian_fwhm": 2,
+        "lorentzian_fwhm": 2,
+        "full_domain_gaussian_to_lorentzian_area_ratio": 1.0
+      }
+    },
+    "AK-F3_1": {
+      "command": "python scripts/qa_sci142_l4.py --case AK-F3_1",
+      "exit": 0,
+      "result": {
+        "id": "AK-F3_1",
+        "level": "L4",
+        "source_sha256": "2c5ed153a8de25906f77b25cd929f73ee4568d7c90b17f43d7e75cf1b87a7579",
+        "status": "PASS",
+        "checks": {
+          "positive_shared_delay": true,
+          "symbolic_centers": true,
+          "tau_connects_consecutive_centers": true,
+          "witnesses_connect_pulses_and_arrows": true,
+          "labels_follow_centers": true,
+          "peaks_on_plotted_domains": true
+        },
+        "shared_delay": "63/20",
+        "pulse_centers": [
+          "49/20",
+          "28/5",
+          "35/4"
+        ],
+        "tau_distances": [
+          "63/20",
+          "63/20"
+        ]
+      }
+    },
+    "SV-040": {
+      "command": "python scripts/qa_sci142_l4.py --case SV-040",
+      "exit": 0,
+      "result": {
+        "id": "SV-040",
+        "level": "L4",
+        "source_sha256": "a87af487a06729c3e0195f0d42ed25368338225bc9a033677e537228b4a1fc75",
+        "status": "PASS",
+        "checks": {
+          "one_native_pgf_math_plot": true,
+          "no_external_plot_backend": true,
+          "original_gaussian_exponent": true,
+          "plotted_domain_contains_peak": true
+        },
+        "native_plot_count": 1,
+        "external_plot_count": 0,
+        "plot_domain": [
+          "-8/5",
+          "8/5"
+        ]
+      }
+    },
+    "AK-F9_5": {
+      "command": "python scripts/qa_sci142_l4.py --case AK-F9_5",
+      "exit": 0,
+      "result": {
+        "id": "AK-F9_5",
+        "level": "L4",
+        "source_sha256": "070c6d736e469879dc6aaea70ce0638e572d5dbc4b9947bb40fadfec21b0bd36",
+        "status": "PASS",
+        "checks": {
+          "energy_gap_is_five_photon_quanta": true,
+          "nondegenerate_replica_coordinates": true,
+          "five_equal_steps_connect_level_anchors": true,
+          "both_ladder_levels_are_visible_at_anchors": true,
+          "ladder_labels_follow_level_anchors": true,
+          "both_replica_families_cover_orders_zero_through_five": true,
+          "replicas_follow_level_and_photon_order": true,
+          "replica_levels_follow_anchors": true,
+          "replica_labels_follow_quantum_states": true,
+          "five_transitions_preserve_directed_quantum_connectivity": true
+        },
+        "photon_quantum": "1",
+        "ladder_steps": 5,
+        "replica_orders": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "transitions": [
+          [
+            "L0",
+            "U1"
+          ],
+          [
+            "U1",
+            "L2"
+          ],
+          [
+            "L2",
+            "U3"
+          ],
+          [
+            "U3",
+            "L4"
+          ],
+          [
+            "L4",
+            "U5"
+          ]
+        ]
+      }
+    },
+    "AK-F10_6": {
+      "command": "python scripts/qa_sci142_l4.py --case AK-F10_6",
+      "exit": 0,
+      "result": {
+        "id": "AK-F10_6",
+        "level": "L4",
+        "source_sha256": "f1b51064591248868ce4221a9e27c3c11a3966e9b44b40fdf53674a6b0556838",
+        "status": "PASS",
+        "checks": {
+          "A_topology": true,
+          "A_connected_tree": true,
+          "A_visible_nodes": true,
+          "A_known_non_tree_strokes": true,
+          "B_topology": true,
+          "B_connected_tree": true,
+          "B_visible_nodes": true,
+          "B_known_non_tree_strokes": true,
+          "W_topology": true,
+          "W_connected_tree": true,
+          "W_visible_nodes": true,
+          "W_known_non_tree_strokes": true
+        },
+        "panels": {
+          "A": {
+            "vertices": 10,
+            "edges": 9,
+            "unique_edges": 9
+          },
+          "B": {
+            "vertices": 15,
+            "edges": 14,
+            "unique_edges": 14
+          },
+          "W": {
+            "vertices": 7,
+            "edges": 6,
+            "unique_edges": 6
+          }
+        }
+      }
+    }
+  },
+  "formal_cases": {
+    "AK-F3_1": {
+      "fixture": "AK/F3_1/figure.tex",
+      "utf8_bom_crlf_comment_variant": "PASS",
+      "mutations": [
+        {
+          "name": "shared parameter edited",
+          "replace_once": [
+            "\\def\\Delay{3.15}",
+            "\\def\\Delay{3.10}"
+          ],
+          "expected": "PASS",
+          "result": {
+            "id": "AK-F3_1",
+            "level": "L4",
+            "source_sha256": "0dac30f4f9ad3bc2dbcb892cb8b5eb52d8fcd77003520960750e495e62f8e38e",
+            "status": "PASS",
+            "checks": {
+              "positive_shared_delay": true,
+              "symbolic_centers": true,
+              "tau_connects_consecutive_centers": true,
+              "witnesses_connect_pulses_and_arrows": true,
+              "labels_follow_centers": true,
+              "peaks_on_plotted_domains": true
+            },
+            "shared_delay": "31/10",
+            "pulse_centers": [
+              "49/20",
+              "111/20",
+              "173/20"
+            ],
+            "tau_distances": [
+              "31/10",
+              "31/10"
+            ]
+          }
+        },
+        {
+          "name": "detached same-valued interval",
+          "replace_once": [
+            "\\pgfmathsetmacro\\Pc{\\Pb+\\Delay}",
+            "\\pgfmathsetmacro\\Pc{\\Pb+3.15}"
+          ],
+          "expected": "FAIL",
+          "result": {
+            "id": "AK-F3_1",
+            "level": "L4",
+            "source_sha256": "4fa2871013b12fcc335f4185e07174dcea3fd6989f95254b0622241155dd273b",
+            "status": "FAIL",
+            "checks": {
+              "positive_shared_delay": true,
+              "symbolic_centers": false,
+              "tau_connects_consecutive_centers": false,
+              "witnesses_connect_pulses_and_arrows": false,
+              "labels_follow_centers": false,
+              "peaks_on_plotted_domains": true
+            },
+            "shared_delay": "63/20",
+            "pulse_centers": [
+              "49/20",
+              "28/5",
+              "35/4"
+            ],
+            "tau_distances": [
+              "63/20",
+              "63/20"
+            ]
+          }
+        },
+        {
+          "name": "first arrow points at third center",
+          "replace_once": [
+            "{$\\tau$}(\\Pb,.68)",
+            "{$\\tau$}(\\Pc,.68)"
+          ],
+          "expected": "FAIL",
+          "result": {
+            "id": "AK-F3_1",
+            "level": "L4",
+            "source_sha256": "113e6f3d34ce2924f202f7b7a39b574532dcf1d7a15900d7913be2e1538c3d05",
+            "status": "FAIL",
+            "checks": {
+              "positive_shared_delay": true,
+              "symbolic_centers": true,
+              "tau_connects_consecutive_centers": false,
+              "witnesses_connect_pulses_and_arrows": true,
+              "labels_follow_centers": true,
+              "peaks_on_plotted_domains": true
+            },
+            "shared_delay": "63/20",
+            "pulse_centers": [
+              "49/20",
+              "28/5",
+              "35/4"
+            ],
+            "tau_distances": [
+              "63/10",
+              "63/20"
+            ]
+          }
+        },
+        {
+          "name": "third peak out of domain",
+          "replace_once": [
+            "domain=7.89:9.61",
+            "domain=9.10:9.61"
+          ],
+          "expected": "FAIL",
+          "result": {
+            "id": "AK-F3_1",
+            "level": "L4",
+            "source_sha256": "ddf372b1e63f87dabfe654b52fd04feda89f4fd1b019bd997f6d2590f16d26e9",
+            "status": "FAIL",
+            "checks": {
+              "positive_shared_delay": true,
+              "symbolic_centers": true,
+              "tau_connects_consecutive_centers": true,
+              "witnesses_connect_pulses_and_arrows": true,
+              "labels_follow_centers": true,
+              "peaks_on_plotted_domains": false
+            },
+            "shared_delay": "63/20",
+            "pulse_centers": [
+              "49/20",
+              "28/5",
+              "35/4"
+            ],
+            "tau_distances": [
+              "63/20",
+              "63/20"
+            ]
+          }
+        },
+        {
+          "name": "unknown picture macro",
+          "replace_once": [
+            "\\def\\Pa{2.45}",
+            "\\opaqueMakro \\def\\Pa{2.45}"
+          ],
+          "expected": "NOT_RUN",
+          "result": {
+            "id": "AK-F3_1",
+            "level": "L4",
+            "source_sha256": "bed6ea1a1a17a9c0cdc35f5a924c130947c4e98f5dcad543a2b6e204e0bd14f5",
+            "status": "NOT_RUN",
+            "reason": "Unrecognized echo-picture statement"
+          }
+        }
+      ]
+    },
+    "SV-040": {
+      "fixture": "SR/SV-040/figure.tex",
+      "utf8_bom_crlf_comment_variant": "PASS",
+      "mutations": [
+        {
+          "name": "equivalent native PGF expression",
+          "replace_once": [
+            "exp(-\\x*\\x)",
+            "exp(0-\\x*\\x)"
+          ],
+          "expected": "PASS",
+          "result": {
+            "id": "SV-040",
+            "level": "L4",
+            "source_sha256": "eaa0c7547ff5ce2e3e736ea20bd79420dc08229f7d2326836f4045ae9e0903f8",
+            "status": "PASS",
+            "checks": {
+              "one_native_pgf_math_plot": true,
+              "no_external_plot_backend": true,
+              "original_gaussian_exponent": true,
+              "plotted_domain_contains_peak": true
+            },
+            "native_plot_count": 1,
+            "external_plot_count": 0,
+            "plot_domain": [
+              "-8/5",
+              "8/5"
+            ]
+          }
+        },
+        {
+          "name": "wrong native exponent",
+          "replace_once": [
+            "exp(-\\x*\\x)",
+            "exp(-2*\\x*\\x)"
+          ],
+          "expected": "FAIL",
+          "result": {
+            "id": "SV-040",
+            "level": "L4",
+            "source_sha256": "0af462a282d0081b4e82dfd905d27135948b26c7d098d707b10b10ded3460ee8",
+            "status": "FAIL",
+            "checks": {
+              "one_native_pgf_math_plot": true,
+              "no_external_plot_backend": true,
+              "original_gaussian_exponent": false,
+              "plotted_domain_contains_peak": true
+            },
+            "native_plot_count": 1,
+            "external_plot_count": 0,
+            "plot_domain": [
+              "-8/5",
+              "8/5"
+            ]
+          }
+        },
+        {
+          "name": "external Gnuplot command",
+          "replace_once": [
+            "(\\x,{exp(-\\x*\\x)})",
+            "function{exp(-x*x)}"
+          ],
+          "expected": "FAIL",
+          "result": {
+            "id": "SV-040",
+            "level": "L4",
+            "source_sha256": "01d4b174d1a861a8c88c93afb4d42eeedc04189f85b2752812c6db83a13f91ee",
+            "status": "FAIL",
+            "checks": {
+              "one_native_pgf_math_plot": false,
+              "no_external_plot_backend": false,
+              "original_gaussian_exponent": false,
+              "plotted_domain_contains_peak": false
+            },
+            "native_plot_count": 0,
+            "external_plot_count": 1,
+            "plot_domain": null
+          }
+        },
+        {
+          "name": "unsupported native function",
+          "replace_once": [
+            "exp(-\\x*\\x)",
+            "gauss(\\x,0,1)"
+          ],
+          "expected": "NOT_RUN",
+          "result": {
+            "id": "SV-040",
+            "level": "L4",
+            "source_sha256": "fb988e44e80919d04ce92e0dda7198045c5c87ed78373e05862e8a14fc54af4a",
+            "status": "NOT_RUN",
+            "reason": "Expected the exponential PGF Math model"
+          }
+        },
+        {
+          "name": "unknown preamble",
+          "replace_once": [
+            "\\begin{document}",
+            "\\input{other-file}\\begin{document}"
+          ],
+          "expected": "NOT_RUN",
+          "result": {
+            "id": "SV-040",
+            "level": "L4",
+            "source_sha256": "96689f413838586e1458b3fccdcee54e62eb262c2af48130a3edcb4235760087",
+            "status": "NOT_RUN",
+            "reason": "Unknown preamble directive"
+          }
+        },
+        {
+          "name": "invalid PGF power syntax",
+          "replace_once": [
+            "exp(-\\x*\\x)",
+            "exp(-\\x**2)"
+          ],
+          "expected": "NOT_RUN",
+          "result": {
+            "id": "SV-040",
+            "level": "L4",
+            "source_sha256": "ffed460b211a245b0edb1383c3623d2f85e62939a9bebf3b8afa3f0b55f38370",
+            "status": "NOT_RUN",
+            "reason": "Expression outside the supported arithmetic syntax or bound"
+          }
+        },
+        {
+          "name": "no native backend loaded",
+          "replace_once": [
+            "\\documentclass[tikz,border=5pt]{standalone}",
+            "\\documentclass[border=5pt]{standalone}"
+          ],
+          "expected": "NOT_RUN",
+          "result": {
+            "id": "SV-040",
+            "level": "L4",
+            "source_sha256": "a55e8b783966e1b2aa95b77c5388099c823f6de105fc86ef8961ade4ec6b7df6",
+            "status": "NOT_RUN",
+            "reason": "Expected TikZ to be loaded explicitly"
+          },
+          "additional_replace_once": [
+            "\\usepackage{tikz}\n",
+            ""
+          ]
+        }
+      ]
+    },
+    "AK-F9_5": {
+      "fixture": "AK/F9_5/figure.tex",
+      "utf8_bom_crlf_comment_variant": "PASS",
+      "mutations": [
+        {
+          "name": "valid common display scale edit",
+          "replace_once": [
+            "\\def\\ScaleB{.57}",
+            "\\def\\ScaleB{.60}"
+          ],
+          "expected": "PASS",
+          "result": {
+            "id": "AK-F9_5",
+            "level": "L4",
+            "source_sha256": "6cb7d520df3f3cdb2c47f627050e1f3566607b8971cb066242202b4c2ae3398a",
+            "status": "PASS",
+            "checks": {
+              "energy_gap_is_five_photon_quanta": true,
+              "nondegenerate_replica_coordinates": true,
+              "five_equal_steps_connect_level_anchors": true,
+              "both_ladder_levels_are_visible_at_anchors": true,
+              "ladder_labels_follow_level_anchors": true,
+              "both_replica_families_cover_orders_zero_through_five": true,
+              "replicas_follow_level_and_photon_order": true,
+              "replica_levels_follow_anchors": true,
+              "replica_labels_follow_quantum_states": true,
+              "five_transitions_preserve_directed_quantum_connectivity": true
+            },
+            "photon_quantum": "1",
+            "ladder_steps": 5,
+            "replica_orders": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5
+            ],
+            "transitions": [
+              [
+                "L0",
+                "U1"
+              ],
+              [
+                "U1",
+                "L2"
+              ],
+              [
+                "L2",
+                "U3"
+              ],
+              [
+                "U3",
+                "L4"
+              ],
+              [
+                "L4",
+                "U5"
+              ]
+            ]
+          }
+        },
+        {
+          "name": "four photon steps",
+          "replace_once": [
+            "{0,...,4}{",
+            "{0,...,3}{"
+          ],
+          "expected": "FAIL",
+          "result": {
+            "id": "AK-F9_5",
+            "level": "L4",
+            "source_sha256": "87eb876714d69b1c57a002f3bbf096dee5c8ebe15f53820ddd0b547616348882",
+            "status": "FAIL",
+            "checks": {
+              "energy_gap_is_five_photon_quanta": true,
+              "nondegenerate_replica_coordinates": true,
+              "five_equal_steps_connect_level_anchors": false,
+              "both_ladder_levels_are_visible_at_anchors": true,
+              "ladder_labels_follow_level_anchors": true,
+              "both_replica_families_cover_orders_zero_through_five": true,
+              "replicas_follow_level_and_photon_order": true,
+              "replica_levels_follow_anchors": true,
+              "replica_labels_follow_quantum_states": true,
+              "five_transitions_preserve_directed_quantum_connectivity": true
+            },
+            "photon_quantum": "1",
+            "ladder_steps": 4,
+            "replica_orders": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5
+            ],
+            "transitions": [
+              [
+                "L0",
+                "U1"
+              ],
+              [
+                "U1",
+                "L2"
+              ],
+              [
+                "L2",
+                "U3"
+              ],
+              [
+                "U3",
+                "L4"
+              ],
+              [
+                "L4",
+                "U5"
+              ]
+            ]
+          }
+        },
+        {
+          "name": "five edges with a wrong transition",
+          "replace_once": [
+            "L2/U3",
+            "L2/U4"
+          ],
+          "expected": "FAIL",
+          "result": {
+            "id": "AK-F9_5",
+            "level": "L4",
+            "source_sha256": "b054f28079e1c7443322bedc1dfd6210e11897677743f2d9316c97e6b12f1138",
+            "status": "FAIL",
+            "checks": {
+              "energy_gap_is_five_photon_quanta": true,
+              "nondegenerate_replica_coordinates": true,
+              "five_equal_steps_connect_level_anchors": true,
+              "both_ladder_levels_are_visible_at_anchors": true,
+              "ladder_labels_follow_level_anchors": true,
+              "both_replica_families_cover_orders_zero_through_five": true,
+              "replicas_follow_level_and_photon_order": true,
+              "replica_levels_follow_anchors": true,
+              "replica_labels_follow_quantum_states": true,
+              "five_transitions_preserve_directed_quantum_connectivity": false
+            },
+            "photon_quantum": "1",
+            "ladder_steps": 5,
+            "replica_orders": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5
+            ],
+            "transitions": [
+              [
+                "L0",
+                "U1"
+              ],
+              [
+                "U1",
+                "L2"
+              ],
+              [
+                "L2",
+                "U4"
+              ],
+              [
+                "U3",
+                "L4"
+              ],
+              [
+                "L4",
+                "U5"
+              ]
+            ]
+          }
+        },
+        {
+          "name": "wrong replica energy sign",
+          "replace_once": [
+            "\\Etwo-\\k*\\Photon",
+            "\\Etwo+\\k*\\Photon"
+          ],
+          "expected": "FAIL",
+          "result": {
+            "id": "AK-F9_5",
+            "level": "L4",
+            "source_sha256": "9f4b1adc9ab0a1aab655ea13f80528226590314b7d8b15831ee659b57dec1c0b",
+            "status": "FAIL",
+            "checks": {
+              "energy_gap_is_five_photon_quanta": true,
+              "nondegenerate_replica_coordinates": true,
+              "five_equal_steps_connect_level_anchors": true,
+              "both_ladder_levels_are_visible_at_anchors": true,
+              "ladder_labels_follow_level_anchors": true,
+              "both_replica_families_cover_orders_zero_through_five": true,
+              "replicas_follow_level_and_photon_order": false,
+              "replica_levels_follow_anchors": true,
+              "replica_labels_follow_quantum_states": true,
+              "five_transitions_preserve_directed_quantum_connectivity": true
+            },
+            "photon_quantum": "1",
+            "ladder_steps": 5,
+            "replica_orders": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5
+            ],
+            "transitions": [
+              [
+                "L0",
+                "U1"
+              ],
+              [
+                "U1",
+                "L2"
+              ],
+              [
+                "L2",
+                "U3"
+              ],
+              [
+                "U3",
+                "L4"
+              ],
+              [
+                "L4",
+                "U5"
+              ]
+            ]
+          }
+        },
+        {
+          "name": "unparenthesized TeX definition expression",
+          "replace_once": [
+            "\\def\\ScaleB{.57}",
+            "\\def\\ScaleB{.57+.01}"
+          ],
+          "expected": "NOT_RUN",
+          "result": {
+            "id": "AK-F9_5",
+            "level": "L4",
+            "source_sha256": "277a6d97c7745f5cfee94b51e334f362c4a3400c24820e75e689713dc655281d",
+            "status": "NOT_RUN",
+            "reason": "Nonliteral TeX macro substitution"
+          }
+        },
+        {
+          "name": "replica U family mislabeled as level 1",
+          "replace_once": [
+            "{$\\mathit{2,-\\k}$}",
+            "{$\\mathit{1,-\\k}$}"
+          ],
+          "expected": "FAIL",
+          "required_failing_check": "replica_labels_follow_quantum_states",
+          "result": {
+            "id": "AK-F9_5",
+            "level": "L4",
+            "source_sha256": "24046da35ac8c78767e0676d200c50ecb7d9186a9b2ee2f3f36ea2374ce50038",
+            "status": "FAIL",
+            "checks": {
+              "energy_gap_is_five_photon_quanta": true,
+              "nondegenerate_replica_coordinates": true,
+              "five_equal_steps_connect_level_anchors": true,
+              "both_ladder_levels_are_visible_at_anchors": true,
+              "ladder_labels_follow_level_anchors": true,
+              "both_replica_families_cover_orders_zero_through_five": true,
+              "replicas_follow_level_and_photon_order": true,
+              "replica_levels_follow_anchors": true,
+              "replica_labels_follow_quantum_states": false,
+              "five_transitions_preserve_directed_quantum_connectivity": true
+            },
+            "photon_quantum": "1",
+            "ladder_steps": 5,
+            "replica_orders": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5
+            ],
+            "transitions": [
+              [
+                "L0",
+                "U1"
+              ],
+              [
+                "U1",
+                "L2"
+              ],
+              [
+                "L2",
+                "U3"
+              ],
+              [
+                "U3",
+                "L4"
+              ],
+              [
+                "L4",
+                "U5"
+              ]
+            ]
+          }
+        },
+        {
+          "name": "A2 level label changed to 1",
+          "replace_once": [
+            "{$\\mathit{2}$}",
+            "{$\\mathit{1}$}"
+          ],
+          "expected": "FAIL",
+          "required_failing_check": "ladder_labels_follow_level_anchors",
+          "result": {
+            "id": "AK-F9_5",
+            "level": "L4",
+            "source_sha256": "b619d7e25c855c2052d8bc15481903aae19b526e4fb92957c9f31c155ec3c1a5",
+            "status": "FAIL",
+            "checks": {
+              "energy_gap_is_five_photon_quanta": true,
+              "nondegenerate_replica_coordinates": true,
+              "five_equal_steps_connect_level_anchors": true,
+              "both_ladder_levels_are_visible_at_anchors": true,
+              "ladder_labels_follow_level_anchors": false,
+              "both_replica_families_cover_orders_zero_through_five": true,
+              "replicas_follow_level_and_photon_order": true,
+              "replica_levels_follow_anchors": true,
+              "replica_labels_follow_quantum_states": true,
+              "five_transitions_preserve_directed_quantum_connectivity": true
+            },
+            "photon_quantum": "1",
+            "ladder_steps": 5,
+            "replica_orders": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5
+            ],
+            "transitions": [
+              [
+                "L0",
+                "U1"
+              ],
+              [
+                "U1",
+                "L2"
+              ],
+              [
+                "L2",
+                "U3"
+              ],
+              [
+                "U3",
+                "L4"
+              ],
+              [
+                "L4",
+                "U5"
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    "AK-F10_6": {
+      "fixture": "AK/F10_6/figure.tex",
+      "utf8_bom_crlf_comment_variant": "PASS",
+      "mutations": [
+        {
+          "name": "different geometric position, same topology",
+          "replace_once": [
+            "(2.260,10.630)",
+            "(2.300,10.550)"
+          ],
+          "expected": "PASS",
+          "result": {
+            "id": "AK-F10_6",
+            "level": "L4",
+            "source_sha256": "f2a9077e90b09c49a6da3a5b219c6f41cc5e4a9ac8465196b3713506af8b913e",
+            "status": "PASS",
+            "checks": {
+              "A_topology": true,
+              "A_connected_tree": true,
+              "A_visible_nodes": true,
+              "A_known_non_tree_strokes": true,
+              "B_topology": true,
+              "B_connected_tree": true,
+              "B_visible_nodes": true,
+              "B_known_non_tree_strokes": true,
+              "W_topology": true,
+              "W_connected_tree": true,
+              "W_visible_nodes": true,
+              "W_known_non_tree_strokes": true
+            },
+            "panels": {
+              "A": {
+                "vertices": 10,
+                "edges": 9,
+                "unique_edges": 9
+              },
+              "B": {
+                "vertices": 15,
+                "edges": 14,
+                "unique_edges": 14
+              },
+              "W": {
+                "vertices": 7,
+                "edges": 6,
+                "unique_edges": 6
+              }
+            }
+          }
+        },
+        {
+          "name": "rewired connected tree with same counts",
+          "replace_once": [
+            "(A_j0)--(A_l5)",
+            "(A_j1)--(A_l5)"
+          ],
+          "expected": "FAIL",
+          "result": {
+            "id": "AK-F10_6",
+            "level": "L4",
+            "source_sha256": "53b974affd47ada3ca28beb80d2726614830d4b1928550751b8af39e7dd7d7f7",
+            "status": "FAIL",
+            "checks": {
+              "A_topology": false,
+              "A_connected_tree": true,
+              "A_visible_nodes": true,
+              "A_known_non_tree_strokes": true,
+              "B_topology": true,
+              "B_connected_tree": true,
+              "B_visible_nodes": true,
+              "B_known_non_tree_strokes": true,
+              "W_topology": true,
+              "W_connected_tree": true,
+              "W_visible_nodes": true,
+              "W_known_non_tree_strokes": true
+            },
+            "panels": {
+              "A": {
+                "vertices": 10,
+                "edges": 9,
+                "unique_edges": 9
+              },
+              "B": {
+                "vertices": 15,
+                "edges": 14,
+                "unique_edges": 14
+              },
+              "W": {
+                "vertices": 7,
+                "edges": 6,
+                "unique_edges": 6
+              }
+            }
+          }
+        },
+        {
+          "name": "duplicate edge with same count",
+          "replace_once": [
+            "(B_r2)--(B_h)",
+            "(B_r2)--(B_g)"
+          ],
+          "expected": "FAIL",
+          "result": {
+            "id": "AK-F10_6",
+            "level": "L4",
+            "source_sha256": "240f228fed7257aebf9cf53e6a02e72e9ac0938e12dfdda963aff0bf1a364303",
+            "status": "FAIL",
+            "checks": {
+              "A_topology": true,
+              "A_connected_tree": true,
+              "A_visible_nodes": true,
+              "A_known_non_tree_strokes": true,
+              "B_topology": false,
+              "B_connected_tree": false,
+              "B_visible_nodes": true,
+              "B_known_non_tree_strokes": true,
+              "W_topology": true,
+              "W_connected_tree": true,
+              "W_visible_nodes": true,
+              "W_known_non_tree_strokes": true
+            },
+            "panels": {
+              "A": {
+                "vertices": 10,
+                "edges": 9,
+                "unique_edges": 9
+              },
+              "B": {
+                "vertices": 15,
+                "edges": 14,
+                "unique_edges": 13
+              },
+              "W": {
+                "vertices": 7,
+                "edges": 6,
+                "unique_edges": 6
+              }
+            }
+          }
+        },
+        {
+          "name": "coincident authored tree nodes",
+          "replace_once": [
+            "(4.140,1.300)",
+            "(4.940,3.260)"
+          ],
+          "expected": "FAIL",
+          "result": {
+            "id": "AK-F10_6",
+            "level": "L4",
+            "source_sha256": "6f1acb7947f47acc5b8878adf79704e09fe62f7d7371fbda59f612ed71db80d6",
+            "status": "FAIL",
+            "checks": {
+              "A_topology": true,
+              "A_connected_tree": true,
+              "A_visible_nodes": true,
+              "A_known_non_tree_strokes": true,
+              "B_topology": true,
+              "B_connected_tree": true,
+              "B_visible_nodes": true,
+              "B_known_non_tree_strokes": true,
+              "W_topology": true,
+              "W_connected_tree": true,
+              "W_visible_nodes": false,
+              "W_known_non_tree_strokes": true
+            },
+            "panels": {
+              "A": {
+                "vertices": 10,
+                "edges": 9,
+                "unique_edges": 9
+              },
+              "B": {
+                "vertices": 15,
+                "edges": 14,
+                "unique_edges": 14
+              },
+              "W": {
+                "vertices": 7,
+                "edges": 6,
+                "unique_edges": 6
+              }
+            }
+          }
+        },
+        {
+          "name": "unrecognized edge syntax",
+          "replace_once": [
+            "(W_j2)--(W_c)",
+            "(W_j2) to[bend left] (W_c)"
+          ],
+          "expected": "NOT_RUN",
+          "result": {
+            "id": "AK-F10_6",
+            "level": "L4",
+            "source_sha256": "fbab39e1264fed493ff5e1aad0c62475b095f6d28786cdf52be4f7bdb3a13617",
+            "status": "NOT_RUN",
+            "reason": "Unrecognized tree-picture statement"
+          }
+        },
+        {
+          "name": "literal wave edge adds an unreported W cycle",
+          "replace_once": [
+            "\\draw[wave] (.15,0)--(5.15,0);",
+            "\\draw[wave] (.15,0)--(5.15,0);\n\\draw[wave] (0.300,4.280)--(2.400,4.860);"
+          ],
+          "expected": "FAIL",
+          "required_failing_check": "W_connected_tree",
+          "result": {
+            "id": "AK-F10_6",
+            "level": "L4",
+            "source_sha256": "23f326d6b57f0d0e7a9504f3184e6a9b91b86752f21933b5d54d7b776aadc6e5",
+            "status": "FAIL",
+            "checks": {
+              "A_topology": true,
+              "A_connected_tree": true,
+              "A_visible_nodes": true,
+              "A_known_non_tree_strokes": true,
+              "B_topology": true,
+              "B_connected_tree": true,
+              "B_visible_nodes": true,
+              "B_known_non_tree_strokes": true,
+              "W_topology": false,
+              "W_connected_tree": false,
+              "W_visible_nodes": true,
+              "W_known_non_tree_strokes": true
+            },
+            "panels": {
+              "A": {
+                "vertices": 10,
+                "edges": 9,
+                "unique_edges": 9
+              },
+              "B": {
+                "vertices": 15,
+                "edges": 14,
+                "unique_edges": 14
+              },
+              "W": {
+                "vertices": 7,
+                "edges": 7,
+                "unique_edges": 7
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  "mutation_totals": {
+    "PASS": 4,
+    "FAIL": 14,
+    "NOT_RUN": 7
+  }
+}
