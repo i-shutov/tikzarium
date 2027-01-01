@@ -934,6 +934,61 @@ test('Review regressions: option/comment injection guards, arrows.meta delimiter
   assert.equal(patchPackageObjectInSource(fbDoc, picObj.objectId, { fillColor: 'red%comment' }).ok, false);
 });
 
+test('SV-010 exposes the intersection inside axis and edits only its linked label placement', () => {
+  const source = fs.readFileSync(new URL(
+    '../../../../roadmap/Tikzarium_Scientific_142_R4/fixtures/SR/SV-010/figure.tex',
+    import.meta.url
+  ), 'utf8');
+  for (const text of [source, source.replaceAll('\n', '\r\n')]) {
+    const objects = parseScenePackageObjects(text);
+    const axis = objects.find((object) => object.kind === 'pgfplots-axis');
+    const intersection = objects.find((object) => object.kind === 'tikz-intersections');
+    assert.ok(axis && intersection);
+    assert.equal(intersection.sourceOnly, true);
+    assert.deepEqual([axis.startLine, intersection.startLine, intersection.endLine], [50, 67, 68]);
+    assert.equal(buildFigureStructureTree(text, [], objects).find(({ id }) =>
+      id === intersection.objectId)?.titleRu, 'Пересечение curve∩xaxis');
+    const props = intersection.props;
+    assert.deepEqual([props?.ofA, props?.ofB, props?.byNames, props?.intersectionLabel?.value],
+      ['curve', 'xaxis', 'c', 'below right']);
+    const edited = patchPackageObjectInSource(text, intersection.objectId, { intersectionLabelPosition: 'above right' });
+    assert.ok(edited.ok && edited.inversePatch);
+    assert.equal(edited.nextSource, text.replace('node[below right] at (c)', 'node[above right] at (c)'));
+    assert.equal(edited.inversePatch.expectedText, 'above right');
+    assert.equal(applyCheckedSourcePatch(edited.nextSource, edited.inversePatch).nextSource, text);
+    const schematic = compileTikzSceneToPostScript(text, { minXCm: 0, minYCm: 0, maxXCm: 10, maxYCm: 10 });
+    assert.ok(schematic.hitboxes.some(({ objectId }) => objectId === axis.objectId));
+    assert.ok(!schematic.hitboxes.some(({ objectId }) => objectId === intersection.objectId));
+  }
+});
+
+test('axis intersections require a direct unambiguous key and matching label point', () => {
+  const path = '\\path [name intersections={of=curve and xaxis, by=c}]\n' +
+    '  node[below right] at (c) {$R_0$};';
+  const wrapped = (body: string) => '\\begin{tikzpicture}\n\\begin{axis}\n' +
+    body + '\n\\end{axis}\n\\end{tikzpicture}\n';
+  const intersections = (source: string) => parseScenePackageObjects(source)
+    .filter(({ kind }) => kind === 'tikz-intersections');
+
+  assert.equal(intersections(wrapped(path)).length, 1);
+  assert.equal(intersections(wrapped(path.replace('by=c', 'by=c, by=d'))).length, 0);
+  assert.equal(intersections(wrapped(path.replace('name intersections=', 'style/.style={name intersections=')
+    .replace('by=c}]', 'by=c}}]'))).length, 0);
+  assert.equal(intersections(wrapped(path.replace('by=c}]', 'by=c}, /tikz/name intersections={of=a and b}]'))).length, 0);
+  assert.equal(intersections(wrapped('\\iffalse\n' + path + '\n\\fi')).length, 0);
+  assert.equal(intersections('\\end{document}\n' + wrapped(path)).length, 0);
+  assert.equal(intersections('\\endinput\n' + wrapped(path)).length, 0);
+  assert.equal(intersections('\\begin{document}\n\\iftrue\n\\end{document}\n\\fi\n' + wrapped(path)).length, 0);
+
+  const unrelated = wrapped(path.replace('at (c)', 'at (other)'));
+  const [unbound] = intersections(unrelated);
+  assert.ok(unbound);
+  assert.equal(unbound.props?.intersectionLabel, undefined);
+  assert.equal(patchPackageObjectInSource(unrelated, unbound.objectId, { intersectionLabelPosition: 'above right' }).ok, false);
+  assert.equal(patchPackageObjectInSource(unrelated, unbound.objectId, { byNames: 'other' }).ok, false);
+  assert.equal(deletePackageObjectFromSource(unrelated, unbound.objectId).ok, false);
+});
+
 test('Wave 2A: SC-GEO-002 intersections, SC-GEO-005 split/segment, SC-GEO-009 dimline, SC-PATH-004/006/009, SC-PLOT-006, SC-MATH-002/003/004', () => {
   const docCrlf = [
     '\\documentclass[tikz]{standalone}',

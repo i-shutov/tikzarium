@@ -192,7 +192,7 @@ interface InspectorAndHelpPaneProps {
   onApplyDirectSourcePatch?: (nextSource: string, summaryRu: string) => void;
   checkedSourceEdit?: CheckedInspectorSourceEdit;
   checkedInspectorSourceEdit?: CheckedInspectorSourceEdit;
-  checkedAxisSourceEdit?: CheckedInspectorSourceEdit;
+  checkedPackageSourceEdit?: CheckedInspectorSourceEdit;
   declaredDataFiles?: string[];
   dataDependencyStatuses?: TauriDataDependencyStatusDto[];
   dataDependencyLoading?: boolean;
@@ -392,7 +392,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
   onApplyDirectSourcePatch,
   checkedSourceEdit,
   checkedInspectorSourceEdit,
-  checkedAxisSourceEdit,
+  checkedPackageSourceEdit,
   declaredDataFiles = [],
   dataDependencyStatuses = [],
   dataDependencyLoading = false,
@@ -1167,7 +1167,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                     >
                       Стр.{selectedPackageObject.startLine}
                     </button>
-                    {onDeletePackageObject && (
+                    {onDeletePackageObject && !selectedPackageObject.sourceOnly && (
                       <button
                         type="button"
                         onClick={() => onDeletePackageObject(selectedPackageObject.objectId)}
@@ -1398,7 +1398,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                   source={source}
                   onPatchPackageObject={onPatchPackageObject}
                   onApplyDirectSourcePatch={onApplyDirectSourcePatch}
-                  sourceEdit={checkedAxisSourceEdit}
+                  sourceEdit={checkedPackageSourceEdit}
                 />
 
                 {(selectedPackageObject.kind === 'clean-node' ||
@@ -3558,7 +3558,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                           >
                             :{pkg.startLine}
                           </button>
-                          {onDeletePackageObject && (
+                          {onDeletePackageObject && !pkg.sourceOnly && (
                             <button
                               type="button"
                               onClick={() => onDeletePackageObject(pkg.objectId)}

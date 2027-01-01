@@ -1,7 +1,9 @@
 import React, { useMemo } from 'react';
 import {
+  INTERSECTION_LABEL_POSITIONS,
   patchAxisSeriesLiteralInSource,
   patchDeclaredFunctionCallLiteralArgInSource,
+  patchPackageObjectInSource,
   patchSimpleForeachBoundsInSource,
   scanAxisSeriesLiterals,
   scanDeclaredFunctionCalls,
@@ -60,6 +62,7 @@ export const InspectorScientificAdaptersCard: React.FC<
   );
 
   const datalistId = `${selectedPackageObject.objectId}-named-paths`;
+  const axisIntersection = selectedPackageObject.kind === 'tikz-intersections' && !!selectedPackageObject.commandSpan;
 
   return (
     <>
@@ -256,8 +259,9 @@ export const InspectorScientificAdaptersCard: React.FC<
               list={datalistId}
               defaultValue={selectedPackageObject.props?.ofA ?? ''}
               key={`${selectedPackageObject.objectId}-ix-a`}
-              onKeyDown={commitOnEnter}
-              onBlur={(e) =>
+              readOnly={axisIntersection}
+              onKeyDown={axisIntersection ? undefined : commitOnEnter}
+              onBlur={axisIntersection ? undefined : (e) =>
                 onPatchPackageObject(selectedPackageObject.objectId, { ofA: e.target.value })
               }
               className="px-2 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] font-mono text-xs"
@@ -270,8 +274,9 @@ export const InspectorScientificAdaptersCard: React.FC<
               list={datalistId}
               defaultValue={selectedPackageObject.props?.ofB ?? ''}
               key={`${selectedPackageObject.objectId}-ix-b`}
-              onKeyDown={commitOnEnter}
-              onBlur={(e) =>
+              readOnly={axisIntersection}
+              onKeyDown={axisIntersection ? undefined : commitOnEnter}
+              onBlur={axisIntersection ? undefined : (e) =>
                 onPatchPackageObject(selectedPackageObject.objectId, { ofB: e.target.value })
               }
               className="px-2 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] font-mono text-xs"
@@ -283,8 +288,9 @@ export const InspectorScientificAdaptersCard: React.FC<
               type="text"
               defaultValue={selectedPackageObject.props?.byNames ?? ''}
               key={`${selectedPackageObject.objectId}-ix-by`}
-              onKeyDown={commitOnEnter}
-              onBlur={(e) =>
+              readOnly={axisIntersection}
+              onKeyDown={axisIntersection ? undefined : commitOnEnter}
+              onBlur={axisIntersection ? undefined : (e) =>
                 onPatchPackageObject(selectedPackageObject.objectId, { byNames: e.target.value })
               }
               placeholder="P, Q"
@@ -297,8 +303,9 @@ export const InspectorScientificAdaptersCard: React.FC<
               type="text"
               defaultValue={selectedPackageObject.props?.intersectionPrefix ?? ''}
               key={`${selectedPackageObject.objectId}-ix-name`}
-              onKeyDown={commitOnEnter}
-              onBlur={(e) =>
+              readOnly={axisIntersection}
+              onKeyDown={axisIntersection ? undefined : commitOnEnter}
+              onBlur={axisIntersection ? undefined : (e) =>
                 onPatchPackageObject(selectedPackageObject.objectId, {
                   intersectionPrefix: e.target.value,
                 })
@@ -307,6 +314,30 @@ export const InspectorScientificAdaptersCard: React.FC<
               className="px-2 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] font-mono text-xs"
             />
           </label>
+          {selectedPackageObject.props?.intersectionLabel && (
+            <label className="flex flex-col gap-0.5 xl:col-span-2">
+              <span className="text-[var(--tz-muted)]">Положение подписи</span>
+              <select
+                aria-label="Положение подписи"
+                value={selectedPackageObject.props.intersectionLabel.value}
+                disabled={!sourceEdit}
+                onChange={(event) => {
+                  const position = INTERSECTION_LABEL_POSITIONS.find((option) => option === event.target.value);
+                  if (position && source && sourceEdit) {
+                    const result = patchPackageObjectInSource(source, selectedPackageObject.objectId, {
+                      intersectionLabelPosition: position,
+                    });
+                    if (result.ok) sourceEdit.apply(result.nextSource, result.summaryRu);
+                  }
+                }}
+                className="px-2 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] font-mono text-xs"
+              >
+                {INTERSECTION_LABEL_POSITIONS.map((position) => (
+                  <option key={position} value={position}>{position}</option>
+                ))}
+              </select>
+            </label>
+          )}
           {availableNamedPaths.length > 0 && (
             <datalist id={datalistId}>
               {availableNamedPaths.map((np) => (

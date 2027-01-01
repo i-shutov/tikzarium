@@ -524,7 +524,7 @@ export default function App() {
   );
   const [selectedCstStatementId, setSelectedCstStatementId] = useState<string | null>(null);
   const [checkedInspectorSelection, setCheckedInspectorSelection] = useState<{
-    kind: 'path' | 'axis';
+    kind: 'path' | 'package';
     id: string;
     specimenId: string;
     entry: ReturnType<typeof getActiveSourceEntry>;
@@ -823,6 +823,7 @@ export default function App() {
 
   const ownedPrimitives = useMemo(() => parseOwnedPrimitives(source), [source]);
   const packageObjects = useMemo(() => parseScenePackageObjects(source), [source]);
+  const canvasPackageObjects = useMemo(() => packageObjects.filter((object) => !object.sourceOnly), [packageObjects]);
   const cleanSelection = useMemo(() => {
     if (!selectedCstStatementId && !selectedPackageObjectId) {
       return {
@@ -929,6 +930,7 @@ export default function App() {
     () => packageObjects.find((obj) => obj.objectId === selectedPackageObjectId) ?? null,
     [packageObjects, selectedPackageObjectId]
   );
+  const sourceOnlyPackageSelected = selectedPackageObject?.sourceOnly === true;
   const syncStaticDiagnostics = useMemo(
     () => (source.length <= 24_000 ? analyzeTexDiagnostics(source, texEngine) : null),
     [source, texEngine]
@@ -1760,8 +1762,8 @@ export default function App() {
     (objectId: string | null) => {
       setSelectedCstStatementId(null);
       const found = packageObjects.find((object) => object.objectId === objectId);
-      setCheckedInspectorSelection(found?.kind === 'pgfplots-axis'
-        ? { kind: 'axis', id: found.objectId, specimenId, entry: currentEntry }
+      setCheckedInspectorSelection(found?.kind === 'pgfplots-axis' || (found?.kind === 'tikz-intersections' && found.commandSpan)
+        ? { kind: 'package', id: found.objectId, specimenId, entry: currentEntry }
         : null);
       if (objectId === null) {
         setSelectedPackageObjectId(null);
@@ -5632,8 +5634,8 @@ export default function App() {
                 );
                 if (spec) handleLaunchWorkshopTarget(spec.quickWorkshopTargetId);
               }}
-              selectedCstStatementId={effectiveCstStatementId}
-              selectedCleanPrimitive={selectedPrimitive ? null : cleanSelection.cleanPrimitive}
+              selectedCstStatementId={sourceOnlyPackageSelected ? null : effectiveCstStatementId}
+              selectedCleanPrimitive={selectedPrimitive || sourceOnlyPackageSelected ? null : cleanSelection.cleanPrimitive}
               onPatchCleanPrimitive={handlePatchCleanPrimitive}
               onDuplicateCleanPrimitive={handleDuplicateCleanPrimitive}
               onCopyCleanTikz={handleCopyCleanTikz}
@@ -5667,9 +5669,9 @@ export default function App() {
                 if (isHorizontalSplitDock) setSplitCodeCollapsed(false);
                 requestJumpToLine(ln);
               }}
-              packageObjects={packageObjects}
-              selectedPackageObjectId={selectedPackageObjectId}
-              selectedPackageObject={selectedPackageObject}
+              packageObjects={canvasPackageObjects}
+              selectedPackageObjectId={sourceOnlyPackageSelected ? null : selectedPackageObjectId}
+              selectedPackageObject={sourceOnlyPackageSelected ? null : selectedPackageObject}
               onSelectPackageObject={handleSelectPackageObject}
               onCreatePackageObjectFromGesture={handleCreatePackageObjectFromGesture}
               onMovePackageObjectCm={handleMovePackageObjectCm}
@@ -5855,7 +5857,7 @@ export default function App() {
               checkedInspectorSourceEdit={inspectorSourceEdit}
               checkedSourceEdit={checkedInspectorSelection?.kind === 'path'
                 && checkedInspectorSelection.id === selectedCstStatementId ? selectionSourceEdit : undefined}
-              checkedAxisSourceEdit={checkedInspectorSelection?.kind === 'axis'
+              checkedPackageSourceEdit={checkedInspectorSelection?.kind === 'package'
                 && checkedInspectorSelection.id === selectedPackageObjectId ? selectionSourceEdit : undefined}
               declaredDataFiles={activeSpecimenMeta.dataDependencies}
               dataDependencyStatuses={dataDepItems}

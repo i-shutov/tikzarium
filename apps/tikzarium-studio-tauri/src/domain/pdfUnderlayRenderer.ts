@@ -211,7 +211,7 @@ export function compileTikzSceneToPostScript(
   const toY = (cm: number) => +((cm - bounds.minYCm) * PT_PER_CM).toFixed(2);
 
   const owned = parseOwnedPrimitives(source);
-  const pkgObjs = parseScenePackageObjects(source);
+  const pkgObjs = parseScenePackageObjects(source).filter((object) => !object.sourceOnly);
   const hitboxes: PdfUnderlayHitbox[] = [];
 
   const ps: string[] = [

@@ -29,6 +29,7 @@ import {
   findStatementEnd, matchBeginOrEndEnv, readControlWord, skipWsAndComments, trySkipVerb, trySkipVerbatimEnv,
 } from './tikz-cst/lexer';
 import { parseTikzCst } from './tikz-cst/parser';
+import { parsePgfKeysAst } from './tikz-cst/pgfkeysCascade';
 import type { CharSpan, TikzStatement } from './tikz-cst/model';
 
 export type RoadmapStageId =
@@ -426,6 +427,7 @@ export interface PackageObjectSemanticProps {
   // SC-GEO-002: tikz-intersections
   byNames?: string;
   intersectionPrefix?: string;
+  intersectionLabel?: { value: IntersectionLabelPosition; start: number };
   // SC-GEO-008: tikz-pic-angle
   picKind?: 'angle' | 'right angle';
   vA?: string;
@@ -497,6 +499,7 @@ export interface RecognizedPackageObject {
   endLine: number; // 1-based inclusive
   rawSnippet: string;
   commandSpan?: CharSpan;
+  sourceOnly?: true;
   // Geometric coordinates in TikZ cm
   x1Cm: number;
   y1Cm: number;
@@ -1171,11 +1174,20 @@ interface ParsedIntersectionsInfo {
   closeBraceIdx: number;
 }
 
+export const INTERSECTION_LABEL_POSITIONS = [
+  'above', 'above right', 'right', 'below right', 'below', 'below left', 'left', 'above left',
+] as const;
+type IntersectionLabelPosition = typeof INTERSECTION_LABEL_POSITIONS[number];
+
 function parseIntersectionsFromCommand(cmd: string): ParsedIntersectionsInfo | null {
   if (!/^\\(?:path|draw|fill|filldraw)\b/.test(cmd)) return null;
   const match = /\bname\s+intersections\s*=\s*\{/.exec(cmd);
   if (!match) return null;
   const openBraceIdx = match.index + match[0].length - 1;
+  return parseIntersectionOptions(cmd, openBraceIdx);
+}
+
+function parseIntersectionOptions(cmd: string, openBraceIdx: number): ParsedIntersectionsInfo | null {
   const br = extractBalancedBraces(cmd, openBraceIdx);
   if (!br) return null;
   const ofRaw = parseOptionValue(br.content, 'of');
@@ -1199,6 +1211,30 @@ function parseIntersectionsFromCommand(cmd: string): ParsedIntersectionsInfo | n
     openBraceIdx,
     closeBraceIdx: br.endIdx,
   };
+}
+
+function readAxisIntersection(syntax: string, statement: TikzStatement) {
+  const { optionsSpan, span } = statement;
+  if (statement.head !== '\\path' || statement.decidability !== 'class-a' || !optionsSpan) return null;
+  const options = parsePgfKeysAst(syntax.slice(optionsSpan.start + 1, optionsSpan.end - 1), optionsSpan.start + 1);
+  const [key] = options;
+  if (options.length !== 1 || key.handler || !/^(?:\/tikz\/)?name\s+intersections$/.test(key.keyName) ||
+      key.valueStart === undefined || key.valueEnd === undefined) return null;
+  const ix = parseIntersectionOptions(syntax, key.valueStart);
+  if (!ix || ix.closeBraceIdx + 1 !== key.valueEnd) return null;
+  const inner = parsePgfKeysAst(syntax.slice(ix.openBraceIdx + 1, ix.closeBraceIdx));
+  const keys = inner.map(({ keyName }) => keyName);
+  if (new Set(keys).size !== keys.length || inner.some((option) => option.handler ||
+      !['of', 'by', 'name', 'sort by'].includes(option.keyName))) return null;
+
+  // Only a single literal node at the point bound by this intersection owns a placement edit.
+  const tail = syntax.slice(optionsSpan.end, span.end);
+  const label = /^(\s*node\s*\[\s*)(above(?: left| right)?|below(?: left| right)?|left|right)\s*\]\s*at\s*\(\s*([A-Za-z][A-Za-z0-9_:-]*)\s*\)\s*\{/.exec(tail);
+  const body = label && extractBalancedBraces(tail, label[0].length - 1);
+  const labelPosition = label && body && ix.byNames === label[3] && tail.slice(body.endIdx + 1).trim() === ';'
+    ? { value: label[2] as IntersectionLabelPosition, start: optionsSpan.end + label[1].length }
+    : undefined;
+  return { ix, labelPosition };
 }
 
 interface ParsedDimlineInfo {
@@ -2136,26 +2172,25 @@ function resolveObjectCommandSpan(
   return { spans, cmdIdx, span: spans[cmdIdx] };
 }
 
-function findMultilinePicSpans(source: string): Map<number, CharSpan> {
+function parseActivePackageCst(source: string) {
   const cst = parseTikzCst(source);
-  const spans = new Map<number, CharSpan>();
-  if (cst.truncated) return spans;
+  const statements = new Map<number, TikzStatement>();
+  const result = { statements, syntax: '', picRedefinedAt: source.length, pathRedefinedAt: source.length };
+  if (cst.truncated) return result;
   const syntax = maskCommentsPreservingOffsets(source);
   const preamble = cst.preamble.map(({ span }) => span);
   const outerConditionals = syntax.includes('\\if') ? literalTexConditionalRanges(syntax, preamble, true) : [];
-  const documentEnd = [...syntax.matchAll(/\\end\s*\{\s*document\s*\}/g)].find(({ index }) =>
+  const documentEnd = [...syntax.matchAll(/\\end\s*\{\s*document\s*\}|\\endinput(?![A-Za-z@])/g)].find(({ index }) =>
     !isEscapedByBackslash(syntax, index) &&
-    !preamble.some(({ start, end }) => start <= index && index < end) &&
-    !outerConditionals.some(({ start, end }) => start <= index && index < end)
+    !preamble.some(({ start, end }) => start <= index && index < end)
   )?.index ?? source.length;
-  const redefinedPic = [...syntax.matchAll(/\\(?:[egx]?def|let|newcommand|renewcommand|providecommand|DeclareRobustCommand)\b\s*\*?\s*(?:\{\s*)?\\pic(?![A-Za-z@])/g)]
-    .find(({ index }) => !isEscapedByBackslash(syntax, index))?.index ?? source.length;
-  const visit = (statements: TikzStatement[]) => {
-    for (const statement of statements) {
+  const redefinitions = [...syntax.matchAll(/\\(?:[egx]?def|let|newcommand|renewcommand|providecommand|DeclareRobustCommand)\b\s*\*?\s*(?:\{\s*)?\\(pic|path)(?![A-Za-z@])/g)]
+    .filter(({ index }) => !isEscapedByBackslash(syntax, index));
+  const visit = (owned: TikzStatement[]) => {
+    for (const statement of owned) {
       if (statement.decidability !== 'class-a') continue;
-      const { span } = statement;
-      if (statement.head === '\\pic' && span.lineEnd > span.lineStart && span.start < redefinedPic) {
-        spans.set(span.start, span);
+      if (statement.kind === 'axis' || (statement.head === '\\pic' && statement.span.lineEnd > statement.span.lineStart)) {
+        statements.set(statement.span.start, statement);
       }
       if (statement.kind === 'scope' || statement.kind === 'layer') visit(statement.children);
     }
@@ -2167,7 +2202,12 @@ function findMultilinePicSpans(source: string): Map<number, CharSpan> {
       visit(picture.statements);
     }
   }
-  return spans;
+  return {
+    statements,
+    syntax,
+    picRedefinedAt: redefinitions.find((item) => item[1] === 'pic')?.index ?? source.length,
+    pathRedefinedAt: redefinitions.find((item) => item[1] === 'path')?.index ?? source.length,
+  };
 }
 
 function replaceTrailingBracedLabel(cmd: string, nextLabel: string): string | null {
@@ -2273,7 +2313,7 @@ export function parseScenePackageObjects(source: string): RecognizedPackageObjec
   inTikz = false;
   const scopeTransforms: string[] = [];
   let lineStarts: number[] | undefined;
-  let multilinePicSpans: Map<number, CharSpan> | undefined;
+  let packageCst: ReturnType<typeof parseActivePackageCst> | undefined;
   for (let i = 0; i < lines.length; i++) {
     const lineNum = i + 1;
     const rawLine = lines[i];
@@ -2394,6 +2434,44 @@ export function parseScenePackageObjects(source: string): RecognizedPackageObjec
         });
       }
 
+      if (/\bname\s+intersections\b/.test(blockJoined)) {
+        lineStarts ??= computeLineStarts(source);
+        packageCst ??= parseActivePackageCst(source);
+        const axis = packageCst.statements.get(lineStarts[i] + rawLine.indexOf(clean));
+        if (axis?.kind === 'axis') {
+          for (const path of axis.children) {
+            const { span } = path;
+            if (span.start >= packageCst.pathRedefinedAt) continue;
+            const intersection = readAxisIntersection(packageCst.syntax, path);
+            if (!intersection) continue;
+            const { ix, labelPosition } = intersection;
+            results.push({
+              objectId: `pkg-L${span.lineStart}-ix-${span.start - lineStarts[span.lineStart - 1]}`,
+              kind: 'tikz-intersections',
+              packageOwner: 'intersections',
+              roadmapStage: 'ST-SCI',
+              startLine: span.lineStart,
+              endLine: span.lineEnd,
+              rawSnippet: source.slice(span.start, span.end),
+              commandSpan: span,
+              sourceOnly: true,
+              x1Cm: 0,
+              y1Cm: 0,
+              x2Cm: 0,
+              y2Cm: 0,
+              labelLatex: ix.byNames || `${ix.ofA}∩${ix.ofB}`,
+              props: {
+                ofA: ix.ofA,
+                ofB: ix.ofB,
+                byNames: ix.byNames,
+                intersectionPrefix: ix.intersectionPrefix,
+                intersectionLabel: labelPosition,
+              },
+            });
+          }
+        }
+      }
+
       i = endIdx;
       continue;
     }
@@ -2441,11 +2519,13 @@ export function parseScenePackageObjects(source: string): RecognizedPackageObjec
       let rawSnippet = cmd;
       if (!pic && !findStatementEnd(cmd, 0, cmd.length).hasSemicolon) {
         lineStarts ??= computeLineStarts(source);
-        multilinePicSpans ??= findMultilinePicSpans(source);
+        packageCst ??= parseActivePackageCst(source);
         const command = resolveObjectCommandSpan(rawLine, objectId, lineNum)?.span;
         if (command) {
-          commandSpan = multilinePicSpans.get(lineStarts[i] + command.start);
-          if (commandSpan) {
+          const statement = packageCst.statements.get(lineStarts[i] + command.start);
+          if (statement?.head === '\\pic' && statement.span.lineEnd > statement.span.lineStart &&
+              statement.span.start < packageCst.picRedefinedAt) {
+            commandSpan = statement.span;
             rawSnippet = source.slice(commandSpan.start, commandSpan.end);
             pic = parsePicAngleFromCommand(maskCommentsPreservingOffsets(rawSnippet));
           }
@@ -3288,7 +3368,7 @@ export function translatePackageObjectInSource(
     };
   }
   if (obj.commandSpan) {
-    return { ok: false, nextSource: source, summaryRu: 'Положение угла задано тремя именованными точками.' };
+    return { ok: false, nextSource: source, summaryRu: 'Положение объекта задано именованными связями.' };
   }
   const spanInfo = resolveObjectCommandSpan(origLine, obj.objectId, obj.startLine);
   if (!spanInfo) {
@@ -3350,6 +3430,7 @@ export interface PackageObjectSemanticPatch {
   // SC-GEO-002: tikz-intersections
   byNames?: string;
   intersectionPrefix?: string;
+  intersectionLabelPosition?: IntersectionLabelPosition;
   // SC-GEO-008: tikz-pic-angle
   angleRadius?: string;
   angleEccentricity?: string;
@@ -3386,6 +3467,31 @@ export function patchPackageObjectInSource(
   const obj = objs.find((o) => o.objectId === objectId);
   if (!obj) {
     return { ok: false, nextSource: source, summaryRu: 'Объект не найден.' };
+  }
+  if (obj.kind === 'tikz-intersections' && obj.commandSpan) {
+    const label = obj.props?.intersectionLabel;
+    const position = patch.intersectionLabelPosition;
+    if (!label || !position || !INTERSECTION_LABEL_POSITIONS.includes(position) ||
+        patch.ofA !== undefined || patch.ofB !== undefined || patch.byNames !== undefined ||
+        patch.intersectionPrefix !== undefined) {
+      return { ok: false, nextSource: source, summaryRu: 'Для пересечения в оси доступно положение однозначно связанной подписи.' };
+    }
+    const res = applyCheckedSourcePatch(source, {
+      startOffset: label.start,
+      endOffset: label.start + label.value.length,
+      expectedText: label.value,
+      replacement: position,
+      lineEndingPolicy: 'exact',
+      descriptionRu: 'Изменено положение подписи пересечения',
+    });
+    return {
+      ok: res.ok,
+      nextSource: res.nextSource,
+      summaryRu: res.errorRu ?? res.descriptionRu,
+      inversePatch: res.inversePatch,
+      beforeDigest: res.beforeDigest,
+      afterDigest: res.afterDigest,
+    };
   }
   const lines = source.split(/\r?\n/);
 
@@ -3910,6 +4016,9 @@ export function deletePackageObjectFromSource(
     return { ok: false, nextSource: source, summaryRu: 'Объект не найден.' };
   }
   if (obj.commandSpan) {
+    if (obj.kind === 'tikz-intersections') {
+      return { ok: false, nextSource: source, summaryRu: 'Удалите связанные ссылки и пересечение в исходнике.' };
+    }
     const res = applyCheckedSourcePatch(source, {
       startOffset: obj.commandSpan.start,
       endOffset: obj.commandSpan.end,
