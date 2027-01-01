@@ -64,6 +64,41 @@ test('Wave E: symbolic TikZ variable extraction, safe pgfmath evaluation, and se
   assert.ok(up.nextSource.includes('\r\n'));
 });
 
+test('AK-F3_1: unbraced PGF declarations expose derived pulse positions without step actions', () => {
+  const source = readFileSync(new URL('../../../../roadmap/Tikzarium_Scientific_142_R4/fixtures/AK/F3_1/figure.tex', import.meta.url), 'utf8');
+  const { entries, values } = extractTikzVariables(source);
+  assert.deepEqual(entries.filter(({ kind }) => kind === 'pgfmathsetmacro').map(({ name, expr }) =>
+    [name, expr]), [['Pb', '\\Pa+\\Delay'], ['Pc', '\\Pb+\\Delay']]);
+  assert.deepEqual([values.Pa, values.Pb, values.Pc], [2.45, 5.6, 8.75]);
+  assert.deepEqual(Array.from(getSteppableTikzVariables(source, entries), ({ name }) => name), ['Pa', 'Delay']);
+  const changed = upsertTikzVariable(source, 'Delay', '3.25');
+  assert.ok(changed.ok);
+  assert.equal(changed.nextSource, source.replace('\\def\\Delay{3.15}', '\\def\\Delay{3.25}'));
+  const updated = extractTikzVariables(changed.nextSource).values;
+  assert.deepEqual([updated.Pa, updated.Pb, updated.Pc], [2.45, 5.7, 8.95]);
+});
+
+test('unbraced PGF declarations in opaque contexts do not shadow indexed variables', () => {
+  const source = [
+    '\\begin{document}',
+    '\\begin{tikzpicture}',
+    '  \\pgfmathsetmacro{\\Radius}{1}',
+    '  \\verb|\\pgfmathsetmacro\\Radius{9}|',
+    '  \\iffalse \\pgfmathsetmacro\\Unused{2} \\fi',
+    '  \\newcommand{\\LocalBody}{\\pgfmathsetmacro\\Unused{3}}',
+    '  \\begin{scope} \\pgfmathsetmacro\\Unused{4} \\end{scope}',
+    '\\end{tikzpicture}',
+    '\\end{document}',
+    '\\pgfmathsetmacro\\Radius{8}',
+  ].join('\r\n');
+  const { entries, values } = extractTikzVariables(source);
+  assert.deepEqual(entries.filter(({ kind }) => kind === 'pgfmathsetmacro').map(({ name, expr }) =>
+    [name, expr]), [['Radius', '1']]);
+  assert.equal(values.Radius, 1);
+  assert.equal(values.Unused, undefined);
+  assert.ok(Array.from(getSteppableTikzVariables(source, entries)).some(({ name }) => name === 'Radius'));
+});
+
 test('AK-F3_3: step only the direct width and retain adjacent definitions and the area relation', () => {
   const source = readFileSync(new URL('../../../../roadmap/Tikzarium_Scientific_142_R4/fixtures/AK/F3_3/figure.tex', import.meta.url), 'utf8');
   const { entries, values } = extractTikzVariables(source);
