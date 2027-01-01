@@ -1,0 +1,46 @@
+{
+  "status": "PASS",
+  "kind": "exact-local-xelatex",
+  "dpi": 150,
+  "work": "C:\\Users\\Ilya\\.codex\\visualizations\\2026\\12\\30\\01a2c834-46bc-7080-8198-97b6346fb662\\sci142-native-markings\\local-xelatex-2381fs29",
+  "phases": {
+    "before": {
+      "source_sha256": "5be8d5b4d6930692eeee5c7200a8364ad796c381b2e9e409947e806b6432937f",
+      "pdf_sha256": "ed95fe1483a9f56f2ffd030ad1c444d84b8fc346f37373af0cda4c06a976c17b",
+      "raster_sha256": "09196578f34288679d51cbc54200984eaa97ab7b2529802876851b45f4e3443d",
+      "fls_sha256": "b30d613174eb6ff5383b70d12535ad6c1e52c5b5d0723bb66a5265618d156a40",
+      "raster_dims": [
+        843,
+        396
+      ]
+    },
+    "edited": {
+      "source_sha256": "26ece41f884efdb09204b793db2fce751718ea5badd5ade964f5f34dc11c8ea8",
+      "pdf_sha256": "903f4d6aa8cb33e2d1eb6b1169f8b60e233da5145ef43db7e87bf4b38c87ef01",
+      "raster_sha256": "319b116cf9b00a76256c07f86453a15de2ab2803c31f558e7c10ca3e0b884546",
+      "fls_sha256": "6c5d0d79939dd4b08ce9a2e177808627c706c86031c5e0a3c15c90f02fd487b8",
+      "raster_dims": [
+        843,
+        396
+      ]
+    },
+    "undo": {
+      "source_sha256": "5be8d5b4d6930692eeee5c7200a8364ad796c381b2e9e409947e806b6432937f",
+      "pdf_sha256": "c8c08ae2c0d2d796841ee42668907850244a072fb13e023c8b89803e8b5a972d",
+      "raster_sha256": "09196578f34288679d51cbc54200984eaa97ab7b2529802876851b45f4e3443d",
+      "fls_sha256": "691a3b80c69f254a812c240b8509b7b91d9008804fd876d746041d25c9ea5261",
+      "raster_dims": [
+        843,
+        396
+      ]
+    }
+  },
+  "edited_changed_pixels": 2668,
+  "undo_changed_pixels": 0,
+  "changed_raster_bbox_px": [
+    183,
+    192,
+    767,
+    323
+  ]
+}

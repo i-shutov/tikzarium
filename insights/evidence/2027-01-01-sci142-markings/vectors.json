@@ -1,0 +1,18 @@
+{
+  "status": "PASS",
+  "marked_arrows": 42,
+  "other_arrows_unchanged": 1,
+  "position_fraction_change": -0.12,
+  "movement_bp": [
+    3.469438016914806,
+    3.9640687992321153
+  ],
+  "max_translation_residual_bp": 0.0019086914218639608,
+  "tolerance_bp": 0.008,
+  "undo_vectors_identical": true,
+  "pdf_sha256": {
+    "before": "fab5378682e2429b8b08ee19e820751013cfb1220300ecf1d1ade7c7a1d8e2ea",
+    "edited": "bd15e5c4564acdbf8955353bed653ef50da16b08f28f1b4d1d7979df56379281",
+    "undo": "bc68da3dcd86d3fa75e46ea103a1c2e28b05be1140dab1fdeff49bd06852cb2d"
+  }
+}

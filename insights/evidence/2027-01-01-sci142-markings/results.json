@@ -1,0 +1,113 @@
+{
+  "status": "PASS",
+  "build": {
+    "source_sha": "ad01981529c017476cc1beeca2281dd0f9a8f9e5",
+    "source_archive_sha256": "f0cd7a9440bc97d4edaaf140a6c919f21f91f58ccc5e4632f5f6e7a7a764c8ca",
+    "frontend_sha256": "affceeffacb042b570ef80a20e06fbf0d0dd6b5ebce273030712974daf40e162",
+    "exe_sha256": "03c6c375ada3921024d417f7800f16b93ad3bce78c0d240275a2e1e0cf5d5e5c"
+  },
+  "receipt_sha256": "9878ba8742210959b87359043f3d9e58dec59b2392068ccd44e79f1318d27902",
+  "fixture_manifest_sha256": "0154a09bf7008f1158eeadd836a3996c63a44e34445362b9e502350a4319e8d5",
+  "fixture_commit": "f68250a67989e84a4fcf398d255b06be1465a666",
+  "positive_builds": 3,
+  "verified_recorders": 3,
+  "case": {
+    "status": "PASS",
+    "archive_sha256": "6b556a759247972fdf91a05f5be6b7b82c46b9768673eb645c8a21abc23c8a3b",
+    "fixture_id": "AK-F14_7",
+    "platform": {
+      "os": "Microsoft Windows 11 Pro",
+      "build": "26200",
+      "webview": "Edg/159.0.4402.78",
+      "pid": 10764
+    },
+    "phases": {
+      "before": {
+        "source_sha256": "5be8d5b4d6930692eeee5c7200a8364ad796c381b2e9e409947e806b6432937f",
+        "pdf_sha256": "fab5378682e2429b8b08ee19e820751013cfb1220300ecf1d1ade7c7a1d8e2ea",
+        "raster_sha256": "2a798098cd6621d88e75b070e9fc8291574609fac5b88daedf1bf40c27ba4816",
+        "revision": 1,
+        "raster_dimensions": [
+          809,
+          380
+        ],
+        "recorder": {
+          "status": "PASS",
+          "sha256": "32c0b1525f08620262cd00bd9a0f0551c247125d8846557d4e663d48d926dc5c",
+          "job": "_tz_driver.fls",
+          "pdfEvidence": "same-job-pdf-header",
+          "projectInputs": [
+            "AK-F14_7.tex"
+          ]
+        }
+      },
+      "edited": {
+        "source_sha256": "26ece41f884efdb09204b793db2fce751718ea5badd5ade964f5f34dc11c8ea8",
+        "pdf_sha256": "bd15e5c4564acdbf8955353bed653ef50da16b08f28f1b4d1d7979df56379281",
+        "raster_sha256": "1f6b4581b2f8bccaf5e1a4143dcbc22aeb858c33da78b6fa207884a187c03b14",
+        "revision": 2,
+        "raster_dimensions": [
+          809,
+          380
+        ],
+        "recorder": {
+          "status": "PASS",
+          "sha256": "ad7d58a531fbeac14fa7f833a7c53d0a665a4ad150dbd0673d6bca436cf1e2ec",
+          "job": "_tz_driver.fls",
+          "pdfEvidence": "same-job-pdf-header",
+          "projectInputs": [
+            "AK-F14_7.tex"
+          ]
+        },
+        "changed_pixels": 2502
+      },
+      "undo": {
+        "source_sha256": "5be8d5b4d6930692eeee5c7200a8364ad796c381b2e9e409947e806b6432937f",
+        "pdf_sha256": "bc68da3dcd86d3fa75e46ea103a1c2e28b05be1140dab1fdeff49bd06852cb2d",
+        "raster_sha256": "2a798098cd6621d88e75b070e9fc8291574609fac5b88daedf1bf40c27ba4816",
+        "revision": 1,
+        "raster_dimensions": [
+          809,
+          380
+        ],
+        "recorder": {
+          "status": "PASS",
+          "sha256": "f90bc83f0c1625e21c6ea1220608352643857e08aa96f68575ade1ba680f52a3",
+          "job": "_tz_driver.fls",
+          "pdfEvidence": "same-job-pdf-header",
+          "projectInputs": [
+            "AK-F14_7.tex"
+          ]
+        },
+        "changed_pixels": 0
+      }
+    },
+    "open": {
+      "status": "PASS",
+      "studioPid": 10764,
+      "action": "open",
+      "submitted": true,
+      "exe": "tikzarium-studio-tauri.exe",
+      "studioSession": 2,
+      "helperSession": 2,
+      "windowStation": "winsta0",
+      "helperDesktop": "default",
+      "connectionState": "Disconnected",
+      "inputDesktop": null,
+      "foregroundOwnedByStudio": false,
+      "studioVisibleDialogs": [],
+      "filenameCandidatesUnder1148": 1,
+      "verifiedIdOk": true,
+      "filenameMethod": "WM_SETTEXT",
+      "filenameVerified": true,
+      "submitMethod": "WM_COMMAND/IDOK",
+      "dialogClosed": true
+    },
+    "style_line": 23,
+    "marking_line": 24,
+    "marking_fraction_before": ".84",
+    "marking_fraction_after": ".72",
+    "flow_consumers": 42,
+    "flow_paths_sha256": "07fd1966e62b4c8ec0c67d5ce635076785b150429eba2db6b56394ae6163b9a7"
+  }
+}
