@@ -35,6 +35,17 @@ export interface ForeachLiteralLoop {
   rows: readonly ForeachLiteralRow[];
 }
 
+export interface ForeachRange {
+  statementId: string;
+  lineNumber: number;
+  variable: string;
+  first: string;
+  step: number;
+  lastSeed: number;
+  seedCount: number;
+  end: TextSpan & { value: string };
+}
+
 export type ForeachLiteralEdit =
   | { kind: 'replace'; rowIndex: number; columnIndex: number; expectedValue: string; replacement: string }
   | { kind: 'remove'; rowIndex: number; expectedValue: string };
@@ -98,6 +109,50 @@ function readLoopHeader(source: string, afterCommand: number, limit: number) {
   return { variables, listStart, listEnd, bodyStart, bodyEnd };
 }
 
+type LoopHeader = NonNullable<ReturnType<typeof readLoopHeader>>;
+type AscendingRange = Omit<ForeachRange, 'statementId' | 'lineNumber'>;
+const RANGE_ITEM = /[+-]?\d+|\.\.\./y;
+// PGF stores integer range values as TeX dimensions in pt.
+const MAX_RANGE_PT = 16_383;
+
+function rangeSize(range: AscendingRange, end: string): number {
+  const endValue = Number(end);
+  if (!/^[+-]?\d+$/.test(end) || Math.abs(endValue) > MAX_RANGE_PT || endValue < range.lastSeed) return Infinity;
+  if (range.seedCount === 1 && endValue === -MAX_RANGE_PT && endValue === range.lastSeed) return Infinity;
+  const advances = Math.floor((endValue - range.lastSeed) / range.step);
+  // The iterator advances once more before testing whether it passed the end.
+  if (range.lastSeed + (advances + 1) * range.step > MAX_RANGE_PT) return Infinity;
+  return range.seedCount + advances;
+}
+
+function readAscendingRange(source: string, { variables, listStart, listEnd }: LoopHeader): AscendingRange | null {
+  if (variables.length !== 1) return null;
+  const limit = listEnd - 1;
+  const items: AscendingRange['end'][] = [];
+  for (let start = skipWsAndComments(source, listStart + 1, limit); start < limit;) {
+    RANGE_ITEM.lastIndex = start;
+    const value = RANGE_ITEM.exec(source)?.[0];
+    if (!value || items.length >= MAX_FOREACH_PREVIEW + 2) return null;
+    const end = start + value.length;
+    // PGF treats characters between the dots and comma as part of the range context.
+    if (value === '...' && source[end] !== ',') return null;
+    items.push({ start, end, value });
+    start = skipWsAndComments(source, end, limit);
+    if (start === limit) break;
+    if (source[start] !== ',') return null;
+    start = skipWsAndComments(source, start + 1, limit);
+    if (start === limit) return null;
+  }
+  const end = items.at(-1);
+  if (!end || items.length < 3 || items.at(-2)?.value !== '...') return null;
+  const seeds = items.slice(0, -2).map(({ value }) => Number(value));
+  if (!seeds.every((seed) => Math.abs(seed) <= MAX_RANGE_PT)) return null;
+  const step = seeds.length === 1 ? 1 : seeds[1] - seeds[0];
+  if (step <= 0 || step > MAX_RANGE_PT || !seeds.every((seed, index) => !index || seed - seeds[index - 1] === step)) return null;
+  const range = { variable: variables[0], first: items[0].value, step, lastSeed: seeds[seeds.length - 1], seedCount: seeds.length, end };
+  return rangeSize(range, end.value) <= MAX_FOREACH_PREVIEW ? range : null;
+}
+
 function isArithmetic(raw: string, bindings: ReadonlySet<string>): boolean {
   let safe = true;
   const expression = raw.replace(/\\[A-Za-z]+/g, (name) => {
@@ -110,7 +165,7 @@ function isArithmetic(raw: string, bindings: ReadonlySet<string>): boolean {
 function numericBindingsBefore(syntax: string, start: number, conditions: readonly TextSpan[]): Set<string> | null {
   const bindings = new Set<string>();
   const seen = new Set<string>();
-  const definitions = /\\(def|pgfmathsetmacro|[egx]def|let|futurelet|newcommand|renewcommand|providecommand|DeclareRobustCommand|(?:New|Renew|Provide|Declare)DocumentCommand)\s*\*?\s*(?:\{\s*)?(\\[A-Za-z]+)(?![A-Za-z@])/g;
+  const definitions = /\\(def|pgfmathsetmacro|[egx]def|let|futurelet|newcommand|renewcommand|providecommand|DeclareRobustCommand|(?:New|Renew|Provide|Declare)(?:Expandable)?DocumentCommand)\s*\*?\s*(?:\{\s*)?(\\[A-Za-z]+)(?![A-Za-z@])/g;
   for (const match of syntax.slice(0, start).matchAll(definitions)) {
     const [, command, name] = match;
     if (isEscapedAt(syntax, match.index) || conditions.some((span) => span.start <= match.index && match.index < span.end)) continue;
@@ -132,10 +187,11 @@ function numericBindingsBefore(syntax: string, start: number, conditions: readon
 
 function isSafeLoop(
   source: string,
-  header: NonNullable<ReturnType<typeof readLoopHeader>>,
+  header: LoopHeader,
   inherited: ReadonlySet<string>,
   comparisonOperands: Set<string>,
   insideConditional = false,
+  rangeBudget?: number,
 ): boolean {
   const { variables, listStart, listEnd, bodyStart, bodyEnd } = header;
   if (source.slice(listStart, bodyEnd).includes('^^')) return false;
@@ -144,8 +200,11 @@ function isSafeLoop(
     safeList &&= inherited.has(name);
     return '0';
   });
-  if (!safeList || list.includes('...') || list.split(',').length > MAX_FOREACH_PREVIEW ||
+  const range = rangeBudget !== undefined && list.includes('...') ? readAscendingRange(source, header) : null;
+  const iterations = range ? rangeSize(range, range.end.value) : list.split(',').length;
+  if (!safeList || (!range && list.includes('...')) || iterations > (rangeBudget ?? MAX_FOREACH_PREVIEW) ||
       !/^[A-Za-z\d\s{},._^()+/-]+$/.test(list)) return false;
+  const childBudget = rangeBudget === undefined ? undefined : Math.floor(rangeBudget / iterations);
 
   const bindings = new Set([...inherited, ...variables]);
   const conditionals: boolean[] = [];
@@ -164,13 +223,18 @@ function isSafeLoop(
     pos = word.end;
     if (word.name === '\\foreach') {
       const nested = readLoopHeader(source, pos, limit);
-      if (!nested || !isSafeLoop(source, nested, bindings, comparisonOperands, insideConditional || conditionals.length > 0)) return false;
+      if (!nested || !isSafeLoop(source, nested, bindings, comparisonOperands,
+        insideConditional || conditionals.length > 0, childBudget)) return false;
       pos = nested.bodyEnd;
     } else if (word.name === '\\pgfmathsetmacro') {
       if (insideConditional || conditionals.length > 0) return false;
-      const target = readControlWord(source, skipWsAndComments(source, pos, limit), limit);
+      const start = skipWsAndComments(source, pos, limit);
+      const braced = source[start] === '{';
+      const target = readControlWord(source, braced ? skipWsAndComments(source, start + 1, limit) : start, limit);
       if (!target || !safeBinding(target.name)) return false;
-      const open = skipWsAndComments(source, target.end, limit);
+      const targetEnd = skipWsAndComments(source, target.end, limit);
+      if (braced && source[targetEnd] !== '}') return false;
+      const open = braced ? skipWsAndComments(source, targetEnd + 1, limit) : targetEnd;
       const close = findMatchingBrace(source, open, limit);
       if (close === -1 || !isArithmetic(source.slice(open + 1, close - 1), bindings)) return false;
       bindings.add(target.name);
@@ -198,11 +262,7 @@ function isSafeLoop(
   return conditionals.length === 0;
 }
 
-function readLoop(source: string, statement: TikzStatement, bindings: ReadonlySet<string>): ForeachLiteralLoop | null {
-  const limit = statement.span.end;
-  const header = readLoopHeader(source, statement.span.start + statement.head.length, limit);
-  const comparisonOperands = new Set<string>();
-  if (!header || header.bodyEnd !== limit || !isSafeLoop(source, header, bindings, comparisonOperands)) return null;
+function readLiteralRows(source: string, header: LoopHeader, comparisonOperands: ReadonlySet<string>) {
   const { variables, listStart, listEnd } = header;
 
   const listLimit = listEnd - 1;
@@ -233,6 +293,15 @@ function readLoop(source: string, statement: TikzStatement, bindings: ReadonlySe
     }
   }
 
+  return parsedRows;
+}
+
+function readLoop(source: string, statement: TikzStatement, header: LoopHeader, bindings: ReadonlySet<string>): ForeachLiteralLoop | null {
+  const comparisonOperands = new Set<string>();
+  if (!isSafeLoop(source, header, bindings, comparisonOperands)) return null;
+  const parsedRows = readLiteralRows(source, header, comparisonOperands);
+  if (!parsedRows) return null;
+  const { variables } = header;
   // Only an explicit list of names may omit an entry. Tuple and macro lists retain their shape.
   const canRemoveRow = variables.length === 1 && !comparisonOperands.has(variables[0]) && parsedRows.length > 1 && parsedRows.every(({ cells }) =>
     cells[0].kind === 'read-only' && NAME_LITERAL.test(cells[0].value));
@@ -247,22 +316,91 @@ function readLoop(source: string, statement: TikzStatement, bindings: ReadonlySe
   return { statementId: statement.id, lineNumber: statement.span.lineStart, variables, rows };
 }
 
-/** Reads only explicit lists on outer, braced loops. TeX retains ownership of values and bodies. */
-export function scanEditableForeachLists(source: string, statementId?: string): ForeachLiteralLoop[] {
-  if (!source.includes('\\foreach')) return [];
+/** An editable nested range has a direct, braced parent with a static numeric list. */
+function readOwnedRanges(
+  source: string, statement: TikzStatement, header: LoopHeader, statementId?: string,
+): ForeachRange[] {
+  const selected = (candidate: TikzStatement) => statementId === undefined || candidate.id === statementId;
+  const direct = selected(statement) ? readAscendingRange(source, header) : null;
+  if (direct) return [{ ...direct, statementId: statement.id, lineNumber: statement.span.lineStart }];
+  const children = statement.children.filter((child) => child.kind === 'foreach' && child.decidability === 'class-a' && selected(child));
+  if (children.length === 0) return [];
+  const parentRows = readLiteralRows(source, header, new Set());
+  if (!parentRows?.length || !parentRows.every(({ cells }) => cells.every(({ kind }) => kind === 'number'))) return [];
+  return children.flatMap((child) => {
+    const nested = readLoopHeader(source, child.span.start + child.head.length, child.span.end);
+    const range = nested?.bodyEnd === child.span.end ? readAscendingRange(source, nested) : null;
+    return range ? [{ ...range, statementId: child.id, lineNumber: child.span.lineStart }] : [];
+  });
+}
+
+/** Finds source-owned loops once for both the Code tree and the selected Inspector. */
+export function scanEditableForeachTargets(source: string, statementId?: string) {
+  const lists: ForeachLiteralLoop[] = [];
+  const ranges: ForeachRange[] = [];
+  if (!source.includes('\\foreach')) return { lists, ranges };
   const { statements, syntax, foreachRedefinedAt, drawRedefinedAt, pathRedefinedAt, nodeRedefinedAt, markerRedefinedAt,
     outerConditionals } = parseActivePackageCst(source, ({ kind }) => kind === 'foreach');
   const redefinedAt = Math.min(foreachRedefinedAt, drawRedefinedAt, pathRedefinedAt, nodeRedefinedAt, markerRedefinedAt);
-  const loops: ForeachLiteralLoop[] = [];
+  const canScanRanges = source.includes('...') && !source.includes('^^');
+  const inConditional = (start: number) => outerConditionals.some((span) => span.start <= start && start < span.end);
   for (const statement of statements.values()) {
     const start = statement.span.start;
-    if (statement.kind !== 'foreach' || (statementId !== undefined && statement.id !== statementId) || start >= redefinedAt ||
-        outerConditionals.some((span) => span.start <= start && start < span.end)) continue;
+    if (statement.kind !== 'foreach' || start >= redefinedAt || inConditional(start)) continue;
+    const wantsList = statementId === undefined || statement.id === statementId;
+    if (!wantsList && !(canScanRanges && statement.children.some((child) => child.id === statementId))) continue;
+    const header = readLoopHeader(source, start + statement.head.length, statement.span.end);
+    if (!header || header.bodyEnd !== statement.span.end) continue;
     const bindings = numericBindingsBefore(syntax, start, outerConditionals);
-    const loop = bindings && readLoop(source, statement, bindings);
-    if (loop) loops.push(loop);
+    if (!bindings) continue;
+    if (wantsList) {
+      const loop = readLoop(source, statement, header, bindings);
+      if (loop) lists.push(loop);
+    }
+    if (canScanRanges) {
+      const candidates = readOwnedRanges(source, statement, header, statementId);
+      const comparisonOperands = new Set<string>();
+      if (candidates.length && isSafeLoop(source, header, bindings, comparisonOperands, false, MAX_FOREACH_PREVIEW)) {
+        for (const range of candidates) {
+          if (range.end.start < redefinedAt && !inConditional(range.end.start) && !comparisonOperands.has(range.variable)) ranges.push(range);
+        }
+      }
+    }
   }
-  return loops;
+  return { lists, ranges };
+}
+
+export function scanEditableForeachLists(source: string, statementId?: string): ForeachLiteralLoop[] {
+  return scanEditableForeachTargets(source, statementId).lists;
+}
+
+export function patchForeachRangeEndInSource(
+  source: string,
+  statementId: string,
+  expectedEnd: string,
+  replacement: string,
+  expectedDigest: string,
+): CheckedSourcePatchResult | { ok: false; nextSource: string; errorRu: string } {
+  const fail = (errorRu: string) => ({ ok: false as const, nextSource: source, errorRu });
+  if (!expectedDigest) return fail('Выберите цикл заново, чтобы проверить ревизию исходника.');
+  const [range] = scanEditableForeachTargets(source, statementId).ranges;
+  if (!range || range.end.value !== expectedEnd) return fail('Проверьте выбранный диапазон цикла.');
+  const value = replacement.trim();
+  if (rangeSize(range, value) > MAX_FOREACH_PREVIEW) {
+    return fail(`Укажите целую границу от последнего явного значения в пределах TeX и до ${MAX_FOREACH_PREVIEW} итераций.`);
+  }
+  const result = applyCheckedSourcePatch(source, {
+    startOffset: range.end.start,
+    endOffset: range.end.end,
+    expectedText: expectedEnd,
+    replacement: value,
+    descriptionRu: 'Правка верхней границы цикла \\foreach',
+    lineEndingPolicy: 'exact',
+  }, expectedDigest);
+  if (result.ok && !scanEditableForeachTargets(result.nextSource, statementId).ranges.length) {
+    return fail('После правки превышен предел итераций вложенного цикла.');
+  }
+  return result;
 }
 
 export function patchForeachLiteralInSource(

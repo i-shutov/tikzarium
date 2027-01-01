@@ -91,7 +91,7 @@ import {
 } from '../domain/packageCanvasSemantics';
 import { listLocalTikzStyleCommands } from '../domain/localTikzStyleEdits';
 import { scanEditableDataPlotStyles } from '../domain/tikz-cst/dataPlotStyleEdits';
-import { scanEditableForeachLists } from '../domain/tikz-cst/foreachLiteralEdits';
+import { scanEditableForeachTargets } from '../domain/tikz-cst/foreachLiteralEdits';
 import {
   extractPgfLayersAndClips,
   planDeclarePgfLayer,
@@ -843,13 +843,17 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
   const indexedSource = useDeferredValue(showCstRows ? source : undefined);
   const cstRows = useMemo(() => {
     if (!indexedSource) return [];
-    const loops = scanEditableForeachLists(indexedSource).map(({ statementId, lineNumber, variables }) => ({
+    const { lists, ranges } = scanEditableForeachTargets(indexedSource);
+    const loops = lists.map(({ statementId, lineNumber, variables }) => ({
       statementId, line: lineNumber, title: `Список \\foreach · ${variables.join('/')}`,
+    }));
+    const rangeRows = ranges.map(({ statementId, lineNumber, variable }) => ({
+      statementId, line: lineNumber, title: `Диапазон \\foreach · ${variable}`,
     }));
     const plots = scanEditableDataPlotStyles(indexedSource).map(({ statementId, lineNumber, resourcePath }) => ({
       statementId, line: lineNumber, title: `График · ${resourcePath}`,
     }));
-    const unique = new Map(listLocalTikzStyleCommands(indexedSource).concat(loops, plots).map((row) => [row.statementId, row]));
+    const unique = new Map(listLocalTikzStyleCommands(indexedSource).concat(loops, rangeRows, plots).map((row) => [row.statementId, row]));
     return [...unique.values()]
       .map(({ statementId, line, title }): FigureExplorerItem => ({
         id: statementId,

@@ -4,7 +4,7 @@ import { isImeComposingEvent } from '../StudioModalShell';
 import { computeSourceDigest } from '../../domain/sourceDigest';
 import { readLocalTikzStyleFields } from '../../domain/localTikzStyleEdits';
 import { scanEditableDataPlotStyles } from '../../domain/tikz-cst/dataPlotStyleEdits';
-import { scanEditableForeachLists } from '../../domain/tikz-cst/foreachLiteralEdits';
+import { scanEditableForeachTargets } from '../../domain/tikz-cst/foreachLiteralEdits';
 import { getEditableDrawCalcInterpolations, readDrawLineCoordinates } from '../../domain/tikz-cst/drawLineEdits';
 import { readEditablePathCurves } from '../../domain/tikz-cst/pathCurveEdits';
 import { readPathStrokeWidthPreset, TIKZ_STROKE_WIDTH_PRESETS } from '../../domain/tikz-cst/cleanPrimitiveBridge';
@@ -12,6 +12,7 @@ import { InspectorCalcInterpolation } from './InspectorCalcInterpolation';
 import { InspectorPathCurves } from './InspectorPathCurves';
 import { InspectorLocalTikzStyleFields } from './InspectorLocalTikzStyleFields';
 import { InspectorForeachLiteralFields } from './InspectorForeachLiteralFields';
+import { InspectorForeachRange } from './InspectorForeachRange';
 import { InspectorDataPlotStyleField } from './InspectorDataPlotStyleField';
 import { getEditableRelativeLineEnds, InspectorRelativeLineEnd } from './InspectorRelativeLineEnd';
 import type { CheckedInspectorSourceEdit } from './checkedInspectorSourceEdit';
@@ -197,9 +198,11 @@ export const InspectorCleanPrimitiveCard: React.FC<InspectorCleanPrimitiveCardPr
       source={source} statementId={editableStyleStatementId} fields={styleFields} apply={checkedSourceEdit.apply} />
   );
   const selectedLoopId = checkedSourceEdit && cstStatement?.kind === 'foreach' ? cstStatement.id : undefined;
-  const selectedLoop = useMemo(() => selectedLoopId
-    ? scanEditableForeachLists(source, selectedLoopId)[0]
+  const foreachTargets = useMemo(() => selectedLoopId
+    ? scanEditableForeachTargets(source, selectedLoopId)
     : undefined, [source, selectedLoopId]);
+  const selectedLoop = foreachTargets?.lists[0];
+  const selectedRange = foreachTargets?.ranges[0];
   const dataPlotId = checkedSourceEdit && cstStatement?.head === '\\draw' ? cstStatement.id : undefined;
   const dataPlotStart = cstStatement?.span.start;
   const dataPlotEnd = cstStatement?.span.end;
@@ -541,7 +544,7 @@ export const InspectorCleanPrimitiveCard: React.FC<InspectorCleanPrimitiveCardPr
   const pathCurves = checkedSourceEdit && !drawCoordinates ? readEditablePathCurves(source, stmt) : [];
   const strokeWidth = checkedSourceEdit && !dataPlot ? readPathStrokeWidthPreset(source, stmt) : null;
   const hasEditableFields = relativeLineEnds.length > 0 || calcInterpolations.length > 0 ||
-    pathCurves.length > 0 || strokeWidth !== null || styleFields.length > 0 || Boolean(selectedLoop || dataPlot);
+    pathCurves.length > 0 || strokeWidth !== null || styleFields.length > 0 || Boolean(selectedLoop || selectedRange || dataPlot);
   const rawSnippet = source.slice(stmt.span.start, stmt.span.end).trim();
   const previewText = rawSnippet.length > 420 ? `${rawSnippet.slice(0, 420)}…` : rawSnippet;
   const rawOptions = stmt.optionsSpan
@@ -608,6 +611,10 @@ export const InspectorCleanPrimitiveCard: React.FC<InspectorCleanPrimitiveCardPr
       {selectedLoop && checkedSourceEdit && (
         <InspectorForeachLiteralFields key={`${checkedSourceEdit.revisionKey}:${selectedLoop.statementId}`}
           source={source} loop={selectedLoop} apply={checkedSourceEdit.apply} />
+      )}
+      {selectedRange && checkedSourceEdit && (
+        <InspectorForeachRange key={`${checkedSourceEdit.revisionKey}:${selectedRange.statementId}`}
+          source={source} range={selectedRange} apply={checkedSourceEdit.apply} />
       )}
       {relativeLineEnds.length > 0 && checkedSourceEdit && (
         <InspectorRelativeLineEnd

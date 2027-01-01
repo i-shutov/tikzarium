@@ -5,7 +5,10 @@ import { scanSimpleForeachLoops } from './packageCanvasSemantics';
 import { computeSourceDigest } from './sourceDigest';
 import { applyCheckedSourcePatch } from './sourcePatchEngine';
 import { commitSourceChange, createSourceTransactionState, getActiveSourceEntry, undoSourceTransaction } from './sourceTransactionStore';
-import { patchForeachLiteralInSource, scanEditableForeachLists, type ForeachLiteralEdit } from './tikz-cst/foreachLiteralEdits';
+import {
+  patchForeachLiteralInSource, patchForeachRangeEndInSource, scanEditableForeachLists, scanEditableForeachTargets,
+  type ForeachLiteralEdit,
+} from './tikz-cst/foreachLiteralEdits';
 
 const corpusCases: { id: string; line: number; edit: ForeachLiteralEdit; old: string; next: string }[] = [
   { id: 'F9_1', line: 40, edit: { kind: 'replace', rowIndex: 0, columnIndex: 1, expectedValue: 'E_1', replacement: 'E_1^0' }, old: 'E_1', next: 'E_1^0' },
@@ -19,6 +22,98 @@ const corpusCases: { id: string; line: number; edit: ForeachLiteralEdit; old: st
 function readCase(id: string): string {
   return readFileSync(new URL(`../../../../roadmap/Tikzarium_Scientific_142_R4/fixtures/AK/${id}/figure.tex`, import.meta.url), 'utf8');
 }
+
+const rangeCases = [
+  { path: 'AK/F13_9', line: 55, id: 'stmt-18', list: '{0,...,10}', end: '10', next: '8', step: 1 },
+  { path: 'AK/F14_6', line: 50, id: 'stmt-14', list: '{0,12,...,900}', end: '900', next: '552', step: 12 },
+  { path: 'SR/SV-018', line: 43, id: 'stmt-1', list: '{-15,-10,-5,0,5,...,15}', end: '15', next: '10', step: 5 },
+  { path: 'AK/F14_9', line: 24, id: 'stmt-5', list: '{0,...,13}', end: '13', next: '11', step: 1 },
+];
+
+for (const fixture of rangeCases) {
+  test(`${fixture.path} changes only the chosen range endpoint and restores the original with one Undo`, () => {
+    const source = readFileSync(new URL(`../../../../roadmap/Tikzarium_Scientific_142_R4/fixtures/${fixture.path}/figure.tex`, import.meta.url), 'utf8');
+    const digest = computeSourceDigest(source);
+    const [range] = scanEditableForeachTargets(source, fixture.id).ranges;
+    assert.ok(range);
+    assert.deepEqual([range.lineNumber, range.step, range.end.value], [fixture.line, fixture.step, fixture.end]);
+
+    const lines = source.split('\n');
+    const nextList = `${fixture.list.slice(0, -fixture.end.length - 1)}${fixture.next}}`;
+    assert.ok(lines[fixture.line - 1].includes(fixture.list));
+    lines[fixture.line - 1] = lines[fixture.line - 1].replace(fixture.list, nextList);
+    const edited = patchForeachRangeEndInSource(source, fixture.id, fixture.end, fixture.next, digest);
+    assert.ok(edited.ok, edited.errorRu);
+    assert.equal(edited.nextSource, lines.join('\n'));
+    assert.equal(edited.changedStartLine, fixture.line);
+    assert.equal(edited.changedEndLine, fixture.line);
+    assert.ok(edited.inversePatch);
+    assert.equal(applyCheckedSourcePatch(edited.nextSource, edited.inversePatch, edited.afterDigest).nextSource, source);
+    const initial = createSourceTransactionState(source);
+    const transaction = commitSourceChange(initial, edited.nextSource, edited.descriptionRu, { expectedDigest: digest });
+    assert.ok(transaction.changed);
+    assert.equal(transaction.state.entries.length, 2);
+    assert.equal(getActiveSourceEntry(undoSourceTransaction(transaction.state)).source, source);
+  });
+}
+
+const picture = (body: string) => `\\begin{tikzpicture}\n${body}\n\\end{tikzpicture}`;
+
+test('range scanner refuses conditional, redefined, computed and ambiguous ranges', () => {
+  const loop = (list: string) => `\\foreach \\x in {${list}}{\\draw (0,0)--(\\x,1);}`;
+  for (const list of [
+    '0,12,25,...,900', '0,0,...,10', '10,9,...,0', '0,...,-1', '0,...,256', '0,...,\\limit', '0,0.5,...,10',
+    '20000,...,20001', '-16000,16000,...,16000', '0,8192,...,8192', '-16383,...,-16383', '0,2,... ,10',
+  ]) {
+    assert.deepEqual(scanEditableForeachTargets(picture(loop(list))).ranges, [], list);
+  }
+  assert.deepEqual(scanEditableForeachTargets(picture(`\\iffalse ${loop('0,...,8')} \\fi`)).ranges, []);
+  assert.deepEqual(scanEditableForeachTargets(`\\let\\foreach\\other\n${picture(loop('0,...,8'))}`).ranges, []);
+  const redefined = `\\def\\myforeach#1in#2#3{}\n\\RenewExpandableDocumentCommand{\\foreach}{}{\\myforeach}\n`;
+  assert.deepEqual(scanEditableForeachTargets(redefined + picture(loop('0,...,8'))).ranges, []);
+  const nested = `\\foreach \\k in {\\limit}{${loop('0,...,8')}}`;
+  assert.deepEqual(scanEditableForeachTargets(`\\def\\limit{4}\n${picture(nested)}`).ranges, []);
+});
+
+test('a range cannot save an endpoint or post-end advance beyond TeX dimensions', () => {
+  const source = picture('\\foreach \\x in {0,256,...,768}{\\draw (0,0)--(1,1);}');
+  const [range] = scanEditableForeachTargets(source).ranges;
+  assert.ok(range);
+  const digest = computeSourceDigest(source);
+  for (const end of ['65000', '16383']) {
+    const result = patchForeachRangeEndInSource(source, range.statementId, '768', end, digest);
+    assert.equal(result.ok, false, end);
+    assert.equal(result.nextSource, source);
+  }
+});
+
+test('range endpoint checks revision, preserves comments and rejects an over-budget nested edit', () => {
+  const source = [
+    '% 😀 чертёж',
+    '\\begin{tikzpicture}',
+    '\\foreach \\k in {1,2,3,4}{',
+    '  \\foreach \\j in {0, 2,% шаг',
+    '    ..., 10 % верхняя граница',
+    '  }{\\draw (\\k,\\j)--(\\k,0);}',
+    '}',
+    '\\end{tikzpicture}',
+  ].join('\r\n');
+  const [range] = scanEditableForeachTargets(source).ranges;
+  assert.ok(range);
+  const digest = computeSourceDigest(source);
+  const commit = (end: string) => patchForeachRangeEndInSource(source, range.statementId, '10', end, digest);
+  assert.equal(commit('8').nextSource, source.replace('10 %', '8 %'));
+  for (const value of ['1', '128', '12.5', '12\\foo', '999999999999999999']) {
+    assert.equal(commit(value).ok, false, value);
+    assert.equal(commit(value).nextSource, source);
+  }
+  assert.equal(patchForeachRangeEndInSource(source, range.statementId, '9', '8', digest).ok, false);
+  assert.equal(patchForeachRangeEndInSource(source, range.statementId, '10', '8', '').ok, false);
+  const revised = source.replace('чертёж', 'рисунок');
+  const stale = patchForeachRangeEndInSource(revised, range.statementId, '10', '8', digest);
+  assert.equal(stale.ok, false);
+  assert.equal(stale.nextSource, revised);
+});
 
 for (const fixture of corpusCases) {
   test(`AK-${fixture.id} changes one foreach literal and restores the entire original in one Undo`, () => {

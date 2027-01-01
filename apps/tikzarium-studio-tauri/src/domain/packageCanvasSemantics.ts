@@ -2288,7 +2288,7 @@ export function parseActivePackageCst(source: string, includeStatement?: (statem
     !isEscapedByBackslash(syntax, index) &&
     !preamble.some(({ start, end }) => start <= index && index < end)
   )?.index ?? source.length;
-  const redefinitions = [...syntax.matchAll(/\\(?:[egx]?def|let|newcommand|renewcommand|providecommand|DeclareRobustCommand|(?:New|Renew|Provide|Declare)DocumentCommand)\b\s*\*?\s*(?:\{\s*)?\\(pic|path|coordinate|fill|addplot|node|draw|foreach)(?![A-Za-z@])/g)]
+  const redefinitions = [...syntax.matchAll(/\\(?:[egx]?def|let|newcommand|renewcommand|providecommand|DeclareRobustCommand|(?:New|Renew|Provide|Declare)(?:Expandable)?DocumentCommand)\b\s*\*?\s*(?:\{\s*)?\\(pic|path|coordinate|fill|addplot|node|draw|foreach)(?![A-Za-z@])/g)]
     .filter(({ index }) => !isEscapedByBackslash(syntax, index));
   const visit = (owned: TikzStatement[]) => {
     for (const statement of owned) {
