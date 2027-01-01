@@ -5563,14 +5563,14 @@ export default function App() {
 
           const isHorizontalSplitDock = canvasMode === 'split' && layoutFocus !== 'focus-code';
 
-          const selectCstStatement = (stmtId: string | null, packageObjectId?: string) => {
+          const selectCstStatement = (stmtId: string | null, packageObjectId?: string, fromCodeTree = false) => {
             setSelectedCstStatementId(stmtId);
             setCheckedInspectorSelection(stmtId === null ? null : { kind: 'path', id: stmtId, specimenId, entry: currentEntry });
             if (stmtId === null) return;
             setSelectedPrimitiveId(null);
             setSelectedPrimitiveIds([]);
             const matched = findMatchingCleanSelection(source, { statementId: stmtId, packageObjectId, packageObjects });
-            setSelectedPackageObjectId(matched.packageObject?.objectId ?? null);
+            setSelectedPackageObjectId(fromCodeTree ? null : matched.packageObject?.objectId ?? null);
             const ln = matched.lineNumber;
             if (ln !== null) {
               setActiveLine(ln);
@@ -5867,7 +5867,7 @@ export default function App() {
               packageObjects={packageObjects}
               selectedPackageObject={selectedPackageObject}
               onSelectPackageObject={handleSelectPackageObject}
-              onSelectCstStatement={selectCstStatement}
+              onSelectCstStatement={(id) => selectCstStatement(id, undefined, true)}
               onPatchPackageObject={handlePatchPackageObject}
               onDeletePackageObject={handleDeletePackageObject}
               onApplyDirectSourcePatch={pushSourceChange}

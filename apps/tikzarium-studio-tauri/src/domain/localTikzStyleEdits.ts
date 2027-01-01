@@ -68,9 +68,9 @@ function getStyleContext(source: string) {
   const preambleStyles = new Map<string, PgfKeyEntry>();
   const styleRedefinitions = new Map<string, number>();
   if (active.syntax.includes('dash pattern')) {
-    const definitions = /(?:^|[,\s{])(?:(?:\/tikz\/))?([A-Za-z][A-Za-z0-9 _-]*)\s*\/\s*\./g;
+    const definitions = /(?:^|[,\s{])(?:\/tikz\/)?([A-Za-z](?:[A-Za-z0-9 _-]{0,62}[A-Za-z0-9_-])?)\s*\/\s*\./g;
     for (const match of active.syntax.matchAll(definitions)) {
-      const name = match[1].trim();
+      const name = match[1];
       styleRedefinitions.set(name, (styleRedefinitions.get(name) ?? 0) + 1);
     }
     for (const item of active.cst.preamble) {
