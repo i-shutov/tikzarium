@@ -2268,12 +2268,15 @@ export function readPackageNodeAnchor(
   return readLocalNodeAnchor(source, statements.get(start));
 }
 
-function parseActivePackageCst(source: string) {
+export function parseActivePackageCst(source: string, includeStatement?: (statement: TikzStatement) => boolean) {
   const cst = parseTikzCst(source);
   const statements = new Map<number, TikzStatement>();
   const result = {
-    statements, syntax: '', picRedefinedAt: source.length, pathRedefinedAt: source.length,
+    cst, statements, syntax: '', outerConditionals: [] as DataDependencySourceRange[],
+    picRedefinedAt: source.length, pathRedefinedAt: source.length,
+    drawRedefinedAt: source.length,
     markerRedefinedAt: source.length, addplotRedefinedAt: source.length, nodeRedefinedAt: source.length,
+    foreachRedefinedAt: source.length,
   };
   if (cst.truncated) return result;
   const syntax = maskCommentsPreservingOffsets(source);
@@ -2283,12 +2286,13 @@ function parseActivePackageCst(source: string) {
     !isEscapedByBackslash(syntax, index) &&
     !preamble.some(({ start, end }) => start <= index && index < end)
   )?.index ?? source.length;
-  const redefinitions = [...syntax.matchAll(/\\(?:[egx]?def|let|newcommand|renewcommand|providecommand|DeclareRobustCommand)\b\s*\*?\s*(?:\{\s*)?\\(pic|path|coordinate|fill|addplot|node)(?![A-Za-z@])/g)]
+  const redefinitions = [...syntax.matchAll(/\\(?:[egx]?def|let|newcommand|renewcommand|providecommand|DeclareRobustCommand|(?:New|Renew|Provide|Declare)DocumentCommand)\b\s*\*?\s*(?:\{\s*)?\\(pic|path|coordinate|fill|addplot|node|draw|foreach)(?![A-Za-z@])/g)]
     .filter(({ index }) => !isEscapedByBackslash(syntax, index));
   const visit = (owned: TikzStatement[]) => {
     for (const statement of owned) {
       if (statement.decidability !== 'class-a') continue;
       if (statement.kind === 'axis' || statement.kind === 'node' ||
+          includeStatement?.(statement) ||
           (statement.head === '\\pic' && statement.span.lineEnd > statement.span.lineStart)) {
         statements.set(statement.span.start, statement);
       }
@@ -2303,13 +2307,17 @@ function parseActivePackageCst(source: string) {
     }
   }
   return {
+    cst,
     statements,
     syntax,
+    outerConditionals,
     picRedefinedAt: redefinitions.find((item) => item[1] === 'pic')?.index ?? source.length,
     pathRedefinedAt: redefinitions.find((item) => item[1] === 'path')?.index ?? source.length,
+    drawRedefinedAt: redefinitions.find((item) => item[1] === 'draw')?.index ?? source.length,
     markerRedefinedAt: redefinitions.find((item) => item[1] === 'coordinate' || item[1] === 'fill')?.index ?? source.length,
     addplotRedefinedAt: redefinitions.find((item) => item[1] === 'addplot')?.index ?? source.length,
     nodeRedefinedAt: redefinitions.find((item) => item[1] === 'node')?.index ?? source.length,
+    foreachRedefinedAt: redefinitions.find((item) => item[1] === 'foreach')?.index ?? source.length,
   };
 }
 
@@ -4220,13 +4228,14 @@ export function deletePackageObjectFromSource(
 
 export interface FigureExplorerItem {
   id: string;
-  kind: 'container' | 'package-object' | 'n1-primitive';
+  kind: 'container' | 'package-object' | 'n1-primitive' | 'cst-statement';
   titleRu: string;
   packageBadge: string;
   lineNumber: number;
   depth: number;
   n1PrimitiveId?: number;
   packageObjectId?: string;
+  cstStatementId?: string;
 }
 
 export function buildFigureStructureTree(

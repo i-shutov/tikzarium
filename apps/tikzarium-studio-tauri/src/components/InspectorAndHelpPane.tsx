@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useDeferredValue, useEffect, useMemo, useState } from 'react';
 import {
   Check,
   ChevronDown,
@@ -86,6 +86,7 @@ import {
   inspectDataFileDependencies,
   readPackageNodeAnchor,
 } from '../domain/packageCanvasSemantics';
+import { listLocalTikzStyleCommands } from '../domain/localTikzStyleEdits';
 import {
   extractPgfLayersAndClips,
   planDeclarePgfLayer,
@@ -109,6 +110,7 @@ import {
   extractTikzVariables,
 } from '../domain/tikzSemanticEngine';
 import type {
+  FigureExplorerItem,
   PackageObjectSemanticPatch,
   PgfplotsAxisEnv,
   RecognizedPackageObject,
@@ -189,6 +191,7 @@ interface InspectorAndHelpPaneProps {
   packageObjects?: RecognizedPackageObject[];
   selectedPackageObject?: RecognizedPackageObject | null;
   onSelectPackageObject?: (objectId: string | null) => void;
+  onSelectCstStatement?: (statementId: string) => void;
   onPatchPackageObject?: (objectId: string, patch: PackageObjectSemanticPatch) => void;
   onDeletePackageObject?: (objectId: string) => void;
   onApplyDirectSourcePatch?: (nextSource: string, summaryRu: string) => void;
@@ -389,6 +392,7 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
   packageObjects = [],
   selectedPackageObject = null,
   onSelectPackageObject,
+  onSelectCstStatement,
   onPatchPackageObject,
   onDeletePackageObject,
   onApplyDirectSourcePatch,
@@ -826,10 +830,24 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
     [source]
   );
 
-  const figureTree = useMemo(
-    () => (source ? buildFigureStructureTree(source, ownedPrimitives, packageObjects) : []),
-    [ownedPrimitives, packageObjects, source]
-  );
+  const showCstRows = activeTab === 'layers-objects' && treeFilter === 'scopes' && Boolean(onSelectCstStatement);
+  const indexedSource = useDeferredValue(showCstRows ? source : undefined);
+  const styleRows = useMemo(() => indexedSource ? listLocalTikzStyleCommands(indexedSource)
+    .map(({ statementId, line, title }): FigureExplorerItem => ({
+      id: statementId,
+      cstStatementId: statementId,
+      kind: 'cst-statement',
+      titleRu: title,
+      packageBadge: 'TikZ',
+      lineNumber: line,
+      depth: 1,
+    })) : [], [indexedSource]);
+  const figureTree = useMemo(() => {
+    if (!source) return [];
+    const tree = buildFigureStructureTree(source, ownedPrimitives, packageObjects);
+    if (!showCstRows || source !== indexedSource || !styleRows.length) return tree;
+    return tree.concat(styleRows).sort((a, b) => a.lineNumber - b.lineNumber);
+  }, [indexedSource, ownedPrimitives, packageObjects, showCstRows, source, styleRows]);
 
   const dataAuditEntries = useMemo(
     () => (source ? inspectDataFileDependencies(source, declaredDataFiles) : []),
@@ -3674,8 +3692,13 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                       <button
                         key={node.id}
                         type="button"
+                        data-testid={node.cstStatementId ? `figure-cst-row-${node.cstStatementId}` : undefined}
+                        data-source-line={node.lineNumber}
                         onClick={() => {
-                          if (node.packageObjectId && onSelectPackageObject) {
+                          if (node.cstStatementId && onSelectCstStatement) {
+                            onSelectCstStatement(node.cstStatementId);
+                            setActiveTab('object');
+                          } else if (node.packageObjectId && onSelectPackageObject) {
                             onSelectPackageObject(node.packageObjectId);
                             setActiveTab('object');
                           } else if (node.n1PrimitiveId !== undefined && onSelectPrimitive) {

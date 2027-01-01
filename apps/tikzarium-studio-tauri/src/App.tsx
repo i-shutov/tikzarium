@@ -5563,6 +5563,23 @@ export default function App() {
 
           const isHorizontalSplitDock = canvasMode === 'split' && layoutFocus !== 'focus-code';
 
+          const selectCstStatement = (stmtId: string | null, packageObjectId?: string) => {
+            setSelectedCstStatementId(stmtId);
+            setCheckedInspectorSelection(stmtId === null ? null : { kind: 'path', id: stmtId, specimenId, entry: currentEntry });
+            if (stmtId === null) return;
+            setSelectedPrimitiveId(null);
+            setSelectedPrimitiveIds([]);
+            const matched = findMatchingCleanSelection(source, { statementId: stmtId, packageObjectId, packageObjects });
+            setSelectedPackageObjectId(matched.packageObject?.objectId ?? null);
+            const ln = matched.lineNumber;
+            if (ln !== null) {
+              setActiveLine(ln);
+              if (layoutFocus === 'focus-canvas') setLayoutFocus('tri-pane');
+              if (isHorizontalSplitDock) setSplitCodeCollapsed(false);
+              requestJumpToLine(ln);
+            }
+          };
+
           const canvasStageNode = (
             <CanvasStage
               source={source}
@@ -5661,22 +5678,7 @@ export default function App() {
                         activeLine);
                 handleDeleteCstStatement(stmtId, ln);
               }}
-              onSelectCstStatement={(stmtId, packageObjectId) => {
-                setSelectedCstStatementId(stmtId);
-                setCheckedInspectorSelection(stmtId === null ? null : { kind: 'path', id: stmtId, specimenId, entry: currentEntry });
-                if (stmtId === null) return;
-                setSelectedPrimitiveId(null);
-                setSelectedPrimitiveIds([]);
-                const matched = findMatchingCleanSelection(source, { statementId: stmtId, packageObjectId });
-                setSelectedPackageObjectId(matched.packageObject?.objectId ?? null);
-                const ln = matched.lineNumber;
-                if (ln !== null) {
-                  setActiveLine(ln);
-                  if (layoutFocus === 'focus-canvas') setLayoutFocus('tri-pane');
-                  if (isHorizontalSplitDock) setSplitCodeCollapsed(false);
-                  requestJumpToLine(ln);
-                }
-              }}
+              onSelectCstStatement={selectCstStatement}
               showLayersDockShortcut={layoutFocus === 'focus-canvas' || inspectorCollapsed}
               onJumpToLine={(ln) => {
                 if (layoutFocus === 'focus-canvas') setLayoutFocus('tri-pane');
@@ -5865,6 +5867,7 @@ export default function App() {
               packageObjects={packageObjects}
               selectedPackageObject={selectedPackageObject}
               onSelectPackageObject={handleSelectPackageObject}
+              onSelectCstStatement={selectCstStatement}
               onPatchPackageObject={handlePatchPackageObject}
               onDeletePackageObject={handleDeletePackageObject}
               onApplyDirectSourcePatch={pushSourceChange}
