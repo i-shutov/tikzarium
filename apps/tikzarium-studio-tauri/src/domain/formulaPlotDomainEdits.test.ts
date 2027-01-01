@@ -104,6 +104,13 @@ test('inherited options, opaque owners and plot redefinitions cannot change the 
   ]) assert.deepEqual(scanEditableFormulaPlotDomains(source), [], source);
 });
 
+test('only the first unescaped comment marker on each line can join a TeX token', () => {
+  const manyPercentSigns = `% ${'x%'.repeat(16_000)}\nbefore`;
+  assert.equal(scanEditableFormulaPlotDomains(wrap(draw, manyPercentSigns)).length, 1);
+  const joined = '\\tikz% joined\r\n  set{samples at={1,2}}';
+  assert.deepEqual(scanEditableFormulaPlotDomains(wrap(draw, joined)), []);
+});
+
 test('upper domain patch rejects reversed bounds, expressions and steps that overflow or collapse sampling', () => {
   const source = wrap(draw);
   const [target] = scanEditableFormulaPlotDomains(source);

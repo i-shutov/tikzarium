@@ -49,8 +49,19 @@ function hasDynamicPlotContext(source: string, syntax: string) {
       /\b(?:execute at (?:begin|end)|(?:append|prefix) after command)\b/.test(syntax)) return true;
   if ([...syntax.matchAll(UNSAFE_CONTROL)].some(({ index }) => !isEscapedAt(syntax, index))) return true;
   // TeX deletes the entire line ending after %, which can join two halves of a key or control word.
-  return [...source.matchAll(/[A-Za-z0-9_/-]%[^\r\n]*\r?\n[ \t]*[A-Za-z0-9_/.-]/g)]
-    .some(({ index }) => !isEscapedAt(source, index + 1));
+  for (let cursor = source.indexOf('%'); cursor >= 0;) {
+    if (isEscapedAt(source, cursor)) {
+      cursor = source.indexOf('%', cursor + 1);
+      continue;
+    }
+    const newline = source.indexOf('\n', cursor + 1);
+    if (newline < 0) return false;
+    let next = newline + 1;
+    while (source[next] === ' ' || source[next] === '\t') next++;
+    if (/[A-Za-z0-9_/-]/.test(source.charAt(cursor - 1)) && /[A-Za-z0-9_/.-]/.test(source.charAt(next))) return true;
+    cursor = source.indexOf('%', newline + 1);
+  }
+  return false;
 }
 
 function numericDefinitions(syntax: string) {
