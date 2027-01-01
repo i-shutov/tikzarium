@@ -11,7 +11,10 @@ from pathlib import Path
 from typing import NamedTuple
 
 
-FIXTURE = Path(__file__).resolve().parents[1] / 'fixtures/sci142/AK-F15_9/figure.tex'
+FIXTURE = (
+    Path(__file__).resolve().parents[1]
+    / 'roadmap/Tikzarium_Scientific_142_R4/fixtures/AK/F15_9/figure.tex'
+)
 DECIMAL = r'(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)'
 NUMBER = rf'[+-]?{DECIMAL}'
 OFFSET = rf'[+-]\s*{DECIMAL}'

@@ -3231,10 +3231,12 @@
       "number": "15.9",
       "source_path": "fixtures/AK/F15_9/figure.tex",
       "reference_pdf": "references/AK/F15_9.pdf",
-      "source_sha256": "f5b2a26471e7c24fa5881eff0d1b3f01640abb843e2809d3f1d49fe36dda175e",
+      "source_sha256": "6a01d08d1d13d572a811b67e569abee6e8a4ca5fa5faeb5a9711ec0810ac5b2c",
       "reference_pdf_sha256": "27ba876269d2a8f1b7906e87ddc14a4f81283499d5cad66adc82f62e3af3d80d",
-      "source_kind": "original_byte_exact",
-      "normalizations": [],
+      "source_kind": "prepared_for_qa",
+      "normalizations": [
+        "Shared EnergyAt formula binds both level stroke series, labels and dimension marks"
+      ],
       "source_provenance": "AKULIN_FINAL_EDITABLE_PACKAGE_100_2026-11-07.zip/assets/editable/F15_9.tex",
       "dependencies": [],
       "required": {
@@ -3258,15 +3260,15 @@
         "scope_transform"
       ],
       "original_source_sha256": "f5b2a26471e7c24fa5881eff0d1b3f01640abb843e2809d3f1d49fe36dda175e",
-      "build_evidence": "R4_INDEPENDENT_XELATEX_PASS",
+      "build_evidence": "AK_F15_9_FORMULA_XELATEX_AND_WIN11_CAE40EB_PASS",
       "gui_acceptance": "NOT_RUN",
       "dependency_sha256": {},
       "l0_status": "PASS_MANIFEST_SHA",
       "l1_status": "PASS_EXTERNAL_XELATEX_ONE_PAGE",
-      "l1_raster_status": "PASS_PIXEL_IDENTITY_SAME_RENDERER_72_DPI",
+      "l1_raster_status": "COMPARED_TO_LITERAL_CAE40EB_60_CHANGED_PIXELS_144_DPI",
       "l2_status": "NOT_RUN",
       "l3_status": "NOT_RUN",
-      "l4_status": "NOT_RUN_OR_PARTIAL_PRIOR_REVIEW",
+      "l4_status": "PASS_SHARED_ENERGY_FORMULA",
       "feature_recognizer_scope": "HEURISTIC_ACTIVE_BODY_NOT_PRODUCT_PARSER"
     },
     {
