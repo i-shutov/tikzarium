@@ -51,6 +51,8 @@ const ADD_PLOT_CANDIDATE_KEYS: &[&str] = &[
 
 const NATIVE_PLOT_CANDIDATE_KEYS: &[&str] = &["samples"];
 
+const DIMLINE_CANDIDATE_KEYS: &[&str] = &["extension start length", "extension end length"];
+
 const TABLE_TYPESET_CANDIDATE_KEYS: &[&str] = &["columns"];
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -288,6 +290,7 @@ fn candidate_keys_for_kind(kind: ScientificKind) -> &'static [&'static str] {
         }
         ScientificKind::AddPlot => ADD_PLOT_CANDIDATE_KEYS,
         ScientificKind::NativePlot => NATIVE_PLOT_CANDIDATE_KEYS,
+        ScientificKind::Dimline => DIMLINE_CANDIDATE_KEYS,
         ScientificKind::TableTypeset => TABLE_TYPESET_CANDIDATE_KEYS,
         ScientificKind::Draw
         | ScientificKind::Path
@@ -296,7 +299,6 @@ fn candidate_keys_for_kind(kind: ScientificKind) -> &'static [&'static str] {
         | ScientificKind::Node
         | ScientificKind::Coordinate
         | ScientificKind::Pic
-        | ScientificKind::Dimline
         | ScientificKind::ForeachOpaque => &[],
     }
 }
@@ -662,6 +664,9 @@ mod tests {
     const SV040: &str = include_str!(
         "../../../../roadmap/Tikzarium_Scientific_142_R4/fixtures/SR/SV-040/figure.tex"
     );
+    const SV035: &str = include_str!(
+        "../../../../roadmap/Tikzarium_Scientific_142_R4/fixtures/SR/SV-035/figure.tex"
+    );
     const AK_F14_3: &str = include_str!(
         "../../../../roadmap/Tikzarium_Scientific_142_R4/fixtures/AK/F14_3/figure.tex"
     );
@@ -721,6 +726,131 @@ mod tests {
             apply_checked_source_patch(&applied.next_source, &inverse, Some(&applied.after_digest));
         assert!(undone.ok, "undo failed: {:?}", undone.error_ru);
         assert_eq!(undone.next_source.as_bytes(), source.as_bytes());
+    }
+
+    #[test]
+    fn sv035_dimline_cp09_fields_keep_distinct_same_line_owners() {
+        let source = format!("% Штрих 🔬\r\n{}", SV035.replace('\n', "\r\n"));
+        let scan = scan_scientific_source_dto(&source, 11);
+        assert!(scan.ok);
+        let dimensions: Vec<_> = scan
+            .instances
+            .iter()
+            .filter(|item| item.kind == "dimline")
+            .collect();
+        assert_eq!(dimensions.len(), 2);
+        let first = dimensions[0];
+        assert_eq!(first.line_end, first.line_start + 1);
+        assert_eq!(first.properties.len(), 2);
+        for key in DIMLINE_CANDIDATE_KEYS {
+            assert_eq!(prop_value(first, key), Some("-0.07"));
+            assert_roundtrip_patch(
+                &source,
+                11,
+                first.index,
+                key,
+                "-0.07",
+                "-0.27",
+                &format!("{key}=-0.27"),
+            );
+        }
+        for property in &first.properties {
+            let help = property.help.as_ref().unwrap();
+            assert_eq!(help.package, "tikz-dimline");
+            assert_eq!(help.verified_tex_default, "UNKNOWN");
+        }
+
+        let same_line = source
+            .replace("]\r\n  {(", "] {(")
+            .replace(";\r\n\\dimline", "; \\dimline")
+            .replace("extension end length=-0.5", "extension end length=-0.07");
+        let scan = scan_scientific_source_dto(&same_line, 12);
+        let dimensions: Vec<_> = scan
+            .instances
+            .iter()
+            .filter(|item| item.kind == "dimline")
+            .collect();
+        assert_eq!(dimensions.len(), 2);
+        assert_eq!(dimensions[0].line_start, dimensions[1].line_start);
+        assert_ne!(dimensions[0].index, dimensions[1].index);
+        let plan = plan_scientific_literal_edit_dto(
+            &same_line,
+            12,
+            dimensions[1].index,
+            "extension end length",
+            "-0.07",
+            "-0.27",
+        );
+        assert!(plan.ok, "{:?}", plan.refusal_ru);
+        assert!(
+            plan.byte_start >= dimensions[1].byte_start && plan.byte_end <= dimensions[1].byte_end
+        );
+    }
+
+    #[test]
+    fn sv035_dimline_cp09_refuses_inactive_and_redefined_lengths() {
+        let preceding_draw = r"\draw (0,-3) -- (0,3);";
+        let end_picture = r"\end{tikzpicture}";
+        let commented = SV035
+            .replace(
+                r"\usepackage{tikz-dimline}",
+                "\\usepackage{tikz-dimline}\n\\usepackage{comment}",
+            )
+            .replace(
+                preceding_draw,
+                &format!("\\begin{{comment}}\n{preceding_draw}"),
+            )
+            .replace(end_picture, &format!("\\end{{comment}}\n{end_picture}"));
+        let macro_argument = SV035
+            .replace(
+                preceding_draw,
+                &format!("\\def\\eat#1\\EndEat{{}}\n\\eat\n{preceding_draw}"),
+            )
+            .replace(end_picture, &format!("\\EndEat\n{end_picture}"));
+        let redefined_scope = SV035.replace(
+            r"\begin{document}",
+            "\\pgfkeys{/dimline/extension start length/.code={}}\n\\begin{document}",
+        );
+        let unknown_path_macro = SV035.replace(
+            preceding_draw,
+            &format!("\\draw \\unknown;\n{preceding_draw}"),
+        );
+        let package_line = r"\usepackage{tikz-dimline}";
+        let local_package = SV035.replace(
+            package_line,
+            &format!("{package_line}\n\\usepackage{{paper-dimensions}}"),
+        );
+        let local_library = SV035.replace(
+            package_line,
+            &format!("{package_line}\n\\usetikzlibrary{{paper-dimensions}}"),
+        );
+        for source in [
+            commented,
+            macro_argument,
+            redefined_scope,
+            unknown_path_macro,
+            local_package,
+            local_library,
+        ] {
+            let scan = scan_scientific_source_dto(&source, 11);
+            assert!(scan.ok);
+            let first = scan
+                .instances
+                .iter()
+                .find(|item| item.kind == "dimline")
+                .unwrap();
+            assert!(first.properties.is_empty());
+            assert_eq!(first.confidence, "opaque");
+            let attempted = plan_scientific_literal_edit_dto(
+                &source,
+                11,
+                first.index,
+                "extension start length",
+                "-0.07",
+                "-0.27",
+            );
+            assert_eq!(attempted.refusal_code.as_deref(), Some("opaque"));
+        }
     }
 
     #[test]

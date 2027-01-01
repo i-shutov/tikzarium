@@ -134,6 +134,31 @@ pub fn scientific_property_help(key: &str) -> Option<ScientificPropertyHelp> {
             verified_tex_default: "UNKNOWN",
             manual_section: "UNKNOWN — точное руководство для текста/шрифтов не сверено",
         }),
+        "extension start length" | "extension end length" => {
+            let (key, effect, example) = if key == "extension start length" {
+                (
+                    "extension start length",
+                    "Задаёт длину выносной линии от начальной точки размера.",
+                    "extension start length=-0.07",
+                )
+            } else {
+                (
+                    "extension end length",
+                    "Задаёт длину выносной линии от конечной точки размера.",
+                    "extension end length=-0.07",
+                )
+            };
+            Some(ScientificPropertyHelp {
+                key,
+                value_type: "Знаковый десятичный множитель или длина",
+                effect,
+                editor_limit: "Локальный литерал до 50 по модулю. Сохраняется исходная единица (pt, mm, cm, in) или безразмерный множитель. Точки, подпись и другая выносная линия сохраняются.",
+                example,
+                package: "tikz-dimline",
+                verified_tex_default: "UNKNOWN",
+                manual_section: "tikz-dimline v1.0, Technical dimension lines using PGF/TikZ, §3 Options (CTAN)",
+            })
+        }
         "columns" => Some(ScientificPropertyHelp {
             key: "columns",
             value_type: "Перестановка существующего списка имён столбцов",
@@ -484,24 +509,183 @@ fn skip_newcommand_body(text: &str, from: usize) -> Option<usize> {
     Some(group_at(text, i)?.next)
 }
 
-fn redefines_scoped_command(text: &str, from: usize) -> bool {
+fn macro_definition_target(text: &str, from: usize) -> Option<&str> {
     let mut p = whitespace_and_comments(text, from);
     if text.as_bytes().get(p) == Some(&b'*') {
         p = whitespace_and_comments(text, p + 1);
     }
     if text.as_bytes().get(p) == Some(&b'{') {
-        let Some(group) = group_at(text, p) else {
-            return false;
-        };
+        let group = group_at(text, p)?;
         p = whitespace_and_comments(text, group.inside.start);
     }
     if text.as_bytes().get(p) != Some(&b'\\') {
-        return false;
+        return None;
     }
+    Some(command_at(text, p).0)
+}
+
+fn redefines_scoped_command(target: Option<&str>) -> bool {
     matches!(
-        command_at(text, p).0,
-        "groupplot" | "endgroupplot" | "nextgroupplot" | "pgfplotstabletypeset"
+        target,
+        Some("groupplot" | "endgroupplot" | "nextgroupplot" | "pgfplotstabletypeset")
     )
+}
+
+fn decimal_pair(value: &str) -> bool {
+    value
+        .split_once(',')
+        .is_some_and(|(x, y)| finite_decimal_literal(x.trim()) && finite_decimal_literal(y.trim()))
+}
+
+fn shifted_dimline_point(argument: &str) -> bool {
+    let Some(point) = argument.trim().strip_prefix("([shift={(") else {
+        return false;
+    };
+    let Some((shift, name)) = point.split_once(")}]") else {
+        return false;
+    };
+    let Some(name) = name.strip_suffix(')') else {
+        return false;
+    };
+    name.as_bytes().first().is_some_and(u8::is_ascii_alphabetic)
+        && name.bytes().all(|byte| byte.is_ascii_alphanumeric())
+        && decimal_pair(shift)
+}
+
+fn reviewed_dimline_arguments(text: &str, after_options: usize, finish: usize) -> bool {
+    let mut next = after_options;
+    for argument in 0..3 {
+        let start = whitespace_and_comments(text, next);
+        if text.as_bytes().get(start) != Some(&b'{') {
+            return false;
+        }
+        let Some(group) = group_at(text, start) else {
+            return false;
+        };
+        let value = &text[group.inside];
+        if argument < 2 && !shifted_dimline_point(value) {
+            return false;
+        }
+        if argument == 2 && (value.is_empty() || value.contains(['\\', '^', '%', '#'])) {
+            return false;
+        }
+        next = group.next;
+    }
+    whitespace_and_comments(text, next) == finish - 1
+}
+
+/// Direct commands in the reviewed dimline document context. Unrecognized
+/// macros may consume later tokens even without braces, so they disable edits.
+fn reviewed_dimline_invocation(word: &str) -> bool {
+    matches!(
+        word,
+        "documentclass"
+            | "usepackage"
+            | "usetikzlibrary"
+            | "usepgfplotslibrary"
+            | "setdefaultlanguage"
+            | "setotherlanguages"
+            | "newfontfamily"
+            | "tikzset"
+            | "pgfplotsset"
+            | "pgfdeclarelayer"
+            | "pgfsetlayers"
+            | "pgfmathdeclarefunction"
+            | "begin"
+            | "end"
+            | "def"
+            | "draw"
+            | "path"
+            | "fill"
+            | "clip"
+            | "node"
+            | "coordinate"
+            | "pic"
+            | "dimline"
+    )
+}
+
+fn reviewed_dimline_import(word: &str, names: &str, options: Option<&str>) -> bool {
+    match word {
+        "documentclass" => {
+            matches!(names, "article" | "standalone")
+                && (options.is_none()
+                    || (names == "standalone" && options == Some("tikz,border=5pt")))
+        }
+        "usepackage" => {
+            (options.is_none() || (names == "inputenc" && options == Some("utf8")))
+                && names.split(',').all(|name| {
+                    matches!(
+                        name.trim(),
+                        "inputenc"
+                            | "fontspec"
+                            | "polyglossia"
+                            | "graphicx"
+                            | "caption"
+                            | "subcaption"
+                            | "tikz"
+                            | "pgfplots"
+                            | "tikz-dimline"
+                    )
+                })
+        }
+        "usetikzlibrary" => {
+            options.is_none()
+                && names.split(',').all(|name| {
+                    matches!(
+                        name.trim(),
+                        "positioning"
+                            | "intersections"
+                            | "patterns"
+                            | "patterns.meta"
+                            | "arrows.meta"
+                            | "shapes.arrows"
+                            | "calc"
+                            | "quotes"
+                            | "angles"
+                            | "shapes.geometric"
+                            | "babel"
+                    )
+                })
+        }
+        "usepgfplotslibrary" => options.is_none() && names == "fillbetween",
+        _ => false,
+    }
+}
+
+/// These two local SV-035 macros describe a path and an arrow decoration. Do
+/// not interpret their definitions or grant general macro expansion ownership.
+fn reviewed_dimline_fixture_macro(name: &str, definition: &str) -> bool {
+    let reviewed = match name {
+        "myrect" => {
+            r"\myrect{(-7,-2) coordinate (A) -- (7,0) coordinate (B) -- ++(0,2) coordinate (C) -- ++(-14,-2) -- cycle}"
+        }
+        "myarrow" => {
+            r"\myarrow(#1){ \node [draw, single arrow, minimum height=80, minimum width=40, single arrow head extend=4, anchor=west, rotate=130] at (#1) {}; }"
+        }
+        _ => return false,
+    };
+    definition
+        .split_ascii_whitespace()
+        .eq(reviewed.split_ascii_whitespace())
+}
+
+fn reviewed_dimline_path_commands(text: &str, has_fixture_path: bool) -> bool {
+    let mut i = 0;
+    while i < text.len() {
+        match text.as_bytes()[i] {
+            b'%' => i = whitespace_and_comments(text, i),
+            b'\\' => {
+                let (word, end) = command_at(text, i);
+                if word != "myrect" || !has_fixture_path {
+                    return false;
+                }
+                i = end;
+            }
+            _ => i += 1,
+        }
+    }
+    true
 }
 
 /// Closed lexical invocation vocabulary for the two new corpus scenarios.
@@ -881,6 +1065,12 @@ pub fn scan_scientific_source(
     let mut unowned_groups: Vec<u8> = Vec::new();
     let mut scoped_control_is_opaque = false;
     let mut scoped_grouping_is_opaque = false;
+    let mut dimline_context_is_opaque = text.contains("^^") || text.contains("/dimline");
+    let mut has_dimline_package = false;
+    let mut has_dimline_fixture_path = false;
+    let mut has_dimline_fixture_arrow = false;
+    let mut dimline_font_operand = None;
+    let mut preceding_statement_end = None;
     // Group options and each explicit nextgroupplot retain separate owners.
     // Nested groupplots/axis environments are outside this bounded grammar.
     let mut groupplot: Option<(usize, Option<usize>)> = None;
@@ -917,6 +1107,30 @@ pub fn scan_scientific_source(
         if unowned_groups.is_empty() && !reviewed_scoped_invocation(word) {
             scoped_control_is_opaque = true;
         }
+        let is_reviewed_font_operand =
+            dimline_font_operand.take() == Some(start) && word == "cyrillicfont";
+        let is_reviewed_arrow_call = word == "myarrow"
+            && has_dimline_fixture_arrow
+            && paren_group_at(text, whitespace_and_comments(text, next))
+                .is_some_and(|group| decimal_pair(&text[group.inside]));
+        if unowned_groups.is_empty()
+            && !reviewed_dimline_invocation(word)
+            && !is_reviewed_font_operand
+            && !is_reviewed_arrow_call
+        {
+            dimline_context_is_opaque = true;
+        }
+        if word == "newfontfamily" {
+            let operand = whitespace_and_comments(text, next);
+            if picture_depth == 0
+                && text.as_bytes().get(operand) == Some(&b'\\')
+                && command_at(text, operand).0 == "cyrillicfont"
+            {
+                dimline_font_operand = Some(operand);
+            } else {
+                dimline_context_is_opaque = true;
+            }
+        }
         // These token controls/conditionals can make a literal occurrence a
         // definition operand or inactive token. No expansion/interpreter is
         // attempted. Only the newly scoped descriptors lose editability;
@@ -927,6 +1141,27 @@ pub fn scan_scientific_source(
         ) || word.starts_with("if")
         {
             scoped_control_is_opaque = true;
+            dimline_context_is_opaque = true;
+        }
+        if matches!(word, "input" | "include" | "aftergroup" | "afterassignment") {
+            dimline_context_is_opaque = true;
+        }
+        if matches!(
+            word,
+            "documentclass" | "usepackage" | "usetikzlibrary" | "usepgfplotslibrary"
+        ) {
+            let reviewed = if picture_depth == 0
+                && unowned_groups.is_empty()
+                && let Ok((options, after_options)) = trailing_options(text, next)
+                && let Some((names, _)) = environment_at(text, after_options)
+            {
+                has_dimline_package |= word == "usepackage"
+                    && names.split(',').any(|name| name.trim() == "tikz-dimline");
+                reviewed_dimline_import(word, names, options.map(|range| text[range].trim()))
+            } else {
+                false
+            };
+            dimline_context_is_opaque |= !reviewed;
         }
         // Scope and catcode safety apply to the preamble too. Otherwise a
         // macro definition containing a literal tikzpicture could fabricate
@@ -953,15 +1188,33 @@ pub fn scan_scientific_source(
             continue;
         }
         if matches!(word, "def" | "gdef" | "edef" | "xdef") {
-            scoped_control_is_opaque |= redefines_scoped_command(text, next);
-            i = skip_macro_body(text, next, 1).ok_or(ScanRefusal::UnbalancedSource)?;
+            let target = macro_definition_target(text, next);
+            scoped_control_is_opaque |= redefines_scoped_command(target);
+            let finish = skip_macro_body(text, next, 1).ok_or(ScanRefusal::UnbalancedSource)?;
+            match target {
+                Some("myrect") => {
+                    has_dimline_fixture_path =
+                        reviewed_dimline_fixture_macro("myrect", &text[next..finish]);
+                    dimline_context_is_opaque |= !has_dimline_fixture_path;
+                }
+                Some("myarrow") => {
+                    has_dimline_fixture_arrow =
+                        reviewed_dimline_fixture_macro("myarrow", &text[next..finish]);
+                    dimline_context_is_opaque |= !has_dimline_fixture_arrow;
+                }
+                Some(name) => dimline_context_is_opaque |= reviewed_dimline_invocation(name),
+                None => dimline_context_is_opaque = true,
+            }
+            i = finish;
             continue;
         }
         if matches!(
             word,
             "newcommand" | "renewcommand" | "providecommand" | "DeclareRobustCommand"
         ) {
-            scoped_control_is_opaque |= redefines_scoped_command(text, next);
+            let target = macro_definition_target(text, next);
+            scoped_control_is_opaque |= redefines_scoped_command(target);
+            dimline_context_is_opaque |= target == Some("dimline");
             i = skip_newcommand_body(text, next).ok_or(ScanRefusal::UnbalancedSource)?;
             continue;
         }
@@ -1017,6 +1270,9 @@ pub fn scan_scientific_source(
         if (word == "begin" || word == "end")
             && let Some((env, end)) = environment_at(text, next)
         {
+            if !matches!(env, "document" | "tikzpicture" | "scope") {
+                dimline_context_is_opaque = true;
+            }
             if unowned_groups.is_empty()
                 && !matches!(
                     env,
@@ -1041,6 +1297,11 @@ pub fn scan_scientific_source(
                         return Err(ScanRefusal::UnbalancedSource);
                     }
                     picture_depth += 1;
+                    preceding_statement_end = if picture_depth == 1 && unowned_groups.is_empty() {
+                        trailing_options(text, end).ok().map(|(_, after)| after)
+                    } else {
+                        None
+                    };
                     i = end;
                     continue;
                 }
@@ -1049,6 +1310,7 @@ pub fn scan_scientific_source(
                         return Err(ScanRefusal::UnbalancedSource);
                     }
                     picture_depth = picture_depth.saturating_sub(1);
+                    preceding_statement_end = None;
                     axis_stack.clear();
                     i = end;
                     continue;
@@ -1215,8 +1477,29 @@ pub fn scan_scientific_source(
         if kind == ScientificKind::AddPlot && b.get(after) == Some(&b'+') {
             after += 1;
         }
-        let (options, _) = trailing_options(text, after)?;
+        let (options, after_options) = trailing_options(text, after)?;
         let finish = command_semicolon(text, after).ok_or(ScanRefusal::UnbalancedSource)?;
+        if kind != ScientificKind::Dimline
+            && !dimline_context_is_opaque
+            && has_dimline_package
+            && !reviewed_dimline_path_commands(&text[after..finish], has_dimline_fixture_path)
+        {
+            dimline_context_is_opaque = true;
+        }
+        let direct_picture_statement =
+            picture_depth == 1 && parent_axis.is_none() && unowned_groups.is_empty();
+        let confidence = if kind == ScientificKind::Dimline
+            && !(direct_picture_statement
+                && has_dimline_package
+                && options.is_some()
+                && preceding_statement_end
+                    .is_some_and(|end| whitespace_and_comments(text, end) == start)
+                && reviewed_dimline_arguments(text, after_options, finish))
+        {
+            RecognitionConfidence::Opaque
+        } else {
+            RecognitionConfidence::Lexical
+        };
         let native_options = (kind == ScientificKind::Draw
             && picture_depth == 1
             && parent_axis.is_none()
@@ -1233,11 +1516,12 @@ pub fn scan_scientific_source(
                 range: start..finish,
                 option_range: options,
                 parent_axis,
-                confidence: RecognitionConfidence::Lexical,
+                confidence,
                 revision: view.revision,
                 source_sha256: sha,
             },
         )?;
+        preceding_statement_end = direct_picture_statement.then_some(finish);
         i = finish;
     }
     let has_scoped_descriptor = out.iter().any(|item| {
@@ -1264,6 +1548,13 @@ pub fn scan_scientific_source(
         && !native_plot_context_is_closed(text)
     {
         return Err(ScanRefusal::UnsupportedTeXControl);
+    }
+    if dimline_context_is_opaque || scoped_grouping_is_opaque {
+        for item in &mut out {
+            if item.kind == ScientificKind::Dimline {
+                item.confidence = RecognitionConfidence::Opaque;
+            }
+        }
     }
     Ok(out)
 }
@@ -1405,6 +1696,14 @@ fn locate_key(
                 return Err(EditRefusal::Opaque);
             }
         }
+        // A custom extension path replaces the segment drawn from the length.
+        // Stay within the two direct options and refuse aliases or style keys.
+        if owner == ScientificKind::Dimline
+            && (!actual_key.is_empty() || equals.is_some())
+            && (!is_dimline_length_key(actual_key) || equals.is_none())
+        {
+            return Err(EditRefusal::Opaque);
+        }
         let Some(eq) = equals else {
             continue;
         };
@@ -1485,6 +1784,24 @@ fn dimension_parts(value: &str) -> Option<(&str, &'static str)> {
             if positive_scalar(scalar, if relative { 10.0 } else { 50.0 }) {
                 return Some((scalar, suffix));
             }
+        }
+    }
+    None
+}
+
+fn is_dimline_length_key(key: &str) -> bool {
+    matches!(key, "extension start length" | "extension end length")
+}
+
+fn dimline_length_unit(value: &str) -> Option<&'static str> {
+    for unit in ["pt", "mm", "cm", "in", ""] {
+        if let Some(number) = value.strip_suffix(unit)
+            && finite_decimal_literal(number)
+            && number
+                .parse::<f64>()
+                .is_ok_and(|scalar| scalar.abs() <= 50.0)
+        {
+            return Some(unit);
         }
     }
     None
@@ -1572,6 +1889,7 @@ fn literal_is_safe(key: &str, value: &str) -> bool {
         "mark" => matches!(value, "none" | "*" | "+" | "x"),
         "xlabel" | "ylabel" => plain_braced_label(value),
         "columns" => Columns::parse(value).is_some(),
+        key if is_dimline_length_key(key) => dimline_length_unit(value).is_some(),
         _ => false,
     }
 }
@@ -1579,6 +1897,9 @@ fn literal_is_safe(key: &str, value: &str) -> bool {
 fn allowed_property(kind: ScientificKind, key: &str) -> bool {
     if kind == ScientificKind::NativePlot {
         return key == "samples";
+    }
+    if kind == ScientificKind::Dimline {
+        return is_dimline_length_key(key);
     }
     match key {
         "samples" | "domain" | "mark" => {
@@ -1603,6 +1924,11 @@ fn allowed_property(kind: ScientificKind, key: &str) -> bool {
 }
 
 fn additional_edit_guards(key: &str, old: &str, new: &str) -> bool {
+    if is_dimline_length_key(key) {
+        return dimline_length_unit(old)
+            .zip(dimline_length_unit(new))
+            .is_some_and(|(old_unit, new_unit)| old_unit == new_unit);
+    }
     if key == "columns" {
         return Columns::parse(old)
             .zip(Columns::parse(new))
@@ -1656,6 +1982,7 @@ fn literal_key_range(
                 | ScientificKind::TableTypeset
                 | ScientificKind::AddPlot
                 | ScientificKind::NativePlot
+                | ScientificKind::Dimline
         )
     {
         return Err(EditRefusal::Opaque);
@@ -2282,6 +2609,8 @@ mod scoped_descriptor_tests {
     const TABLE: &str = include_str!(
         "../../../roadmap/AI_TIKZ_SKILLS_2026-11-10/examples/table-derived-column.tex"
     );
+    const SV035: &str =
+        include_str!("../../../roadmap/Tikzarium_Scientific_142_R4/fixtures/SR/SV-035/figure.tex");
 
     fn view(text: &str) -> SourceView<'_> {
         SourceView { text, revision: 19 }
@@ -2301,6 +2630,90 @@ mod scoped_descriptor_tests {
             expected_old: old,
             replacement: new,
         })
+    }
+
+    const DIMLINE_START: &str = "extension start length";
+    const DIMLINE_END: &str = "extension end length";
+
+    fn dimlines(text: &str) -> Vec<RecognizedInstance> {
+        scan_scientific_source(view(text))
+            .unwrap()
+            .into_iter()
+            .filter(|item| item.kind == ScientificKind::Dimline)
+            .collect()
+    }
+
+    #[test]
+    fn sv035_dimline_length_edits_are_independent_and_preserve_every_other_byte() {
+        let text = format!("% Единицы 🔬\r\n{}", SV035.replace('\n', "\r\n"));
+        let instances = dimlines(&text);
+        assert_eq!(instances.len(), 2);
+        for key in [DIMLINE_START, DIMLINE_END] {
+            assert_eq!(
+                literal_key_value(view(&text), &instances[0], key).unwrap(),
+                "-0.07"
+            );
+            let patch = edit(&text, &instances[0], key, "-0.07", "-0.27").unwrap();
+            assert_eq!(patch.expected_old, "0");
+            assert_eq!(patch.replacement, "2");
+            let mut applied = text.clone();
+            applied.replace_range(patch.range, &patch.replacement);
+            assert_eq!(
+                applied,
+                text.replacen(&format!("{key}=-0.07"), &format!("{key}=-0.27"), 1)
+            );
+        }
+        assert_eq!(
+            edit(&text, &instances[0], DIMLINE_START, "-0.5", "-0.27"),
+            Err(EditRefusal::SourceConflict)
+        );
+        let stale = text.replace("pattern={north east lines}", "pattern={north west lines}");
+        assert_eq!(
+            edit(&stale, &instances[0], DIMLINE_START, "-0.07", "-0.27"),
+            Err(EditRefusal::SourceConflict)
+        );
+    }
+
+    #[test]
+    fn dimline_duplicate_keys_custom_paths_context_and_unit_changes_are_refused() {
+        let duplicate = SV035.replacen(
+            "extension start length=-0.07,",
+            "extension start length=-0.07,extension start length=-0.07,",
+            1,
+        );
+        assert_eq!(
+            literal_key_value(view(&duplicate), &dimlines(&duplicate)[0], DIMLINE_START),
+            Err(EditRefusal::AmbiguousKey)
+        );
+        let explicit = SV035.replacen(
+            "extension start length=-0.07",
+            "extension start length=-0.07cm",
+            1,
+        );
+        let target = &dimlines(&explicit)[0];
+        assert!(edit(&explicit, target, DIMLINE_START, "-0.07cm", "0.25cm").is_ok());
+        for replacement in ["0.1", "0.1pt", "\\customLength", "1+1cm", "100cm"] {
+            assert_eq!(
+                edit(&explicit, target, DIMLINE_START, "-0.07cm", replacement),
+                Err(EditRefusal::InvalidLiteral)
+            );
+        }
+        for opaque in [
+            SV035.replacen(
+                "extension end length=-0.07]",
+                "extension end length=-0.07,extension start path={(0,0) (1,1)}]",
+                1,
+            ),
+            SV035.replacen(r"\dimline [", r"\other \dimline [", 1),
+            SV035.replacen(r"\dimline [", r"\iffalse \dimline [", 1),
+            SV035.replacen(r"\dimline [", r"\renewcommand{\dimline}{}\dimline [", 1),
+            SV035.replacen("([shift={(0.15,-1)}]A)", "(0,0)", 1),
+        ] {
+            assert_eq!(
+                literal_key_value(view(&opaque), &dimlines(&opaque)[0], DIMLINE_START),
+                Err(EditRefusal::Opaque)
+            );
+        }
     }
 
     #[test]
