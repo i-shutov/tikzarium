@@ -25,9 +25,11 @@ import {
   detectDocumentLineEnding,
 } from './sourcePatchEngine';
 import type { SourcePatchSpan } from './sourcePatchEngine';
-import { readControlWord, skipWsAndComments, trySkipVerb, trySkipVerbatimEnv } from './tikz-cst/lexer';
+import {
+  findStatementEnd, matchBeginOrEndEnv, readControlWord, skipWsAndComments, trySkipVerb, trySkipVerbatimEnv,
+} from './tikz-cst/lexer';
 import { parseTikzCst } from './tikz-cst/parser';
-import type { TikzStatement } from './tikz-cst/model';
+import type { CharSpan, TikzStatement } from './tikz-cst/model';
 
 export type RoadmapStageId =
   | 'ST-SCI'
@@ -494,6 +496,7 @@ export interface RecognizedPackageObject {
   startLine: number; // 1-based inclusive
   endLine: number; // 1-based inclusive
   rawSnippet: string;
+  commandSpan?: CharSpan;
   // Geometric coordinates in TikZ cm
   x1Cm: number;
   y1Cm: number;
@@ -999,23 +1002,38 @@ function removeKeyFromOptionList(optsContent: string, key: string): string {
   return kept.map((p) => p.trim()).join(', ');
 }
 
-function upsertQuoteLabelInOptionList(optsContent: string, nextLabel: string): string {
-  const parts = optsContent.trim() === '' ? [] : splitTopLevelCsv(optsContent);
-  let found = false;
-  const nextParts = parts.map((part) => {
-    const trimmed = part.trim();
-    if (!found && trimmed.startsWith('"') && trimmed.endsWith('"') && trimmed.length >= 2) {
-      found = true;
-      const leadingWs = /^\s*/.exec(part)?.[0] ?? '';
-      const trailingWs = /\s*$/.exec(part)?.[0] ?? '';
-      return `${leadingWs}"${nextLabel}"${trailingWs}`;
+type PicOptionKey = 'angle radius' | 'angle eccentricity' | 'draw' | 'fill' | null;
+
+function upsertPicOption(
+  options: string,
+  key: PicOptionKey,
+  value: string
+): string | undefined {
+  const syntax = maskCommentsPreservingOffsets(options);
+  const keyPattern = key === null ? null : new RegExp(`^\\s*(?:/tikz/)?${key.replace(' ', '\\s+')}\\s*=\\s*`);
+  const spans: Array<{ start: number; end: number }> = [];
+  let offset = 0;
+  for (const part of splitTopLevelCsv(syntax)) {
+    const content = part.trim();
+    const prefix = keyPattern?.exec(part)?.[0];
+    if (keyPattern && prefix !== undefined) {
+      spans.push({ start: offset + prefix.length, end: offset + Math.max(prefix.length, part.trimEnd().length) });
+    } else if (key === null && content.startsWith('"') && content.endsWith('"') && content.length >= 2) {
+      const start = offset + part.indexOf(content);
+      spans.push({ start, end: start + content.length });
     }
-    return part;
-  });
-  if (!found) {
-    return nextParts.length === 0 ? `"${nextLabel}"` : `"${nextLabel}", ${optsContent.trim()}`;
+    offset += part.length + 1;
   }
-  return nextParts.join(',');
+  if (key !== null && spans.length > 1) return undefined;
+  const replacement = key === null ? `"${value}"` : value;
+  const span = spans[0];
+  if (!span) {
+    const option = key === null ? replacement : `${key}=${replacement}`;
+    const delimiter = syntax.trim() && !syntax.trimEnd().endsWith(',') ? ', ' : '';
+    return options + delimiter + option;
+  }
+  if (options.slice(span.start, span.end) !== syntax.slice(span.start, span.end)) return undefined;
+  return options.slice(0, span.start) + replacement + options.slice(span.end);
 }
 
 function parseQuoteLabelFromOptionList(optsContent: string): string | undefined {
@@ -1331,7 +1349,7 @@ function offsetToLine1(starts: number[], offset: number): number {
 
 /**
  * Masks comments (unescaped `%` to end-of-line), `\verb*?<delim>...<delim>`, and
- * `\begin{verbatim|lstlisting}...\end{verbatim|lstlisting}` bodies with spaces while
+ * verbatim and comment environments with spaces while
  * keeping exact character offsets and `\r`/`\n` line endings untouched.
  */
 function maskCommentsPreservingOffsets(source: string): string {
@@ -1358,19 +1376,18 @@ function maskCommentsPreservingOffsets(source: string): string {
   while (i < len) {
     const code = source.charCodeAt(i);
     if (code === 92 && !isEscapedByBackslash(source, i)) {
-      // Mask \begin{verbatim*?}...\end{...} and \begin{lstlisting}...\end{lstlisting}
-      if (source.startsWith('\\begin{', i)) {
-        let envName: string | null = null;
-        if (source.startsWith('verbatim*}', i + 7)) envName = 'verbatim*';
-        else if (source.startsWith('verbatim}', i + 7)) envName = 'verbatim';
-        else if (source.startsWith('lstlisting}', i + 7)) envName = 'lstlisting';
-        if (envName) {
-          const openLen = 7 + envName.length + 1;
-          const endToken = `\\end{${envName}}`;
-          const closePos = source.indexOf(endToken, i + openLen);
-          const spanEnd = closePos === -1 ? len : closePos + endToken.length;
-          pushMaskedSpan(i, spanEnd);
-          i = spanEnd;
+      if (source.startsWith('\\begin', i)) {
+        const verbatim = trySkipVerbatimEnv(source, i, len);
+        const begin = matchBeginOrEndEnv(source, i, len, '\\begin');
+        let end = verbatim?.end;
+        if (begin?.envName === 'comment') {
+          const endLine = /^\\end\{comment\} *\r?$/gm;
+          endLine.lastIndex = begin.end;
+          end = endLine.exec(source) ? endLine.lastIndex : len;
+        }
+        if (end !== undefined) {
+          pushMaskedSpan(i, end);
+          i = end;
           continue;
         }
       }
@@ -2119,6 +2136,40 @@ function resolveObjectCommandSpan(
   return { spans, cmdIdx, span: spans[cmdIdx] };
 }
 
+function findMultilinePicSpans(source: string): Map<number, CharSpan> {
+  const cst = parseTikzCst(source);
+  const spans = new Map<number, CharSpan>();
+  if (cst.truncated) return spans;
+  const syntax = maskCommentsPreservingOffsets(source);
+  const preamble = cst.preamble.map(({ span }) => span);
+  const outerConditionals = syntax.includes('\\if') ? literalTexConditionalRanges(syntax, preamble, true) : [];
+  const documentEnd = [...syntax.matchAll(/\\end\s*\{\s*document\s*\}/g)].find(({ index }) =>
+    !isEscapedByBackslash(syntax, index) &&
+    !preamble.some(({ start, end }) => start <= index && index < end) &&
+    !outerConditionals.some(({ start, end }) => start <= index && index < end)
+  )?.index ?? source.length;
+  const redefinedPic = [...syntax.matchAll(/\\(?:[egx]?def|let|newcommand|renewcommand|providecommand|DeclareRobustCommand)\b\s*\*?\s*(?:\{\s*)?\\pic(?![A-Za-z@])/g)]
+    .find(({ index }) => !isEscapedByBackslash(syntax, index))?.index ?? source.length;
+  const visit = (statements: TikzStatement[]) => {
+    for (const statement of statements) {
+      if (statement.decidability !== 'class-a') continue;
+      const { span } = statement;
+      if (statement.head === '\\pic' && span.lineEnd > span.lineStart && span.start < redefinedPic) {
+        spans.set(span.start, span);
+      }
+      if (statement.kind === 'scope' || statement.kind === 'layer') visit(statement.children);
+    }
+  };
+  for (const picture of cst.pictures) {
+    const { start, end } = picture.span;
+    if (picture.closed && end <= documentEnd && syntax[start] === '\\' &&
+        !outerConditionals.some((span) => span.start <= start && start < span.end)) {
+      visit(picture.statements);
+    }
+  }
+  return spans;
+}
+
 function replaceTrailingBracedLabel(cmd: string, nextLabel: string): string | null {
   let bracketDepth = 0;
   for (let i = 0; i < cmd.length; i++) {
@@ -2221,6 +2272,8 @@ export function parseScenePackageObjects(source: string): RecognizedPackageObjec
 
   inTikz = false;
   const scopeTransforms: string[] = [];
+  let lineStarts: number[] | undefined;
+  let multilinePicSpans: Map<number, CharSpan> | undefined;
   for (let i = 0; i < lines.length; i++) {
     const lineNum = i + 1;
     const rawLine = lines[i];
@@ -2382,8 +2435,22 @@ export function parseScenePackageObjects(source: string): RecognizedPackageObjec
     }
 
     // 1.6. SC-GEO-008: `\pic[<opts>] {angle=<A>--<B>--<C>};` or `{right angle=<A>--<B>--<C>};`
-    if (cmd.startsWith('\\pic')) {
-      const pic = parsePicAngleFromCommand(cmd);
+    if (/^\\pic\b/.test(cmd)) {
+      let pic = parsePicAngleFromCommand(cmd);
+      let commandSpan: CharSpan | undefined;
+      let rawSnippet = cmd;
+      if (!pic && !findStatementEnd(cmd, 0, cmd.length).hasSemicolon) {
+        lineStarts ??= computeLineStarts(source);
+        multilinePicSpans ??= findMultilinePicSpans(source);
+        const command = resolveObjectCommandSpan(rawLine, objectId, lineNum)?.span;
+        if (command) {
+          commandSpan = multilinePicSpans.get(lineStarts[i] + command.start);
+          if (commandSpan) {
+            rawSnippet = source.slice(commandSpan.start, commandSpan.end);
+            pic = parsePicAngleFromCommand(maskCommentsPreservingOffsets(rawSnippet));
+          }
+        }
+      }
       if (pic) {
         const ptB = statePositions.get(pic.vB) ?? { x: 0, y: 0 };
         results.push({
@@ -2392,8 +2459,9 @@ export function parseScenePackageObjects(source: string): RecognizedPackageObjec
           packageOwner: 'angles',
           roadmapStage: 'ST-SCI',
           startLine: lineNum,
-          endLine: lineNum,
-          rawSnippet: cmd,
+          endLine: commandSpan?.lineEnd ?? lineNum,
+          rawSnippet,
+          ...(commandSpan ? { commandSpan } : {}),
           x1Cm: ptB.x,
           y1Cm: ptB.y,
           x2Cm: ptB.x,
@@ -3219,6 +3287,9 @@ export function translatePackageObjectInSource(
         'Команда использует относительные координаты (+ / ++); перенос отключён для сохранения относительной записи (SC-PATH-004).',
     };
   }
+  if (obj.commandSpan) {
+    return { ok: false, nextSource: source, summaryRu: 'Положение угла задано тремя именованными точками.' };
+  }
   const spanInfo = resolveObjectCommandSpan(origLine, obj.objectId, obj.startLine);
   if (!spanInfo) {
     return {
@@ -3506,7 +3577,10 @@ export function patchPackageObjectInSource(
   let nextCmd = span.text;
 
   if (obj.kind === 'tikz-pic-angle') {
-    const pic = parsePicAngleFromCommand(nextCmd);
+    const start = obj.commandSpan?.start ?? computeLineStarts(source)[obj.startLine - 1] + span.start;
+    const end = obj.commandSpan?.end ?? start + span.text.length;
+    const original = source.slice(start, end);
+    const pic = parsePicAngleFromCommand(maskCommentsPreservingOffsets(original));
     if (!pic) {
       return {
         ok: false,
@@ -3514,11 +3588,12 @@ export function patchPackageObjectInSource(
         summaryRu: 'Не удалось разобрать команду \\pic {angle=...}.',
       };
     }
-    const originalTripleBlock = nextCmd.slice(pic.specOpenBrace, pic.specCloseBrace + 1);
+    const originalTripleBlock = original.slice(pic.specOpenBrace, pic.specCloseBrace + 1);
     let optsContent =
       pic.optsOpenBracket >= 0
-        ? nextCmd.slice(pic.optsOpenBracket + 1, pic.optsCloseBracket)
+        ? original.slice(pic.optsOpenBracket + 1, pic.optsCloseBracket)
         : '';
+    const options: Array<[PicOptionKey, string]> = [];
 
     if (patch.angleRadius !== undefined) {
       const rTrim = patch.angleRadius.trim();
@@ -3529,7 +3604,7 @@ export function patchPackageObjectInSource(
           summaryRu: `Недопустимый радиус угла «${patch.angleRadius}» (ожидается pt/mm/cm).`,
         };
       }
-      optsContent = upsertKeyInOptionList(optsContent, 'angle radius', rTrim);
+      options.push(['angle radius', rTrim]);
     }
     if (patch.angleEccentricity !== undefined) {
       const eTrim = patch.angleEccentricity.trim();
@@ -3540,7 +3615,7 @@ export function patchPackageObjectInSource(
           summaryRu: `Недопустимый коэффициент angle eccentricity «${patch.angleEccentricity}».`,
         };
       }
-      optsContent = upsertKeyInOptionList(optsContent, 'angle eccentricity', eTrim);
+      options.push(['angle eccentricity', eTrim]);
     }
     if (patch.strokeColor !== undefined) {
       const cTrim = patch.strokeColor.trim();
@@ -3551,7 +3626,7 @@ export function patchPackageObjectInSource(
           summaryRu: `Недопустимое значение draw=«${patch.strokeColor}».`,
         };
       }
-      optsContent = upsertKeyInOptionList(optsContent, 'draw', cTrim);
+      options.push(['draw', cTrim]);
     }
     if (patch.fillColor !== undefined) {
       const fTrim = patch.fillColor.trim();
@@ -3562,7 +3637,7 @@ export function patchPackageObjectInSource(
           summaryRu: `Недопустимое значение fill=«${patch.fillColor}».`,
         };
       }
-      optsContent = upsertKeyInOptionList(optsContent, 'fill', fTrim);
+      options.push(['fill', fTrim]);
     }
     const nextQuote =
       patch.angleQuoteLabel !== undefined ? patch.angleQuoteLabel : patch.labelLatex;
@@ -3574,9 +3649,18 @@ export function patchPackageObjectInSource(
           summaryRu: 'Подпись угла содержит кавычки ", неэкранированный %, несбалансированные скобки или перевод строк.',
         };
       }
-      optsContent = upsertQuoteLabelInOptionList(optsContent, nextQuote);
+      options.push([null, nextQuote]);
     }
 
+    for (const [key, value] of options) {
+      const updated = upsertPicOption(optsContent, key, value);
+      if (updated === undefined) {
+        return { ok: false, nextSource: source, summaryRu: 'У параметра угла нет однозначного диапазона правки.' };
+      }
+      optsContent = updated;
+    }
+
+    nextCmd = original;
     if (pic.optsOpenBracket >= 0) {
       nextCmd =
         nextCmd.slice(0, pic.optsOpenBracket + 1) +
@@ -3595,14 +3679,14 @@ export function patchPackageObjectInSource(
       };
     }
 
-    const line = origLine.slice(0, span.start) + nextCmd + origLine.slice(span.end);
-    const res = applyCheckedLineRangePatch(
-      source,
-      obj.startLine,
-      obj.startLine,
-      [line],
-      'Обновлены параметры \\pic {angle}'
-    );
+    const res = applyCheckedSourcePatch(source, {
+      startOffset: start,
+      endOffset: end,
+      replacement: nextCmd,
+      expectedText: original,
+      lineEndingPolicy: 'exact',
+      descriptionRu: 'Обновлены параметры \\pic {angle}',
+    });
     return {
       ok: res.ok,
       nextSource: res.nextSource,
@@ -3825,6 +3909,16 @@ export function deletePackageObjectFromSource(
   if (!obj) {
     return { ok: false, nextSource: source, summaryRu: 'Объект не найден.' };
   }
+  if (obj.commandSpan) {
+    const res = applyCheckedSourcePatch(source, {
+      startOffset: obj.commandSpan.start,
+      endOffset: obj.commandSpan.end,
+      expectedText: obj.rawSnippet,
+      replacement: '',
+      descriptionRu: 'Удалена команда \\pic {angle}',
+    });
+    return { ok: res.ok, nextSource: res.nextSource, summaryRu: res.errorRu ?? res.descriptionRu };
+  }
   if (obj.kind !== 'pgfplots-axis' && obj.startLine === obj.endLine) {
     const lines = source.split(/\r?\n/);
     const origLine = lines[obj.startLine - 1];
@@ -4007,7 +4101,11 @@ const LITERAL_TEX_CONDITIONALS = new Set([
   '\\ifcase', '\\ifdefined', '\\ifcsname', '\\iffontchar',
 ]);
 
-function literalTexConditionalRanges(source: string, opaqueRanges: readonly DataDependencySourceRange[]) {
+function literalTexConditionalRanges(
+  source: string,
+  opaqueRanges: readonly DataDependencySourceRange[],
+  includeUnclosed = false
+) {
   const ranges: DataDependencySourceRange[] = [];
   const opens: number[] = [];
   let opaqueIndex = 0;
@@ -4058,6 +4156,7 @@ function literalTexConditionalRanges(source: string, opaqueRanges: readonly Data
       pos = readControlWord(source, pos, limit)?.end ?? Math.min(limit, pos + (source[pos] === '\\' ? 2 : 1));
     }
   }
+  if (includeUnclosed && opens.length > 0) ranges.push({ start: opens[0], end: limit });
   return ranges;
 }
 

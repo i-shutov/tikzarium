@@ -757,6 +757,68 @@ test('SC-GEO-008: tikz-pic-angle parses angle & right angle and strictly preserv
   assert.equal(patchPackageObjectInSource(docLf, angles[0].objectId, { angleQuoteLabel: 'bad"quote' }).ok, false);
 });
 
+test('SV-005 exposes both multiline angles and edits only the chosen radius', () => {
+  const source = fs.readFileSync(new URL(
+    '../../../../roadmap/Tikzarium_Scientific_142_R4/fixtures/SR/SV-005/figure.tex',
+    import.meta.url
+  ), 'utf8');
+  const angles = parseScenePackageObjects(source).filter((object) => object.kind === 'tikz-pic-angle');
+  assert.deepEqual(angles.map(({ startLine, endLine, props }) =>
+    [startLine, endLine, props?.vA, props?.vB, props?.vC, props?.angleRadius]), [
+    [48, 50, 'F1', 'O', 'S3', '1cm'],
+    [53, 55, 'S1', 'O', 'F2', '1cm'],
+  ]);
+  const edited = patchPackageObjectInSource(source, angles[0].objectId, { angleRadius: '1.35cm' });
+  assert.ok(edited.ok && edited.inversePatch);
+  assert.equal(edited.nextSource, source.replace('angle radius = 1cm,', 'angle radius = 1.35cm,'));
+  assert.equal(applyCheckedSourcePatch(edited.nextSource, edited.inversePatch).nextSource, source);
+});
+
+test('multiline angle commands preserve CRLF, comments, and adjacent commands', () => {
+  const command = [
+    '\\pic [draw, % размер, закрывающая скобка ]',
+    '  angle radius = 1cm % комментарий, angle radius=9cm',
+    '] {angle=A--O--B};',
+  ].join('\r\n');
+  const source = [
+    '\\begin{tikzpicture}',
+    `  \\draw (0,0) -- (1,1); ${command} \\draw (1,1) -- (2,1); % сосед`,
+    '\\end{tikzpicture}',
+    '',
+  ].join('\r\n');
+  const angle = parseScenePackageObjects(source).find((object) => object.kind === 'tikz-pic-angle');
+  assert.ok(angle);
+  assert.equal(angle.props?.angleRadius, '1cm');
+  const changed = patchPackageObjectInSource(source, angle.objectId, { angleRadius: '2cm' });
+  assert.ok(changed.ok);
+  assert.equal(changed.nextSource, source.replace('radius = 1cm', 'radius = 2cm'));
+  assert.equal(deletePackageObjectFromSource(source, angle.objectId).nextSource, source.replace(command, ''));
+  assert.equal(translatePackageObjectInSource(source, angle.objectId, 1, 1).ok, false);
+
+  const duplicate = source.replace('angle radius = 1cm %', 'angle radius = 1cm, angle radius=2cm %');
+  assert.equal(patchPackageObjectInSource(duplicate, angle.objectId, { angleRadius: '3cm' }).ok, false);
+  const absoluteAlias = duplicate.replace('angle radius=2cm', '/tikz/angle radius=2cm');
+  assert.equal(patchPackageObjectInSource(absoluteAlias, angle.objectId, { angleRadius: '3cm' }).ok, false);
+  const quotes = source.replace('draw, %', 'draw, "$a$", "$b$", %');
+  const relabelled = patchPackageObjectInSource(quotes, angle.objectId, { angleQuoteLabel: '$c$' });
+  assert.ok(relabelled.ok);
+  assert.equal(relabelled.nextSource, quotes.replace('"$a$"', '"$c$"'));
+});
+
+test('multiline angles in skipped pictures or after local redefinition stay out of the Inspector', () => {
+  const command = '\\pic [draw,\n  angle radius=1cm] {angle=A--O--B};';
+  const picture = `\\begin{tikzpicture}\n${command}\n\\end{tikzpicture}\n`;
+  const inactive = [
+    `\\iffalse\n${picture}\\fi\n${picture}`,
+    `\\begin{comment}\nAn inline \\end{comment} mention.\n\\end{comment}\t\n${picture}\\end{comment} \n${picture}`,
+    `\\begin{document}\n${picture}\\end{document}\n${picture}`,
+    `\\begin{tikzpicture}\n\\def\\pic[#1]#2;{}\n${command}\n\\end{tikzpicture}\n${picture}`,
+    `\\begin{tikzpicture}\n\\iftrue\n\\def\\pic[#1]#2;{}\n\\fi\n${command}\n\\end{tikzpicture}`,
+  ];
+  assert.deepEqual(inactive.map((source) => parseScenePackageObjects(source)
+    .filter((object) => object.kind === 'tikz-pic-angle').length), [1, 1, 1, 0, 0]);
+});
+
 test('SC-PATH-009: parseArrowTipGeometry and patchArrowTipGeometryInSource validate dims and preserve coords', () => {
   const docCrlf = [
     '\\begin{tikzpicture}',
