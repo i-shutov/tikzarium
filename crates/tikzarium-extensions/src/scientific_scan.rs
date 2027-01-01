@@ -653,6 +653,28 @@ fn reviewed_dimline_import(word: &str, names: &str, options: Option<&str>) -> bo
     }
 }
 
+fn reviewed_dimline_settings(word: &str, setting: &str) -> bool {
+    let reviewed = match word {
+        "tikzset" => {
+            r"add reference/.style={insert path={coordinate [pos=0,xshift=-0.5\pgflinewidth,yshift=-0.5\pgflinewidth] (#1 south west)
+                coordinate [pos=1,xshift=0.5\pgflinewidth,yshift=0.5\pgflinewidth] (#1 north east)
+                coordinate [pos=.5] (#1 center)
+                (#1 south west |- #1 north east) coordinate (#1 north west)
+                (#1 center |- #1 north east) coordinate (#1 north)
+                (#1 center |- #1 south west) coordinate (#1 south)
+                (#1 south west -| #1 north east) coordinate (#1 south east)
+                (#1 center -| #1 south west) coordinate (#1 west)
+                (#1 center -| #1 north east) coordinate (#1 east)
+            }}"
+        }
+        "pgfplotsset" => "compat=1.17",
+        _ => return false,
+    };
+    setting
+        .split_ascii_whitespace()
+        .eq(reviewed.split_ascii_whitespace())
+}
+
 /// These two local SV-035 macros describe a path and an arrow decoration. Do
 /// not interpret their definitions or grant general macro expansion ownership.
 fn reviewed_dimline_fixture_macro(name: &str, definition: &str) -> bool {
@@ -1067,6 +1089,8 @@ pub fn scan_scientific_source(
     let mut scoped_grouping_is_opaque = false;
     let mut dimline_context_is_opaque = text.contains("^^") || text.contains("/dimline");
     let mut has_dimline_package = false;
+    let mut dimline_document_open = false;
+    let mut dimline_document_ended = false;
     let mut has_dimline_fixture_path = false;
     let mut has_dimline_fixture_arrow = false;
     let mut dimline_font_operand = None;
@@ -1222,6 +1246,11 @@ pub fn scan_scientific_source(
             word,
             "tikzset" | "pgfplotsset" | "pgfplotstableset" | "pgfkeys" | "pgfmathsetmacro"
         ) {
+            if !dimline_context_is_opaque {
+                dimline_context_is_opaque = picture_depth != 0
+                    || !environment_at(text, next)
+                        .is_some_and(|(setting, _)| reviewed_dimline_settings(word, setting));
+            }
             i = skip_macro_body(text, next, 1).ok_or(ScanRefusal::UnbalancedSource)?;
             continue;
         }
@@ -1270,8 +1299,22 @@ pub fn scan_scientific_source(
         if (word == "begin" || word == "end")
             && let Some((env, end)) = environment_at(text, next)
         {
+            if env == "document" {
+                dimline_document_ended |= word == "end";
+                dimline_document_open = !dimline_document_ended;
+            }
             if !matches!(env, "document" | "tikzpicture" | "scope") {
                 dimline_context_is_opaque = true;
+            }
+            if word == "begin" && matches!(env, "tikzpicture" | "scope") {
+                dimline_context_is_opaque |= match trailing_options(text, end) {
+                    Ok((None, _)) => false,
+                    Ok((Some(range), _)) if env == "tikzpicture" => !text[range]
+                        .trim()
+                        .strip_prefix("scale=")
+                        .is_some_and(finite_decimal_literal),
+                    _ => true,
+                };
             }
             if unowned_groups.is_empty()
                 && !matches!(
@@ -1490,6 +1533,7 @@ pub fn scan_scientific_source(
             picture_depth == 1 && parent_axis.is_none() && unowned_groups.is_empty();
         let confidence = if kind == ScientificKind::Dimline
             && !(direct_picture_statement
+                && dimline_document_open
                 && has_dimline_package
                 && options.is_some()
                 && preceding_statement_end
@@ -2707,10 +2751,43 @@ mod scoped_descriptor_tests {
             SV035.replacen(r"\dimline [", r"\other \dimline [", 1),
             SV035.replacen(r"\dimline [", r"\iffalse \dimline [", 1),
             SV035.replacen(r"\dimline [", r"\renewcommand{\dimline}{}\dimline [", 1),
+            SV035.replacen(
+                r"\begin{document}",
+                r"\tikzset{every picture/.append style={execute at begin picture={\renewcommand{\dimline}[4][]{}}}}\begin{document}",
+                1,
+            ),
+            SV035.replacen(
+                r"\usepackage{tikz-dimline}",
+                r"\tikzset{every picture/.append style={execute at begin picture={\let\dimline\relax}}}\usepackage{tikz-dimline}",
+                1,
+            ),
+            SV035.replacen(
+                "scale=0.8",
+                r"scale=0.8,execute at begin picture={\renewcommand{\dimline}[4][]{}}",
+                1,
+            ),
             SV035.replacen("([shift={(0.15,-1)}]A)", "(0,0)", 1),
         ] {
             assert_eq!(
                 literal_key_value(view(&opaque), &dimlines(&opaque)[0], DIMLINE_START),
+                Err(EditRefusal::Opaque)
+            );
+        }
+    }
+
+    #[test]
+    fn dimlines_after_end_document_are_not_editable() {
+        let (_, picture) = SV035.split_once(r"\begin{document}").unwrap();
+        let (picture, _) = picture.split_once(r"\end{document}").unwrap();
+        let with_inactive_copy = format!("{SV035}\n{picture}");
+        let instances = dimlines(&with_inactive_copy);
+        assert_eq!(instances.len(), 4);
+        for instance in &instances[..2] {
+            assert!(literal_key_value(view(&with_inactive_copy), instance, DIMLINE_START).is_ok());
+        }
+        for instance in &instances[2..] {
+            assert_eq!(
+                literal_key_value(view(&with_inactive_copy), instance, DIMLINE_START),
                 Err(EditRefusal::Opaque)
             );
         }
