@@ -84,14 +84,18 @@ function isCoordinateOnlyInsertPath(raw: string) {
   return hasDeclaration;
 }
 
-function containsOpaqueSetting(entry: PgfKeyEntry) {
-  const handler = /\/\s*\.\s*(.+)$/.exec(entry.keyRaw)?.[1];
+function settingHandler({ keyRaw }: PgfKeyEntry) {
+  return /\/\s*\.\s*(.+)$/.exec(keyRaw)?.[1];
+}
+
+function isInspectableSetting(entry: PgfKeyEntry, insideStyleBody = false) {
+  const handler = settingHandler(entry);
   if (/^(?:\/(?:tikz|pgfplots)\s*\/\s*)?insert\s+path(?:\s*\/|$)/u.test(entry.keyRaw)) {
-    return entry.keyRaw !== 'insert path' || !isCoordinateOnlyInsertPath(entry.valueRaw ?? '');
+    return insideStyleBody && entry.keyRaw === 'insert path' && isCoordinateOnlyInsertPath(entry.valueRaw ?? '');
   }
   // Braced or TeX-expanded keys can be aliases of the literal key we intend to patch.
-  return /[{}%\\]/.test(entry.keyRaw) || (handler !== undefined
-    && !['style', 'append style', 'prefix style'].includes(handler));
+  return !/[{}%\\]/.test(entry.keyRaw)
+    && (handler === undefined || ['style', 'append style', 'prefix style'].includes(handler));
 }
 
 function nestedSettingText({ keyRaw, valueRaw }: PgfKeyEntry) {
@@ -101,16 +105,17 @@ function nestedSettingText({ keyRaw, valueRaw }: PgfKeyEntry) {
   return /\/\s*\./.test(keyRaw) ? valueRaw : null;
 }
 
-function collectSettingKeys(text: string, keys: Set<string>) {
-  const groups = [{ text, depth: 0 }];
+function collectSettingKeys(text: string, keys: Set<string>, insideStyleBody = false) {
+  const groups = [{ text, depth: 0, insideStyleBody }];
   while (groups.length > 0) {
-    const { text, depth } = groups.pop()!;
+    const group = groups.pop()!;
+    const { text, depth } = group;
     if (depth > 16) return false;
     for (const entry of parsePgfKeysAst(text)) {
-      if (containsOpaqueSetting(entry)) return false;
+      if (!isInspectableSetting(entry, group.insideStyleBody)) return false;
       keys.add(normalizedKey(entry));
       const nested = nestedSettingText(entry);
-      if (nested !== null) groups.push({ text: nested, depth: depth + 1 });
+      if (nested !== null) groups.push({ text: nested, depth: depth + 1, insideStyleBody: settingHandler(entry) === 'style' });
     }
   }
   return true;
@@ -177,16 +182,23 @@ export function resolvePgfplotsAxisOptions(source: string, selected: SelectedAxi
   const bracket = axis.optionsSpan;
   if (!bracket && source[skipWsAndComments(source, axis.bodyStart, axis.bodyEnd)] === '[') return null;
   const entries = bracket ? parsePgfKeysAst(bracket.raw.slice(1, -1), bracket.start + 1) : [];
-  if (entries.some(containsOpaqueSetting)) return null;
+  if (!entries.every((entry) => isInspectableSetting(entry))) return null;
   const outsideKeys = externalSettingKeys(source);
   if (!outsideKeys) return null;
 
   const localStyleKeys = new Set<string>();
-  const knownLocalStyles = entries.every((entry) => {
-    if (!/\/\s*\./.test(entry.keyRaw)) return true;
+  let knownLocalStyles = true;
+  for (const entry of entries) {
+    const handler = settingHandler(entry);
     const styleText = nestedSettingText(entry);
-    return styleText === null || collectSettingKeys(styleText, localStyleKeys);
-  });
+    if (styleText === null) continue;
+    const mentionsInsertPath = /\binsert\s+path\s*[=/]/u.test(styleText);
+    if (!handler && !mentionsInsertPath) continue;
+    if (!collectSettingKeys(styleText, localStyleKeys, handler === 'style')) {
+      if (mentionsInsertPath) return null;
+      knownLocalStyles = false;
+    }
+  }
   return { axis, entries, outsideKeys, localStyleKeys: knownLocalStyles ? localStyleKeys : null };
 }
 

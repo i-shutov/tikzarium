@@ -222,10 +222,23 @@ test('executable, ambiguous or redefined insert paths keep axis options opaque',
     'insert path/.style={axis x line=top}',
     '/tikz/insert path/.code={\\pgfkeys{/pgfplots/axis x line=top}}',
     'insert path=\\deferred',
+    `insert path={${coordinate}}`,
+    `arbitrary group={insert path={${coordinate}}}`,
+    `reference/.append style={insert path={${coordinate}}}`,
   ]) {
     const source = `\\tikzset{${setting}}\n` + twoAxes;
     assert.equal(resolvePgfplotsAxisOptions(source, selectAxis(source, 1)), null, setting);
   }
-  const local = twoAxes.replace('title={Вторая}', 'insert path={\\pgfextra{\\later}}');
-  assert.equal(resolvePgfplotsAxisOptions(local, selectAxis(local, 1)), null);
+  for (const setting of [
+    'insert path={\\pgfextra{\\later}}',
+    `insert path={${coordinate}}`,
+    `ordinary group={insert path={${coordinate}}}`,
+    `reference/.style={ordinary group={insert path={${coordinate}}}}`,
+  ]) {
+    const local = twoAxes.replace('title={Вторая}', setting);
+    assert.equal(resolvePgfplotsAxisOptions(local, selectAxis(local, 1)), null, setting);
+  }
+  const localStyle = twoAxes.replace('title={Вторая}', `reference/.style={insert path={${coordinate}}}`);
+  assert.equal(editAxis(localStyle, 1, 'axis x line', 'top').nextSource,
+    localStyle.replace('axis x line = bottom', 'axis x line = top'));
 });
