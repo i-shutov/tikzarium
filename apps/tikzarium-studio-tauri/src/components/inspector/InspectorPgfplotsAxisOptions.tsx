@@ -2,7 +2,8 @@ import { useMemo, useState } from 'react';
 import type { RecognizedPackageObject } from '../../domain/packageCanvasSemantics';
 import { computeSourceDigest } from '../../domain/sourceDigest';
 import {
-  findMatchingBrace, parsePgfKeysAst, planPatchPgfplotsAxis, readControlWord, scanPgfplotsAxes,
+  findMatchingBrace, findMatchingBracket, findMatchingParen, parsePgfKeysAst, planPatchPgfplotsAxis,
+  readControlWord, scanPgfplotsAxes,
   skipLineComment, skipWsAndComments, trySkipVerb, trySkipVerbatimEnv,
 } from '../../domain/tikz-cst';
 import type { PgfKeyEntry } from '../../domain/tikz-cst';
@@ -36,20 +37,65 @@ export function isCartesianPgfplotsAxis(environment: string | undefined) {
 const literalNumber = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/;
 const literalLabel = /^[\p{L}\p{M}\p{N} .+:/()−–-]+$/u;
 const literalAxisLabel = /^[\p{L}\p{M}\p{N} .,+:/()\[\]−–—-]*$/u;
+const referenceAnchor = /^#1\s+(?:center|east|west|(?:north|south)(?:\s+(?:east|west))?)$/u;
+const pathShift = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:pt|mm|cm|in|bp|sp|em|ex|\\pgflinewidth)$/u;
 type SelectedAxis = Pick<RecognizedPackageObject, 'kind' | 'axisEnv' | 'startLine' | 'endLine' | 'rawSnippet'>;
 
 function normalizedKey(entry: PgfKeyEntry) {
   return entry.keyRaw.replace(/^\/pgfplots\s*\/\s*/, '').split(/\/\s*\./, 1)[0].trim().replace(/\*$/, '');
 }
 
+function isCoordinateOnlyInsertPath(raw: string) {
+  const end = raw.length - 1;
+  if (end < 1 || raw.length > 4096 || raw.includes('%') || findMatchingBrace(raw, 0, raw.length) !== raw.length) {
+    return false;
+  }
+  let offset = skipWsAndComments(raw, 1, end);
+  let hasDeclaration = false;
+  // The R4 reference style inserts coordinate declarations and orthogonal projections.
+  // Parse the entire path so an executable or dynamically resolved tail remains opaque.
+  while (offset < end) {
+    const declaration = raw.startsWith('coordinate', offset);
+    if (declaration) {
+      hasDeclaration = true;
+      offset = skipWsAndComments(raw, offset + 'coordinate'.length, end);
+      if (raw[offset] === '[') {
+        const close = findMatchingBracket(raw, offset, end);
+        if (close < 0) return false;
+        const options = parsePgfKeysAst(raw.slice(offset + 1, close - 1));
+        if (new Set(options.map(({ keyRaw }) => keyRaw)).size !== options.length) return false;
+        const safeOptions = options.every(({ keyRaw, valueRaw }) => {
+          if (!valueRaw) return false;
+          if (keyRaw === 'pos') return literalNumber.test(valueRaw) && Number.isFinite(Number(valueRaw));
+          return (keyRaw === 'xshift' || keyRaw === 'yshift') && pathShift.test(valueRaw);
+        });
+        if (!safeOptions) return false;
+        offset = skipWsAndComments(raw, close, end);
+      }
+    }
+    const close = findMatchingParen(raw, offset, end);
+    if (close < 0) return false;
+    const anchors = raw.slice(offset + 1, close - 1).trim().split(/\s*(?:\|-|-\|)\s*/u);
+    if (anchors.length > (declaration ? 1 : 2) || !anchors.every((anchor) => referenceAnchor.test(anchor))) {
+      return false;
+    }
+    offset = skipWsAndComments(raw, close, end);
+  }
+  return hasDeclaration;
+}
+
 function containsOpaqueSetting(entry: PgfKeyEntry) {
   const handler = /\/\s*\.\s*(.+)$/.exec(entry.keyRaw)?.[1];
+  if (/^(?:\/(?:tikz|pgfplots)\s*\/\s*)?insert\s+path(?:\s*\/|$)/u.test(entry.keyRaw)) {
+    return entry.keyRaw !== 'insert path' || !isCoordinateOnlyInsertPath(entry.valueRaw ?? '');
+  }
   // Braced or TeX-expanded keys can be aliases of the literal key we intend to patch.
   return /[{}%\\]/.test(entry.keyRaw) || (handler !== undefined
     && !['style', 'append style', 'prefix style'].includes(handler));
 }
 
 function nestedSettingText({ keyRaw, valueRaw }: PgfKeyEntry) {
+  if (keyRaw === 'insert path') return null;
   if (!valueRaw?.includes('=')) return null;
   if (valueRaw.startsWith('{') && valueRaw.endsWith('}')) return valueRaw.slice(1, -1);
   return /\/\s*\./.test(keyRaw) ? valueRaw : null;

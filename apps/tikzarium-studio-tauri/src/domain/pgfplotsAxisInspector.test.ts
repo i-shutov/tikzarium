@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import {
   planPgfplotsAxisOptionEdit,
@@ -168,4 +169,63 @@ test('Y ticks and existing axis placement edits keep the other axis settings', (
   assert.equal(editAxis(combined, 1, 'axis lines', 'middle').nextSource,
     combined.replace('axis lines = {box}', 'axis lines = {middle}'));
   assert.match(editAxis(combined, 1, 'axis y line', 'left').errorRu ?? '', /исходнике/);
+});
+
+for (const [id, line, before, after] of [
+  ['SV-002', 59, 'middle', 'bottom'],
+  ['SV-013', 53, 'bottom', 'top'],
+  ['SV-014', 53, 'middle', 'bottom'],
+  ['SV-015', 45, 'bottom', 'top'],
+  ['SV-030', 50, 'bottom', 'top'],
+] as const) {
+  test(`${id} moves only the X axis with its coordinate reference style intact`, () => {
+    const source = readFileSync(new URL(
+      `../../../../roadmap/Tikzarium_Scientific_142_R4/fixtures/SR/${id}/figure.tex`, import.meta.url,
+    ), 'utf8');
+    const oldOption = `axis x line=${before}`;
+    const newOption = `axis x line=${after}`;
+    assert.ok(source.includes('add reference/.style={insert path={coordinate'));
+    assert.equal(source.split(oldOption).length, 2);
+    assert.ok(source.split('\n')[line - 1].includes(oldOption));
+    const patch = editAxis(source, 0, 'axis x line', after);
+    assert.equal(patch.nextSource, source.replace(oldOption, newOption), patch.errorRu);
+    const history = commitSourceChange(
+      createSourceTransactionState(source), patch.nextSource, 'axis x line', { expectedDigest: computeSourceDigest(source) },
+    );
+    assert.ok(history.changed);
+    assert.equal(history.state.entries.length, 2);
+    assert.equal(getActiveSourceEntry(undoSourceTransaction(history.state)).source, source);
+  });
+}
+
+test('executable, ambiguous or redefined insert paths keep axis options opaque', () => {
+  const coordinate = 'coordinate [pos=0,xshift=-0.5\\pgflinewidth] (#1 south west)';
+  for (const body of [
+    coordinate + ' \\pgfextra{\\pgfkeys{/pgfplots/axis x line=top}}',
+    coordinate + ' \\pgfkeys{/pgfplots/axis x line=top}',
+    coordinate + ' \\later',
+    'coordinateAlias (#1 south west)',
+    'coordinate [/pgfplots/axis x line=top] (#1 south west)',
+    'coordinate [execute at begin node={\\later}] (#1 south west)',
+    'coordinate [xshift=0.5\\authorLength] (#1 south west)',
+    'coordinate [pos=\\later] (#1 south west)',
+    'coordinate [pos=0,pos=1] (#1 south west)',
+    'coordinate [pos=0 (#1 south west)',
+    'coordinate (#1 south west) (#2 east)',
+    coordinate + ' ; \\node {tail}',
+    coordinate + ' % continuation\n(#1 east)',
+  ]) {
+    const source = `\\tikzset{reference/.style={insert path={${body}}}}\n` + twoAxes;
+    assert.equal(resolvePgfplotsAxisOptions(source, selectAxis(source, 1)), null, body);
+  }
+  for (const setting of [
+    'insert path/.style={axis x line=top}',
+    '/tikz/insert path/.code={\\pgfkeys{/pgfplots/axis x line=top}}',
+    'insert path=\\deferred',
+  ]) {
+    const source = `\\tikzset{${setting}}\n` + twoAxes;
+    assert.equal(resolvePgfplotsAxisOptions(source, selectAxis(source, 1)), null, setting);
+  }
+  const local = twoAxes.replace('title={Вторая}', 'insert path={\\pgfextra{\\later}}');
+  assert.equal(resolvePgfplotsAxisOptions(local, selectAxis(local, 1)), null);
 });
