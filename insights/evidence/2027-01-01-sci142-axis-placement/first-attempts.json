@@ -1,0 +1,199 @@
+[
+  {
+    "case": "SV-002",
+    "sourceSha": "37140a5c82ea4530acd0f31f9eb1347024928616",
+    "status": "FAIL",
+    "step": "edit SV-002",
+    "failure": "Error: Timed out: Selected axis placement after commit\n    at until (C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-37140a5-26372a60\\native-l3axis002\\native-sci142-axis-placement.cjs:66:9)\n    at async selectAndEdit (C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-37140a5-26372a60\\native-l3axis002\\native-sci142-axis-placement.cjs:229:7)\n    at async main (C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-37140a5-26372a60\\native-l3axis002\\native-sci142-axis-placement.cjs:485:25)",
+    "nativeIpc": [
+      {
+        "command": "tz_render_pdf_underlay",
+        "status": 200,
+        "ok": true,
+        "sourceDigest": "86c3b0493df8737f63a38bd2040b8963707e1d188e200f651008c222176fd396",
+        "revision": 1,
+        "dependenciesCount": 176,
+        "dependencyHashesVerified": true,
+        "diagnostic": null,
+        "diagnostics": [
+          {
+            "file": null,
+            "line": null,
+            "severity": "warning",
+            "message": "Package shellesc Warning: Shell escape disabled on input line 73."
+          },
+          {
+            "file": null,
+            "line": null,
+            "severity": "warning",
+            "message": "Package inputenc Warning: inputenc package ignored with utf8 based engines."
+          }
+        ],
+        "responseHasPdf": true,
+        "responseHasRaster": true
+      }
+    ],
+    "phases": [
+      "SV-002-before"
+    ],
+    "archiveSha256": "4287b645493a087ec0b207910affcec01042a68054b35db65a01808f5728d632"
+  },
+  {
+    "case": "SV-013",
+    "sourceSha": "37140a5c82ea4530acd0f31f9eb1347024928616",
+    "status": "FAIL",
+    "step": "edit SV-013",
+    "failure": "Error: Timed out: Selected axis placement after commit\n    at until (C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-37140a5-26372a60\\native-l3axis013\\native-sci142-axis-placement.cjs:66:9)\n    at async selectAndEdit (C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-37140a5-26372a60\\native-l3axis013\\native-sci142-axis-placement.cjs:229:7)\n    at async main (C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-37140a5-26372a60\\native-l3axis013\\native-sci142-axis-placement.cjs:485:25)",
+    "nativeIpc": [
+      {
+        "command": "tz_render_pdf_underlay",
+        "status": 200,
+        "ok": true,
+        "sourceDigest": "84ac5050ebfc72321361c6ba702bb3e6caadb9779bc70321ad6e8437482d751f",
+        "revision": 1,
+        "dependenciesCount": 176,
+        "dependencyHashesVerified": true,
+        "diagnostic": null,
+        "diagnostics": [
+          {
+            "file": null,
+            "line": null,
+            "severity": "warning",
+            "message": "Package shellesc Warning: Shell escape disabled on input line 73."
+          },
+          {
+            "file": null,
+            "line": null,
+            "severity": "warning",
+            "message": "Package inputenc Warning: inputenc package ignored with utf8 based engines."
+          }
+        ],
+        "responseHasPdf": true,
+        "responseHasRaster": true
+      }
+    ],
+    "phases": [
+      "SV-013-before"
+    ],
+    "archiveSha256": "0132f80d423793b215f5a790e3e610f06c83e050835cff9e18a5b93bd14f0bfa"
+  },
+  {
+    "case": "SV-014",
+    "sourceSha": "37140a5c82ea4530acd0f31f9eb1347024928616",
+    "status": "FAIL",
+    "step": "edit SV-014",
+    "failure": "Error: Timed out: Selected axis placement after commit\n    at until (C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-37140a5-26372a60\\native-l3axis014\\native-sci142-axis-placement.cjs:66:9)\n    at async selectAndEdit (C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-37140a5-26372a60\\native-l3axis014\\native-sci142-axis-placement.cjs:229:7)\n    at async main (C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-37140a5-26372a60\\native-l3axis014\\native-sci142-axis-placement.cjs:485:25)",
+    "nativeIpc": [
+      {
+        "command": "tz_render_pdf_underlay",
+        "status": 200,
+        "ok": true,
+        "sourceDigest": "183f81c4acff426d86a68d3ff25e53237606d41f7c8f65e94b6fe4f8f8402493",
+        "revision": 1,
+        "dependenciesCount": 176,
+        "dependencyHashesVerified": true,
+        "diagnostic": null,
+        "diagnostics": [
+          {
+            "file": null,
+            "line": null,
+            "severity": "warning",
+            "message": "Package shellesc Warning: Shell escape disabled on input line 73."
+          },
+          {
+            "file": null,
+            "line": null,
+            "severity": "warning",
+            "message": "Package inputenc Warning: inputenc package ignored with utf8 based engines."
+          }
+        ],
+        "responseHasPdf": true,
+        "responseHasRaster": true
+      }
+    ],
+    "phases": [
+      "SV-014-before"
+    ],
+    "archiveSha256": "7535fb527ab939a8d2c9ea102b1a93065225671b5b0c6979ac9aee6b266a2390"
+  },
+  {
+    "case": "SV-015",
+    "sourceSha": "37140a5c82ea4530acd0f31f9eb1347024928616",
+    "status": "FAIL",
+    "step": "SV-015-undo",
+    "failure": "Error: Timed out: SV-015-undo: fresh authoritative PNG and PDF for the expected source digest and revision\n    at until (C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-37140a5-26372a60\\native-l3axis015\\native-sci142-axis-placement.cjs:66:9)\n    at async build (C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-37140a5-26372a60\\native-l3axis015\\native-sci142-axis-placement.cjs:333:19)\n    at async main (C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-37140a5-26372a60\\native-l3axis015\\native-sci142-axis-placement.cjs:503:25)",
+    "nativeIpc": [
+      {
+        "command": "tz_render_pdf_underlay",
+        "status": 200,
+        "ok": true,
+        "sourceDigest": "23be2c894f0c4dada7bc7c510d7131bc76b96719ed7249bd08b210097df530e7",
+        "revision": 1,
+        "dependenciesCount": 176,
+        "dependencyHashesVerified": true,
+        "diagnostic": null,
+        "diagnostics": [
+          {
+            "file": null,
+            "line": null,
+            "severity": "warning",
+            "message": "Package shellesc Warning: Shell escape disabled on input line 73."
+          },
+          {
+            "file": null,
+            "line": null,
+            "severity": "warning",
+            "message": "Package inputenc Warning: inputenc package ignored with utf8 based engines."
+          }
+        ],
+        "responseHasPdf": true,
+        "responseHasRaster": true
+      },
+      {
+        "command": "tz_render_pdf_underlay",
+        "status": 200,
+        "ok": true,
+        "sourceDigest": "ce5569bfb69c43e814cbe3d0474f3fde4986e3b28f5e73d11c24d5effcc6d7ba",
+        "revision": 2,
+        "dependenciesCount": 176,
+        "dependencyHashesVerified": true,
+        "diagnostic": null,
+        "diagnostics": [
+          {
+            "file": null,
+            "line": null,
+            "severity": "warning",
+            "message": "Package shellesc Warning: Shell escape disabled on input line 73."
+          },
+          {
+            "file": null,
+            "line": null,
+            "severity": "warning",
+            "message": "Package inputenc Warning: inputenc package ignored with utf8 based engines."
+          }
+        ],
+        "responseHasPdf": true,
+        "responseHasRaster": true
+      },
+      {
+        "command": "tz_render_pdf_underlay",
+        "status": 200,
+        "ok": false,
+        "sourceDigest": "23be2c894f0c4dada7bc7c510d7131bc76b96719ed7249bd08b210097df530e7",
+        "revision": 1,
+        "dependenciesCount": 0,
+        "dependencyHashesVerified": false,
+        "diagnostic": "Cannot verify TeX engine distribution at C:\\DevTools\\MiKTeX\\install\\miktex\\bin\\x64\\xelatex.exe: External tool discovery child exceeded its deadline; offline build refused",
+        "diagnostics": [],
+        "responseHasPdf": false,
+        "responseHasRaster": false
+      }
+    ],
+    "phases": [
+      "SV-015-before",
+      "SV-015-edited",
+      "SV-015-undo"
+    ],
+    "archiveSha256": "5c93c3a9e86985eec139b8c0d361c5eb1c60f3c84c533b887854e078adac7ba1"
+  }
+]
