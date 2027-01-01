@@ -95,6 +95,8 @@ test('only an active top-level preamble declaration owns a formula', () => {
   for (const source of [
     wrap(`\\iffalse\n${declaration}\n\\fi`),
     wrap(`\\ifdefined\\AnotherMacro\n${declaration}\n\\fi`),
+    wrap(`\\newif\\ifshowlevels\n\\ifshowlevels\n${declaration}\n\\fi`),
+    wrap(`\\iftrue\\newif\\ifshowlevels\\fi\n\\ifshowlevels\n${declaration}\n\\fi`),
     wrap(`\\begingroup\n${declaration}\n\\endgroup`),
     wrap(`{ ${declaration} }`),
     wrap(`\\newcommand{\\Wrapper}{${declaration}}`),

@@ -41,6 +41,7 @@ function preambleDefinitionStarts(syntax: string, conditionals: readonly { start
   for (const match of syntax.matchAll(tokens)) {
     const [token, environmentCommand, environment] = match;
     const offset = match.index;
+    if (token === '\\newif') return new Set();
     while (conditionalIndex < conditionals.length && conditionals[conditionalIndex].end <= offset) conditionalIndex++;
     const conditional = conditionals[conditionalIndex];
     if (conditional && conditional.start <= offset) continue;

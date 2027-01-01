@@ -25,7 +25,7 @@ export function InspectorAffineMacroFields({ source, sourceEdit }: {
   if (!mayHaveAffine) return null;
 
   return (
-    <details className="border-b border-[var(--tz-outline)] px-3 py-2 text-[14px]"
+    <details open={expanded} className="border-b border-[var(--tz-outline)] px-3 py-2 text-[14px]"
       data-testid="inspector-affine-macros-card" onToggle={(event) => setExpanded(event.currentTarget.open)}>
       <summary className="cursor-pointer font-semibold">Коэффициенты формул</summary>
       {expanded && indexedSource === source && candidates.length === 0 && (
