@@ -91,6 +91,7 @@ import {
 } from '../domain/packageCanvasSemantics';
 import { listLocalTikzStyleCommands } from '../domain/localTikzStyleEdits';
 import { scanEditableDataPlotStyles } from '../domain/tikz-cst/dataPlotStyleEdits';
+import { scanEditableFormulaPlotDomains } from '../domain/tikz-cst/formulaPlotDomainEdits';
 import { scanEditableForeachTargets } from '../domain/tikz-cst/foreachLiteralEdits';
 import {
   extractPgfLayersAndClips,
@@ -853,7 +854,10 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
     const plots = scanEditableDataPlotStyles(indexedSource).map(({ statementId, lineNumber, resourcePath }) => ({
       statementId, line: lineNumber, title: `График · ${resourcePath}`,
     }));
-    const unique = new Map(listLocalTikzStyleCommands(indexedSource).concat(loops, rangeRows, plots).map((row) => [row.statementId, row]));
+    const formulas = scanEditableFormulaPlotDomains(indexedSource).map(({ statementId, lineNumber, lower, upper }) => ({
+      statementId, line: lineNumber, title: `Формульная кривая · ${lower}:${upper.value}`,
+    }));
+    const unique = new Map(listLocalTikzStyleCommands(indexedSource).concat(loops, rangeRows, plots, formulas).map((row) => [row.statementId, row]));
     return [...unique.values()]
       .map(({ statementId, line, title }): FigureExplorerItem => ({
         id: statementId,
