@@ -87,6 +87,7 @@ import {
   readPackageNodeAnchor,
 } from '../domain/packageCanvasSemantics';
 import { listLocalTikzStyleCommands } from '../domain/localTikzStyleEdits';
+import { scanEditableForeachLists } from '../domain/tikz-cst/foreachLiteralEdits';
 import {
   extractPgfLayersAndClips,
   planDeclarePgfLayer,
@@ -832,22 +833,28 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
 
   const showCstRows = activeTab === 'layers-objects' && treeFilter === 'scopes' && Boolean(onSelectCstStatement);
   const indexedSource = useDeferredValue(showCstRows ? source : undefined);
-  const styleRows = useMemo(() => indexedSource ? listLocalTikzStyleCommands(indexedSource)
-    .map(({ statementId, line, title }): FigureExplorerItem => ({
-      id: statementId,
-      cstStatementId: statementId,
-      kind: 'cst-statement',
-      titleRu: title,
-      packageBadge: 'TikZ',
-      lineNumber: line,
-      depth: 1,
-    })) : [], [indexedSource]);
+  const cstRows = useMemo(() => {
+    if (!indexedSource) return [];
+    const loops = scanEditableForeachLists(indexedSource).map(({ statementId, lineNumber, variables }) => ({
+      statementId, line: lineNumber, title: `Список \\foreach · ${variables.join('/')}`,
+    }));
+    return listLocalTikzStyleCommands(indexedSource).concat(loops)
+      .map(({ statementId, line, title }): FigureExplorerItem => ({
+        id: statementId,
+        cstStatementId: statementId,
+        kind: 'cst-statement',
+        titleRu: title,
+        packageBadge: 'TikZ',
+        lineNumber: line,
+        depth: 1,
+      }));
+  }, [indexedSource]);
   const figureTree = useMemo(() => {
     if (!source) return [];
     const tree = buildFigureStructureTree(source, ownedPrimitives, packageObjects);
-    if (!showCstRows || source !== indexedSource || !styleRows.length) return tree;
-    return tree.concat(styleRows).sort((a, b) => a.lineNumber - b.lineNumber);
-  }, [indexedSource, ownedPrimitives, packageObjects, showCstRows, source, styleRows]);
+    if (!showCstRows || source !== indexedSource || !cstRows.length) return tree;
+    return tree.concat(cstRows).sort((a, b) => a.lineNumber - b.lineNumber);
+  }, [cstRows, indexedSource, ownedPrimitives, packageObjects, showCstRows, source]);
 
   const dataAuditEntries = useMemo(
     () => (source ? inspectDataFileDependencies(source, declaredDataFiles) : []),

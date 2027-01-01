@@ -3,12 +3,14 @@ import { AlertTriangle, Crosshair, Lock, Sparkles, Trash2 } from 'lucide-react';
 import { isImeComposingEvent } from '../StudioModalShell';
 import { computeSourceDigest } from '../../domain/sourceDigest';
 import { readLocalTikzStyleFields } from '../../domain/localTikzStyleEdits';
+import { scanEditableForeachLists } from '../../domain/tikz-cst/foreachLiteralEdits';
 import { getEditableDrawCalcInterpolations, readDrawLineCoordinates } from '../../domain/tikz-cst/drawLineEdits';
 import { readEditablePathCurves } from '../../domain/tikz-cst/pathCurveEdits';
 import { readPathStrokeWidthPreset, TIKZ_STROKE_WIDTH_PRESETS } from '../../domain/tikz-cst/cleanPrimitiveBridge';
 import { InspectorCalcInterpolation } from './InspectorCalcInterpolation';
 import { InspectorPathCurves } from './InspectorPathCurves';
 import { InspectorLocalTikzStyleFields } from './InspectorLocalTikzStyleFields';
+import { InspectorForeachLiteralFields } from './InspectorForeachLiteralFields';
 import { getEditableRelativeLineEnds, InspectorRelativeLineEnd } from './InspectorRelativeLineEnd';
 import type { CheckedInspectorSourceEdit } from './checkedInspectorSourceEdit';
 import {
@@ -192,6 +194,10 @@ export const InspectorCleanPrimitiveCard: React.FC<InspectorCleanPrimitiveCardPr
     <InspectorLocalTikzStyleFields key={`${checkedSourceEdit.revisionKey}:${editableStyleStatementId}`}
       source={source} statementId={editableStyleStatementId} fields={styleFields} apply={checkedSourceEdit.apply} />
   );
+  const selectedLoopId = checkedSourceEdit && cstStatement?.kind === 'foreach' ? cstStatement.id : undefined;
+  const selectedLoop = useMemo(() => selectedLoopId
+    ? scanEditableForeachLists(source).find(({ statementId }) => statementId === selectedLoopId)
+    : undefined, [source, selectedLoopId]);
 
   const primValuesSig = cleanPrimitive
     ? `${cleanPrimitive.statementId}|${JSON.stringify(cleanPrimitive.values)}|${cleanPrimitive.nodeName ?? ''}`
@@ -519,7 +525,7 @@ export const InspectorCleanPrimitiveCard: React.FC<InspectorCleanPrimitiveCardPr
   const pathCurves = checkedSourceEdit && !drawCoordinates ? readEditablePathCurves(source, stmt) : [];
   const strokeWidth = checkedSourceEdit ? readPathStrokeWidthPreset(source, stmt) : null;
   const hasEditableFields = relativeLineEnds.length > 0 || calcInterpolations.length > 0 ||
-    pathCurves.length > 0 || strokeWidth !== null || styleFields.length > 0;
+    pathCurves.length > 0 || strokeWidth !== null || styleFields.length > 0 || Boolean(selectedLoop);
   const rawSnippet = source.slice(stmt.span.start, stmt.span.end).trim();
   const previewText = rawSnippet.length > 420 ? `${rawSnippet.slice(0, 420)}…` : rawSnippet;
   const rawOptions = stmt.optionsSpan
@@ -582,6 +588,10 @@ export const InspectorCleanPrimitiveCard: React.FC<InspectorCleanPrimitiveCardPr
       </div>
 
       {localStyleEditor}
+      {selectedLoop && checkedSourceEdit && (
+        <InspectorForeachLiteralFields key={`${checkedSourceEdit.revisionKey}:${selectedLoop.statementId}`}
+          source={source} loop={selectedLoop} apply={checkedSourceEdit.apply} />
+      )}
       {relativeLineEnds.length > 0 && checkedSourceEdit && (
         <InspectorRelativeLineEnd
           key={`relative:${checkedSourceEdit.revisionKey}:${stmt.id}`}
