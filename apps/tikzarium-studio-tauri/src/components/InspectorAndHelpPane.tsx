@@ -89,6 +89,7 @@ import {
   readPackageNodeAnchor,
 } from '../domain/packageCanvasSemantics';
 import { listLocalTikzStyleCommands } from '../domain/localTikzStyleEdits';
+import { scanEditableDataPlotStyles } from '../domain/tikz-cst/dataPlotStyleEdits';
 import { scanEditableForeachLists } from '../domain/tikz-cst/foreachLiteralEdits';
 import {
   extractPgfLayersAndClips,
@@ -844,7 +845,11 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
     const loops = scanEditableForeachLists(indexedSource).map(({ statementId, lineNumber, variables }) => ({
       statementId, line: lineNumber, title: `Список \\foreach · ${variables.join('/')}`,
     }));
-    return listLocalTikzStyleCommands(indexedSource).concat(loops)
+    const plots = scanEditableDataPlotStyles(indexedSource).map(({ statementId, lineNumber, resourcePath }) => ({
+      statementId, line: lineNumber, title: `График · ${resourcePath}`,
+    }));
+    const unique = new Map(listLocalTikzStyleCommands(indexedSource).concat(loops, plots).map((row) => [row.statementId, row]));
+    return [...unique.values()]
       .map(({ statementId, line, title }): FigureExplorerItem => ({
         id: statementId,
         cstStatementId: statementId,

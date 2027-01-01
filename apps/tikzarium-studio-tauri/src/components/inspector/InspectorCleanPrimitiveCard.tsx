@@ -3,6 +3,7 @@ import { AlertTriangle, Crosshair, Lock, Sparkles, Trash2 } from 'lucide-react';
 import { isImeComposingEvent } from '../StudioModalShell';
 import { computeSourceDigest } from '../../domain/sourceDigest';
 import { readLocalTikzStyleFields } from '../../domain/localTikzStyleEdits';
+import { scanEditableDataPlotStyles } from '../../domain/tikz-cst/dataPlotStyleEdits';
 import { scanEditableForeachLists } from '../../domain/tikz-cst/foreachLiteralEdits';
 import { getEditableDrawCalcInterpolations, readDrawLineCoordinates } from '../../domain/tikz-cst/drawLineEdits';
 import { readEditablePathCurves } from '../../domain/tikz-cst/pathCurveEdits';
@@ -11,6 +12,7 @@ import { InspectorCalcInterpolation } from './InspectorCalcInterpolation';
 import { InspectorPathCurves } from './InspectorPathCurves';
 import { InspectorLocalTikzStyleFields } from './InspectorLocalTikzStyleFields';
 import { InspectorForeachLiteralFields } from './InspectorForeachLiteralFields';
+import { InspectorDataPlotStyleField } from './InspectorDataPlotStyleField';
 import { getEditableRelativeLineEnds, InspectorRelativeLineEnd } from './InspectorRelativeLineEnd';
 import type { CheckedInspectorSourceEdit } from './checkedInspectorSourceEdit';
 import {
@@ -198,6 +200,19 @@ export const InspectorCleanPrimitiveCard: React.FC<InspectorCleanPrimitiveCardPr
   const selectedLoop = useMemo(() => selectedLoopId
     ? scanEditableForeachLists(source, selectedLoopId)[0]
     : undefined, [source, selectedLoopId]);
+  const dataPlotId = checkedSourceEdit && cstStatement?.head === '\\draw' ? cstStatement.id : undefined;
+  const dataPlotStart = cstStatement?.span.start;
+  const dataPlotEnd = cstStatement?.span.end;
+  const dataPlot = useMemo(() => {
+    if (!dataPlotId || dataPlotStart === undefined || dataPlotEnd === undefined) return undefined;
+    const statementSource = source.slice(dataPlotStart, dataPlotEnd);
+    if (!statementSource.includes('plot') || !statementSource.includes('file')) return undefined;
+    return scanEditableDataPlotStyles(source, dataPlotId)[0];
+  }, [source, dataPlotId, dataPlotStart, dataPlotEnd]);
+  const dataPlotEditor = dataPlot && checkedSourceEdit && (
+    <InspectorDataPlotStyleField key={`${checkedSourceEdit.revisionKey}:${dataPlot.statementId}`}
+      source={source} plot={dataPlot} apply={checkedSourceEdit.apply} />
+  );
 
   const primValuesSig = cleanPrimitive
     ? `${cleanPrimitive.statementId}|${JSON.stringify(cleanPrimitive.values)}|${cleanPrimitive.nodeName ?? ''}`
@@ -504,6 +519,7 @@ export const InspectorCleanPrimitiveCard: React.FC<InspectorCleanPrimitiveCardPr
         </div>
 
         {localStyleEditor}
+        {dataPlotEditor}
         {errorRu && (
           <div
             role="alert"
@@ -523,9 +539,9 @@ export const InspectorCleanPrimitiveCard: React.FC<InspectorCleanPrimitiveCardPr
   const relativeLineEnds = drawCoordinates ? getEditableRelativeLineEnds(drawCoordinates) : [];
   const calcInterpolations = drawCoordinates ? getEditableDrawCalcInterpolations(drawCoordinates) : [];
   const pathCurves = checkedSourceEdit && !drawCoordinates ? readEditablePathCurves(source, stmt) : [];
-  const strokeWidth = checkedSourceEdit ? readPathStrokeWidthPreset(source, stmt) : null;
+  const strokeWidth = checkedSourceEdit && !dataPlot ? readPathStrokeWidthPreset(source, stmt) : null;
   const hasEditableFields = relativeLineEnds.length > 0 || calcInterpolations.length > 0 ||
-    pathCurves.length > 0 || strokeWidth !== null || styleFields.length > 0 || Boolean(selectedLoop);
+    pathCurves.length > 0 || strokeWidth !== null || styleFields.length > 0 || Boolean(selectedLoop || dataPlot);
   const rawSnippet = source.slice(stmt.span.start, stmt.span.end).trim();
   const previewText = rawSnippet.length > 420 ? `${rawSnippet.slice(0, 420)}…` : rawSnippet;
   const rawOptions = stmt.optionsSpan
@@ -588,6 +604,7 @@ export const InspectorCleanPrimitiveCard: React.FC<InspectorCleanPrimitiveCardPr
       </div>
 
       {localStyleEditor}
+      {dataPlotEditor}
       {selectedLoop && checkedSourceEdit && (
         <InspectorForeachLiteralFields key={`${checkedSourceEdit.revisionKey}:${selectedLoop.statementId}`}
           source={source} loop={selectedLoop} apply={checkedSourceEdit.apply} />
