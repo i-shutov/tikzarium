@@ -1,5 +1,6 @@
 import { parseActivePackageCst } from '../packageCanvasSemantics';
 import { applyCheckedSourcePatch, type CheckedSourcePatchResult } from '../sourcePatchEngine';
+import { scanTopLevelPreamble } from './activePreamble';
 import { isEscapedAt } from './lexer';
 
 const DECIMAL = String.raw`(?:\d+(?:\.\d+)?|\.\d+)`;
@@ -32,32 +33,6 @@ export interface AffineMacroLiteralEdit {
   replacement: string;
 }
 
-/** Preamble definitions inside an ordinary TeX group or a conditional are not global owners. */
-function preambleDefinitionStarts(syntax: string, conditionals: readonly { start: number; end: number }[]): Set<number> {
-  const starts = new Set<number>();
-  const tokens = /\\(begin|end)\s*\{\s*([A-Za-z]+\*?)\s*\}|\\[A-Za-z]+|\\[^\r\n]|[{}]/g;
-  let groups = 0;
-  let conditionalIndex = 0;
-  for (const match of syntax.matchAll(tokens)) {
-    const [token, environmentCommand, environment] = match;
-    const offset = match.index;
-    if (token === '\\newif') return new Set();
-    while (conditionalIndex < conditionals.length && conditionals[conditionalIndex].end <= offset) conditionalIndex++;
-    const conditional = conditionals[conditionalIndex];
-    if (conditional && conditional.start <= offset) continue;
-    if (groups === 0 && environmentCommand === 'begin' && environment === 'document') return starts;
-    if (groups === 0 && (token === '\\endinput' || (environmentCommand === 'end' && environment === 'document'))) break;
-    if (groups === 0 && token === '\\newcommand') starts.add(offset);
-    if (token === '{' || token === '\\begingroup' || token === '\\bgroup' || environmentCommand === 'begin') {
-      groups++;
-    } else if (token === '}' || token === '\\endgroup' || token === '\\egroup' || environmentCommand === 'end') {
-      if (groups === 0) break;
-      groups--;
-    }
-  }
-  return new Set();
-}
-
 function directDefinitions(syntax: string): Map<string, number[]> {
   const definitions = /\\(?:[egx]?def|let|futurelet|newcommand|renewcommand|providecommand|(?:new|renew|provide)robustcmd|DeclareRobustCommand|(?:New|Renew|Provide|Declare)(?:Expandable)?DocumentCommand|DeclareMathOperator|pgfmath(?:set|truncate|setlength)macro|(?:mathchar|char|count|dimen|skip|muskip|toks)def)(?![A-Za-z@])\s*\*?\s*(?:\{\s*)?\\([A-Za-z]+)(?![A-Za-z@])/g;
   const byName = new Map<string, number[]>();
@@ -74,8 +49,8 @@ function directDefinitions(syntax: string): Map<string, number[]> {
 export function scanEditableAffineMacros(source: string): EditableAffineMacro[] {
   if (!source.includes('\\newcommand')) return [];
   const { cst, syntax, outerConditionals } = parseActivePackageCst(source);
-  const starts = preambleDefinitionStarts(syntax, outerConditionals);
-  if (starts.size === 0) return [];
+  const preamble = scanTopLevelPreamble(syntax, outerConditionals, '\\newcommand');
+  if (!preamble?.offsets.size) return [];
   const definitions = directDefinitions(syntax);
   const indirectNames = new Set([...syntax.matchAll(/\\csname\s*([A-Za-z]+)\s*\\endcsname\b/g)]
     .filter(({ index }) => !isEscapedAt(syntax, index)).map((match) => match[1]));
@@ -83,7 +58,7 @@ export function scanEditableAffineMacros(source: string): EditableAffineMacro[] 
   const macros: EditableAffineMacro[] = [];
   for (const item of cst.preamble) {
     const { start, end, lineStart } = item.span;
-    if (item.kind !== 'command-def' || item.decidability === 'class-c' || !starts.has(start)) continue;
+    if (item.kind !== 'command-def' || item.decidability === 'class-c' || !preamble.offsets.has(start)) continue;
     const match = AFFINE_DECLARATION.exec(syntax.slice(start, end));
     if (!match?.indices) continue;
     const name = match[1];

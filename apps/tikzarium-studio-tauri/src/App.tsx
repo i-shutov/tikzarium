@@ -791,6 +791,7 @@ export default function App() {
   const liveAdmissionRef = useRef(new LiveBuildAdmission());
   const documentEpochRef = useRef(0);
   const saveInFlightRef = useRef(false);
+  const pendingDependencyEditRef = useRef<{ epoch: number } | null>(null);
   const activeDocIdRef = useRef(specimenId);
   activeDocIdRef.current = specimenId;
   const nativeDocSessionsRef = useRef<Record<string, { path: string; baselineSha256: string }>>({});
@@ -1092,6 +1093,32 @@ export default function App() {
       if (isCurrent()) stopDataDepLoading();
     }
   }, [activeSpecimenMeta.dataDependencies, builtDataDepHashes, currentEntry, dataDepBaseDir, source, specimenId, stopDataDepLoading]);
+
+  const inspectInspectorDependency = useCallback(async (path: string) => {
+    if (!dataDepBaseDir || !isTauriRuntime()) return;
+    const state = txStateRef.current;
+    const epoch = documentEpochRef.current;
+    const revision = dataDepSeqRef.current;
+    if (getActiveSourceEntry(state) !== currentEntry || activeDocIdRef.current !== specimenId) return;
+    const audit = await tauriInspectDataDependencies({ baseDir: dataDepBaseDir, paths: [path] });
+    if (state !== txStateRef.current || epoch !== documentEpochRef.current ||
+        revision !== dataDepSeqRef.current) return;
+    return audit.items.find((item) => item.path === path);
+  }, [currentEntry, dataDepBaseDir, specimenId]);
+
+  const runInspectorDependencyEdit = useCallback(async (edit: () => Promise<void>) => {
+    const ticket = { epoch: documentEpochRef.current };
+    if (saveInFlightRef.current || pendingDependencyEditRef.current?.epoch === ticket.epoch) {
+      setToastBanner('Дождитесь завершения текущей операции, затем нажмите «Применить».');
+      return;
+    }
+    pendingDependencyEditRef.current = ticket;
+    try {
+      await edit();
+    } finally {
+      if (pendingDependencyEditRef.current === ticket) pendingDependencyEditRef.current = null;
+    }
+  }, []);
 
   // Automatically inspect SHA-256 of external data dependencies when opening/switching a document.
   useEffect(() => {
@@ -3868,6 +3895,10 @@ export default function App() {
     }) => {
       const { forceSaveAs = false, triggerBuildAfter = false, allowBrowserDownloadFallback = false } =
         options;
+      if (pendingDependencyEditRef.current?.epoch === documentEpochRef.current) {
+        setToastBanner('Дождитесь применения параметра после проверки локальной зависимости.');
+        return;
+      }
       if (!isTauriRuntime()) {
         if (allowBrowserDownloadFallback && !triggerBuildAfter) {
           const blob = new Blob([source], { type: 'text/plain;charset=utf-8' });
@@ -5878,6 +5909,8 @@ export default function App() {
                 && checkedInspectorSelection.id === selectedPackageObjectId ? selectionSourceEdit : undefined}
               declaredDataFiles={activeSpecimenMeta.dataDependencies}
               dataDependencyStatuses={dataDepItems}
+              onInspectDependency={inspectInspectorDependency}
+              runDependencyEdit={runInspectorDependencyEdit}
               dataDependencyLoading={dataDepLoading}
               onRefreshDataDependencies={() => void handleRefreshDataDependencies()}
               activeTabOverride={inspectorTabOverride}

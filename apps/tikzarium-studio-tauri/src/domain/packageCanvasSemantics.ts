@@ -2272,7 +2272,7 @@ export function parseActivePackageCst(source: string, includeStatement?: (statem
   const cst = parseTikzCst(source);
   const statements = new Map<number, TikzStatement>();
   const result = {
-    cst, statements, syntax: '', outerConditionals: [] as DataDependencySourceRange[],
+    cst, statements, syntax: '', outerConditionals: [] as DataDependencySourceRange[], documentEnd: 0,
     picRedefinedAt: source.length, pathRedefinedAt: source.length,
     drawRedefinedAt: source.length,
     markerRedefinedAt: source.length, addplotRedefinedAt: source.length, nodeRedefinedAt: source.length,
@@ -2311,6 +2311,7 @@ export function parseActivePackageCst(source: string, includeStatement?: (statem
     statements,
     syntax,
     outerConditionals,
+    documentEnd,
     picRedefinedAt: redefinitions.find((item) => item[1] === 'pic')?.index ?? source.length,
     pathRedefinedAt: redefinitions.find((item) => item[1] === 'path')?.index ?? source.length,
     drawRedefinedAt: redefinitions.find((item) => item[1] === 'draw')?.index ?? source.length,

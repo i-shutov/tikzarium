@@ -35,6 +35,7 @@ import type { ToolId } from '../domain/catalog';
 import { isImeComposingEvent } from './StudioModalShell';
 import { InspectorCleanPrimitiveCard } from './inspector/InspectorCleanPrimitiveCard';
 import { InspectorAffineMacroFields } from './inspector/InspectorAffineMacroFields';
+import { InspectorOpticalPlateFields } from './inspector/InspectorOpticalPlateFields';
 import type { CheckedInspectorSourceEdit } from './inspector/checkedInspectorSourceEdit';
 import type { CleanParsedPrimitive, TikzStatement } from '../domain/tikz-cst';
 import {
@@ -202,6 +203,8 @@ interface InspectorAndHelpPaneProps {
   checkedPackageSourceEdit?: CheckedInspectorSourceEdit;
   declaredDataFiles?: string[];
   dataDependencyStatuses?: TauriDataDependencyStatusDto[];
+  onInspectDependency?: (path: string) => Promise<TauriDataDependencyStatusDto | undefined>;
+  runDependencyEdit?: (edit: () => Promise<void>) => Promise<void>;
   dataDependencyLoading?: boolean;
   onRefreshDataDependencies?: () => void;
   activeTabOverride?: InspectorTabId | null;
@@ -403,6 +406,8 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
   checkedPackageSourceEdit,
   declaredDataFiles = [],
   dataDependencyStatuses = [],
+  onInspectDependency,
+  runDependencyEdit,
   dataDependencyLoading = false,
   onRefreshDataDependencies,
   activeTabOverride = null,
@@ -1479,6 +1484,10 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
 
             {source && checkedInspectorSourceEdit && (
               <InspectorAffineMacroFields source={source} sourceEdit={checkedInspectorSourceEdit} />
+            )}
+            {source && checkedInspectorSourceEdit && onInspectDependency && runDependencyEdit && (
+              <InspectorOpticalPlateFields source={source} sourceEdit={checkedInspectorSourceEdit}
+                inspect={onInspectDependency} runEdit={runDependencyEdit} />
             )}
 
             {source && onApplyDirectSourcePatch && (
