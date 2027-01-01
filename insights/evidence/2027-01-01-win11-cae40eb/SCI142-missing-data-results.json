@@ -1,0 +1,183 @@
+{
+  "status": "PASS",
+  "phases": {
+    "baseline": {
+      "button": "[data-testid=\"canvas-empty-pdf-build-btn\"]",
+      "buildOrdinal": 1,
+      "ipc": {
+        "ok": true,
+        "revision": 1,
+        "sourceDigest": "ec3b7bafb9f36c690c2e86bcd22c665f5c669e1f5d990ee310987f24b6f2880c",
+        "engine": "xelatex",
+        "engineLabelRu": "Точный нативный XeLaTeX (MiKTeX-XeTeX 4.18 (MiKTeX 26.5))",
+        "pageWidthPt": 266.43,
+        "pageHeightPt": 160.23,
+        "underlayBoundsCm": [
+          0.10054970236261374,
+          -0.5662789899679047,
+          9.499608035695948,
+          5.086279343365429
+        ],
+        "renderMs": 7160,
+        "objectsRendered": 1,
+        "hitboxes": [],
+        "telemetryNodes": [],
+        "telemetryAxes": [],
+        "diagnostics": [
+          {
+            "file": null,
+            "line": null,
+            "severity": "warning",
+            "message": "Package shellesc Warning: Shell escape disabled on input line 73."
+          }
+        ],
+        "dependenciesCount": 121,
+        "dependencyHashesVerified": true,
+        "errorRu": null
+      },
+      "ui": {
+        "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #1",
+        "lastGoodNotice": null,
+        "footer": "XeLaTeX\n·\nAK-F14_3.tex\n·\nОбъектов: 3\n·\nPDF: актуален (ред. #1)",
+        "alert": null
+      },
+      "displayedRasterSha256": "4203edab074417ea17f6a92b7c6c0223d4045f806a81a0e374dbd0b4e41609fb",
+      "responseRasterSha256": "4203edab074417ea17f6a92b7c6c0223d4045f806a81a0e374dbd0b4e41609fb",
+      "responsePdfSha256": "92d75a011f9e0b6dbc2522dbdd3653d177c636bbf3107f527462c4ee4c59dc7c",
+      "onePage": true
+    },
+    "missing": {
+      "button": "button[title^=\"PDF актуален (ревизия #\"]",
+      "buildOrdinal": 2,
+      "ipc": {
+        "ok": false,
+        "revision": 1,
+        "sourceDigest": "ec3b7bafb9f36c690c2e86bcd22c665f5c669e1f5d990ee310987f24b6f2880c",
+        "engine": "xelatex",
+        "engineLabelRu": "Ошибка компиляции XeLaTeX",
+        "pageWidthPt": 297.63779535000003,
+        "pageHeightPt": 184.25196855000002,
+        "underlayBoundsCm": null,
+        "renderMs": 6203,
+        "objectsRendered": 0,
+        "hitboxes": [],
+        "telemetryNodes": [],
+        "telemetryAxes": [],
+        "diagnostics": [
+          {
+            "file": null,
+            "line": null,
+            "severity": "warning",
+            "message": "Package shellesc Warning: Shell escape disabled on input line 73."
+          },
+          {
+            "file": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-cae40eb-e75590de\\native-missing\\run-20270101T064127015Z-2000\\projects\\AK-F14_3\\AK-F14_3.tex",
+            "line": 24,
+            "severity": "error",
+            "message": "Package pgf Error: Plot data file `data/F14_3_middle.dat' not found.."
+          }
+        ],
+        "dependenciesCount": 0,
+        "dependencyHashesVerified": false,
+        "errorRu": "Строка 24: Package pgf Error: Plot data file `data/F14_3_middle.dat' not found.."
+      },
+      "ui": {
+        "freshness": "Предпросмотр PDF (XeLaTeX)·Показан предыдущий PDF↻ Пересобрать",
+        "lastGoodNotice": "Показана сборка ревизии #1, текущая ревизия кода #1",
+        "footer": "XeLaTeX\n·\nAK-F14_3.tex\n·\nОбъектов: 3\n·\nPDF: ошибка (1) · ред. #1",
+        "alert": "XeLaTeX ошибка (стр. 24): Package pgf Error: Plot data file `data/F14_3_middle.dat' not found.."
+      },
+      "displayedRasterSha256": "4203edab074417ea17f6a92b7c6c0223d4045f806a81a0e374dbd0b4e41609fb",
+      "responseRasterSha256": null,
+      "responsePdfSha256": null
+    },
+    "restored": {
+      "button": "[data-testid=\"pdf-stale-rebuild-btn\"]",
+      "buildOrdinal": 3,
+      "ipc": {
+        "ok": true,
+        "revision": 1,
+        "sourceDigest": "ec3b7bafb9f36c690c2e86bcd22c665f5c669e1f5d990ee310987f24b6f2880c",
+        "engine": "xelatex",
+        "engineLabelRu": "Точный нативный XeLaTeX (MiKTeX-XeTeX 4.18 (MiKTeX 26.5))",
+        "pageWidthPt": 266.43,
+        "pageHeightPt": 160.23,
+        "underlayBoundsCm": [
+          0.10054970236261374,
+          -0.5662789899679047,
+          9.499608035695948,
+          5.086279343365429
+        ],
+        "renderMs": 6399,
+        "objectsRendered": 1,
+        "hitboxes": [],
+        "telemetryNodes": [],
+        "telemetryAxes": [],
+        "diagnostics": [
+          {
+            "file": null,
+            "line": null,
+            "severity": "warning",
+            "message": "Package shellesc Warning: Shell escape disabled on input line 73."
+          }
+        ],
+        "dependenciesCount": 121,
+        "dependencyHashesVerified": true,
+        "errorRu": null
+      },
+      "ui": {
+        "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #1",
+        "lastGoodNotice": null,
+        "footer": "XeLaTeX\n·\nAK-F14_3.tex\n·\nОбъектов: 3\n·\nPDF: актуален (ред. #1)",
+        "alert": null
+      },
+      "displayedRasterSha256": "4203edab074417ea17f6a92b7c6c0223d4045f806a81a0e374dbd0b4e41609fb",
+      "responseRasterSha256": "4203edab074417ea17f6a92b7c6c0223d4045f806a81a0e374dbd0b4e41609fb",
+      "responsePdfSha256": "f79046bc2ef0a4e88b09757a325af6da5c87775131f26f62dc2ab366b74ec128",
+      "onePage": true
+    }
+  },
+  "errors": [],
+  "case": "AK-F14_3",
+  "sourceSha256": "ec3b7bafb9f36c690c2e86bcd22c665f5c669e1f5d990ee310987f24b6f2880c",
+  "dependencySha256": {
+    "data/F14_3_left.dat": "02a56c0ec4b924fbcd2bbe1520806a993b4fc2d0ded61aa139fea4650a576f6c",
+    "data/F14_3_middle.dat": "47c689c3c41c05bc7813eabb5e910580d3eb21bb8a9459c2e46c5bd941f64efd",
+    "data/F14_3_right.dat": "5c05b2e82698f87611cf069f794d14415f8ba993a8d3d560c98629e0854a4000",
+    "data/F20_1_heat.dat": "537de8dd4c5afff4e85c74440bf15017dc26560d710afecdfd6c7ae0ae53c36e"
+  },
+  "missingResource": "data/F14_3_middle.dat",
+  "sourceSha": "cae40ebc540161d88422341dd873b3e538e90765",
+  "launch": {
+    "sourceSha": "cae40ebc540161d88422341dd873b3e538e90765",
+    "exe": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-cae40eb-e75590de\\candidate-verified\\tikzarium-studio-tauri.exe",
+    "exeSha256": "d0b87129aabbaec734bdba09f971a30b5979dad98354c1055144d4433064f45e",
+    "additionalExeHashVerified": true,
+    "builtProfile": "dev/custom-protocol",
+    "frontendSha256": "7a6ea1b7003de0847d07a19bfbb9d65983d96769f6f9ae9a6120c57666283baa",
+    "launchPid": 9724,
+    "python": "C:\\DevTools\\Python313\\python.exe",
+    "session": 2,
+    "os": "Microsoft Windows 11 Pro",
+    "build": "26200",
+    "cdp": "127.0.0.1:19534",
+    "fontconfigSha256": "7b3df01dbe059d6c16f6eec3b0d2f8694d58fa2d468664d925c859240b93b30f"
+  },
+  "webview": {
+    "browser": "Edg/159.0.4402.78",
+    "url": "http://tauri.localhost/",
+    "viewport": [
+      1440,
+      900
+    ]
+  },
+  "step": "complete",
+  "negative": {
+    "refused": true,
+    "namedResourceDiagnostic": true,
+    "lastGoodPreserved": true,
+    "markedStale": true,
+    "originalSourceRevision": 1,
+    "restored": true
+  }
+}
