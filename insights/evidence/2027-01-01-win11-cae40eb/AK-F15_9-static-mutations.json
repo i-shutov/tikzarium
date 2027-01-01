@@ -1,0 +1,1154 @@
+{
+  "baseline": {
+    "id": "AK-F15_9",
+    "level": "L4",
+    "source_sha256": "6a01d08d1d13d572a811b67e569abee6e8a4ca5fa5faeb5a9711ec0810ac5b2c",
+    "status": "PASS",
+    "checks": {
+      "origin_and_spacings": true,
+      "one_pair_per_labeled_state": true,
+      "label_and_energy_axis_alignment": true,
+      "both_strokes_match_linear_energy": true,
+      "dimension_guides_and_labels_align": true
+    },
+    "numerical_consistency": "PASS",
+    "binding_checks": {
+      "one_declared_energy_formula": true,
+      "level_strokes_and_labels_follow_state": true,
+      "origin_and_dimensions_follow_formula": true,
+      "dimension_guides_follow_formula": true,
+      "dimension_labels_follow_formula_midpoints": true
+    },
+    "common_formula_binding": "PASS",
+    "energy_formulas": {
+      "EnergyAt": [
+        "3/20",
+        "93/100",
+        "4371/10000"
+      ]
+    },
+    "unbound_rows": [],
+    "states": 55,
+    "distinct_energy_heights": 55,
+    "state_strokes": 55,
+    "axis_strokes": 55,
+    "states_by_m": {
+      "0": 7,
+      "1": 6,
+      "2": 6,
+      "3": 5,
+      "4": 5,
+      "5": 5,
+      "6": 4,
+      "7": 4,
+      "8": 3,
+      "9": 3,
+      "10": 3,
+      "11": 2,
+      "12": 2
+    },
+    "geometry_cm": {
+      "origin": "3/20",
+      "step_n": "93/100",
+      "step_m": "4371/10000",
+      "height_min": "3/20",
+      "height_max": "6381/1000"
+    },
+    "step_m_over_step_n": "47/100",
+    "deviations": [],
+    "detached_labels": []
+  },
+  "new_fixture_cli_exit": 0,
+  "legacy": {
+    "id": "AK-F15_9",
+    "level": "L4",
+    "source_sha256": "f5b2a26471e7c24fa5881eff0d1b3f01640abb843e2809d3f1d49fe36dda175e",
+    "status": "FAIL",
+    "checks": {
+      "origin_and_spacings": true,
+      "one_pair_per_labeled_state": true,
+      "label_and_energy_axis_alignment": true,
+      "both_strokes_match_linear_energy": true,
+      "dimension_guides_and_labels_align": true
+    },
+    "numerical_consistency": "PASS",
+    "binding_checks": {
+      "one_declared_energy_formula": false,
+      "level_strokes_and_labels_follow_state": false,
+      "origin_and_dimensions_follow_formula": false,
+      "dimension_guides_follow_formula": false,
+      "dimension_labels_follow_formula_midpoints": false
+    },
+    "common_formula_binding": "FAIL",
+    "energy_formulas": {},
+    "unbound_rows": [
+      [
+        0,
+        0
+      ],
+      [
+        1,
+        0
+      ],
+      [
+        2,
+        0
+      ],
+      [
+        3,
+        0
+      ],
+      [
+        4,
+        0
+      ],
+      [
+        5,
+        0
+      ],
+      [
+        6,
+        0
+      ],
+      [
+        0,
+        1
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        2,
+        1
+      ],
+      [
+        3,
+        1
+      ],
+      [
+        4,
+        1
+      ],
+      [
+        5,
+        1
+      ],
+      [
+        0,
+        2
+      ],
+      [
+        1,
+        2
+      ],
+      [
+        2,
+        2
+      ],
+      [
+        3,
+        2
+      ],
+      [
+        4,
+        2
+      ],
+      [
+        5,
+        2
+      ],
+      [
+        0,
+        3
+      ],
+      [
+        1,
+        3
+      ],
+      [
+        2,
+        3
+      ],
+      [
+        3,
+        3
+      ],
+      [
+        4,
+        3
+      ],
+      [
+        0,
+        4
+      ],
+      [
+        1,
+        4
+      ],
+      [
+        2,
+        4
+      ],
+      [
+        3,
+        4
+      ],
+      [
+        4,
+        4
+      ],
+      [
+        0,
+        5
+      ],
+      [
+        1,
+        5
+      ],
+      [
+        2,
+        5
+      ],
+      [
+        3,
+        5
+      ],
+      [
+        4,
+        5
+      ],
+      [
+        0,
+        6
+      ],
+      [
+        1,
+        6
+      ],
+      [
+        2,
+        6
+      ],
+      [
+        3,
+        6
+      ],
+      [
+        0,
+        7
+      ],
+      [
+        1,
+        7
+      ],
+      [
+        2,
+        7
+      ],
+      [
+        3,
+        7
+      ],
+      [
+        0,
+        8
+      ],
+      [
+        1,
+        8
+      ],
+      [
+        2,
+        8
+      ],
+      [
+        0,
+        9
+      ],
+      [
+        1,
+        9
+      ],
+      [
+        2,
+        9
+      ],
+      [
+        0,
+        10
+      ],
+      [
+        1,
+        10
+      ],
+      [
+        2,
+        10
+      ],
+      [
+        0,
+        11
+      ],
+      [
+        1,
+        11
+      ],
+      [
+        0,
+        12
+      ],
+      [
+        1,
+        12
+      ]
+    ],
+    "states": 55,
+    "distinct_energy_heights": 55,
+    "state_strokes": 55,
+    "axis_strokes": 55,
+    "states_by_m": {
+      "0": 7,
+      "1": 6,
+      "2": 6,
+      "3": 5,
+      "4": 5,
+      "5": 5,
+      "6": 4,
+      "7": 4,
+      "8": 3,
+      "9": 3,
+      "10": 3,
+      "11": 2,
+      "12": 2
+    },
+    "geometry_cm": {
+      "origin": "3/20",
+      "step_n": "93/100",
+      "step_m": "4371/10000",
+      "height_min": "3/20",
+      "height_max": "6381/1000"
+    },
+    "step_m_over_step_n": "47/100",
+    "deviations": [],
+    "detached_labels": []
+  },
+  "equal_parsed_drawing_items": 180,
+  "mutations": [
+    {
+      "case": "detached same-height projection",
+      "result": {
+        "id": "AK-F15_9",
+        "level": "L4",
+        "source_sha256": "5274a5d86d6e8a93353c394a729b0ffc24894330f9a0241de5aab7c0d7bad9f1",
+        "status": "FAIL",
+        "checks": {
+          "origin_and_spacings": true,
+          "one_pair_per_labeled_state": true,
+          "label_and_energy_axis_alignment": true,
+          "both_strokes_match_linear_energy": true,
+          "dimension_guides_and_labels_align": true
+        },
+        "numerical_consistency": "PASS",
+        "binding_checks": {
+          "one_declared_energy_formula": true,
+          "level_strokes_and_labels_follow_state": false,
+          "origin_and_dimensions_follow_formula": true,
+          "dimension_guides_follow_formula": true,
+          "dimension_labels_follow_formula_midpoints": true
+        },
+        "common_formula_binding": "FAIL",
+        "energy_formulas": {
+          "EnergyAt": [
+            "3/20",
+            "93/100",
+            "4371/10000"
+          ]
+        },
+        "unbound_rows": [
+          [
+            1,
+            1
+          ]
+        ],
+        "states": 55,
+        "distinct_energy_heights": 55,
+        "state_strokes": 55,
+        "axis_strokes": 55,
+        "states_by_m": {
+          "0": 7,
+          "1": 6,
+          "2": 6,
+          "3": 5,
+          "4": 5,
+          "5": 5,
+          "6": 4,
+          "7": 4,
+          "8": 3,
+          "9": 3,
+          "10": 3,
+          "11": 2,
+          "12": 2
+        },
+        "geometry_cm": {
+          "origin": "3/20",
+          "step_n": "93/100",
+          "step_m": "4371/10000",
+          "height_min": "3/20",
+          "height_max": "6381/1000"
+        },
+        "step_m_over_step_n": "47/100",
+        "deviations": [],
+        "detached_labels": []
+      },
+      "changes": [
+        [
+          "(14.960000,{\\EnergyAt{1}{1}})--(15.800000,{\\EnergyAt{1}{1}})",
+          "(14.960000,1.517100)--(15.800000,{\\EnergyAt{1}{1}})"
+        ]
+      ]
+    },
+    {
+      "case": "wrong state index on a projection endpoint",
+      "result": {
+        "id": "AK-F15_9",
+        "level": "L4",
+        "source_sha256": "8dd56ec1f88ffb8becee5543333bdfd9327f0ddbfe2ee199acff645357ee6813",
+        "status": "FAIL",
+        "checks": {
+          "origin_and_spacings": true,
+          "one_pair_per_labeled_state": true,
+          "label_and_energy_axis_alignment": true,
+          "both_strokes_match_linear_energy": false,
+          "dimension_guides_and_labels_align": true
+        },
+        "numerical_consistency": "FAIL",
+        "binding_checks": {
+          "one_declared_energy_formula": true,
+          "level_strokes_and_labels_follow_state": false,
+          "origin_and_dimensions_follow_formula": true,
+          "dimension_guides_follow_formula": true,
+          "dimension_labels_follow_formula_midpoints": true
+        },
+        "common_formula_binding": "FAIL",
+        "energy_formulas": {
+          "EnergyAt": [
+            "3/20",
+            "93/100",
+            "4371/10000"
+          ]
+        },
+        "unbound_rows": [
+          [
+            1,
+            1
+          ]
+        ],
+        "states": 55,
+        "distinct_energy_heights": 55,
+        "state_strokes": 55,
+        "axis_strokes": 55,
+        "states_by_m": {
+          "0": 7,
+          "1": 6,
+          "2": 6,
+          "3": 5,
+          "4": 5,
+          "5": 5,
+          "6": 4,
+          "7": 4,
+          "8": 3,
+          "9": 3,
+          "10": 3,
+          "11": 2,
+          "12": 2
+        },
+        "geometry_cm": {
+          "origin": "3/20",
+          "step_n": "93/100",
+          "step_m": "4371/10000",
+          "height_min": "3/20",
+          "height_max": "6381/1000"
+        },
+        "step_m_over_step_n": "47/100",
+        "deviations": [
+          {
+            "n": 1,
+            "m": 1,
+            "expected_y": "15171/10000",
+            "max_residual": "4371/10000"
+          }
+        ],
+        "detached_labels": []
+      },
+      "changes": [
+        [
+          "(14.960000,{\\EnergyAt{1}{1}})--(15.800000,{\\EnergyAt{1}{1}})",
+          "(14.960000,{\\EnergyAt{1}{2}})--(15.800000,{\\EnergyAt{1}{1}})"
+        ]
+      ]
+    },
+    {
+      "case": "two identical declared formulas used independently",
+      "result": {
+        "id": "AK-F15_9",
+        "level": "L4",
+        "source_sha256": "0aa7be15567e1f7535576db1683c12570a8f6a06074a95b798cc17fa96ea931b",
+        "status": "FAIL",
+        "checks": {
+          "origin_and_spacings": true,
+          "one_pair_per_labeled_state": true,
+          "label_and_energy_axis_alignment": true,
+          "both_strokes_match_linear_energy": true,
+          "dimension_guides_and_labels_align": true
+        },
+        "numerical_consistency": "PASS",
+        "binding_checks": {
+          "one_declared_energy_formula": false,
+          "level_strokes_and_labels_follow_state": false,
+          "origin_and_dimensions_follow_formula": true,
+          "dimension_guides_follow_formula": true,
+          "dimension_labels_follow_formula_midpoints": true
+        },
+        "common_formula_binding": "FAIL",
+        "energy_formulas": {
+          "EnergyAt": [
+            "3/20",
+            "93/100",
+            "4371/10000"
+          ],
+          "AxisEnergyAt": [
+            "3/20",
+            "93/100",
+            "4371/10000"
+          ]
+        },
+        "unbound_rows": [
+          [
+            1,
+            1
+          ]
+        ],
+        "states": 55,
+        "distinct_energy_heights": 55,
+        "state_strokes": 55,
+        "axis_strokes": 55,
+        "states_by_m": {
+          "0": 7,
+          "1": 6,
+          "2": 6,
+          "3": 5,
+          "4": 5,
+          "5": 5,
+          "6": 4,
+          "7": 4,
+          "8": 3,
+          "9": 3,
+          "10": 3,
+          "11": 2,
+          "12": 2
+        },
+        "geometry_cm": {
+          "origin": "3/20",
+          "step_n": "93/100",
+          "step_m": "4371/10000",
+          "height_min": "3/20",
+          "height_max": "6381/1000"
+        },
+        "step_m_over_step_n": "47/100",
+        "deviations": [],
+        "detached_labels": []
+      },
+      "changes": [
+        [
+          "\\newcommand{\\EnergyAt}[2]{.15+.93*(#1)+.4371*(#2)}",
+          "\\newcommand{\\EnergyAt}[2]{.15+.93*(#1)+.4371*(#2)}\n\\newcommand{\\AxisEnergyAt}[2]{.15+.93*(#1)+.4371*(#2)}"
+        ],
+        [
+          "(14.960000,{\\EnergyAt{1}{1}})--(15.800000,{\\EnergyAt{1}{1}})",
+          "(14.960000,{\\AxisEnergyAt{1}{1}})--(15.800000,{\\AxisEnergyAt{1}{1}})"
+        ]
+      ]
+    },
+    {
+      "case": "unknown formula call",
+      "result": {
+        "id": "AK-F15_9",
+        "level": "L4",
+        "source_sha256": "456bbe443995887da6768a1425a9fb7a4d7bf8b780ed11baf4811e2a0a621e21",
+        "status": "NOT_RUN",
+        "numerical_consistency": "NOT_RUN",
+        "common_formula_binding": "NOT_RUN",
+        "reason": "Undefined energy formula in a coordinate"
+      },
+      "changes": [
+        [
+          "(14.960000,{\\EnergyAt{1}{1}})--(15.800000,{\\EnergyAt{1}{1}})",
+          "(14.960000,{\\UnknownEnergy{1}{1}})--(15.800000,{\\EnergyAt{1}{1}})"
+        ]
+      ]
+    },
+    {
+      "case": "detached same-height dimension",
+      "result": {
+        "id": "AK-F15_9",
+        "level": "L4",
+        "source_sha256": "ba4951b12eea693f1f5e766c9fd7139cb324fda7bd790afdf2be7cfc7176d242",
+        "status": "FAIL",
+        "checks": {
+          "origin_and_spacings": true,
+          "one_pair_per_labeled_state": true,
+          "label_and_energy_axis_alignment": true,
+          "both_strokes_match_linear_energy": true,
+          "dimension_guides_and_labels_align": true
+        },
+        "numerical_consistency": "PASS",
+        "binding_checks": {
+          "one_declared_energy_formula": true,
+          "level_strokes_and_labels_follow_state": true,
+          "origin_and_dimensions_follow_formula": false,
+          "dimension_guides_follow_formula": true,
+          "dimension_labels_follow_formula_midpoints": true
+        },
+        "common_formula_binding": "FAIL",
+        "energy_formulas": {
+          "EnergyAt": [
+            "3/20",
+            "93/100",
+            "4371/10000"
+          ]
+        },
+        "unbound_rows": [],
+        "states": 55,
+        "distinct_energy_heights": 55,
+        "state_strokes": 55,
+        "axis_strokes": 55,
+        "states_by_m": {
+          "0": 7,
+          "1": 6,
+          "2": 6,
+          "3": 5,
+          "4": 5,
+          "5": 5,
+          "6": 4,
+          "7": 4,
+          "8": 3,
+          "9": 3,
+          "10": 3,
+          "11": 2,
+          "12": 2
+        },
+        "geometry_cm": {
+          "origin": "3/20",
+          "step_n": "93/100",
+          "step_m": "4371/10000",
+          "height_min": "3/20",
+          "height_max": "6381/1000"
+        },
+        "step_m_over_step_n": "47/100",
+        "deviations": [],
+        "detached_labels": []
+      },
+      "changes": [
+        [
+          "(-0.940000,{\\EnergyAt{0}{0}})--(-0.940000,{\\EnergyAt{1}{0}})",
+          "(-0.940000,{\\EnergyAt{0}{0}})--(-0.940000,1.080000)"
+        ]
+      ]
+    },
+    {
+      "case": "unknown formula grammar",
+      "result": {
+        "id": "AK-F15_9",
+        "level": "L4",
+        "source_sha256": "9c0e2f3c7b2010a76f842d327a3e4e6b822ba0c7138327462a01a66854b0b361",
+        "status": "NOT_RUN",
+        "numerical_consistency": "NOT_RUN",
+        "common_formula_binding": "NOT_RUN",
+        "reason": "Unknown energy formula declaration"
+      },
+      "changes": [
+        [
+          "\\newcommand{\\EnergyAt}[2]{.15+.93*(#1)+.4371*(#2)}",
+          "\\newcommand{\\EnergyAt}[2]{.15+abs(.93*(#1))+.4371*(#2)}"
+        ]
+      ]
+    },
+    {
+      "case": "perturb only coefficient 1",
+      "result": {
+        "id": "AK-F15_9",
+        "level": "L4",
+        "source_sha256": "2ea433e257c6ff99bc47c57bfda844a5d2dd6437734d83cc12f324e2422bc852",
+        "status": "PASS",
+        "checks": {
+          "origin_and_spacings": true,
+          "one_pair_per_labeled_state": true,
+          "label_and_energy_axis_alignment": true,
+          "both_strokes_match_linear_energy": true,
+          "dimension_guides_and_labels_align": true
+        },
+        "numerical_consistency": "PASS",
+        "binding_checks": {
+          "one_declared_energy_formula": true,
+          "level_strokes_and_labels_follow_state": true,
+          "origin_and_dimensions_follow_formula": true,
+          "dimension_guides_follow_formula": true,
+          "dimension_labels_follow_formula_midpoints": true
+        },
+        "common_formula_binding": "PASS",
+        "energy_formulas": {
+          "EnergyAt": [
+            "3/20",
+            "47/50",
+            "4371/10000"
+          ]
+        },
+        "unbound_rows": [],
+        "states": 55,
+        "distinct_energy_heights": 55,
+        "state_strokes": 55,
+        "axis_strokes": 55,
+        "states_by_m": {
+          "0": 7,
+          "1": 6,
+          "2": 6,
+          "3": 5,
+          "4": 5,
+          "5": 5,
+          "6": 4,
+          "7": 4,
+          "8": 3,
+          "9": 3,
+          "10": 3,
+          "11": 2,
+          "12": 2
+        },
+        "geometry_cm": {
+          "origin": "3/20",
+          "step_n": "47/50",
+          "step_m": "4371/10000",
+          "height_min": "3/20",
+          "height_max": "6401/1000"
+        },
+        "step_m_over_step_n": "93/200",
+        "deviations": [],
+        "detached_labels": []
+      },
+      "changes": [
+        [
+          ".93*(#1)",
+          ".94*(#1)"
+        ]
+      ]
+    },
+    {
+      "case": "perturb only coefficient 2",
+      "result": {
+        "id": "AK-F15_9",
+        "level": "L4",
+        "source_sha256": "dc352947ed4ecf34d2e7e613ee85ff20c559bf30bcbd35deeb519316e9d26e3d",
+        "status": "PASS",
+        "checks": {
+          "origin_and_spacings": true,
+          "one_pair_per_labeled_state": true,
+          "label_and_energy_axis_alignment": true,
+          "both_strokes_match_linear_energy": true,
+          "dimension_guides_and_labels_align": true
+        },
+        "numerical_consistency": "PASS",
+        "binding_checks": {
+          "one_declared_energy_formula": true,
+          "level_strokes_and_labels_follow_state": true,
+          "origin_and_dimensions_follow_formula": true,
+          "dimension_guides_follow_formula": true,
+          "dimension_labels_follow_formula_midpoints": true
+        },
+        "common_formula_binding": "PASS",
+        "energy_formulas": {
+          "EnergyAt": [
+            "3/20",
+            "93/100",
+            "11/25"
+          ]
+        },
+        "unbound_rows": [],
+        "states": 55,
+        "distinct_energy_heights": 55,
+        "state_strokes": 55,
+        "axis_strokes": 55,
+        "states_by_m": {
+          "0": 7,
+          "1": 6,
+          "2": 6,
+          "3": 5,
+          "4": 5,
+          "5": 5,
+          "6": 4,
+          "7": 4,
+          "8": 3,
+          "9": 3,
+          "10": 3,
+          "11": 2,
+          "12": 2
+        },
+        "geometry_cm": {
+          "origin": "3/20",
+          "step_n": "93/100",
+          "step_m": "11/25",
+          "height_min": "3/20",
+          "height_max": "641/100"
+        },
+        "step_m_over_step_n": "44/93",
+        "deviations": [],
+        "detached_labels": []
+      },
+      "changes": [
+        [
+          ".4371*(#2)",
+          ".44*(#2)"
+        ]
+      ]
+    },
+    {
+      "case": "BOM/CRLF and comment",
+      "result": {
+        "id": "AK-F15_9",
+        "level": "L4",
+        "source_sha256": "aecde8f4b55c2f65192ba2e55101b1fb80533459706853ce892d63b205bb541b",
+        "status": "PASS",
+        "checks": {
+          "origin_and_spacings": true,
+          "one_pair_per_labeled_state": true,
+          "label_and_energy_axis_alignment": true,
+          "both_strokes_match_linear_energy": true,
+          "dimension_guides_and_labels_align": true
+        },
+        "numerical_consistency": "PASS",
+        "binding_checks": {
+          "one_declared_energy_formula": true,
+          "level_strokes_and_labels_follow_state": true,
+          "origin_and_dimensions_follow_formula": true,
+          "dimension_guides_follow_formula": true,
+          "dimension_labels_follow_formula_midpoints": true
+        },
+        "common_formula_binding": "PASS",
+        "energy_formulas": {
+          "EnergyAt": [
+            "3/20",
+            "93/100",
+            "4371/10000"
+          ]
+        },
+        "unbound_rows": [],
+        "states": 55,
+        "distinct_energy_heights": 55,
+        "state_strokes": 55,
+        "axis_strokes": 55,
+        "states_by_m": {
+          "0": 7,
+          "1": 6,
+          "2": 6,
+          "3": 5,
+          "4": 5,
+          "5": 5,
+          "6": 4,
+          "7": 4,
+          "8": 3,
+          "9": 3,
+          "10": 3,
+          "11": 2,
+          "12": 2
+        },
+        "geometry_cm": {
+          "origin": "3/20",
+          "step_n": "93/100",
+          "step_m": "4371/10000",
+          "height_min": "3/20",
+          "height_max": "6381/1000"
+        },
+        "step_m_over_step_n": "47/100",
+        "deviations": [],
+        "detached_labels": []
+      },
+      "changes": []
+    },
+    {
+      "case": "detach both pairs of dimension guides and both omega captions",
+      "changes": [
+        [
+          "(-0.950000,{\\EnergyAt{0}{0}})--(1.300000,{\\EnergyAt{0}{0}})",
+          "(-0.950000,0.150000)--(1.300000,0.150000)"
+        ],
+        [
+          "(-0.950000,{\\EnergyAt{1}{0}})--(1.000000,{\\EnergyAt{1}{0}})",
+          "(-0.950000,1.080000)--(1.000000,1.080000)"
+        ],
+        [
+          "(7.500000,{\\EnergyAt{0}{0}})--(8.250000,{\\EnergyAt{0}{0}})",
+          "(7.500000,0.150000)--(8.250000,0.150000)"
+        ],
+        [
+          "(7.500000,{\\EnergyAt{0}{1}})--(8.250000,{\\EnergyAt{0}{1}})",
+          "(7.500000,0.587100)--(8.250000,0.587100)"
+        ],
+        [
+          "(-1.120000,{(\\EnergyAt{0}{0}+\\EnergyAt{1}{0})/2})",
+          "(-1.120000,0.615000)"
+        ],
+        [
+          "(7.990000,{(\\EnergyAt{0}{0}+\\EnergyAt{0}{1})/2+.25})",
+          "(7.990000,0.618550)"
+        ]
+      ],
+      "required_statuses": [
+        "FAIL",
+        "PASS",
+        "FAIL"
+      ],
+      "required_failing_binding_checks": [
+        "dimension_guides_follow_formula",
+        "dimension_labels_follow_formula_midpoints"
+      ],
+      "result": {
+        "id": "AK-F15_9",
+        "level": "L4",
+        "source_sha256": "e36692caa522583e3792879c91f220883786c7c6d1b06b1aa03ca525494ad5a8",
+        "status": "FAIL",
+        "checks": {
+          "origin_and_spacings": true,
+          "one_pair_per_labeled_state": true,
+          "label_and_energy_axis_alignment": true,
+          "both_strokes_match_linear_energy": true,
+          "dimension_guides_and_labels_align": true
+        },
+        "numerical_consistency": "PASS",
+        "binding_checks": {
+          "one_declared_energy_formula": true,
+          "level_strokes_and_labels_follow_state": true,
+          "origin_and_dimensions_follow_formula": true,
+          "dimension_guides_follow_formula": false,
+          "dimension_labels_follow_formula_midpoints": false
+        },
+        "common_formula_binding": "FAIL",
+        "energy_formulas": {
+          "EnergyAt": [
+            "3/20",
+            "93/100",
+            "4371/10000"
+          ]
+        },
+        "unbound_rows": [],
+        "states": 55,
+        "distinct_energy_heights": 55,
+        "state_strokes": 55,
+        "axis_strokes": 55,
+        "states_by_m": {
+          "0": 7,
+          "1": 6,
+          "2": 6,
+          "3": 5,
+          "4": 5,
+          "5": 5,
+          "6": 4,
+          "7": 4,
+          "8": 3,
+          "9": 3,
+          "10": 3,
+          "11": 2,
+          "12": 2
+        },
+        "geometry_cm": {
+          "origin": "3/20",
+          "step_n": "93/100",
+          "step_m": "4371/10000",
+          "height_min": "3/20",
+          "height_max": "6381/1000"
+        },
+        "step_m_over_step_n": "47/100",
+        "deviations": [],
+        "detached_labels": []
+      }
+    },
+    {
+      "case": "wrong guide index with the same resulting height",
+      "changes": [
+        [
+          "(-0.950000,{\\EnergyAt{1}{0}})--(1.000000,{\\EnergyAt{1}{0}})",
+          "(-0.950000,{\\EnergyAt{0}{1}+.4929})--(1.000000,{\\EnergyAt{0}{1}+.4929})"
+        ]
+      ],
+      "required_statuses": [
+        "FAIL",
+        "PASS",
+        "FAIL"
+      ],
+      "required_failing_binding_checks": [
+        "dimension_guides_follow_formula"
+      ],
+      "result": {
+        "id": "AK-F15_9",
+        "level": "L4",
+        "source_sha256": "a700e8fccf68951466e2bf6ecc09ca3b3fc4264ef40a8633e73dbd7801b15791",
+        "status": "FAIL",
+        "checks": {
+          "origin_and_spacings": true,
+          "one_pair_per_labeled_state": true,
+          "label_and_energy_axis_alignment": true,
+          "both_strokes_match_linear_energy": true,
+          "dimension_guides_and_labels_align": true
+        },
+        "numerical_consistency": "PASS",
+        "binding_checks": {
+          "one_declared_energy_formula": true,
+          "level_strokes_and_labels_follow_state": true,
+          "origin_and_dimensions_follow_formula": true,
+          "dimension_guides_follow_formula": false,
+          "dimension_labels_follow_formula_midpoints": true
+        },
+        "common_formula_binding": "FAIL",
+        "energy_formulas": {
+          "EnergyAt": [
+            "3/20",
+            "93/100",
+            "4371/10000"
+          ]
+        },
+        "unbound_rows": [],
+        "states": 55,
+        "distinct_energy_heights": 55,
+        "state_strokes": 55,
+        "axis_strokes": 55,
+        "states_by_m": {
+          "0": 7,
+          "1": 6,
+          "2": 6,
+          "3": 5,
+          "4": 5,
+          "5": 5,
+          "6": 4,
+          "7": 4,
+          "8": 3,
+          "9": 3,
+          "10": 3,
+          "11": 2,
+          "12": 2
+        },
+        "geometry_cm": {
+          "origin": "3/20",
+          "step_n": "93/100",
+          "step_m": "4371/10000",
+          "height_min": "3/20",
+          "height_max": "6381/1000"
+        },
+        "step_m_over_step_n": "47/100",
+        "deviations": [],
+        "detached_labels": []
+      }
+    },
+    {
+      "case": "wrong midpoint index with the same resulting caption height",
+      "changes": [
+        [
+          "(-1.120000,{(\\EnergyAt{0}{0}+\\EnergyAt{1}{0})/2})",
+          "(-1.120000,{(\\EnergyAt{0}{0}+\\EnergyAt{0}{0})/2+.465})"
+        ]
+      ],
+      "required_statuses": [
+        "FAIL",
+        "PASS",
+        "FAIL"
+      ],
+      "required_failing_binding_checks": [
+        "dimension_labels_follow_formula_midpoints"
+      ],
+      "result": {
+        "id": "AK-F15_9",
+        "level": "L4",
+        "source_sha256": "f179428d53958742151b39e90536d0dce5e1636ea9022c55bb449619bc66c710",
+        "status": "FAIL",
+        "checks": {
+          "origin_and_spacings": true,
+          "one_pair_per_labeled_state": true,
+          "label_and_energy_axis_alignment": true,
+          "both_strokes_match_linear_energy": true,
+          "dimension_guides_and_labels_align": true
+        },
+        "numerical_consistency": "PASS",
+        "binding_checks": {
+          "one_declared_energy_formula": true,
+          "level_strokes_and_labels_follow_state": true,
+          "origin_and_dimensions_follow_formula": true,
+          "dimension_guides_follow_formula": true,
+          "dimension_labels_follow_formula_midpoints": false
+        },
+        "common_formula_binding": "FAIL",
+        "energy_formulas": {
+          "EnergyAt": [
+            "3/20",
+            "93/100",
+            "4371/10000"
+          ]
+        },
+        "unbound_rows": [],
+        "states": 55,
+        "distinct_energy_heights": 55,
+        "state_strokes": 55,
+        "axis_strokes": 55,
+        "states_by_m": {
+          "0": 7,
+          "1": 6,
+          "2": 6,
+          "3": 5,
+          "4": 5,
+          "5": 5,
+          "6": 4,
+          "7": 4,
+          "8": 3,
+          "9": 3,
+          "10": 3,
+          "11": 2,
+          "12": 2
+        },
+        "geometry_cm": {
+          "origin": "3/20",
+          "step_n": "93/100",
+          "step_m": "4371/10000",
+          "height_min": "3/20",
+          "height_max": "6381/1000"
+        },
+        "step_m_over_step_n": "47/100",
+        "deviations": [],
+        "detached_labels": []
+      }
+    },
+    {
+      "case": "unsupported midpoint weight with the same resulting caption height",
+      "changes": [
+        [
+          "(-1.120000,{(\\EnergyAt{0}{0}+\\EnergyAt{1}{0})/2})",
+          "(-1.120000,{(\\EnergyAt{0}{0}+\\EnergyAt{1}{0})/3+.205})"
+        ]
+      ],
+      "required_statuses": [
+        "NOT_RUN",
+        "NOT_RUN",
+        "NOT_RUN"
+      ],
+      "required_failing_binding_checks": [],
+      "result": {
+        "id": "AK-F15_9",
+        "level": "L4",
+        "source_sha256": "d80363e569993d6d9bb93de9e22e672baf211c02a05dd6d559f94d5c79c35dcc",
+        "status": "NOT_RUN",
+        "numerical_consistency": "NOT_RUN",
+        "common_formula_binding": "NOT_RUN",
+        "reason": "Unsupported level geometry or label options"
+      }
+    }
+  ],
+  "baseline_source_path": "fixtures/sci142/AK-F15_9/figure.tex",
+  "baseline_cli_exit": 0,
+  "legacy_source_path": "roadmap/Tikzarium_Scientific_142_R4/fixtures/AK/F15_9/figure.tex",
+  "legacy_cli_exit": 1
+}

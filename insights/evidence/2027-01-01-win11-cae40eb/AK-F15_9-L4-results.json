@@ -1,0 +1,93 @@
+{
+  "id": "AK-F15_9",
+  "level": "L4",
+  "source_sha256": "6a01d08d1d13d572a811b67e569abee6e8a4ca5fa5faeb5a9711ec0810ac5b2c",
+  "literal_reference_sha256": "f5b2a26471e7c24fa5881eff0d1b3f01640abb843e2809d3f1d49fe36dda175e",
+  "status": "PASS",
+  "state_count": 55,
+  "endpoints": 220,
+  "static_check": {
+    "id": "AK-F15_9",
+    "level": "L4",
+    "source_sha256": "6a01d08d1d13d572a811b67e569abee6e8a4ca5fa5faeb5a9711ec0810ac5b2c",
+    "status": "PASS",
+    "checks": {
+      "origin_and_spacings": true,
+      "one_pair_per_labeled_state": true,
+      "label_and_energy_axis_alignment": true,
+      "both_strokes_match_linear_energy": true,
+      "dimension_guides_and_labels_align": true
+    },
+    "numerical_consistency": "PASS",
+    "binding_checks": {
+      "one_declared_energy_formula": true,
+      "level_strokes_and_labels_follow_state": true,
+      "origin_and_dimensions_follow_formula": true,
+      "dimension_guides_follow_formula": true,
+      "dimension_labels_follow_formula_midpoints": true
+    },
+    "common_formula_binding": "PASS",
+    "energy_formulas": {
+      "EnergyAt": [
+        "3/20",
+        "93/100",
+        "4371/10000"
+      ]
+    },
+    "unbound_rows": [],
+    "states": 55,
+    "distinct_energy_heights": 55,
+    "state_strokes": 55,
+    "axis_strokes": 55,
+    "states_by_m": {
+      "0": 7,
+      "1": 6,
+      "2": 6,
+      "3": 5,
+      "4": 5,
+      "5": 5,
+      "6": 4,
+      "7": 4,
+      "8": 3,
+      "9": 3,
+      "10": 3,
+      "11": 2,
+      "12": 2
+    },
+    "geometry_cm": {
+      "origin": "3/20",
+      "step_n": "93/100",
+      "step_m": "4371/10000",
+      "height_min": "3/20",
+      "height_max": "6381/1000"
+    },
+    "step_m_over_step_n": "47/100",
+    "deviations": [],
+    "detached_labels": []
+  },
+  "raster_comparison": {
+    "size": [
+      1027,
+      485
+    ],
+    "changed_pixels": 60,
+    "changed_fraction": 0.00012045894859414368,
+    "dpi": 144
+  },
+  "independent_perturbations": [
+    {
+      "parameter": "step-n",
+      "old": "93/100",
+      "new": "0.940000",
+      "moved_endpoints": 168,
+      "unchanged_endpoints": 52
+    },
+    {
+      "parameter": "step-m",
+      "old": "4371/10000",
+      "new": "0.447100",
+      "moved_endpoints": 192,
+      "unchanged_endpoints": 28
+    }
+  ]
+}
