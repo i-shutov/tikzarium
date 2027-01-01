@@ -196,7 +196,7 @@ export const InspectorCleanPrimitiveCard: React.FC<InspectorCleanPrimitiveCardPr
   );
   const selectedLoopId = checkedSourceEdit && cstStatement?.kind === 'foreach' ? cstStatement.id : undefined;
   const selectedLoop = useMemo(() => selectedLoopId
-    ? scanEditableForeachLists(source).find(({ statementId }) => statementId === selectedLoopId)
+    ? scanEditableForeachLists(source, selectedLoopId)[0]
     : undefined, [source, selectedLoopId]);
 
   const primValuesSig = cleanPrimitive

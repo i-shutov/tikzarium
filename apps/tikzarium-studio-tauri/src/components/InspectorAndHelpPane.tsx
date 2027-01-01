@@ -34,6 +34,7 @@ import { PRIMITIVE_TOOLS, TIKZ_LIBRARIES } from '../domain/catalog';
 import type { ToolId } from '../domain/catalog';
 import { isImeComposingEvent } from './StudioModalShell';
 import { InspectorCleanPrimitiveCard } from './inspector/InspectorCleanPrimitiveCard';
+import { InspectorAffineMacroFields } from './inspector/InspectorAffineMacroFields';
 import type { CheckedInspectorSourceEdit } from './inspector/checkedInspectorSourceEdit';
 import type { CleanParsedPrimitive, TikzStatement } from '../domain/tikz-cst';
 import {
@@ -1474,6 +1475,10 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
             {source && anchorTarget && anchorSourceEdit && (
               <InspectorNodeAnchor selected={anchorTarget.object} anchor={anchorTarget.anchor}
                 source={source} sourceEdit={anchorSourceEdit} />
+            )}
+
+            {source && checkedInspectorSourceEdit && (
+              <InspectorAffineMacroFields source={source} sourceEdit={checkedInspectorSourceEdit} />
             )}
 
             {source && onApplyDirectSourcePatch && (

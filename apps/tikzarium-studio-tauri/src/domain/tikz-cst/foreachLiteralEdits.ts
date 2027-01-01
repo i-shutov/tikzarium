@@ -248,7 +248,7 @@ function readLoop(source: string, statement: TikzStatement, bindings: ReadonlySe
 }
 
 /** Reads only explicit lists on outer, braced loops. TeX retains ownership of values and bodies. */
-export function scanEditableForeachLists(source: string): ForeachLiteralLoop[] {
+export function scanEditableForeachLists(source: string, statementId?: string): ForeachLiteralLoop[] {
   if (!source.includes('\\foreach')) return [];
   const { statements, syntax, foreachRedefinedAt, drawRedefinedAt, pathRedefinedAt, nodeRedefinedAt, markerRedefinedAt,
     outerConditionals } = parseActivePackageCst(source, ({ kind }) => kind === 'foreach');
@@ -256,7 +256,7 @@ export function scanEditableForeachLists(source: string): ForeachLiteralLoop[] {
   const loops: ForeachLiteralLoop[] = [];
   for (const statement of statements.values()) {
     const start = statement.span.start;
-    if (statement.kind !== 'foreach' || start >= redefinedAt ||
+    if (statement.kind !== 'foreach' || (statementId !== undefined && statement.id !== statementId) || start >= redefinedAt ||
         outerConditionals.some((span) => span.start <= start && start < span.end)) continue;
     const bindings = numericBindingsBefore(syntax, start, outerConditionals);
     const loop = bindings && readLoop(source, statement, bindings);
@@ -273,7 +273,7 @@ export function patchForeachLiteralInSource(
 ): CheckedSourcePatchResult | { ok: false; nextSource: string; errorRu: string } {
   const fail = (errorRu: string) => ({ ok: false as const, nextSource: source, errorRu });
   if (!expectedDigest) return fail('Выберите цикл заново, чтобы проверить ревизию исходника.');
-  const loop = scanEditableForeachLists(source).find((candidate) => candidate.statementId === statementId);
+  const [loop] = scanEditableForeachLists(source, statementId);
   const row = loop?.rows[edit.rowIndex];
   if (!row) return fail('Позиция в списке цикла не найдена.');
 
