@@ -1,0 +1,261 @@
+{
+  "status": "PASS",
+  "scope": "NATIVE_VECTOR_CHECK",
+  "oracle_sha256": "fb717cea8b4062e2b27b817da176cfc88adb7b8ed7fcde937dbd8d70cbd455d8",
+  "archive_sha256": {
+    "Win11-d76c76e-SCI142-formula-domains.zip": "cabfc5b588b91820baec70e867544c8d536f6574a298950c4d50cc6bc48ed85f"
+  },
+  "cases": {
+    "AK-F3_2": {
+      "pdf_producer": "MiKTeX-dvipdfmx (20260404)",
+      "samples": 360,
+      "unchanged_neighbor_vectors": 4,
+      "unchanged_start_pdf_bp": [
+        33.32745,
+        156.35307
+      ],
+      "right_end_pdf_bp": {
+        "before": [
+          264.22754,
+          155.55763
+        ],
+        "edited": [
+          247.30211,
+          151.13066
+        ]
+      },
+      "observed_delta_pdf_bp": [
+        -16.92543,
+        -4.42697
+      ],
+      "expected_pgf_delta_pdf_bp": [
+        -16.92567,
+        -4.42665
+      ],
+      "nominal_domain_delta_pdf_bp": [
+        -17.00787,
+        -4.43666
+      ],
+      "oracle_pgf_final_samples": {
+        "before": 9.14565,
+        "edited": 8.54855
+      },
+      "inferred_pdf_final_samples": {
+        "before": 9.145642,
+        "edited": 8.548551
+      },
+      "max_grid_error_bp": 0.00033,
+      "undo_vectors_text_and_raster_identical": true,
+      "pdf_sha256": {
+        "before": "458b59421d3c5ddabdf0b769930513ad20123ec5a72507e8bf46a9cb1257cca3",
+        "edited": "867a18bbaae89e101a19a9a8d0c5635fd397ab83ae4c640ddf650c6dfde88f99",
+        "undo": "d85a6ecb4df4cee95c3ae805ae4d2081f9fc72d55527ff25c74441472c0ea4c6"
+      },
+      "source_sha": "d76c76e93bc0dfad0ebc1b3b678796fc518c2af8",
+      "exe_sha256": "e4f555f968e12a4e99aed0eecb85325879b552ae526f01d9a70c1102ff227bab",
+      "engine": "\u0422\u043e\u0447\u043d\u044b\u0439 \u043d\u0430\u0442\u0438\u0432\u043d\u044b\u0439 XeLaTeX (MiKTeX-XeTeX 4.18 (MiKTeX 26.5))",
+      "source_archive": "Win11-d76c76e-SCI142-formula-domains.zip:proofs/run-1.zip"
+    },
+    "AK-F5_1": {
+      "pdf_producer": "MiKTeX-dvipdfmx (20260404)",
+      "samples": 460,
+      "unchanged_neighbor_vectors": 15,
+      "unchanged_start_pdf_bp": [
+        27.1751,
+        126.55485
+      ],
+      "right_end_pdf_bp": {
+        "before": [
+          275.76746,
+          126.5492
+        ],
+        "edited": [
+          261.9295,
+          125.81563
+        ]
+      },
+      "observed_delta_pdf_bp": [
+        -13.83796,
+        -0.73357
+      ],
+      "expected_pgf_delta_pdf_bp": [
+        -13.83767,
+        -0.7337
+      ],
+      "nominal_domain_delta_pdf_bp": [
+        -13.94646,
+        -0.73833
+      ],
+      "oracle_pgf_final_samples": {
+        "before": 5.34477,
+        "edited": 4.74945
+      },
+      "inferred_pdf_final_samples": {
+        "before": 5.344861,
+        "edited": 4.749529
+      },
+      "max_grid_error_bp": 0.00212,
+      "undo_vectors_text_and_raster_identical": true,
+      "pdf_sha256": {
+        "before": "73a7e599c49fd3d845403bd07d8554adc289ea801bbf23b18542607799f8172f",
+        "edited": "73ff0be0ff6e276cec6bc4d702c220edfd547d0cbcb0f2fa24a9c14708b8a8e1",
+        "undo": "517d8db661a6899db95fbe616052c9247271f5e2b7a9ec5bd700c66cbdbd975c"
+      },
+      "source_sha": "d76c76e93bc0dfad0ebc1b3b678796fc518c2af8",
+      "exe_sha256": "e4f555f968e12a4e99aed0eecb85325879b552ae526f01d9a70c1102ff227bab",
+      "engine": "\u0422\u043e\u0447\u043d\u044b\u0439 \u043d\u0430\u0442\u0438\u0432\u043d\u044b\u0439 XeLaTeX (MiKTeX-XeTeX 4.18 (MiKTeX 26.5))",
+      "source_archive": "Win11-d76c76e-SCI142-formula-domains.zip:proofs/run-1.zip"
+    },
+    "AK-F6_1": {
+      "pdf_producer": "MiKTeX-dvipdfmx (20260404)",
+      "samples": 410,
+      "unchanged_neighbor_vectors": 7,
+      "unchanged_start_pdf_bp": [
+        23.68976,
+        166.15814
+      ],
+      "right_end_pdf_bp": {
+        "before": [
+          234.56143,
+          166.15512
+        ],
+        "edited": [
+          216.87083,
+          163.25888
+        ]
+      },
+      "observed_delta_pdf_bp": [
+        -17.6906,
+        -2.89624
+      ],
+      "expected_pgf_delta_pdf_bp": [
+        -17.69074,
+        -2.89641
+      ],
+      "nominal_domain_delta_pdf_bp": [
+        -17.5748,
+        -2.87021
+      ],
+      "oracle_pgf_final_samples": {
+        "before": 3.71909,
+        "edited": 3.095
+      },
+      "inferred_pdf_final_samples": {
+        "before": 3.719084,
+        "edited": 3.094999
+      },
+      "max_grid_error_bp": 0.00044,
+      "undo_vectors_text_and_raster_identical": true,
+      "pdf_sha256": {
+        "before": "5ba5fecf78570e9e9515ab470566b9bb2012fc2aad93b12ccf2bfb4cafda724a",
+        "edited": "939cbf437d50ccf8a705a9c7333e8bd003056723e35f2eff5a7582a0b9a20740",
+        "undo": "198eed748d1e0b221e6be7e9f459d1dc1a0c095a2738b1b16ebaf8f51dc9345b"
+      },
+      "source_sha": "d76c76e93bc0dfad0ebc1b3b678796fc518c2af8",
+      "exe_sha256": "e4f555f968e12a4e99aed0eecb85325879b552ae526f01d9a70c1102ff227bab",
+      "engine": "\u0422\u043e\u0447\u043d\u044b\u0439 \u043d\u0430\u0442\u0438\u0432\u043d\u044b\u0439 XeLaTeX (MiKTeX-XeTeX 4.18 (MiKTeX 26.5))",
+      "source_archive": "Win11-d76c76e-SCI142-formula-domains.zip:proofs/run-1.zip"
+    },
+    "AK-F6_2": {
+      "pdf_producer": "MiKTeX-dvipdfmx (20260404)",
+      "samples": 410,
+      "unchanged_neighbor_vectors": 11,
+      "unchanged_start_pdf_bp": [
+        24.68286,
+        128.94734
+      ],
+      "right_end_pdf_bp": {
+        "before": [
+          288.54663,
+          128.93695
+        ],
+        "edited": [
+          271.90369,
+          123.26039
+        ]
+      },
+      "observed_delta_pdf_bp": [
+        -16.64294,
+        -5.67656
+      ],
+      "expected_pgf_delta_pdf_bp": [
+        -16.64355,
+        -5.67388
+      ],
+      "nominal_domain_delta_pdf_bp": [
+        -16.66772,
+        -5.67738
+      ],
+      "oracle_pgf_final_samples": {
+        "before": 4.74857,
+        "edited": 4.14944
+      },
+      "inferred_pdf_final_samples": {
+        "before": 4.748497,
+        "edited": 4.149389
+      },
+      "max_grid_error_bp": 0.00283,
+      "undo_vectors_text_and_raster_identical": true,
+      "pdf_sha256": {
+        "before": "37e5874c596d51bfe15e827f9ca4339330d50119b215b46fa9895535da477b20",
+        "edited": "3f6b2903fdd235d4b193c2190ae90b8fab6ae690455196dcea76d7c2b476c72e",
+        "undo": "b2d2dc351b8349b6b18c426134c951df6eddd59f7ff531061133af4512bd59cc"
+      },
+      "source_sha": "d76c76e93bc0dfad0ebc1b3b678796fc518c2af8",
+      "exe_sha256": "e4f555f968e12a4e99aed0eecb85325879b552ae526f01d9a70c1102ff227bab",
+      "engine": "\u0422\u043e\u0447\u043d\u044b\u0439 \u043d\u0430\u0442\u0438\u0432\u043d\u044b\u0439 XeLaTeX (MiKTeX-XeTeX 4.18 (MiKTeX 26.5))",
+      "source_archive": "Win11-d76c76e-SCI142-formula-domains.zip:proofs/run-1.zip"
+    },
+    "AK-F6_3": {
+      "pdf_producer": "MiKTeX-dvipdfmx (20260404)",
+      "samples": 480,
+      "unchanged_neighbor_vectors": 10,
+      "unchanged_start_pdf_bp": [
+        19.05562,
+        125.32472
+      ],
+      "right_end_pdf_bp": {
+        "before": [
+          281.74854,
+          125.53535
+        ],
+        "edited": [
+          264.24957,
+          123.7343
+        ]
+      },
+      "observed_delta_pdf_bp": [
+        -17.49897,
+        -1.80105
+      ],
+      "expected_pgf_delta_pdf_bp": [
+        -17.49855,
+        -1.80374
+      ],
+      "nominal_domain_delta_pdf_bp": [
+        -17.51811,
+        -1.80085
+      ],
+      "oracle_pgf_final_samples": {
+        "before": 4.54733,
+        "edited": 3.948
+      },
+      "inferred_pdf_final_samples": {
+        "before": 4.547303,
+        "edited": 3.947959
+      },
+      "max_grid_error_bp": 0.00269,
+      "undo_vectors_text_and_raster_identical": true,
+      "pdf_sha256": {
+        "before": "2eb09968e74ce142bf2814e1fd9208959355a01d302d8194728ea9bb89a067fe",
+        "edited": "429f60dbf899b6fb4af0179ec34aaf0c51fd70998dde2c672d944aaf1afea21e",
+        "undo": "d61756f717552d9a541277953b83bb9df7b56f4b55ab93acb319c3765a695202"
+      },
+      "source_sha": "d76c76e93bc0dfad0ebc1b3b678796fc518c2af8",
+      "exe_sha256": "e4f555f968e12a4e99aed0eecb85325879b552ae526f01d9a70c1102ff227bab",
+      "engine": "\u0422\u043e\u0447\u043d\u044b\u0439 \u043d\u0430\u0442\u0438\u0432\u043d\u044b\u0439 XeLaTeX (MiKTeX-XeTeX 4.18 (MiKTeX 26.5))",
+      "source_archive": "Win11-d76c76e-SCI142-formula-domains.zip:proofs/run-1.zip"
+    }
+  },
+  "errors": {}
+}
