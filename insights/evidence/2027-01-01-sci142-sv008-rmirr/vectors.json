@@ -1,0 +1,66 @@
+{
+  "status": "PASS",
+  "scope": "NATIVE_PDF_GEOMETRY",
+  "archive_sha256": "855132a1d0c00fa592d1e629e68e1f1d4ccfdbc5e4323d23ac9c49508cf3cec1",
+  "engine": "\u0422\u043e\u0447\u043d\u044b\u0439 \u043d\u0430\u0442\u0438\u0432\u043d\u044b\u0439 XeLaTeX (MiKTeX-XeTeX 4.18 (MiKTeX 26.5))",
+  "source_sha": "4afea65bf8861967cc4c8f41de2a29f33db8895d",
+  "exe_sha256": "26bc53f2d6cd8df6ad2db8d7b75321254f22750e00e3495d6337c718768d7e35",
+  "independent_exact_receipt_supplied": true,
+  "geometry_before": {
+    "inner_face_gap_bp": 123.30723,
+    "mirror_thickness_bp": 4.25177,
+    "mirror_center_separation_bp": 127.55901,
+    "ray_overhang_bp": 28.34644,
+    "left_mirror_local_cm": [
+      -0.15,
+      0
+    ],
+    "right_mirror_local_cm": [
+      4.35,
+      4.5
+    ]
+  },
+  "geometry_edited": {
+    "inner_face_gap_bp": 126.14158,
+    "mirror_thickness_bp": 4.2518,
+    "mirror_center_separation_bp": 130.39338,
+    "ray_overhang_bp": 28.34644,
+    "left_mirror_local_cm": [
+      -0.15,
+      0
+    ],
+    "right_mirror_local_cm": [
+      4.45,
+      4.6
+    ]
+  },
+  "translated_vectors": 3,
+  "dependent_ray_endpoints": 2,
+  "stationary_vectors": 14,
+  "translated_glyphs": 9,
+  "stationary_glyphs": 14,
+  "glyph_translation_x_bp": [
+    2.83398,
+    2.83499
+  ],
+  "page_width_bp": [
+    219.79,
+    222.63,
+    219.79
+  ],
+  "cyrillic_output_fonts": [
+    "CharisSIL-Italic"
+  ],
+  "producer": "MiKTeX-dvipdfmx (20260404)",
+  "undo_exact_geometry_text_raster": true,
+  "pdf_sha256": {
+    "before": "f3b42ba22b85f711bf2abcccbe542383b4f318e6e4a756c421ddaf9c8cf9e291",
+    "edited": "a06109c47c510d6053614b893a8744a1f2dec1788faaa5be95e62916ab6b78be",
+    "undo": "7bd48ba0560a146b59c03295bc113b35fbb313f1f3e225130b0839b4165512dd"
+  },
+  "raster_sha256": {
+    "before": "3bb1e76c5123fd9ecb624429c564450bb1d7b1e88ec40e132ce4ef3156022795",
+    "edited": "aa42b72f7c2331d31324beeca37f866a812ec7c041b3e0183057995ba7b97e98",
+    "undo": "3bb1e76c5123fd9ecb624429c564450bb1d7b1e88ec40e132ce4ef3156022795"
+  }
+}

@@ -1,0 +1,119 @@
+{
+  "status": "PASS",
+  "build": {
+    "source_sha": "4afea65bf8861967cc4c8f41de2a29f33db8895d",
+    "source_archive_sha256": "0daeccc82ef52d6843f1d51260cbb05437cc3cb6eff302db930ec08e85deb780",
+    "frontend_sha256": "fb03181b710a3aeeb5047d0578062f501488b40a15bcbb8fbf4c213a89d40e16",
+    "exe_sha256": "26bc53f2d6cd8df6ad2db8d7b75321254f22750e00e3495d6337c718768d7e35"
+  },
+  "receipt_sha256": "8768e4c2ab5a77ef9174939543ae0a0e7c88ed54657677703ec8c544ca766991",
+  "fixture_manifest_sha256": "0145dc09334c84e8bcf887599ae002387a3e8245fb40e3ee6a01ef1f5d2fa9be",
+  "positive_builds": 3,
+  "verified_recorders": 3,
+  "archives": {
+    "proofs/run-1.zip": {
+      "sha256": "855132a1d0c00fa592d1e629e68e1f1d4ccfdbc5e4323d23ac9c49508cf3cec1",
+      "fixture_ids": [
+        "SV-008"
+      ],
+      "platform": {
+        "os": "Microsoft Windows 11 Pro",
+        "build": "26200",
+        "webview": "Edg/159.0.4402.78",
+        "pid": 23408
+      }
+    }
+  },
+  "cases": {
+    "SV-008": {
+      "status": "PASS",
+      "fixture_id": "SV-008",
+      "line": 43,
+      "variable": "rmirr",
+      "value_before": "4.35",
+      "value_after": "4.45",
+      "open": {
+        "status": "PASS",
+        "studioPid": 23408,
+        "action": "open",
+        "submitted": true,
+        "exe": "tikzarium-studio-tauri.exe",
+        "studioSession": 2,
+        "helperSession": 2,
+        "windowStation": "winsta0",
+        "helperDesktop": "default",
+        "connectionState": "Disconnected",
+        "inputDesktop": null,
+        "foregroundOwnedByStudio": false,
+        "studioVisibleDialogs": [],
+        "filenameCandidatesUnder1148": 1,
+        "verifiedIdOk": true,
+        "filenameMethod": "WM_SETTEXT",
+        "filenameVerified": true,
+        "submitMethod": "WM_COMMAND/IDOK",
+        "dialogClosed": true
+      },
+      "phases": {
+        "before": {
+          "source_sha256": "1b066fd92c2d513b9a7f2d51f1622292e581b7f5328fcd2061caea0975fb2d6d",
+          "pdf_sha256": "f3b42ba22b85f711bf2abcccbe542383b4f318e6e4a756c421ddaf9c8cf9e291",
+          "raster_sha256": "aa36bc15ce88612ac1e395bc9feaffca109eb4a51985c34561b3370de2b4446f",
+          "revision": 1,
+          "raster_dimensions": [
+            440,
+            251
+          ],
+          "recorder": {
+            "status": "PASS",
+            "sha256": "d7cc3a3be1989f83779308c05e9f22eb6a6b767b7d725c22e0ab8568e1aff71d",
+            "job": "_tz_driver.fls",
+            "pdfEvidence": "same-job-pdf-header",
+            "projectInputs": [
+              "SV-008.tex"
+            ]
+          }
+        },
+        "edited": {
+          "source_sha256": "4596b751cb0b8fe4fa173bcdbeb2213c0aa2217f567e322896c64ac3bb0f9172",
+          "pdf_sha256": "a06109c47c510d6053614b893a8744a1f2dec1788faaa5be95e62916ab6b78be",
+          "raster_sha256": "32d26002b9f9023d39ba1bd8a496bb389a019c98cd53f35e6f956e5f3270b990",
+          "revision": 2,
+          "raster_dimensions": [
+            446,
+            251
+          ],
+          "recorder": {
+            "status": "PASS",
+            "sha256": "2b917c6c97e5d0bbcac2ff39f2c3d96b584c3b1d92d7d922c54bcc01791cf186",
+            "job": "_tz_driver.fls",
+            "pdfEvidence": "same-job-pdf-header",
+            "projectInputs": [
+              "SV-008.tex"
+            ]
+          },
+          "changed_pixels": 4064
+        },
+        "undo": {
+          "source_sha256": "1b066fd92c2d513b9a7f2d51f1622292e581b7f5328fcd2061caea0975fb2d6d",
+          "pdf_sha256": "7bd48ba0560a146b59c03295bc113b35fbb313f1f3e225130b0839b4165512dd",
+          "raster_sha256": "aa36bc15ce88612ac1e395bc9feaffca109eb4a51985c34561b3370de2b4446f",
+          "revision": 1,
+          "raster_dimensions": [
+            440,
+            251
+          ],
+          "recorder": {
+            "status": "PASS",
+            "sha256": "eed49003cf9c6f14fc59651ca5ba51d4d6b914136af36b1f2334790c84aa4b3b",
+            "job": "_tz_driver.fls",
+            "pdfEvidence": "same-job-pdf-header",
+            "projectInputs": [
+              "SV-008.tex"
+            ]
+          },
+          "changed_pixels": 0
+        }
+      }
+    }
+  }
+}
