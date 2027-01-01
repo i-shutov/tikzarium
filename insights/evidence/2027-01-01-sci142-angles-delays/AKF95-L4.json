@@ -1,0 +1,102 @@
+{
+  "before": {
+    "id": "AK-F9_5",
+    "level": "L4",
+    "source_sha256": "070c6d736e469879dc6aaea70ce0638e572d5dbc4b9947bb40fadfec21b0bd36",
+    "status": "PASS",
+    "checks": {
+      "energy_gap_is_five_photon_quanta": true,
+      "nondegenerate_replica_coordinates": true,
+      "five_equal_steps_connect_level_anchors": true,
+      "both_ladder_levels_are_visible_at_anchors": true,
+      "ladder_labels_follow_level_anchors": true,
+      "both_replica_families_cover_orders_zero_through_five": true,
+      "replicas_follow_level_and_photon_order": true,
+      "replica_levels_follow_anchors": true,
+      "replica_labels_follow_quantum_states": true,
+      "five_transitions_preserve_directed_quantum_connectivity": true
+    },
+    "photon_quantum": "1",
+    "ladder_steps": 5,
+    "replica_orders": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "transitions": [
+      [
+        "L0",
+        "U1"
+      ],
+      [
+        "U1",
+        "L2"
+      ],
+      [
+        "L2",
+        "U3"
+      ],
+      [
+        "U3",
+        "L4"
+      ],
+      [
+        "L4",
+        "U5"
+      ]
+    ]
+  },
+  "edited": {
+    "id": "AK-F9_5",
+    "level": "L4",
+    "source_sha256": "edcd3d512467c66187113a641b9bc3f92889183df93f3c7f324c38864f7ac1e9",
+    "status": "PASS",
+    "checks": {
+      "energy_gap_is_five_photon_quanta": true,
+      "nondegenerate_replica_coordinates": true,
+      "five_equal_steps_connect_level_anchors": true,
+      "both_ladder_levels_are_visible_at_anchors": true,
+      "ladder_labels_follow_level_anchors": true,
+      "both_replica_families_cover_orders_zero_through_five": true,
+      "replicas_follow_level_and_photon_order": true,
+      "replica_levels_follow_anchors": true,
+      "replica_labels_follow_quantum_states": true,
+      "five_transitions_preserve_directed_quantum_connectivity": true
+    },
+    "photon_quantum": "1",
+    "ladder_steps": 5,
+    "replica_orders": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "transitions": [
+      [
+        "L0",
+        "U1"
+      ],
+      [
+        "U1",
+        "L2"
+      ],
+      [
+        "L2",
+        "U3"
+      ],
+      [
+        "U3",
+        "L4"
+      ],
+      [
+        "L4",
+        "U5"
+      ]
+    ]
+  }
+}

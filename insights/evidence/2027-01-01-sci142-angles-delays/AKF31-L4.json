@@ -1,0 +1,50 @@
+{
+  "before": {
+    "id": "AK-F3_1",
+    "level": "L4",
+    "source_sha256": "2c5ed153a8de25906f77b25cd929f73ee4568d7c90b17f43d7e75cf1b87a7579",
+    "status": "PASS",
+    "checks": {
+      "positive_shared_delay": true,
+      "symbolic_centers": true,
+      "tau_connects_consecutive_centers": true,
+      "witnesses_connect_pulses_and_arrows": true,
+      "labels_follow_centers": true,
+      "peaks_on_plotted_domains": true
+    },
+    "shared_delay": "63/20",
+    "pulse_centers": [
+      "49/20",
+      "28/5",
+      "35/4"
+    ],
+    "tau_distances": [
+      "63/20",
+      "63/20"
+    ]
+  },
+  "edited": {
+    "id": "AK-F3_1",
+    "level": "L4",
+    "source_sha256": "20cd584b87e57bc64d2bb06ad59b7272e11ebb1e231f87fed31a2a9da30de222",
+    "status": "PASS",
+    "checks": {
+      "positive_shared_delay": true,
+      "symbolic_centers": true,
+      "tau_connects_consecutive_centers": true,
+      "witnesses_connect_pulses_and_arrows": true,
+      "labels_follow_centers": true,
+      "peaks_on_plotted_domains": true
+    },
+    "shared_delay": "13/4",
+    "pulse_centers": [
+      "49/20",
+      "57/10",
+      "179/20"
+    ],
+    "tau_distances": [
+      "13/4",
+      "13/4"
+    ]
+  }
+}
