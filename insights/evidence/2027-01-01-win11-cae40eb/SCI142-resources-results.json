@@ -1,0 +1,417 @@
+{
+  "status": "PASS",
+  "phases": {
+    "AK-F14_3-before": {
+      "sourceSha256": "ec3b7bafb9f36c690c2e86bcd22c665f5c669e1f5d990ee310987f24b6f2880c",
+      "rasterSha256": "4203edab074417ea17f6a92b7c6c0223d4045f806a81a0e374dbd0b4e41609fb",
+      "pdfSha256": "61b2aae05601452ed6578023ff78dae17f55d4a0ce7675823305e436b274feac",
+      "dimensions": [
+        533,
+        321
+      ],
+      "buildOrdinal": 1,
+      "revision": "1",
+      "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #1",
+      "button": "[data-testid=\"canvas-empty-pdf-build-btn\"]",
+      "dependencyHashesVerified": true,
+      "dependenciesCount": 121
+    },
+    "AK-F14_3-edited": {
+      "selection": {
+        "route": "native-source-editor",
+        "line": 24,
+        "start": 1148,
+        "end": 1148,
+        "old": "",
+        "next": ",line width=2.1pt",
+        "resource": "data/F14_3_middle.dat"
+      },
+      "savedBeforeBuild": true,
+      "sourceSha256": "c2bd96c18f1b7fe1d3af11ed2d59f35d90787f0ec6a6713c61f6dd431065446b",
+      "rasterSha256": "b032dc1e0f6d185aaaf9dacb4f0ffb9d114a7633713c87f006dfbe171db806f1",
+      "pdfSha256": "bab989e90709433b44b267f9fe892c81da2fef1991814ccccff82be3faa7400a",
+      "dimensions": [
+        533,
+        321
+      ],
+      "buildOrdinal": 2,
+      "revision": "2",
+      "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #2",
+      "button": "[data-testid=\"pdf-stale-rebuild-btn\"]",
+      "dependencyHashesVerified": true,
+      "dependenciesCount": 121
+    },
+    "AK-F14_3-undo": {
+      "undoCount": 1,
+      "savedBeforeBuild": true,
+      "sourceSha256": "ec3b7bafb9f36c690c2e86bcd22c665f5c669e1f5d990ee310987f24b6f2880c",
+      "rasterSha256": "4203edab074417ea17f6a92b7c6c0223d4045f806a81a0e374dbd0b4e41609fb",
+      "pdfSha256": "b5a6adac4225109643d6632f6d8f45d2308fdc6f6594d35fd58e7e8222aabe24",
+      "dimensions": [
+        533,
+        321
+      ],
+      "buildOrdinal": 3,
+      "revision": "1",
+      "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #1",
+      "button": "[data-testid=\"pdf-stale-rebuild-btn\"]",
+      "dependencyHashesVerified": true,
+      "dependenciesCount": 121
+    },
+    "AK-F15_1-before": {
+      "sourceSha256": "da9374c750a2ec82cf3451a16a5852125f5472d88d8444e32fd69a08cc27b308",
+      "rasterSha256": "403c26246f5e02bce12eab7e5a5cf847a3940465b2c728ebe8150fabd1f0bb94",
+      "pdfSha256": "8436f7669c67fe527a08a45a6c761fd3fb074de29e3ad2c4c8d9e725a88be7b6",
+      "dimensions": [
+        542,
+        479
+      ],
+      "buildOrdinal": 4,
+      "revision": "1",
+      "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #1",
+      "button": "[data-testid=\"canvas-empty-pdf-build-btn\"]",
+      "dependencyHashesVerified": true,
+      "dependenciesCount": 122
+    },
+    "AK-F15_1-edited": {
+      "selection": {
+        "route": "native-source-editor",
+        "line": 28,
+        "start": 1395,
+        "end": 1395,
+        "old": "",
+        "next": ",line width=2.1pt",
+        "resource": "data/F15_1_U3.dat"
+      },
+      "savedBeforeBuild": true,
+      "sourceSha256": "6119ef700822eece2f3adab6b4652d8ba81df6530bde70ce86eab5a94bf6613c",
+      "rasterSha256": "8d0a5badf73199fd90715ced39139322886aa8f78bcbe83915b9e3c71c72b5f2",
+      "pdfSha256": "b6d02508c194dc9ff5781fac7ff2df7135dde474562173d8e9aa1f17b721ea06",
+      "dimensions": [
+        542,
+        479
+      ],
+      "buildOrdinal": 5,
+      "revision": "2",
+      "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #2",
+      "button": "[data-testid=\"pdf-stale-rebuild-btn\"]",
+      "dependencyHashesVerified": true,
+      "dependenciesCount": 122
+    },
+    "AK-F15_1-undo": {
+      "undoCount": 1,
+      "savedBeforeBuild": true,
+      "sourceSha256": "da9374c750a2ec82cf3451a16a5852125f5472d88d8444e32fd69a08cc27b308",
+      "rasterSha256": "403c26246f5e02bce12eab7e5a5cf847a3940465b2c728ebe8150fabd1f0bb94",
+      "pdfSha256": "8725b1eef854fb64ede92b3d14f9027bcb45787626817b029d05d3b613975400",
+      "dimensions": [
+        542,
+        479
+      ],
+      "buildOrdinal": 6,
+      "revision": "1",
+      "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #1",
+      "button": "[data-testid=\"pdf-stale-rebuild-btn\"]",
+      "dependencyHashesVerified": true,
+      "dependenciesCount": 122
+    },
+    "AK-F21_2-before": {
+      "sourceSha256": "1400e8d483d5c925b2a2ffe544fc7e199bf96899c2891b57490b927b635704d5",
+      "rasterSha256": "be23ee43bf526241273adc6e3c4443c9fe1bea265a8639453b195766baff04cf",
+      "pdfSha256": "8aac1b79f4d4171bd4aa837411abcb72bd02ff6ca61c5b655f30125154273861",
+      "dimensions": [
+        855,
+        514
+      ],
+      "buildOrdinal": 7,
+      "revision": "1",
+      "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #1",
+      "button": "[data-testid=\"canvas-empty-pdf-build-btn\"]",
+      "dependencyHashesVerified": true,
+      "dependenciesCount": 124
+    },
+    "AK-F21_2-edited": {
+      "selection": {
+        "route": "native-source-editor",
+        "line": 41,
+        "start": 2085,
+        "end": 2088,
+        "old": ".78",
+        "next": "1.40",
+        "resource": "data/F21_2_ref_abs.dat"
+      },
+      "savedBeforeBuild": true,
+      "sourceSha256": "5d852de3c6265c855a04a49d1c34e26134e2ab0d66c96681371b21af800b3963",
+      "rasterSha256": "304fd02dc203f2466ff1936d5221d7976e3d2c1480b6c6c5f42a02639f20423a",
+      "pdfSha256": "56d4db0065c1247e15b20bd38d02f573939291d6c51d983ff7effe667464aca2",
+      "dimensions": [
+        855,
+        514
+      ],
+      "buildOrdinal": 8,
+      "revision": "2",
+      "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #2",
+      "button": "[data-testid=\"pdf-stale-rebuild-btn\"]",
+      "dependencyHashesVerified": true,
+      "dependenciesCount": 124
+    },
+    "AK-F21_2-undo": {
+      "undoCount": 1,
+      "savedBeforeBuild": true,
+      "sourceSha256": "1400e8d483d5c925b2a2ffe544fc7e199bf96899c2891b57490b927b635704d5",
+      "rasterSha256": "be23ee43bf526241273adc6e3c4443c9fe1bea265a8639453b195766baff04cf",
+      "pdfSha256": "37cb5fb74d618673939f3ca671b600d5542ef7941f37d28b4c3f3f68e5d37eff",
+      "dimensions": [
+        855,
+        514
+      ],
+      "buildOrdinal": 9,
+      "revision": "1",
+      "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #1",
+      "button": "[data-testid=\"pdf-stale-rebuild-btn\"]",
+      "dependencyHashesVerified": true,
+      "dependenciesCount": 124
+    },
+    "AK-F6_5-before": {
+      "sourceSha256": "d6beb75c26e1ed17a9630b78c3e3c81463c9bc55c38454572fbec8235670887c",
+      "rasterSha256": "30a8066eea8624e0902409289cd883d989aec1fa8a42b4b4a97ba0cb3bd5b344",
+      "pdfSha256": "d2c9860ba90db554375462088ecbcf615e3f3e08db7a524d5fc5c1104ad3b72b",
+      "dimensions": [
+        991,
+        405
+      ],
+      "buildOrdinal": 10,
+      "revision": "1",
+      "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #1",
+      "button": "[data-testid=\"canvas-empty-pdf-build-btn\"]",
+      "dependencyHashesVerified": true,
+      "dependenciesCount": 118
+    },
+    "AK-F6_5-edited": {
+      "selection": {
+        "route": "native-source-editor",
+        "line": 9,
+        "start": 456,
+        "end": 458,
+        "old": "30",
+        "next": "42",
+        "resource": "optics-common.tex"
+      },
+      "savedBeforeBuild": true,
+      "sourceSha256": "bd507ab74c671f15d8c8ebc9cf2b0803892d9fd20345e96bbbb1e03e61a8c12f",
+      "rasterSha256": "4940be673022603f941cb2f31af0d53f69281fa4139e59ae6e88ae706eefb037",
+      "pdfSha256": "bd869e3537a1afc8a141d685b7bc051ae53a6c82650d24cddf3dc5d367ce62a3",
+      "dimensions": [
+        991,
+        405
+      ],
+      "buildOrdinal": 11,
+      "revision": "2",
+      "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #2",
+      "button": "[data-testid=\"pdf-stale-rebuild-btn\"]",
+      "dependencyHashesVerified": true,
+      "dependenciesCount": 118
+    },
+    "AK-F6_5-undo": {
+      "undoCount": 1,
+      "savedBeforeBuild": true,
+      "sourceSha256": "d6beb75c26e1ed17a9630b78c3e3c81463c9bc55c38454572fbec8235670887c",
+      "rasterSha256": "30a8066eea8624e0902409289cd883d989aec1fa8a42b4b4a97ba0cb3bd5b344",
+      "pdfSha256": "48b18bf6a863a8d4e18f42bb0cc50d679834e5a00866fbd9cafbddaa8744f792",
+      "dimensions": [
+        991,
+        405
+      ],
+      "buildOrdinal": 12,
+      "revision": "1",
+      "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #1",
+      "button": "[data-testid=\"pdf-stale-rebuild-btn\"]",
+      "dependencyHashesVerified": true,
+      "dependenciesCount": 118
+    }
+  },
+  "replays": {
+    "AK-F14_3": {
+      "sourceSha256": "c2bd96c18f1b7fe1d3af11ed2d59f35d90787f0ec6a6713c61f6dd431065446b",
+      "recorderSha256": "136b0fdfc287629a00b8022f22b5655856dd2719515cdad17d8967744cb1888a",
+      "observed": [
+        {
+          "relative": "data/F14_3_left.dat",
+          "sha256": "02a56c0ec4b924fbcd2bbe1520806a993b4fc2d0ded61aa139fea4650a576f6c"
+        },
+        {
+          "relative": "data/F14_3_middle.dat",
+          "sha256": "47c689c3c41c05bc7813eabb5e910580d3eb21bb8a9459c2e46c5bd941f64efd"
+        },
+        {
+          "relative": "data/F14_3_right.dat",
+          "sha256": "5c05b2e82698f87611cf069f794d14415f8ba993a8d3d560c98629e0854a4000"
+        }
+      ],
+      "sentinelRecorded": true
+    },
+    "AK-F15_1": {
+      "sourceSha256": "6119ef700822eece2f3adab6b4652d8ba81df6530bde70ce86eab5a94bf6613c",
+      "recorderSha256": "086b8a5913b6a3ef5f5a9c363741457c0d0fbb4ac8cbe62e2889979624c42f61",
+      "observed": [
+        {
+          "relative": "data/F15_1_U1.dat",
+          "sha256": "3ed0eb35fadbb0d087844ee2279c762126c34115121e0aade3d9b5c3f78641ab"
+        },
+        {
+          "relative": "data/F15_1_U2.dat",
+          "sha256": "c8db30479081d033e52d140ae57be3c66115bf880737b97dcb50e67db7392b7f"
+        },
+        {
+          "relative": "data/F15_1_U3.dat",
+          "sha256": "040054f306caf4e5154b455b2dafeb540457438a3f683a670015e8f94b328e8c"
+        },
+        {
+          "relative": "data/F15_1_U4.dat",
+          "sha256": "35147617f90dbe094f80f7a90a015915c93e80f2c074b07a3aa492a82680a3b7"
+        }
+      ],
+      "sentinelRecorded": true
+    },
+    "AK-F21_2": {
+      "sourceSha256": "5d852de3c6265c855a04a49d1c34e26134e2ab0d66c96681371b21af800b3963",
+      "recorderSha256": "9707dd61d53a4ed718e454520163c5a09b25afdcf5515813f59c68e9c50eb59c",
+      "observed": [
+        {
+          "relative": "data/F21_2_0_abs.dat",
+          "sha256": "0c0f278a01c3554cb688b5d01bb36e3e56997ec72626b061af2bdfff02e654b4"
+        },
+        {
+          "relative": "data/F21_2_0_disp.dat",
+          "sha256": "568c8c0f32c57daaa9d6c9116eac5e51800f9d0243705493718f432a9a08d3e2"
+        },
+        {
+          "relative": "data/F21_2_1_abs.dat",
+          "sha256": "6a47a8d5dc067b2fda1c632238afd3db4da9a1f6755e5b8c09ef3687e72867f2"
+        },
+        {
+          "relative": "data/F21_2_1_disp.dat",
+          "sha256": "8caee976e9af9626532fcb15042ad07a8966379d298e64051d188a9076e73e19"
+        },
+        {
+          "relative": "data/F21_2_ref_abs.dat",
+          "sha256": "1c186d13786611ea37528f8ca51e512336754b9b282f4b4c12007ca503beeb04"
+        },
+        {
+          "relative": "data/F21_2_ref_disp.dat",
+          "sha256": "99d5b0d591eee3b459e714f80537da3dcb5fdbe51a49e2b37a6876ea64d69919"
+        }
+      ],
+      "sentinelRecorded": true
+    },
+    "AK-F6_5": {
+      "sourceSha256": "bd507ab74c671f15d8c8ebc9cf2b0803892d9fd20345e96bbbb1e03e61a8c12f",
+      "recorderSha256": "d4c6b1e19bd72d62e087c17ce993b58e08caa2d844ba8c2fec86a3a6283077aa",
+      "observed": [
+        {
+          "relative": "optics-common.tex",
+          "sha256": "ed5002ecb8ad354356d72f8ca52e39c51b3e93df836fafc2c9f70e1cf6c809a4"
+        }
+      ],
+      "sentinelRecorded": null
+    }
+  },
+  "unverified": [],
+  "errors": [],
+  "cases": [
+    {
+      "key": "AK-F14_3",
+      "sha256": "ec3b7bafb9f36c690c2e86bcd22c665f5c669e1f5d990ee310987f24b6f2880c",
+      "line": 24,
+      "dependencies": {
+        "data/F14_3_left.dat": "02a56c0ec4b924fbcd2bbe1520806a993b4fc2d0ded61aa139fea4650a576f6c",
+        "data/F14_3_middle.dat": "47c689c3c41c05bc7813eabb5e910580d3eb21bb8a9459c2e46c5bd941f64efd",
+        "data/F14_3_right.dat": "5c05b2e82698f87611cf069f794d14415f8ba993a8d3d560c98629e0854a4000",
+        "data/F20_1_heat.dat": "537de8dd4c5afff4e85c74440bf15017dc26560d710afecdfd6c7ae0ae53c36e"
+      },
+      "expectedReads": [
+        "data/F14_3_left.dat",
+        "data/F14_3_middle.dat",
+        "data/F14_3_right.dat"
+      ]
+    },
+    {
+      "key": "AK-F15_1",
+      "sha256": "da9374c750a2ec82cf3451a16a5852125f5472d88d8444e32fd69a08cc27b308",
+      "line": 28,
+      "dependencies": {
+        "data/F15_1_U1.dat": "3ed0eb35fadbb0d087844ee2279c762126c34115121e0aade3d9b5c3f78641ab",
+        "data/F15_1_U2.dat": "c8db30479081d033e52d140ae57be3c66115bf880737b97dcb50e67db7392b7f",
+        "data/F15_1_U3.dat": "040054f306caf4e5154b455b2dafeb540457438a3f683a670015e8f94b328e8c",
+        "data/F15_1_U4.dat": "35147617f90dbe094f80f7a90a015915c93e80f2c074b07a3aa492a82680a3b7",
+        "data/F20_1_heat.dat": "537de8dd4c5afff4e85c74440bf15017dc26560d710afecdfd6c7ae0ae53c36e"
+      },
+      "expectedReads": [
+        "data/F15_1_U1.dat",
+        "data/F15_1_U2.dat",
+        "data/F15_1_U3.dat",
+        "data/F15_1_U4.dat"
+      ]
+    },
+    {
+      "key": "AK-F21_2",
+      "sha256": "1400e8d483d5c925b2a2ffe544fc7e199bf96899c2891b57490b927b635704d5",
+      "line": 41,
+      "dependencies": {
+        "data/F20_1_heat.dat": "537de8dd4c5afff4e85c74440bf15017dc26560d710afecdfd6c7ae0ae53c36e",
+        "data/F21_2_0_abs.dat": "0c0f278a01c3554cb688b5d01bb36e3e56997ec72626b061af2bdfff02e654b4",
+        "data/F21_2_0_disp.dat": "568c8c0f32c57daaa9d6c9116eac5e51800f9d0243705493718f432a9a08d3e2",
+        "data/F21_2_1_abs.dat": "6a47a8d5dc067b2fda1c632238afd3db4da9a1f6755e5b8c09ef3687e72867f2",
+        "data/F21_2_1_disp.dat": "8caee976e9af9626532fcb15042ad07a8966379d298e64051d188a9076e73e19",
+        "data/F21_2_ref_abs.dat": "1c186d13786611ea37528f8ca51e512336754b9b282f4b4c12007ca503beeb04",
+        "data/F21_2_ref_disp.dat": "99d5b0d591eee3b459e714f80537da3dcb5fdbe51a49e2b37a6876ea64d69919"
+      },
+      "expectedReads": [
+        "data/F21_2_0_abs.dat",
+        "data/F21_2_0_disp.dat",
+        "data/F21_2_1_abs.dat",
+        "data/F21_2_1_disp.dat",
+        "data/F21_2_ref_abs.dat",
+        "data/F21_2_ref_disp.dat"
+      ]
+    },
+    {
+      "key": "AK-F6_5",
+      "sha256": "d6beb75c26e1ed17a9630b78c3e3c81463c9bc55c38454572fbec8235670887c",
+      "line": 9,
+      "dependencies": {
+        "optics-common.tex": "ed5002ecb8ad354356d72f8ca52e39c51b3e93df836fafc2c9f70e1cf6c809a4"
+      },
+      "expectedReads": [
+        "optics-common.tex"
+      ]
+    }
+  ],
+  "sourceSha": "cae40ebc540161d88422341dd873b3e538e90765",
+  "launch": {
+    "sourceSha": "cae40ebc540161d88422341dd873b3e538e90765",
+    "exe": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-cae40eb-e75590de\\candidate-verified\\tikzarium-studio-tauri.exe",
+    "exeSha256": "d0b87129aabbaec734bdba09f971a30b5979dad98354c1055144d4433064f45e",
+    "additionalExeHashVerified": true,
+    "builtProfile": "dev/custom-protocol",
+    "frontendSha256": "7a6ea1b7003de0847d07a19bfbb9d65983d96769f6f9ae9a6120c57666283baa",
+    "launchPid": 4904,
+    "python": "C:\\DevTools\\Python313\\python.exe",
+    "xelatex": "C:\\DevTools\\MiKTeX\\install\\miktex\\bin\\x64\\xelatex.exe",
+    "session": 2,
+    "os": "Microsoft Windows 11 Pro",
+    "build": "26200",
+    "cdp": "127.0.0.1:19532",
+    "fontconfigSha256": "7b3df01dbe059d6c16f6eec3b0d2f8694d58fa2d468664d925c859240b93b30f"
+  },
+  "replayEngine": "MiKTeX-XeTeX 4.18 (MiKTeX 26.5)",
+  "webview": {
+    "browser": "Edg/159.0.4402.78",
+    "url": "http://tauri.localhost/",
+    "viewport": [
+      1440,
+      900
+    ]
+  },
+  "step": "complete"
+}
