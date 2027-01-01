@@ -1,0 +1,135 @@
+{
+  "status": "PASS",
+  "scope": "LOCAL_SOURCE_AND_ENGINE_PREFLIGHT",
+  "fixture_source_sha": "9f75f38bcdb3501e4a43c81f63727eb2c8146896",
+  "engine": "MiKTeX-XeTeX 4.18 (MiKTeX 26.5)",
+  "engine_options": [
+    "--disable-installer",
+    "-recorder",
+    "-no-shell-escape",
+    "-halt-on-error"
+  ],
+  "archive_sha256": "ed760846c789589e18a52f3a41a832eeee9badc85460db5638515847bee014ba",
+  "cases": [
+    {
+      "id": "AK-F11_1",
+      "line": 23,
+      "variable": "ZoneSpacing",
+      "literal": [
+        "2.45",
+        "2.55"
+      ],
+      "source_span_utf8": [
+        1107,
+        1111
+      ],
+      "status": "PASS",
+      "render_mode": "EXACT_LOCAL",
+      "phases": {
+        "before": {
+          "source_sha256": "576514871624e0afc8c5ed986e768b38f29d10a41389d828752b428ba361d597",
+          "pdf_sha256": "70b6a845b7862e4b7ae78538a921bdeb03a46c55bc5899617ed691ff67f9417b"
+        },
+        "edited": {
+          "source_sha256": "d7b31cf2cfbaba677fa4bc4cac169d77b153a8c8c2654beb32dae4993bc86ef1",
+          "pdf_sha256": "428844834b20757aba2d600232acd3410efc26bc2c84f6708251cda9f6da88e4"
+        },
+        "undo": {
+          "source_sha256": "576514871624e0afc8c5ed986e768b38f29d10a41389d828752b428ba361d597",
+          "pdf_sha256": "9260162e7a55ee93b877059bc0f58b4ff5ba39576af49535652f578656525193"
+        }
+      }
+    },
+    {
+      "id": "AK-F11_2",
+      "line": 22,
+      "variable": "ZoneSpacing",
+      "literal": [
+        "2.45",
+        "2.55"
+      ],
+      "source_span_utf8": [
+        1020,
+        1024
+      ],
+      "status": "PASS",
+      "render_mode": "EXACT_LOCAL",
+      "phases": {
+        "before": {
+          "source_sha256": "1a18dbd449558200d8ebbfdfcec1668a12c4d61c9a3321b438676cc159b7620e",
+          "pdf_sha256": "e09b0317fee67ee2ab8b448708b7462538b93cdb0b76c9e0754ba75afa770794"
+        },
+        "edited": {
+          "source_sha256": "a64050a26e52401651cc8e98b5677b561eb32cbefe524d5b3566a3e3ddebf32c",
+          "pdf_sha256": "4a2946888e5855c09d3a249d03877f4307e915d0c262872d2aeaa6a094d020d5"
+        },
+        "undo": {
+          "source_sha256": "1a18dbd449558200d8ebbfdfcec1668a12c4d61c9a3321b438676cc159b7620e",
+          "pdf_sha256": "2dd9d40eb0927482445e5984e6ff442003566736d1fa306f0d6c0eae9935bf12"
+        }
+      }
+    },
+    {
+      "id": "SV-024",
+      "line": 44,
+      "variable": "two",
+      "literal": [
+        "0.5",
+        "0.60"
+      ],
+      "source_span_utf8": [
+        1607,
+        1610
+      ],
+      "status": "PASS",
+      "render_mode": "DIAGNOSTIC_FONT_ALIAS",
+      "exact_local_blocker": "Charis SIL unavailable",
+      "wrapper_sha256": "37c9337d4cd9c2e9fa45c2b03e7deb5dea0db720570a9a592d8e472d7021af75",
+      "phases": {
+        "before": {
+          "source_sha256": "0427992c0ff6e44adda3455f700671d5e1428a7eae36f25fea8fa53c99d74d5b",
+          "pdf_sha256": "f4e7736069837dbba475355eb2f3ef089fdce80fe4252b6b093dbc603d0842e7"
+        },
+        "edited": {
+          "source_sha256": "18b9e728487d8c91c2482d21d078096df28fff1283d4f8b0e9612056822a9a5e",
+          "pdf_sha256": "38087f760d834f4a816772d4e296ba595eb69b6149d914ad52a557825504a58d"
+        },
+        "undo": {
+          "source_sha256": "0427992c0ff6e44adda3455f700671d5e1428a7eae36f25fea8fa53c99d74d5b",
+          "pdf_sha256": "a6b89e9e78cb85e6814b313bf911f08af97cac96b300446778140ac6d170157e"
+        }
+      }
+    },
+    {
+      "id": "SV-025",
+      "line": 44,
+      "variable": "two",
+      "literal": [
+        "0.5",
+        "0.60"
+      ],
+      "source_span_utf8": [
+        1607,
+        1610
+      ],
+      "status": "PASS",
+      "render_mode": "DIAGNOSTIC_FONT_ALIAS",
+      "exact_local_blocker": "Charis SIL unavailable",
+      "wrapper_sha256": "37c9337d4cd9c2e9fa45c2b03e7deb5dea0db720570a9a592d8e472d7021af75",
+      "phases": {
+        "before": {
+          "source_sha256": "ec846766ba836cd7f7e74e54fc8eec84cc4eb09e3d49f0f9ee67efe2b5febd7f",
+          "pdf_sha256": "72d23b799cfe665e95f69101a54b5d6a0256e951b98a32f660c4850134771e66"
+        },
+        "edited": {
+          "source_sha256": "2e8da973d206bdc4fbbe500f096b7c677b300652a0e54a7f33411a930068df08",
+          "pdf_sha256": "4f0ededb99f0a702b493675f772edc264ab138191638b3cd1aa32bd34ba750dc"
+        },
+        "undo": {
+          "source_sha256": "ec846766ba836cd7f7e74e54fc8eec84cc4eb09e3d49f0f9ee67efe2b5febd7f",
+          "pdf_sha256": "802c348e25e68b83c955a215f7301052b9fc1592c61fe78676d8e30bbbf0faf4"
+        }
+      }
+    }
+  ]
+}

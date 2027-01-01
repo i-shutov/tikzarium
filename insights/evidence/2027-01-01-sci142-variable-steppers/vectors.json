@@ -1,0 +1,174 @@
+{
+  "status": "PASS",
+  "scope": "NATIVE_PDF_GEOMETRY",
+  "archive_sha256": {
+    "Win11-9f75f38-SCI142-variable-steppers.zip": "4b6f4fb971bc8ad6c1e3e6f40448359d30d15ec3873599b8ba75a3b133cca7a1"
+  },
+  "cases": {
+    "AK-F11_1": {
+      "baseline_zone_spacing_bp": 69.44872,
+      "edited_zone_spacing_bp": 72.28352,
+      "relative_zone_shifts_y_bp": [
+        0.0,
+        -2.83481,
+        -5.66963,
+        -8.50446
+      ],
+      "profiles_preserved": 4,
+      "levels_preserved": 52,
+      "continuum_ticks_preserved": 0,
+      "pump_stems_checked": 5,
+      "words_checked": 11,
+      "vectors_checked": 82,
+      "page_origin_correction_bp": [
+        0.0,
+        -7.32898
+      ],
+      "page_height_bp": [
+        280.03,
+        287.36,
+        280.03
+      ],
+      "undo_exact_geometry_text_raster": true,
+      "pdf_sha256": {
+        "before": "900f4d9f075d96042b85ca4b26b6bfda30c7d5ada10a0dc29abff1bce4bfe5f4",
+        "edited": "be2bd80db8ad382fffaa184832eb18615b47055e61c510eb788f933830a1691f",
+        "undo": "37116ebeda789449cdf552acacefd652996dfbf6cd027c008ba503f5483a67de"
+      },
+      "raster_sha256": {
+        "before": "9f3cfff48aafe768c7e84343ee4c0c3bde434b1862194b34a5f2be2774d171e8",
+        "edited": "ae1321335acfa640d76a9022b8be08ed1a0fd328f31b9f82384f2a98e0237c18",
+        "undo": "9f3cfff48aafe768c7e84343ee4c0c3bde434b1862194b34a5f2be2774d171e8"
+      },
+      "archive": "Win11-9f75f38-SCI142-variable-steppers.zip:proofs/run-1.zip",
+      "engine": "\u0422\u043e\u0447\u043d\u044b\u0439 \u043d\u0430\u0442\u0438\u0432\u043d\u044b\u0439 XeLaTeX (MiKTeX-XeTeX 4.18 (MiKTeX 26.5))",
+      "render_mode": "NATIVE"
+    },
+    "AK-F11_2": {
+      "baseline_zone_spacing_bp": 69.4487,
+      "edited_zone_spacing_bp": 72.2835,
+      "relative_zone_shifts_y_bp": [
+        0.0,
+        -2.8348,
+        -5.66963
+      ],
+      "profiles_preserved": 3,
+      "levels_preserved": 39,
+      "continuum_ticks_preserved": 87,
+      "pump_stems_checked": 2,
+      "words_checked": 9,
+      "vectors_checked": 155,
+      "page_origin_correction_bp": [
+        0.0,
+        -5.67101
+      ],
+      "page_height_bp": [
+        200.07,
+        205.74,
+        200.07
+      ],
+      "undo_exact_geometry_text_raster": true,
+      "pdf_sha256": {
+        "before": "898dc3f1ef58a8a0d76e027339e5938b044c080af90c0432f9ca861491ce3038",
+        "edited": "852e0b34d9a02d8f9693d680ea368b35863e08096ec24ded06a4b9bb25897e01",
+        "undo": "7a7dfb2f5a1df45703800421f09daec1f461904b63c6e027c335bd9549b37062"
+      },
+      "raster_sha256": {
+        "before": "fdff9c776a1dc97c5e5e860d44aa1f877264d11d61f1c6d222279e61cc401626",
+        "edited": "b27a5ce6b6ca7bfdd3c41d9795e58d82be820867ccccef57aca139cb20f8e8cc",
+        "undo": "fdff9c776a1dc97c5e5e860d44aa1f877264d11d61f1c6d222279e61cc401626"
+      },
+      "archive": "Win11-9f75f38-SCI142-variable-steppers.zip:proofs/run-1.zip",
+      "engine": "\u0422\u043e\u0447\u043d\u044b\u0439 \u043d\u0430\u0442\u0438\u0432\u043d\u044b\u0439 XeLaTeX (MiKTeX-XeTeX 4.18 (MiKTeX 26.5))",
+      "render_mode": "NATIVE"
+    },
+    "SV-024": {
+      "upper_level_shifts_y_bp": [
+        -2.83482,
+        -2.83482,
+        -2.83482,
+        -2.83482
+      ],
+      "middle_glyph_shifts_y_bp": [
+        -1.417,
+        -1.418,
+        -1.417
+      ],
+      "lower_levels_preserved": 4,
+      "upper_markers_moved": [
+        "a"
+      ],
+      "lower_markers_preserved": 3,
+      "vectors_checked": 12,
+      "words_checked": 3,
+      "page_origin_correction_bp": [
+        0.0,
+        -2.839
+      ],
+      "page_height_bp": [
+        30.51,
+        33.35,
+        30.51
+      ],
+      "undo_exact_geometry_text_raster": true,
+      "pdf_sha256": {
+        "before": "eb51ee990d1e3cf054135bf85b2664f891129778cf77ce5d172dc1371bdfb261",
+        "edited": "9ff3e9820a819687d0ed64e52914572bbafaa414fe70d5e53a2e17594544d70a",
+        "undo": "6339b1cc0e4db06d941a41c5d1927990d9b89744e4985807f490c427b180acce"
+      },
+      "raster_sha256": {
+        "before": "c5aff1b840b6d801921c06d013ed364ed0fdd93243214664ee848099759fb1c8",
+        "edited": "db51fc60925a06170c3e11bba4c014c632279c673ba65e971394a1ca0e89d01b",
+        "undo": "c5aff1b840b6d801921c06d013ed364ed0fdd93243214664ee848099759fb1c8"
+      },
+      "archive": "Win11-9f75f38-SCI142-variable-steppers.zip:proofs/run-1.zip",
+      "engine": "\u0422\u043e\u0447\u043d\u044b\u0439 \u043d\u0430\u0442\u0438\u0432\u043d\u044b\u0439 XeLaTeX (MiKTeX-XeTeX 4.18 (MiKTeX 26.5))",
+      "render_mode": "NATIVE"
+    },
+    "SV-025": {
+      "upper_level_shifts_y_bp": [
+        -2.83482,
+        -2.83482,
+        -2.83482,
+        -2.83482
+      ],
+      "middle_glyph_shifts_y_bp": [
+        -1.417,
+        -1.418,
+        -1.417
+      ],
+      "lower_levels_preserved": 4,
+      "upper_markers_moved": [
+        "a",
+        "c"
+      ],
+      "lower_markers_preserved": 2,
+      "vectors_checked": 12,
+      "words_checked": 3,
+      "page_origin_correction_bp": [
+        0.0,
+        -2.839
+      ],
+      "page_height_bp": [
+        30.51,
+        33.35,
+        30.51
+      ],
+      "undo_exact_geometry_text_raster": true,
+      "pdf_sha256": {
+        "before": "db30350dc64183e1436c7493ef273e4486e2d3ffd6bb25e560c5cd404b817a7c",
+        "edited": "300e19d9ae66284cbf57b329d98fb521cb7ee28cb499875e85e6b119908b924d",
+        "undo": "4bb3fd3b08a35714c2a4bea24d8a063c2320a80a33ae73c8f67aba2543f88ca2"
+      },
+      "raster_sha256": {
+        "before": "8fe3797a8f3d7c40e93464811bcce5e54b1fe4f00f3c802833293f4619d44044",
+        "edited": "60a81fe632fba6bbfc4eee21b198df657791151e1cc7780f0c81f9b344a843ee",
+        "undo": "8fe3797a8f3d7c40e93464811bcce5e54b1fe4f00f3c802833293f4619d44044"
+      },
+      "archive": "Win11-9f75f38-SCI142-variable-steppers.zip:proofs/run-1.zip",
+      "engine": "\u0422\u043e\u0447\u043d\u044b\u0439 \u043d\u0430\u0442\u0438\u0432\u043d\u044b\u0439 XeLaTeX (MiKTeX-XeTeX 4.18 (MiKTeX 26.5))",
+      "render_mode": "NATIVE"
+    }
+  },
+  "errors": {}
+}
