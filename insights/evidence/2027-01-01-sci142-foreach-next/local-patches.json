@@ -1,0 +1,153 @@
+[
+  {
+    "id": "SV-019",
+    "file": "SR/SV-019",
+    "statement": "stmt-1",
+    "line": 43,
+    "edit": {
+      "kind": "replace",
+      "rowIndex": 0,
+      "columnIndex": 0,
+      "expectedValue": "-15",
+      "replacement": "-16"
+    },
+    "initialLine": "\\foreach \\x in {-15,15} {",
+    "editedLine": "\\foreach \\x in {-16,15} {",
+    "before": "40e4a295728d64c6b1c8b999e015834614841d2405ab3213c206cab821b3c49a",
+    "after": "481c3524b322ab38b829228bb1d6b7467d6dd68ede168dd50747424f7fb7e686"
+  },
+  {
+    "id": "AK-F7_1",
+    "file": "AK/F7_1",
+    "statement": "stmt-8",
+    "line": 35,
+    "edit": {
+      "kind": "replace",
+      "rowIndex": 1,
+      "columnIndex": 0,
+      "expectedValue": "3.90",
+      "replacement": "4.05"
+    },
+    "initialLine": " \\foreach \\pos/\\lab in {2.33/a,3.90/b,5.47/c}{",
+    "editedLine": " \\foreach \\pos/\\lab in {2.33/a,4.05/b,5.47/c}{",
+    "before": "4ffa53a80dcdfc3d240dbb7af108a27c5bf318466de4a104dc9f80fe92818241",
+    "after": "1229e52dacdcd37583e017cc4260cd0bfefae5524e3c219b41aebe3952be826a"
+  },
+  {
+    "id": "AK-F9_6",
+    "file": "AK/F9_6",
+    "statement": "stmt-14",
+    "line": 54,
+    "edit": {
+      "kind": "replace",
+      "rowIndex": 2,
+      "columnIndex": 0,
+      "expectedValue": "4",
+      "replacement": "5"
+    },
+    "initialLine": "\\foreach \\k in {2,3,4}{",
+    "editedLine": "\\foreach \\k in {2,3,5}{",
+    "before": "e89e914dbb2c6192e146553959c7f99bf49bb0e3bbb31e41b857f28695ad45c9",
+    "after": "c4aa51ec5dd221a8e1507aa65a26f425894bce72a4a5b9d5c128304a830357f8"
+  },
+  {
+    "id": "AK-F14_1",
+    "file": "AK/F14_1",
+    "statement": "stmt-11",
+    "line": 27,
+    "edit": {
+      "kind": "replace",
+      "rowIndex": 1,
+      "columnIndex": 0,
+      "expectedValue": "5.2",
+      "replacement": "5.3"
+    },
+    "initialLine": "\\foreach \\x in {1.0,5.2}{",
+    "editedLine": "\\foreach \\x in {1.0,5.3}{",
+    "before": "6614e5a5e0445d3389a80f72c6f18d6dc64c26467006f8bd376f4fb917343089",
+    "after": "0f2fbee5eb8c439b7582a63aa5fba2ab792e47f1893d7280efe8ccb227816460"
+  },
+  {
+    "id": "AK-F14_2",
+    "file": "AK/F14_2",
+    "statement": "stmt-2",
+    "line": 23,
+    "edit": {
+      "kind": "replace",
+      "rowIndex": 1,
+      "columnIndex": 0,
+      "expectedValue": "5.1",
+      "replacement": "5.25"
+    },
+    "initialLine": "\\foreach \\x in {.5,5.1}{",
+    "editedLine": "\\foreach \\x in {.5,5.25}{",
+    "before": "5e6cbae8b8120d09cc6f9d42eb5432cfac90a6ebd31bb5f05bc7ff17e046f7a4",
+    "after": "663cc3e22e248b5b5adede67f98d484434b9c9cbd953f9ce33a65122fc938445"
+  },
+  {
+    "id": "AK-F14_10",
+    "file": "AK/F14_10",
+    "statement": "stmt-7",
+    "line": 30,
+    "edit": {
+      "kind": "replace",
+      "rowIndex": 1,
+      "columnIndex": 0,
+      "expectedValue": "1.32",
+      "replacement": "1.42"
+    },
+    "initialLine": "\\foreach \\yy in {.50,1.32,2.14,2.96,3.78,4.60,5.42,6.24,7.06}{",
+    "editedLine": "\\foreach \\yy in {.50,1.42,2.14,2.96,3.78,4.60,5.42,6.24,7.06}{",
+    "before": "6a6d5a61472270cfe22847a12f82ad9ef39247369872a5049c4f8f75019b84ff",
+    "after": "609cf3e2b1ccab33d0e792efa5f7bf3c30c815cd0d368fb917726dba529952d8"
+  },
+  {
+    "id": "AK-F16_2",
+    "file": "AK/F16_2",
+    "statement": "stmt-11",
+    "line": 33,
+    "edit": {
+      "kind": "remove",
+      "rowIndex": 1,
+      "expectedValue": "B2"
+    },
+    "initialLine": "\\foreach \\p in {B1,B2,B3}{\\draw[ray,shorten <=3.5pt,shorten >=3.5pt] (A)--(\\p);}",
+    "editedLine": "\\foreach \\p in {B1,B3}{\\draw[ray,shorten <=3.5pt,shorten >=3.5pt] (A)--(\\p);}",
+    "before": "34eda43b559716b1837c090ddf0e9a507b3e98e0a444a92578fcf5cb833fa633",
+    "after": "de0d008018045cfb694a32b0fb078c026ed61536b9536a5f56190469d0ed7d64"
+  },
+  {
+    "id": "AK-F16_3",
+    "file": "AK/F16_3",
+    "statement": "stmt-3",
+    "line": 21,
+    "edit": {
+      "kind": "replace",
+      "rowIndex": 2,
+      "columnIndex": 1,
+      "expectedValue": "2.52",
+      "replacement": "2.58"
+    },
+    "initialLine": "\\foreach \\x/\\y in {2.75/2.23,3.25/2.37,3.84/2.52,4.52/2.64,5.25/2.78,6.12/2.91,6.87/3.04}{",
+    "editedLine": "\\foreach \\x/\\y in {2.75/2.23,3.25/2.37,3.84/2.58,4.52/2.64,5.25/2.78,6.12/2.91,6.87/3.04}{",
+    "before": "e7aa1f1f8d7ab3f2c591d8077f34a3da92e7d6ed674fa45709bec074cf55be6e",
+    "after": "f3644983eef1c55003766d2f36d941ec5a85b298e4ba58d68df683d157b445a0"
+  },
+  {
+    "id": "AK-F17_6",
+    "file": "AK/F17_6",
+    "statement": "stmt-12",
+    "line": 58,
+    "edit": {
+      "kind": "replace",
+      "rowIndex": 1,
+      "columnIndex": 1,
+      "expectedValue": "945",
+      "replacement": "946"
+    },
+    "initialLine": "\\foreach \\x/\\value in {28/940,293/945,557/950}{",
+    "editedLine": "\\foreach \\x/\\value in {28/940,293/946,557/950}{",
+    "before": "cf9ca495f95cb5b361f10f858d2eda48ebaf3430e490e47ca529ce2c3111483e",
+    "after": "ddae0978e5713d106fc70a94349e80930c064caa4b956725e203ddee85fe4347"
+  }
+]

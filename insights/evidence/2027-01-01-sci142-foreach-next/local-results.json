@@ -1,0 +1,165 @@
+[
+  {
+    "id": "SV-019",
+    "status": "FAIL",
+    "phase": "before",
+    "error": [
+      "(fontspec)                but usually is not a fontspec bug. Either there is",
+      "(fontspec)                a typo in the font name/file, the font is not",
+      "(fontspec)                installed (correctly), or there is a bug in the",
+      "(fontspec)                underlying font loading engine (XeTeX/luaotfload).",
+      "",
+      "For immediate help type H <return>.",
+      " ...                                              ",
+      "                                                  ",
+      "l.11 \\usepackage",
+      "                {tikz}",
+      "No pages of output.",
+      "Transcript written on figure.log."
+    ]
+  },
+  {
+    "id": "AK-F7_1",
+    "status": "PASS",
+    "pdf_sha256": {
+      "before": "26c55db3d2396d6ecb4a9017ed087fc5c71c3cfd04b8384653b94ab34a6b2526",
+      "edited": "3d356b4d59e5f4214b6fa88fa9143b6f23e265c7e622656fcab386d8c8a0eef5",
+      "undo": "b569038a9f84e878ae386162f2d2d2da93feea63d341f7d537d0f9e3f4703d54"
+    },
+    "original_size": [
+      608,
+      357
+    ],
+    "edited_size": [
+      608,
+      357
+    ],
+    "undo_raster_identical": true
+  },
+  {
+    "id": "AK-F9_6",
+    "status": "PASS",
+    "pdf_sha256": {
+      "before": "488dd16789413534621464538004778d9d6ee102dda8e611a58c2e5d491613bc",
+      "edited": "f52331fcd6e588d0bfa4317ec6bf0fdc7978456d34c7f0503ac106929c466864",
+      "undo": "5149030a2ade81ef962146584abeebaa29a859881a3c224dd53bb88f6a592708"
+    },
+    "original_size": [
+      743,
+      456
+    ],
+    "edited_size": [
+      743,
+      456
+    ],
+    "undo_raster_identical": true
+  },
+  {
+    "id": "AK-F14_1",
+    "status": "PASS",
+    "pdf_sha256": {
+      "before": "3b17caf94a73b3e2156c3b1d50a5fb9a6238db06b47f224ebab18b2029c2720c",
+      "edited": "cfa641aa8870416046f5bbb686314cb0fbd317cd61ad86487f70cb6d59bfefe4",
+      "undo": "ab7514f6a832ed941762cb71e4771f96f7135362132f436091c3c94d57a7fdac"
+    },
+    "original_size": [
+      488,
+      348
+    ],
+    "edited_size": [
+      488,
+      348
+    ],
+    "undo_raster_identical": true
+  },
+  {
+    "id": "AK-F14_2",
+    "status": "PASS",
+    "pdf_sha256": {
+      "before": "8ec20f47a644453040894cabaad56148e991a556bec2444203ba2babd81d743c",
+      "edited": "e8c2e72f3cbe49d57a4914fbca1bdc87281182756de4e76a90360409db7b1bc5",
+      "undo": "40effbe7ac8fd0fab20f5c522559e353af6df3110dc6d3a295b4f69aabd1a0b8"
+    },
+    "original_size": [
+      389,
+      326
+    ],
+    "edited_size": [
+      397,
+      326
+    ],
+    "undo_raster_identical": true
+  },
+  {
+    "id": "AK-F14_10",
+    "status": "PASS",
+    "pdf_sha256": {
+      "before": "aa20b9cd0625eff32ecee02c9640a7a7c226ac571d9af8da87a6d1adff32259b",
+      "edited": "6af0c4dcbfcbe1ecb0a58671762ee6c5e0d5763be37270b25ea27d6f2a21719b",
+      "undo": "9eb704f6f93f2e74610689e2f5a5081a6a9e1d44fdc77713feb9d3dedaa7fabb"
+    },
+    "original_size": [
+      413,
+      431
+    ],
+    "edited_size": [
+      413,
+      431
+    ],
+    "undo_raster_identical": true
+  },
+  {
+    "id": "AK-F16_2",
+    "status": "PASS",
+    "pdf_sha256": {
+      "before": "56a238de7f02b449100134c0755b9dd6ff19d437de404ea2f71ab23b6fd049bf",
+      "edited": "86dc93d65ae419c36c8357920da999f3fcee341443165e84a430fb6444014a6f",
+      "undo": "97e40c654db5acfcf12792bc96338d05d590cff6acc01ad6ce0de8760f141f7f"
+    },
+    "original_size": [
+      440,
+      362
+    ],
+    "edited_size": [
+      440,
+      362
+    ],
+    "undo_raster_identical": true
+  },
+  {
+    "id": "AK-F16_3",
+    "status": "PASS",
+    "pdf_sha256": {
+      "before": "f05fe7677d11158d2dc177686b598255e8a4476af0c4ea1be053c0e4f049de2e",
+      "edited": "823173f88d5e43483d47587b40609245eb979ae5c2826d60b8eebec5649cb263",
+      "undo": "2fc1495660e045846ab3b828611a34f6ac58c6f94bf369a098df8e3389b18578"
+    },
+    "original_size": [
+      519,
+      554
+    ],
+    "edited_size": [
+      519,
+      554
+    ],
+    "undo_raster_identical": true
+  },
+  {
+    "id": "AK-F17_6",
+    "status": "PASS",
+    "pdf_sha256": {
+      "before": "3716181fc3837387b20df748f601471c90d834e978498d94dd8d6c24e676263e",
+      "edited": "3d6924050f974b988fb6264eff77f2536d858b7d944cd1b09ffa33b8431cb055",
+      "undo": "ad129b7a104097395ddeb8d87782d3da811fda09a0e1cbc346e60ffbd6377217"
+    },
+    "original_size": [
+      632,
+      489
+    ],
+    "edited_size": [
+      632,
+      489
+    ],
+    "undo_raster_identical": true
+  }
+]

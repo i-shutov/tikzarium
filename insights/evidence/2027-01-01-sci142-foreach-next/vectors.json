@@ -1,0 +1,48 @@
+{
+  "AK-F9_6": {
+    "status": "PASS",
+    "undo_pdf_geometry_identical": true,
+    "moved_stems": 2,
+    "moved_heads": 2,
+    "pdf_translation_bp": [
+      60.944,
+      13.89
+    ]
+  },
+  "AK-F16_2": {
+    "status": "PASS",
+    "undo_pdf_geometry_identical": true,
+    "removed_stems": 1,
+    "removed_heads": 1,
+    "source_anchor_bp": [
+      76.718,
+      155.67
+    ],
+    "destination_anchor_bp": [
+      79.553,
+      31.371
+    ]
+  },
+  "AK-F17_6": {
+    "status": "PASS",
+    "undo_pdf_geometry_identical": true,
+    "before": "945",
+    "after": "946",
+    "unchanged_tick": [
+      [
+        130.555,
+        217.714
+      ],
+      [
+        130.555,
+        209.636
+      ]
+    ],
+    "label_bbox_bp": [
+      121.784,
+      219.054,
+      139.327,
+      233.302
+    ]
+  }
+}
