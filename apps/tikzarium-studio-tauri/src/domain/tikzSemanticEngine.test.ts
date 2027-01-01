@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
+import { StudioControlEngine } from './studioControlApi';
 import {
   applyTikzOrthogonalAlignment,
   applyTikzRelativePositioning,
@@ -14,6 +16,7 @@ import {
   extractNamedTikzAnchors,
   extractTikzVariables,
   formatTikzCoordComponent,
+  getSteppableTikzVariables,
   insertTikzParametricArc,
   isSafeSymbolicTikzDimension,
   upsertTikzVariable,
@@ -59,6 +62,81 @@ test('Wave E: symbolic TikZ variable extraction, safe pgfmath evaluation, and se
   assert.equal(up.ok, true);
   assert.ok(up.nextSource.includes('\\pgfmathsetmacro{\\Focal}{2.5}'));
   assert.ok(up.nextSource.includes('\r\n'));
+});
+
+test('AK-F3_3: step only the direct width and retain adjacent definitions and the area relation', () => {
+  const source = readFileSync(new URL('../../../../roadmap/Tikzarium_Scientific_142_R4/fixtures/AK/F3_3/figure.tex', import.meta.url), 'utf8');
+  const { entries, values } = extractTikzVariables(source);
+  const steppable = Array.from(getSteppableTikzVariables(source, entries), ({ name }) => name).sort();
+  assert.deepEqual(steppable, ['Cs', 'Ld', 'Ls']);
+  assert.equal(values.La, 0.3125);
+
+  const changed = upsertTikzVariable(source, 'Cs', '0.60');
+  assert.equal(changed.ok, true);
+  assert.equal(changed.nextSource, source.replace('\\def\\Cs{0.50}', '\\def\\Cs{0.60}'));
+  assert.equal(extractTikzVariables(changed.nextSource).values.La, 0.375);
+  assert.equal(upsertTikzVariable(changed.nextSource, 'Cs', '0.50').nextSource, source);
+});
+
+test('Existing variable updates preserve bodies, definition forms, comments and mixed line endings', () => {
+  const src = '\\def\\W{ 0.50 }\\def\\Gap{.80} % сосед\r\n' +
+    '\\newcommand*{\\CaptionScale}{2}\n' +
+    '\\pgfmathsetmacro{\\Value}{\\W/2}\r\n';
+  const width = upsertTikzVariable(src, 'W', '0.60', 'comment applies only to insertion');
+  assert.equal(width.ok, true);
+  assert.equal(width.nextSource, src.replace('0.50', '0.60'));
+  assert.equal(upsertTikzVariable(src, 'CaptionScale', '3').nextSource, src.replace('}{2}', '}{3}'));
+  assert.equal(upsertTikzVariable(src, 'Value', '\\W/3').nextSource, src.replace('\\W/2', '\\W/3'));
+  assert.equal(upsertTikzVariable(src, 'W', '0.50').nextSource, src);
+  const direct = getSteppableTikzVariables(src, extractTikzVariables(src).entries);
+  assert.deepEqual([...direct].map(({ name }) => name).sort(), ['CaptionScale', 'Gap', 'W']);
+  assert.equal(getSteppableTikzVariables(src, []).size, 0);
+  const computed = extractTikzVariables(src).entries.filter(({ name }) => name === 'Value');
+  assert.equal(getSteppableTikzVariables(src, computed).size, 0);
+});
+
+test('upsert rejects ungrouped compound replacements for raw TeX declarations', () => {
+  const api = new StudioControlEngine();
+  const call = (source: string, expr: string) => api.runJsonl(JSON.stringify({
+    op: 'tikz.variables.upsert', params: { source, name: 'S', expr },
+  }))[0];
+  for (const declaration of [String.raw`\def\S{1}`, String.raw`\newcommand{\S}{1}`]) {
+    const source = `${declaration}\n\\pgfmathsetmacro{\\Double}{2*\\S}`;
+    const compound = upsertTikzVariable(source, 'S', '2+3');
+    assert.equal(compound.ok, false);
+    assert.equal(compound.nextSource, source);
+    assert.equal(upsertTikzVariable(source, 'S', '5').nextSource, source.replace('{1}', '{5}'));
+    assert.equal(call(source, '2+3').ok, false);
+    const literal = call(source, '5');
+    assert.equal(literal.ok, true);
+    assert.equal((literal.result as { nextSource: string }).nextSource, source.replace('{1}', '{5}'));
+  }
+  const evaluated = String.raw`\pgfmathsetmacro{\S}{1}`;
+  assert.equal(upsertTikzVariable(evaluated, 'S', '2+3').nextSource, evaluated.replace('{1}', '{2+3}'));
+});
+
+test('Variable updates refuse duplicate, nested, conditional and unsupported declarations', () => {
+  const alternatives = [
+    String.raw`\def\Var{.5}\def\Var{.6}`,
+    String.raw`\def\Var{.5}\renewcommand{\Var}{.6}`,
+    String.raw`\def\Var{.5}\newcommand{\Parent}{\def\Var{.6}}`,
+    String.raw`\begin{scope}\def\Var{.5}\end{scope}`,
+    String.raw`\begingroup\def\Var{.5}\endgroup`,
+    String.raw`\iftrue\def\Var{.5}\fi`,
+    String.raw`$\def\Var{.5}$`,
+    String.raw`\global\def\Var{.5}`,
+    String.raw`\def\Var#1{#1}`,
+    String.raw`\newcommand{\Var}[1]{#1}`,
+    String.raw`\def\Var{.5}\input{definitions.tex}`,
+  ];
+  for (const source of alternatives) {
+    const updated = upsertTikzVariable(source, 'Var', '0.60');
+    assert.equal(updated.ok, false, source);
+    assert.equal(updated.nextSource, source);
+    assert.equal(getSteppableTikzVariables(source, extractTikzVariables(source).entries).size, 0);
+  }
+  const source = '% \\def\\Var{9}\r\n\\verb|\\def\\Var{8}|\r\n\\def\\Var{.5} % фон';
+  assert.equal(upsertTikzVariable(source, 'Var', '.6').nextSource, source.replace('{.5}', '{.6}'));
 });
 
 test('Wave E: bindPrimitiveParamToVariable and positioning / orthogonal anchors', () => {

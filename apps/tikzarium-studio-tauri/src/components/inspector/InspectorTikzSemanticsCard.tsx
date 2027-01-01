@@ -13,10 +13,11 @@ import {
   detectMissingTikzLibrariesAndPackages,
   extractNamedTikzAnchors,
   extractTikzVariables,
+  getSteppableTikzVariables,
   insertTikzParametricArc,
   upsertTikzVariable,
 } from '../../domain/tikzSemanticEngine';
-import type { RelativeDirection } from '../../domain/tikzSemanticEngine';
+import type { RelativeDirection, TikzVariableEntry } from '../../domain/tikzSemanticEngine';
 
 export interface InspectorTikzSemanticsCardProps {
   source: string;
@@ -52,6 +53,10 @@ export const InspectorTikzSemanticsCard: React.FC<InspectorTikzSemanticsCardProp
     () => extractTikzVariables(source),
     [source]
   );
+  const steppableVariables = useMemo(
+    () => expanded ? getSteppableTikzVariables(source, variables) : null,
+    [expanded, source, variables]
+  );
   const anchors = useMemo(
     () => extractNamedTikzAnchors(source, ownedPrimitives, varValues),
     [source, ownedPrimitives, varValues]
@@ -76,10 +81,10 @@ export const InspectorTikzSemanticsCard: React.FC<InspectorTikzSemanticsCardProp
     onApplyDirectSourcePatch(res.nextSource, res.summaryRu);
   };
 
-  const handleStepVar = (name: string, curVal: number | null, delta: number, commentRu: string) => {
-    if (curVal === null) return;
-    const nextVal = Math.round((curVal + delta) * 100) / 100;
-    applyResult(upsertTikzVariable(source, name, nextVal.toFixed(2), commentRu));
+  const handleStepVar = (variable: TikzVariableEntry, delta: number) => {
+    if (!steppableVariables?.has(variable)) return;
+    const decimalPlaces = Math.max(2, variable.expr.split('.')[1]?.length ?? 0);
+    applyResult(upsertTikzVariable(source, variable.name, (Number(variable.expr) + delta).toFixed(decimalPlaces)));
   };
 
   const handleAddVar = () => {
@@ -150,9 +155,9 @@ export const InspectorTikzSemanticsCard: React.FC<InspectorTikzSemanticsCardProp
               </div>
             ) : (
               <div className="space-y-1 max-h-32 overflow-y-auto pr-0.5">
-                {variables.map((v) => (
+                {variables.map((v, index) => (
                   <div
-                    key={`${v.name}-${v.lineNumber}`}
+                    key={`${v.name}-${index}`}
                     className="flex items-center gap-1 px-1.5 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)]/70"
                   >
                     <code className="font-mono text-[var(--tz-link)] font-semibold shrink-0">
@@ -162,12 +167,12 @@ export const InspectorTikzSemanticsCard: React.FC<InspectorTikzSemanticsCardProp
                     <code className="font-mono text-[var(--tz-text)] truncate flex-1 min-w-0" title={v.commentRu}>
                       {v.expr}
                     </code>
-                    {v.valueCm !== null && (
+                    {steppableVariables?.has(v) && (
                       <>
                         <button
                           type="button"
                           aria-label={`Уменьшить переменную ${v.name}`}
-                          onClick={() => handleStepVar(v.name, v.valueCm, -0.1, v.commentRu)}
+                          onClick={() => handleStepVar(v, -0.1)}
                           className="w-5 h-5 inline-flex items-center justify-center rounded border border-[var(--tz-outline)] bg-[var(--tz-button)] hover:bg-[var(--tz-hover)]"
                         >
                           <Minus className="w-2.5 h-2.5" />
@@ -175,7 +180,7 @@ export const InspectorTikzSemanticsCard: React.FC<InspectorTikzSemanticsCardProp
                         <button
                           type="button"
                           aria-label={`Увеличить переменную ${v.name}`}
-                          onClick={() => handleStepVar(v.name, v.valueCm, 0.1, v.commentRu)}
+                          onClick={() => handleStepVar(v, 0.1)}
                           className="w-5 h-5 inline-flex items-center justify-center rounded border border-[var(--tz-outline)] bg-[var(--tz-button)] hover:bg-[var(--tz-hover)]"
                         >
                           <Plus className="w-2.5 h-2.5" />

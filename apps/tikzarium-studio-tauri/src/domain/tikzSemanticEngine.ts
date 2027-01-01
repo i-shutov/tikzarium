@@ -14,6 +14,18 @@ import {
   proposeLibraryConnect,
 } from './tikzEngine';
 import type { OwnedPrimitive } from './tikzEngine';
+import {
+  CLASS_C_TOKENS,
+  computeLineStarts,
+  findMatchingBrace,
+  matchBeginOrEndEnv,
+  offsetToLine,
+  readControlWord,
+  skipLineComment,
+  skipWsAndComments,
+  trySkipVerb,
+  trySkipVerbatimEnv,
+} from './tikz-cst/lexer';
 
 export interface TikzVariableEntry {
   name: string; // without leading backslash, e.g. "R"
@@ -510,6 +522,152 @@ export function extractTikzVariables(source: string): {
   return { entries, values };
 }
 
+const VARIABLE_DECLARATIONS = new Set([
+  '\\def', '\\gdef', '\\edef', '\\xdef', '\\let', '\\futurelet', '\\chardef', '\\mathchardef',
+  '\\newcommand', '\\renewcommand', '\\providecommand', '\\DeclareRobustCommand',
+  '\\NewDocumentCommand', '\\RenewDocumentCommand', '\\ProvideDocumentCommand', '\\DeclareDocumentCommand',
+  '\\DeclareMathOperator', '\\newif', '\\newcount', '\\newdimen', '\\newlength', '\\setlength',
+  '\\pgfmathsetmacro', '\\pgfmathtruncatemacro', '\\pgfmathsetlengthmacro',
+]);
+const DIRECT_VARIABLE_DECLARATIONS = new Set(['\\def', '\\newcommand', '\\pgfmathsetmacro']);
+const OPAQUE_VARIABLE_CONTEXT = new Set([
+  '\\input', '\\include', '\\endinput', '\\scantokens', '\\globaldefs',
+  '\\Verb', '\\lstinline', '\\mintinline', '\\verbatiminput',
+]);
+const RAW_VARIABLE_LITERAL_RE = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:cm|mm|pt|in)?$/;
+const STEP_LITERAL_RE = /^[+-]?(?:\d+(?:\.\d{0,8})?|\.\d{1,8})$/;
+
+type VariableBody = { declarationStart: number; start: number; end: number; evaluated: boolean };
+
+function isSafeVariableExpr(expr: string): boolean {
+  return expr.length > 0 && expr.length <= 96 && !/[\r\n%;\[\]$`"']/.test(expr) &&
+    hasBalancedDelimiters(expr) && /^[0-9A-Za-z\s\\+\-*/().{}]+$/.test(expr) &&
+    !/\\(?![A-Za-z])/.test(expr) && !FORBIDDEN_TEX_PRIMITIVES_RE.test(expr);
+}
+
+function scanVariableBodies(source: string): Map<string, VariableBody | null> {
+  const bindings = new Map<string, VariableBody | null>();
+  const limit = source.length;
+  const environments: string[] = [];
+  let groups = 0;
+  let options = 0;
+  let conditionals = 0;
+  let explicitGroups = 0;
+  let math = '';
+  let opaque = false;
+  let prefix = false;
+
+  for (let pos = 0; pos < limit;) {
+    const ch = source[pos];
+    if (ch === '%') {
+      pos = skipLineComment(source, pos, limit);
+      continue;
+    }
+    if (ch !== '\\') {
+      if (ch === '{') groups++;
+      else if (ch === '}') groups--;
+      else if (groups === 0 && ch === '[') options++;
+      else if (groups === 0 && ch === ']') options--;
+      else if (groups === 0 && ch === '$') {
+        const delimiter = source[pos + 1] === '$' ? '$$' : '$';
+        if (delimiter === '$$') pos++;
+        if (math && math !== delimiter) opaque = true;
+        math = math ? '' : delimiter;
+      }
+      if (groups < 0 || options < 0) opaque = true;
+      if (ch.trim()) prefix = false;
+      pos++;
+      continue;
+    }
+
+    const verbEnd = trySkipVerb(source, pos, limit);
+    const verbatim = verbEnd === -1 ? trySkipVerbatimEnv(source, pos, limit) : null;
+    if (verbEnd !== -1 || verbatim) {
+      pos = verbatim?.end ?? verbEnd;
+      prefix = false;
+      continue;
+    }
+    const control = readControlWord(source, pos, limit);
+    if (!control) {
+      const symbol = source[pos + 1];
+      if (groups === 0 && (symbol === '(' || symbol === '[')) math = symbol === '(' ? ')' : ']';
+      else if (groups === 0 && symbol === math) math = '';
+      pos += 2;
+      prefix = false;
+      continue;
+    }
+    const start = pos;
+    pos = control.end;
+    const command = control.name;
+    if (CLASS_C_TOKENS.has(command) || OPAQUE_VARIABLE_CONTEXT.has(command)) {
+      opaque = true;
+    }
+    if (groups === 0 && options === 0) {
+      if (command === '\\begin' || command === '\\end') {
+        const env = matchBeginOrEndEnv(source, start, limit, command);
+        if (!env) opaque = true;
+        else {
+          if (command === '\\begin') environments.push(env.envName);
+          else if (environments.pop() !== env.envName) opaque = true;
+          pos = env.end;
+        }
+      } else if (command.startsWith('\\if')) conditionals++;
+      else if (command === '\\fi' && --conditionals < 0) opaque = true;
+      else if (command === '\\begingroup' || command === '\\bgroup') explicitGroups++;
+      else if ((command === '\\endgroup' || command === '\\egroup') && --explicitGroups < 0) opaque = true;
+    }
+
+    if (VARIABLE_DECLARATIONS.has(command)) {
+      const afterStar = source[pos] === '*' ? pos + 1 : pos;
+      const argument = skipWsAndComments(source, afterStar, limit);
+      const grouped = source[argument] === '{';
+      const nameStart = grouped ? skipWsAndComments(source, argument + 1, limit) : argument;
+      const binding = readControlWord(source, nameStart, limit);
+      if (binding) {
+        const name = binding.name.slice(1);
+        const digitSuffix = /^\d[A-Za-z0-9]*/.exec(source.slice(binding.end, binding.end + 24))?.[0];
+        if (digitSuffix) bindings.set(name + digitSuffix, null);
+        const argumentEnd = skipWsAndComments(source, binding.end, limit);
+        const body = skipWsAndComments(source, argumentEnd + Number(grouped), limit);
+        const end = findMatchingBrace(source, body, limit);
+        const atDirectLevel = groups === 0 && options === 0 && conditionals === 0 && explicitGroups === 0 && !math && !prefix &&
+          environments.every((env) => env === 'document' || env === 'tikzpicture');
+        const bodyText = end === -1 ? '' : source.slice(body + 1, end - 1);
+        const expr = bodyText.trim();
+        const direct = atDirectLevel && !bindings.has(name) && DIRECT_VARIABLE_DECLARATIONS.has(command) &&
+          (grouped ? command !== '\\def' && source[argumentEnd] === '}' : command === '\\def') &&
+          source[body] === '{' && isSafeVariableExpr(expr);
+        const bodyStart = body + 1 + bodyText.length - bodyText.trimStart().length;
+        bindings.set(name, direct ? { declarationStart: start, start: bodyStart, end: bodyStart + expr.length,
+          evaluated: command === '\\pgfmathsetmacro' } : null);
+        // The name is data in this command, not the next executable control word.
+        if (!grouped || source[argumentEnd] === '}') pos = grouped ? argumentEnd + 1 : binding.end;
+      }
+    }
+    prefix = command === '\\global' || command === '\\long' || command === '\\outer' || command === '\\protected' ||
+      command === '\\aftergroup' || command === '\\afterassignment';
+  }
+
+  if (opaque || groups !== 0 || options !== 0 || conditionals !== 0 || explicitGroups !== 0 || math || environments.length !== 0) {
+    for (const name of bindings.keys()) bindings.set(name, null);
+  }
+  return bindings;
+}
+
+export function getSteppableTikzVariables(source: string, entries: readonly TikzVariableEntry[]): Set<TikzVariableEntry> {
+  const candidates = entries.filter(({ expr }) => STEP_LITERAL_RE.test(expr) && Math.abs(Number(expr)) < 100000);
+  if (candidates.length === 0) return new Set();
+  const bindings = scanVariableBodies(source);
+  const lines = computeLineStarts(source);
+  const counts = new Map<string, number>();
+  for (const { name } of entries) counts.set(name, (counts.get(name) ?? 0) + 1);
+  return new Set(candidates.filter(({ name, expr, lineNumber }) => {
+    const body = bindings.get(name);
+    return !!body && counts.get(name) === 1 && lineNumber === offsetToLine(lines, body.declarationStart) &&
+      expr === source.slice(body.start, body.end);
+  }));
+}
+
 export function upsertTikzVariable(
   source: string,
   name: string,
@@ -526,15 +684,7 @@ export function upsertTikzVariable(
     };
   }
   const cleanExpr = expr.trim();
-  if (
-    !cleanExpr ||
-    cleanExpr.length > 96 ||
-    /[\r\n%;\[\]$`"']/.test(cleanExpr) ||
-    !hasBalancedDelimiters(cleanExpr) ||
-    !/^[0-9A-Za-z\s\\+\-*/().{}]+$/.test(cleanExpr) ||
-    /\\(?![A-Za-z])/.test(cleanExpr) ||
-    FORBIDDEN_TEX_PRIMITIVES_RE.test(cleanExpr)
-  ) {
+  if (!isSafeVariableExpr(cleanExpr)) {
     return {
       ok: false,
       nextSource: source,
@@ -544,22 +694,29 @@ export function upsertTikzVariable(
   }
   const safeComment = commentRu.replace(/[\r\n]+/g, ' ').trim().slice(0, 120) || 'Параметр TikZ';
 
-  const eol = eolOf(source);
-  const lines = source.split(/\r?\n/);
-  const existingRe = new RegExp(`\\\\(?:pgfmathsetmacro|newcommand\\*?)\\s*\\{\\s*\\\\${cleanName}\\s*\\}\\s*\\{|\\\\def\\s*\\\\${cleanName}\\s*\\{`);
-  const existingIdx = lines.findIndex((l) => existingRe.test(stripLineComment(l)));
-  const newLine = `  \\pgfmathsetmacro{\\${cleanName}}{${cleanExpr}} % ${safeComment}`;
-
-  if (existingIdx !== -1) {
-    const oldIndent = /^(\s*)/.exec(lines[existingIdx])?.[1] ?? '  ';
-    lines[existingIdx] = `${oldIndent}\\pgfmathsetmacro{\\${cleanName}}{${cleanExpr}} % ${safeComment}`;
+  const existing = scanVariableBodies(source).get(cleanName);
+  if (existing === null) {
+    return { ok: false, nextSource: source, summaryRu: '',
+      errorRu: `Не удалось однозначно определить редактируемое объявление \\${cleanName}.` };
+  }
+  if (existing) {
+    // Raw TeX macros expand into their consumers without grouping. A compound
+    // replacement can change precedence at a call site such as 2*\S.
+    if (!existing.evaluated && cleanExpr !== source.slice(existing.start, existing.end) &&
+        !RAW_VARIABLE_LITERAL_RE.test(cleanExpr)) {
+      return { ok: false, nextSource: source, summaryRu: '',
+        errorRu: `Для \\${cleanName} без вычисления поддерживается только числовой литерал.` };
+    }
     return {
       ok: true,
-      nextSource: lines.join(eol),
+      nextSource: source.slice(0, existing.start) + cleanExpr + source.slice(existing.end),
       summaryRu: `Обновлена переменная \\${cleanName} = ${cleanExpr}`,
     };
   }
 
+  const eol = eolOf(source);
+  const lines = source.split(/\r?\n/);
+  const newLine = `  \\pgfmathsetmacro{\\${cleanName}}{${cleanExpr}} % ${safeComment}`;
   const tikzIdx = lines.findIndex((l) => /\\begin\{tikzpicture\}/.test(stripLineComment(l)));
   if (tikzIdx !== -1) {
     lines.splice(tikzIdx + 1, 0, newLine);
