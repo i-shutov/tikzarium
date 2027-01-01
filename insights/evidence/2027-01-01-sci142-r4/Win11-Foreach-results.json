@@ -1,0 +1,136 @@
+{
+  "AK-F20_2": {
+    "archiveSha256": "00da71770d98b0f1c126edddc58bb121acc73229cd4a3e677d03ded0a3a55cbe",
+    "phases": [
+      {
+        "sourceSha256": "14a42c679ad3efba3ac1a6b7e5e5413ba376a63d0f36142d44d6d425e0cc19d4",
+        "rasterSha256": "6896de9c5518e9e368b7d865234074ee39a4f8826fdb5d20fb28bc8e0a8d03bf",
+        "pdfSha256": "05f10aa2c20be1f593fb483536542e2f42ff86b1cd3fd9a8cfef580484d2b327",
+        "dimensions": [
+          706,
+          544
+        ],
+        "buildOrdinal": 1,
+        "revision": "1",
+        "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #1",
+        "button": "[data-testid=\"canvas-empty-pdf-build-btn\"]",
+        "preservedFragments": {
+          "cubicClip": "1fc2463471cff72c603280392aca5f71496ab18a5c9ae2ef5044e2f6a4e94982",
+          "loopBodyAndFormulas": "7fa1a851c9001cf40125360459e084ce31d259740633548d782a65b981d1b70d"
+        }
+      },
+      {
+        "selection": {
+          "route": "foreach-inspector",
+          "line": 65,
+          "variable": "\\i",
+          "start": "1",
+          "oldEnd": "23",
+          "newEnd": "17"
+        },
+        "savedBeforeBuild": true,
+        "sourceSha256": "b40b2b052210e1e90d51a816d25b78d3b9881011ad25eb9f51c867f570b3583c",
+        "rasterSha256": "0f2060290a52222ed2026ab4930085b9cafc7c6ca9b030d036e7f8f787ec8f6e",
+        "pdfSha256": "42e9e4237c8bb92a430e3e6234c0d42b15c8e920f38e146badb42a0a9a82a25e",
+        "dimensions": [
+          706,
+          544
+        ],
+        "buildOrdinal": 2,
+        "revision": "2",
+        "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #2",
+        "button": "[data-testid=\"pdf-stale-rebuild-btn\"]",
+        "preservedFragments": {
+          "cubicClip": "1fc2463471cff72c603280392aca5f71496ab18a5c9ae2ef5044e2f6a4e94982",
+          "loopBodyAndFormulas": "7fa1a851c9001cf40125360459e084ce31d259740633548d782a65b981d1b70d"
+        }
+      },
+      {
+        "undoCount": 1,
+        "savedBeforeBuild": true,
+        "sourceSha256": "14a42c679ad3efba3ac1a6b7e5e5413ba376a63d0f36142d44d6d425e0cc19d4",
+        "rasterSha256": "6896de9c5518e9e368b7d865234074ee39a4f8826fdb5d20fb28bc8e0a8d03bf",
+        "pdfSha256": "c6c5f7b025e2db393541abf0367841e7d7ed2ef7d948ddc6f99c4509119178d5",
+        "dimensions": [
+          706,
+          544
+        ],
+        "buildOrdinal": 3,
+        "revision": "1",
+        "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #1",
+        "button": "[data-testid=\"pdf-stale-rebuild-btn\"]",
+        "preservedFragments": {
+          "cubicClip": "1fc2463471cff72c603280392aca5f71496ab18a5c9ae2ef5044e2f6a4e94982",
+          "loopBodyAndFormulas": "7fa1a851c9001cf40125360459e084ce31d259740633548d782a65b981d1b70d"
+        }
+      }
+    ]
+  },
+  "SV-026": {
+    "archiveSha256": "e0356a0629fb6a88d9f3b703f63920e054da8af03aa2324e0e8230d6784370af",
+    "phases": [
+      {
+        "sourceSha256": "b90da18c23d1505b3132680a4c1a202621894ccc41d11baebf6cf2057e1eea0e",
+        "rasterSha256": "0c86d58f08683a230906e3153455018d538c395d98ed531ee755e06d6b83668c",
+        "pdfSha256": "e5217ee0d643e7d1cd5447d7361bf861cd403ac90e775cd911a84a6a49cf643d",
+        "dimensions": [
+          563,
+          207
+        ],
+        "buildOrdinal": 1,
+        "revision": "1",
+        "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #1",
+        "button": "[data-testid=\"canvas-empty-pdf-build-btn\"]",
+        "preservedFragments": {
+          "singleCommandBody": "bcd2dae68aae5b5491effc697524aa43059bb19da92ca1e7386ffe9daf06132e",
+          "labeledStatesAndTransitions": "79ac12d8f402977eee33b2a387d71f180fa61893733cb72f64e605f7ad5fdf5d"
+        }
+      },
+      {
+        "selection": {
+          "route": "foreach-inspector",
+          "line": 64,
+          "variable": "\\ll",
+          "start": "0",
+          "oldEnd": "3",
+          "newEnd": "2"
+        },
+        "savedBeforeBuild": true,
+        "sourceSha256": "0ef8325bdcef2979fd99c93ae44fddacb5f4f04a5598d7bff7d1072b6ecb3dae",
+        "rasterSha256": "88685121f66ff474f45b7fa3fe23af34a7b636445a41c2b5af9c11c9bb8b98c0",
+        "pdfSha256": "12c5c14af40dadc69bbe872d6c56658709d020b6a2836cc8754f208ecffa62bd",
+        "dimensions": [
+          563,
+          207
+        ],
+        "buildOrdinal": 2,
+        "revision": "2",
+        "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #2",
+        "button": "[data-testid=\"pdf-stale-rebuild-btn\"]",
+        "preservedFragments": {
+          "singleCommandBody": "bcd2dae68aae5b5491effc697524aa43059bb19da92ca1e7386ffe9daf06132e",
+          "labeledStatesAndTransitions": "79ac12d8f402977eee33b2a387d71f180fa61893733cb72f64e605f7ad5fdf5d"
+        }
+      },
+      {
+        "undoCount": 1,
+        "savedBeforeBuild": true,
+        "sourceSha256": "b90da18c23d1505b3132680a4c1a202621894ccc41d11baebf6cf2057e1eea0e",
+        "rasterSha256": "0c86d58f08683a230906e3153455018d538c395d98ed531ee755e06d6b83668c",
+        "pdfSha256": "59c84a121bbbdfef775bf34f75a0f1c25f59a5e958e246cf17016b2168b07740",
+        "dimensions": [
+          563,
+          207
+        ],
+        "buildOrdinal": 3,
+        "revision": "1",
+        "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #1",
+        "button": "[data-testid=\"pdf-stale-rebuild-btn\"]",
+        "preservedFragments": {
+          "singleCommandBody": "bcd2dae68aae5b5491effc697524aa43059bb19da92ca1e7386ffe9daf06132e",
+          "labeledStatesAndTransitions": "79ac12d8f402977eee33b2a387d71f180fa61893733cb72f64e605f7ad5fdf5d"
+        }
+      }
+    ]
+  }
+}
