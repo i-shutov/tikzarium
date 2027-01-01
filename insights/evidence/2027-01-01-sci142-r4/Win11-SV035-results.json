@@ -1,0 +1,143 @@
+{
+  "status": "PASS",
+  "phases": {
+    "SV-035-start-before": {
+      "sourceSha256": "dd8d92bb0397cede60d621cd12d2a62ff408ffbc301d08a55da9478b2d53101e",
+      "rasterSha256": "fd6ce56d8672ce9963f6b0d7b1d0f13d2c382b59245ce2056a025d444ef4e63e",
+      "pdfSha256": "bd7242b197fbc4028cb77032692d2803b6cc9fe8fbfcd505cfddda9d6bc41319",
+      "dimensions": [
+        715,
+        486
+      ],
+      "buildOrdinal": 1,
+      "revision": "1",
+      "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #1",
+      "button": "[data-testid=\"canvas-empty-pdf-build-btn\"]"
+    },
+    "SV-035-start-edited": {
+      "selection": {
+        "label": "Размерная линия (dimline)",
+        "route": "native-scientific-inspector",
+        "line": 59,
+        "property": "extension start length",
+        "before": "-0.07",
+        "after": "-0.27"
+      },
+      "savedBeforeBuild": true,
+      "sourceSha256": "bfa4aa55e31fcf246a9fd36e735196271d95db066b9fb28faaf6f123dc3aec0a",
+      "rasterSha256": "48a3d8c42f5ea6699b1722c5875d3efc86d5c3107be9c1c0b3c4b5c6c0ec40eb",
+      "pdfSha256": "0b5bf6b15b4af514aaea1b13920446c8890fb3505442c2efbf34d631250e7ba5",
+      "dimensions": [
+        732,
+        486
+      ],
+      "buildOrdinal": 2,
+      "revision": "2",
+      "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #2",
+      "button": "[data-testid=\"pdf-stale-rebuild-btn\"]"
+    },
+    "SV-035-start-undo": {
+      "undoCount": 1,
+      "savedBeforeBuild": true,
+      "sourceSha256": "dd8d92bb0397cede60d621cd12d2a62ff408ffbc301d08a55da9478b2d53101e",
+      "rasterSha256": "fd6ce56d8672ce9963f6b0d7b1d0f13d2c382b59245ce2056a025d444ef4e63e",
+      "pdfSha256": "b5e01bd92fbb6789a47d430bfdb830c6ca5ce1776f0a26536d0a4549eeaee3f3",
+      "dimensions": [
+        715,
+        486
+      ],
+      "buildOrdinal": 3,
+      "revision": "1",
+      "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #1",
+      "button": "[data-testid=\"pdf-stale-rebuild-btn\"]"
+    },
+    "SV-035-end-before": {
+      "sourceSha256": "dd8d92bb0397cede60d621cd12d2a62ff408ffbc301d08a55da9478b2d53101e",
+      "rasterSha256": "fd6ce56d8672ce9963f6b0d7b1d0f13d2c382b59245ce2056a025d444ef4e63e",
+      "pdfSha256": "fa548b9c8eb75e1b7396c48dab4331d15b073a04ba6e523f04777e0fe7a5dc0d",
+      "dimensions": [
+        715,
+        486
+      ],
+      "buildOrdinal": 4,
+      "revision": "1",
+      "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #1",
+      "button": "[data-testid=\"canvas-empty-pdf-build-btn\"]"
+    },
+    "SV-035-end-edited": {
+      "selection": {
+        "label": "Размерная линия (dimline)",
+        "route": "native-scientific-inspector",
+        "line": 59,
+        "property": "extension end length",
+        "before": "-0.07",
+        "after": "-0.27"
+      },
+      "savedBeforeBuild": true,
+      "sourceSha256": "51622d2d2f56f73b82e2e47971668ad827a5aafb301808f53f6512edb63436b8",
+      "rasterSha256": "40d7137187f0e4430b753b43859a1be16928b4104bce182897886caab7dcdffa",
+      "pdfSha256": "cbc65d0d7c04f43f1246f9e4da00d2c704ed9575dd7c9cd856ac12f042556c30",
+      "dimensions": [
+        715,
+        486
+      ],
+      "buildOrdinal": 5,
+      "revision": "2",
+      "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #2",
+      "button": "[data-testid=\"pdf-stale-rebuild-btn\"]"
+    },
+    "SV-035-end-undo": {
+      "undoCount": 1,
+      "savedBeforeBuild": true,
+      "sourceSha256": "dd8d92bb0397cede60d621cd12d2a62ff408ffbc301d08a55da9478b2d53101e",
+      "rasterSha256": "fd6ce56d8672ce9963f6b0d7b1d0f13d2c382b59245ce2056a025d444ef4e63e",
+      "pdfSha256": "7a4ea4d4721ca842c0943e85c715043a6b2b19e4af3e813ce53a7d2bd3cc0d99",
+      "dimensions": [
+        715,
+        486
+      ],
+      "buildOrdinal": 6,
+      "revision": "1",
+      "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #1",
+      "button": "[data-testid=\"pdf-stale-rebuild-btn\"]"
+    }
+  },
+  "errors": [],
+  "cases": [
+    {
+      "key": "SV-035-start",
+      "sha256": "dd8d92bb0397cede60d621cd12d2a62ff408ffbc301d08a55da9478b2d53101e",
+      "line": 59
+    },
+    {
+      "key": "SV-035-end",
+      "sha256": "dd8d92bb0397cede60d621cd12d2a62ff408ffbc301d08a55da9478b2d53101e",
+      "line": 59
+    }
+  ],
+  "sourceSha": "d9317434dc23ed2a669f174b920a51f01b745abd",
+  "launch": {
+    "sourceSha": "d9317434dc23ed2a669f174b920a51f01b745abd",
+    "exe": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d931743-d5fa6d38\\candidate-verified\\tikzarium-studio-tauri.exe",
+    "exeSha256": "593e7c199f2b908b36ddbd44cc80f641998a6271de0911dbcc244267c7ab2dee",
+    "additionalExeHashVerified": true,
+    "builtProfile": "dev/custom-protocol",
+    "frontendSha256": "abd2944c6edf98407eac16ae0fd3923dcec764281f3a02c8dd3067f9c4ae02f6",
+    "launchPid": 8060,
+    "python": "C:\\DevTools\\Python313\\python.exe",
+    "session": 2,
+    "os": "Microsoft Windows 11 Pro",
+    "build": "26200",
+    "cdp": "127.0.0.1:19539",
+    "fontconfigSha256": "7b3df01dbe059d6c16f6eec3b0d2f8694d58fa2d468664d925c859240b93b30f"
+  },
+  "webview": {
+    "browser": "Edg/159.0.4402.78",
+    "url": "http://tauri.localhost/",
+    "viewport": [
+      1440,
+      900
+    ]
+  },
+  "step": "complete"
+}
