@@ -1,0 +1,323 @@
+{
+  "status": "PASS",
+  "scope": "LOCAL_XELATEX_ONLY",
+  "fixture_source_sha": "6a7e0245e4267f4cc3533f0867d1d1ac9eaa40e8",
+  "engine_options": [
+    "--disable-installer",
+    "-recorder",
+    "-no-shell-escape",
+    "-halt-on-error"
+  ],
+  "page_unit": "PDF bp, y grows downward",
+  "endpoint_tolerance_bp": 0.02,
+  "archive_sha256": "0b586c90213ddbb74b76644d89dadf190f3c4e2e407b0263fcdacc9e2f28f518",
+  "cases": [
+    {
+      "id": "AK-F3_2",
+      "line": 38,
+      "statement_id": "stmt-5",
+      "literal": [
+        "9.15",
+        "8.55"
+      ],
+      "source_span_utf8": [
+        2005,
+        2009
+      ],
+      "status": "PASS",
+      "phases": {
+        "before": {
+          "source_sha256": "5fe0b589249f48fa1001ce4cc299b25a363cfc72a022ea14ece8df5664277b68",
+          "pdf_sha256": "d8639a9705e840018b6a790c32d7ff5aaf41684d5aec37310e8d89d089825cd5",
+          "raster_sha256": "e0ad68bf79e917e350f1b8bd65f0ff2fc0fc376be2f0ba9806a0b50e8e9cd1fe"
+        },
+        "edited": {
+          "source_sha256": "2034ee43173f06e3b9704db247a5737fa1d4728d1104f12bd111c5b0e89e7da4",
+          "pdf_sha256": "07c35cea76fa0d758ba9aaf46eca61b58d78a0676dc38f6b78fcd91497415db5",
+          "raster_sha256": "621b745b2287183a75f4e561a50f93dc70342ba19341b6979ae781ab0b5aec5f"
+        },
+        "undo": {
+          "source_sha256": "5fe0b589249f48fa1001ce4cc299b25a363cfc72a022ea14ece8df5664277b68",
+          "pdf_sha256": "621c754ddd79183b1df65da13421e7da1d1a1edfd83380ccd710df4f20eac1cf",
+          "raster_sha256": "e0ad68bf79e917e350f1b8bd65f0ff2fc0fc376be2f0ba9806a0b50e8e9cd1fe"
+        }
+      },
+      "curve_end_pdf_bp": {
+        "before": [
+          264.22754,
+          155.55763
+        ],
+        "edited": [
+          247.30211,
+          151.13066
+        ]
+      },
+      "pgf_final_sample": {
+        "before": 9.14565,
+        "edited": 8.54855
+      },
+      "observed_delta_bp": [
+        -16.92543,
+        -4.42697
+      ],
+      "pgf_sample_expected_delta_bp": [
+        -16.92567,
+        -4.42665
+      ],
+      "nominal_domain_delta_bp": [
+        -17.00787,
+        -4.43666
+      ],
+      "max_error_vs_pgf_samples_bp": 0.00033,
+      "path_pieces": 359,
+      "other_vectors_unchanged": 4,
+      "undo_and_neighbors_verified": true
+    },
+    {
+      "id": "AK-F5_1",
+      "line": 52,
+      "statement_id": "stmt-18",
+      "literal": [
+        "5.35",
+        "4.75"
+      ],
+      "source_span_utf8": [
+        2835,
+        2839
+      ],
+      "status": "PASS",
+      "phases": {
+        "before": {
+          "source_sha256": "65b9feb38865ec9ee1657e289378508b45fdd8438762835ddee12440832a6638",
+          "pdf_sha256": "90dd3721b6581c9056f1d08506d328afbe8e983b6a40b126ab7bcf2ba889b08c",
+          "raster_sha256": "2a361fcd0cd571c7fa2503a4e7bab677c7a0cb236b73b8347c062599a97cfa5a"
+        },
+        "edited": {
+          "source_sha256": "1d7bca1fa215eee9bffe56936e9d79bfd8003a31379d10a80ebf50d609acb809",
+          "pdf_sha256": "7a35f43df890495b5ddc55e31d282b1bdaf4f475ffb186140b3ce2d2afb85c80",
+          "raster_sha256": "937083bbcda99e63b00e261b99c6f8f3501f25eae664dbf7525f9c51b3f77a05"
+        },
+        "undo": {
+          "source_sha256": "65b9feb38865ec9ee1657e289378508b45fdd8438762835ddee12440832a6638",
+          "pdf_sha256": "c11e75cb6ae00bb9efae1ba9524bbfc7c3ad6638855923a4607ce61ba6fc3bfb",
+          "raster_sha256": "2a361fcd0cd571c7fa2503a4e7bab677c7a0cb236b73b8347c062599a97cfa5a"
+        }
+      },
+      "curve_end_pdf_bp": {
+        "before": [
+          275.76746,
+          126.5492
+        ],
+        "edited": [
+          261.9295,
+          125.81563
+        ]
+      },
+      "pgf_final_sample": {
+        "before": 5.34477,
+        "edited": 4.74945
+      },
+      "observed_delta_bp": [
+        -13.83796,
+        -0.73357
+      ],
+      "pgf_sample_expected_delta_bp": [
+        -13.83767,
+        -0.7337
+      ],
+      "nominal_domain_delta_bp": [
+        -13.94646,
+        -0.73833
+      ],
+      "max_error_vs_pgf_samples_bp": 0.00212,
+      "path_pieces": 459,
+      "other_vectors_unchanged": 15,
+      "undo_and_neighbors_verified": true
+    },
+    {
+      "id": "AK-F6_1",
+      "line": 41,
+      "statement_id": "stmt-6",
+      "literal": [
+        "3.72",
+        "3.10"
+      ],
+      "source_span_utf8": [
+        2207,
+        2211
+      ],
+      "status": "PASS",
+      "phases": {
+        "before": {
+          "source_sha256": "e1734fd1b72eaacbbb6dd7cb4c8a545738b9d3f8beb5757890742efeb276a71d",
+          "pdf_sha256": "938b23cee51dd72210ad51da154ad43282e1c7d37fe5b052645e7791ee99e689",
+          "raster_sha256": "e91b36b5255d1b4817ea412e274d02b350b9212346364d6564a4c5f5613050fb"
+        },
+        "edited": {
+          "source_sha256": "acd4ca465842d4a1d1f9409594088e3e30e07fa5b0726c02f85a8da0cb688973",
+          "pdf_sha256": "0339a594ad776b800e0292b21604dc1734504106272f5dd2a03194d681bc6f85",
+          "raster_sha256": "542fdafa971e4ed6b3dc8efaf29ae746ace577f45062f5f59ae55a38ce7b0d41"
+        },
+        "undo": {
+          "source_sha256": "e1734fd1b72eaacbbb6dd7cb4c8a545738b9d3f8beb5757890742efeb276a71d",
+          "pdf_sha256": "a9f1b38b24f263dd74f4ad317dc611cfb47229a28e98d3690455f1e5a8686a57",
+          "raster_sha256": "e91b36b5255d1b4817ea412e274d02b350b9212346364d6564a4c5f5613050fb"
+        }
+      },
+      "curve_end_pdf_bp": {
+        "before": [
+          234.56143,
+          166.15512
+        ],
+        "edited": [
+          216.87083,
+          163.25888
+        ]
+      },
+      "pgf_final_sample": {
+        "before": 3.71909,
+        "edited": 3.095
+      },
+      "observed_delta_bp": [
+        -17.6906,
+        -2.89624
+      ],
+      "pgf_sample_expected_delta_bp": [
+        -17.69074,
+        -2.89641
+      ],
+      "nominal_domain_delta_bp": [
+        -17.5748,
+        -2.87021
+      ],
+      "max_error_vs_pgf_samples_bp": 0.00044,
+      "path_pieces": 409,
+      "other_vectors_unchanged": 7,
+      "undo_and_neighbors_verified": true
+    },
+    {
+      "id": "AK-F6_2",
+      "line": 41,
+      "statement_id": "stmt-4",
+      "literal": [
+        "4.75",
+        "4.15"
+      ],
+      "source_span_utf8": [
+        2184,
+        2188
+      ],
+      "status": "PASS",
+      "phases": {
+        "before": {
+          "source_sha256": "dd5d2994228ef93286f32e74dccefc64e7764470a7bac8a7aa27e0b0203072f9",
+          "pdf_sha256": "632e3c62a89c05a2a48fc628d10336a34d6b36b189a5ca4bc1c3966e77432bda",
+          "raster_sha256": "3f9bf7e90527c0655325391d8c84a5e18560db33bf46641412015effacb58c6a"
+        },
+        "edited": {
+          "source_sha256": "b4bdcd494981c3726cf864d5cc8c07532de913fdcd7db1eef11173dd6e334852",
+          "pdf_sha256": "5eec9e18169453723f7fc725bae9c5f7260700ee4b264f83c40139839f1424b4",
+          "raster_sha256": "ce06e6ea910e79a4818cd35e5dce21b908fcd4a27dc0891b74f20404a449148b"
+        },
+        "undo": {
+          "source_sha256": "dd5d2994228ef93286f32e74dccefc64e7764470a7bac8a7aa27e0b0203072f9",
+          "pdf_sha256": "474fd785ec22c72901e95d5a66287a2b9dfe4bdc13918ef677722e1b0f19a2f2",
+          "raster_sha256": "3f9bf7e90527c0655325391d8c84a5e18560db33bf46641412015effacb58c6a"
+        }
+      },
+      "curve_end_pdf_bp": {
+        "before": [
+          288.54663,
+          128.93695
+        ],
+        "edited": [
+          271.90369,
+          123.26039
+        ]
+      },
+      "pgf_final_sample": {
+        "before": 4.74857,
+        "edited": 4.14944
+      },
+      "observed_delta_bp": [
+        -16.64294,
+        -5.67656
+      ],
+      "pgf_sample_expected_delta_bp": [
+        -16.64355,
+        -5.67388
+      ],
+      "nominal_domain_delta_bp": [
+        -16.66772,
+        -5.67738
+      ],
+      "max_error_vs_pgf_samples_bp": 0.00283,
+      "path_pieces": 409,
+      "other_vectors_unchanged": 11,
+      "undo_and_neighbors_verified": true
+    },
+    {
+      "id": "AK-F6_3",
+      "line": 38,
+      "statement_id": "stmt-5",
+      "literal": [
+        "4.55",
+        "3.95"
+      ],
+      "source_span_utf8": [
+        1973,
+        1977
+      ],
+      "status": "PASS",
+      "phases": {
+        "before": {
+          "source_sha256": "881b44900d9af41b90a28e74711d500e17ebd26319f1c8b075ef267ee496ac88",
+          "pdf_sha256": "790e8f5a24b891962f6ad8dc3b6a1a73800ab659a76cec9b43a58247c4ed0cda",
+          "raster_sha256": "28ca24ce04ddd5ec07ff9cdc0b7b7a42d1994b2473dbb6d288ab4c8dacd0e8a1"
+        },
+        "edited": {
+          "source_sha256": "58589d116a8da81ac5081f8c31ba0209f42e13594cec110fe71a8906a5f39715",
+          "pdf_sha256": "3b37508eb62c9f9da7c6b40bbbc53f85162c9f19cd9df52914498eef305a714d",
+          "raster_sha256": "5e6e67b4df1411dd878dc302e7a5f44524051c7dab20f16c33c73a1f9424c357"
+        },
+        "undo": {
+          "source_sha256": "881b44900d9af41b90a28e74711d500e17ebd26319f1c8b075ef267ee496ac88",
+          "pdf_sha256": "8f8398be827d8808ef6565a740881aee5e0b9852211e9c61397bf30db6cbb56a",
+          "raster_sha256": "28ca24ce04ddd5ec07ff9cdc0b7b7a42d1994b2473dbb6d288ab4c8dacd0e8a1"
+        }
+      },
+      "curve_end_pdf_bp": {
+        "before": [
+          281.74854,
+          125.53535
+        ],
+        "edited": [
+          264.24957,
+          123.7343
+        ]
+      },
+      "pgf_final_sample": {
+        "before": 4.54733,
+        "edited": 3.948
+      },
+      "observed_delta_bp": [
+        -17.49897,
+        -1.80105
+      ],
+      "pgf_sample_expected_delta_bp": [
+        -17.49855,
+        -1.80374
+      ],
+      "nominal_domain_delta_bp": [
+        -17.51811,
+        -1.80085
+      ],
+      "max_error_vs_pgf_samples_bp": 0.00269,
+      "path_pieces": 479,
+      "other_vectors_unchanged": 10,
+      "undo_and_neighbors_verified": true
+    }
+  ],
+  "comparison_basis": "PGF last sample read by XeLaTeX from tikz@plot@samplesat at identical samples and domain; both effective and nominal endpoints reported",
+  "sampling_diagnostic_source_sha256": "2c48285588154ac0c2e6b2888a278dc161622c8acb987c6d8a479ccbb5fa3b11"
+}
