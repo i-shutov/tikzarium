@@ -1,0 +1,886 @@
+{
+  "scope": "NATIVE_PDF_GEOMETRY",
+  "status": "PASS",
+  "archives_sha256": {
+    "Win11-9f75f38-SCI142-anchors-wave9.zip": "e4e9702807942938bacacbd6f883f4d4c53ab6056a41cf7f26fb7738cc7a743d"
+  },
+  "oracle_sha256": "3a5d5b240a978c5221e0102f922edeafe629e93fa19c1dfb608f40ec0c795457",
+  "cases": {
+    "AK-F6_7": {
+      "moved_glyphs": "𝜈,см−1",
+      "glyphs_shifted": 6,
+      "target_relative_glyphs": [
+        [
+          "NotoSerif-Regular",
+          11.457,
+          "м",
+          [
+            106.86887,
+            106.96071
+          ]
+        ],
+        [
+          "NotoSerif-Regular",
+          11.457,
+          "с",
+          [
+            101.23203,
+            106.96071
+          ]
+        ],
+        [
+          "STIXTwoMath-Regular",
+          8.0199,
+          "1",
+          [
+            122.07639,
+            102.5497
+          ]
+        ],
+        [
+          "STIXTwoMath-Regular",
+          8.0199,
+          "−",
+          [
+            115.88501,
+            102.5497
+          ]
+        ],
+        [
+          "STIXTwoMath-Regular",
+          11.457,
+          ",",
+          [
+            93.53568,
+            106.96071
+          ]
+        ],
+        [
+          "STIXTwoMath-Regular",
+          11.457,
+          "𝜈",
+          [
+            87.85303,
+            106.96071
+          ]
+        ]
+      ],
+      "occurrence": null,
+      "delta_y_bp": -6.93097,
+      "normalization_shift_bp": [
+        0.0,
+        0.0
+      ],
+      "page_height_bp": [
+        250.59,
+        250.59,
+        250.59
+      ],
+      "unchanged_vectors": 16,
+      "unchanged_other_glyphs": 31,
+      "undo_exact_geometry_text_raster": true,
+      "pdf_sha256": {
+        "before": "76a06746ae6939533907357a3da41b6af9f01e22dc1000f92af470c36b12163e",
+        "edited": "70bbf8dca08d62273a0e8300879fea58a47cbb533c2793637010784a7e670ecd",
+        "undo": "28a3a1ce8220744f0347902a951195dccc6e82b308daa38a341eda0a3cd09faa"
+      },
+      "phases": {
+        "before": {
+          "source_sha256": "92861040963f95c0a891af46ce230eb7ceb295a8bc87e5306b5f54d8b74f0735",
+          "pdf_sha256": "76a06746ae6939533907357a3da41b6af9f01e22dc1000f92af470c36b12163e",
+          "fls_sha256": "3399272d6d039470e82c0c8f6ef802787202d6bf37b4cf6cb8af7fe5bf08a764"
+        },
+        "edited": {
+          "source_sha256": "9a7604e505375942ffd094bce9e335a259e2d5e0e25d9f429116e930ca9acfbc",
+          "pdf_sha256": "70bbf8dca08d62273a0e8300879fea58a47cbb533c2793637010784a7e670ecd",
+          "fls_sha256": "bb9a114edb58d4ce62af1b8bb1e6a450c9bb447c99b42e1faadfe53f7acc2a38"
+        },
+        "undo": {
+          "source_sha256": "92861040963f95c0a891af46ce230eb7ceb295a8bc87e5306b5f54d8b74f0735",
+          "pdf_sha256": "28a3a1ce8220744f0347902a951195dccc6e82b308daa38a341eda0a3cd09faa",
+          "fls_sha256": "44ab328ae5cd0bdf5f511c57244c5a4de47e0dbf7b4614d0ebf01c03f4b7ae54"
+        }
+      },
+      "local_baseline": {
+        "comparison": "anchored_suffix",
+        "suffix": "−1",
+        "native_minus_local_suffix_x_bp": -0.435,
+        "max_suffix_difference_bp": 0.5
+      },
+      "engine": "Точный нативный XeLaTeX (MiKTeX-XeTeX 4.18 (MiKTeX 26.5))",
+      "engine_artifacts": {
+        "format": "C:\\Users\\Admin\\AppData\\Local\\MiKTeX\\miktex\\data\\le\\xetex\\xelatex.fmt",
+        "producer": "MiKTeX-dvipdfmx (20260404)"
+      },
+      "build": {
+        "source_sha": "9f75f38bcdb3501e4a43c81f63727eb2c8146896",
+        "source_archive_sha256": "186727441997e506bed7531de445cedaf5d95add106aea8f2517f5db90390cb7",
+        "frontend_sha256": "ba6618070c204e07b5bc0692d1476602a8f1847387e2e4226728c9f1117ce0c8",
+        "app_sha256": "4274d5893837726f45b6e8c630db6e5770bb72e12c0f96add10595bea0097e75",
+        "profile": "dev/custom-protocol",
+        "cargo_exit": 0,
+        "exe_sha256": "4274d5893837726f45b6e8c630db6e5770bb72e12c0f96add10595bea0097e75",
+        "os": "Microsoft Windows 11 Pro",
+        "build": "26200",
+        "webview": "Edg/159.0.4402.78"
+      },
+      "archive": "Win11-9f75f38-SCI142-anchors-wave9.zip:proofs/run-1.zip"
+    },
+    "AK-F9_10": {
+      "moved_glyphs": "𝐸1",
+      "glyphs_shifted": 2,
+      "target_relative_glyphs": [
+        [
+          "STIXTwoMath-Regular",
+          9.4146,
+          "1",
+          [
+            85.81356,
+            5.82999
+          ]
+        ],
+        [
+          "STIXTwoMath-Regular",
+          13.4496,
+          "𝐸",
+          [
+            77.87755,
+            3.006
+          ]
+        ]
+      ],
+      "occurrence": null,
+      "delta_y_bp": -8.02199,
+      "normalization_shift_bp": [
+        0.0,
+        0.0
+      ],
+      "page_height_bp": [
+        195.74,
+        195.74,
+        195.74
+      ],
+      "unchanged_vectors": 50,
+      "unchanged_other_glyphs": 82,
+      "undo_exact_geometry_text_raster": true,
+      "pdf_sha256": {
+        "before": "9ac947700cd74b7c29696be46ee5b785a9f9ff42e378437d4d806990ee436463",
+        "edited": "b94a38856aeb2aa6b6af7af99861b34b61cc0eb1f47264132ce380121278a848",
+        "undo": "a49c912625fd521d3df5a82e849d66bb612619614db7250249cb516c9ecf2676"
+      },
+      "phases": {
+        "before": {
+          "source_sha256": "4da729b8454cc7c4b24695118155edc9476885eda4497191ae037c2095e634fd",
+          "pdf_sha256": "9ac947700cd74b7c29696be46ee5b785a9f9ff42e378437d4d806990ee436463",
+          "fls_sha256": "cbfa3762f7964963e38fe072976bb08d4c725d99ae53e7337d0d88cd9081c9f6"
+        },
+        "edited": {
+          "source_sha256": "2a7066fd0451dfdd21b4f971060984c5744aaf394b4061aafc3b44b9bf14bdc9",
+          "pdf_sha256": "b94a38856aeb2aa6b6af7af99861b34b61cc0eb1f47264132ce380121278a848",
+          "fls_sha256": "6a6deaac96f7fd88c3c0c30bc780bfc5d0b12497ef7cc47f2d2aa5f4877fbec4"
+        },
+        "undo": {
+          "source_sha256": "4da729b8454cc7c4b24695118155edc9476885eda4497191ae037c2095e634fd",
+          "pdf_sha256": "a49c912625fd521d3df5a82e849d66bb612619614db7250249cb516c9ecf2676",
+          "fls_sha256": "6a98f4ffcfd431dcb5669dd2848128330fee6ddbe89cfdcc389782923e928d02"
+        }
+      },
+      "local_baseline": {
+        "comparison": "exact"
+      },
+      "engine": "Точный нативный XeLaTeX (MiKTeX-XeTeX 4.18 (MiKTeX 26.5))",
+      "engine_artifacts": {
+        "format": "C:\\Users\\Admin\\AppData\\Local\\MiKTeX\\miktex\\data\\le\\xetex\\xelatex.fmt",
+        "producer": "MiKTeX-dvipdfmx (20260404)"
+      },
+      "build": {
+        "source_sha": "9f75f38bcdb3501e4a43c81f63727eb2c8146896",
+        "source_archive_sha256": "186727441997e506bed7531de445cedaf5d95add106aea8f2517f5db90390cb7",
+        "frontend_sha256": "ba6618070c204e07b5bc0692d1476602a8f1847387e2e4226728c9f1117ce0c8",
+        "app_sha256": "4274d5893837726f45b6e8c630db6e5770bb72e12c0f96add10595bea0097e75",
+        "profile": "dev/custom-protocol",
+        "cargo_exit": 0,
+        "exe_sha256": "4274d5893837726f45b6e8c630db6e5770bb72e12c0f96add10595bea0097e75",
+        "os": "Microsoft Windows 11 Pro",
+        "build": "26200",
+        "webview": "Edg/159.0.4402.78"
+      },
+      "archive": "Win11-9f75f38-SCI142-anchors-wave9.zip:proofs/run-1.zip"
+    },
+    "AK-F11_4": {
+      "moved_glyphs": "𝑊",
+      "glyphs_shifted": 1,
+      "target_relative_glyphs": [
+        [
+          "STIXTwoMath-Regular",
+          13.4496,
+          "𝑊",
+          [
+            6.16,
+            -112.126
+          ]
+        ]
+      ],
+      "occurrence": null,
+      "delta_y_bp": -6.65,
+      "normalization_shift_bp": [
+        0.0,
+        -6.65099
+      ],
+      "page_height_bp": [
+        155.58,
+        162.23,
+        155.58
+      ],
+      "unchanged_vectors": 10,
+      "unchanged_other_glyphs": 20,
+      "undo_exact_geometry_text_raster": true,
+      "pdf_sha256": {
+        "before": "b88f392f71ebc85fd26fd829fd2672609adc3ad97571adda94fc867f93c57866",
+        "edited": "0e36501958405cca10af3f986a45507e8ea497b290cb1b9adeb16104bf0cd589",
+        "undo": "f3889caa15e651c3e691b221c940ab7e4b5ffba06e29c12e13c2f6faa0656708"
+      },
+      "phases": {
+        "before": {
+          "source_sha256": "4bc282ed53eae3888c396df35125a96bc038765ec26a43d8987d041765abb643",
+          "pdf_sha256": "b88f392f71ebc85fd26fd829fd2672609adc3ad97571adda94fc867f93c57866",
+          "fls_sha256": "5c90bf09a542f934f625517a4fb36fdcfae134a6ff0e83551218383c3c63caaa"
+        },
+        "edited": {
+          "source_sha256": "4392a929c27238ab3f72b98cda0a1fbed8297199ac0a28c1fe9ff522b478cb34",
+          "pdf_sha256": "0e36501958405cca10af3f986a45507e8ea497b290cb1b9adeb16104bf0cd589",
+          "fls_sha256": "cf4b2796f1842b632cd686e2f0e19639e398c0b68dc4687f98984852bc615573"
+        },
+        "undo": {
+          "source_sha256": "4bc282ed53eae3888c396df35125a96bc038765ec26a43d8987d041765abb643",
+          "pdf_sha256": "f3889caa15e651c3e691b221c940ab7e4b5ffba06e29c12e13c2f6faa0656708",
+          "fls_sha256": "f67e2240023fc0389efa4e1f73f63b625b4ac2e90968c4a9180418a54e03efde"
+        }
+      },
+      "local_baseline": {
+        "comparison": "exact"
+      },
+      "engine": "Точный нативный XeLaTeX (MiKTeX-XeTeX 4.18 (MiKTeX 26.5))",
+      "engine_artifacts": {
+        "format": "C:\\Users\\Admin\\AppData\\Local\\MiKTeX\\miktex\\data\\le\\xetex\\xelatex.fmt",
+        "producer": "MiKTeX-dvipdfmx (20260404)"
+      },
+      "build": {
+        "source_sha": "9f75f38bcdb3501e4a43c81f63727eb2c8146896",
+        "source_archive_sha256": "186727441997e506bed7531de445cedaf5d95add106aea8f2517f5db90390cb7",
+        "frontend_sha256": "ba6618070c204e07b5bc0692d1476602a8f1847387e2e4226728c9f1117ce0c8",
+        "app_sha256": "4274d5893837726f45b6e8c630db6e5770bb72e12c0f96add10595bea0097e75",
+        "profile": "dev/custom-protocol",
+        "cargo_exit": 0,
+        "exe_sha256": "4274d5893837726f45b6e8c630db6e5770bb72e12c0f96add10595bea0097e75",
+        "os": "Microsoft Windows 11 Pro",
+        "build": "26200",
+        "webview": "Edg/159.0.4402.78"
+      },
+      "archive": "Win11-9f75f38-SCI142-anchors-wave9.zip:proofs/run-1.zip"
+    },
+    "AK-F15_10": {
+      "moved_glyphs": "𝐸𝑛𝑚𝑘",
+      "glyphs_shifted": 4,
+      "target_relative_glyphs": [
+        [
+          "STIXTwoMath-Regular",
+          9.066,
+          "𝑘",
+          [
+            172.60251,
+            -254.65108
+          ]
+        ],
+        [
+          "STIXTwoMath-Regular",
+          9.066,
+          "𝑚",
+          [
+            165.07773,
+            -254.65108
+          ]
+        ],
+        [
+          "STIXTwoMath-Regular",
+          9.066,
+          "𝑛",
+          [
+            159.95544,
+            -254.65108
+          ]
+        ],
+        [
+          "STIXTwoMath-Regular",
+          12.9514,
+          "𝐸",
+          [
+            152.46945,
+            -257.37207
+          ]
+        ]
+      ],
+      "occurrence": null,
+      "delta_y_bp": -7.354,
+      "normalization_shift_bp": [
+        0.0,
+        -7.36099
+      ],
+      "page_height_bp": [
+        307.19,
+        314.55,
+        307.19
+      ],
+      "unchanged_vectors": 239,
+      "unchanged_other_glyphs": 67,
+      "undo_exact_geometry_text_raster": true,
+      "pdf_sha256": {
+        "before": "83532b74172cab5430595620643a928ebfe9d770b38398f211af2818a3810c18",
+        "edited": "c610b945fea9f971198ca1e7655576b9cfb4bdd778bd4c49c2dec0b169381cd6",
+        "undo": "1e9581f0293e3ac67c560d215f35c3ffcd79d932cd113d9a527764da3f00b159"
+      },
+      "phases": {
+        "before": {
+          "source_sha256": "be8789d539c683501677ac4063185d1cdcd015e402c75ffe56f5c3ac7e9ac9e7",
+          "pdf_sha256": "83532b74172cab5430595620643a928ebfe9d770b38398f211af2818a3810c18",
+          "fls_sha256": "147c87f1c1e9478c7eb1db7563073533dab298406fa799aee9d707156752d18f"
+        },
+        "edited": {
+          "source_sha256": "a07ed23799bf9c62a0fc8ccd1c1c323c2cabe470d6667aa1325198b9dc54a906",
+          "pdf_sha256": "c610b945fea9f971198ca1e7655576b9cfb4bdd778bd4c49c2dec0b169381cd6",
+          "fls_sha256": "ae32d6d19e17d1652632ccd08b93adf11acf17edf71995373b419d39469dd212"
+        },
+        "undo": {
+          "source_sha256": "be8789d539c683501677ac4063185d1cdcd015e402c75ffe56f5c3ac7e9ac9e7",
+          "pdf_sha256": "1e9581f0293e3ac67c560d215f35c3ffcd79d932cd113d9a527764da3f00b159",
+          "fls_sha256": "11029a773b41c0f9e7a0f9b69c9ce586e5f8aa09a7a61539baf93fc38c375855"
+        }
+      },
+      "local_baseline": {
+        "comparison": "exact"
+      },
+      "engine": "Точный нативный XeLaTeX (MiKTeX-XeTeX 4.18 (MiKTeX 26.5))",
+      "engine_artifacts": {
+        "format": "C:\\Users\\Admin\\AppData\\Local\\MiKTeX\\miktex\\data\\le\\xetex\\xelatex.fmt",
+        "producer": "MiKTeX-dvipdfmx (20260404)"
+      },
+      "build": {
+        "source_sha": "9f75f38bcdb3501e4a43c81f63727eb2c8146896",
+        "source_archive_sha256": "186727441997e506bed7531de445cedaf5d95add106aea8f2517f5db90390cb7",
+        "frontend_sha256": "ba6618070c204e07b5bc0692d1476602a8f1847387e2e4226728c9f1117ce0c8",
+        "app_sha256": "4274d5893837726f45b6e8c630db6e5770bb72e12c0f96add10595bea0097e75",
+        "profile": "dev/custom-protocol",
+        "cargo_exit": 0,
+        "exe_sha256": "4274d5893837726f45b6e8c630db6e5770bb72e12c0f96add10595bea0097e75",
+        "os": "Microsoft Windows 11 Pro",
+        "build": "26200",
+        "webview": "Edg/159.0.4402.78"
+      },
+      "archive": "Win11-9f75f38-SCI142-anchors-wave9.zip:proofs/run-1.zip"
+    },
+    "AK-F13_13": {
+      "moved_glyphs": "𝜇𝐸",
+      "glyphs_shifted": 2,
+      "target_relative_glyphs": [
+        [
+          "STIXTwoMath-Regular",
+          12.9514,
+          "𝐸",
+          [
+            255.2038,
+            69.74083
+          ]
+        ],
+        [
+          "STIXTwoMath-Regular",
+          12.9514,
+          "𝜇",
+          [
+            247.58839,
+            69.74083
+          ]
+        ]
+      ],
+      "occurrence": {
+        "count": 3,
+        "rank_from_left": 2
+      },
+      "delta_y_bp": -7.15399,
+      "normalization_shift_bp": [
+        0.0,
+        0.0
+      ],
+      "page_height_bp": [
+        224.85,
+        224.85,
+        224.85
+      ],
+      "unchanged_vectors": 145,
+      "unchanged_other_glyphs": 10,
+      "undo_exact_geometry_text_raster": true,
+      "pdf_sha256": {
+        "before": "18185a03570a9df44d1fbcec3e01e2837273358640ff7e8cd1403f491c940171",
+        "edited": "3c962a847d255069f34e05f1099ad07ce7daca80e6fd000cd8aacd385da5cded",
+        "undo": "e59d6584de4b8fc2d96843133665652ba494451d3e1a10157b6aec4be36a0eaf"
+      },
+      "phases": {
+        "before": {
+          "source_sha256": "80aee0a158de58a555c63e44c2aebd0465d001e59c4ab0f146bae74c16094b2e",
+          "pdf_sha256": "18185a03570a9df44d1fbcec3e01e2837273358640ff7e8cd1403f491c940171",
+          "fls_sha256": "e5e3e149251ac2dc6cb5d1303dbe11db021077db90ebdf792947dc67f2bf3f1f"
+        },
+        "edited": {
+          "source_sha256": "a553b09adb0595bb021d377152b6640cf308a6da6235d31b7125857c8738be70",
+          "pdf_sha256": "3c962a847d255069f34e05f1099ad07ce7daca80e6fd000cd8aacd385da5cded",
+          "fls_sha256": "1a276e28fe153f8752b1208ff46dd456c983bbbd1b5fb4702528f7633f046576"
+        },
+        "undo": {
+          "source_sha256": "80aee0a158de58a555c63e44c2aebd0465d001e59c4ab0f146bae74c16094b2e",
+          "pdf_sha256": "e59d6584de4b8fc2d96843133665652ba494451d3e1a10157b6aec4be36a0eaf",
+          "fls_sha256": "e79b3d377e6760d959a7a57511e3cf659b36a67cdeb91c7ba731c3a8b748de71"
+        }
+      },
+      "local_baseline": {
+        "comparison": "exact"
+      },
+      "engine": "Точный нативный XeLaTeX (MiKTeX-XeTeX 4.18 (MiKTeX 26.5))",
+      "engine_artifacts": {
+        "format": "C:\\Users\\Admin\\AppData\\Local\\MiKTeX\\miktex\\data\\le\\xetex\\xelatex.fmt",
+        "producer": "MiKTeX-dvipdfmx (20260404)"
+      },
+      "build": {
+        "source_sha": "9f75f38bcdb3501e4a43c81f63727eb2c8146896",
+        "source_archive_sha256": "186727441997e506bed7531de445cedaf5d95add106aea8f2517f5db90390cb7",
+        "frontend_sha256": "ba6618070c204e07b5bc0692d1476602a8f1847387e2e4226728c9f1117ce0c8",
+        "app_sha256": "4274d5893837726f45b6e8c630db6e5770bb72e12c0f96add10595bea0097e75",
+        "profile": "dev/custom-protocol",
+        "cargo_exit": 0,
+        "exe_sha256": "4274d5893837726f45b6e8c630db6e5770bb72e12c0f96add10595bea0097e75",
+        "os": "Microsoft Windows 11 Pro",
+        "build": "26200",
+        "webview": "Edg/159.0.4402.78"
+      },
+      "archive": "Win11-9f75f38-SCI142-anchors-wave9.zip:proofs/run-2.zip"
+    },
+    "AK-F16_1": {
+      "moved_glyphs": "|1,1⟩",
+      "glyphs_shifted": 5,
+      "target_relative_glyphs": [
+        [
+          "NotoSerif-Italic",
+          10.4608,
+          "1",
+          [
+            68.35088,
+            -65.16357
+          ]
+        ],
+        [
+          "NotoSerif-Italic",
+          10.4608,
+          "1",
+          [
+            78.50488,
+            -65.16357
+          ]
+        ],
+        [
+          "STIXTwoMath-Regular",
+          10.4608,
+          ",",
+          [
+            74.19888,
+            -65.16357
+          ]
+        ],
+        [
+          "STIXTwoMath-Regular",
+          10.4608,
+          "|",
+          [
+            65.55788,
+            -65.16357
+          ]
+        ],
+        [
+          "STIXTwoMath-Regular",
+          10.4608,
+          "⟩",
+          [
+            84.35287,
+            -65.16357
+          ]
+        ]
+      ],
+      "occurrence": null,
+      "delta_y_bp": -6.49399,
+      "normalization_shift_bp": [
+        0.0,
+        0.0
+      ],
+      "page_height_bp": [
+        579.14,
+        579.14,
+        579.14
+      ],
+      "unchanged_vectors": 97,
+      "unchanged_other_glyphs": 274,
+      "undo_exact_geometry_text_raster": true,
+      "pdf_sha256": {
+        "before": "61486779bfd5b7e5e7e3e0baad756ebd43b169fc197339f61b6be7dd54e1c03c",
+        "edited": "a35b5287af4ac7f9c8c6c8a2c0f971d53dc63907b5555ef63d051f62ae7f6942",
+        "undo": "1523703b90d924c47a9fc62874577e7f21a11b0308b54d11d69d03218c227c09"
+      },
+      "phases": {
+        "before": {
+          "source_sha256": "58fb1e152eb2c1e14ce9635a067939205794bdf38b8e990b9393ca926d37b34f",
+          "pdf_sha256": "61486779bfd5b7e5e7e3e0baad756ebd43b169fc197339f61b6be7dd54e1c03c",
+          "fls_sha256": "c75196874e7ca205c9118d38b729f2857659e4ac9cf84ca9d577be416329f46d"
+        },
+        "edited": {
+          "source_sha256": "9fa96d5dcfbd173ddf048ff2b05faa9fa3ef305c738a0a55ce2898568835aca2",
+          "pdf_sha256": "a35b5287af4ac7f9c8c6c8a2c0f971d53dc63907b5555ef63d051f62ae7f6942",
+          "fls_sha256": "611c25d56049ba90d701916dd02b0f05daa0e3cdee15bac85013d529dbdf10c2"
+        },
+        "undo": {
+          "source_sha256": "58fb1e152eb2c1e14ce9635a067939205794bdf38b8e990b9393ca926d37b34f",
+          "pdf_sha256": "1523703b90d924c47a9fc62874577e7f21a11b0308b54d11d69d03218c227c09",
+          "fls_sha256": "6503c1c56999de6052de4bb903bcf9c7fd67b34c5559b2fd34bd3bb06b4fbc9a"
+        }
+      },
+      "local_baseline": {
+        "comparison": "exact"
+      },
+      "engine": "Точный нативный XeLaTeX (MiKTeX-XeTeX 4.18 (MiKTeX 26.5))",
+      "engine_artifacts": {
+        "format": "C:\\Users\\Admin\\AppData\\Local\\MiKTeX\\miktex\\data\\le\\xetex\\xelatex.fmt",
+        "producer": "MiKTeX-dvipdfmx (20260404)"
+      },
+      "build": {
+        "source_sha": "9f75f38bcdb3501e4a43c81f63727eb2c8146896",
+        "source_archive_sha256": "186727441997e506bed7531de445cedaf5d95add106aea8f2517f5db90390cb7",
+        "frontend_sha256": "ba6618070c204e07b5bc0692d1476602a8f1847387e2e4226728c9f1117ce0c8",
+        "app_sha256": "4274d5893837726f45b6e8c630db6e5770bb72e12c0f96add10595bea0097e75",
+        "profile": "dev/custom-protocol",
+        "cargo_exit": 0,
+        "exe_sha256": "4274d5893837726f45b6e8c630db6e5770bb72e12c0f96add10595bea0097e75",
+        "os": "Microsoft Windows 11 Pro",
+        "build": "26200",
+        "webview": "Edg/159.0.4402.78"
+      },
+      "archive": "Win11-9f75f38-SCI142-anchors-wave9.zip:proofs/run-2.zip"
+    },
+    "AK-F17_3": {
+      "moved_glyphs": "𝜌Б(𝐽)",
+      "glyphs_shifted": 5,
+      "target_relative_glyphs": [
+        [
+          "NotoSerif-Regular",
+          7.9701,
+          "Б",
+          [
+            11.735,
+            56.0757
+          ]
+        ],
+        [
+          "STIXTwoMath-Regular",
+          11.9552,
+          "(",
+          [
+            17.047,
+            53.56471
+          ]
+        ],
+        [
+          "STIXTwoMath-Regular",
+          11.9552,
+          ")",
+          [
+            26.79049,
+            53.56471
+          ]
+        ],
+        [
+          "STIXTwoMath-Regular",
+          11.9552,
+          "𝐽",
+          [
+            21.31501,
+            53.56471
+          ]
+        ],
+        [
+          "STIXTwoMath-Regular",
+          11.9552,
+          "𝜌",
+          [
+            5.195,
+            53.56471
+          ]
+        ]
+      ],
+      "occurrence": null,
+      "delta_y_bp": -7.48401,
+      "normalization_shift_bp": [
+        0.0,
+        0.0
+      ],
+      "page_height_bp": [
+        347.91,
+        347.91,
+        347.91
+      ],
+      "unchanged_vectors": 23,
+      "unchanged_other_glyphs": 33,
+      "undo_exact_geometry_text_raster": true,
+      "pdf_sha256": {
+        "before": "1ac3001c5eafa0f101a86acdaf71f847a54199bd5b185e37703cac668b8ec79a",
+        "edited": "a261d94a3f842ff89f13adf16ec15220733c50de9f89961827164b251732ae34",
+        "undo": "6b792d247fb6e674c2456b11ec9807c6cdd8fb7874e6c131f9cf5d8cf4ea9ff8"
+      },
+      "phases": {
+        "before": {
+          "source_sha256": "0545d177f1e29854af826ff2f11def20ab920a4b2253f580a4310e91fc397b32",
+          "pdf_sha256": "1ac3001c5eafa0f101a86acdaf71f847a54199bd5b185e37703cac668b8ec79a",
+          "fls_sha256": "d1c9b61dab4b8fe828484a1957dcf0f5dbbf5e8c64864297b0f5c511e4c7cc24"
+        },
+        "edited": {
+          "source_sha256": "58ed093657c3822fb87a8070254231d2c6c86177ae41f6b88255283c74a64bf1",
+          "pdf_sha256": "a261d94a3f842ff89f13adf16ec15220733c50de9f89961827164b251732ae34",
+          "fls_sha256": "b31f8012c992cc21edabf8eed5e256917294202a1b9d4397f44a592a5f9b8c54"
+        },
+        "undo": {
+          "source_sha256": "0545d177f1e29854af826ff2f11def20ab920a4b2253f580a4310e91fc397b32",
+          "pdf_sha256": "6b792d247fb6e674c2456b11ec9807c6cdd8fb7874e6c131f9cf5d8cf4ea9ff8",
+          "fls_sha256": "ca690b311138723fe5e21b9bf909a4f4be1754bfc0a1922cceab9d2dc90c58eb"
+        }
+      },
+      "local_baseline": {
+        "comparison": "anchored_suffix",
+        "suffix": "(𝐽)",
+        "native_minus_local_suffix_x_bp": -0.207,
+        "max_suffix_difference_bp": 0.25
+      },
+      "engine": "Точный нативный XeLaTeX (MiKTeX-XeTeX 4.18 (MiKTeX 26.5))",
+      "engine_artifacts": {
+        "format": "C:\\Users\\Admin\\AppData\\Local\\MiKTeX\\miktex\\data\\le\\xetex\\xelatex.fmt",
+        "producer": "MiKTeX-dvipdfmx (20260404)"
+      },
+      "build": {
+        "source_sha": "9f75f38bcdb3501e4a43c81f63727eb2c8146896",
+        "source_archive_sha256": "186727441997e506bed7531de445cedaf5d95add106aea8f2517f5db90390cb7",
+        "frontend_sha256": "ba6618070c204e07b5bc0692d1476602a8f1847387e2e4226728c9f1117ce0c8",
+        "app_sha256": "4274d5893837726f45b6e8c630db6e5770bb72e12c0f96add10595bea0097e75",
+        "profile": "dev/custom-protocol",
+        "cargo_exit": 0,
+        "exe_sha256": "4274d5893837726f45b6e8c630db6e5770bb72e12c0f96add10595bea0097e75",
+        "os": "Microsoft Windows 11 Pro",
+        "build": "26200",
+        "webview": "Edg/159.0.4402.78"
+      },
+      "archive": "Win11-9f75f38-SCI142-anchors-wave9.zip:proofs/run-2.zip"
+    },
+    "AK-F17_5": {
+      "moved_glyphs": "𝜈2,cm−1",
+      "glyphs_shifted": 7,
+      "target_relative_glyphs": [
+        [
+          "NotoSerif-Regular",
+          9.6638,
+          "c",
+          [
+            174.67872,
+            24.53723
+          ]
+        ],
+        [
+          "NotoSerif-Regular",
+          9.6638,
+          "m",
+          [
+            179.4333,
+            24.53723
+          ]
+        ],
+        [
+          "STIXTwoMath-Regular",
+          6.7646,
+          "1",
+          [
+            193.78799,
+            20.81624
+          ]
+        ],
+        [
+          "STIXTwoMath-Regular",
+          6.7646,
+          "2",
+          [
+            166.65773,
+            26.56624
+          ]
+        ],
+        [
+          "STIXTwoMath-Regular",
+          6.7646,
+          "−",
+          [
+            188.56572,
+            20.81624
+          ]
+        ],
+        [
+          "STIXTwoMath-Regular",
+          9.6638,
+          ",",
+          [
+            170.70073,
+            24.53723
+          ]
+        ],
+        [
+          "STIXTwoMath-Regular",
+          9.6638,
+          "𝜈",
+          [
+            161.72972,
+            24.53723
+          ]
+        ]
+      ],
+      "occurrence": {
+        "count": 4,
+        "rank_from_left": 1
+      },
+      "delta_y_bp": -6.476,
+      "normalization_shift_bp": [
+        0.0,
+        0.0
+      ],
+      "page_height_bp": [
+        300.95,
+        300.95,
+        300.95
+      ],
+      "unchanged_vectors": 107,
+      "unchanged_other_glyphs": 76,
+      "undo_exact_geometry_text_raster": true,
+      "pdf_sha256": {
+        "before": "eaaca4f2d6bea8281f3bc70f9767647cbd4ebeae7485646583927940252b6fad",
+        "edited": "f6835924857243596dc3a4354e7054696a8499d8cde27709dc0a9ddc33fd3cf3",
+        "undo": "b4ef8e2306f9867cebb06be79bcfe5800471df6a660cb2006f50dc9aab5b3ef3"
+      },
+      "phases": {
+        "before": {
+          "source_sha256": "eacf28ca068fd5f6179ea5e86a7e3bc4f22423da7c9365c4fd72ae2da0abd4b8",
+          "pdf_sha256": "eaaca4f2d6bea8281f3bc70f9767647cbd4ebeae7485646583927940252b6fad",
+          "fls_sha256": "173133814695558719af4be4a605da269b0a00f65d20eb5ad29b57e583ea5449"
+        },
+        "edited": {
+          "source_sha256": "62e2cad5bcb3164a9116604239b8a4f8973e36ad1a114fc300b45509cc492c6d",
+          "pdf_sha256": "f6835924857243596dc3a4354e7054696a8499d8cde27709dc0a9ddc33fd3cf3",
+          "fls_sha256": "398b4e2f3e107aa557347ef8d2ee8332733a943e20383ba26d438b305a265fe0"
+        },
+        "undo": {
+          "source_sha256": "eacf28ca068fd5f6179ea5e86a7e3bc4f22423da7c9365c4fd72ae2da0abd4b8",
+          "pdf_sha256": "b4ef8e2306f9867cebb06be79bcfe5800471df6a660cb2006f50dc9aab5b3ef3",
+          "fls_sha256": "808af3ba17e16c00773c26c9c2f9ab4be645cd9694df0012f5646413e4c4dca5"
+        }
+      },
+      "local_baseline": {
+        "comparison": "exact"
+      },
+      "engine": "Точный нативный XeLaTeX (MiKTeX-XeTeX 4.18 (MiKTeX 26.5))",
+      "engine_artifacts": {
+        "format": "C:\\Users\\Admin\\AppData\\Local\\MiKTeX\\miktex\\data\\le\\xetex\\xelatex.fmt",
+        "producer": "MiKTeX-dvipdfmx (20260404)"
+      },
+      "build": {
+        "source_sha": "9f75f38bcdb3501e4a43c81f63727eb2c8146896",
+        "source_archive_sha256": "186727441997e506bed7531de445cedaf5d95add106aea8f2517f5db90390cb7",
+        "frontend_sha256": "ba6618070c204e07b5bc0692d1476602a8f1847387e2e4226728c9f1117ce0c8",
+        "app_sha256": "4274d5893837726f45b6e8c630db6e5770bb72e12c0f96add10595bea0097e75",
+        "profile": "dev/custom-protocol",
+        "cargo_exit": 0,
+        "exe_sha256": "4274d5893837726f45b6e8c630db6e5770bb72e12c0f96add10595bea0097e75",
+        "os": "Microsoft Windows 11 Pro",
+        "build": "26200",
+        "webview": "Edg/159.0.4402.78"
+      },
+      "archive": "Win11-9f75f38-SCI142-anchors-wave9.zip:proofs/run-2.zip"
+    },
+    "AK-F20_4": {
+      "moved_glyphs": "𝐵",
+      "glyphs_shifted": 1,
+      "target_relative_glyphs": [
+        [
+          "STIXTwoMath-Regular",
+          11.9552,
+          "𝐵",
+          [
+            39.26237,
+            -137.94746
+          ]
+        ]
+      ],
+      "occurrence": null,
+      "delta_y_bp": -5.123,
+      "normalization_shift_bp": [
+        0.0,
+        0.0
+      ],
+      "page_height_bp": [
+        242.12,
+        242.12,
+        242.12
+      ],
+      "unchanged_vectors": 39,
+      "unchanged_other_glyphs": 7,
+      "undo_exact_geometry_text_raster": true,
+      "pdf_sha256": {
+        "before": "3afd309f153ccc31cf307c01d787f663a094f1cd4cec8b169426846fe5a54b3f",
+        "edited": "1f149314f43f5b3f644f0710e7b5282e04186c25267338297cfb130966fae391",
+        "undo": "16eae3877fe4f9181c9d9fedbc1562354c57a2e718b352a00e0f659f4d1b30c5"
+      },
+      "phases": {
+        "before": {
+          "source_sha256": "f300a5adf3f6ce7131b3ca0cd4a18838da1d03a0f5285e3f82a7c2b19105aecc",
+          "pdf_sha256": "3afd309f153ccc31cf307c01d787f663a094f1cd4cec8b169426846fe5a54b3f",
+          "fls_sha256": "a1900b0b31ec1503d3dd19fc97c9f1d0fad8e367f504041ab0226dcb7b60253b"
+        },
+        "edited": {
+          "source_sha256": "d300c0ccaa94e85ff9fe5758090a2cff2a56c34fe2e57e1466827912771a8314",
+          "pdf_sha256": "1f149314f43f5b3f644f0710e7b5282e04186c25267338297cfb130966fae391",
+          "fls_sha256": "3a868c5a34ea26c4601559f581fbb083cfe23f3eedd9121f8f24bd1438b5e1aa"
+        },
+        "undo": {
+          "source_sha256": "f300a5adf3f6ce7131b3ca0cd4a18838da1d03a0f5285e3f82a7c2b19105aecc",
+          "pdf_sha256": "16eae3877fe4f9181c9d9fedbc1562354c57a2e718b352a00e0f659f4d1b30c5",
+          "fls_sha256": "35d5904508953d3c5ae2db14a56d230fb6581db07c6b8bd3e33b7d1a33e4cb28"
+        }
+      },
+      "local_baseline": {
+        "comparison": "exact"
+      },
+      "engine": "Точный нативный XeLaTeX (MiKTeX-XeTeX 4.18 (MiKTeX 26.5))",
+      "engine_artifacts": {
+        "format": "C:\\Users\\Admin\\AppData\\Local\\MiKTeX\\miktex\\data\\le\\xetex\\xelatex.fmt",
+        "producer": "MiKTeX-dvipdfmx (20260404)"
+      },
+      "build": {
+        "source_sha": "9f75f38bcdb3501e4a43c81f63727eb2c8146896",
+        "source_archive_sha256": "186727441997e506bed7531de445cedaf5d95add106aea8f2517f5db90390cb7",
+        "frontend_sha256": "ba6618070c204e07b5bc0692d1476602a8f1847387e2e4226728c9f1117ce0c8",
+        "app_sha256": "4274d5893837726f45b6e8c630db6e5770bb72e12c0f96add10595bea0097e75",
+        "profile": "dev/custom-protocol",
+        "cargo_exit": 0,
+        "exe_sha256": "4274d5893837726f45b6e8c630db6e5770bb72e12c0f96add10595bea0097e75",
+        "os": "Microsoft Windows 11 Pro",
+        "build": "26200",
+        "webview": "Edg/159.0.4402.78"
+      },
+      "archive": "Win11-9f75f38-SCI142-anchors-wave9.zip:proofs/run-2.zip"
+    }
+  }
+}

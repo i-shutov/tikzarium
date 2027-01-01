@@ -1,0 +1,688 @@
+{
+  "scope": "LOCAL_XELATEX_ONLY",
+  "status": "PASS",
+  "fixture_manifest_sha256": "bbb399472d9a879ebc074060c2fa909bcb375dab0edbedcf6d7c393c1551fab3",
+  "cases": {
+    "AK-F6_7": {
+      "moved_glyphs": "𝜈,см−1",
+      "glyphs_shifted": 6,
+      "target_relative_glyphs": [
+        [
+          "NotoSerif-Regular",
+          11.457,
+          "м",
+          [
+            106.86887,
+            106.96071
+          ]
+        ],
+        [
+          "NotoSerif-Regular",
+          11.457,
+          "с",
+          [
+            101.23203,
+            106.96071
+          ]
+        ],
+        [
+          "STIXTwoMath-Regular",
+          8.0199,
+          "1",
+          [
+            122.51138,
+            102.5497
+          ]
+        ],
+        [
+          "STIXTwoMath-Regular",
+          8.0199,
+          "−",
+          [
+            116.32001,
+            102.5497
+          ]
+        ],
+        [
+          "STIXTwoMath-Regular",
+          11.457,
+          ",",
+          [
+            93.53568,
+            106.96071
+          ]
+        ],
+        [
+          "STIXTwoMath-Regular",
+          11.457,
+          "𝜈",
+          [
+            87.85303,
+            106.96071
+          ]
+        ]
+      ],
+      "occurrence": null,
+      "delta_y_bp": -6.93097,
+      "normalization_shift_bp": [
+        0.0,
+        0.0
+      ],
+      "page_height_bp": [
+        250.59,
+        250.59,
+        250.59
+      ],
+      "unchanged_vectors": 16,
+      "unchanged_other_glyphs": 31,
+      "undo_exact_geometry_text_raster": true,
+      "pdf_sha256": {
+        "before": "37513067809f678cc79f656565bbe140bd8d59c6fde806388cb66715b8489c8e",
+        "edited": "5c15788cd57332d42feae0fcd80dd93027efc8f923ad6eb10d61419aefbd591b",
+        "undo": "fd83bda54251fe8c8cad9d1bed3656cd0d6fffb7da2cf820ef4056baa849586a"
+      },
+      "phases": {
+        "before": {
+          "source_sha256": "92861040963f95c0a891af46ce230eb7ceb295a8bc87e5306b5f54d8b74f0735",
+          "pdf_sha256": "37513067809f678cc79f656565bbe140bd8d59c6fde806388cb66715b8489c8e",
+          "fls_sha256": "6e01b7b80233a74d7bb6484d3b9228efb9f54050239ca24cb45a0ea8fc52515f"
+        },
+        "edited": {
+          "source_sha256": "9a7604e505375942ffd094bce9e335a259e2d5e0e25d9f429116e930ca9acfbc",
+          "pdf_sha256": "5c15788cd57332d42feae0fcd80dd93027efc8f923ad6eb10d61419aefbd591b",
+          "fls_sha256": "c837d5a83954b088fe520d8113c128ae194c437628112c0809688044fba63a1f"
+        },
+        "undo": {
+          "source_sha256": "92861040963f95c0a891af46ce230eb7ceb295a8bc87e5306b5f54d8b74f0735",
+          "pdf_sha256": "fd83bda54251fe8c8cad9d1bed3656cd0d6fffb7da2cf820ef4056baa849586a",
+          "fls_sha256": "23d62d70d85eab21cfe99912f3bd82510b5ca8e05db9fe9f60b9d813c452c9fb"
+        }
+      }
+    },
+    "AK-F9_10": {
+      "moved_glyphs": "𝐸1",
+      "glyphs_shifted": 2,
+      "target_relative_glyphs": [
+        [
+          "STIXTwoMath-Regular",
+          9.4146,
+          "1",
+          [
+            85.81356,
+            5.82999
+          ]
+        ],
+        [
+          "STIXTwoMath-Regular",
+          13.4496,
+          "𝐸",
+          [
+            77.87755,
+            3.006
+          ]
+        ]
+      ],
+      "occurrence": null,
+      "delta_y_bp": -8.02199,
+      "normalization_shift_bp": [
+        0.0,
+        0.0
+      ],
+      "page_height_bp": [
+        195.75,
+        195.75,
+        195.75
+      ],
+      "unchanged_vectors": 50,
+      "unchanged_other_glyphs": 82,
+      "undo_exact_geometry_text_raster": true,
+      "pdf_sha256": {
+        "before": "01a5c9755d72cdced54d0151778d60679e0b4b65b9de492d46f84aa8b84775fc",
+        "edited": "76f47fad87a5c6cb7fc23952560c75c96ffdc4f4b1a7cbb587a1b9f4ef9fc8ab",
+        "undo": "6ced91b8f7a841d1622a215b2e7e8a7d34f9e84066879ebc0709fb21ce73d462"
+      },
+      "phases": {
+        "before": {
+          "source_sha256": "4da729b8454cc7c4b24695118155edc9476885eda4497191ae037c2095e634fd",
+          "pdf_sha256": "01a5c9755d72cdced54d0151778d60679e0b4b65b9de492d46f84aa8b84775fc",
+          "fls_sha256": "8abb2a8e2f3c9ab43ce9ec6cdfe16e71c78521494f175c355a283172fc9a6019"
+        },
+        "edited": {
+          "source_sha256": "2a7066fd0451dfdd21b4f971060984c5744aaf394b4061aafc3b44b9bf14bdc9",
+          "pdf_sha256": "76f47fad87a5c6cb7fc23952560c75c96ffdc4f4b1a7cbb587a1b9f4ef9fc8ab",
+          "fls_sha256": "a637dacc88633ee64a7021f8d7c4b2de4f0172f36733aa1ff6aba0b3bf64d6ac"
+        },
+        "undo": {
+          "source_sha256": "4da729b8454cc7c4b24695118155edc9476885eda4497191ae037c2095e634fd",
+          "pdf_sha256": "6ced91b8f7a841d1622a215b2e7e8a7d34f9e84066879ebc0709fb21ce73d462",
+          "fls_sha256": "a379a25290fe8dec6a1c77e54c525130e0505d260c36c680ffa94507bbd1fc2e"
+        }
+      }
+    },
+    "AK-F11_4": {
+      "moved_glyphs": "𝑊",
+      "glyphs_shifted": 1,
+      "target_relative_glyphs": [
+        [
+          "STIXTwoMath-Regular",
+          13.4496,
+          "𝑊",
+          [
+            6.16,
+            -112.126
+          ]
+        ]
+      ],
+      "occurrence": null,
+      "delta_y_bp": -6.65,
+      "normalization_shift_bp": [
+        0.0,
+        -6.65099
+      ],
+      "page_height_bp": [
+        155.58,
+        162.23,
+        155.58
+      ],
+      "unchanged_vectors": 10,
+      "unchanged_other_glyphs": 20,
+      "undo_exact_geometry_text_raster": true,
+      "pdf_sha256": {
+        "before": "fc288543b2214cb105aa1fee2f9d6522ec9cef37b482c1b2404828d1ac209616",
+        "edited": "162c122037f7d2ce358f4db4d6cf65049506d756619d589460ce0e0d7c01ecca",
+        "undo": "690f6e8763195feca6e88663cc2d0adbbc7bca4ad3ebd3c418c01ec679ff0a8e"
+      },
+      "phases": {
+        "before": {
+          "source_sha256": "4bc282ed53eae3888c396df35125a96bc038765ec26a43d8987d041765abb643",
+          "pdf_sha256": "fc288543b2214cb105aa1fee2f9d6522ec9cef37b482c1b2404828d1ac209616",
+          "fls_sha256": "b46c84f0d3fefba6bf6f7b8503c66415ee9b31e9590ad5f2730f380356e6d468"
+        },
+        "edited": {
+          "source_sha256": "4392a929c27238ab3f72b98cda0a1fbed8297199ac0a28c1fe9ff522b478cb34",
+          "pdf_sha256": "162c122037f7d2ce358f4db4d6cf65049506d756619d589460ce0e0d7c01ecca",
+          "fls_sha256": "948b934434486a9f14e8eac3e3c6da724d2ab645f154a6fd56d8d35b4faac9a0"
+        },
+        "undo": {
+          "source_sha256": "4bc282ed53eae3888c396df35125a96bc038765ec26a43d8987d041765abb643",
+          "pdf_sha256": "690f6e8763195feca6e88663cc2d0adbbc7bca4ad3ebd3c418c01ec679ff0a8e",
+          "fls_sha256": "da509a2174fef9cad1e6e611f593a18916cd25b5399cf149684b29f11c80af9c"
+        }
+      }
+    },
+    "AK-F13_13": {
+      "moved_glyphs": "𝜇𝐸",
+      "glyphs_shifted": 2,
+      "target_relative_glyphs": [
+        [
+          "STIXTwoMath-Regular",
+          12.9514,
+          "𝐸",
+          [
+            255.2038,
+            69.74083
+          ]
+        ],
+        [
+          "STIXTwoMath-Regular",
+          12.9514,
+          "𝜇",
+          [
+            247.58839,
+            69.74083
+          ]
+        ]
+      ],
+      "occurrence": {
+        "count": 3,
+        "rank_from_left": 2
+      },
+      "delta_y_bp": -7.15399,
+      "normalization_shift_bp": [
+        0.0,
+        0.0
+      ],
+      "page_height_bp": [
+        224.86,
+        224.86,
+        224.86
+      ],
+      "unchanged_vectors": 145,
+      "unchanged_other_glyphs": 10,
+      "undo_exact_geometry_text_raster": true,
+      "pdf_sha256": {
+        "before": "ebb92487b9d9ca37c4dbd8400fd0a7508bb9e4198d80f2c1d81e619d78d99d0e",
+        "edited": "a131500111509e7f88f3ddd7dd4d2acfe9672652d0d74445f50f911a7f4b70d7",
+        "undo": "7800452d03011d87aef719d378ab78a8009db784f1f83dc025dd988bff24f2e7"
+      },
+      "phases": {
+        "before": {
+          "source_sha256": "80aee0a158de58a555c63e44c2aebd0465d001e59c4ab0f146bae74c16094b2e",
+          "pdf_sha256": "ebb92487b9d9ca37c4dbd8400fd0a7508bb9e4198d80f2c1d81e619d78d99d0e",
+          "fls_sha256": "03d276f481f5d22b382eda6e730cd1cd8e5d4e971b2bd7a3d8322e44448170e5"
+        },
+        "edited": {
+          "source_sha256": "a553b09adb0595bb021d377152b6640cf308a6da6235d31b7125857c8738be70",
+          "pdf_sha256": "a131500111509e7f88f3ddd7dd4d2acfe9672652d0d74445f50f911a7f4b70d7",
+          "fls_sha256": "d04dd7da558238c04d616895d1e1994d5ea4a097d3c87c9e2c617fad29d2e4e9"
+        },
+        "undo": {
+          "source_sha256": "80aee0a158de58a555c63e44c2aebd0465d001e59c4ab0f146bae74c16094b2e",
+          "pdf_sha256": "7800452d03011d87aef719d378ab78a8009db784f1f83dc025dd988bff24f2e7",
+          "fls_sha256": "19b4267852a5b5faf9fca7d33a04cb8d001edead0655401d2396a787ca2ccfd4"
+        }
+      }
+    },
+    "AK-F15_10": {
+      "moved_glyphs": "𝐸𝑛𝑚𝑘",
+      "glyphs_shifted": 4,
+      "target_relative_glyphs": [
+        [
+          "STIXTwoMath-Regular",
+          9.066,
+          "𝑘",
+          [
+            172.60251,
+            -254.65108
+          ]
+        ],
+        [
+          "STIXTwoMath-Regular",
+          9.066,
+          "𝑚",
+          [
+            165.07773,
+            -254.65108
+          ]
+        ],
+        [
+          "STIXTwoMath-Regular",
+          9.066,
+          "𝑛",
+          [
+            159.95544,
+            -254.65108
+          ]
+        ],
+        [
+          "STIXTwoMath-Regular",
+          12.9514,
+          "𝐸",
+          [
+            152.46945,
+            -257.37207
+          ]
+        ]
+      ],
+      "occurrence": null,
+      "delta_y_bp": -7.354,
+      "normalization_shift_bp": [
+        0.0,
+        -7.36099
+      ],
+      "page_height_bp": [
+        307.19,
+        314.55,
+        307.19
+      ],
+      "unchanged_vectors": 239,
+      "unchanged_other_glyphs": 67,
+      "undo_exact_geometry_text_raster": true,
+      "pdf_sha256": {
+        "before": "01fd1d5f7ff1eb191ac04dcfe73e8c13e18752716ab622e78931c126dd8746ed",
+        "edited": "a1cbe7145f54f40e9f4c39c3fd0bafed918b7f9897cf5fe1f6d46945b1895092",
+        "undo": "6287721918caf291613ac0bfe586d828ddc4eac43707a82801d2f60255dfeedf"
+      },
+      "phases": {
+        "before": {
+          "source_sha256": "be8789d539c683501677ac4063185d1cdcd015e402c75ffe56f5c3ac7e9ac9e7",
+          "pdf_sha256": "01fd1d5f7ff1eb191ac04dcfe73e8c13e18752716ab622e78931c126dd8746ed",
+          "fls_sha256": "b856a31b737169ffc2d7845b2e13020fa5b014c36f39fc0fa561033c41d22b59"
+        },
+        "edited": {
+          "source_sha256": "a07ed23799bf9c62a0fc8ccd1c1c323c2cabe470d6667aa1325198b9dc54a906",
+          "pdf_sha256": "a1cbe7145f54f40e9f4c39c3fd0bafed918b7f9897cf5fe1f6d46945b1895092",
+          "fls_sha256": "37bdcb399b72c6f7da0f943fb809f71080da1dcd2b5411d7337ac3eaa7f79ecd"
+        },
+        "undo": {
+          "source_sha256": "be8789d539c683501677ac4063185d1cdcd015e402c75ffe56f5c3ac7e9ac9e7",
+          "pdf_sha256": "6287721918caf291613ac0bfe586d828ddc4eac43707a82801d2f60255dfeedf",
+          "fls_sha256": "a77a101a9999479a08d1171d0a68bb8e56b6e9a72cb69210be78fe98df7a5e45"
+        }
+      }
+    },
+    "AK-F16_1": {
+      "moved_glyphs": "|1,1⟩",
+      "glyphs_shifted": 5,
+      "target_relative_glyphs": [
+        [
+          "NotoSerif-Italic",
+          10.4608,
+          "1",
+          [
+            68.35088,
+            -65.16357
+          ]
+        ],
+        [
+          "NotoSerif-Italic",
+          10.4608,
+          "1",
+          [
+            78.50488,
+            -65.16357
+          ]
+        ],
+        [
+          "STIXTwoMath-Regular",
+          10.4608,
+          ",",
+          [
+            74.19888,
+            -65.16357
+          ]
+        ],
+        [
+          "STIXTwoMath-Regular",
+          10.4608,
+          "|",
+          [
+            65.55788,
+            -65.16357
+          ]
+        ],
+        [
+          "STIXTwoMath-Regular",
+          10.4608,
+          "⟩",
+          [
+            84.35287,
+            -65.16357
+          ]
+        ]
+      ],
+      "occurrence": null,
+      "delta_y_bp": -6.49399,
+      "normalization_shift_bp": [
+        0.0,
+        0.0
+      ],
+      "page_height_bp": [
+        579.15,
+        579.15,
+        579.15
+      ],
+      "unchanged_vectors": 97,
+      "unchanged_other_glyphs": 274,
+      "undo_exact_geometry_text_raster": true,
+      "pdf_sha256": {
+        "before": "752d8218d49639a1b8ee76dfcba1c2087efa564974f344f74fe69cdb2ba8d4c7",
+        "edited": "8c0ecf19cfe8f97c1054249f39e4d8d5f72b762adf2c454acd492563dfead0d1",
+        "undo": "94d3da5b223775b9dbe90b5bb72a56cab3b2565f6a84d34db0108b3d40294818"
+      },
+      "phases": {
+        "before": {
+          "source_sha256": "58fb1e152eb2c1e14ce9635a067939205794bdf38b8e990b9393ca926d37b34f",
+          "pdf_sha256": "752d8218d49639a1b8ee76dfcba1c2087efa564974f344f74fe69cdb2ba8d4c7",
+          "fls_sha256": "7fb6830e690482f36f6057cb2f25c96e68be48d0412b33d5846e0a9aa200d440"
+        },
+        "edited": {
+          "source_sha256": "9fa96d5dcfbd173ddf048ff2b05faa9fa3ef305c738a0a55ce2898568835aca2",
+          "pdf_sha256": "8c0ecf19cfe8f97c1054249f39e4d8d5f72b762adf2c454acd492563dfead0d1",
+          "fls_sha256": "8e05c921941863af577dbf8cbe420e24dcf9b7e86672a147eaf7b2946aebdd91"
+        },
+        "undo": {
+          "source_sha256": "58fb1e152eb2c1e14ce9635a067939205794bdf38b8e990b9393ca926d37b34f",
+          "pdf_sha256": "94d3da5b223775b9dbe90b5bb72a56cab3b2565f6a84d34db0108b3d40294818",
+          "fls_sha256": "631652162495c260d4291f214ddb1030c97c49ac68deb8d3cc0d7eae9449a33c"
+        }
+      }
+    },
+    "AK-F17_3": {
+      "moved_glyphs": "𝜌Б(𝐽)",
+      "glyphs_shifted": 5,
+      "target_relative_glyphs": [
+        [
+          "NotoSerif-Regular",
+          7.9701,
+          "Б",
+          [
+            11.735,
+            56.0757
+          ]
+        ],
+        [
+          "STIXTwoMath-Regular",
+          11.9552,
+          "(",
+          [
+            17.254,
+            53.56471
+          ]
+        ],
+        [
+          "STIXTwoMath-Regular",
+          11.9552,
+          ")",
+          [
+            26.99749,
+            53.56471
+          ]
+        ],
+        [
+          "STIXTwoMath-Regular",
+          11.9552,
+          "𝐽",
+          [
+            21.52201,
+            53.56471
+          ]
+        ],
+        [
+          "STIXTwoMath-Regular",
+          11.9552,
+          "𝜌",
+          [
+            5.195,
+            53.56471
+          ]
+        ]
+      ],
+      "occurrence": null,
+      "delta_y_bp": -7.48401,
+      "normalization_shift_bp": [
+        0.0,
+        0.0
+      ],
+      "page_height_bp": [
+        347.91,
+        347.91,
+        347.91
+      ],
+      "unchanged_vectors": 23,
+      "unchanged_other_glyphs": 33,
+      "undo_exact_geometry_text_raster": true,
+      "pdf_sha256": {
+        "before": "65b14d7bce6c8290b3edc18c10f404af46d98f8a458d9d30a59f7c55a0c7249a",
+        "edited": "c574f4d2e0cdd7f69f4f428336197bf25344855fe0fccf2f72141d7a1b1070ab",
+        "undo": "525f80a69219d79c03140eeef171f7005ccd0820207e68eccd5639a906c97f21"
+      },
+      "phases": {
+        "before": {
+          "source_sha256": "0545d177f1e29854af826ff2f11def20ab920a4b2253f580a4310e91fc397b32",
+          "pdf_sha256": "65b14d7bce6c8290b3edc18c10f404af46d98f8a458d9d30a59f7c55a0c7249a",
+          "fls_sha256": "f8d6424fd1b0b52e52c4c6e19e1baebaa9d8dec9e4756886ee793c7a1afcf085"
+        },
+        "edited": {
+          "source_sha256": "58ed093657c3822fb87a8070254231d2c6c86177ae41f6b88255283c74a64bf1",
+          "pdf_sha256": "c574f4d2e0cdd7f69f4f428336197bf25344855fe0fccf2f72141d7a1b1070ab",
+          "fls_sha256": "7f29fab329d654288c42b5249b8984c25dc47f6db5c1de5e7686e7f0d035692b"
+        },
+        "undo": {
+          "source_sha256": "0545d177f1e29854af826ff2f11def20ab920a4b2253f580a4310e91fc397b32",
+          "pdf_sha256": "525f80a69219d79c03140eeef171f7005ccd0820207e68eccd5639a906c97f21",
+          "fls_sha256": "c5856fd98f7193d8e5bcaa0716f4787b6dcb917bd7ccf5f11406d4450be4aef2"
+        }
+      }
+    },
+    "AK-F17_5": {
+      "moved_glyphs": "𝜈2,cm−1",
+      "glyphs_shifted": 7,
+      "target_relative_glyphs": [
+        [
+          "NotoSerif-Regular",
+          9.6638,
+          "c",
+          [
+            174.67872,
+            24.53723
+          ]
+        ],
+        [
+          "NotoSerif-Regular",
+          9.6638,
+          "m",
+          [
+            179.4333,
+            24.53723
+          ]
+        ],
+        [
+          "STIXTwoMath-Regular",
+          6.7646,
+          "1",
+          [
+            193.78799,
+            20.81624
+          ]
+        ],
+        [
+          "STIXTwoMath-Regular",
+          6.7646,
+          "2",
+          [
+            166.65773,
+            26.56624
+          ]
+        ],
+        [
+          "STIXTwoMath-Regular",
+          6.7646,
+          "−",
+          [
+            188.56572,
+            20.81624
+          ]
+        ],
+        [
+          "STIXTwoMath-Regular",
+          9.6638,
+          ",",
+          [
+            170.70073,
+            24.53723
+          ]
+        ],
+        [
+          "STIXTwoMath-Regular",
+          9.6638,
+          "𝜈",
+          [
+            161.72972,
+            24.53723
+          ]
+        ]
+      ],
+      "occurrence": {
+        "count": 4,
+        "rank_from_left": 1
+      },
+      "delta_y_bp": -6.476,
+      "normalization_shift_bp": [
+        0.0,
+        0.0
+      ],
+      "page_height_bp": [
+        300.95,
+        300.95,
+        300.95
+      ],
+      "unchanged_vectors": 107,
+      "unchanged_other_glyphs": 76,
+      "undo_exact_geometry_text_raster": true,
+      "pdf_sha256": {
+        "before": "994b2b663581f92f97401011d9ab57d4bd5f0379df0e97a6b96a4eda37ae8a39",
+        "edited": "ae8fa33cc1e64d2946c013d2ed376c922693b3444bcdc2f74aab8a9ba7dacbf7",
+        "undo": "2fa99e40abfdc037b3935a1bbf9ffc2b5016c10f0bffa197b12452d8bbe7079b"
+      },
+      "phases": {
+        "before": {
+          "source_sha256": "eacf28ca068fd5f6179ea5e86a7e3bc4f22423da7c9365c4fd72ae2da0abd4b8",
+          "pdf_sha256": "994b2b663581f92f97401011d9ab57d4bd5f0379df0e97a6b96a4eda37ae8a39",
+          "fls_sha256": "f1c86b1872a290df1a1e6abf903fb28b3406a012b9cbc47bdfa03a1cdc09ee8c"
+        },
+        "edited": {
+          "source_sha256": "62e2cad5bcb3164a9116604239b8a4f8973e36ad1a114fc300b45509cc492c6d",
+          "pdf_sha256": "ae8fa33cc1e64d2946c013d2ed376c922693b3444bcdc2f74aab8a9ba7dacbf7",
+          "fls_sha256": "77fa00f982d00749191020503268963aa53ef3468f00fc61ef1c039abd440dd1"
+        },
+        "undo": {
+          "source_sha256": "eacf28ca068fd5f6179ea5e86a7e3bc4f22423da7c9365c4fd72ae2da0abd4b8",
+          "pdf_sha256": "2fa99e40abfdc037b3935a1bbf9ffc2b5016c10f0bffa197b12452d8bbe7079b",
+          "fls_sha256": "61cbdf39e370871f8ed0cfbba7d3abaf58318afa4a80a5319f8a472a60fd85d7"
+        }
+      }
+    },
+    "AK-F20_4": {
+      "moved_glyphs": "𝐵",
+      "glyphs_shifted": 1,
+      "target_relative_glyphs": [
+        [
+          "STIXTwoMath-Regular",
+          11.9552,
+          "𝐵",
+          [
+            39.26237,
+            -137.94746
+          ]
+        ]
+      ],
+      "occurrence": null,
+      "delta_y_bp": -5.123,
+      "normalization_shift_bp": [
+        0.0,
+        0.0
+      ],
+      "page_height_bp": [
+        242.12,
+        242.12,
+        242.12
+      ],
+      "unchanged_vectors": 39,
+      "unchanged_other_glyphs": 7,
+      "undo_exact_geometry_text_raster": true,
+      "pdf_sha256": {
+        "before": "91e3f5a473764e23ebf24f63c9e35e6b5b4c81047536bbbb079965a292f43cb2",
+        "edited": "1ee203d14ce3610adcbe6e861c7d731fab01b0e8db4dfc25c399a17fa30ef33c",
+        "undo": "dac948ca0d681ab78c8370b5b63d30394477dfc75a27ae07c2b0c3271b9e8953"
+      },
+      "phases": {
+        "before": {
+          "source_sha256": "f300a5adf3f6ce7131b3ca0cd4a18838da1d03a0f5285e3f82a7c2b19105aecc",
+          "pdf_sha256": "91e3f5a473764e23ebf24f63c9e35e6b5b4c81047536bbbb079965a292f43cb2",
+          "fls_sha256": "d4b7c9ae56bba25fe5f69954890ddb27edd06d1f92ed1a3494da36a2b26e539e"
+        },
+        "edited": {
+          "source_sha256": "d300c0ccaa94e85ff9fe5758090a2cff2a56c34fe2e57e1466827912771a8314",
+          "pdf_sha256": "1ee203d14ce3610adcbe6e861c7d731fab01b0e8db4dfc25c399a17fa30ef33c",
+          "fls_sha256": "4ec9e8bb72713c02c6863c8a0740584809c5413da80ada60318650b7fc1099f2"
+        },
+        "undo": {
+          "source_sha256": "f300a5adf3f6ce7131b3ca0cd4a18838da1d03a0f5285e3f82a7c2b19105aecc",
+          "pdf_sha256": "dac948ca0d681ab78c8370b5b63d30394477dfc75a27ae07c2b0c3271b9e8953",
+          "fls_sha256": "16ff2157a249d06513f27f9915a7e419aaa2ed93674af2a94136b952e6932f20"
+        }
+      }
+    }
+  }
+}
