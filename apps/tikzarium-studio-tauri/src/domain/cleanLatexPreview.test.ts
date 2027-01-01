@@ -146,3 +146,60 @@ test('findMatchingCleanSelection resolves clean TikZ with Cyrillic & CRLF by lin
   assert.equal(scopeMatch.cstStatement?.kind, 'scope');
   assert.equal(scopeMatch.cleanPrimitive, null);
 });
+
+test('a selected clean node keeps its own CST and Inspector fields on a line shared with a path', () => {
+  const source = [
+    '\\begin{tikzpicture}',
+    '\\begin{scope}[shift={(0,5.5)}]',
+    '  \\draw[flow] (1.3,.55)--(1.3,2.35);\\node[lab,anchor=west] at (1.43,1.43) {$I$}; % луч',
+    '\\end{scope}',
+    '\\end{tikzpicture}',
+  ].join('\r\n');
+  const packageObjects = parseScenePackageObjects(source);
+  const node = packageObjects.find(({ kind }) => kind === 'clean-node');
+  assert.ok(node);
+  assert.equal(node.objectId, 'pkg-L3-c1');
+  assert.equal(node.sourceCommandStart, source.indexOf('\\node'));
+
+  const byNode = findMatchingCleanSelection(source, { packageObjectId: node.objectId, packageObjects });
+  assert.equal(byNode.cstStatement?.head, '\\node');
+  assert.equal(byNode.cstStatement?.span.start, node.sourceCommandStart);
+  assert.equal(byNode.cleanPrimitive?.tool, 'node');
+  assert.equal(byNode.cleanPrimitive?.values.content, 'I');
+
+  const byPath = findMatchingCleanSelection(source, { line: 3, packageObjects });
+  assert.equal(byPath.cstStatement?.head, '\\draw');
+  assert.notEqual(byPath.packageObject?.objectId, node.objectId);
+  const byConflictingIds = findMatchingCleanSelection(source, {
+    statementId: byPath.cstStatement?.id, packageObjectId: node.objectId, packageObjects,
+  });
+  assert.equal(byConflictingIds.cstStatement?.head, '\\draw');
+  assert.equal(byConflictingIds.packageObject, null);
+
+  const nextSource = source.replace('{$I$}', '{$J$}');
+  const byStaleNode = findMatchingCleanSelection(nextSource, {
+    packageObjectId: node.objectId, packageObjects,
+  });
+  assert.equal(byStaleNode.cstStatement, null);
+  assert.equal(byStaleNode.cleanPrimitive, null);
+  assert.equal(byStaleNode.packageObject, null);
+  const byCurrentStatement = findMatchingCleanSelection(nextSource, {
+    statementId: byNode.cstStatement?.id, packageObjects,
+  });
+  assert.equal(byCurrentStatement.cleanPrimitive?.values.content, 'J');
+  assert.equal(byCurrentStatement.packageObject, null);
+
+  const withDimline = source.replace('\\draw[flow] (1.3,.55)--(1.3,2.35);', '\\dimline{(0,0)}{(2,0)}{d};');
+  const dimlineObjects = parseScenePackageObjects(withDimline);
+  assert.equal(dimlineObjects[0]?.kind, 'tikz-dimline');
+  const byNodeStatement = findMatchingCleanSelection(withDimline, {
+    statementId: byNode.cstStatement?.id, packageObjects: dimlineObjects,
+  });
+  assert.equal(byNodeStatement.cstStatement?.head, '\\node');
+  assert.equal(byNodeStatement.packageObject?.objectId, node.objectId);
+  const withUpdatedNode = findMatchingCleanSelection(withDimline.replace('{$I$}', '{$J$}'), {
+    statementId: byNode.cstStatement?.id, packageObjects: dimlineObjects,
+  });
+  assert.equal(withUpdatedNode.cleanPrimitive?.values.content, 'J');
+  assert.equal(withUpdatedNode.packageObject, null);
+});

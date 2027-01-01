@@ -501,6 +501,8 @@ export interface RecognizedPackageObject {
   endLine: number; // 1-based inclusive
   rawSnippet: string;
   commandSpan?: CharSpan;
+  /** Exact UTF-16 command start for a clean node on a shared source line. */
+  sourceCommandStart?: number;
   sourceOnly?: true;
   // Geometric coordinates in TikZ cm
   x1Cm: number;
@@ -2590,9 +2592,9 @@ export function parseScenePackageObjects(source: string): RecognizedPackageObjec
       continue;
     }
 
-    const commandsOnLine = splitTikzCommandsOnLine(clean);
+    const commandsOnLine = splitTikzCommandSpansOnLine(clean);
     for (let cmdIdx = 0; cmdIdx < commandsOnLine.length; cmdIdx++) {
-      const cmd = commandsOnLine[cmdIdx];
+      const { text: cmd, start: commandStart } = commandsOnLine[cmdIdx];
       const objectId = cmdIdx === 0 ? `pkg-L${lineNum}` : `pkg-L${lineNum}-c${cmdIdx}`;
 
     // 1.5. SC-GEO-001/004: Standalone `\addplot[...] fill between[of=<A> and <B> ...];` inside tikzpicture
@@ -2979,6 +2981,7 @@ export function parseScenePackageObjects(source: string): RecognizedPackageObjec
         const minHM = /\bminimum\s+height\s*=\s*([^,\]]+)/.exec(opts);
         const widthCm = minWM ? parseScalarWithUnitToCm(minWM[1].trim(), 0) : undefined;
         const heightCm = minHM ? parseScalarWithUnitToCm(minHM[1].trim(), 0) : undefined;
+        lineStarts ??= computeLineStarts(source);
         results.push({
           objectId,
           kind: 'clean-node',
@@ -2987,6 +2990,7 @@ export function parseScenePackageObjects(source: string): RecognizedPackageObjec
           startLine: lineNum,
           endLine: lineNum,
           rawSnippet: cmd,
+          sourceCommandStart: lineStarts[i] + rawLine.length - rawLine.trimStart().length + commandStart,
           x1Cm: pt.x,
           y1Cm: pt.y,
           x2Cm: pt.x,

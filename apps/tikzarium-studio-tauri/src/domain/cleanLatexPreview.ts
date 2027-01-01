@@ -542,16 +542,29 @@ function pickCleanPrimitiveForLine(
   return exact ?? overlapping;
 }
 
+function isPackageNodeStatement(source: string, object: RecognizedPackageObject, statement: TikzStatement) {
+  return statement.span.start === object.sourceCommandStart && statement.head === '\\node' &&
+    source.slice(statement.span.start, statement.span.end) === object.rawSnippet;
+}
+
 function pickPackageObjectForLineSpan(
   packageObjects: readonly RecognizedPackageObject[],
   lStart: number,
-  lEnd: number
+  lEnd: number,
+  source: string,
+  statement: TikzStatement | null
 ): RecognizedPackageObject | null {
   let best: RecognizedPackageObject | null = null;
   let bestSpan = Number.POSITIVE_INFINITY;
   for (let i = 0; i < packageObjects.length; i++) {
     const po = packageObjects[i];
     if (spansOverlapLines(po.startLine, po.endLine, lStart, lEnd)) {
+      if (po.sourceCommandStart !== undefined && statement) {
+        if (po.sourceCommandStart === statement.span.start) {
+          return isPackageNodeStatement(source, po, statement) ? po : null;
+        }
+        continue;
+      }
       const len = Math.max(0, po.endLine - po.startLine);
       if (!best || len < bestSpan) {
         best = po;
@@ -618,6 +631,13 @@ export function findMatchingCleanSelection(
   if (opts.packageObjectId) {
     packageObject = packageObjects.find((po) => po.objectId === opts.packageObjectId) ?? null;
   }
+  const exactPackageNode = packageObject?.sourceCommandStart !== undefined ? packageObject : null;
+  if (exactPackageNode) {
+    if (!cstStatement) {
+      cstStatement = allStatements.find((statement) => isPackageNodeStatement(source, exactPackageNode, statement)) ?? null;
+    }
+    if (!cstStatement || !isPackageNodeStatement(source, exactPackageNode, cstStatement)) packageObject = null;
+  }
 
   // 3. Determine anchor line number
   const anchorLine =
@@ -628,7 +648,7 @@ export function findMatchingCleanSelection(
 
   // 4. Fill missing counterparts using anchor line / overlapping spans
   if (anchorLine !== null) {
-    if (!cstStatement) {
+    if (!cstStatement && !exactPackageNode) {
       cstStatement = pickTightestStatementForLine(allStatements, anchorLine);
     }
     if (!cleanPrimitive) {
@@ -637,17 +657,17 @@ export function findMatchingCleanSelection(
       }
       // Do NOT fall back to a sibling/child on the same line when an explicit statementId resolved
       // to a non-simple statement (would bind edits/handles to the wrong object).
-      if (!cleanPrimitive && !explicitStmtResolved) {
+      if (!cleanPrimitive && !explicitStmtResolved && !exactPackageNode) {
         cleanPrimitive = pickCleanPrimitiveForLine(cleanPrimitives, stmtById, anchorLine);
       }
     }
     if (!cstStatement && cleanPrimitive) {
       cstStatement = stmtById.get(cleanPrimitive.statementId) ?? null;
     }
-    if (!packageObject) {
+    if (!packageObject && !exactPackageNode) {
       const lStart = cstStatement ? cstStatement.span.lineStart : anchorLine;
       const lEnd = cstStatement ? cstStatement.span.lineEnd : anchorLine;
-      packageObject = pickPackageObjectForLineSpan(packageObjects, lStart, lEnd);
+      packageObject = pickPackageObjectForLineSpan(packageObjects, lStart, lEnd, source, cstStatement);
     }
   }
 
