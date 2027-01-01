@@ -1,0 +1,502 @@
+{
+  "status": "PASS",
+  "phases": {
+    "AK-F13_1-before": {
+      "sourceSha256": "80daeeb46e02a74a34863a953c7a55a26fad0ad451712327308d345bdd7161aa",
+      "rasterSha256": "494d5c4d20fd6f8bac9afcf178e903c018b66488b52e7c9e72726efeadac52be",
+      "pdfSha256": "b73ca4ebb5e40200190356e5dcc1ee274a048c74ee53dd00a0b44d53e5153b70",
+      "dimensions": [
+        848,
+        335
+      ],
+      "buildOrdinal": 1,
+      "revision": "1",
+      "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #1",
+      "button": "[data-testid=\"canvas-empty-pdf-build-btn\"]"
+    },
+    "AK-F13_1-edited": {
+      "selection": {
+        "route": "figure-explorer-code → inspector-node-anchor",
+        "owner": "clean-node \\textit{0}",
+        "line": 40,
+        "property": "Якорь узла",
+        "before": "east",
+        "after": "south east"
+      },
+      "savedBeforeBuild": true,
+      "sourceSha256": "e552df30014c8dfa0c283987a4b18bd76b90d9805f8f0381c28ecf7b86d939eb",
+      "rasterSha256": "e13aca2ea36b8d6586b52ff92546356d13a9e722bb009120a8a1df33912d9f90",
+      "pdfSha256": "c461f3b9376da68fcf640a3792f4f56a01a1b98e6b588d8729b585e004738373",
+      "dimensions": [
+        848,
+        335
+      ],
+      "buildOrdinal": 2,
+      "revision": "2",
+      "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #2",
+      "button": "[data-testid=\"pdf-stale-rebuild-btn\"]",
+      "rasterDelta": {
+        "width": 848,
+        "height": 335,
+        "changedPixels": 284
+      }
+    },
+    "AK-F13_1-undo": {
+      "undoCount": 1,
+      "savedBeforeBuild": true,
+      "sourceSha256": "80daeeb46e02a74a34863a953c7a55a26fad0ad451712327308d345bdd7161aa",
+      "rasterSha256": "494d5c4d20fd6f8bac9afcf178e903c018b66488b52e7c9e72726efeadac52be",
+      "pdfSha256": "98a5d7b197aa034c0b6d0a2e57941406d73d198a57380afb729dc92764651fd8",
+      "dimensions": [
+        848,
+        335
+      ],
+      "buildOrdinal": 3,
+      "revision": "1",
+      "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #1",
+      "button": "[data-testid=\"pdf-stale-rebuild-btn\"]",
+      "rasterDelta": {
+        "width": 848,
+        "height": 335,
+        "changedPixels": 0
+      }
+    },
+    "AK-F13_2-before": {
+      "sourceSha256": "809807e212d51e124afa1fba58f1422b35783713481a09b3e911f2004dc09611",
+      "rasterSha256": "ce93b5576d5d1a591114b080046724d6e80d321b706e7c9263a2af8895e89c4e",
+      "pdfSha256": "347c426eb75e3a3d209646c0dccb2558271e0a4aba9f431c8f8ca21083ba5420",
+      "dimensions": [
+        964,
+        391
+      ],
+      "buildOrdinal": 4,
+      "revision": "1",
+      "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #1",
+      "button": "[data-testid=\"canvas-empty-pdf-build-btn\"]"
+    },
+    "AK-F13_2-edited": {
+      "selection": {
+        "route": "figure-explorer-code → inspector-node-anchor",
+        "owner": "clean-node \\textit{0}",
+        "line": 40,
+        "property": "Якорь узла",
+        "before": "east",
+        "after": "south east"
+      },
+      "savedBeforeBuild": true,
+      "sourceSha256": "10c1d94bf99435ea3998feb047e3e7af4074607d0b87b6fd0b6c48c1d9e7d7b3",
+      "rasterSha256": "2a2d38eb68c055c5d05d127bdfd45c57b3b051c9f3b586de81c61fe75f0b922b",
+      "pdfSha256": "1520cfda731654662e151201d371773d96282df3d449ce29c7cb227984b42954",
+      "dimensions": [
+        964,
+        391
+      ],
+      "buildOrdinal": 5,
+      "revision": "2",
+      "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #2",
+      "button": "[data-testid=\"pdf-stale-rebuild-btn\"]",
+      "rasterDelta": {
+        "width": 964,
+        "height": 391,
+        "changedPixels": 284
+      }
+    },
+    "AK-F13_2-undo": {
+      "undoCount": 1,
+      "savedBeforeBuild": true,
+      "sourceSha256": "809807e212d51e124afa1fba58f1422b35783713481a09b3e911f2004dc09611",
+      "rasterSha256": "ce93b5576d5d1a591114b080046724d6e80d321b706e7c9263a2af8895e89c4e",
+      "pdfSha256": "e40501679622b3b2c3a41119674601837a544e654b9ae2cdb5087718b53ade8d",
+      "dimensions": [
+        964,
+        391
+      ],
+      "buildOrdinal": 6,
+      "revision": "1",
+      "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #1",
+      "button": "[data-testid=\"pdf-stale-rebuild-btn\"]",
+      "rasterDelta": {
+        "width": 964,
+        "height": 391,
+        "changedPixels": 0
+      }
+    },
+    "AK-F13_3-before": {
+      "sourceSha256": "3c40b4a76774afa7a08b1245972b574554087f1918a14f01fa41705c0e9af869",
+      "rasterSha256": "ecc60d8b5539b3ed15153895231862a653ef4a7878d9403258baaa31cdae81c1",
+      "pdfSha256": "df84e3ec4adcc84e11814d2ce82811de0111dbd3dc4221157839815381151cdd",
+      "dimensions": [
+        261,
+        289
+      ],
+      "buildOrdinal": 7,
+      "revision": "1",
+      "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #1",
+      "button": "[data-testid=\"canvas-empty-pdf-build-btn\"]"
+    },
+    "AK-F13_3-edited": {
+      "selection": {
+        "route": "figure-explorer-code → inspector-node-anchor",
+        "owner": "clean-node \\textit{0}",
+        "line": 40,
+        "property": "Якорь узла",
+        "before": "east",
+        "after": "south east"
+      },
+      "savedBeforeBuild": true,
+      "sourceSha256": "9640cb9b83d10a9d0ca54eddc5ae807efcf388ad09f9c904c4bd9e252b8efa5c",
+      "rasterSha256": "8de92827e9171935f97a273ad2a1001020fd43c9d9addd358d88566f42042af6",
+      "pdfSha256": "db038118e62a26bcb141efb99ce193cc780510f51a88c0556d5537cf0072f947",
+      "dimensions": [
+        261,
+        276
+      ],
+      "buildOrdinal": 8,
+      "revision": "2",
+      "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #2",
+      "button": "[data-testid=\"pdf-stale-rebuild-btn\"]",
+      "rasterDelta": {
+        "width": 261,
+        "height": 289,
+        "changedPixels": 3763
+      }
+    },
+    "AK-F13_3-undo": {
+      "undoCount": 1,
+      "savedBeforeBuild": true,
+      "sourceSha256": "3c40b4a76774afa7a08b1245972b574554087f1918a14f01fa41705c0e9af869",
+      "rasterSha256": "ecc60d8b5539b3ed15153895231862a653ef4a7878d9403258baaa31cdae81c1",
+      "pdfSha256": "828eb18c6317994934a9268732b8d9c33abe0606f41fd0e8c7eb84e07c93e1f5",
+      "dimensions": [
+        261,
+        289
+      ],
+      "buildOrdinal": 9,
+      "revision": "1",
+      "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #1",
+      "button": "[data-testid=\"pdf-stale-rebuild-btn\"]",
+      "rasterDelta": {
+        "width": 261,
+        "height": 289,
+        "changedPixels": 0
+      }
+    },
+    "AK-F13_4-before": {
+      "sourceSha256": "af1f6a977051e67761a83e64f17ee02e28584ea4cd1ac2ca0cd9479190c2ae74",
+      "rasterSha256": "5a67e9a654ac9160a6b0b562e55f0a8caa17d9d8d6792258311026e504412050",
+      "pdfSha256": "3379d6252c2da3b7d74106a8439b6574ea507af7b7a729eb9017952d4b30ad82",
+      "dimensions": [
+        846,
+        665
+      ],
+      "buildOrdinal": 10,
+      "revision": "1",
+      "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #1",
+      "button": "[data-testid=\"canvas-empty-pdf-build-btn\"]"
+    },
+    "AK-F13_4-edited": {
+      "selection": {
+        "route": "figure-explorer-code → inspector-node-anchor",
+        "owner": "clean-node $\\mathit{0,0,0}$",
+        "line": 40,
+        "property": "Якорь узла",
+        "before": "west",
+        "after": "south west"
+      },
+      "savedBeforeBuild": true,
+      "sourceSha256": "f7d8f3e881e88b174beff209b7a990f7a818cbe92f1864192ccb3a07cb55d02a",
+      "rasterSha256": "b6a35b1425b3d398e254e42693e0316b7b3c6a1d1369065635ed3d5f2733705b",
+      "pdfSha256": "0bd17e9d0aecdff23d90042bcefe967a4cb1e054db6417c555e29d412c719d19",
+      "dimensions": [
+        846,
+        651
+      ],
+      "buildOrdinal": 11,
+      "revision": "2",
+      "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #2",
+      "button": "[data-testid=\"pdf-stale-rebuild-btn\"]",
+      "rasterDelta": {
+        "width": 846,
+        "height": 665,
+        "changedPixels": 12888
+      }
+    },
+    "AK-F13_4-undo": {
+      "undoCount": 1,
+      "savedBeforeBuild": true,
+      "sourceSha256": "af1f6a977051e67761a83e64f17ee02e28584ea4cd1ac2ca0cd9479190c2ae74",
+      "rasterSha256": "5a67e9a654ac9160a6b0b562e55f0a8caa17d9d8d6792258311026e504412050",
+      "pdfSha256": "593cc86369d2171658e73215ffde3a9486906ca40ef842063943ecf403f15217",
+      "dimensions": [
+        846,
+        665
+      ],
+      "buildOrdinal": 12,
+      "revision": "1",
+      "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #1",
+      "button": "[data-testid=\"pdf-stale-rebuild-btn\"]",
+      "rasterDelta": {
+        "width": 846,
+        "height": 665,
+        "changedPixels": 0
+      }
+    },
+    "AK-F13_5-before": {
+      "sourceSha256": "4be66fd875edcfb2549e9fa843f05cab6055e9fb9b86c60e35733a7f956e1d10",
+      "rasterSha256": "4f33720d504944eeeee3890b934579350f9d9e08809d9b094b95260cb2943c1a",
+      "pdfSha256": "0625920910dda4e878446ddf06640fd4b45079d46948e372d67e3d437bdae182",
+      "dimensions": [
+        1370,
+        754
+      ],
+      "buildOrdinal": 13,
+      "revision": "1",
+      "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #1",
+      "button": "[data-testid=\"canvas-empty-pdf-build-btn\"]"
+    },
+    "AK-F13_5-edited": {
+      "selection": {
+        "route": "figure-explorer-code → inspector-node-anchor",
+        "owner": "clean-node $\\mathit{0,0,0}$",
+        "line": 40,
+        "property": "Якорь узла",
+        "before": "west",
+        "after": "south west"
+      },
+      "savedBeforeBuild": true,
+      "sourceSha256": "f3c6861046d8a8ebfcd95dd142f5d0ae4cead89ef6809766e6816794d2d14b3b",
+      "rasterSha256": "b43638d6457876f3a8c5a30c609370283d06d9b3326e6bf06e2ebd783951bbcc",
+      "pdfSha256": "9d6f9eed79f886b9284f369bf014ef3aa1f94bd1a0aceacc55ec253022528ea7",
+      "dimensions": [
+        1370,
+        741
+      ],
+      "buildOrdinal": 14,
+      "revision": "2",
+      "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #2",
+      "button": "[data-testid=\"pdf-stale-rebuild-btn\"]",
+      "rasterDelta": {
+        "width": 1370,
+        "height": 754,
+        "changedPixels": 18806
+      }
+    },
+    "AK-F13_5-undo": {
+      "undoCount": 1,
+      "savedBeforeBuild": true,
+      "sourceSha256": "4be66fd875edcfb2549e9fa843f05cab6055e9fb9b86c60e35733a7f956e1d10",
+      "rasterSha256": "4f33720d504944eeeee3890b934579350f9d9e08809d9b094b95260cb2943c1a",
+      "pdfSha256": "87719cc68e54ab52580f01a267563522c5c7413d98d1501d2b901678fbfa6375",
+      "dimensions": [
+        1370,
+        754
+      ],
+      "buildOrdinal": 15,
+      "revision": "1",
+      "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #1",
+      "button": "[data-testid=\"pdf-stale-rebuild-btn\"]",
+      "rasterDelta": {
+        "width": 1370,
+        "height": 754,
+        "changedPixels": 0
+      }
+    },
+    "AK-F13_6-before": {
+      "sourceSha256": "67887889ab60b1827fb416335ac9ac3f7c31aa3a53a3442a701579a4009d549c",
+      "rasterSha256": "28620fc216f37a4ef2574736f89e0227d75038b5d009648b66d77715e8fd7829",
+      "pdfSha256": "abbcf5e25f63218c50562007e9df19e9828ad7e82fc65304eea99f0f5634d368",
+      "dimensions": [
+        785,
+        777
+      ],
+      "buildOrdinal": 16,
+      "revision": "1",
+      "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #1",
+      "button": "[data-testid=\"canvas-empty-pdf-build-btn\"]"
+    },
+    "AK-F13_6-edited": {
+      "selection": {
+        "route": "figure-explorer-code → inspector-node-anchor",
+        "owner": "clean-node $|0\\rangle$",
+        "line": 40,
+        "property": "Якорь узла",
+        "before": "east",
+        "after": "south east"
+      },
+      "savedBeforeBuild": true,
+      "sourceSha256": "f60d145775e2c3e5eae7417a34d00a15e90fbee8442b31e07818198229a5316f",
+      "rasterSha256": "35de74a591e419157677e346f6bc798bf1f51ea7cf341da1430d3f0f2fe26354",
+      "pdfSha256": "2348f6df22d5ef484f63586508e77c6270a801d22f91ca28c6adaa3f12a40098",
+      "dimensions": [
+        785,
+        777
+      ],
+      "buildOrdinal": 17,
+      "revision": "2",
+      "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #2",
+      "button": "[data-testid=\"pdf-stale-rebuild-btn\"]",
+      "rasterDelta": {
+        "width": 785,
+        "height": 777,
+        "changedPixels": 518
+      }
+    },
+    "AK-F13_6-undo": {
+      "undoCount": 1,
+      "savedBeforeBuild": true,
+      "sourceSha256": "67887889ab60b1827fb416335ac9ac3f7c31aa3a53a3442a701579a4009d549c",
+      "rasterSha256": "28620fc216f37a4ef2574736f89e0227d75038b5d009648b66d77715e8fd7829",
+      "pdfSha256": "a46311f883c04b75148fe864f4ab4b118a9eaba451abf3ebb989bfcc7dea2ca6",
+      "dimensions": [
+        785,
+        777
+      ],
+      "buildOrdinal": 18,
+      "revision": "1",
+      "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #1",
+      "button": "[data-testid=\"pdf-stale-rebuild-btn\"]",
+      "rasterDelta": {
+        "width": 785,
+        "height": 777,
+        "changedPixels": 0
+      }
+    },
+    "AK-F14_4-before": {
+      "sourceSha256": "91c70e8d86190799c7034d8293378e7f0bcda8d5634b62355d47c51be07bd034",
+      "rasterSha256": "9fb547e3eaf82e39cef58fc3c64264fc305e535fe4dde9c749aa9d81ce74f6dd",
+      "pdfSha256": "047729d73cf2780393697d831b4ca86ce30426a7b3454275019848234e343a46",
+      "dimensions": [
+        910,
+        413
+      ],
+      "buildOrdinal": 19,
+      "revision": "1",
+      "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #1",
+      "button": "[data-testid=\"canvas-empty-pdf-build-btn\"]"
+    },
+    "AK-F14_4-edited": {
+      "selection": {
+        "route": "figure-explorer-code → inspector-node-anchor",
+        "owner": "clean-node Облучаемый пар",
+        "line": 55,
+        "property": "Якорь узла",
+        "before": "east",
+        "after": "south east"
+      },
+      "savedBeforeBuild": true,
+      "sourceSha256": "42b1a493cf66ca01c4e66677e37a9bae7602a36fa681c33eca635012ebcca087",
+      "rasterSha256": "9878e867bb7e22371ad5af13743b2c916465feed30752dcc1534215778bfe7fe",
+      "pdfSha256": "3a80b517d43bdf2cf5679d2b34921f9ae68092001b492876754dbe387f6026f5",
+      "dimensions": [
+        910,
+        413
+      ],
+      "buildOrdinal": 20,
+      "revision": "2",
+      "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #2",
+      "button": "[data-testid=\"pdf-stale-rebuild-btn\"]",
+      "rasterDelta": {
+        "width": 910,
+        "height": 413,
+        "changedPixels": 3891
+      }
+    },
+    "AK-F14_4-undo": {
+      "undoCount": 1,
+      "savedBeforeBuild": true,
+      "sourceSha256": "91c70e8d86190799c7034d8293378e7f0bcda8d5634b62355d47c51be07bd034",
+      "rasterSha256": "9fb547e3eaf82e39cef58fc3c64264fc305e535fe4dde9c749aa9d81ce74f6dd",
+      "pdfSha256": "1e37d8510dc1e7c961e3ce1fe255aa4c9add684fd90c88dc165642c824c72490",
+      "dimensions": [
+        910,
+        413
+      ],
+      "buildOrdinal": 21,
+      "revision": "1",
+      "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #1",
+      "button": "[data-testid=\"pdf-stale-rebuild-btn\"]",
+      "rasterDelta": {
+        "width": 910,
+        "height": 413,
+        "changedPixels": 0
+      }
+    }
+  },
+  "errors": [],
+  "fixtures": [
+    {
+      "key": "AK-F13_1",
+      "sha256": "80daeeb46e02a74a34863a953c7a55a26fad0ad451712327308d345bdd7161aa",
+      "line": 40,
+      "path": "fixtures/AK/F13_1/figure.tex",
+      "projectDependencies": []
+    },
+    {
+      "key": "AK-F13_2",
+      "sha256": "809807e212d51e124afa1fba58f1422b35783713481a09b3e911f2004dc09611",
+      "line": 40,
+      "path": "fixtures/AK/F13_2/figure.tex",
+      "projectDependencies": []
+    },
+    {
+      "key": "AK-F13_3",
+      "sha256": "3c40b4a76774afa7a08b1245972b574554087f1918a14f01fa41705c0e9af869",
+      "line": 40,
+      "path": "fixtures/AK/F13_3/figure.tex",
+      "projectDependencies": []
+    },
+    {
+      "key": "AK-F13_4",
+      "sha256": "af1f6a977051e67761a83e64f17ee02e28584ea4cd1ac2ca0cd9479190c2ae74",
+      "line": 40,
+      "path": "fixtures/AK/F13_4/figure.tex",
+      "projectDependencies": []
+    },
+    {
+      "key": "AK-F13_5",
+      "sha256": "4be66fd875edcfb2549e9fa843f05cab6055e9fb9b86c60e35733a7f956e1d10",
+      "line": 40,
+      "path": "fixtures/AK/F13_5/figure.tex",
+      "projectDependencies": []
+    },
+    {
+      "key": "AK-F13_6",
+      "sha256": "67887889ab60b1827fb416335ac9ac3f7c31aa3a53a3442a701579a4009d549c",
+      "line": 40,
+      "path": "fixtures/AK/F13_6/figure.tex",
+      "projectDependencies": []
+    },
+    {
+      "key": "AK-F14_4",
+      "sha256": "91c70e8d86190799c7034d8293378e7f0bcda8d5634b62355d47c51be07bd034",
+      "line": 55,
+      "path": "fixtures/AK/F14_4/figure.tex",
+      "projectDependencies": []
+    }
+  ],
+  "sourceSha": "1bad7fb7e041d969e6c727256ba14ea7b2f5b944",
+  "launch": {
+    "sourceSha": "1bad7fb7e041d969e6c727256ba14ea7b2f5b944",
+    "exe": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-1bad7fb-b081c98a\\candidate-verified\\tikzarium-studio-tauri.exe",
+    "exeSha256": "f278d8365dba1f8c2f7b1262df0395a183fac97b034eaa4f7a14072ece929f66",
+    "additionalExeHashVerified": true,
+    "builtProfile": "dev/custom-protocol",
+    "frontendSha256": "c18bcf147d25c61a4d88a5cac99413b56c2a54ef4ddd79b5baed450728872a59",
+    "launchPid": 4816,
+    "python": "C:\\DevTools\\Python313\\python.exe",
+    "session": 2,
+    "os": "Microsoft Windows 11 Pro",
+    "build": "26200",
+    "cdp": "127.0.0.1:19548",
+    "fontconfigSha256": "7b3df01dbe059d6c16f6eec3b0d2f8694d58fa2d468664d925c859240b93b30f"
+  },
+  "webview": {
+    "browser": "Edg/159.0.4402.78",
+    "url": "http://tauri.localhost/",
+    "viewport": [
+      1440,
+      900
+    ]
+  },
+  "step": "complete"
+}
