@@ -1,0 +1,150 @@
+{
+  "status": "PASS",
+  "phases": {
+    "AK-F15_9-before": {
+      "sourceSha256": "6a01d08d1d13d572a811b67e569abee6e8a4ca5fa5faeb5a9711ec0810ac5b2c",
+      "rasterSha256": "24b9f755832aacb1a45e8d6085206d27b994a0781514863cb95fe44837327b85",
+      "pdfSha256": "f6c5c7ff1742481b031c596a0ca7a80ea4edf9c715e57e65201f27503d2e15e3",
+      "dimensions": [
+        1027,
+        485
+      ],
+      "buildOrdinal": 1,
+      "revision": "1",
+      "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #1",
+      "button": "[data-testid=\"canvas-empty-pdf-build-btn\"]"
+    },
+    "AK-F15_9-first-edited": {
+      "selection": {
+        "route": "document-inspector → inspector-affine-macros-card",
+        "line": 19,
+        "macro": "EnergyAt",
+        "coefficient": "firstCoefficient",
+        "before": ".93",
+        "after": "0.940000",
+        "unchangedCalls": 299
+      },
+      "savedBeforeBuild": true,
+      "baselinePhase": "AK-F15_9-before",
+      "sourceSha256": "a98ecca2f69e695c92ff8bb04c2ec187ceda17d2ae53b4b5484907e1bf8d0864",
+      "rasterSha256": "24d7da4c9e8c345fa018390455d2f8f97bb82469fa23d2d80cd39f067fbc98a7",
+      "pdfSha256": "a9382a3812cd2e42fb77915542f8bf2c46f22885f27bfd1b02eb6f6635ac39d0",
+      "dimensions": [
+        1027,
+        485
+      ],
+      "buildOrdinal": 2,
+      "revision": "2",
+      "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #2",
+      "button": "[data-testid=\"pdf-stale-rebuild-btn\"]",
+      "rasterDelta": {
+        "width": 1027,
+        "height": 485,
+        "changedPixels": 17754
+      }
+    },
+    "AK-F15_9-first-undo": {
+      "undoCount": 1,
+      "savedBeforeBuild": true,
+      "sourceSha256": "6a01d08d1d13d572a811b67e569abee6e8a4ca5fa5faeb5a9711ec0810ac5b2c",
+      "rasterSha256": "24b9f755832aacb1a45e8d6085206d27b994a0781514863cb95fe44837327b85",
+      "pdfSha256": "6c61eb659208b2677c308fae8e1e4cf9b5934749341e8b37cf421d13abe08398",
+      "dimensions": [
+        1027,
+        485
+      ],
+      "buildOrdinal": 3,
+      "revision": "1",
+      "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #1",
+      "button": "[data-testid=\"pdf-stale-rebuild-btn\"]",
+      "rasterDelta": {
+        "width": 1027,
+        "height": 485,
+        "changedPixels": 0
+      }
+    },
+    "AK-F15_9-second-edited": {
+      "selection": {
+        "route": "document-inspector → inspector-affine-macros-card",
+        "line": 19,
+        "macro": "EnergyAt",
+        "coefficient": "secondCoefficient",
+        "before": ".4371",
+        "after": "0.447100",
+        "unchangedCalls": 299
+      },
+      "savedBeforeBuild": true,
+      "baselinePhase": "AK-F15_9-first-undo",
+      "sourceSha256": "3ffae71a62a642cdb10bb2e1602cc49c41c8dcf37534bfd02f6cf31e0c365390",
+      "rasterSha256": "a7ecf136e7d66831a858b2706f06d33651edcf7f36e078a8508a504a257ec0fe",
+      "pdfSha256": "f6d3ee4763d12dbc9cfa0e257e837cec3b9170fb0b51d443c9b5c5ca72dba2fc",
+      "dimensions": [
+        1027,
+        485
+      ],
+      "buildOrdinal": 4,
+      "revision": "3",
+      "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #3",
+      "button": "[data-testid=\"pdf-stale-rebuild-btn\"]",
+      "rasterDelta": {
+        "width": 1027,
+        "height": 485,
+        "changedPixels": 26189
+      }
+    },
+    "AK-F15_9-second-undo": {
+      "undoCount": 1,
+      "savedBeforeBuild": true,
+      "sourceSha256": "6a01d08d1d13d572a811b67e569abee6e8a4ca5fa5faeb5a9711ec0810ac5b2c",
+      "rasterSha256": "24b9f755832aacb1a45e8d6085206d27b994a0781514863cb95fe44837327b85",
+      "pdfSha256": "75e635621d5097754caf36a83967fe41073d95b9f7e40ec09dfe05f4691d72a1",
+      "dimensions": [
+        1027,
+        485
+      ],
+      "buildOrdinal": 5,
+      "revision": "1",
+      "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #1",
+      "button": "[data-testid=\"pdf-stale-rebuild-btn\"]",
+      "rasterDelta": {
+        "width": 1027,
+        "height": 485,
+        "changedPixels": 0
+      }
+    }
+  },
+  "errors": [],
+  "fixture": {
+    "key": "AK-F15_9",
+    "sha256": "6a01d08d1d13d572a811b67e569abee6e8a4ca5fa5faeb5a9711ec0810ac5b2c",
+    "line": 19,
+    "path": "fixtures/AK/F15_9/figure.tex",
+    "macroCalls": 299,
+    "projectDependencies": []
+  },
+  "sourceSha": "8f2525569bab1fa3f9e838883ce3e80ea71eb08f",
+  "launch": {
+    "sourceSha": "8f2525569bab1fa3f9e838883ce3e80ea71eb08f",
+    "exe": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-8f25255-f5daa897\\candidate-verified\\tikzarium-studio-tauri.exe",
+    "exeSha256": "fe085867c7d928fc534e4888f4d4fff759c1a1721bdd6447718dd90d39eab7b7",
+    "additionalExeHashVerified": true,
+    "builtProfile": "dev/custom-protocol",
+    "frontendSha256": "7c331289493077b29de733e6cb3cef802a76498f3f1ae3cb83517a6f7eda7a2f",
+    "launchPid": 12640,
+    "python": "C:\\DevTools\\Python313\\python.exe",
+    "session": 2,
+    "os": "Microsoft Windows 11 Pro",
+    "build": "26200",
+    "cdp": "127.0.0.1:19548",
+    "fontconfigSha256": "7b3df01dbe059d6c16f6eec3b0d2f8694d58fa2d468664d925c859240b93b30f"
+  },
+  "webview": {
+    "browser": "Edg/159.0.4402.78",
+    "url": "http://tauri.localhost/",
+    "viewport": [
+      1440,
+      900
+    ]
+  },
+  "step": "complete"
+}

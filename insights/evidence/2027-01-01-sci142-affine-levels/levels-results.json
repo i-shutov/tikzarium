@@ -1,0 +1,18 @@
+{
+  "status": "PASS",
+  "phase_proof_sha256": "4dfe4d8726336d3c6b771be4ffa93cb6141778e6e491df6761a14c7a5947621c",
+  "tolerance_pt": 0.02,
+  "endpoints_checked": 220,
+  "cases": {
+    "n": {
+      "native_saved_source_sha256": "a98ecca2f69e695c92ff8bb04c2ec187ceda17d2ae53b4b5484907e1bf8d0864",
+      "moved": 168,
+      "unchanged": 52
+    },
+    "m": {
+      "native_saved_source_sha256": "3ffae71a62a642cdb10bb2e1602cc49c41c8dcf37534bfd02f6cf31e0c365390",
+      "moved": 192,
+      "unchanged": 28
+    }
+  }
+}

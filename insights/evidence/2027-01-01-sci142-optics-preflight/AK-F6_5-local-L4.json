@@ -1,0 +1,219 @@
+{
+  "id": "AK-F6_5",
+  "level": "L4",
+  "source_sha256": "d6beb75c26e1ed17a9630b78c3e3c81463c9bc55c38454572fbec8235670887c",
+  "dependency_sha256": "ed5002ecb8ad354356d72f8ca52e39c51b3e93df836fafc2c9f70e1cf6c809a4",
+  "runs": {
+    "baseline": {
+      "parameters": [
+        45.0,
+        0.3,
+        1.5
+      ],
+      "points_pt": {
+        "UOutput": [
+          79.66776,
+          150.79962
+        ],
+        "PA": [
+          122.34688,
+          150.79962
+        ],
+        "PB": [
+          131.60869,
+          147.99065
+        ],
+        "PAlow": [
+          105.84946,
+          134.3022
+        ],
+        "PAhigh": [
+          138.8443,
+          167.29704
+        ],
+        "PBlow": [
+          111.88507,
+          128.26659
+        ],
+        "PBhigh": [
+          144.87991,
+          161.26143
+        ],
+        "CIn": [
+          170.71646,
+          147.99065
+        ],
+        "DOutput": [
+          79.66776,
+          44.10184
+        ],
+        "M": [
+          131.60869,
+          44.10184
+        ],
+        "MLo": [
+          120.14095,
+          32.6341
+        ],
+        "MHi": [
+          143.07643,
+          55.56958
+        ]
+      },
+      "errors": {
+        "normal_thickness_pt": 0.0004963794425769663,
+        "snell": 6.279268523667891e-05,
+        "horizontal_incident_pt": 0.0,
+        "horizontal_outgoing_pt": 0.0,
+        "face_A_direction_pt": 0.0,
+        "face_A_intersection_pt": 0.0,
+        "face_B_direction_pt": 1.0658141036401503e-14,
+        "face_B_intersection_pt": 0.0003111269837106079,
+        "mirror_intersection_pt": 1.7763568394002505e-15,
+        "mirror_reflection": 1.1322097734007351e-15,
+        "combiner_reflection": 4.440892098500626e-16
+      }
+    },
+    "thickness": {
+      "parameters": [
+        45.0,
+        0.42,
+        1.5
+      ],
+      "points_pt": {
+        "UOutput": [
+          79.66776,
+          150.79962
+        ],
+        "PA": [
+          122.34688,
+          150.79962
+        ],
+        "PB": [
+          135.31332,
+          146.86662
+        ],
+        "PAlow": [
+          105.84946,
+          134.3022
+        ],
+        "PAhigh": [
+          138.8443,
+          167.29704
+        ],
+        "PBlow": [
+          114.2994,
+          125.85226
+        ],
+        "PBhigh": [
+          147.29424,
+          158.8471
+        ],
+        "CIn": [
+          170.71646,
+          146.86662
+        ],
+        "DOutput": [
+          79.66776,
+          44.10184
+        ],
+        "M": [
+          135.31332,
+          44.10184
+        ],
+        "MLo": [
+          123.84558,
+          32.6341
+        ],
+        "MHi": [
+          146.78107,
+          55.56958
+        ]
+      },
+      "errors": {
+        "normal_thickness_pt": 0.0004488580597694636,
+        "snell": 1.8834572121484427e-05,
+        "horizontal_incident_pt": 0.0,
+        "horizontal_outgoing_pt": 0.0,
+        "face_A_direction_pt": 0.0,
+        "face_A_intersection_pt": 0.0,
+        "face_B_direction_pt": 1.0658141036401503e-14,
+        "face_B_intersection_pt": 0.0003111269837301478,
+        "mirror_intersection_pt": 3.5355331338138285e-06,
+        "mirror_reflection": 4.360056042873698e-07,
+        "combiner_reflection": 4.440892098500626e-16
+      }
+    },
+    "index": {
+      "parameters": [
+        45.0,
+        0.3,
+        1.7
+      ],
+      "points_pt": {
+        "UOutput": [
+          79.66776,
+          150.79962
+        ],
+        "PA": [
+          122.34688,
+          150.79962
+        ],
+        "PB": [
+          131.14197,
+          147.5248
+        ],
+        "PAlow": [
+          105.84946,
+          134.3022
+        ],
+        "PAhigh": [
+          138.8443,
+          167.29704
+        ],
+        "PBlow": [
+          111.88507,
+          128.26659
+        ],
+        "PBhigh": [
+          144.87991,
+          161.26143
+        ],
+        "CIn": [
+          170.71646,
+          147.5248
+        ],
+        "DOutput": [
+          79.66776,
+          44.10184
+        ],
+        "M": [
+          131.14197,
+          44.10184
+        ],
+        "MLo": [
+          119.67422,
+          32.6341
+        ],
+        "MHi": [
+          142.60971,
+          55.56958
+        ]
+      },
+      "errors": {
+        "normal_thickness_pt": 0.0011115623422224274,
+        "snell": 4.00754907635692e-05,
+        "horizontal_incident_pt": 0.0,
+        "horizontal_outgoing_pt": 0.0,
+        "face_A_direction_pt": 0.0,
+        "face_A_intersection_pt": 0.0,
+        "face_B_direction_pt": 1.0658141036401503e-14,
+        "face_B_intersection_pt": 0.0009263098833578454,
+        "mirror_intersection_pt": 3.535533117826617e-06,
+        "mirror_reflection": 4.360056042873698e-07,
+        "combiner_reflection": 4.440892098500626e-16
+      }
+    }
+  },
+  "status": "PASS"
+}

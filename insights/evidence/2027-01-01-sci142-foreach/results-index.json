@@ -1,0 +1,120 @@
+{
+  "source_sha": "864195cf550920115e992eb38467852ed0383a57",
+  "exe_sha256": "b218ce25c40d5e14d3b4cac20235c975a6b86ad2f93d2a1750592efc787975d0",
+  "cases": {
+    "AK-F9_1": {
+      "proof_sha256": "f85791fb9e310e1f5ae0b56b08c2b8907b57f9ef10b7b7b46626b930db2bdc21",
+      "selection": {
+        "route": "figure-explorer-code → inspector-clean-primitive-card",
+        "statementId": "stmt-13",
+        "line": 40,
+        "rowIndex": 0,
+        "columnIndex": 1,
+        "before": "E_1",
+        "after": "E_1^0",
+        "computedFieldStaysLocked": "foreach-literal-field-0-0"
+      },
+      "raster_delta": {
+        "width": 325,
+        "height": 341,
+        "changedPixels": 1383
+      }
+    },
+    "AK-F9_2": {
+      "proof_sha256": "f0ad99fdd3428d462efea4b079a09ef29767640fa36ed449cbc28d988ad71cd2",
+      "selection": {
+        "route": "figure-explorer-code → inspector-clean-primitive-card",
+        "statementId": "stmt-10",
+        "line": 36,
+        "rowIndex": 0,
+        "columnIndex": 1,
+        "before": "1.85",
+        "after": "2.05",
+        "computedFieldStaysLocked": null
+      },
+      "raster_delta": {
+        "width": 699,
+        "height": 455,
+        "changedPixels": 14665
+      }
+    },
+    "AK-F9_3": {
+      "proof_sha256": "65f4db33ff2f43fd0c288fcc292d2c0d5ba82736c88de4537d403ea5d97ebf4f",
+      "selection": {
+        "route": "figure-explorer-code → inspector-clean-primitive-card",
+        "statementId": "stmt-17",
+        "line": 59,
+        "rowIndex": 1,
+        "columnIndex": 1,
+        "before": "2,-1",
+        "after": "(2,-1)",
+        "computedFieldStaysLocked": null
+      },
+      "raster_delta": {
+        "width": 794,
+        "height": 179,
+        "changedPixels": 8514
+      }
+    },
+    "AK-F9_4": {
+      "proof_sha256": "2f9db53afdc80192e6f21e931c20feb430549ef89926b82ae010ba3c49996d9d",
+      "selection": {
+        "route": "figure-explorer-code → inspector-clean-primitive-card",
+        "statementId": "stmt-11",
+        "action": "replace",
+        "line": 33,
+        "rowIndex": 1,
+        "columnIndex": 0,
+        "before": "2",
+        "after": "7",
+        "rowCountBefore": 4,
+        "rowCountAfter": 4
+      },
+      "raster_delta": {
+        "width": 603,
+        "height": 416,
+        "changedPixels": 182
+      }
+    },
+    "AK-F10_4": {
+      "proof_sha256": "f494bf61403bae6d850ec4634dc75f16f5075fde835724cfccbce15590101056",
+      "selection": {
+        "route": "figure-explorer-code → inspector-clean-primitive-card",
+        "statementId": "stmt-28",
+        "action": "remove",
+        "line": 53,
+        "rowIndex": 12,
+        "columnIndex": 0,
+        "before": "kpp",
+        "after": null,
+        "rowCountBefore": 14,
+        "rowCountAfter": 13
+      },
+      "raster_delta": {
+        "width": 650,
+        "height": 679,
+        "changedPixels": 47
+      }
+    },
+    "AK-F10_5": {
+      "proof_sha256": "87af06a220781a485289af6fcf4e4a936de26286a56d125eab49e81afe31f559",
+      "selection": {
+        "route": "figure-explorer-code → inspector-clean-primitive-card",
+        "statementId": "stmt-28",
+        "action": "remove",
+        "line": 49,
+        "rowIndex": 8,
+        "columnIndex": 0,
+        "before": "s8",
+        "after": null,
+        "rowCountBefore": 14,
+        "rowCountAfter": 13
+      },
+      "raster_delta": {
+        "width": 609,
+        "height": 696,
+        "changedPixels": 62
+      }
+    }
+  }
+}

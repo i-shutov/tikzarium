@@ -1,0 +1,213 @@
+{
+  "id": "AK-F6_4",
+  "level": "L4",
+  "source_sha256": "bbb44f4d9a9a1d94ab6829dfe783b3f60fd63c709cabcb51b5f9c62333e90f33",
+  "dependency_sha256": "ed5002ecb8ad354356d72f8ca52e39c51b3e93df836fafc2c9f70e1cf6c809a4",
+  "runs": {
+    "baseline": {
+      "parameters": [
+        45.0,
+        0.3,
+        1.5
+      ],
+      "points_pt": {
+        "LOutput": [
+          107.26651,
+          241.84831
+        ],
+        "PA": [
+          179.25237,
+          241.84831
+        ],
+        "PB": [
+          188.51418,
+          239.03934
+        ],
+        "PAlow": [
+          160.13959,
+          222.73553
+        ],
+        "PAhigh": [
+          198.36514,
+          260.96109
+        ],
+        "PBlow": [
+          166.1752,
+          216.69992
+        ],
+        "PBhigh": [
+          204.40076,
+          254.92548
+        ],
+        "CIn": [
+          256.07469,
+          239.03934
+        ]
+      },
+      "errors": {
+        "normal_thickness_pt": 0.0004963794425965062,
+        "snell": 6.279268524034265e-05,
+        "horizontal_incident_pt": 0.0,
+        "horizontal_outgoing_pt": 0.0,
+        "face_A_direction_pt": 7.071067816610821e-06,
+        "face_A_intersection_pt": 1.9539925233402755e-14,
+        "face_B_direction_pt": 0.0,
+        "face_B_intersection_pt": 0.000311126983721266
+      }
+    },
+    "thickness": {
+      "parameters": [
+        45.0,
+        0.42,
+        1.5
+      ],
+      "points_pt": {
+        "LOutput": [
+          107.26651,
+          241.84831
+        ],
+        "PA": [
+          179.25237,
+          241.84831
+        ],
+        "PB": [
+          192.21881,
+          237.91531
+        ],
+        "PAlow": [
+          160.13959,
+          222.73553
+        ],
+        "PAhigh": [
+          198.36514,
+          260.96109
+        ],
+        "PBlow": [
+          168.58952,
+          214.2856
+        ],
+        "PBhigh": [
+          206.81508,
+          252.51115
+        ],
+        "CIn": [
+          256.07469,
+          237.91531
+        ]
+      },
+      "errors": {
+        "normal_thickness_pt": 0.0004488580597890035,
+        "snell": 1.883457212059625e-05,
+        "horizontal_incident_pt": 0.0,
+        "horizontal_outgoing_pt": 0.0,
+        "face_A_direction_pt": 7.071067816610821e-06,
+        "face_A_intersection_pt": 1.9539925233402755e-14,
+        "face_B_direction_pt": 7.071067816610821e-06,
+        "face_B_intersection_pt": 0.00029698484811291337
+      }
+    },
+    "index": {
+      "parameters": [
+        45.0,
+        0.3,
+        1.7
+      ],
+      "points_pt": {
+        "LOutput": [
+          107.26651,
+          241.84831
+        ],
+        "PA": [
+          179.25237,
+          241.84831
+        ],
+        "PB": [
+          188.04745,
+          238.57349
+        ],
+        "PAlow": [
+          160.13959,
+          222.73553
+        ],
+        "PAhigh": [
+          198.36514,
+          260.96109
+        ],
+        "PBlow": [
+          166.1752,
+          216.69992
+        ],
+        "PBhigh": [
+          204.40076,
+          254.92548
+        ],
+        "CIn": [
+          256.07469,
+          238.57349
+        ]
+      },
+      "errors": {
+        "normal_thickness_pt": 0.001118633410037262,
+        "snell": 4.065030073441278e-05,
+        "horizontal_incident_pt": 0.0,
+        "horizontal_outgoing_pt": 0.0,
+        "face_A_direction_pt": 7.071067816610821e-06,
+        "face_A_intersection_pt": 1.9539925233402755e-14,
+        "face_B_direction_pt": 0.0,
+        "face_B_intersection_pt": 0.0009333809511620217
+      }
+    },
+    "tilt": {
+      "parameters": [
+        53.0,
+        0.3,
+        1.5
+      ],
+      "points_pt": {
+        "LOutput": [
+          107.26651,
+          241.84831
+        ],
+        "PA": [
+          179.25237,
+          241.84831
+        ],
+        "PB": [
+          188.3188,
+          239.69795
+        ],
+        "PAlow": [
+          162.98547,
+          220.26129
+        ],
+        "PAhigh": [
+          195.51926,
+          263.43533
+        ],
+        "PBlow": [
+          169.80255,
+          215.12439
+        ],
+        "PBhigh": [
+          202.33633,
+          258.29843
+        ],
+        "CIn": [
+          256.07469,
+          239.69795
+        ]
+      },
+      "errors": {
+        "normal_thickness_pt": 0.000934871110224833,
+        "snell": 8.12738780594513e-05,
+        "horizontal_incident_pt": 0.0,
+        "horizontal_outgoing_pt": 0.0,
+        "face_A_direction_pt": 0.00014591174594968948,
+        "face_A_intersection_pt": 6.896269540490607e-05,
+        "face_B_direction_pt": 0.00015389810103982882,
+        "face_B_intersection_pt": 0.0010028174150455982
+      }
+    }
+  },
+  "status": "PASS"
+}
