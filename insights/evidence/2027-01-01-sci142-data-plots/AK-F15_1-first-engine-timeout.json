@@ -1,0 +1,65 @@
+{
+  "status": "FAIL",
+  "phases": {},
+  "errors": [],
+  "fixtures": [
+    {
+      "key": "AK-F15_1",
+      "sha256": "da9374c750a2ec82cf3451a16a5852125f5472d88d8444e32fd69a08cc27b308",
+      "editedSha256": "6119ef700822eece2f3adab6b4652d8ba81df6530bde70ce86eab5a94bf6613c",
+      "line": 28,
+      "statementId": "stmt-8",
+      "target": "data/F15_1_U3.dat",
+      "dependencies": {
+        "data/F15_1_U1.dat": "3ed0eb35fadbb0d087844ee2279c762126c34115121e0aade3d9b5c3f78641ab",
+        "data/F15_1_U2.dat": "c8db30479081d033e52d140ae57be3c66115bf880737b97dcb50e67db7392b7f",
+        "data/F15_1_U3.dat": "040054f306caf4e5154b455b2dafeb540457438a3f683a670015e8f94b328e8c",
+        "data/F15_1_U4.dat": "35147617f90dbe094f80f7a90a015915c93e80f2c074b07a3aa492a82680a3b7",
+        "data/F20_1_heat.dat": "537de8dd4c5afff4e85c74440bf15017dc26560d710afecdfd6c7ae0ae53c36e"
+      }
+    }
+  ],
+  "sourceSha": "1bad7fb7e041d969e6c727256ba14ea7b2f5b944",
+  "launch": {
+    "sourceSha": "1bad7fb7e041d969e6c727256ba14ea7b2f5b944",
+    "exe": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-1bad7fb-b081c98a\\candidate-verified\\tikzarium-studio-tauri.exe",
+    "exeSha256": "f278d8365dba1f8c2f7b1262df0395a183fac97b034eaa4f7a14072ece929f66",
+    "additionalExeHashVerified": true,
+    "builtProfile": "dev/custom-protocol",
+    "frontendSha256": "c18bcf147d25c61a4d88a5cac99413b56c2a54ef4ddd79b5baed450728872a59",
+    "launchPid": 3556,
+    "python": "C:\\DevTools\\Python313\\python.exe",
+    "session": 2,
+    "os": "Microsoft Windows 11 Pro",
+    "build": "26200",
+    "cdp": "127.0.0.1:19548",
+    "fontconfigSha256": "7b3df01dbe059d6c16f6eec3b0d2f8694d58fa2d468664d925c859240b93b30f",
+    "compilerTemp": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-1bad7fb-b081c98a\\native-l3data151\\run-20270101T123258131Z-6036\\webview-profile\\recorder-temp"
+  },
+  "webview": {
+    "browser": "Edg/159.0.4402.78",
+    "url": "http://tauri.localhost/",
+    "viewport": [
+      1440,
+      900
+    ]
+  },
+  "step": "AK-F15_1-before",
+  "failure": "Error: Timed out: AK-F15_1-before: fresh authoritative PNG and PDF for the expected source digest and revision\n    at until (C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-1bad7fb-b081c98a\\native-l3data151\\native-sci142-plotfile-batch.cjs:84:9)\n    at async build (C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-1bad7fb-b081c98a\\native-l3data151\\native-sci142-plotfile-batch.cjs:361:19)\n    at async main (C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-1bad7fb-b081c98a\\native-l3data151\\native-sci142-plotfile-batch.cjs:598:22)",
+  "failureUi": "Меню\nAK-F15_1.tex (диск ОС)\nОптическая схема (совм. формат n1)\nБыстрый старт (quickstart.tex)\nКириллица и ГОСТ (Windows CRLF)\nСпектральный график PGFPlots\nПример диагностики ошибок TeX\nОптическая схема: тонкая линза\nГенераторы\nМануал\nНаборы\nCtrl+K\nXeLaTeX\nLuaLaTeX\nОшибка (1)\n↻\nАвто\nЭкспорт\nХолст\nХолст + PDF\nPDF\nСтр. 1/1\n50%\n75%\n100%\n125%\n150%\n200%\nПредпросмотр PDF (XeLaTeX)\n·\nPDF ещё не собран для этого документа\n\nТочный PDF ещё не сгенерирован\n\nВ TikZarium авторитетным остаётся обычный файл .tex. Нажмите «Сохранить и собрать PDF», чтобы проверить ошибки и получить точный лист документа.\n\nСохранить и собрать PDF (Ctrl+Enter)\nКод рисунка\nПреамбула\n(7)\nВесь .tex\nФормат\nПоиск\nНа холст\nЗначение:\n−\n8.40000\n+\nКод ▾\n1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12\n13\n14\n15\n16\n17\n18\n19\n20\n21\n22\n23\n24\n25\n26\n27\n28\n29\n30\n31\n32\n33\n34\n\\documentclass[border=5pt]{standalone}\n\\usepackage{fontspec,unicode-math}\n\\setmainfont{Noto Serif}\n\\setmathfont{STIXTwoMath-Regular.otf}\n\\usepackage{tikz}\n\\usetikzlibrary{arrows.meta,calc,patterns,decorations.markings}\n\\definecolor{Ink}{HTML}{000000}\n\\tikzset{ax/.style={draw=Ink,line width=.65pt,-{Latex[length=2.2mm,width=1.25mm]}},\nlev/.style={draw=Ink,line width=1.25pt,line cap=butt},\nfine/.style={draw=Ink,line width=.60pt},\nband/.style={draw=Ink,line width=.62pt},\nsol/.style={draw=Ink,line width=1.35pt,line cap=round,line join=round},\nray/.style={draw=Ink,line width=.72pt,-{Latex[length=2.0mm,width=1.15mm]}},\ndim/.style={draw=Ink,line width=.60pt,{Latex[length=1.7mm,width=.95mm]}-{Latex[length=1.7mm,width=.95mm]}},\nlab/.style={text=Ink,font=\\fontsize{13}{16}\\selectfont,inner sep=1.1pt},\nsmall/.style={text=Ink,font=\\fontsize{11}{13}\\selectfont,inner sep=1.0pt}}\n\\pagestyle{empty}\n\\def\\datadir{data}\n\\IfFileExists{data/F20_1_heat.dat}{}{\\def\\datadir{../data}}\n\\begin{document}\n\\begin{tikzpicture}[x=1cm,y=1cm]\n\\draw[ax] (.35,0)--(.35,7.60);\\draw[ax] (.35,0)--(9.40,0);\n\\node[lab,anchor=west] at (.49,7.35) {$U(R)$};\\node[lab,anchor=north] at (9.30,-.10) {$R$};\n\\draw[sol] plot file {\\datadir/F15_1_U1.dat};\n\\node[lab,anchor=west] at (8.40000,2.29309) {$\\mathit{1}$};\n\\draw[sol] plot file {\\datadir/F15_1_U2.dat};\n\\node[lab,anchor=west] at (8.70000,5.98235) {$\\mathit{2}$};\n\\draw[sol] plot file {\\datadir/F15_1_U3.dat};\n\\node[lab,anchor=west] at (8.40000,2.93693) {$\\mathit{3}$};\n\\draw[sol] plot file {\\datadir/F15_1_U4.dat};\n\\node[lab,anchor=west] at (8.90000,4.51185) {$\\mathit{4}$};\n\\end{tikzpicture}\n\\end{document}\n​\n\\node\n·\nУзел (текст / формула) (tikz.node)\nPDF: pgfmanual.pdf · стр. 229 · Shift+F1\n34 стр.\n·\nLF\n·\n1631 Б\nСтр. 25, стлб. 1\n·\nФормат: Shift+Alt+F\nСвойства\nСлои\nОшибки (1)\nОбъекты исходника\n\nPDF показывает результат сборки. Чтобы найти конструкцию, перейдите к её строке в коде.\n\nОтменить\nПодпись TikZ\n\nПоля исходника · чистый .tex\n\nСтр. 25\nX\nY\nФормула (внутри $...$)\nИмя узла (id)\nЦвет линии\nЗаливка\nТолщина\nПо умолчанию\nthin\nsemithick\nthick\nvery thick\nШтрих\nsolid\ndashed\ndotted\nНепрозрачность (opacity)\nТрансформации, порядок Z и метрики\nДиагностика TeX: 1 замечаний\nОткрыть проверку →\nИнструменты TikZ: переменные, стили и структуры\nXeLaTeX\n·\nAK-F15_1.tex\n·\nОбъектов: 4\n·\nPDF: ошибка (1) · ред. #1",
+  "nativeIpc": [
+    {
+      "command": "tz_render_pdf_underlay",
+      "status": 200,
+      "ok": false,
+      "sourceDigest": "da9374c750a2ec82cf3451a16a5852125f5472d88d8444e32fd69a08cc27b308",
+      "revision": 1,
+      "dependenciesCount": 0,
+      "dependencyHashesVerified": false,
+      "diagnostic": "Cannot verify TeX engine distribution at C:\\DevTools\\MiKTeX\\install\\miktex\\bin\\x64\\xelatex.exe: External tool discovery child exceeded its deadline; offline build refused",
+      "diagnostics": [],
+      "responseHasPdf": false,
+      "responseHasRaster": false
+    }
+  ]
+}

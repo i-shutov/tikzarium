@@ -1,0 +1,8 @@
+QA port already occupied: 19548
+At
+C:\Users\Admin\Documents\TikZarium-QA\native-1bad7fb-b081c98a\native-l3data212\run-native-sci142-plotfile-batch.ps1:57
+char:94
++ ... rAction SilentlyContinue) { throw "QA port already occupied: $Port" }
++                                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : OperationStopped: (QA port already occupied: 19548:String) [], RuntimeException
+    + FullyQualifiedErrorId : QA port already occupied: 19548

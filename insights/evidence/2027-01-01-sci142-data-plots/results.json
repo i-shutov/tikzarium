@@ -1,0 +1,337 @@
+{
+  "status": "PASS",
+  "build": {
+    "source_sha": "1bad7fb7e041d969e6c727256ba14ea7b2f5b944",
+    "source_archive_sha256": "7840fd8baaa3af99235aa980687f2e36f922c2bbed7c37ce1c1000b075cd6ab5",
+    "frontend_sha256": "c18bcf147d25c61a4d88a5cac99413b56c2a54ef4ddd79b5baed450728872a59",
+    "exe_sha256": "f278d8365dba1f8c2f7b1262df0395a183fac97b034eaa4f7a14072ece929f66"
+  },
+  "receipt_sha256": "508af822752bdf856941f68424e84cabea7b05578d9084ffb7dd71c3db0daa1b",
+  "fixture_manifest_sha256": "28d5a950c5894198446f0569a5809e71b35c76691db1e4ee41f4089d387443e6",
+  "positive_builds": 10,
+  "rejected_builds": 1,
+  "verified_recorders": 10,
+  "cases": {
+    "AK-F14_3": {
+      "status": "PASS",
+      "archive_sha256": "58a93c9851554b7a8a2165167fc255c34edf64345df28000e53fd1b870a29626",
+      "fixture_id": "AK-F14_3",
+      "platform": {
+        "os": "Microsoft Windows 11 Pro",
+        "build": "26200",
+        "webview": "Edg/159.0.4402.78",
+        "pid": 2240
+      },
+      "phases": {
+        "before": {
+          "source_sha256": "ec3b7bafb9f36c690c2e86bcd22c665f5c669e1f5d990ee310987f24b6f2880c",
+          "pdf_sha256": "9eaa32af734a0e65d2eab2a509299cd8d121923c98642d2ef7e26a5ccd750039",
+          "raster_sha256": "4203edab074417ea17f6a92b7c6c0223d4045f806a81a0e374dbd0b4e41609fb",
+          "revision": 1,
+          "raster_dimensions": [
+            533,
+            321
+          ],
+          "recorder": {
+            "status": "PASS",
+            "sha256": "7257c17ff240eff8373e37172cb96b86e34b4a5485d7f9751a71cce543f43985",
+            "job": "_tz_driver.fls",
+            "pdfEvidence": "same-job-pdf-header",
+            "projectInputs": [
+              "AK-F14_3.tex",
+              "data/F14_3_left.dat",
+              "data/F14_3_middle.dat",
+              "data/F14_3_right.dat",
+              "data/F20_1_heat.dat"
+            ]
+          }
+        },
+        "edited": {
+          "source_sha256": "c2bd96c18f1b7fe1d3af11ed2d59f35d90787f0ec6a6713c61f6dd431065446b",
+          "pdf_sha256": "5de5a5be09ce7f58e2e9eb304762a358fd6aef5d287be2ea02bd4f31874265ec",
+          "raster_sha256": "b032dc1e0f6d185aaaf9dacb4f0ffb9d114a7633713c87f006dfbe171db806f1",
+          "revision": 2,
+          "raster_dimensions": [
+            533,
+            321
+          ],
+          "recorder": {
+            "status": "PASS",
+            "sha256": "6e8c5243addf4faacda80d21e8d21549f455a56a2dca4bda0c2e1dd6be8e927a",
+            "job": "_tz_driver.fls",
+            "pdfEvidence": "same-job-pdf-header",
+            "projectInputs": [
+              "AK-F14_3.tex",
+              "data/F14_3_left.dat",
+              "data/F14_3_middle.dat",
+              "data/F14_3_right.dat",
+              "data/F20_1_heat.dat"
+            ]
+          },
+          "changed_pixels": 1617
+        },
+        "undo": {
+          "source_sha256": "ec3b7bafb9f36c690c2e86bcd22c665f5c669e1f5d990ee310987f24b6f2880c",
+          "pdf_sha256": "c3bf709ce716297014a742ec52e7f8e4955c8bf6d9bf072acc8ec4f14483d26b",
+          "raster_sha256": "4203edab074417ea17f6a92b7c6c0223d4045f806a81a0e374dbd0b4e41609fb",
+          "revision": 1,
+          "raster_dimensions": [
+            533,
+            321
+          ],
+          "recorder": {
+            "status": "PASS",
+            "sha256": "967f01c193a7b245fcb1debc8a41132b44e3722da20d8c64e707678d8ad8061a",
+            "job": "_tz_driver.fls",
+            "pdfEvidence": "same-job-pdf-header",
+            "projectInputs": [
+              "AK-F14_3.tex",
+              "data/F14_3_left.dat",
+              "data/F14_3_middle.dat",
+              "data/F14_3_right.dat",
+              "data/F20_1_heat.dat"
+            ]
+          },
+          "changed_pixels": 0
+        },
+        "recovered": {
+          "source_sha256": "ec3b7bafb9f36c690c2e86bcd22c665f5c669e1f5d990ee310987f24b6f2880c",
+          "pdf_sha256": "b6701d86724b7b283e0841601d14b468cde49e98407bf37a5e666b6de65ab2bf",
+          "raster_sha256": "4203edab074417ea17f6a92b7c6c0223d4045f806a81a0e374dbd0b4e41609fb",
+          "revision": 1,
+          "raster_dimensions": [
+            533,
+            321
+          ],
+          "recorder": {
+            "status": "PASS",
+            "sha256": "fd527e070e8b43672dd7b7c80d7edb0128ac99b71d65aa315aadecf7c8e283c5",
+            "job": "_tz_driver.fls",
+            "pdfEvidence": "same-job-pdf-header",
+            "projectInputs": [
+              "AK-F14_3.tex",
+              "data/F14_3_left.dat",
+              "data/F14_3_middle.dat",
+              "data/F14_3_right.dat",
+              "data/F20_1_heat.dat"
+            ]
+          }
+        }
+      },
+      "dependencies": {
+        "data/F14_3_left.dat": "02a56c0ec4b924fbcd2bbe1520806a993b4fc2d0ded61aa139fea4650a576f6c",
+        "data/F14_3_middle.dat": "47c689c3c41c05bc7813eabb5e910580d3eb21bb8a9459c2e46c5bd941f64efd",
+        "data/F14_3_right.dat": "5c05b2e82698f87611cf069f794d14415f8ba993a8d3d560c98629e0854a4000",
+        "data/F20_1_heat.dat": "537de8dd4c5afff4e85c74440bf15017dc26560d710afecdfd6c7ae0ae53c36e"
+      },
+      "missing_and_recovered": {
+        "status": "PASS",
+        "missing_path": "data/F14_3_middle.dat",
+        "line": 24,
+        "revision": 1,
+        "retained_pdf_sha256": "c3bf709ce716297014a742ec52e7f8e4955c8bf6d9bf072acc8ec4f14483d26b",
+        "retained_raster_sha256": "4203edab074417ea17f6a92b7c6c0223d4045f806a81a0e374dbd0b4e41609fb",
+        "recovered_pdf_sha256": "b6701d86724b7b283e0841601d14b468cde49e98407bf37a5e666b6de65ab2bf",
+        "restored_asset_sha256": "47c689c3c41c05bc7813eabb5e910580d3eb21bb8a9459c2e46c5bd941f64efd"
+      }
+    },
+    "AK-F15_1": {
+      "status": "PASS",
+      "archive_sha256": "89a01138ba1ac76d8f613b764a7e0e57be7d3388a73a3a7ceaa15ed3ffb85b66",
+      "fixture_id": "AK-F15_1",
+      "platform": {
+        "os": "Microsoft Windows 11 Pro",
+        "build": "26200",
+        "webview": "Edg/159.0.4402.78",
+        "pid": 19180
+      },
+      "phases": {
+        "before": {
+          "source_sha256": "da9374c750a2ec82cf3451a16a5852125f5472d88d8444e32fd69a08cc27b308",
+          "pdf_sha256": "8b166768d156270eaeb3c7ee9b4dad01a752eeac9292dc8a23dd92d08ef14b47",
+          "raster_sha256": "403c26246f5e02bce12eab7e5a5cf847a3940465b2c728ebe8150fabd1f0bb94",
+          "revision": 1,
+          "raster_dimensions": [
+            542,
+            479
+          ],
+          "recorder": {
+            "status": "PASS",
+            "sha256": "02095bfa52f503e80ba2c5521bb7105276ccf909bbf98062be2ccf4ad70480bb",
+            "job": "_tz_driver.fls",
+            "pdfEvidence": "same-job-pdf-header",
+            "projectInputs": [
+              "AK-F15_1.tex",
+              "data/F15_1_U1.dat",
+              "data/F15_1_U2.dat",
+              "data/F15_1_U3.dat",
+              "data/F15_1_U4.dat",
+              "data/F20_1_heat.dat"
+            ]
+          }
+        },
+        "edited": {
+          "source_sha256": "6119ef700822eece2f3adab6b4652d8ba81df6530bde70ce86eab5a94bf6613c",
+          "pdf_sha256": "57d044a50589fda9547c4b966f116db258f025c6577238bd166c0e29e5252765",
+          "raster_sha256": "8d0a5badf73199fd90715ced39139322886aa8f78bcbe83915b9e3c71c72b5f2",
+          "revision": 2,
+          "raster_dimensions": [
+            542,
+            479
+          ],
+          "recorder": {
+            "status": "PASS",
+            "sha256": "56b180216358d574403e9a371ca763d55465052c6fa6a9c7c90baef5742da98a",
+            "job": "_tz_driver.fls",
+            "pdfEvidence": "same-job-pdf-header",
+            "projectInputs": [
+              "AK-F15_1.tex",
+              "data/F15_1_U1.dat",
+              "data/F15_1_U2.dat",
+              "data/F15_1_U3.dat",
+              "data/F15_1_U4.dat",
+              "data/F20_1_heat.dat"
+            ]
+          },
+          "changed_pixels": 1299
+        },
+        "undo": {
+          "source_sha256": "da9374c750a2ec82cf3451a16a5852125f5472d88d8444e32fd69a08cc27b308",
+          "pdf_sha256": "b03de265fcf0c60397b2a7dd63000e29c72f157eaac03e5483acd0d4fa55937d",
+          "raster_sha256": "403c26246f5e02bce12eab7e5a5cf847a3940465b2c728ebe8150fabd1f0bb94",
+          "revision": 1,
+          "raster_dimensions": [
+            542,
+            479
+          ],
+          "recorder": {
+            "status": "PASS",
+            "sha256": "ad449b466632f7f39d02a40c6ca8fcacfcb1e113fdba14e223cc010a278916a6",
+            "job": "_tz_driver.fls",
+            "pdfEvidence": "same-job-pdf-header",
+            "projectInputs": [
+              "AK-F15_1.tex",
+              "data/F15_1_U1.dat",
+              "data/F15_1_U2.dat",
+              "data/F15_1_U3.dat",
+              "data/F15_1_U4.dat",
+              "data/F20_1_heat.dat"
+            ]
+          },
+          "changed_pixels": 0
+        }
+      },
+      "dependencies": {
+        "data/F15_1_U1.dat": "3ed0eb35fadbb0d087844ee2279c762126c34115121e0aade3d9b5c3f78641ab",
+        "data/F15_1_U2.dat": "c8db30479081d033e52d140ae57be3c66115bf880737b97dcb50e67db7392b7f",
+        "data/F15_1_U3.dat": "040054f306caf4e5154b455b2dafeb540457438a3f683a670015e8f94b328e8c",
+        "data/F15_1_U4.dat": "35147617f90dbe094f80f7a90a015915c93e80f2c074b07a3aa492a82680a3b7",
+        "data/F20_1_heat.dat": "537de8dd4c5afff4e85c74440bf15017dc26560d710afecdfd6c7ae0ae53c36e"
+      },
+      "missing_and_recovered": null
+    },
+    "AK-F21_2": {
+      "status": "PASS",
+      "archive_sha256": "15daadd79b969be9ef0df357bf3ccfa3f6ceaa95885ecd4235af5e3612da426d",
+      "fixture_id": "AK-F21_2",
+      "platform": {
+        "os": "Microsoft Windows 11 Pro",
+        "build": "26200",
+        "webview": "Edg/159.0.4402.78",
+        "pid": 19248
+      },
+      "phases": {
+        "before": {
+          "source_sha256": "1400e8d483d5c925b2a2ffe544fc7e199bf96899c2891b57490b927b635704d5",
+          "pdf_sha256": "d361736655b500f82c62ae4fd0a3dd5aca27df35658a81987bdabf70ed773c67",
+          "raster_sha256": "be23ee43bf526241273adc6e3c4443c9fe1bea265a8639453b195766baff04cf",
+          "revision": 1,
+          "raster_dimensions": [
+            855,
+            514
+          ],
+          "recorder": {
+            "status": "PASS",
+            "sha256": "40c952bb2ff8106dbb8b9b3597cc42af8b3dfda2655a3830b346bb26daa068ab",
+            "job": "_tz_driver.fls",
+            "pdfEvidence": "same-job-pdf-header",
+            "projectInputs": [
+              "AK-F21_2.tex",
+              "data/F20_1_heat.dat",
+              "data/F21_2_0_abs.dat",
+              "data/F21_2_0_disp.dat",
+              "data/F21_2_1_abs.dat",
+              "data/F21_2_1_disp.dat",
+              "data/F21_2_ref_abs.dat",
+              "data/F21_2_ref_disp.dat"
+            ]
+          }
+        },
+        "edited": {
+          "source_sha256": "5d852de3c6265c855a04a49d1c34e26134e2ab0d66c96681371b21af800b3963",
+          "pdf_sha256": "e9ac87051374558c29b0fe13ec132fced2edda542230950c9e38f69b0f242129",
+          "raster_sha256": "304fd02dc203f2466ff1936d5221d7976e3d2c1480b6c6c5f42a02639f20423a",
+          "revision": 2,
+          "raster_dimensions": [
+            855,
+            514
+          ],
+          "recorder": {
+            "status": "PASS",
+            "sha256": "5e9f994c5ab1e8f878c693c79b4a7095cff88a47490d9f6757088012ba4004b0",
+            "job": "_tz_driver.fls",
+            "pdfEvidence": "same-job-pdf-header",
+            "projectInputs": [
+              "AK-F21_2.tex",
+              "data/F20_1_heat.dat",
+              "data/F21_2_0_abs.dat",
+              "data/F21_2_0_disp.dat",
+              "data/F21_2_1_abs.dat",
+              "data/F21_2_1_disp.dat",
+              "data/F21_2_ref_abs.dat",
+              "data/F21_2_ref_disp.dat"
+            ]
+          },
+          "changed_pixels": 912
+        },
+        "undo": {
+          "source_sha256": "1400e8d483d5c925b2a2ffe544fc7e199bf96899c2891b57490b927b635704d5",
+          "pdf_sha256": "8bef78903f4cbd2014a2ec62fbd321c2318c7cd23c161c9d0a2782ccbd268810",
+          "raster_sha256": "be23ee43bf526241273adc6e3c4443c9fe1bea265a8639453b195766baff04cf",
+          "revision": 1,
+          "raster_dimensions": [
+            855,
+            514
+          ],
+          "recorder": {
+            "status": "PASS",
+            "sha256": "a7cb6bf43f5d4ac839f8388ac8478776551761a8e6464cba422a33ed9640bb4f",
+            "job": "_tz_driver.fls",
+            "pdfEvidence": "same-job-pdf-header",
+            "projectInputs": [
+              "AK-F21_2.tex",
+              "data/F20_1_heat.dat",
+              "data/F21_2_0_abs.dat",
+              "data/F21_2_0_disp.dat",
+              "data/F21_2_1_abs.dat",
+              "data/F21_2_1_disp.dat",
+              "data/F21_2_ref_abs.dat",
+              "data/F21_2_ref_disp.dat"
+            ]
+          },
+          "changed_pixels": 0
+        }
+      },
+      "dependencies": {
+        "data/F20_1_heat.dat": "537de8dd4c5afff4e85c74440bf15017dc26560d710afecdfd6c7ae0ae53c36e",
+        "data/F21_2_0_abs.dat": "0c0f278a01c3554cb688b5d01bb36e3e56997ec72626b061af2bdfff02e654b4",
+        "data/F21_2_0_disp.dat": "568c8c0f32c57daaa9d6c9116eac5e51800f9d0243705493718f432a9a08d3e2",
+        "data/F21_2_1_abs.dat": "6a47a8d5dc067b2fda1c632238afd3db4da9a1f6755e5b8c09ef3687e72867f2",
+        "data/F21_2_1_disp.dat": "8caee976e9af9626532fcb15042ad07a8966379d298e64051d188a9076e73e19",
+        "data/F21_2_ref_abs.dat": "1c186d13786611ea37528f8ca51e512336754b9b282f4b4c12007ca503beeb04",
+        "data/F21_2_ref_disp.dat": "99d5b0d591eee3b459e714f80537da3dcb5fdbe51a49e2b37a6876ea64d69919"
+      },
+      "missing_and_recovered": null
+    }
+  }
+}
