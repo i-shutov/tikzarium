@@ -36,6 +36,7 @@ import { isImeComposingEvent } from './StudioModalShell';
 import { InspectorCleanPrimitiveCard } from './inspector/InspectorCleanPrimitiveCard';
 import { InspectorAffineMacroFields } from './inspector/InspectorAffineMacroFields';
 import { InspectorOpticalPlateFields } from './inspector/InspectorOpticalPlateFields';
+import { InspectorPictureMarkings } from './inspector/InspectorPictureMarkings';
 import type { CheckedInspectorSourceEdit } from './inspector/checkedInspectorSourceEdit';
 import type { CleanParsedPrimitive, TikzStatement } from '../domain/tikz-cst';
 import {
@@ -1493,6 +1494,10 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
             {source && checkedInspectorSourceEdit && onInspectDependency && runDependencyEdit && (
               <InspectorOpticalPlateFields source={source} sourceEdit={checkedInspectorSourceEdit}
                 inspect={onInspectDependency} runEdit={runDependencyEdit} />
+            )}
+
+            {source && checkedInspectorSourceEdit && (
+              <InspectorPictureMarkings source={source} sourceEdit={checkedInspectorSourceEdit} />
             )}
 
             {source && onApplyDirectSourcePatch && (
