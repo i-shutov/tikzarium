@@ -1,0 +1,127 @@
+{
+  "status": "PASS",
+  "scope": "LOCAL_XELATEX_ONLY",
+  "fixture_source_sha": "d76c76e93bc0dfad0ebc1b3b678796fc518c2af8",
+  "engine": "MiKTeX-XeTeX 4.18 (MiKTeX 26.5)",
+  "engine_options": [
+    "--disable-installer",
+    "-recorder",
+    "-no-shell-escape",
+    "-halt-on-error"
+  ],
+  "archive_sha256": "c7aeadacd9e35094f4f14710ece92c8fa2cd1ebd2b1c93aa5d2a164c341244c0",
+  "cases": [
+    {
+      "id": "AK-F6_6",
+      "line": 37,
+      "statement_id": "stmt-7",
+      "literal": [
+        "north east lines",
+        "north west lines"
+      ],
+      "source_span_utf8": [
+        1821,
+        1837
+      ],
+      "status": "PASS",
+      "phases": {
+        "before": {
+          "source_sha256": "7c37f218a40d585d4951db0531b304382cea79f802752c97af622d939abff574",
+          "pdf_sha256": "c4222c47608117b053cc278d93204838cd56ef6169ba5b42e9e93828313576bb"
+        },
+        "edited": {
+          "source_sha256": "2b4bb9dfcdc6bb8be2bf51423e3aa5a798bf82a5edb544b4fa9554823e8e2cdc",
+          "pdf_sha256": "90b1a88db0c42454f69ba3632b666813059d806910674643ea73e18e6486c952"
+        },
+        "undo": {
+          "source_sha256": "7c37f218a40d585d4951db0531b304382cea79f802752c97af622d939abff574",
+          "pdf_sha256": "73f18f8b1a0e122b343af5584f2276f7db619d1396b88ca488cfcd806f37e997"
+        }
+      }
+    },
+    {
+      "id": "AK-F14_8",
+      "line": 41,
+      "statement_id": "stmt-6",
+      "literal": [
+        "dots",
+        "north east lines"
+      ],
+      "source_span_utf8": [
+        1969,
+        1973
+      ],
+      "status": "PASS",
+      "phases": {
+        "before": {
+          "source_sha256": "886b46763a4faf82a5c562c90186da4e80143658f7967b528bb04f9a84e4e3a7",
+          "pdf_sha256": "a65111694361fab90494536b0c491b3dc690d4482c543d3c01f69b310ad13c9b"
+        },
+        "edited": {
+          "source_sha256": "39834e53af2b398558a1906a1c3090a6c6dee46487b25adf5ae61a820f78dd81",
+          "pdf_sha256": "705a7bf5b7bdb0e1d4bb7bfa4f339ea8fe8f46effc140b8583ba3c1d51719af7"
+        },
+        "undo": {
+          "source_sha256": "886b46763a4faf82a5c562c90186da4e80143658f7967b528bb04f9a84e4e3a7",
+          "pdf_sha256": "e52fadfa628f3d48859c7fa6489591dc44e34779195cc211d3539762ef39acbc"
+        }
+      }
+    },
+    {
+      "id": "AK-F16_5",
+      "line": 105,
+      "statement_id": "stmt-84",
+      "literal": [
+        "north west lines",
+        "north east lines"
+      ],
+      "source_span_utf8": [
+        5881,
+        5897
+      ],
+      "status": "PASS",
+      "phases": {
+        "before": {
+          "source_sha256": "590733eb1d81a55191f45e46acbb2af7e8423b1e175050384675f9b9fed314ac",
+          "pdf_sha256": "3e595fd58e8506bddea1d5d394dd6d32ab9e2c16524b95734897e3be1a528656"
+        },
+        "edited": {
+          "source_sha256": "af6acde207e4c9453fb14c87cc11c934f66957111a1161294d89bbc10e78f2e7",
+          "pdf_sha256": "c333dda59531b414aadecf05fbc1937d3195270cc4a60575af9bb4efeea4eec8"
+        },
+        "undo": {
+          "source_sha256": "590733eb1d81a55191f45e46acbb2af7e8423b1e175050384675f9b9fed314ac",
+          "pdf_sha256": "5b92affb11f8ed7c5fea5d9893c4306137d73fbd2a8f39dd9c0c4970a78fe143"
+        }
+      }
+    },
+    {
+      "id": "AK-F21_3",
+      "line": 24,
+      "statement_id": "stmt-1",
+      "literal": [
+        "north east lines",
+        "north west lines"
+      ],
+      "source_span_utf8": [
+        1404,
+        1420
+      ],
+      "status": "PASS",
+      "phases": {
+        "before": {
+          "source_sha256": "003df5b1f043ee5337213a556417403e71406a747a5b7fba833518214492cd75",
+          "pdf_sha256": "67e0092ef9bb4f4d47b22b830d29926abeb7f4695edc23d9e8d3de6e9d39cec8"
+        },
+        "edited": {
+          "source_sha256": "25531f84f1c34991f31acdbc78f0cf90c3c753f008ad518962949c8d6e2843bb",
+          "pdf_sha256": "fa2679a15b7764e6f9a13dc86e7e68842cd4c344baa6f95a0ab5a83957098667"
+        },
+        "undo": {
+          "source_sha256": "003df5b1f043ee5337213a556417403e71406a747a5b7fba833518214492cd75",
+          "pdf_sha256": "af18bce4201be76f1384bac02f4ef479d82dd2c97fbe32b3281d0623ea734010"
+        }
+      }
+    }
+  ]
+}

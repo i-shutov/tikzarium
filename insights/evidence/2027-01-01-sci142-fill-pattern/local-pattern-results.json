@@ -1,0 +1,223 @@
+{
+  "status": "PASS",
+  "scope": "LOCAL_SMOKE",
+  "archive_sha256": {
+    "LOCAL_ONLY-pattern-proofs.zip": "c7aeadacd9e35094f4f14710ece92c8fa2cd1ebd2b1c93aa5d2a164c341244c0"
+  },
+  "cases": {
+    "AK-F6_6": {
+      "patterns": [
+        "north east lines",
+        "north west lines"
+      ],
+      "frame_bp": [
+        0.0,
+        0.0,
+        255.73,
+        197.62
+      ],
+      "pdf_operations_unchanged": 931,
+      "changed_fill_operation": 400,
+      "clip_depth": 1,
+      "raster_dpi": 216,
+      "raster_dimensions": [
+        768,
+        593
+      ],
+      "changed_pixels": 10830,
+      "outside_stencil_pixels": 0,
+      "stencil_subpixel_dpi": 432,
+      "changed_pixels_needing_subpixel_coverage": 0,
+      "stencil_pixels": 21166,
+      "stencil_bounds_px_xyxy_exclusive": [
+        85,
+        448,
+        660,
+        529
+      ],
+      "delta_bounds_px_xyxy_exclusive": [
+        113,
+        450,
+        660,
+        529
+      ],
+      "original_sibling": null,
+      "raster_hashes": {
+        "before": "d2bb98408818437e752cf305b2ccc186c3d3be34fdfd9a2ae029e89192e5d98f",
+        "edited": "f9363ca115c10454bc4dc112026ac164a1a7aa53cb511f0dcea25a89f477e41e",
+        "undo": "d2bb98408818437e752cf305b2ccc186c3d3be34fdfd9a2ae029e89192e5d98f"
+      },
+      "pdf_sha256": {
+        "before": "c4222c47608117b053cc278d93204838cd56ef6169ba5b42e9e93828313576bb",
+        "edited": "90b1a88db0c42454f69ba3632b666813059d806910674643ea73e18e6486c952",
+        "undo": "73f18f8b1a0e122b343af5584f2276f7db619d1396b88ca488cfcd806f37e997"
+      },
+      "undo_exact_geometry_and_raster": true,
+      "archive": "LOCAL_ONLY-pattern-proofs.zip",
+      "engine": "MiKTeX-XeTeX 4.18 (MiKTeX 26.5)"
+    },
+    "AK-F14_8": {
+      "patterns": [
+        "dots",
+        "north east lines"
+      ],
+      "frame_bp": [
+        0.0,
+        0.0,
+        319.81,
+        261.77
+      ],
+      "pdf_operations_unchanged": 746,
+      "changed_fill_operation": 492,
+      "clip_depth": 0,
+      "raster_dpi": 216,
+      "raster_dimensions": [
+        960,
+        786
+      ],
+      "changed_pixels": 2845,
+      "outside_stencil_pixels": 0,
+      "stencil_subpixel_dpi": 432,
+      "changed_pixels_needing_subpixel_coverage": 1,
+      "stencil_pixels": 6903,
+      "stencil_bounds_px_xyxy_exclusive": [
+        352,
+        414,
+        493,
+        476
+      ],
+      "delta_bounds_px_xyxy_exclusive": [
+        359,
+        414,
+        492,
+        476
+      ],
+      "original_sibling": null,
+      "raster_hashes": {
+        "before": "4b65e334c809aa92dcb65d3aa17cfe5cf4bfb2e132e5f0e6ea97e2adad8808ba",
+        "edited": "33ef0b7715374fd230ef1c4e254d651921a220a2c6ef2399fcb79612dd77c233",
+        "undo": "4b65e334c809aa92dcb65d3aa17cfe5cf4bfb2e132e5f0e6ea97e2adad8808ba"
+      },
+      "pdf_sha256": {
+        "before": "a65111694361fab90494536b0c491b3dc690d4482c543d3c01f69b310ad13c9b",
+        "edited": "705a7bf5b7bdb0e1d4bb7bfa4f339ea8fe8f46effc140b8583ba3c1d51719af7",
+        "undo": "e52fadfa628f3d48859c7fa6489591dc44e34779195cc211d3539762ef39acbc"
+      },
+      "undo_exact_geometry_and_raster": true,
+      "archive": "LOCAL_ONLY-pattern-proofs.zip",
+      "engine": "MiKTeX-XeTeX 4.18 (MiKTeX 26.5)"
+    },
+    "AK-F16_5": {
+      "patterns": [
+        "north west lines",
+        "north east lines"
+      ],
+      "frame_bp": [
+        0.0,
+        0.0,
+        180.83,
+        266.57
+      ],
+      "pdf_operations_unchanged": 4048,
+      "changed_fill_operation": 1427,
+      "clip_depth": 0,
+      "raster_dpi": 216,
+      "raster_dimensions": [
+        543,
+        800
+      ],
+      "changed_pixels": 26601,
+      "outside_stencil_pixels": 0,
+      "stencil_subpixel_dpi": 432,
+      "changed_pixels_needing_subpixel_coverage": 0,
+      "stencil_pixels": 43110,
+      "stencil_bounds_px_xyxy_exclusive": [
+        146,
+        47,
+        236,
+        526
+      ],
+      "delta_bounds_px_xyxy_exclusive": [
+        146,
+        48,
+        235,
+        526
+      ],
+      "original_sibling": null,
+      "raster_hashes": {
+        "before": "b49e9aa6143aff8e874233ade79363cbd819c060bb329105562e33efd0fc8ba9",
+        "edited": "84e87a8808be95f3f2704c5cd66d424de3296003537ed03354a30028b1f78720",
+        "undo": "b49e9aa6143aff8e874233ade79363cbd819c060bb329105562e33efd0fc8ba9"
+      },
+      "pdf_sha256": {
+        "before": "3e595fd58e8506bddea1d5d394dd6d32ab9e2c16524b95734897e3be1a528656",
+        "edited": "c333dda59531b414aadecf05fbc1937d3195270cc4a60575af9bb4efeea4eec8",
+        "undo": "5b92affb11f8ed7c5fea5d9893c4306137d73fbd2a8f39dd9c0c4970a78fe143"
+      },
+      "undo_exact_geometry_and_raster": true,
+      "archive": "LOCAL_ONLY-pattern-proofs.zip",
+      "engine": "MiKTeX-XeTeX 4.18 (MiKTeX 26.5)"
+    },
+    "AK-F21_3": {
+      "patterns": [
+        "north east lines",
+        "north west lines"
+      ],
+      "frame_bp": [
+        0.0,
+        0.0,
+        204.98,
+        254.84
+      ],
+      "pdf_operations_unchanged": 692,
+      "changed_fill_operation": 37,
+      "clip_depth": 0,
+      "raster_dpi": 216,
+      "raster_dimensions": [
+        615,
+        765
+      ],
+      "changed_pixels": 2317,
+      "outside_stencil_pixels": 0,
+      "stencil_subpixel_dpi": 432,
+      "changed_pixels_needing_subpixel_coverage": 0,
+      "stencil_pixels": 3984,
+      "stencil_bounds_px_xyxy_exclusive": [
+        578,
+        22,
+        594,
+        271
+      ],
+      "delta_bounds_px_xyxy_exclusive": [
+        578,
+        22,
+        594,
+        271
+      ],
+      "original_sibling": {
+        "unchanged_tile": "north east lines",
+        "pixels_changed": 0,
+        "bounds_px_xyxy_exclusive": [
+          578,
+          455,
+          594,
+          705
+        ]
+      },
+      "raster_hashes": {
+        "before": "293ee4db2292767ae9c91bd436d09f6e34cce22b6ea9c99cc1fc390018b7bd00",
+        "edited": "1640f35b101571f045b75c6fa9b59268a3fdebc3e2a550bd87bfb04360e213c8",
+        "undo": "293ee4db2292767ae9c91bd436d09f6e34cce22b6ea9c99cc1fc390018b7bd00"
+      },
+      "pdf_sha256": {
+        "before": "67e0092ef9bb4f4d47b22b830d29926abeb7f4695edc23d9e8d3de6e9d39cec8",
+        "edited": "fa2679a15b7764e6f9a13dc86e7e68842cd4c344baa6f95a0ab5a83957098667",
+        "undo": "af18bce4201be76f1384bac02f4ef479d82dd2c97fbe32b3281d0623ea734010"
+      },
+      "undo_exact_geometry_and_raster": true,
+      "archive": "LOCAL_ONLY-pattern-proofs.zip",
+      "engine": "MiKTeX-XeTeX 4.18 (MiKTeX 26.5)"
+    }
+  },
+  "errors": {}
+}

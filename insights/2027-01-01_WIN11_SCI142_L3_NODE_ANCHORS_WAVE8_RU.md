@@ -9,7 +9,7 @@
 | AK-F12_4 | 40, `stmt-4` | `1` | `east` → `south east` | 7,199 |
 | AK-F15_5 | 28, `stmt-6` | `$\lvert000\rangle$` | `west` → `south west` | 6,729 |
 | AK-F15_6 | 25, `stmt-1` | `$v=0$` | `west` → `south west` | 5,524 |
-| AK-F17_1 | 23, `stmt-2` | `$|J,\mathit{000}\rangle$` | `west` → `south west` | 7,507 |
+| AK-F17_1 | 23, `stmt-2` | `$\|J,\mathit{000}\rangle$` | `west` → `south west` | 7,507 |
 
 Шесть фигур прошли Save, Build и один Undo на `d76c76e93bc0dfad0ebc1b3b678796fc518c2af8` в Windows 11 Pro 26200 с WebView2 159.0.4402.78 и XeLaTeX из MiKTeX 26.5. Сверены 18 актуальных одностраничных PDF и 18 оригинальных `.fls`. Повторные Save и Build после Undo восстановили исходные байты, рамку страницы, векторы, подписи и растр каждой фигуры. [Происхождение сборки](evidence/2027-01-01-sci142-formula-domains/build-receipt.json) · [Сводка сценариев](evidence/2027-01-01-sci142-anchors-wave8/results.json).
 
