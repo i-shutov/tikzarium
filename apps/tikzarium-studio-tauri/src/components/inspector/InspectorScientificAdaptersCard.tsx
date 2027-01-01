@@ -23,9 +23,16 @@ export interface InspectorScientificAdaptersCardProps {
   selectedPackageObject: RecognizedPackageObject;
   source?: string;
   onPatchPackageObject: (objectId: string, patch: PackageObjectSemanticPatch) => void;
-  onApplyDirectSourcePatch?: (nextSource: string, summaryRu: string) => void;
   sourceEdit?: CheckedInspectorSourceEdit;
 }
+
+const AXIS_SERIES_FIELDS = [
+  ['domain', 'domain=0:2'],
+  ['samples', 'samples'],
+  ['color', 'color'],
+  ['mark', 'mark=*'],
+  ['lineWidth', 'line width=1pt'],
+] as const;
 
 const commitOnEnter = (e: React.KeyboardEvent<HTMLInputElement>) => {
   if (e.nativeEvent.isComposing || e.nativeEvent.keyCode === 229) return;
@@ -47,7 +54,7 @@ const commitOnEnter = (e: React.KeyboardEvent<HTMLInputElement>) => {
  */
 export const InspectorScientificAdaptersCard: React.FC<
   InspectorScientificAdaptersCardProps
-> = ({ selectedPackageObject, source, onPatchPackageObject, onApplyDirectSourcePatch, sourceEdit }) => {
+> = ({ selectedPackageObject, source, onPatchPackageObject, sourceEdit }) => {
   const availableNamedPaths = useMemo(
     () => (source ? scanNamedPathsInSource(source) : []),
     [source]
@@ -63,6 +70,7 @@ export const InspectorScientificAdaptersCard: React.FC<
 
   const datalistId = `${selectedPackageObject.objectId}-named-paths`;
   const axisIntersection = selectedPackageObject.kind === 'tikz-intersections' && !!selectedPackageObject.commandSpan;
+  const marker = selectedPackageObject.props?.intersectionMarker;
 
   return (
     <>
@@ -338,6 +346,33 @@ export const InspectorScientificAdaptersCard: React.FC<
               </select>
             </label>
           )}
+          {marker && (
+            <label className="flex flex-col gap-0.5 xl:col-span-2">
+              <span className="text-[var(--tz-muted)]">Радиус маркера</span>
+              <input
+                type="text"
+                aria-label="Радиус маркера"
+                key={`${selectedPackageObject.objectId}-marker-${sourceEdit?.revisionKey}-${marker.value}`}
+                defaultValue={marker.value}
+                disabled={!sourceEdit}
+                onKeyDown={commitOnEnter}
+                onBlur={(event) => {
+                  const input = event.currentTarget;
+                  const radius = input.value.trim();
+                  if (radius === marker.value) return;
+                  if (source && sourceEdit) {
+                    const result = patchPackageObjectInSource(source, selectedPackageObject.objectId, {
+                      intersectionMarkerRadius: radius,
+                    });
+                    if (result.ok && sourceEdit.apply(result.nextSource, result.summaryRu)) return;
+                  }
+                  input.value = marker.value;
+                }}
+                className="px-2 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] font-mono text-xs"
+              />
+              <span className="font-mono text-[var(--tz-muted)]">{marker.anchor} → {marker.point}</span>
+            </label>
+          )}
           {availableNamedPaths.length > 0 && (
             <datalist id={datalistId}>
               {availableNamedPaths.map((np) => (
@@ -460,7 +495,6 @@ export const InspectorScientificAdaptersCard: React.FC<
 
       {selectedPackageObject.kind === 'pgfplots-axis' &&
         source &&
-        onApplyDirectSourcePatch &&
         axisSeriesLiterals.length > 0 && (
           <div className="flex flex-col gap-2 pt-1 border-t border-[var(--tz-outline)]">
             <div className="text-[11px] font-semibold text-[var(--tz-muted)]">
@@ -475,101 +509,33 @@ export const InspectorScientificAdaptersCard: React.FC<
                   #{ser.seriesIndex + 1} · стр. {ser.lineNumber}: {ser.formulaPreview}
                 </div>
                 <div className="grid grid-cols-2 gap-1.5">
-                  <input
-                    type="text"
-                    defaultValue={ser.domain ?? ''}
-                    key={`${ser.lineNumber}-dom-${ser.domain ?? ''}`}
-                    placeholder="domain=0:2"
-                    onKeyDown={commitOnEnter}
-                    onBlur={(e) => {
-                      const next = e.target.value;
-                      if (next.trim() === (ser.domain ?? '')) return;
-                      const res = patchAxisSeriesLiteralInSource(
-                        source,
-                        selectedPackageObject.objectId,
-                        ser.seriesIndex,
-                        { domain: next }
-                      );
-                      if (res.ok) onApplyDirectSourcePatch(res.nextSource, `Обновлён domain серии #${ser.seriesIndex + 1}`);
-                    }}
-                    className="px-1.5 py-0.5 rounded bg-[var(--tz-window)] border border-[var(--tz-outline)] font-mono"
-                  />
-                  <input
-                    type="text"
-                    defaultValue={ser.samples ?? ''}
-                    key={`${ser.lineNumber}-smp-${ser.samples ?? ''}`}
-                    placeholder="samples"
-                    onKeyDown={commitOnEnter}
-                    onBlur={(e) => {
-                      const next = e.target.value;
-                      if (next.trim() === (ser.samples ?? '')) return;
-                      const res = patchAxisSeriesLiteralInSource(
-                        source,
-                        selectedPackageObject.objectId,
-                        ser.seriesIndex,
-                        { samples: next }
-                      );
-                      if (res.ok) onApplyDirectSourcePatch(res.nextSource, `Обновлён samples серии #${ser.seriesIndex + 1}`);
-                    }}
-                    className="px-1.5 py-0.5 rounded bg-[var(--tz-window)] border border-[var(--tz-outline)] font-mono"
-                  />
-                  <input
-                    type="text"
-                    defaultValue={ser.color ?? ''}
-                    key={`${ser.lineNumber}-col-${ser.color ?? ''}`}
-                    placeholder="color"
-                    onKeyDown={commitOnEnter}
-                    onBlur={(e) => {
-                      const next = e.target.value;
-                      if (next.trim() === (ser.color ?? '')) return;
-                      const res = patchAxisSeriesLiteralInSource(
-                        source,
-                        selectedPackageObject.objectId,
-                        ser.seriesIndex,
-                        { color: next }
-                      );
-                      if (res.ok) onApplyDirectSourcePatch(res.nextSource, `Обновлён color серии #${ser.seriesIndex + 1}`);
-                    }}
-                    className="px-1.5 py-0.5 rounded bg-[var(--tz-window)] border border-[var(--tz-outline)] font-mono"
-                  />
-                  <input
-                    type="text"
-                    defaultValue={ser.mark ?? ''}
-                    key={`${ser.lineNumber}-mrk-${ser.mark ?? ''}`}
-                    placeholder="mark=*"
-                    onKeyDown={commitOnEnter}
-                    onBlur={(e) => {
-                      const next = e.target.value;
-                      if (next.trim() === (ser.mark ?? '')) return;
-                      const res = patchAxisSeriesLiteralInSource(
-                        source,
-                        selectedPackageObject.objectId,
-                        ser.seriesIndex,
-                        { mark: next }
-                      );
-                      if (res.ok) onApplyDirectSourcePatch(res.nextSource, `Обновлён mark серии #${ser.seriesIndex + 1}`);
-                    }}
-                    className="px-1.5 py-0.5 rounded bg-[var(--tz-window)] border border-[var(--tz-outline)] font-mono"
-                  />
-                  <input
-                    type="text"
-                    defaultValue={ser.lineWidth ?? ''}
-                    key={`${ser.lineNumber}-lw-${ser.lineWidth ?? ''}`}
-                    placeholder="line width=1pt"
-                    onKeyDown={commitOnEnter}
-                    onBlur={(e) => {
-                      const next = e.target.value;
-                      if (next.trim() === (ser.lineWidth ?? '')) return;
-                      const res = patchAxisSeriesLiteralInSource(
-                        source,
-                        selectedPackageObject.objectId,
-                        ser.seriesIndex,
-                        { lineWidth: next }
-                      );
-                      if (res.ok) onApplyDirectSourcePatch(res.nextSource, `Обновлён line width серии #${ser.seriesIndex + 1}`);
-                    }}
-                    className="col-span-2 px-1.5 py-0.5 rounded bg-[var(--tz-window)] border border-[var(--tz-outline)] font-mono"
-                  />
+                  {AXIS_SERIES_FIELDS.map(([key, placeholder]) => {
+                    const value = ser[key] ?? '';
+                    return (
+                      <input
+                        key={`${key}-${value}`}
+                        type="text"
+                        aria-label={`Серия #${ser.seriesIndex + 1}, ${placeholder}`}
+                        defaultValue={value}
+                        placeholder={placeholder}
+                        disabled={!sourceEdit}
+                        onKeyDown={commitOnEnter}
+                        onBlur={(event) => {
+                          const input = event.currentTarget;
+                          const next = input.value.trim();
+                          if (next === value) return;
+                          if (sourceEdit) {
+                            const result = patchAxisSeriesLiteralInSource(
+                              source, selectedPackageObject.objectId, ser.seriesIndex, { [key]: next }
+                            );
+                            if (result.ok && sourceEdit.apply(result.nextSource, `Обновлена серия #${ser.seriesIndex + 1}`)) return;
+                          }
+                          input.value = value;
+                        }}
+                        className={`${key === 'lineWidth' ? 'col-span-2 ' : ''}px-1.5 py-0.5 rounded bg-[var(--tz-window)] border border-[var(--tz-outline)] font-mono`}
+                      />
+                    );
+                  })}
                 </div>
               </div>
             ))}

@@ -1626,6 +1626,7 @@ export default function App() {
       txStateRef.current = freshTx;
       liveSourceRef.current = { source: doc.source, revision: 1 };
       setTxState(freshTx);
+      setCheckedInspectorSelection(null);
       if (initialOwned.length > 0) {
         const firstId = initialOwned[0].id;
         setSelectedPrimitiveId(firstId);
@@ -1639,6 +1640,11 @@ export default function App() {
         setSelectedPrimitiveId(null);
         setSelectedPrimitiveIds([]);
         setSelectedPackageObjectId(firstClean?.objectId ?? null);
+        if (firstClean?.kind === 'pgfplots-axis') {
+          setCheckedInspectorSelection({
+            kind: 'package', id: firstClean.objectId, specimenId: doc.id, entry: getActiveSourceEntry(freshTx),
+          });
+        }
         setSelectedCstStatementId(null);
         setActiveLine(firstClean?.startLine ?? 1);
       }
@@ -1790,13 +1796,20 @@ export default function App() {
         pushSourceChange(res.nextSource, res.summaryRu);
         setSelectedPrimitiveId(null);
         setSelectedPrimitiveIds([]);
-        setSelectedPackageObjectId(`pkg-L${res.insertedLine}`);
+        const id = `pkg-L${res.insertedLine}`;
+        setSelectedPackageObjectId(id);
+        setSelectedCstStatementId(null);
+        const selectedAxis = (toolId === 'pkg:pgfplots-axis' || toolId === 'pkg:pgfplots-series') &&
+          parseScenePackageObjects(res.nextSource).some((object) => object.objectId === id && object.kind === 'pgfplots-axis');
+        setCheckedInspectorSelection(selectedAxis
+          ? { kind: 'package', id, specimenId, entry: getActiveSourceEntry(txStateRef.current) }
+          : null);
         setActiveLine(res.insertedLine);
         setActiveTool('select');
       }
       setToastBanner(res.summaryRu);
     },
-    [pushSourceChange, source]
+    [pushSourceChange, source, specimenId]
   );
 
   const handleMovePackageObjectCm = useCallback(

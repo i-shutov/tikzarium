@@ -962,6 +962,116 @@ test('SV-010 exposes the intersection inside axis and edits only its linked labe
   }
 });
 
+test('Series edits keep the selected addplot when another starts on the same line', () => {
+  const source = [
+    '\\begin{tikzpicture}',
+    '\\begin{axis}',
+    '  \\addplot[samples=10] {x}; \\addplot+[',
+    '    domain=0:2, samples=20,',
+    '    color=blue',
+    '  ] {sin(x)}; \\addplot3[samples=30] {x^2}; % соседние команды',
+    '\\end{axis}',
+    '\\end{tikzpicture}',
+  ].join('\r\n').replace('domain=0:2, samples=20,\r\n', 'domain=0:2, samples=20,\n');
+  const axis = parseScenePackageObjects(source).find(({ kind }) => kind === 'pgfplots-axis');
+  assert.ok(axis);
+  const series = scanAxisSeriesLiterals(source, axis.objectId);
+  assert.deepEqual(series.map(({ samples }) => samples), ['10', '20', '30']);
+  const result = patchAxisSeriesLiteralInSource(source, axis.objectId, series[1].seriesIndex, { samples: '25' });
+  assert.ok(result.ok && result.inversePatch);
+  assert.equal(result.nextSource, source.replace('samples=20', 'samples=25'));
+  assert.equal(applyCheckedSourcePatch(result.nextSource, result.inversePatch).nextSource, source);
+  assert.equal(patchAxisSeriesLiteralInSource(result.nextSource, axis.objectId, series[1].seriesIndex,
+    { samples: '26' }, result.beforeDigest).ok, false);
+});
+
+test('Series resolves only active plots and preserves comments at exact PGF key values', () => {
+  const first = '\\addplot[/pgfplots/samples=10 % измеренная сетка\n, domain=0:2] {x};';
+  const hidden = [
+    '\\iffalse \\addplot[samples=20] {x^2}; \\fi',
+    '\\def\\Later{\\addplot[samples=20] {x^2};}',
+    '\\verb|\\addplot[samples=20] {x^2};|',
+    '\\foreach \\n in {1,2} {\\addplot[samples=20] {x^2};}',
+  ];
+  for (const fragment of hidden) {
+    const source = `\\begin{tikzpicture}\n\\begin{axis}\n${first} ${fragment}\n\\end{axis}\n\\end{tikzpicture}\n`;
+    const axis = parseScenePackageObjects(source).find(({ kind }) => kind === 'pgfplots-axis');
+    assert.ok(axis);
+    assert.deepEqual(scanAxisSeriesLiterals(source, axis.objectId).map(({ samples }) => samples), ['10']);
+    const edited = patchAxisSeriesLiteralInSource(source, axis.objectId, 0, { samples: '25' });
+    assert.ok(edited.ok);
+    assert.equal(edited.nextSource, source.replace('samples=10', 'samples=25'));
+    assert.equal(patchAxisSeriesLiteralInSource(source, axis.objectId, 1, { samples: '25' }).ok, false);
+    const duplicate = source.replace('/pgfplots/samples=10', 'samples=8, /pgfplots/samples=10');
+    assert.equal(patchAxisSeriesLiteralInSource(duplicate, axis.objectId, 0, { samples: '25' }).ok, false);
+  }
+
+  const axisSource = (body: string) => `\\begin{tikzpicture}\n\\begin{axis}\n${body}\n\\end{axis}\n\\end{tikzpicture}\n`;
+  const source = axisSource(first + '\n\\iffalse\n\\addplot[samples=20]\n\\fi\n\\addplot[samples=30] {x^2};');
+  const axis = parseScenePackageObjects(source).find(({ kind }) => kind === 'pgfplots-axis');
+  assert.ok(axis);
+  const series = scanAxisSeriesLiterals(source, axis.objectId);
+  assert.deepEqual(series.map(({ samples }) => samples), ['10', '30']);
+  const edited = patchAxisSeriesLiteralInSource(source, axis.objectId, series[1].seriesIndex, { samples: '35' });
+  assert.equal(edited.nextSource, source.replace('samples=30', 'samples=35'));
+  const unusable = [
+    axisSource('\\def\\addplot#1;{}\n\\addplot[samples=30] {x^2};'),
+    axisSource('\\addplot33[samples=30] {x^2};'),
+  ];
+  assert.deepEqual(unusable.map((text) => scanAxisSeriesLiterals(text, axis.objectId)), [[], []]);
+});
+
+test('SV-011 changes the marker radius without detaching it from the computed intersection', () => {
+  const source = fs.readFileSync(new URL(
+    '../../../../roadmap/Tikzarium_Scientific_142_R4/fixtures/SR/SV-011/figure.tex',
+    import.meta.url
+  ), 'utf8');
+  for (const text of [source, source.replaceAll('\n', '\r\n')]) {
+    const intersection = parseScenePackageObjects(text).find(({ kind }) => kind === 'tikz-intersections');
+    assert.ok(intersection?.sourceOnly);
+    const marker = intersection.props?.intersectionMarker;
+    assert.ok(marker);
+    assert.deepEqual([marker.value, marker.point, marker.anchor], ['2pt', 'op1', 'intersection-1']);
+    const edited = patchPackageObjectInSource(text, intersection.objectId, { intersectionMarkerRadius: '3pt' });
+    assert.ok(edited.ok && edited.inversePatch);
+    assert.equal(edited.nextSource, text.replace('circle (2pt)', 'circle (3pt)'));
+    assert.equal(edited.inversePatch.expectedText, '3pt');
+    assert.equal(applyCheckedSourcePatch(edited.nextSource, edited.inversePatch).nextSource, text);
+    for (const radius of ['0pt', '-2pt', '2px']) {
+      assert.equal(patchPackageObjectInSource(text, intersection.objectId, { intersectionMarkerRadius: radius }).ok, false);
+    }
+  }
+});
+
+test('axis intersection marker edits require one producer, alias, and direct literal circle', () => {
+  const producer = '\\path [name intersections={of=A and B}];';
+  const alias = '\\coordinate (op1) at (intersection-1);';
+  const marker = '\\fill [red] (op1) circle (2pt);';
+  const wrapped = (body: string) => '\\begin{tikzpicture}\n\\begin{axis}\n' +
+    body + '\n\\end{axis}\n\\end{tikzpicture}\n';
+  const readMarker = (body: string) => parseScenePackageObjects(wrapped(body))
+    .find(({ kind }) => kind === 'tikz-intersections')?.props?.intersectionMarker;
+  assert.equal(readMarker([producer, alias, marker].join('\n'))?.value, '2pt');
+  const ambiguous = [
+    [producer, producer, alias, marker],
+    [producer, alias, '\\coordinate (op1) at (origin);', marker],
+    [producer, alias, '\\coordinate (intersection-1) at (origin);', marker],
+    [producer, alias, marker, marker],
+    [producer, alias, marker, marker.replace('2pt', '\\Radius')],
+    [producer, alias, marker, '\\fill[red] (op1) circle[radius=1pt];'],
+    [producer, alias, '\\iffalse', marker, '\\fi'],
+    [producer, alias, marker.replace('2pt', '\\Radius')],
+    [producer, alias, '\\def\\fill#1;{}', marker],
+    [producer, alias, '\\node[alias=op1] at (0,0) {};', marker],
+    [producer, alias, '\\node[label={[red]left:A}] (op1) at (0,0) {};', marker],
+    [producer, alias, '\\draw (0,0) node[label={[red]left:A}] (op1) {};', marker],
+    [producer, alias, '\\def\\path#1;{}', marker],
+    [producer, alias, marker.replace('[red]', '[red,name prefix=other]')],
+  ];
+  assert.deepEqual(ambiguous.map((statements) => readMarker(statements.join('\n'))),
+    ambiguous.map(() => undefined));
+});
+
 test('axis intersections require a direct unambiguous key and matching label point', () => {
   const path = '\\path [name intersections={of=curve and xaxis, by=c}]\n' +
     '  node[below right] at (c) {$R_0$};';

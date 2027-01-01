@@ -1397,7 +1397,6 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                   selectedPackageObject={selectedPackageObject}
                   source={source}
                   onPatchPackageObject={onPatchPackageObject}
-                  onApplyDirectSourcePatch={onApplyDirectSourcePatch}
                   sourceEdit={checkedPackageSourceEdit}
                 />
 

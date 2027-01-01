@@ -29,7 +29,7 @@ import {
   findStatementEnd, matchBeginOrEndEnv, readControlWord, skipWsAndComments, trySkipVerb, trySkipVerbatimEnv,
 } from './tikz-cst/lexer';
 import { parseTikzCst } from './tikz-cst/parser';
-import { parsePgfKeysAst } from './tikz-cst/pgfkeysCascade';
+import { parsePgfKeysAst, patchPgfKeyInBracket } from './tikz-cst/pgfkeysCascade';
 import type { CharSpan, TikzStatement } from './tikz-cst/model';
 
 export type RoadmapStageId =
@@ -428,6 +428,7 @@ export interface PackageObjectSemanticProps {
   byNames?: string;
   intersectionPrefix?: string;
   intersectionLabel?: { value: IntersectionLabelPosition; start: number };
+  intersectionMarker?: { value: string; start: number; point: string; anchor: string };
   // SC-GEO-008: tikz-pic-angle
   picKind?: 'angle' | 'right angle';
   vA?: string;
@@ -1235,6 +1236,61 @@ function readAxisIntersection(syntax: string, statement: TikzStatement) {
     ? { value: label[2] as IntersectionLabelPosition, start: optionsSpan.end + label[1].length }
     : undefined;
   return { ix, labelPosition };
+}
+
+function readIntersectionMarker(
+  syntax: string,
+  axis: TikzStatement,
+  intersection: TikzStatement,
+  ix: ParsedIntersectionsInfo,
+  markerRedefinedAt: number
+): PackageObjectSemanticProps['intersectionMarker'] {
+  // The implicit PGF name has one producer in this axis. Another intersection
+  // or an explicit name can change which computed coordinate the alias resolves to.
+  const axisSyntax = syntax.slice(axis.span.start, axis.span.end);
+  if (ix.intersectionPrefix !== undefined || ix.byNames !== undefined ||
+      [...axisSyntax.matchAll(/\bname\s+intersections\b/g)].length !== 1 ||
+      /\b(?:alias|name\s+(?:prefix|suffix))\s*=/.test(syntax.slice(0, axis.span.end))) return;
+  const anchor = 'intersection-1';
+  const aliases = axis.children.flatMap((statement) => {
+    if (statement.head !== '\\coordinate' || statement.decidability !== 'class-a' ||
+        statement.span.start < intersection.span.end) return [];
+    const text = syntax.slice(statement.span.start, statement.span.end);
+    const match = /^\\coordinate\s*\(\s*([A-Za-z][A-Za-z0-9_:-]*)\s*\)\s*at\s*\(\s*intersection-1\s*\)\s*;$/.exec(text);
+    return match ? [{ point: match[1], end: statement.span.end }] : [];
+  });
+  if (aliases.length !== 1) return;
+  const [{ point, end }] = aliases;
+  if (axis.children.some((statement) => statement.nodeName === anchor ||
+      (statement.nodeName === point && statement.span.end !== end))) return;
+  // Named inline nodes can shadow the alias too, with balanced options before their name.
+  const escapedPoint = point.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const declaredName = new RegExp(`^\\(\\s*(${escapedPoint}|intersection-1)\\s*\\)`);
+  const names: string[] = [];
+  for (const token of axisSyntax.matchAll(/\\(?:node|coordinate)(?![A-Za-z@])|\b(?:node|coordinate)(?=[\s[(])/g)) {
+    let pos = skipWsAndComments(axisSyntax, token.index + token[0].length, axisSyntax.length);
+    if (axisSyntax[pos] === '[') {
+      const options = extractBalancedBrackets(axisSyntax, pos);
+      if (!options) return;
+      pos = skipWsAndComments(axisSyntax, options.endIdx + 1, axisSyntax.length);
+    }
+    const name = declaredName.exec(axisSyntax.slice(pos));
+    if (name) names.push(name[1]);
+  }
+  if (names.length !== 1 || names[0] !== point) return;
+  const circles = new RegExp(`\\(\\s*${escapedPoint}\\s*\\)\\s*circle\\b`, 'g');
+  if ([...axisSyntax.matchAll(circles)].length !== 1) return;
+
+  const markers = axis.children.flatMap((statement) => {
+    if (statement.head !== '\\fill' || statement.decidability !== 'class-a' ||
+        statement.span.start < end || statement.span.start >= markerRedefinedAt) return [];
+    const start = statement.optionsSpan?.end ?? statement.span.start + statement.head.length;
+    const tail = syntax.slice(start, statement.span.end);
+    const match = /^(\s*\(\s*([A-Za-z][A-Za-z0-9_:-]*)\s*\)\s*circle\s*\(\s*)(\d+(?:\.\d+)?(?:pt|mm|cm))\s*\)\s*;$/.exec(tail);
+    if (!match || match[2] !== point || !Number.isFinite(parseFloat(match[3])) || parseFloat(match[3]) <= 0) return [];
+    return [{ value: match[3], start: start + match[1].length, point, anchor }];
+  });
+  return markers.length === 1 ? markers[0] : undefined;
 }
 
 interface ParsedDimlineInfo {
@@ -2175,7 +2231,10 @@ function resolveObjectCommandSpan(
 function parseActivePackageCst(source: string) {
   const cst = parseTikzCst(source);
   const statements = new Map<number, TikzStatement>();
-  const result = { statements, syntax: '', picRedefinedAt: source.length, pathRedefinedAt: source.length };
+  const result = {
+    statements, syntax: '', picRedefinedAt: source.length, pathRedefinedAt: source.length,
+    markerRedefinedAt: source.length, addplotRedefinedAt: source.length,
+  };
   if (cst.truncated) return result;
   const syntax = maskCommentsPreservingOffsets(source);
   const preamble = cst.preamble.map(({ span }) => span);
@@ -2184,7 +2243,7 @@ function parseActivePackageCst(source: string) {
     !isEscapedByBackslash(syntax, index) &&
     !preamble.some(({ start, end }) => start <= index && index < end)
   )?.index ?? source.length;
-  const redefinitions = [...syntax.matchAll(/\\(?:[egx]?def|let|newcommand|renewcommand|providecommand|DeclareRobustCommand)\b\s*\*?\s*(?:\{\s*)?\\(pic|path)(?![A-Za-z@])/g)]
+  const redefinitions = [...syntax.matchAll(/\\(?:[egx]?def|let|newcommand|renewcommand|providecommand|DeclareRobustCommand)\b\s*\*?\s*(?:\{\s*)?\\(pic|path|coordinate|fill|addplot)(?![A-Za-z@])/g)]
     .filter(({ index }) => !isEscapedByBackslash(syntax, index));
   const visit = (owned: TikzStatement[]) => {
     for (const statement of owned) {
@@ -2207,6 +2266,8 @@ function parseActivePackageCst(source: string) {
     syntax,
     picRedefinedAt: redefinitions.find((item) => item[1] === 'pic')?.index ?? source.length,
     pathRedefinedAt: redefinitions.find((item) => item[1] === 'path')?.index ?? source.length,
+    markerRedefinedAt: redefinitions.find((item) => item[1] === 'coordinate' || item[1] === 'fill')?.index ?? source.length,
+    addplotRedefinedAt: redefinitions.find((item) => item[1] === 'addplot')?.index ?? source.length,
   };
 }
 
@@ -2466,6 +2527,8 @@ export function parseScenePackageObjects(source: string): RecognizedPackageObjec
                 byNames: ix.byNames,
                 intersectionPrefix: ix.intersectionPrefix,
                 intersectionLabel: labelPosition,
+                intersectionMarker: readIntersectionMarker(packageCst.syntax, axis, path, ix,
+                  Math.min(packageCst.pathRedefinedAt, packageCst.markerRedefinedAt)),
               },
             });
           }
@@ -3431,6 +3494,7 @@ export interface PackageObjectSemanticPatch {
   byNames?: string;
   intersectionPrefix?: string;
   intersectionLabelPosition?: IntersectionLabelPosition;
+  intersectionMarkerRadius?: string;
   // SC-GEO-008: tikz-pic-angle
   angleRadius?: string;
   angleEccentricity?: string;
@@ -3469,20 +3533,30 @@ export function patchPackageObjectInSource(
     return { ok: false, nextSource: source, summaryRu: 'Объект не найден.' };
   }
   if (obj.kind === 'tikz-intersections' && obj.commandSpan) {
-    const label = obj.props?.intersectionLabel;
-    const position = patch.intersectionLabelPosition;
-    if (!label || !position || !INTERSECTION_LABEL_POSITIONS.includes(position) ||
-        patch.ofA !== undefined || patch.ofB !== undefined || patch.byNames !== undefined ||
+    if (patch.ofA !== undefined || patch.ofB !== undefined || patch.byNames !== undefined ||
         patch.intersectionPrefix !== undefined) {
-      return { ok: false, nextSource: source, summaryRu: 'Для пересечения в оси доступно положение однозначно связанной подписи.' };
+      return { ok: false, nextSource: source, summaryRu: 'Имена путей и точки пересечения сохранены.' };
+    }
+    const radius = patch.intersectionMarkerRadius;
+    if (radius !== undefined && typeof radius !== 'string') {
+      return { ok: false, nextSource: source, summaryRu: 'Укажите положительный радиус в pt, mm или cm.' };
+    }
+    const editingMarker = radius !== undefined;
+    const literal = editingMarker ? obj.props?.intersectionMarker : obj.props?.intersectionLabel;
+    const value = editingMarker ? radius.trim() : patch.intersectionLabelPosition;
+    const invalidMarker = editingMarker && (!value || !SAFE_ARROW_DIM_RE.test(value) ||
+      !Number.isFinite(parseFloat(value)) || parseFloat(value) <= 0 || patch.intersectionLabelPosition !== undefined);
+    if (!literal || !value || invalidMarker ||
+        (!editingMarker && !INTERSECTION_LABEL_POSITIONS.some((position) => position === value))) {
+      return { ok: false, nextSource: source, summaryRu: 'Выберите однозначно связанную подпись или положительный радиус маркера в pt, mm или cm.' };
     }
     const res = applyCheckedSourcePatch(source, {
-      startOffset: label.start,
-      endOffset: label.start + label.value.length,
-      expectedText: label.value,
-      replacement: position,
+      startOffset: literal.start,
+      endOffset: literal.start + literal.value.length,
+      expectedText: literal.value,
+      replacement: value,
       lineEndingPolicy: 'exact',
-      descriptionRu: 'Изменено положение подписи пересечения',
+      descriptionRu: editingMarker ? 'Изменён радиус маркера пересечения' : 'Изменено положение подписи пересечения',
     });
     return {
       ok: res.ok,
@@ -4398,6 +4472,37 @@ export interface AxisSeriesLiteralItem {
   formulaPreview: string;
 }
 
+const SERIES_HEAD_RE = /^\\addplot3?\+?(?![A-Za-z0-9@])/;
+
+function activeAxisPlotStatements(source: string, axisStartLine: number, blockLines: string[]) {
+  const starts = computeLineStarts(source);
+  const firstLine = blockLines[0];
+  const axisStart = starts[axisStartLine - 1] + firstLine.length - firstLine.trimStart().length;
+  const { statements, addplotRedefinedAt } = parseActivePackageCst(source);
+  const axis = statements.get(axisStart);
+  const plots = new Map<number, TikzStatement>();
+  if (axis?.kind !== 'axis') return plots;
+  const legacy = collectMultilineAddplotStatements(blockLines);
+  const legacyIndices = new Map(legacy.map((plot, index) =>
+    [starts[axisStartLine - 1 + plot.startLineOffset] + plot.startColumn, index]));
+  let nextIndex = legacy.length;
+  for (const statement of axis.children) {
+    if (statement.decidability !== 'class-a' || statement.span.start >= addplotRedefinedAt ||
+        (statement.head !== '\\addplot' && statement.head !== '\\addplot3')) continue;
+    const text = maskCommentsPreservingOffsets(source.slice(statement.span.start, statement.span.end));
+    if (!SERIES_HEAD_RE.test(text) || /\bfill\s+between\s*\[/.test(text)) continue;
+    // Keep indices used by existing callers when the line scan found the same
+    // owner. CST can also recover a direct plot missed after an opaque fragment.
+    const index = legacyIndices.get(statement.span.start) ?? nextIndex++;
+    plots.set(index, statement);
+  }
+  return plots;
+}
+
+function normalizedSeriesKey(keyName: string): string {
+  return keyName.replace(/^\/pgfplots\//, '').replace(/\s+/g, ' ');
+}
+
 export function scanAxisSeriesLiterals(
   source: string,
   axisObjectId: string
@@ -4407,12 +4512,11 @@ export function scanAxisSeriesLiterals(
   if (!axisObj) return [];
   const lines = source.split(/\r?\n/);
   const blockLines = lines.slice(axisObj.startLine - 1, axisObj.endLine);
-  const stmts = collectMultilineAddplotStatements(blockLines);
+  const active = activeAxisPlotStatements(source, axisObj.startLine, blockLines);
   const items: AxisSeriesLiteralItem[] = [];
-  for (let idx = 0; idx < stmts.length; idx++) {
-    const { startLineOffset, statement } = stmts[idx];
-    if (/\bfill\s+between\s*\[/.test(statement)) continue;
-    const head = /^\\addplot3?\+?/.exec(statement);
+  for (const [seriesIndex, plot] of active) {
+    const statement = maskCommentsPreservingOffsets(source.slice(plot.span.start, plot.span.end));
+    const head = SERIES_HEAD_RE.exec(statement);
     if (!head) continue;
     let pos = head[0].length;
     while (pos < statement.length && /\s/.test(statement[pos])) pos++;
@@ -4427,14 +4531,19 @@ export function scanAxisSeriesLiterals(
     const bareColor = splitTopLevelCsv(opts)
       .map((p) => p.trim())
       .find((p) => /^[a-zA-Z]+(?:![a-zA-Z0-9!]+)?$/.test(p) && !/^(smooth|thick|thin|semithick|dashed|dotted|solid|forget)$/.test(p));
+    const options = parsePgfKeysAst(opts);
+    const optionValue = (key: string) => {
+      const entries = options.filter((entry) => normalizedSeriesKey(entry.keyName) === key);
+      return entries.length === 1 && !entries[0].handler ? entries[0].valueRaw : undefined;
+    };
     items.push({
-      seriesIndex: idx,
-      lineNumber: axisObj.startLine + startLineOffset,
-      domain: parseOptionValue(opts, 'domain'),
-      samples: parseOptionValue(opts, 'samples'),
-      lineWidth: parseOptionValue(opts, 'line width'),
-      color: parseOptionValue(opts, 'color') ?? bareColor,
-      mark: parseOptionValue(opts, 'mark'),
+      seriesIndex,
+      lineNumber: plot.span.lineStart,
+      domain: optionValue('domain'),
+      samples: optionValue('samples'),
+      lineWidth: optionValue('line width'),
+      color: optionValue('color') ?? bareColor,
+      mark: optionValue('mark'),
       formulaPreview: statement.slice(pos).replace(/\s+/g, ' ').trim().slice(0, 48),
     });
   }
@@ -4458,33 +4567,41 @@ export function patchAxisSeriesLiteralInSource(
   const objs = parseScenePackageObjects(source);
   const axisObj = objs.find((o) => o.objectId === axisObjectId && o.kind === 'pgfplots-axis');
   if (!axisObj) return { ok: false, nextSource: source, errorRu: 'Окружение axis не найдено.' };
-  const eol = detectDocumentLineEnding(source);
   const lines = source.split(/\r?\n/);
   const blockLines = lines.slice(axisObj.startLine - 1, axisObj.endLine);
-  const stmts = collectMultilineAddplotStatements(blockLines);
-  const target = stmts[seriesIndex];
-  if (!target) return { ok: false, nextSource: source, errorRu: 'Серия \\addplot не найдена.' };
-
-  const startLine1 = axisObj.startLine + target.startLineOffset;
-  let endLine1 = startLine1;
-  for (let k = target.startLineOffset; k < blockLines.length; k++) {
-    endLine1 = axisObj.startLine + k;
-    if (stripInlineTexComment(blockLines[k]).includes(';')) break;
+  const target = activeAxisPlotStatements(source, axisObj.startLine, blockLines).get(seriesIndex);
+  if (!target) return { ok: false, nextSource: source, errorRu: 'Прямая серия \\addplot в оси не найдена.' };
+  const { start, end } = target.span;
+  const rawSlice = source.slice(start, end);
+  const maskedSlice = maskCommentsPreservingOffsets(rawSlice);
+  const head = SERIES_HEAD_RE.exec(maskedSlice);
+  if (!head || /\bfill\s+between\s*\[/.test(maskedSlice)) {
+    return { ok: false, nextSource: source, errorRu: 'Редактируемая команда \\addplot не сопоставлена.' };
   }
 
-  const rawSlice = lines.slice(startLine1 - 1, endLine1).join(eol);
-  const maskedSlice = maskCommentsPreservingOffsets(rawSlice);
-  const head = /\\addplot3?\+?/.exec(maskedSlice);
-  if (!head) return { ok: false, nextSource: source, errorRu: 'Команда \\addplot не сопоставлена.' };
-
-  const headEnd = head.index + head[0].length;
+  const headEnd = head[0].length;
   let optPos = headEnd;
   while (optPos < maskedSlice.length && /\s/.test(maskedSlice[optPos])) optPos++;
   const hasBrackets = maskedSlice[optPos] === '[';
   const br = hasBrackets ? extractBalancedBrackets(maskedSlice, optPos) : null;
   if (hasBrackets && !br) return { ok: false, nextSource: source, errorRu: 'Несбалансированные скобки в \\addplot[...].' };
 
-  let opts = br ? rawSlice.slice(optPos + 1, br.endIdx) : '';
+  let opts = br ? rawSlice.slice(optPos, br.endIdx + 1) : '[]';
+  const comments = (text: string) => text.split(/\r?\n/)
+    .map((line) => splitInlineTexCommentRaw(line).comment)
+    .filter(Boolean)
+    .join('\n');
+  const updateOpt = (key: string, value: string): string | null => {
+    const entries = parsePgfKeysAst(opts.slice(1, -1));
+    const matches = entries.filter((entry) => normalizedSeriesKey(entry.keyName) === key);
+    if (matches.length > 1 || matches[0]?.handler || entries.some(({ keyRaw }) => keyRaw.endsWith('/.cd'))) {
+      return `Параметр «${key}» задан неоднозначно.`;
+    }
+    const next = patchPgfKeyInBracket(opts, matches[0]?.keyRaw ?? key, value || null);
+    if (comments(next) !== comments(opts)) return `Правка «${key}» затрагивает комментарий.`;
+    opts = next;
+    return null;
+  };
   const validateOpt = (val: string, label: string): string | null => {
     if (!isBalancedOptionValue(val) || /[,[\]]/.test(val)) {
       return `Недопустимое значение ${label}=«${val}».`;
@@ -4493,49 +4610,36 @@ export function patchAxisSeriesLiteralInSource(
   };
   if (patch.domain !== undefined) {
     const d = patch.domain.trim();
-    if (d === '') opts = removeKeyFromOptionList(opts, 'domain');
-    else {
-      const err = validateOpt(d, 'domain');
-      if (err) return { ok: false, nextSource: source, errorRu: err };
-      opts = upsertKeyInOptionList(opts, 'domain', d);
-    }
+    const err = (d && validateOpt(d, 'domain')) || updateOpt('domain', d);
+    if (err) return { ok: false, nextSource: source, errorRu: err };
   }
   if (patch.samples !== undefined) {
     const s = patch.samples.trim();
-    if (s === '') opts = removeKeyFromOptionList(opts, 'samples');
-    else if (!/^\d+$/.test(s) || Number(s) < 2 || Number(s) > 10000) {
+    if (s && (!/^\d+$/.test(s) || Number(s) < 2 || Number(s) > 10000)) {
       return { ok: false, nextSource: source, errorRu: 'samples должен быть целым числом 2..10000.' };
-    } else opts = upsertKeyInOptionList(opts, 'samples', s);
+    }
+    const err = updateOpt('samples', s);
+    if (err) return { ok: false, nextSource: source, errorRu: err };
   }
   if (patch.lineWidth !== undefined) {
     const lw = patch.lineWidth.trim();
-    if (lw === '') opts = removeKeyFromOptionList(opts, 'line width');
-    else if (!SAFE_ARROW_DIM_RE.test(lw) || !(parseFloat(lw) > 0)) {
+    if (lw && (!SAFE_ARROW_DIM_RE.test(lw) || !(parseFloat(lw) > 0))) {
       return { ok: false, nextSource: source, errorRu: `Недопустимая толщина line width=«${lw}».` };
-    } else opts = upsertKeyInOptionList(opts, 'line width', lw);
+    }
+    const err = updateOpt('line width', lw);
+    if (err) return { ok: false, nextSource: source, errorRu: err };
   }
   if (patch.color !== undefined) {
     const col = patch.color.trim();
-    if (col === '') opts = removeKeyFromOptionList(opts, 'color');
-    else {
-      const err = validateOpt(col, 'color');
-      if (err) return { ok: false, nextSource: source, errorRu: err };
-      opts = upsertKeyInOptionList(opts, 'color', col);
-    }
+    const err = (col && validateOpt(col, 'color')) || updateOpt('color', col);
+    if (err) return { ok: false, nextSource: source, errorRu: err };
   }
   if (patch.mark !== undefined) {
     const mk = patch.mark.trim();
-    if (mk === '') opts = removeKeyFromOptionList(opts, 'mark');
-    else {
-      const err = validateOpt(mk, 'mark');
-      if (err) return { ok: false, nextSource: source, errorRu: err };
-      opts = upsertKeyInOptionList(opts, 'mark', mk);
-    }
+    const err = (mk && validateOpt(mk, 'mark')) || updateOpt('mark', mk);
+    if (err) return { ok: false, nextSource: source, errorRu: err };
   }
 
-  const nextSlice = br
-    ? rawSlice.slice(0, optPos + 1) + opts + rawSlice.slice(br.endIdx)
-    : rawSlice.slice(0, headEnd) + `[${opts}]` + rawSlice.slice(headEnd);
   if (expectedDigest && computeSourceDigest(source) !== expectedDigest) {
     return {
       ok: false,
@@ -4543,13 +4647,16 @@ export function patchAxisSeriesLiteralInSource(
       errorRu: 'Устаревший дайджест исходника при обновлении серии \\addplot.',
     };
   }
-  const res = applyCheckedLineRangePatch(
-    source,
-    startLine1,
-    endLine1,
-    nextSlice.split(eol),
-    `Обновлены параметры серии \\addplot #${seriesIndex + 1}`
-  );
+  const optionStart = br ? optPos : headEnd;
+  const optionEnd = br ? br.endIdx + 1 : headEnd;
+  const res = applyCheckedSourcePatch(source, {
+    startOffset: start + optionStart,
+    endOffset: start + optionEnd,
+    expectedText: rawSlice.slice(optionStart, optionEnd),
+    replacement: !br && opts === '[]' ? '' : opts,
+    descriptionRu: `Обновлены параметры серии \\addplot #${seriesIndex + 1}`,
+    lineEndingPolicy: 'exact',
+  });
   return {
     ok: res.ok,
     nextSource: res.nextSource,
