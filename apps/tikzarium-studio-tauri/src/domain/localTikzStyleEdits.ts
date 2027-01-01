@@ -1,5 +1,6 @@
 import { parseActivePackageCst } from './packageCanvasSemantics';
 import { applyCheckedSourcePatch } from './sourcePatchEngine';
+import { isEscapedAt } from './tikz-cst/lexer';
 import type { TikzStatement } from './tikz-cst/model';
 import { parsePgfKeysAst, stripOuterBraces } from './tikz-cst/pgfkeysCascade';
 import type { PgfKeyEntry } from './tikz-cst/pgfkeysCascade';
@@ -18,9 +19,11 @@ interface StyleField {
   start: number;
   end: number;
   inheritedFrom?: string;
+  boundedDimension?: true;
 }
 
-const DIMENSION = /^(?:\d+(?:\.\d+)?|\.\d+)(?:pt|bp|mm|cm|in)$/;
+const DIMENSION = /^(\d+(?:\.\d+)?|\.\d+)(pt|bp|mm|cm|in)$/;
+const POINTS_PER_UNIT = { pt: 1, bp: 803 / 800, mm: 7227 / 2540, cm: 7227 / 254, in: 7227 / 100 } as const;
 const DASH_PAIR = /^on[ \t]+([^\s]+)[ \t]+off[ \t]+([^\s]+)$/;
 const WIDTH_TRAILING_KEYS = new Set([
   'shape border rotate', 'cylinder uses custom fill', 'cylinder body fill', 'cylinder end fill',
@@ -30,6 +33,15 @@ const SNAKE_KEYS = new Set(['amplitude', 'segment length', 'pre length', 'post l
 function isPositiveDimension(value: string) {
   const amount = Number.parseFloat(value);
   return DIMENSION.test(value) && Number.isFinite(amount) && amount > 0;
+}
+
+function isBraceAmplitude(value: string) {
+  const literal = DIMENSION.exec(value);
+  if (!literal) return false;
+  const amount = Number(literal[1]);
+  const unit = literal[2] as keyof typeof POINTS_PER_UNIT;
+  // Round up in the input unit before conversion to avoid TeX maxdimen overflow.
+  return amount > 0 && Math.ceil(amount * 65_536) * POINTS_PER_UNIT[unit] < 2 ** 30 - 1;
 }
 
 function isDashPair(value: string) {
@@ -59,8 +71,15 @@ function literalField(key: LocalTikzStyleKey, entry: PgfKeyEntry, validate: (val
 
 function getStyleContext(source: string) {
   const active = parseActivePackageCst(source, ({ head }) => head === '\\draw');
+  const braceControl = /\\(?:newif|catcode|csname)(?![A-Za-z@])|\\pgfdeclare(?:meta)?decoration\s*\{\s*brace\s*\}/g;
+  let braceCutoff = source.length;
+  for (const { index } of active.syntax.matchAll(braceControl)) {
+    if (isEscapedAt(active.syntax, index)) continue;
+    braceCutoff = index;
+    break;
+  }
   const keyRedefinitions = new Map<string, number>();
-  const redefined = /(?:^|[,\s{])(?:(?:\/tikz\/|\/pgf\/)(?:decoration\/)?)?(minimum[ \t]+width|dash[ \t]+pattern|decorate|decoration|amplitude)\s*\/\s*\./g;
+  const redefined = /(?:^|[,\s{])(?:\/tikz\/|\/pgf\/)?(?:decoration\/)?(minimum[ \t]+width|dash[ \t]+pattern|decorate|decoration|amplitude|brace|mirror)\s*\/\s*\./g;
   for (const match of active.syntax.matchAll(redefined)) {
     const key = match[1].replace(/[ \t]+/g, ' ');
     if (!keyRedefinitions.has(key)) keyRedefinitions.set(key, match.index);
@@ -85,7 +104,7 @@ function getStyleContext(source: string) {
       }
     }
   }
-  return { ...active, keyRedefinitions, preambleStyles };
+  return { ...active, keyRedefinitions, preambleStyles, braceCutoff };
 }
 
 type StyleContext = ReturnType<typeof getStyleContext>;
@@ -145,13 +164,23 @@ function getStyleFields(source: string, context: StyleContext, statement: TikzSt
       decorate[0] === entries.at(-2) && decorate[0].valueRaw === undefined &&
       last.valueRaw?.startsWith('{') && last.valueRaw.endsWith('}')) {
     const members = parsePgfKeysAst(last.valueRaw.slice(1, -1), last.valueStart + 1);
+    const [name, ...parameters] = members;
     const amplitudes = matchingKeys(members, 'amplitude');
-    if (members[0]?.keyRaw === 'snake' && members[0].valueRaw === undefined &&
-        members.slice(1).every(({ keyName, valueRaw }) =>
-          valueRaw !== undefined && SNAKE_KEYS.has(keyName)) &&
-        !members.some(unsafeOptionKey) && amplitudes.length === 1) {
-      const field = literalField('decorationAmplitude', amplitudes[0], isPositiveDimension);
-      if (field) fields.push(field);
+    if (!name || name.valueRaw !== undefined || members.some(unsafeOptionKey) || amplitudes.length !== 1) {
+      return fields;
+    }
+    const isSnake = name.keyRaw === 'snake' && parameters.every(({ keyName, valueRaw }) =>
+      valueRaw !== undefined && SNAKE_KEYS.has(keyName));
+    const isBrace = name.keyRaw === 'brace' && span.start < context.braceCutoff &&
+      (last.keyName === 'decoration' || last.keyName === '/tikz/decoration') &&
+      (decorate[0].keyName === 'decorate' || decorate[0].keyName === '/tikz/decorate') &&
+      !context.outerConditionals.some(({ start, end }) => start <= span.start && span.start < end) &&
+      !wasKeyRedefined(context, 'brace', span.start) &&
+      parameters.length <= 2 && parameters.every(({ keyName, valueRaw }) => keyName === 'amplitude' ||
+        (keyName === 'mirror' && valueRaw === undefined && !wasKeyRedefined(context, 'mirror', span.start)));
+    if (isSnake || isBrace) {
+      const field = literalField('decorationAmplitude', amplitudes[0], isBrace ? isBraceAmplitude : isPositiveDimension);
+      if (field) fields.push(isBrace ? { ...field, boundedDimension: true } : field);
     }
   }
   return fields;
@@ -187,10 +216,12 @@ export function patchLocalTikzStyle(
 ) {
   const field = readLocalTikzStyleFields(source, statementId).find((candidate) => candidate.key === key);
   const value = replacement.trim();
-  const valid = key === 'dashPattern' ? isDashPair(value) : isPositiveDimension(value);
+  const valid = key === 'dashPattern' ? isDashPair(value) :
+    field?.boundedDimension ? isBraceAmplitude(value) : isPositiveDimension(value);
   if (!field || !valid) {
     return { ok: false as const, errorRu: key === 'dashPattern'
       ? 'Введите один штрих и один пробел в формате on 5pt off 2.5pt.'
+      : field?.boundedDimension ? 'Введите положительную амплитуду в пределах размера TeX с единицей pt, bp, mm, cm или in.'
       : 'Введите положительную величину с единицей pt, bp, mm, cm или in.' };
   }
   const expectedText = field.inheritedFrom ? '' : field.value;
