@@ -1,0 +1,113 @@
+{
+  "status": "PASS",
+  "phases": {
+    "AK-F14_5-before": {
+      "sourceSha256": "b047a1090ba076001a10a7b21ec4a74f1f228c8d4f028b928582cd5dc6632cfc",
+      "rasterSha256": "51eead3984afed047911aca3b9ac9b8ff02db8b0083feff18f326eb4a7f87b93",
+      "pdfSha256": "19038c45c5e4b0f77c28a11fd617fc2fd47520bb283806dd2868241cfd999cbc",
+      "dimensions": [
+        599,
+        617
+      ],
+      "buildOrdinal": 1,
+      "revision": "1",
+      "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #1",
+      "button": "[data-testid=\"canvas-empty-pdf-build-btn\"]"
+    },
+    "AK-F14_5-edited": {
+      "selection": {
+        "route": "figure-explorer-code → inspector-node-anchor",
+        "owner": "clean-node $I$",
+        "generalNodeCard": {
+          "content": "I",
+          "arrowStart": false,
+          "arrowEnd": false
+        },
+        "generalNodeCardAfterEdit": true,
+        "line": 26,
+        "property": "Якорь узла",
+        "before": "west",
+        "after": "south west",
+        "statementId": "stmt-5",
+        "packageObjectId": "pkg-L26-c1",
+        "pictureId": "pic-0",
+        "scopeIds": [
+          "stmt-23"
+        ]
+      },
+      "savedBeforeBuild": true,
+      "sourceSha256": "bfcfed33e9e428c32a4600536a1baeb607c2b7e7e15ba93f112c4c1bc0494427",
+      "rasterSha256": "0369628ca6e6aa83b537a580496f4a1d7fbe4f95efd59748f9232ba0e426bdfa",
+      "pdfSha256": "331ef8334e31842a27503a079b8fed1332119db93cfe9c92a9497e4ea4e565c9",
+      "dimensions": [
+        599,
+        617
+      ],
+      "buildOrdinal": 2,
+      "revision": "2",
+      "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #2",
+      "button": "[data-testid=\"pdf-stale-rebuild-btn\"]",
+      "rasterDelta": {
+        "width": 599,
+        "height": 617,
+        "changedPixels": 143
+      }
+    },
+    "AK-F14_5-undo": {
+      "undoCount": 1,
+      "savedBeforeBuild": true,
+      "sourceSha256": "b047a1090ba076001a10a7b21ec4a74f1f228c8d4f028b928582cd5dc6632cfc",
+      "rasterSha256": "51eead3984afed047911aca3b9ac9b8ff02db8b0083feff18f326eb4a7f87b93",
+      "pdfSha256": "b08619803e03d88877184fd29f43449e7d6f13cee7e62a7b7b8b2a7e5191e066",
+      "dimensions": [
+        599,
+        617
+      ],
+      "buildOrdinal": 3,
+      "revision": "1",
+      "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #1",
+      "button": "[data-testid=\"pdf-stale-rebuild-btn\"]",
+      "rasterDelta": {
+        "width": 599,
+        "height": 617,
+        "changedPixels": 0
+      }
+    }
+  },
+  "errors": [],
+  "fixtures": [
+    {
+      "key": "AK-F14_5",
+      "sha256": "b047a1090ba076001a10a7b21ec4a74f1f228c8d4f028b928582cd5dc6632cfc",
+      "line": 26,
+      "path": "fixtures/AK/F14_5/figure.tex",
+      "projectDependencies": []
+    }
+  ],
+  "sourceSha": "75ea53487988f5f6e45aed264f737038165f8a0a",
+  "launch": {
+    "sourceSha": "75ea53487988f5f6e45aed264f737038165f8a0a",
+    "exe": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-75ea534-cfe8db17\\candidate-verified\\tikzarium-studio-tauri.exe",
+    "exeSha256": "8ab6466ccb7dfbb5759e540d3063f2ea6bd81ea4e2c434055581cd2e3f637146",
+    "additionalExeHashVerified": true,
+    "sourceArchiveSha256": "545551bc86484dc8d019a870d13b149320f468d7ebecf1dc015fe3a058f00632",
+    "builtProfile": "dev/custom-protocol",
+    "frontendSha256": "91b111cb7b2819d4655c580cb46f57225efaa9a7a9279fa19a7d596c399d4c23",
+    "launchPid": 19608,
+    "python": "C:\\DevTools\\Python313\\python.exe",
+    "session": 2,
+    "os": "Microsoft Windows 11 Pro",
+    "build": "26200",
+    "cdp": "127.0.0.1:19548",
+    "fontconfigSha256": "7b3df01dbe059d6c16f6eec3b0d2f8694d58fa2d468664d925c859240b93b30f"
+  },
+  "webview": {
+    "browser": "Edg/159.0.4402.78",
+    "url": "http://tauri.localhost/",
+    "viewport": [
+      1440,
+      900
+    ]
+  },
+  "step": "complete"
+}

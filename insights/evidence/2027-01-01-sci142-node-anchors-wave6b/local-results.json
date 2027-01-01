@@ -1,0 +1,268 @@
+[
+  {
+    "id": "AK-F13_7",
+    "line": 113,
+    "statementId": "stmt-77",
+    "pictureId": "pic-0",
+    "scopeIds": [],
+    "packageObjectId": "pkg-L113",
+    "start": 5213,
+    "end": 5217,
+    "before": "east",
+    "after": "south east",
+    "sourceShaBefore": "d9ae2a377cab847bce35d2ee10060dde781d31747474c0ca32cad5656fe224a0",
+    "sourceShaAfter": "95f73a90e481b2167f5adcd6bd79551b953810f093e3bbddf0f01d1edcd33e21",
+    "diff": {
+      "size": [
+        1184,
+        747
+      ],
+      "changedPixels": 518,
+      "changedBounds": [
+        216,
+        651,
+        243,
+        694
+      ]
+    },
+    "restored": {
+      "size": [
+        1184,
+        747
+      ],
+      "changedPixels": 0,
+      "changedBounds": null
+    },
+    "negative": {
+      "wrongPosition": true,
+      "duplicateAnchor": true,
+      "nonfinalAnchor": true
+    },
+    "sibling": null,
+    "status": "PASS"
+  },
+  {
+    "id": "AK-F13_8",
+    "line": 40,
+    "statementId": "stmt-4",
+    "pictureId": "pic-0",
+    "scopeIds": [],
+    "packageObjectId": "pkg-L40",
+    "start": 2040,
+    "end": 2044,
+    "before": "east",
+    "after": "south east",
+    "sourceShaBefore": "57ad27df21fae2030acb22d360590cdf14e4197df1f7c761860a8df18ca90d6f",
+    "sourceShaAfter": "bc6cbc9bef4a33be833fd390db3f870113fd8bb1d2c5c306e6ae900ebaec3464",
+    "diff": {
+      "size": [
+        1291,
+        574
+      ],
+      "changedPixels": 283,
+      "changedBounds": [
+        14,
+        444,
+        28,
+        478
+      ]
+    },
+    "restored": {
+      "size": [
+        1291,
+        574
+      ],
+      "changedPixels": 0,
+      "changedBounds": null
+    },
+    "negative": {
+      "wrongPosition": true,
+      "duplicateAnchor": true,
+      "nonfinalAnchor": true
+    },
+    "sibling": null,
+    "status": "PASS"
+  },
+  {
+    "id": "AK-F13_10",
+    "line": 40,
+    "statementId": "stmt-4",
+    "pictureId": "pic-0",
+    "scopeIds": [],
+    "packageObjectId": "pkg-L40",
+    "start": 2047,
+    "end": 2051,
+    "before": "east",
+    "after": "south east",
+    "sourceShaBefore": "6df27f59fbbc5288ba92157cab5adba2eb3d78ad20302655fe9dc5a272e915c2",
+    "sourceShaAfter": "666ac029d67ae1880f9d9559748c18d9ae6f280a2f34653d723e3dbb8eb36611",
+    "diff": {
+      "size": [
+        913,
+        362
+      ],
+      "changedPixels": 507,
+      "changedBounds": [
+        15,
+        269,
+        42,
+        311
+      ]
+    },
+    "restored": {
+      "size": [
+        913,
+        362
+      ],
+      "changedPixels": 0,
+      "changedBounds": null
+    },
+    "negative": {
+      "wrongPosition": true,
+      "duplicateAnchor": true,
+      "nonfinalAnchor": true
+    },
+    "sibling": null,
+    "status": "PASS"
+  },
+  {
+    "id": "AK-F13_11",
+    "line": 24,
+    "statementId": "stmt-2",
+    "pictureId": "pic-0",
+    "scopeIds": [],
+    "packageObjectId": "pkg-L24",
+    "start": 1335,
+    "end": 1339,
+    "before": "west",
+    "after": "south west",
+    "sourceShaBefore": "d7b1c547a21277a46fff047241f5b2fbeee38d30edef6455b01b901851d6e3d9",
+    "sourceShaAfter": "0486a33be59dad706671ad8f9aa077d3c5b99237ff5a7ae29facdbd3f733b129",
+    "diff": {
+      "size": [
+        [
+          981,
+          389
+        ],
+        [
+          981,
+          405
+        ]
+      ]
+    },
+    "restored": {
+      "size": [
+        981,
+        389
+      ],
+      "changedPixels": 0,
+      "changedBounds": null
+    },
+    "negative": {
+      "wrongPosition": true,
+      "duplicateAnchor": true,
+      "nonfinalAnchor": true
+    },
+    "sibling": null,
+    "status": "PASS"
+  },
+  {
+    "id": "AK-F13_12",
+    "line": 24,
+    "statementId": "stmt-3",
+    "pictureId": "pic-0",
+    "scopeIds": [],
+    "packageObjectId": "pkg-L24",
+    "start": 1411,
+    "end": 1415,
+    "before": "west",
+    "after": "south west",
+    "sourceShaBefore": "5cab5722f8f57aead60e64ea6200c9effa59a85ec487a791e9a2b90710373961",
+    "sourceShaAfter": "837b609bb10ad0368b7c6441a6745d9f4a16779a0e9f78bd9ff6ceebd1694b16",
+    "diff": {
+      "size": [
+        1032,
+        523
+      ],
+      "changedPixels": 225,
+      "changedBounds": [
+        134,
+        439,
+        146,
+        467
+      ]
+    },
+    "restored": {
+      "size": [
+        1032,
+        523
+      ],
+      "changedPixels": 0,
+      "changedBounds": null
+    },
+    "negative": {
+      "wrongPosition": true,
+      "duplicateAnchor": true,
+      "nonfinalAnchor": true
+    },
+    "sibling": null,
+    "status": "PASS"
+  },
+  {
+    "id": "AK-F14_5",
+    "line": 26,
+    "statementId": "stmt-5",
+    "pictureId": "pic-0",
+    "scopeIds": [
+      "stmt-23"
+    ],
+    "packageObjectId": "pkg-L26-c1",
+    "start": 1431,
+    "end": 1435,
+    "before": "west",
+    "after": "south west",
+    "sourceShaBefore": "b047a1090ba076001a10a7b21ec4a74f1f228c8d4f028b928582cd5dc6632cfc",
+    "sourceShaAfter": "bfcfed33e9e428c32a4600536a1baeb607c2b7e7e15ba93f112c4c1bc0494427",
+    "diff": {
+      "size": [
+        599,
+        617
+      ],
+      "changedPixels": 143,
+      "changedBounds": [
+        88,
+        187,
+        99,
+        216
+      ]
+    },
+    "restored": {
+      "size": [
+        599,
+        617
+      ],
+      "changedPixels": 0,
+      "changedBounds": null
+    },
+    "negative": {
+      "wrongPosition": true,
+      "duplicateAnchor": true,
+      "nonfinalAnchor": true
+    },
+    "sibling": {
+      "statementId": "stmt-4",
+      "kind": "path",
+      "pictureId": "pic-0",
+      "scopeIds": [
+        "stmt-23"
+      ],
+      "utf16Start": 1380,
+      "utf16End": 1414,
+      "command": "\\draw[flow] (1.3,.55)--(1.3,2.35);",
+      "immutable": true,
+      "wrongStatementRejected": true,
+      "wrongPackageRejected": true
+    },
+    "status": "PASS"
+  }
+]

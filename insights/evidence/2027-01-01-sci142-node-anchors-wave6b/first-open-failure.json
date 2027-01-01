@@ -1,0 +1,77 @@
+{
+  "status": "FAIL",
+  "phases": {},
+  "errors": [],
+  "fixtures": [
+    {
+      "key": "AK-F13_7",
+      "sha256": "d9ae2a377cab847bce35d2ee10060dde781d31747474c0ca32cad5656fe224a0",
+      "line": 113,
+      "path": "fixtures/AK/F13_7/figure.tex",
+      "projectDependencies": []
+    },
+    {
+      "key": "AK-F13_8",
+      "sha256": "57ad27df21fae2030acb22d360590cdf14e4197df1f7c761860a8df18ca90d6f",
+      "line": 40,
+      "path": "fixtures/AK/F13_8/figure.tex",
+      "projectDependencies": []
+    },
+    {
+      "key": "AK-F13_10",
+      "sha256": "6df27f59fbbc5288ba92157cab5adba2eb3d78ad20302655fe9dc5a272e915c2",
+      "line": 40,
+      "path": "fixtures/AK/F13_10/figure.tex",
+      "projectDependencies": []
+    },
+    {
+      "key": "AK-F13_11",
+      "sha256": "d7b1c547a21277a46fff047241f5b2fbeee38d30edef6455b01b901851d6e3d9",
+      "line": 24,
+      "path": "fixtures/AK/F13_11/figure.tex",
+      "projectDependencies": []
+    },
+    {
+      "key": "AK-F13_12",
+      "sha256": "5cab5722f8f57aead60e64ea6200c9effa59a85ec487a791e9a2b90710373961",
+      "line": 24,
+      "path": "fixtures/AK/F13_12/figure.tex",
+      "projectDependencies": []
+    },
+    {
+      "key": "AK-F14_5",
+      "sha256": "b047a1090ba076001a10a7b21ec4a74f1f228c8d4f028b928582cd5dc6632cfc",
+      "line": 26,
+      "path": "fixtures/AK/F14_5/figure.tex",
+      "projectDependencies": []
+    }
+  ],
+  "sourceSha": "75ea53487988f5f6e45aed264f737038165f8a0a",
+  "launch": {
+    "sourceSha": "75ea53487988f5f6e45aed264f737038165f8a0a",
+    "exe": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-75ea534-cfe8db17\\candidate-verified\\tikzarium-studio-tauri.exe",
+    "exeSha256": "8ab6466ccb7dfbb5759e540d3063f2ea6bd81ea4e2c434055581cd2e3f637146",
+    "additionalExeHashVerified": true,
+    "sourceArchiveSha256": "545551bc86484dc8d019a870d13b149320f468d7ebecf1dc015fe3a058f00632",
+    "builtProfile": "dev/custom-protocol",
+    "frontendSha256": "91b111cb7b2819d4655c580cb46f57225efaa9a7a9279fa19a7d596c399d4c23",
+    "launchPid": 12924,
+    "python": "C:\\DevTools\\Python313\\python.exe",
+    "session": 2,
+    "os": "Microsoft Windows 11 Pro",
+    "build": "26200",
+    "cdp": "127.0.0.1:19548",
+    "fontconfigSha256": "7b3df01dbe059d6c16f6eec3b0d2f8694d58fa2d468664d925c859240b93b30f"
+  },
+  "webview": {
+    "browser": "Edg/159.0.4402.78",
+    "url": "http://tauri.localhost/",
+    "viewport": [
+      1440,
+      900
+    ]
+  },
+  "step": "open AK-F13_7",
+  "failure": "AssertionError [ERR_ASSERTION]: C:\\DevTools\\Python313\\python.exe: Traceback (most recent call last):\r\n  File \"C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-75ea534-cfe8db17\\native-l3nodes-wave6b\\native-open-dialog.py\", line 84, in <module>\r\n    main(int(sys.argv[1]), sys.argv[2], sys.argv[3])\r\n    ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\r\n  File \"C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-75ea534-cfe8db17\\native-l3nodes-wave6b\\native-open-dialog.py\", line 71, in main\r\n    raise RuntimeError('Expected the test file dialog in the foreground')\r\nRuntimeError: Expected the test file dialog in the foreground\r\n \n\n1 !== 0\n\n    at executable (C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-75ea534-cfe8db17\\native-l3nodes-wave6b\\native-sci142-node-anchor-wave6b.cjs:87:10)\n    at main (C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-75ea534-cfe8db17\\native-l3nodes-wave6b\\native-sci142-node-anchor-wave6b.cjs:415:7)",
+  "failureUi": "Меню\nОптическая схема (совм. формат n1)\nБыстрый старт (quickstart.tex)\nКириллица и ГОСТ (Windows CRLF)\nСпектральный график PGFPlots\nПример диагностики ошибок TeX\nОптическая схема: тонкая линза\nГенераторы\nМануал\nНаборы\nCtrl+K\nXeLaTeX\nLuaLaTeX\nСобрать PDF\nАвто\nЭкспорт\nХолст\nХолст + PDF\nPDF\nPDF-подложка\nСобрать\nДекарт\nr·θ\n30°\nПакеты\nВид ▾\n⋯\nОкружность\nстр. 13\nЧёрный\nСиний\nКрасный\nБирюзовый\nОранжевый\nПо умолч.\nthin\nsemithick\nthick\nvery thick\nДублировать\nКопировать TikZ\nК строке 13\nУдалить\n0\n1\n2\n3\n4\n5\n6 см\n1\n2\n3 см\nF₁ (f = 20 мм)\nX 0.00 · Y 0.00 см\n·\n-0.5..6.5×0..3.8см\n·\nшаг 0.1 см\nКод рисунка\nПреамбула\n(6)\nВесь .tex\nФормат\nПоиск\nНа холст\nЗначение:\n−\n2.70cm\n+\nКод ▾\n10\n11\n12\n13\n14\n15\n16\n17\n18\n\\begin{tikzpicture}\n  \\draw (0.40cm,1.80cm) -- (5.80cm,1.80cm);\n  \\draw (2.30cm,0.70cm) rectangle (3.10cm,2.90cm);\n  \\draw (2.70cm,1.80cm) circle [radius=0.85cm];\n  \\draw (0.60cm,2.45cm) .. controls (1.80cm,2.45cm) and (3.40cm,2.25cm) .. (4.70cm,1.80cm);\n  \\draw[-{Stealth}] (0.60cm,1.15cm) -- (4.70cm,1.80cm);\n  \\node at (4.85cm,2.25cm) {$F_1 (f = 20\\,\\text{мм})$};\n  \\myOpticsNote{Оптическая ось и фокус собирающей линзы (\\% точность PGF)}\n\\end{tikzpicture}\n\\draw\n·\nОкружность (tikz.circle)\nPDF: pgfmanual.pdf · стр. 167 · Shift+F1\n20 стр.\n·\nLF\n·\n933 Б\nСтр. 13, стлб. 3\n·\nФормат: Shift+Alt+F\nСвойства\nСлои\nОшибки/F1\nОтменить\nОкружность TikZ\n\nПоля исходника · чистый .tex\n\nСтр. 13\nЦентр X\nЦентр Y\nРадиус\nЦвет линии\nЗаливка\nТолщина\nПо умолчанию\nthin\nsemithick\nthick\nvery thick\nШтрих\nsolid\ndashed\ndotted\nУглы (lineJoin)\nПо умолч.\nmiter\nround\nbevel\nНепрозрачность (opacity)\nТрансформации, порядок Z и метрики\nИнструменты TikZ: переменные, стили и структуры\nXeLaTeX\n·\noptics_lens.tex\n·\nОбъектов: 5\n·\nPDF: не собран (ред. #1)"
+}
