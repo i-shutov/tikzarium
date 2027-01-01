@@ -135,7 +135,7 @@ test('upsert rejects ungrouped compound replacements for raw TeX declarations', 
   const call = (source: string, expr: string) => api.runJsonl(JSON.stringify({
     op: 'tikz.variables.upsert', params: { source, name: 'S', expr },
   }))[0];
-  for (const declaration of [String.raw`\def\S{1}`, String.raw`\newcommand{\S}{1}`]) {
+  for (const declaration of [String.raw`\def\S{1}`, String.raw`\newcommand{\S}{1}`, String.raw`\newcommand\S{1}`]) {
     const source = `${declaration}\n\\pgfmathsetmacro{\\Double}{2*\\S}`;
     const compound = upsertTikzVariable(source, 'S', '2+3');
     assert.equal(compound.ok, false);
@@ -162,6 +162,14 @@ test('Variable updates refuse duplicate, nested, conditional and unsupported dec
     String.raw`\global\def\Var{.5}`,
     String.raw`\def\Var#1{#1}`,
     String.raw`\newcommand{\Var}[1]{#1}`,
+    String.raw`\newcommand\Var[1]{#1}`,
+    String.raw`\newcommand\Var{.5}\renewcommand\Var{.6}`,
+    String.raw`\newcommand\Var{.5}\RenewExpandableDocumentCommand{\Var}{}{.8}`,
+    String.raw`\newcommand\Var{.5}\DeclareExpandableDocumentCommand{\Var}{}{.8}`,
+    String.raw`\string\newcommand\Var{.5}`,
+    String.raw`\meaning\newcommand\Var{.5}`,
+    String.raw`\newcommand\Var{.5+1}`,
+    String.raw`\iffalse\newcommand\Var{.5}\fi`,
     String.raw`\def\Var{.5}\input{definitions.tex}`,
   ];
   for (const source of alternatives) {
@@ -172,6 +180,18 @@ test('Variable updates refuse duplicate, nested, conditional and unsupported dec
   }
   const source = '% \\def\\Var{9}\r\n\\verb|\\def\\Var{8}|\r\n\\def\\Var{.5} % фон';
   assert.equal(upsertTikzVariable(source, 'Var', '.6').nextSource, source.replace('{.5}', '{.6}'));
+});
+
+test('SV-008 changes the direct cavity length macro and preserves both mirrors and beam definitions', () => {
+  const source = readFileSync(new URL('../../../../roadmap/Tikzarium_Scientific_142_R4/fixtures/SR/SV-008/figure.tex', import.meta.url), 'utf8');
+  const { entries } = extractTikzVariables(source);
+  const length = [...getSteppableTikzVariables(source, entries)].find(({ name }) => name === 'rmirr');
+  assert.equal(length?.expr, '4.35');
+  assert.equal(length?.lineNumber, 43);
+  const changed = upsertTikzVariable(source, 'rmirr', '4.45');
+  assert.ok(changed.ok);
+  assert.equal(changed.nextSource, source.replace('\\newcommand\\rmirr{4.35}', '\\newcommand\\rmirr{4.45}'));
+  assert.equal(upsertTikzVariable(changed.nextSource, 'rmirr', '4.35').nextSource, source);
 });
 
 test('Wave E: bindPrimitiveParamToVariable and positioning / orthogonal anchors', () => {

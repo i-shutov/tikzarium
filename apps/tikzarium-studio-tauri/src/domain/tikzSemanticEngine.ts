@@ -423,7 +423,7 @@ export function evaluateTikzExprToCm(
 }
 
 /**
- * Extract braced and unbraced `\pgfmathsetmacro`, `\def\name{expr}`, and `\newcommand{\name}{expr}`
+ * Extract braced and unbraced `\pgfmathsetmacro` and `\newcommand`, and `\def\name{expr}`
  * from both preamble and `tikzpicture`, resolving numeric values safely.
  */
 export function extractTikzVariables(source: string): {
@@ -467,13 +467,18 @@ export function extractTikzVariables(source: string): {
       });
     }
 
-    // \newcommand{\name}{expr} (0-arg only)
-    const ncRe = /\\newcommand\*?\s*\{\s*\\([A-Za-z][A-Za-z0-9]*)\s*\}\s*\{/g;
+    // Zero-argument declarations only. Unbraced names require an active, unambiguous literal body.
+    const ncRe = /\\newcommand\*?\s*(?:\{\s*\\([A-Za-z][A-Za-z0-9]*)\s*\}|\\([A-Za-z]+))\s*\{/g;
     while ((m = ncRe.exec(code)) !== null) {
       const openIdx = m.index + m[0].length - 1;
       const grp = extractBalancedBrace(code, openIdx);
       if (!grp) continue;
-      const name = m[1];
+      const name = m[1] ?? m[2];
+      if (m[2]) {
+        unbracedBindings ??= scanVariableBodies(source, true);
+        lineStarts ??= computeLineStarts(source);
+        if (unbracedBindings.get(name)?.declarationStart !== lineStarts[idx] + m.index) continue;
+      }
       const expr = grp.inner.trim();
       if (!/^[0-9A-Za-z\s\\+\-*/().{}]+$/.test(expr)) continue;
       if (FORBIDDEN_TEX_PRIMITIVES_RE.test(expr)) continue;
@@ -533,6 +538,8 @@ const VARIABLE_DECLARATIONS = new Set([
   '\\def', '\\gdef', '\\edef', '\\xdef', '\\let', '\\futurelet', '\\chardef', '\\mathchardef',
   '\\newcommand', '\\renewcommand', '\\providecommand', '\\DeclareRobustCommand',
   '\\NewDocumentCommand', '\\RenewDocumentCommand', '\\ProvideDocumentCommand', '\\DeclareDocumentCommand',
+  '\\NewExpandableDocumentCommand', '\\RenewExpandableDocumentCommand',
+  '\\ProvideExpandableDocumentCommand', '\\DeclareExpandableDocumentCommand',
   '\\DeclareMathOperator', '\\newif', '\\newcount', '\\newdimen', '\\newlength', '\\setlength',
   '\\pgfmathsetmacro', '\\pgfmathtruncatemacro', '\\pgfmathsetlengthmacro',
 ]);
@@ -645,7 +652,8 @@ function scanVariableBodies(source: string, acceptUnbracedPgf = false): Map<stri
         const expr = bodyText.trim();
         const directArgument = grouped
           ? command !== '\\def' && source[argumentEnd] === '}'
-          : command === '\\def' || (acceptUnbracedPgf && command === '\\pgfmathsetmacro');
+          : command === '\\def' || (command === '\\newcommand' && RAW_VARIABLE_LITERAL_RE.test(expr)) ||
+            (acceptUnbracedPgf && command === '\\pgfmathsetmacro');
         const direct = atDirectLevel && !bindings.has(name) && DIRECT_VARIABLE_DECLARATIONS.has(command) &&
           directArgument &&
           source[body] === '{' && isSafeVariableExpr(expr);
@@ -657,7 +665,8 @@ function scanVariableBodies(source: string, acceptUnbracedPgf = false): Map<stri
       }
     }
     prefix = command === '\\global' || command === '\\long' || command === '\\outer' || command === '\\protected' ||
-      command === '\\aftergroup' || command === '\\afterassignment';
+      command === '\\aftergroup' || command === '\\afterassignment' || command === '\\string' ||
+      command === '\\meaning' || command === '\\noexpand';
   }
 
   if (opaque || groups !== 0 || options !== 0 || conditionals !== 0 || explicitGroups !== 0 || math || environments.length !== 0) {
