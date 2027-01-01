@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import {
   INTERSECTION_LABEL_POSITIONS,
+  NODE_ANCHORS,
   patchAxisSeriesLiteralInSource,
   patchDeclaredFunctionCallLiteralArgInSource,
   patchPackageObjectInSource,
@@ -13,6 +14,7 @@ import {
 } from '../../domain/packageCanvasSemantics';
 import type {
   ArrowTipKind,
+  NodeAnchor,
   PackageObjectSemanticPatch,
   RecognizedPackageObject,
 } from '../../domain/packageCanvasSemantics';
@@ -45,6 +47,34 @@ const commitOnEnter = (e: React.KeyboardEvent<HTMLInputElement>) => {
     e.currentTarget.blur();
   }
 };
+
+export function InspectorNodeAnchor({ selected, anchor, source, sourceEdit }: {
+  selected: RecognizedPackageObject;
+  anchor: NodeAnchor;
+  source: string;
+  sourceEdit: CheckedInspectorSourceEdit;
+}) {
+  return (
+    <label className="flex flex-col gap-0.5 border-b border-[var(--tz-outline)] px-3 py-2 text-[11px]">
+      <span className="text-[var(--tz-muted)]">Якорь узла</span>
+      <select
+        aria-label="Якорь узла"
+        className="px-2 py-1 rounded bg-[var(--tz-inset)] border border-[var(--tz-outline)] font-mono text-xs"
+        value={anchor}
+        onChange={(event) => {
+          const result = patchPackageObjectInSource(source, selected.objectId, {
+            nodeAnchor: event.currentTarget.value,
+          });
+          if (result.ok && result.nextSource !== source) {
+            sourceEdit.apply(result.nextSource, result.summaryRu);
+          }
+        }}
+      >
+        {NODE_ANCHORS.map((value) => <option key={value} value={value}>{value}</option>)}
+      </select>
+    </label>
+  );
+}
 
 /**
  * MOD-03 / Wave 2A: Cohesive Inspector sub-module for SC4–SC6 scientific adapters:

@@ -1768,7 +1768,8 @@ export default function App() {
     (objectId: string | null) => {
       setSelectedCstStatementId(null);
       const found = packageObjects.find((object) => object.objectId === objectId);
-      setCheckedInspectorSelection(found?.kind === 'pgfplots-axis' || (found?.kind === 'tikz-intersections' && found.commandSpan)
+      setCheckedInspectorSelection(found?.kind === 'pgfplots-axis' || found?.props?.nodeAnchorCandidate ||
+        (found?.kind === 'tikz-intersections' && found.commandSpan)
         ? { kind: 'package', id: found.objectId, specimenId, entry: currentEntry }
         : null);
       if (objectId === null) {

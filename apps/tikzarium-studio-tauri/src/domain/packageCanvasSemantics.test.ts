@@ -24,6 +24,7 @@ import {
   patchDeclaredFunctionCallLiteralArgInSource,
   patchPackageObjectInSource,
   patchSimpleForeachBoundsInSource,
+  readPackageNodeAnchor,
   renameNamedPathAndFillBetweenRefs,
   scanAxisSeriesLiterals,
   scanDeclaredFunctionCalls,
@@ -47,6 +48,57 @@ const MINIMAL_DOC = [
   '\\end{document}',
   '',
 ].join('\n');
+
+test('a local node anchor changes one selected value among styled scientific labels', () => {
+  const fixtures = [
+    { folder: 'F9_7', line: 34, from: 'east', to: 'south east' },
+    { folder: 'F10_1', line: 53, from: 'west', to: 'south west' },
+  ];
+  for (const { folder, line, from, to } of fixtures) {
+    const source = fs.readFileSync(new URL(
+      `../../../../roadmap/Tikzarium_Scientific_142_R4/fixtures/AK/${folder}/figure.tex`, import.meta.url,
+    ), 'utf8');
+    const node = parseScenePackageObjects(source).find((object) => object.startLine === line && object.kind === 'clean-node');
+    assert.ok(node);
+    assert.equal(readPackageNodeAnchor(source, node)?.value, from);
+    const patched = patchPackageObjectInSource(source, node.objectId, { nodeAnchor: to });
+    const lines = source.split('\n');
+    lines[line - 1] = lines[line - 1].replace(`anchor=${from}`, `anchor=${to}`);
+    assert.equal(patched.nextSource, lines.join('\n'));
+    assert.ok(patched.ok && patched.inversePatch);
+    assert.equal(applyCheckedSourcePatch(patched.nextSource, patched.inversePatch).nextSource, source);
+  }
+});
+
+test('a node anchor patch refuses an ambiguous key or inactive owner and preserves same-line neighbors and CRLF', () => {
+  const build = (body: string) => MINIMAL_DOC.replace('\\end{tikzpicture}', `${body}\n\\end{tikzpicture}`).replace(/\n/g, '\r\n');
+  const source = build('\\node[lab,anchor = west] at (0,0) {A}; \\node[tag,anchor=east] at (1,1) {B}; % keep');
+  const nodes = parseScenePackageObjects(source).filter(({ kind }) => kind === 'clean-node');
+  assert.equal(nodes.length, 2);
+  const secondStart = source.indexOf('\\node[tag');
+  assert.equal(readPackageNodeAnchor(source, nodes[0], secondStart), undefined);
+  assert.equal(readPackageNodeAnchor(source, nodes[1], secondStart)?.value, 'east');
+  assert.equal(patchPackageObjectInSource(source, nodes[1].objectId, { nodeAnchor: 'north' }).nextSource,
+    source.replace('anchor=east', 'anchor=north'));
+  assert.equal(patchPackageObjectInSource(source, nodes[0].objectId, { nodeAnchor: 'west, draw' }).ok, false);
+  for (const inactive of [
+    '\\node[anchor=east, anchor=west] at (0,0) {A};',
+    '\\node[/tikz/anchor=east, anchor=west] at (0,0) {A};',
+    '\\node[anchor=\\dynamic] at (0,0) {A};',
+    '\\node[anchor=west,lab] at (0,0) {A};',
+    '\\node[/other/.cd,anchor=west] at (0,0) {A};',
+    '\\iffalse\n\\node[anchor=west] at (0,0) {A};\n\\fi',
+    '\\def\\node#1{}\n\\node[anchor=west] at (0,0) {A};',
+    '\\def\\path#1;{}\n\\node[anchor=west] at (0,0) {A};',
+    '\\tikzset{anchor/.code={}}\n\\node[anchor=west] at (0,0) {A};',
+  ]) {
+    const original = build(inactive);
+    const node = parseScenePackageObjects(original).find(({ kind }) => kind === 'clean-node');
+    assert.ok(node);
+    assert.equal(readPackageNodeAnchor(original, node), undefined);
+    assert.equal(patchPackageObjectInSource(original, node.objectId, { nodeAnchor: 'north' }).ok, false);
+  }
+});
 
 test('SourcePatch engine preserves CRLF/LF, rejects stale digests, and computes exact inversePatch', () => {
   const crlfDoc = MINIMAL_DOC.replace(/\n/g, '\r\n');

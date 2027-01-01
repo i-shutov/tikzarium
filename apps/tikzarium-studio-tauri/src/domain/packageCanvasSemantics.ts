@@ -429,6 +429,7 @@ export interface PackageObjectSemanticProps {
   intersectionPrefix?: string;
   intersectionLabel?: { value: IntersectionLabelPosition; start: number };
   intersectionMarker?: { value: string; start: number; point: string; anchor: string };
+  nodeAnchorCandidate?: true;
   // SC-GEO-008: tikz-pic-angle
   picKind?: 'angle' | 'right angle';
   vA?: string;
@@ -2228,12 +2229,51 @@ function resolveObjectCommandSpan(
   return { spans, cmdIdx, span: spans[cmdIdx] };
 }
 
+export const NODE_ANCHORS = [
+  'center', 'north', 'north east', 'east', 'south east', 'south',
+  'south west', 'west', 'north west',
+] as const;
+export type NodeAnchor = (typeof NODE_ANCHORS)[number];
+
+function readLocalNodeAnchor(source: string, statement: TikzStatement | undefined) {
+  const span = statement?.optionsSpan;
+  if (statement?.kind !== 'node' || statement.head !== '\\node' || !span) return;
+  const entries = parsePgfKeysAst(source.slice(span.start + 1, span.end - 1), span.start + 1);
+  const last = entries.at(-1);
+  // A later style can change the anchor. Expose only one final literal key.
+  if (last?.keyRaw !== 'anchor' || last.valueStart === undefined ||
+      entries.some(({ keyRaw }) => /[{}%\\]|\/\s*\./.test(keyRaw)) ||
+      entries.filter(({ keyName }) => keyName === 'anchor' || keyName === '/tikz/anchor').length !== 1) return;
+  const value = NODE_ANCHORS.find((anchor) => anchor === last.valueRaw);
+  if (value) return { value, start: last.valueStart };
+}
+
+export function readPackageNodeAnchor(
+  source: string,
+  object: RecognizedPackageObject,
+  expectedStatementStart?: number,
+) {
+  if (!object.props?.nodeAnchorCandidate) return;
+  const starts = computeLineStarts(source);
+  const lineStart = starts[object.startLine - 1];
+  if (lineStart === undefined) return;
+  const line = source.slice(lineStart, starts[object.startLine]);
+  const command = resolveObjectCommandSpan(line, object.objectId, object.startLine)?.span;
+  if (!command) return;
+  const start = lineStart + command.start;
+  if (expectedStatementStart !== undefined && start !== expectedStatementStart) return;
+  const { statements, syntax, nodeRedefinedAt, pathRedefinedAt } = parseActivePackageCst(source);
+  if (start >= Math.min(nodeRedefinedAt, pathRedefinedAt)) return;
+  if (/(?:^|[,\s{])(?:\/tikz\/)?anchor\s*\/\s*\./.test(syntax.slice(0, start))) return;
+  return readLocalNodeAnchor(source, statements.get(start));
+}
+
 function parseActivePackageCst(source: string) {
   const cst = parseTikzCst(source);
   const statements = new Map<number, TikzStatement>();
   const result = {
     statements, syntax: '', picRedefinedAt: source.length, pathRedefinedAt: source.length,
-    markerRedefinedAt: source.length, addplotRedefinedAt: source.length,
+    markerRedefinedAt: source.length, addplotRedefinedAt: source.length, nodeRedefinedAt: source.length,
   };
   if (cst.truncated) return result;
   const syntax = maskCommentsPreservingOffsets(source);
@@ -2243,12 +2283,13 @@ function parseActivePackageCst(source: string) {
     !isEscapedByBackslash(syntax, index) &&
     !preamble.some(({ start, end }) => start <= index && index < end)
   )?.index ?? source.length;
-  const redefinitions = [...syntax.matchAll(/\\(?:[egx]?def|let|newcommand|renewcommand|providecommand|DeclareRobustCommand)\b\s*\*?\s*(?:\{\s*)?\\(pic|path|coordinate|fill|addplot)(?![A-Za-z@])/g)]
+  const redefinitions = [...syntax.matchAll(/\\(?:[egx]?def|let|newcommand|renewcommand|providecommand|DeclareRobustCommand)\b\s*\*?\s*(?:\{\s*)?\\(pic|path|coordinate|fill|addplot|node)(?![A-Za-z@])/g)]
     .filter(({ index }) => !isEscapedByBackslash(syntax, index));
   const visit = (owned: TikzStatement[]) => {
     for (const statement of owned) {
       if (statement.decidability !== 'class-a') continue;
-      if (statement.kind === 'axis' || (statement.head === '\\pic' && statement.span.lineEnd > statement.span.lineStart)) {
+      if (statement.kind === 'axis' || statement.kind === 'node' ||
+          (statement.head === '\\pic' && statement.span.lineEnd > statement.span.lineStart)) {
         statements.set(statement.span.start, statement);
       }
       if (statement.kind === 'scope' || statement.kind === 'layer') visit(statement.children);
@@ -2268,6 +2309,7 @@ function parseActivePackageCst(source: string) {
     pathRedefinedAt: redefinitions.find((item) => item[1] === 'path')?.index ?? source.length,
     markerRedefinedAt: redefinitions.find((item) => item[1] === 'coordinate' || item[1] === 'fill')?.index ?? source.length,
     addplotRedefinedAt: redefinitions.find((item) => item[1] === 'addplot')?.index ?? source.length,
+    nodeRedefinedAt: redefinitions.find((item) => item[1] === 'node')?.index ?? source.length,
   };
 }
 
@@ -2947,6 +2989,7 @@ export function parseScenePackageObjects(source: string): RecognizedPackageObjec
           fillColor: resolveOptColor(fillM?.[1]),
           nodeName: cleanNodePrefix[2] || undefined,
           labelLatex: braceBlock.content.trim(),
+          ...(opts.includes('anchor') ? { props: { nodeAnchorCandidate: true } } : {}),
         });
         continue;
       }
@@ -3474,6 +3517,7 @@ export function translatePackageObjectInSource(
 
 export interface PackageObjectSemanticPatch {
   labelLatex?: string;
+  nodeAnchor?: string;
   circuitKind?: 'R' | 'C' | 'L' | 'V' | 'Do';
   stateInitial?: boolean;
   stateAccepting?: boolean;
@@ -3531,6 +3575,29 @@ export function patchPackageObjectInSource(
   const obj = objs.find((o) => o.objectId === objectId);
   if (!obj) {
     return { ok: false, nextSource: source, summaryRu: 'Объект не найден.' };
+  }
+  if (patch.nodeAnchor !== undefined) {
+    const anchor = readPackageNodeAnchor(source, obj);
+    if (!anchor || !NODE_ANCHORS.some((value) => value === patch.nodeAnchor) ||
+        Object.keys(patch).length !== 1) {
+      return { ok: false, nextSource: source, summaryRu: 'Нужен узел с однозначным локальным якорем.' };
+    }
+    const result = applyCheckedSourcePatch(source, {
+      startOffset: anchor.start,
+      endOffset: anchor.start + anchor.value.length,
+      expectedText: anchor.value,
+      replacement: patch.nodeAnchor,
+      lineEndingPolicy: 'exact',
+      descriptionRu: 'Изменён локальный якорь узла',
+    });
+    return {
+      ok: result.ok,
+      nextSource: result.nextSource,
+      summaryRu: result.errorRu ?? result.descriptionRu,
+      inversePatch: result.inversePatch,
+      beforeDigest: result.beforeDigest,
+      afterDigest: result.afterDigest,
+    };
   }
   if (obj.kind === 'tikz-intersections' && obj.commandSpan) {
     if (patch.ofA !== undefined || patch.ofB !== undefined || patch.byNames !== undefined ||

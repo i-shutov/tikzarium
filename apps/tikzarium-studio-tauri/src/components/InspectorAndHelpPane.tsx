@@ -84,6 +84,7 @@ import {
   ROADMAP_STAGE_META,
   buildFigureStructureTree,
   inspectDataFileDependencies,
+  readPackageNodeAnchor,
 } from '../domain/packageCanvasSemantics';
 import {
   extractPgfLayersAndClips,
@@ -91,6 +92,7 @@ import {
 } from '../domain/tikz-cst';
 import {
   InspectorMathAndForeachCard,
+  InspectorNodeAnchor,
   InspectorScientificAdaptersCard,
 } from './inspector/InspectorScientificAdaptersCard';
 import { isCartesianPgfplotsAxis } from './inspector/InspectorPgfplotsAxisOptions';
@@ -465,6 +467,24 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
       !hasSpecializedPackageCard &&
       (selectedCleanPrimitive || selectedCstStatement)
   );
+  const anchorSourceEdit = checkedPackageSourceEdit ?? checkedSourceEdit;
+  const canEditPackage = Boolean(checkedPackageSourceEdit);
+  const selectedNodeSpan = checkedSourceEdit && selectedCstStatement?.head === '\\node'
+    ? selectedCstStatement.span
+    : undefined;
+  const anchorTarget = useMemo(() => {
+    if (!source) return;
+    if (canEditPackage && selectedPackageObject) {
+      const anchor = readPackageNodeAnchor(source, selectedPackageObject);
+      if (anchor) return { object: selectedPackageObject, anchor: anchor.value };
+    }
+    if (!selectedNodeSpan) return;
+    for (const object of packageObjects) {
+      if (object.startLine !== selectedNodeSpan.lineStart) continue;
+      const anchor = readPackageNodeAnchor(source, object, selectedNodeSpan.start);
+      if (anchor) return { object, anchor: anchor.value };
+    }
+  }, [source, canEditPackage, selectedPackageObject, selectedNodeSpan, packageObjects]);
   const shouldCollapseManualInsert =
     !selectedPrimitive && selectedPrimitives.length === 0 && isSelectOrMarquee;
   const isEmptySelectMode =
@@ -1424,6 +1444,11 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
                   {selectedPackageObject.rawSnippet}
                 </div>
               </div>
+            )}
+
+            {source && anchorTarget && anchorSourceEdit && (
+              <InspectorNodeAnchor selected={anchorTarget.object} anchor={anchorTarget.anchor}
+                source={source} sourceEdit={anchorSourceEdit} />
             )}
 
             {source && onApplyDirectSourcePatch && (
