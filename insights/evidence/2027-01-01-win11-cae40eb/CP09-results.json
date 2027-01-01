@@ -1,0 +1,176 @@
+{
+  "status": "PASS",
+  "phases": {
+    "SV-040-B-before": {
+      "sourceSha256": "a87af487a06729c3e0195f0d42ed25368338225bc9a033677e537228b4a1fc75",
+      "rasterSha256": "f9e1dfa854042bf3bc5d0fd9192aa3ec107926309d709e3f226b268fd61aefc6",
+      "pdfSha256": "920a87cc1988875a0935c5d632bdd52829e305d63da19f46703c2187685f8732",
+      "dimensions": [
+        495,
+        220
+      ],
+      "buildOrdinal": 1,
+      "revision": "1",
+      "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #1",
+      "button": "[data-testid=\"canvas-empty-pdf-build-btn\"]"
+    },
+    "SV-040-B-edited": {
+      "sourceSha256": "05affc76340195a41fa53ac974662e19f15901e7ba1602111a06c1388890ba69",
+      "rasterSha256": "95df21a0ef261dfc3b528aac0cbd4cd153e5ed30e06ba1f1ee1667cacbe389d1",
+      "pdfSha256": "da6cd01b836521ae29bd266bed9b4ff47053f11aac396f9a989bf64006a9e9d0",
+      "dimensions": [
+        495,
+        220
+      ],
+      "buildOrdinal": 2,
+      "revision": "2",
+      "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #2",
+      "button": "[data-testid=\"pdf-stale-rebuild-btn\"]"
+    },
+    "SV-040-B-undo": {
+      "sourceSha256": "a87af487a06729c3e0195f0d42ed25368338225bc9a033677e537228b4a1fc75",
+      "rasterSha256": "f9e1dfa854042bf3bc5d0fd9192aa3ec107926309d709e3f226b268fd61aefc6",
+      "pdfSha256": "2f71ec5a7a89f53bfe0ba4e8039b02c8e4159ce70804ad032dc8ac7aac72c3ba",
+      "dimensions": [
+        495,
+        220
+      ],
+      "buildOrdinal": 3,
+      "revision": "1",
+      "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #1",
+      "button": "[data-testid=\"pdf-stale-rebuild-btn\"]"
+    }
+  },
+  "errors": [],
+  "fixture": {
+    "id": "SV-040",
+    "line": 48,
+    "baselineSha256": "a87af487a06729c3e0195f0d42ed25368338225bc9a033677e537228b4a1fc75",
+    "editedSha256": "05affc76340195a41fa53ac974662e19f15901e7ba1602111a06c1388890ba69",
+    "copies": [
+      "cp09-a.tex",
+      "cp09-b.tex"
+    ]
+  },
+  "sourceSha": "cae40ebc540161d88422341dd873b3e538e90765",
+  "launch": {
+    "sourceSha": "cae40ebc540161d88422341dd873b3e538e90765",
+    "exe": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-cae40eb-e75590de\\candidate-verified\\tikzarium-studio-tauri.exe",
+    "exeSha256": "d0b87129aabbaec734bdba09f971a30b5979dad98354c1055144d4433064f45e",
+    "additionalExeHashVerified": true,
+    "builtProfile": "dev/custom-protocol",
+    "frontendSha256": "7a6ea1b7003de0847d07a19bfbb9d65983d96769f6f9ae9a6120c57666283baa",
+    "launchPid": 19060,
+    "python": "C:\\DevTools\\Python313\\python.exe",
+    "session": 2,
+    "os": "Microsoft Windows 11 Pro",
+    "build": "26200",
+    "cdp": "127.0.0.1:19531",
+    "fontconfigSha256": "7b3df01dbe059d6c16f6eec3b0d2f8694d58fa2d468664d925c859240b93b30f"
+  },
+  "webview": {
+    "browser": "Edg/159.0.4402.78",
+    "url": "http://tauri.localhost/",
+    "viewport": [
+      1440,
+      900
+    ]
+  },
+  "step": "complete",
+  "delayedSwitch": {
+    "status": "PASS",
+    "originalA": {
+      "name": "cp09-a.tex (диск ОС)",
+      "documentId": "native-1798784956285",
+      "revision": 1,
+      "dirty": false,
+      "undoDisabled": true,
+      "sourceSha256": "a87af487a06729c3e0195f0d42ed25368338225bc9a033677e537228b4a1fc75"
+    },
+    "originalB": {
+      "name": "cp09-b.tex (диск ОС)",
+      "documentId": "native-1798784966599",
+      "revision": 1,
+      "dirty": false,
+      "undoDisabled": true,
+      "sourceSha256": "a87af487a06729c3e0195f0d42ed25368338225bc9a033677e537228b4a1fc75"
+    },
+    "activeBAtDelivery": {
+      "name": "cp09-b.tex (диск ОС)",
+      "documentId": "native-1798784966599",
+      "revision": 1,
+      "dirty": false,
+      "undoDisabled": true,
+      "sourceSha256": "a87af487a06729c3e0195f0d42ed25368338225bc9a033677e537228b4a1fc75"
+    },
+    "stalePlan": {
+      "transport": "ipc-localhost-fetch",
+      "httpStatus": 200,
+      "tauriResponse": "ok",
+      "heldBeforeDelivery": true,
+      "request": {
+        "revision": 1,
+        "instanceIndex": 5,
+        "key": "samples",
+        "expectedOld": "50",
+        "replacement": "80",
+        "sourceSha256": "a87af487a06729c3e0195f0d42ed25368338225bc9a033677e537228b4a1fc75"
+      },
+      "plan": {
+        "ok": true,
+        "refusalCode": null,
+        "refusalRu": null,
+        "sourceRevision": 1,
+        "beforeSha256": "a87af487a06729c3e0195f0d42ed25368338225bc9a033677e537228b4a1fc75",
+        "byteStart": 1863,
+        "byteEnd": 1865,
+        "utf16Start": 1863,
+        "utf16End": 1865,
+        "expectedOld": "50",
+        "replacement": "80",
+        "descriptionRu": "Правка Нативный график TikZ (plot): samples (50 → 80)"
+      }
+    },
+    "rejection": "Правка CP09 отклонена: активный документ или его ревизия изменились.",
+    "noAppliedMarkerInB": true,
+    "unchangedCopies": [
+      "a87af487a06729c3e0195f0d42ed25368338225bc9a033677e537228b4a1fc75",
+      "a87af487a06729c3e0195f0d42ed25368338225bc9a033677e537228b4a1fc75"
+    ]
+  },
+  "currentEdit": {
+    "status": "PASS",
+    "currentPlan": {
+      "transport": "ipc-localhost-fetch",
+      "httpStatus": 200,
+      "tauriResponse": "ok",
+      "heldBeforeDelivery": true,
+      "request": {
+        "revision": 1,
+        "instanceIndex": 5,
+        "key": "samples",
+        "expectedOld": "50",
+        "replacement": "80",
+        "sourceSha256": "a87af487a06729c3e0195f0d42ed25368338225bc9a033677e537228b4a1fc75"
+      },
+      "plan": {
+        "ok": true,
+        "refusalCode": null,
+        "refusalRu": null,
+        "sourceRevision": 1,
+        "beforeSha256": "a87af487a06729c3e0195f0d42ed25368338225bc9a033677e537228b4a1fc75",
+        "byteStart": 1863,
+        "byteEnd": 1865,
+        "utf16Start": 1863,
+        "utf16End": 1865,
+        "expectedOld": "50",
+        "replacement": "80",
+        "descriptionRu": "Правка Нативный график TikZ (plot): samples (50 → 80)"
+      }
+    },
+    "saveVerified": true,
+    "undoCount": 1,
+    "restoredFixtureSha256": "a87af487a06729c3e0195f0d42ed25368338225bc9a033677e537228b4a1fc75",
+    "restoredRasterSha256": "f9e1dfa854042bf3bc5d0fd9192aa3ec107926309d709e3f226b268fd61aefc6"
+  }
+}
