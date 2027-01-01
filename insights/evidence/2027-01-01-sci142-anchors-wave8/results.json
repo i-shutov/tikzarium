@@ -1,0 +1,586 @@
+{
+  "status": "PASS",
+  "build": {
+    "source_sha": "d76c76e93bc0dfad0ebc1b3b678796fc518c2af8",
+    "source_archive_sha256": "8cd793a0e538dd7e3dac8c1fe98b927c40af5d52da8ddbb23d7cb1c52d48f830",
+    "frontend_sha256": "66cd7a8e9ae41d72f79ccc62427716c6fcc4b29e6496ef672c06c33608f794b5",
+    "exe_sha256": "e4f555f968e12a4e99aed0eecb85325879b552ae526f01d9a70c1102ff227bab"
+  },
+  "receipt_sha256": "ea1dfadeeca92e07fc80110d044a9fb30550a067690f515c5cb63e0e3c5166f7",
+  "fixture_manifest_sha256": "95a226405a6d0d1d4eba422d6a2ce745f3332cff27556812ec7d236de8d504ab",
+  "positive_builds": 18,
+  "verified_recorders": 18,
+  "archives": {
+    "proofs/run-1.zip": {
+      "sha256": "086f9bb3504b16e51cf758c612fe468ae030fa421647ffbcf0a195a9c617790b",
+      "fixture_ids": [
+        "AK-F12_2",
+        "AK-F12_3",
+        "AK-F12_4",
+        "AK-F15_5",
+        "AK-F15_6",
+        "AK-F17_1"
+      ],
+      "platform": {
+        "os": "Microsoft Windows 11 Pro",
+        "build": "26200",
+        "webview": "Edg/159.0.4402.78",
+        "pid": 7844
+      }
+    }
+  },
+  "cases": {
+    "AK-F12_2": {
+      "status": "PASS",
+      "fixture_id": "AK-F12_2",
+      "line": 40,
+      "statement_id": "stmt-4",
+      "anchor_before": "east",
+      "anchor_after": "south east",
+      "node_label": "$(1,1)$",
+      "package_object_id": "pkg-L40",
+      "open": {
+        "status": "PASS",
+        "studioPid": 7844,
+        "action": "open",
+        "submitted": true,
+        "exe": "tikzarium-studio-tauri.exe",
+        "studioSession": 2,
+        "helperSession": 2,
+        "windowStation": "winsta0",
+        "helperDesktop": "default",
+        "connectionState": "Disconnected",
+        "inputDesktop": null,
+        "foregroundOwnedByStudio": false,
+        "studioVisibleDialogs": [],
+        "filenameCandidatesUnder1148": 1,
+        "verifiedIdOk": true,
+        "filenameMethod": "WM_SETTEXT",
+        "filenameVerified": true,
+        "submitMethod": "WM_COMMAND/IDOK",
+        "dialogClosed": true
+      },
+      "phases": {
+        "before": {
+          "source_sha256": "5dac6341442c58327ee746150744a5946f207660d3b94952ad7ad33905256e7e",
+          "pdf_sha256": "3a8ea3f1c2c80fda609fc05363dce7ff6aeaf32a82cbaa66c4f5d20cbbd02ffc",
+          "raster_sha256": "ff93ede14e95dad209ab1add778fce49e27d124225fc1481d226fd42f9bcf893",
+          "revision": 1,
+          "raster_dimensions": [
+            468,
+            258
+          ],
+          "recorder": {
+            "status": "PASS",
+            "sha256": "a7c7f9c3bd51bf90b44de68543cc457543593cb9775080d734450b88e342dc0e",
+            "job": "_tz_driver.fls",
+            "pdfEvidence": "same-job-pdf-header",
+            "projectInputs": [
+              "AK-F12_2.tex"
+            ]
+          }
+        },
+        "edited": {
+          "source_sha256": "79d57408f9f61224ba3bac12ff805588ef24dbb17bf35871e0c1a3b089b2d422",
+          "pdf_sha256": "e0334177b7dfeb267dbbf11026b1382387e690c3cdb52037458aa26fc2681727",
+          "raster_sha256": "07181531c71cf09c4fb99bc85d07bca91eed66064b73a621054e3975ae31cd1e",
+          "revision": 2,
+          "raster_dimensions": [
+            468,
+            274
+          ],
+          "recorder": {
+            "status": "PASS",
+            "sha256": "8f3d4b03fff8d99c5f00843a098698ad9374d8c00daf0b2d9812fbecdb38836e",
+            "job": "_tz_driver.fls",
+            "pdfEvidence": "same-job-pdf-header",
+            "projectInputs": [
+              "AK-F12_2.tex"
+            ]
+          },
+          "changed_pixels": 13495
+        },
+        "undo": {
+          "source_sha256": "5dac6341442c58327ee746150744a5946f207660d3b94952ad7ad33905256e7e",
+          "pdf_sha256": "32f97df281fdded7f5f7534925a1a938e83d799c9b4a21b2a951b0b80585e3c5",
+          "raster_sha256": "ff93ede14e95dad209ab1add778fce49e27d124225fc1481d226fd42f9bcf893",
+          "revision": 1,
+          "raster_dimensions": [
+            468,
+            258
+          ],
+          "recorder": {
+            "status": "PASS",
+            "sha256": "97b992f7d28bb19ada487d59e5f300f2291f17c4a106b27de656eda8856716c6",
+            "job": "_tz_driver.fls",
+            "pdfEvidence": "same-job-pdf-header",
+            "projectInputs": [
+              "AK-F12_2.tex"
+            ]
+          },
+          "changed_pixels": 0
+        }
+      }
+    },
+    "AK-F12_3": {
+      "status": "PASS",
+      "fixture_id": "AK-F12_3",
+      "line": 40,
+      "statement_id": "stmt-4",
+      "anchor_before": "east",
+      "anchor_after": "south east",
+      "node_label": "1",
+      "package_object_id": "pkg-L40",
+      "open": {
+        "status": "PASS",
+        "studioPid": 7844,
+        "action": "open",
+        "submitted": true,
+        "exe": "tikzarium-studio-tauri.exe",
+        "studioSession": 2,
+        "helperSession": 2,
+        "windowStation": "winsta0",
+        "helperDesktop": "default",
+        "connectionState": "Disconnected",
+        "inputDesktop": null,
+        "foregroundOwnedByStudio": false,
+        "studioVisibleDialogs": [],
+        "filenameCandidatesUnder1148": 1,
+        "verifiedIdOk": true,
+        "filenameMethod": "WM_SETTEXT",
+        "filenameVerified": true,
+        "submitMethod": "WM_COMMAND/IDOK",
+        "dialogClosed": true
+      },
+      "phases": {
+        "before": {
+          "source_sha256": "66a26c25b21c1fab72ef1777273d8aaf687acabf218e51a5a3c342ea897bfe1e",
+          "pdf_sha256": "419e810ad59af451e8649e60c55d551e9c70c547ce62992d62b032ca6e6b8d49",
+          "raster_sha256": "b2a8c658da0820492016c008c7e3a311c4fc194803085929ca1be3889465aa5b",
+          "revision": 1,
+          "raster_dimensions": [
+            627,
+            262
+          ],
+          "recorder": {
+            "status": "PASS",
+            "sha256": "0f19931370c4d8004a9f86354c86467d50fb878d29a0a067eb68c3629466228b",
+            "job": "_tz_driver.fls",
+            "pdfEvidence": "same-job-pdf-header",
+            "projectInputs": [
+              "AK-F12_3.tex"
+            ]
+          }
+        },
+        "edited": {
+          "source_sha256": "c9ed91174495480160568a9e61274f915053d1b6dbca1f9a69f4c2758fbaf9a4",
+          "pdf_sha256": "9d02f8a5eef6705d6a39258dabda47ca7b2c5c4e30195186c32012e41b086173",
+          "raster_sha256": "84e1df6dc6f13f34ff2b12a686527fd967f10fdd85fab01dbb4e1b537fbd5ca1",
+          "revision": 2,
+          "raster_dimensions": [
+            627,
+            262
+          ],
+          "recorder": {
+            "status": "PASS",
+            "sha256": "25f9b6bbf5c1ee157af146db273805ab140f9167f3340af72c777d19e535b4be",
+            "job": "_tz_driver.fls",
+            "pdfEvidence": "same-job-pdf-header",
+            "projectInputs": [
+              "AK-F12_3.tex"
+            ]
+          },
+          "changed_pixels": 187
+        },
+        "undo": {
+          "source_sha256": "66a26c25b21c1fab72ef1777273d8aaf687acabf218e51a5a3c342ea897bfe1e",
+          "pdf_sha256": "5c3a94de64070840aa80d00372004ddc013a4ca99dc11b4dd0f392d8a2b2d5d5",
+          "raster_sha256": "b2a8c658da0820492016c008c7e3a311c4fc194803085929ca1be3889465aa5b",
+          "revision": 1,
+          "raster_dimensions": [
+            627,
+            262
+          ],
+          "recorder": {
+            "status": "PASS",
+            "sha256": "802b4683f46c5a2655c1365be40956a0c0c38c0130cda2ee058f0146515dc61a",
+            "job": "_tz_driver.fls",
+            "pdfEvidence": "same-job-pdf-header",
+            "projectInputs": [
+              "AK-F12_3.tex"
+            ]
+          },
+          "changed_pixels": 0
+        }
+      }
+    },
+    "AK-F12_4": {
+      "status": "PASS",
+      "fixture_id": "AK-F12_4",
+      "line": 40,
+      "statement_id": "stmt-4",
+      "anchor_before": "east",
+      "anchor_after": "south east",
+      "node_label": "1",
+      "package_object_id": "pkg-L40",
+      "open": {
+        "status": "PASS",
+        "studioPid": 7844,
+        "action": "open",
+        "submitted": true,
+        "exe": "tikzarium-studio-tauri.exe",
+        "studioSession": 2,
+        "helperSession": 2,
+        "windowStation": "winsta0",
+        "helperDesktop": "default",
+        "connectionState": "Disconnected",
+        "inputDesktop": null,
+        "foregroundOwnedByStudio": false,
+        "studioVisibleDialogs": [],
+        "filenameCandidatesUnder1148": 1,
+        "verifiedIdOk": true,
+        "filenameMethod": "WM_SETTEXT",
+        "filenameVerified": true,
+        "submitMethod": "WM_COMMAND/IDOK",
+        "dialogClosed": true
+      },
+      "phases": {
+        "before": {
+          "source_sha256": "1391bc2c597b7cc2a4f7254a1313c26e5bca6bd75333385f79a22cde39729054",
+          "pdf_sha256": "537ef1ee6c81fd0fa2bf0c9c7d07907e3095e104503ceb51aa24a3bbbca50213",
+          "raster_sha256": "4e96cff2575c3a6d76e71a433ca11acb8f73518a1d469c0e242feef5cf2bcdcf",
+          "revision": 1,
+          "raster_dimensions": [
+            361,
+            232
+          ],
+          "recorder": {
+            "status": "PASS",
+            "sha256": "5579c2e25a415648672817138ffd90d31a933646a05cd63a8f9773a765873099",
+            "job": "_tz_driver.fls",
+            "pdfEvidence": "same-job-pdf-header",
+            "projectInputs": [
+              "AK-F12_4.tex"
+            ]
+          }
+        },
+        "edited": {
+          "source_sha256": "c0970c8f241330fad9e04bf5330a47604b1335ff26140ab63f8334e02b752ac4",
+          "pdf_sha256": "5681c95d9ce03f28abc04c6f4355b49c985ba1532d2439e6b76de6e57eb9040b",
+          "raster_sha256": "af3cc6bfe1230f9155006991f562f256d7c91135582585700834c9a6403da48a",
+          "revision": 2,
+          "raster_dimensions": [
+            361,
+            232
+          ],
+          "recorder": {
+            "status": "PASS",
+            "sha256": "9db01e2951c8d8222da7548b1235895af56f33be579ad30da583419269afda91",
+            "job": "_tz_driver.fls",
+            "pdfEvidence": "same-job-pdf-header",
+            "projectInputs": [
+              "AK-F12_4.tex"
+            ]
+          },
+          "changed_pixels": 187
+        },
+        "undo": {
+          "source_sha256": "1391bc2c597b7cc2a4f7254a1313c26e5bca6bd75333385f79a22cde39729054",
+          "pdf_sha256": "468eed8cb7af77d2a685a39229e0696f6428aedf988676c776b4d7958a76d503",
+          "raster_sha256": "4e96cff2575c3a6d76e71a433ca11acb8f73518a1d469c0e242feef5cf2bcdcf",
+          "revision": 1,
+          "raster_dimensions": [
+            361,
+            232
+          ],
+          "recorder": {
+            "status": "PASS",
+            "sha256": "04e7290d27dd63a117d8c864e8eeab1c8288474081f24f7e5b24cff20036b88e",
+            "job": "_tz_driver.fls",
+            "pdfEvidence": "same-job-pdf-header",
+            "projectInputs": [
+              "AK-F12_4.tex"
+            ]
+          },
+          "changed_pixels": 0
+        }
+      }
+    },
+    "AK-F15_5": {
+      "status": "PASS",
+      "fixture_id": "AK-F15_5",
+      "line": 28,
+      "statement_id": "stmt-6",
+      "anchor_before": "west",
+      "anchor_after": "south west",
+      "node_label": "$\\lvert000\\rangle$",
+      "package_object_id": "pkg-L28",
+      "open": {
+        "status": "PASS",
+        "studioPid": 7844,
+        "action": "open",
+        "submitted": true,
+        "exe": "tikzarium-studio-tauri.exe",
+        "studioSession": 2,
+        "helperSession": 2,
+        "windowStation": "winsta0",
+        "helperDesktop": "default",
+        "connectionState": "Disconnected",
+        "inputDesktop": null,
+        "foregroundOwnedByStudio": false,
+        "studioVisibleDialogs": [],
+        "filenameCandidatesUnder1148": 1,
+        "verifiedIdOk": true,
+        "filenameMethod": "WM_SETTEXT",
+        "filenameVerified": true,
+        "submitMethod": "WM_COMMAND/IDOK",
+        "dialogClosed": true
+      },
+      "phases": {
+        "before": {
+          "source_sha256": "d8e8edcff128a8eb17704175f159744ea190b7b23647d80452e2e044c2e9d83a",
+          "pdf_sha256": "f4beb1f2662cd057fab434f46ff0def1880b7e35938f9f50f7743e90db0188a8",
+          "raster_sha256": "5b8afe1227f03b5d34a023680024764ee493c2f8dc1a9cb7d8f97b05911b5cfa",
+          "revision": 1,
+          "raster_dimensions": [
+            899,
+            967
+          ],
+          "recorder": {
+            "status": "PASS",
+            "sha256": "77d720116cf74c0487ce145691e9698ab923bfee9576ed065a9afb6a0b409cbd",
+            "job": "_tz_driver.fls",
+            "pdfEvidence": "same-job-pdf-header",
+            "projectInputs": [
+              "AK-F15_5.tex"
+            ]
+          }
+        },
+        "edited": {
+          "source_sha256": "b9bb2f5ca317a4b8c69233ba96f54cc5a2588fe620eee26b0a77296721f76c74",
+          "pdf_sha256": "c8e05d3d1c8c5ccf8603a7e20a2b6bc0009b4b3e6b5196373383ecb6a0aad8d0",
+          "raster_sha256": "5100246ab0dec759a52886c33561a90ce5e0e125a012cb8eae0f74eef3834bac",
+          "revision": 2,
+          "raster_dimensions": [
+            899,
+            967
+          ],
+          "recorder": {
+            "status": "PASS",
+            "sha256": "67e76d2b7985554f1918333bdeda9cdcf027918e6f07e691c962fda6079af766",
+            "job": "_tz_driver.fls",
+            "pdfEvidence": "same-job-pdf-header",
+            "projectInputs": [
+              "AK-F15_5.tex"
+            ]
+          },
+          "changed_pixels": 717
+        },
+        "undo": {
+          "source_sha256": "d8e8edcff128a8eb17704175f159744ea190b7b23647d80452e2e044c2e9d83a",
+          "pdf_sha256": "dc6c60b997d1a0e2a04af9d15b4b63cab0b1621bdb60822d844f7a3cf3543e61",
+          "raster_sha256": "5b8afe1227f03b5d34a023680024764ee493c2f8dc1a9cb7d8f97b05911b5cfa",
+          "revision": 1,
+          "raster_dimensions": [
+            899,
+            967
+          ],
+          "recorder": {
+            "status": "PASS",
+            "sha256": "2e77e6d8ced55c647b95a55e40b61fd730e4d215892b2f99c484380a3b967557",
+            "job": "_tz_driver.fls",
+            "pdfEvidence": "same-job-pdf-header",
+            "projectInputs": [
+              "AK-F15_5.tex"
+            ]
+          },
+          "changed_pixels": 0
+        }
+      }
+    },
+    "AK-F15_6": {
+      "status": "PASS",
+      "fixture_id": "AK-F15_6",
+      "line": 25,
+      "statement_id": "stmt-1",
+      "anchor_before": "west",
+      "anchor_after": "south west",
+      "node_label": "$v=0$",
+      "package_object_id": "pkg-L25",
+      "open": {
+        "status": "PASS",
+        "studioPid": 7844,
+        "action": "open",
+        "submitted": true,
+        "exe": "tikzarium-studio-tauri.exe",
+        "studioSession": 2,
+        "helperSession": 2,
+        "windowStation": "winsta0",
+        "helperDesktop": "default",
+        "connectionState": "Disconnected",
+        "inputDesktop": null,
+        "foregroundOwnedByStudio": false,
+        "studioVisibleDialogs": [],
+        "filenameCandidatesUnder1148": 1,
+        "verifiedIdOk": true,
+        "filenameMethod": "WM_SETTEXT",
+        "filenameVerified": true,
+        "submitMethod": "WM_COMMAND/IDOK",
+        "dialogClosed": true
+      },
+      "phases": {
+        "before": {
+          "source_sha256": "13c1176761c18f7553dc65ae79fb59615a05e20bf9f2d27a551fbdd1159bb211",
+          "pdf_sha256": "f83df88f2f57af6f69230913a5cebd2fe5f675e0316fa8b276473cdba8cf0abe",
+          "raster_sha256": "b27b1a4f768077cd03c3a4c3a4160bc582a7bbf3e8cf1084d45e902c0f40bc11",
+          "revision": 1,
+          "raster_dimensions": [
+            475,
+            544
+          ],
+          "recorder": {
+            "status": "PASS",
+            "sha256": "16a3ecdec4ccd24964416ef25ff95467d6273e2fdcd82d099c9cbb3ffb6b8620",
+            "job": "_tz_driver.fls",
+            "pdfEvidence": "same-job-pdf-header",
+            "projectInputs": [
+              "AK-F15_6.tex"
+            ]
+          }
+        },
+        "edited": {
+          "source_sha256": "f5c393b9360202c10517bb24dd8aaafb19ff3ea2521eb0641946489e5b41c7d8",
+          "pdf_sha256": "74f13d10dd15915e1ded5abf37fd409c7232cfc096b871d1810e2b87c6175012",
+          "raster_sha256": "e280e73f265ed10f3307a9a1837573d9060640e824b7087bf52aa74da028a602",
+          "revision": 2,
+          "raster_dimensions": [
+            475,
+            534
+          ],
+          "recorder": {
+            "status": "PASS",
+            "sha256": "1c468642ce8e64e768ba6b12b06d1d47d83b4b6248456a53f3d761d536c0d117",
+            "job": "_tz_driver.fls",
+            "pdfEvidence": "same-job-pdf-header",
+            "projectInputs": [
+              "AK-F15_6.tex"
+            ]
+          },
+          "changed_pixels": 5336
+        },
+        "undo": {
+          "source_sha256": "13c1176761c18f7553dc65ae79fb59615a05e20bf9f2d27a551fbdd1159bb211",
+          "pdf_sha256": "b73c4a2a27970c95fd64cae420d8528d05440ef8dcb41c55f5c8af97b9cdcf22",
+          "raster_sha256": "b27b1a4f768077cd03c3a4c3a4160bc582a7bbf3e8cf1084d45e902c0f40bc11",
+          "revision": 1,
+          "raster_dimensions": [
+            475,
+            544
+          ],
+          "recorder": {
+            "status": "PASS",
+            "sha256": "0981d0ac4d1cb2b874c8a6344466c988667461586334a611118f9ebd3d196b4f",
+            "job": "_tz_driver.fls",
+            "pdfEvidence": "same-job-pdf-header",
+            "projectInputs": [
+              "AK-F15_6.tex"
+            ]
+          },
+          "changed_pixels": 0
+        }
+      }
+    },
+    "AK-F17_1": {
+      "status": "PASS",
+      "fixture_id": "AK-F17_1",
+      "line": 23,
+      "statement_id": "stmt-2",
+      "anchor_before": "west",
+      "anchor_after": "south west",
+      "node_label": "$|J,\\mathit{000}\\rangle$",
+      "package_object_id": "pkg-L23",
+      "open": {
+        "status": "PASS",
+        "studioPid": 7844,
+        "action": "open",
+        "submitted": true,
+        "exe": "tikzarium-studio-tauri.exe",
+        "studioSession": 2,
+        "helperSession": 2,
+        "windowStation": "winsta0",
+        "helperDesktop": "default",
+        "connectionState": "Disconnected",
+        "inputDesktop": null,
+        "foregroundOwnedByStudio": false,
+        "studioVisibleDialogs": [],
+        "filenameCandidatesUnder1148": 1,
+        "verifiedIdOk": true,
+        "filenameMethod": "WM_SETTEXT",
+        "filenameVerified": true,
+        "submitMethod": "WM_COMMAND/IDOK",
+        "dialogClosed": true
+      },
+      "phases": {
+        "before": {
+          "source_sha256": "6488baa855d7662b86186127553ebbd5615f58411e2ce6d3ac7bac747826346b",
+          "pdf_sha256": "fc5ab0ed7da4ddd6071d9009e6f88ad69ecaa86dd13d27fecdf8ab3fd25ac058",
+          "raster_sha256": "1fd6d3f85459ab9ed4366a4887cc8e2d802fa6a3a4e5b18729e1456b918096f0",
+          "revision": 1,
+          "raster_dimensions": [
+            682,
+            498
+          ],
+          "recorder": {
+            "status": "PASS",
+            "sha256": "80886401e52b5eb7916d40701e661299e37d093b55410086f33d7aa4dfad9ace",
+            "job": "_tz_driver.fls",
+            "pdfEvidence": "same-job-pdf-header",
+            "projectInputs": [
+              "AK-F17_1.tex"
+            ]
+          }
+        },
+        "edited": {
+          "source_sha256": "421c1d4018a18151607951f73413bc7941fde81517dd61dde111af080b71af00",
+          "pdf_sha256": "9d9c054a6b7d2dcf30e511768311f0096c0469674bc215bb9f8a5068711e68e1",
+          "raster_sha256": "b88a494350ad650e734847b683bdf88fe3a2889fd8c774dde4fab4a2c815997c",
+          "revision": 2,
+          "raster_dimensions": [
+            682,
+            494
+          ],
+          "recorder": {
+            "status": "PASS",
+            "sha256": "416e9a4906e25020a6491f9de72a15064a94ab5a1dc04d49c5a08dfbab4dc049",
+            "job": "_tz_driver.fls",
+            "pdfEvidence": "same-job-pdf-header",
+            "projectInputs": [
+              "AK-F17_1.tex"
+            ]
+          },
+          "changed_pixels": 4044
+        },
+        "undo": {
+          "source_sha256": "6488baa855d7662b86186127553ebbd5615f58411e2ce6d3ac7bac747826346b",
+          "pdf_sha256": "51704bb605e75468884c1c21fe241136fd5a0dc19936efda19d867d827d41615",
+          "raster_sha256": "1fd6d3f85459ab9ed4366a4887cc8e2d802fa6a3a4e5b18729e1456b918096f0",
+          "revision": 1,
+          "raster_dimensions": [
+            682,
+            498
+          ],
+          "recorder": {
+            "status": "PASS",
+            "sha256": "0294c5cd5d11cc94799a4f6908a2ebdf959b4ae6c5c10bf7dc622fb0946c77cb",
+            "job": "_tz_driver.fls",
+            "pdfEvidence": "same-job-pdf-header",
+            "projectInputs": [
+              "AK-F17_1.tex"
+            ]
+          },
+          "changed_pixels": 0
+        }
+      }
+    }
+  }
+}

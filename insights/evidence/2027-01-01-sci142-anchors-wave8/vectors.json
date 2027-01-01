@@ -1,0 +1,167 @@
+{
+  "status": "PASS",
+  "scope": "NATIVE_PDF_GEOMETRY",
+  "oracle_sha256": "c77f734aac838ac034d932d8f61ddf73114eb0823d40eb8866cc2f42838af1ed",
+  "archive_sha256": {
+    "Win11-d76c76e-SCI142-anchors-wave8.zip": "eb4a3a1dccb9f27616c519199e073d092daf4771420d9d4ca95bef05bb4bc362"
+  },
+  "cases": {
+    "AK-F12_2": {
+      "glyphs": "(1,1)",
+      "glyphs_shifted": 5,
+      "delta_y_bp": -8.459,
+      "normalization_shift_bp": [
+        0.0,
+        -8.46001
+      ],
+      "page_height_bp": [
+        128.53,
+        136.99,
+        128.53
+      ],
+      "unchanged_vectors": 11,
+      "unchanged_other_glyphs": 17,
+      "undo_exact_geometry_text_raster": true,
+      "pdf_sha256": {
+        "before": "3a8ea3f1c2c80fda609fc05363dce7ff6aeaf32a82cbaa66c4f5d20cbbd02ffc",
+        "edited": "e0334177b7dfeb267dbbf11026b1382387e690c3cdb52037458aa26fc2681727",
+        "undo": "32f97df281fdded7f5f7534925a1a938e83d799c9b4a21b2a951b0b80585e3c5"
+      },
+      "source_sha": "d76c76e93bc0dfad0ebc1b3b678796fc518c2af8",
+      "exe_sha256": "e4f555f968e12a4e99aed0eecb85325879b552ae526f01d9a70c1102ff227bab",
+      "engine": "\u0422\u043e\u0447\u043d\u044b\u0439 \u043d\u0430\u0442\u0438\u0432\u043d\u044b\u0439 XeLaTeX (MiKTeX-XeTeX 4.18 (MiKTeX 26.5))",
+      "archive": "Win11-d76c76e-SCI142-anchors-wave8.zip:proofs/run-1.zip"
+    },
+    "AK-F12_3": {
+      "glyphs": "1",
+      "glyphs_shifted": 1,
+      "delta_y_bp": -7.19901,
+      "normalization_shift_bp": [
+        0.0,
+        0.0
+      ],
+      "page_height_bp": [
+        130.79,
+        130.79,
+        130.79
+      ],
+      "unchanged_vectors": 32,
+      "unchanged_other_glyphs": 29,
+      "undo_exact_geometry_text_raster": true,
+      "pdf_sha256": {
+        "before": "419e810ad59af451e8649e60c55d551e9c70c547ce62992d62b032ca6e6b8d49",
+        "edited": "9d02f8a5eef6705d6a39258dabda47ca7b2c5c4e30195186c32012e41b086173",
+        "undo": "5c3a94de64070840aa80d00372004ddc013a4ca99dc11b4dd0f392d8a2b2d5d5"
+      },
+      "source_sha": "d76c76e93bc0dfad0ebc1b3b678796fc518c2af8",
+      "exe_sha256": "e4f555f968e12a4e99aed0eecb85325879b552ae526f01d9a70c1102ff227bab",
+      "engine": "\u0422\u043e\u0447\u043d\u044b\u0439 \u043d\u0430\u0442\u0438\u0432\u043d\u044b\u0439 XeLaTeX (MiKTeX-XeTeX 4.18 (MiKTeX 26.5))",
+      "archive": "Win11-d76c76e-SCI142-anchors-wave8.zip:proofs/run-1.zip"
+    },
+    "AK-F12_4": {
+      "glyphs": "1",
+      "glyphs_shifted": 1,
+      "delta_y_bp": -7.19901,
+      "normalization_shift_bp": [
+        0.0,
+        0.0
+      ],
+      "page_height_bp": [
+        115.89,
+        115.89,
+        115.89
+      ],
+      "unchanged_vectors": 24,
+      "unchanged_other_glyphs": 13,
+      "undo_exact_geometry_text_raster": true,
+      "pdf_sha256": {
+        "before": "537ef1ee6c81fd0fa2bf0c9c7d07907e3095e104503ceb51aa24a3bbbca50213",
+        "edited": "5681c95d9ce03f28abc04c6f4355b49c985ba1532d2439e6b76de6e57eb9040b",
+        "undo": "468eed8cb7af77d2a685a39229e0696f6428aedf988676c776b4d7958a76d503"
+      },
+      "source_sha": "d76c76e93bc0dfad0ebc1b3b678796fc518c2af8",
+      "exe_sha256": "e4f555f968e12a4e99aed0eecb85325879b552ae526f01d9a70c1102ff227bab",
+      "engine": "\u0422\u043e\u0447\u043d\u044b\u0439 \u043d\u0430\u0442\u0438\u0432\u043d\u044b\u0439 XeLaTeX (MiKTeX-XeTeX 4.18 (MiKTeX 26.5))",
+      "archive": "Win11-d76c76e-SCI142-anchors-wave8.zip:proofs/run-1.zip"
+    },
+    "AK-F15_5": {
+      "glyphs": "|000\u27e9",
+      "glyphs_shifted": 5,
+      "delta_y_bp": -6.729,
+      "normalization_shift_bp": [
+        0.0,
+        0.0
+      ],
+      "page_height_bp": [
+        483.08,
+        483.08,
+        483.08
+      ],
+      "unchanged_vectors": 25,
+      "unchanged_other_glyphs": 158,
+      "undo_exact_geometry_text_raster": true,
+      "pdf_sha256": {
+        "before": "f4beb1f2662cd057fab434f46ff0def1880b7e35938f9f50f7743e90db0188a8",
+        "edited": "c8e05d3d1c8c5ccf8603a7e20a2b6bc0009b4b3e6b5196373383ecb6a0aad8d0",
+        "undo": "dc6c60b997d1a0e2a04af9d15b4b63cab0b1621bdb60822d844f7a3cf3543e61"
+      },
+      "source_sha": "d76c76e93bc0dfad0ebc1b3b678796fc518c2af8",
+      "exe_sha256": "e4f555f968e12a4e99aed0eecb85325879b552ae526f01d9a70c1102ff227bab",
+      "engine": "\u0422\u043e\u0447\u043d\u044b\u0439 \u043d\u0430\u0442\u0438\u0432\u043d\u044b\u0439 XeLaTeX (MiKTeX-XeTeX 4.18 (MiKTeX 26.5))",
+      "archive": "Win11-d76c76e-SCI142-anchors-wave8.zip:proofs/run-1.zip"
+    },
+    "AK-F15_6": {
+      "glyphs": "\ud835\udc63=0",
+      "glyphs_shifted": 3,
+      "delta_y_bp": -5.52399,
+      "normalization_shift_bp": [
+        0.0,
+        0.00299
+      ],
+      "page_height_bp": [
+        271.81,
+        266.88,
+        271.81
+      ],
+      "unchanged_vectors": 92,
+      "unchanged_other_glyphs": 52,
+      "undo_exact_geometry_text_raster": true,
+      "pdf_sha256": {
+        "before": "f83df88f2f57af6f69230913a5cebd2fe5f675e0316fa8b276473cdba8cf0abe",
+        "edited": "74f13d10dd15915e1ded5abf37fd409c7232cfc096b871d1810e2b87c6175012",
+        "undo": "b73c4a2a27970c95fd64cae420d8528d05440ef8dcb41c55f5c8af97b9cdcf22"
+      },
+      "source_sha": "d76c76e93bc0dfad0ebc1b3b678796fc518c2af8",
+      "exe_sha256": "e4f555f968e12a4e99aed0eecb85325879b552ae526f01d9a70c1102ff227bab",
+      "engine": "\u0422\u043e\u0447\u043d\u044b\u0439 \u043d\u0430\u0442\u0438\u0432\u043d\u044b\u0439 XeLaTeX (MiKTeX-XeTeX 4.18 (MiKTeX 26.5))",
+      "archive": "Win11-d76c76e-SCI142-anchors-wave8.zip:proofs/run-1.zip"
+    },
+    "AK-F17_1": {
+      "glyphs": "|\ud835\udc3d,000\u27e9",
+      "glyphs_shifted": 7,
+      "delta_y_bp": -7.50699,
+      "normalization_shift_bp": [
+        0.0,
+        0.008
+      ],
+      "page_height_bp": [
+        248.69,
+        246.87,
+        248.69
+      ],
+      "unchanged_vectors": 66,
+      "unchanged_other_glyphs": 271,
+      "undo_exact_geometry_text_raster": true,
+      "pdf_sha256": {
+        "before": "fc5ab0ed7da4ddd6071d9009e6f88ad69ecaa86dd13d27fecdf8ab3fd25ac058",
+        "edited": "9d9c054a6b7d2dcf30e511768311f0096c0469674bc215bb9f8a5068711e68e1",
+        "undo": "51704bb605e75468884c1c21fe241136fd5a0dc19936efda19d867d827d41615"
+      },
+      "source_sha": "d76c76e93bc0dfad0ebc1b3b678796fc518c2af8",
+      "exe_sha256": "e4f555f968e12a4e99aed0eecb85325879b552ae526f01d9a70c1102ff227bab",
+      "engine": "\u0422\u043e\u0447\u043d\u044b\u0439 \u043d\u0430\u0442\u0438\u0432\u043d\u044b\u0439 XeLaTeX (MiKTeX-XeTeX 4.18 (MiKTeX 26.5))",
+      "archive": "Win11-d76c76e-SCI142-anchors-wave8.zip:proofs/run-1.zip"
+    }
+  },
+  "errors": {}
+}

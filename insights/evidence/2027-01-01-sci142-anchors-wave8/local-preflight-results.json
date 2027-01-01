@@ -1,0 +1,361 @@
+{
+  "scope": "LOCAL_XELATEX_ONLY",
+  "source_ref": "9b49ffd",
+  "engine": "MiKTeX-XeTeX 4.18 (MiKTeX 26.5)",
+  "cases": [
+    {
+      "id": "AK-F12_2",
+      "line": 40,
+      "statement_id": "stmt-4",
+      "literal": [
+        "east",
+        "south east"
+      ],
+      "source_span_utf8": [
+        2040,
+        2044
+      ],
+      "status": "PASS",
+      "phases": {
+        "before": {
+          "source_sha256": "5dac6341442c58327ee746150744a5946f207660d3b94952ad7ad33905256e7e",
+          "pdf_sha256": "2b3671be9dacfd74e29e450584a371453b5aa7f060ffcaaedf4a10b075934fff",
+          "raster_sha256": "df0044fdeb984d5cc3c1b3883965afbc6a22c7994737138bd6bea54367e7b154",
+          "frame_bp": [
+            0.0,
+            0.0,
+            233.98,
+            128.53
+          ]
+        },
+        "edited": {
+          "source_sha256": "79d57408f9f61224ba3bac12ff805588ef24dbb17bf35871e0c1a3b089b2d422",
+          "pdf_sha256": "9808eb302792244396fe29b7df7450266b37fd5bfd0adf119829fda402746421",
+          "raster_sha256": "40e27818052f6c64ab6fa5dddc16d755dcc9d7d196f8093897877c33388b1ce9",
+          "frame_bp": [
+            0.0,
+            0.0,
+            233.98,
+            136.99
+          ]
+        },
+        "undo": {
+          "source_sha256": "5dac6341442c58327ee746150744a5946f207660d3b94952ad7ad33905256e7e",
+          "pdf_sha256": "5e15dcc302b6fdae253c274958b2d58d46c1d485a40c5641d0c9f3214abc333c",
+          "raster_sha256": "df0044fdeb984d5cc3c1b3883965afbc6a22c7994737138bd6bea54367e7b154",
+          "frame_bp": [
+            0.0,
+            0.0,
+            233.98,
+            128.53
+          ]
+        }
+      },
+      "normalization_shift_bp": [
+        0.0,
+        -8.46001
+      ],
+      "changed_glyphs": "(1,1)",
+      "glyphs_shifted": 5,
+      "glyph_delta_y_bp": -8.459,
+      "neighbor_glyphs_unchanged": 17,
+      "vectors_unchanged": 11,
+      "undo_exact": true
+    },
+    {
+      "id": "AK-F12_3",
+      "line": 40,
+      "statement_id": "stmt-4",
+      "literal": [
+        "east",
+        "south east"
+      ],
+      "source_span_utf8": [
+        2040,
+        2044
+      ],
+      "status": "PASS",
+      "phases": {
+        "before": {
+          "source_sha256": "66a26c25b21c1fab72ef1777273d8aaf687acabf218e51a5a3c342ea897bfe1e",
+          "pdf_sha256": "ae720b9b170a8ee8ea550cd14d313fa6f272905c5a3c7f1dc0a3682e93a97aea",
+          "raster_sha256": "921a6723420debc13545cd134c9c1aa7c5de74e6dc64bc657cd695f8162c5522",
+          "frame_bp": [
+            0.0,
+            0.0,
+            313.42,
+            130.81
+          ]
+        },
+        "edited": {
+          "source_sha256": "c9ed91174495480160568a9e61274f915053d1b6dbca1f9a69f4c2758fbaf9a4",
+          "pdf_sha256": "bde49ae10a53401a643812e439cc0f1741d631c22bfac087c7b083b436367db5",
+          "raster_sha256": "94c16752c9c0ff4d1eac4c2f320e4fb02f6502a12b1ffb2c573822346a319fb6",
+          "frame_bp": [
+            0.0,
+            0.0,
+            313.42,
+            130.81
+          ]
+        },
+        "undo": {
+          "source_sha256": "66a26c25b21c1fab72ef1777273d8aaf687acabf218e51a5a3c342ea897bfe1e",
+          "pdf_sha256": "d69e70548b6c392c17e5c22ca6519fd96397fc49f6fb67c405f306dd47c61fa7",
+          "raster_sha256": "921a6723420debc13545cd134c9c1aa7c5de74e6dc64bc657cd695f8162c5522",
+          "frame_bp": [
+            0.0,
+            0.0,
+            313.42,
+            130.81
+          ]
+        }
+      },
+      "normalization_shift_bp": [
+        0.0,
+        0.0
+      ],
+      "changed_glyphs": "1",
+      "glyphs_shifted": 1,
+      "glyph_delta_y_bp": -7.199,
+      "neighbor_glyphs_unchanged": 29,
+      "vectors_unchanged": 32,
+      "undo_exact": true
+    },
+    {
+      "id": "AK-F12_4",
+      "line": 40,
+      "statement_id": "stmt-4",
+      "literal": [
+        "east",
+        "south east"
+      ],
+      "source_span_utf8": [
+        2035,
+        2039
+      ],
+      "status": "PASS",
+      "phases": {
+        "before": {
+          "source_sha256": "1391bc2c597b7cc2a4f7254a1313c26e5bca6bd75333385f79a22cde39729054",
+          "pdf_sha256": "777eb6a4ad42f8071a992a5443e5a8add7545179bc8e289cc11315715705f59c",
+          "raster_sha256": "fde8f18c214a72459929fb1b3e9244804241e9a60d3a83ede409dcea67597626",
+          "frame_bp": [
+            0.0,
+            0.0,
+            180.19,
+            115.89
+          ]
+        },
+        "edited": {
+          "source_sha256": "c0970c8f241330fad9e04bf5330a47604b1335ff26140ab63f8334e02b752ac4",
+          "pdf_sha256": "5cba68df20fbbb686e70b38976dd8032f669091946e34fac2dfbbcf98e10d028",
+          "raster_sha256": "790e065ad114823f056e4608368a2550a94cb6c523089359e2502cea9e50b41d",
+          "frame_bp": [
+            0.0,
+            0.0,
+            180.19,
+            115.89
+          ]
+        },
+        "undo": {
+          "source_sha256": "1391bc2c597b7cc2a4f7254a1313c26e5bca6bd75333385f79a22cde39729054",
+          "pdf_sha256": "2c5e9197acb6559d1e01f10380c5450188c7a93fd92ca5d944172ebdd9cc85c5",
+          "raster_sha256": "fde8f18c214a72459929fb1b3e9244804241e9a60d3a83ede409dcea67597626",
+          "frame_bp": [
+            0.0,
+            0.0,
+            180.19,
+            115.89
+          ]
+        }
+      },
+      "normalization_shift_bp": [
+        0.0,
+        0.0
+      ],
+      "changed_glyphs": "1",
+      "glyphs_shifted": 1,
+      "glyph_delta_y_bp": -7.19901,
+      "neighbor_glyphs_unchanged": 13,
+      "vectors_unchanged": 24,
+      "undo_exact": true
+    },
+    {
+      "id": "AK-F15_5",
+      "line": 28,
+      "statement_id": "stmt-6",
+      "literal": [
+        "west",
+        "south west"
+      ],
+      "source_span_utf8": [
+        1600,
+        1604
+      ],
+      "status": "PASS",
+      "phases": {
+        "before": {
+          "source_sha256": "d8e8edcff128a8eb17704175f159744ea190b7b23647d80452e2e044c2e9d83a",
+          "pdf_sha256": "c0eb947c054d16f17e920c5a05104d8fd40815f25e9fe4880a34184e8bfb9913",
+          "raster_sha256": "862c81ddf3491d222f76e58b2459b659b140b3ac674486d8350f969003bcdca1",
+          "frame_bp": [
+            0.0,
+            0.0,
+            449.4,
+            483.09
+          ]
+        },
+        "edited": {
+          "source_sha256": "b9bb2f5ca317a4b8c69233ba96f54cc5a2588fe620eee26b0a77296721f76c74",
+          "pdf_sha256": "ac4356975d08f8fbb2b38513f7a5c4ac3731db0a47d4d5328d01aad7442d2d0e",
+          "raster_sha256": "a55c4794b049c65c40da8733898f614c9af291c055f1526f9810322e630f78d1",
+          "frame_bp": [
+            0.0,
+            0.0,
+            449.4,
+            483.09
+          ]
+        },
+        "undo": {
+          "source_sha256": "d8e8edcff128a8eb17704175f159744ea190b7b23647d80452e2e044c2e9d83a",
+          "pdf_sha256": "214cce862f6c6be2bba00df4c94b5b30dc2d140ab0f2ca7cee5755abe264fb71",
+          "raster_sha256": "862c81ddf3491d222f76e58b2459b659b140b3ac674486d8350f969003bcdca1",
+          "frame_bp": [
+            0.0,
+            0.0,
+            449.4,
+            483.09
+          ]
+        }
+      },
+      "normalization_shift_bp": [
+        0.0,
+        0.0
+      ],
+      "changed_glyphs": "|000⟩",
+      "glyphs_shifted": 5,
+      "glyph_delta_y_bp": -6.729,
+      "neighbor_glyphs_unchanged": 158,
+      "vectors_unchanged": 25,
+      "undo_exact": true
+    },
+    {
+      "id": "AK-F15_6",
+      "line": 25,
+      "statement_id": "stmt-1",
+      "literal": [
+        "west",
+        "south west"
+      ],
+      "source_span_utf8": [
+        1296,
+        1300
+      ],
+      "status": "PASS",
+      "phases": {
+        "before": {
+          "source_sha256": "13c1176761c18f7553dc65ae79fb59615a05e20bf9f2d27a551fbdd1159bb211",
+          "pdf_sha256": "1cc4ef6943a834dc3048cfa23e4b1895d2d05b65a50cdedc1a86cc113740f558",
+          "raster_sha256": "ae2975b5c1462fba461664daa27f874098c2bca9ac0cd43d9e77813622b3753e",
+          "frame_bp": [
+            0.0,
+            0.0,
+            237.15,
+            271.81
+          ]
+        },
+        "edited": {
+          "source_sha256": "f5c393b9360202c10517bb24dd8aaafb19ff3ea2521eb0641946489e5b41c7d8",
+          "pdf_sha256": "93d146b6a2366c81553b404cc4345bc4a5f5cfcee5027ab8b0a01fcb62edf4c8",
+          "raster_sha256": "de6646155df8904f6345d609777439d2bb20c84c318294a1e8bd0f51840765e7",
+          "frame_bp": [
+            0.0,
+            0.0,
+            237.15,
+            266.88
+          ]
+        },
+        "undo": {
+          "source_sha256": "13c1176761c18f7553dc65ae79fb59615a05e20bf9f2d27a551fbdd1159bb211",
+          "pdf_sha256": "ab73ebb0b07a7d4a9eff745be9e265f71fd0a441d994419ecbf8e2051d5c87fa",
+          "raster_sha256": "ae2975b5c1462fba461664daa27f874098c2bca9ac0cd43d9e77813622b3753e",
+          "frame_bp": [
+            0.0,
+            0.0,
+            237.15,
+            271.81
+          ]
+        }
+      },
+      "normalization_shift_bp": [
+        0.0,
+        0.00299
+      ],
+      "changed_glyphs": "𝑣=0",
+      "glyphs_shifted": 3,
+      "glyph_delta_y_bp": -5.52399,
+      "neighbor_glyphs_unchanged": 52,
+      "vectors_unchanged": 92,
+      "undo_exact": true
+    },
+    {
+      "id": "AK-F17_1",
+      "line": 23,
+      "statement_id": "stmt-2",
+      "literal": [
+        "west",
+        "south west"
+      ],
+      "source_span_utf8": [
+        1341,
+        1345
+      ],
+      "status": "PASS",
+      "phases": {
+        "before": {
+          "source_sha256": "6488baa855d7662b86186127553ebbd5615f58411e2ce6d3ac7bac747826346b",
+          "pdf_sha256": "fa50f4cf5b75d2e705fe608e7ff1f2707d70f921623ffbbb3d76a6057db858ed",
+          "raster_sha256": "1c459bdfce1075f3b0ac5f73cb14db83f93e31e26285057cf81e23069b4ee1aa",
+          "frame_bp": [
+            0.0,
+            0.0,
+            340.92,
+            248.69
+          ]
+        },
+        "edited": {
+          "source_sha256": "421c1d4018a18151607951f73413bc7941fde81517dd61dde111af080b71af00",
+          "pdf_sha256": "74e01582680a05f7c7b29cde8b156a44024cae5e58c5af2d9b7f64f57c7cb62e",
+          "raster_sha256": "9a4ecc60f562a99715ebe5889c1db3745392006fac9f8902dcc2aab243ba14a1",
+          "frame_bp": [
+            0.0,
+            0.0,
+            340.92,
+            246.87
+          ]
+        },
+        "undo": {
+          "source_sha256": "6488baa855d7662b86186127553ebbd5615f58411e2ce6d3ac7bac747826346b",
+          "pdf_sha256": "6d0ce3222e134301b60a16aa4f30234fd9ad44f83bb5c582483c4fd89018753c",
+          "raster_sha256": "1c459bdfce1075f3b0ac5f73cb14db83f93e31e26285057cf81e23069b4ee1aa",
+          "frame_bp": [
+            0.0,
+            0.0,
+            340.92,
+            248.69
+          ]
+        }
+      },
+      "normalization_shift_bp": [
+        0.0,
+        0.008
+      ],
+      "changed_glyphs": "|𝐽,000⟩",
+      "glyphs_shifted": 7,
+      "glyph_delta_y_bp": -7.50699,
+      "neighbor_glyphs_unchanged": 271,
+      "vectors_unchanged": 66,
+      "undo_exact": true
+    }
+  ]
+}
