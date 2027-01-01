@@ -1,6 +1,6 @@
 import { ALLOWED_HATCH_PATTERNS } from './tikzEngine';
 import type { TikzStatement } from './tikz-cst/model';
-import { parseDirectFillBetweenStyle } from './tikz-cst/pgfkeysCascade';
+import { parseDirectFillBetweenStyle, type PgfKeyEntry } from './tikz-cst/pgfkeysCascade';
 
 export const DIRECT_FILL_PATTERNS = ALLOWED_HATCH_PATTERNS.filter((name) => name !== '');
 
@@ -22,7 +22,10 @@ export function getDirectFillBetweenPattern(
 ): DirectFillBetweenPattern | null {
   const entries = parseDirectFillBetweenStyle(source, statement);
   if (entries.some((entry) => !SUPPORTED_KEYS.has(entry.keyRaw))) return null;
+  return getLiteralFillPattern(entries);
+}
 
+export function getLiteralFillPattern(entries: readonly PgfKeyEntry[]): DirectFillBetweenPattern | null {
   const patterns = entries.filter(
     (entry) => entry.keyRaw === 'pattern' || entry.keyRaw === '/tikz/pattern',
   );

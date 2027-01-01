@@ -6,6 +6,7 @@ import { readLocalTikzStyleFields } from '../../domain/localTikzStyleEdits';
 import { scanEditableDataPlotStyles } from '../../domain/tikz-cst/dataPlotStyleEdits';
 import { scanEditableForeachTargets } from '../../domain/tikz-cst/foreachLiteralEdits';
 import { scanEditableFormulaPlotDomains } from '../../domain/tikz-cst/formulaPlotDomainEdits';
+import { scanLocalFillPatterns } from '../../domain/tikz-cst/localFillPattern';
 import { getEditableDrawCalcInterpolations, readDrawLineCoordinates } from '../../domain/tikz-cst/drawLineEdits';
 import { readEditablePathCurves } from '../../domain/tikz-cst/pathCurveEdits';
 import { readPathStrokeWidthPreset, TIKZ_STROKE_WIDTH_PRESETS } from '../../domain/tikz-cst/cleanPrimitiveBridge';
@@ -15,6 +16,7 @@ import { InspectorLocalTikzStyleFields } from './InspectorLocalTikzStyleFields';
 import { InspectorForeachLiteralFields } from './InspectorForeachLiteralFields';
 import { InspectorForeachRange } from './InspectorForeachRange';
 import { InspectorFormulaPlotDomain } from './InspectorFormulaPlotDomain';
+import { DirectFillPatternEditor } from './InspectorPdfSourceCard';
 import { InspectorDataPlotStyleField } from './InspectorDataPlotStyleField';
 import { getEditableRelativeLineEnds, InspectorRelativeLineEnd } from './InspectorRelativeLineEnd';
 import type { CheckedInspectorSourceEdit } from './checkedInspectorSourceEdit';
@@ -219,6 +221,13 @@ export const InspectorCleanPrimitiveCard: React.FC<InspectorCleanPrimitiveCardPr
   }, [source, drawId, drawStart, drawEnd]);
   const dataPlot = plotTargets?.data;
   const formulaPlot = plotTargets?.formula;
+  const fillId = checkedSourceEdit && (cstStatement?.head === '\\fill' || cstStatement?.head === '\\path')
+    ? cstStatement.id : undefined;
+  const fillPattern = useMemo(() => fillId ? scanLocalFillPatterns(source, fillId)[0] : undefined, [source, fillId]);
+  const fillPatternEditor = fillPattern && checkedSourceEdit && (
+    <DirectFillPatternEditor key={`${checkedSourceEdit.revisionKey}:${fillPattern.statementId}`}
+      local source={source} pattern={fillPattern} digest={computeSourceDigest(source)} sourceEdit={checkedSourceEdit} />
+  );
   const dataPlotEditor = dataPlot && checkedSourceEdit && (
     <InspectorDataPlotStyleField key={`${checkedSourceEdit.revisionKey}:${dataPlot.statementId}`}
       source={source} plot={dataPlot} apply={checkedSourceEdit.apply} />
@@ -530,6 +539,7 @@ export const InspectorCleanPrimitiveCard: React.FC<InspectorCleanPrimitiveCardPr
 
         {localStyleEditor}
         {dataPlotEditor}
+        {fillPatternEditor}
         {errorRu && (
           <div
             role="alert"
@@ -615,6 +625,7 @@ export const InspectorCleanPrimitiveCard: React.FC<InspectorCleanPrimitiveCardPr
 
       {localStyleEditor}
       {dataPlotEditor}
+      {fillPatternEditor}
       {formulaPlot && checkedSourceEdit && (
         <InspectorFormulaPlotDomain key={`${checkedSourceEdit.revisionKey}:${formulaPlot.statementId}`}
           source={source} plot={formulaPlot} apply={checkedSourceEdit.apply} />

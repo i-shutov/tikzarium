@@ -1,7 +1,7 @@
 import { parseActivePackageCst } from '../packageCanvasSemantics';
 import { applyCheckedSourcePatch, type CheckedSourcePatchResult } from '../sourcePatchEngine';
 import { scanTopLevelPreamble } from './activePreamble';
-import { isEscapedAt } from './lexer';
+import { hasCommentJoinedToken, isEscapedAt } from './lexer';
 import type { CharSpan, TikzStatement } from './model';
 import { parsePathActionGraph } from './pathActionGraph';
 import { splitTopLevelCommas } from './pgfMathEvaluator';
@@ -48,20 +48,7 @@ function hasDynamicPlotContext(source: string, syntax: string) {
   if (source.includes('^^') || PLOT_KEY_HANDLER.test(syntax) || /\/\s*\.(?!style\s*=)[A-Za-z]/.test(syntax) ||
       /\b(?:execute at (?:begin|end)|(?:append|prefix) after command)\b/.test(syntax)) return true;
   if ([...syntax.matchAll(UNSAFE_CONTROL)].some(({ index }) => !isEscapedAt(syntax, index))) return true;
-  // TeX deletes the entire line ending after %, which can join two halves of a key or control word.
-  for (let cursor = source.indexOf('%'); cursor >= 0;) {
-    if (isEscapedAt(source, cursor)) {
-      cursor = source.indexOf('%', cursor + 1);
-      continue;
-    }
-    const newline = source.indexOf('\n', cursor + 1);
-    if (newline < 0) return false;
-    let next = newline + 1;
-    while (source[next] === ' ' || source[next] === '\t') next++;
-    if (/[A-Za-z0-9_/-]/.test(source.charAt(cursor - 1)) && /[A-Za-z0-9_/.-]/.test(source.charAt(next))) return true;
-    cursor = source.indexOf('%', newline + 1);
-  }
-  return false;
+  return hasCommentJoinedToken(source);
 }
 
 function numericDefinitions(syntax: string) {

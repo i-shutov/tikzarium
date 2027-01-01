@@ -112,6 +112,23 @@ export function isEscapedAt(source: string, index: number): boolean {
   return (count & 1) === 1;
 }
 
+/** TeX consumes the line ending after %, allowing the next line to continue a token. */
+export function hasCommentJoinedToken(source: string): boolean {
+  for (let cursor = source.indexOf('%'); cursor >= 0;) {
+    if (isEscapedAt(source, cursor)) {
+      cursor = source.indexOf('%', cursor + 1);
+      continue;
+    }
+    const newline = source.indexOf('\n', cursor + 1);
+    if (newline < 0) return false;
+    let next = newline + 1;
+    while (source[next] === ' ' || source[next] === '\t') next++;
+    if (/[A-Za-z0-9_/-]/.test(source.charAt(cursor - 1)) && /[A-Za-z0-9_/.-]/.test(source.charAt(next))) return true;
+    cursor = source.indexOf('%', newline + 1);
+  }
+  return false;
+}
+
 /** Builds physical 1-based line start offsets (`\r\n` counts as a single newline). */
 export function computeLineStarts(source: string): number[] {
   const starts: number[] = [0];

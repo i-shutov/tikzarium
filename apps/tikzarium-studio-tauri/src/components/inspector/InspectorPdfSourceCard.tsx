@@ -14,12 +14,13 @@ function sourceRowLabel(row: PdfSourceListing['rows'][number]): string | null {
   return null;
 }
 
-function DirectFillPatternEditor({ source, pattern, digest, sourceEdit, onClose }: {
+export function DirectFillPatternEditor({ source, pattern, digest, sourceEdit, onClose, local }: {
   source: string;
   pattern: DirectFillBetweenPattern;
   digest: string;
   sourceEdit: CheckedInspectorSourceEdit;
-  onClose: () => void;
+  onClose?: () => void;
+  local?: boolean;
 }) {
   const [value, setValue] = useState(pattern.value);
   const [errorRu, setErrorRu] = useState<string | null>(null);
@@ -33,19 +34,20 @@ function DirectFillPatternEditor({ source, pattern, digest, sourceEdit, onClose 
         endOffset: pattern.endOffset,
         expectedText: pattern.value,
         replacement: value,
-        descriptionRu: 'Штриховка области между кривыми',
+        descriptionRu: local ? 'Штриховка выбранного контура' : 'Штриховка области между кривыми',
       }, digest);
       if (!patch.ok) {
         setErrorRu(patch.errorRu ?? 'Не удалось изменить штриховку.');
       } else if (!sourceEdit.apply(patch.nextSource, patch.descriptionRu)) {
         setErrorRu('Исходник изменился. Откройте настройки штриховки снова.');
       } else {
-        onClose();
+        onClose?.();
       }
     }}>
       <label className="flex flex-col gap-1">
         <span className="text-[var(--tz-muted)]">Рисунок штриховки</span>
         <select
+          data-testid={local ? 'local-fill-pattern' : undefined}
           value={value}
           className="min-h-[28px] rounded border border-[var(--tz-outline)] bg-[var(--tz-inset)] px-1 text-[var(--tz-text)]"
           onChange={(event) => {
@@ -58,10 +60,11 @@ function DirectFillPatternEditor({ source, pattern, digest, sourceEdit, onClose 
         </select>
       </label>
       <div className="flex flex-wrap gap-1">
-        <button type="submit" className="tz-btn min-h-[28px] px-2" disabled={value === pattern.value}>
+        <button type="submit" data-testid={local ? 'local-fill-pattern-apply' : undefined}
+          className="tz-btn min-h-[28px] px-2" disabled={value === pattern.value}>
           Применить
         </button>
-        <button type="button" className="tz-btn min-h-[28px] px-2" onClick={onClose}>Отмена</button>
+        {onClose && <button type="button" className="tz-btn min-h-[28px] px-2" onClick={onClose}>Отмена</button>}
       </div>
       {errorRu && <p role="alert" className="text-[var(--tz-err)]">{errorRu}</p>}
     </form>
