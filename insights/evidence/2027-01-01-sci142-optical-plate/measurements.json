@@ -1,0 +1,472 @@
+{
+  "source_sha": "c4b3ced4754cdec3ef56f9b02a21b46bd0eaaf94",
+  "exe_sha256": "5fcdaabad9dbdea4b25b239a80227f2aa92886067c1777910203574fa01ee767",
+  "cases": {
+    "AK-F6_4": {
+      "proof_sha256": "c6fdea936cc551d724adca78d942202baf91ed73096ab4da1a3b9af2118a8cfc",
+      "exit_displacement_pt": 0.6594339355841705,
+      "phases": {
+        "before": {
+          "parameters": [
+            45.0,
+            0.3,
+            1.5
+          ],
+          "points_pt": {
+            "LOutput": [
+              107.26651,
+              241.84831
+            ],
+            "PA": [
+              179.25237,
+              241.84831
+            ],
+            "PB": [
+              188.51418,
+              239.03934
+            ],
+            "PAlow": [
+              160.13959,
+              222.73553
+            ],
+            "PAhigh": [
+              198.36514,
+              260.96109
+            ],
+            "PBlow": [
+              166.1752,
+              216.69992
+            ],
+            "PBhigh": [
+              204.40076,
+              254.92548
+            ],
+            "CIn": [
+              256.07469,
+              239.03934
+            ],
+            "ReflectionA": [
+              179.25237,
+              284.52742
+            ],
+            "ReflectionB": [
+              188.51418,
+              205.46532
+            ]
+          },
+          "errors": {
+            "normal_thickness_pt": 0.0004963794425965062,
+            "snell": 6.279268524034265e-05,
+            "horizontal_incident_pt": 0.0,
+            "horizontal_outgoing_pt": 0.0,
+            "face_A_direction_pt": 7.071067816610821e-06,
+            "face_A_intersection_pt": 1.9539925233402755e-14,
+            "face_B_direction_pt": 0.0,
+            "face_B_intersection_pt": 0.000311126983721266,
+            "snell_exit": 6.279268524034265e-05,
+            "front_reflection": 2.6160509625228423e-07,
+            "rear_reflection": 3.1401849173675503e-16
+          },
+          "source_sha256": "bbb44f4d9a9a1d94ab6829dfe783b3f60fd63c709cabcb51b5f9c62333e90f33",
+          "template_sha256": "ed5002ecb8ad354356d72f8ca52e39c51b3e93df836fafc2c9f70e1cf6c809a4",
+          "exact_replay_fls_sha256": "7320ff7f3b98c6ce7e2edebca32cb73f620f5b79eb17157509d6fa96f57eea8d",
+          "studio_recorder": {
+            "status": "PASS",
+            "sha256": "98de7b4e7cc3eba0f5ca86c03202e7e9244f4833655851081f8b7475025f4b15",
+            "job": "_tz_driver.fls",
+            "recorded_output": "_tz_driver.log"
+          }
+        },
+        "edited": {
+          "parameters": [
+            45.0,
+            0.3,
+            1.7
+          ],
+          "points_pt": {
+            "LOutput": [
+              107.26651,
+              241.84831
+            ],
+            "PA": [
+              179.25237,
+              241.84831
+            ],
+            "PB": [
+              188.04745,
+              238.57349
+            ],
+            "PAlow": [
+              160.13959,
+              222.73553
+            ],
+            "PAhigh": [
+              198.36514,
+              260.96109
+            ],
+            "PBlow": [
+              166.1752,
+              216.69992
+            ],
+            "PBhigh": [
+              204.40076,
+              254.92548
+            ],
+            "CIn": [
+              256.07469,
+              238.57349
+            ],
+            "ReflectionA": [
+              179.25237,
+              284.52742
+            ],
+            "ReflectionB": [
+              188.04745,
+              204.99947
+            ]
+          },
+          "errors": {
+            "normal_thickness_pt": 0.001118633410037262,
+            "snell": 4.065030073441278e-05,
+            "horizontal_incident_pt": 0.0,
+            "horizontal_outgoing_pt": 0.0,
+            "face_A_direction_pt": 7.071067816610821e-06,
+            "face_A_intersection_pt": 1.9539925233402755e-14,
+            "face_B_direction_pt": 0.0,
+            "face_B_intersection_pt": 0.0009333809511620217,
+            "snell_exit": 4.06503007345238e-05,
+            "front_reflection": 2.6160509625228423e-07,
+            "rear_reflection": 3.1401849173675503e-16
+          },
+          "source_sha256": "8777d11d1f4803f8bdd62b7dfb7e87ac05e78796bfb050732e27f3f743d09681",
+          "template_sha256": "ed5002ecb8ad354356d72f8ca52e39c51b3e93df836fafc2c9f70e1cf6c809a4",
+          "exact_replay_fls_sha256": "0a378566a364562c4ee1c75bdf46f791d5705721e31fbd6e6b4e0e9a03eec92c",
+          "studio_recorder": {
+            "status": "PASS",
+            "sha256": "6c3aa5c01e4b0c7158957b5cdba3182d2209dd6e8ea93a57951fb978b025e16c",
+            "job": "_tz_driver.fls",
+            "recorded_output": "_tz_driver.log"
+          }
+        },
+        "undo": {
+          "parameters": [
+            45.0,
+            0.3,
+            1.5
+          ],
+          "points_pt": {
+            "LOutput": [
+              107.26651,
+              241.84831
+            ],
+            "PA": [
+              179.25237,
+              241.84831
+            ],
+            "PB": [
+              188.51418,
+              239.03934
+            ],
+            "PAlow": [
+              160.13959,
+              222.73553
+            ],
+            "PAhigh": [
+              198.36514,
+              260.96109
+            ],
+            "PBlow": [
+              166.1752,
+              216.69992
+            ],
+            "PBhigh": [
+              204.40076,
+              254.92548
+            ],
+            "CIn": [
+              256.07469,
+              239.03934
+            ],
+            "ReflectionA": [
+              179.25237,
+              284.52742
+            ],
+            "ReflectionB": [
+              188.51418,
+              205.46532
+            ]
+          },
+          "errors": {
+            "normal_thickness_pt": 0.0004963794425965062,
+            "snell": 6.279268524034265e-05,
+            "horizontal_incident_pt": 0.0,
+            "horizontal_outgoing_pt": 0.0,
+            "face_A_direction_pt": 7.071067816610821e-06,
+            "face_A_intersection_pt": 1.9539925233402755e-14,
+            "face_B_direction_pt": 0.0,
+            "face_B_intersection_pt": 0.000311126983721266,
+            "snell_exit": 6.279268524034265e-05,
+            "front_reflection": 2.6160509625228423e-07,
+            "rear_reflection": 3.1401849173675503e-16
+          },
+          "source_sha256": "bbb44f4d9a9a1d94ab6829dfe783b3f60fd63c709cabcb51b5f9c62333e90f33",
+          "template_sha256": "ed5002ecb8ad354356d72f8ca52e39c51b3e93df836fafc2c9f70e1cf6c809a4",
+          "exact_replay_fls_sha256": "ab68b952747d31657e22b3afe369f02701f09800260041dd0eb418ba0e4c8738",
+          "studio_recorder": {
+            "status": "PASS",
+            "sha256": "40391aea4ad47511aeeb9b24ca8ca1db28cd713d73b64eaeaef02a30ed55a207",
+            "job": "_tz_driver.fls",
+            "recorded_output": "_tz_driver.log"
+          }
+        }
+      }
+    },
+    "AK-F6_5": {
+      "proof_sha256": "5d378d58d526d8b58987b3f102e600c56a7115c8d5bf2da6122c4d7e6e48be6f",
+      "exit_displacement_pt": 3.871398568708731,
+      "phases": {
+        "before": {
+          "parameters": [
+            45.0,
+            0.3,
+            1.5
+          ],
+          "points_pt": {
+            "UOutput": [
+              79.66776,
+              150.79962
+            ],
+            "PA": [
+              122.34688,
+              150.79962
+            ],
+            "PB": [
+              131.60869,
+              147.99065
+            ],
+            "PAlow": [
+              105.84946,
+              134.3022
+            ],
+            "PAhigh": [
+              138.8443,
+              167.29704
+            ],
+            "PBlow": [
+              111.88507,
+              128.26659
+            ],
+            "PBhigh": [
+              144.87991,
+              161.26143
+            ],
+            "CIn": [
+              170.71646,
+              147.99065
+            ],
+            "DOutput": [
+              79.66776,
+              44.10184
+            ],
+            "M": [
+              131.60869,
+              44.10184
+            ],
+            "MLo": [
+              120.14095,
+              32.6341
+            ],
+            "MHi": [
+              143.07643,
+              55.56958
+            ]
+          },
+          "errors": {
+            "normal_thickness_pt": 0.0004963794425769663,
+            "snell": 6.279268523667891e-05,
+            "horizontal_incident_pt": 0.0,
+            "horizontal_outgoing_pt": 0.0,
+            "face_A_direction_pt": 0.0,
+            "face_A_intersection_pt": 0.0,
+            "face_B_direction_pt": 1.0658141036401503e-14,
+            "face_B_intersection_pt": 0.0003111269837106079,
+            "mirror_intersection_pt": 1.7763568394002505e-15,
+            "mirror_reflection": 1.1322097734007351e-15,
+            "combiner_reflection": 4.440892098500626e-16,
+            "snell_exit": 6.279268523656789e-05
+          },
+          "source_sha256": "d6beb75c26e1ed17a9630b78c3e3c81463c9bc55c38454572fbec8235670887c",
+          "template_sha256": "ed5002ecb8ad354356d72f8ca52e39c51b3e93df836fafc2c9f70e1cf6c809a4",
+          "exact_replay_fls_sha256": "18cd18857139b20e06054170d7ead6f28c3fddf5121363fc834dbac28bafb922",
+          "studio_recorder": {
+            "status": "PASS",
+            "sha256": "d43e3f30bff23d069f2d5699125710854b7279b4acdcf9cfa68eaca030eadc63",
+            "job": "_tz_driver.fls",
+            "recorded_output": "_tz_driver.log"
+          }
+        },
+        "edited": {
+          "parameters": [
+            45.0,
+            0.42,
+            1.5
+          ],
+          "points_pt": {
+            "UOutput": [
+              79.66776,
+              150.79962
+            ],
+            "PA": [
+              122.34688,
+              150.79962
+            ],
+            "PB": [
+              135.31332,
+              146.86662
+            ],
+            "PAlow": [
+              105.84946,
+              134.3022
+            ],
+            "PAhigh": [
+              138.8443,
+              167.29704
+            ],
+            "PBlow": [
+              114.2994,
+              125.85226
+            ],
+            "PBhigh": [
+              147.29424,
+              158.8471
+            ],
+            "CIn": [
+              170.71646,
+              146.86662
+            ],
+            "DOutput": [
+              79.66776,
+              44.10184
+            ],
+            "M": [
+              135.31332,
+              44.10184
+            ],
+            "MLo": [
+              123.84558,
+              32.6341
+            ],
+            "MHi": [
+              146.78107,
+              55.56958
+            ]
+          },
+          "errors": {
+            "normal_thickness_pt": 0.0004488580597694636,
+            "snell": 1.8834572121484427e-05,
+            "horizontal_incident_pt": 0.0,
+            "horizontal_outgoing_pt": 0.0,
+            "face_A_direction_pt": 0.0,
+            "face_A_intersection_pt": 0.0,
+            "face_B_direction_pt": 1.0658141036401503e-14,
+            "face_B_intersection_pt": 0.0003111269837301478,
+            "mirror_intersection_pt": 3.5355331338138285e-06,
+            "mirror_reflection": 4.360056042873698e-07,
+            "combiner_reflection": 4.440892098500626e-16,
+            "snell_exit": 1.8834572121262383e-05
+          },
+          "source_sha256": "bd507ab74c671f15d8c8ebc9cf2b0803892d9fd20345e96bbbb1e03e61a8c12f",
+          "template_sha256": "ed5002ecb8ad354356d72f8ca52e39c51b3e93df836fafc2c9f70e1cf6c809a4",
+          "exact_replay_fls_sha256": "247a24ee1c7b38db644c2907ab4bf8f044c0669bd8558917814ce7a007cebcbf",
+          "studio_recorder": {
+            "status": "PASS",
+            "sha256": "7f2b6c7b5b9b36c98f66b99eb81abb9d8ec3fd4490d0ff5c6b73a661b50833a2",
+            "job": "_tz_driver.fls",
+            "recorded_output": "_tz_driver.log"
+          }
+        },
+        "undo": {
+          "parameters": [
+            45.0,
+            0.3,
+            1.5
+          ],
+          "points_pt": {
+            "UOutput": [
+              79.66776,
+              150.79962
+            ],
+            "PA": [
+              122.34688,
+              150.79962
+            ],
+            "PB": [
+              131.60869,
+              147.99065
+            ],
+            "PAlow": [
+              105.84946,
+              134.3022
+            ],
+            "PAhigh": [
+              138.8443,
+              167.29704
+            ],
+            "PBlow": [
+              111.88507,
+              128.26659
+            ],
+            "PBhigh": [
+              144.87991,
+              161.26143
+            ],
+            "CIn": [
+              170.71646,
+              147.99065
+            ],
+            "DOutput": [
+              79.66776,
+              44.10184
+            ],
+            "M": [
+              131.60869,
+              44.10184
+            ],
+            "MLo": [
+              120.14095,
+              32.6341
+            ],
+            "MHi": [
+              143.07643,
+              55.56958
+            ]
+          },
+          "errors": {
+            "normal_thickness_pt": 0.0004963794425769663,
+            "snell": 6.279268523667891e-05,
+            "horizontal_incident_pt": 0.0,
+            "horizontal_outgoing_pt": 0.0,
+            "face_A_direction_pt": 0.0,
+            "face_A_intersection_pt": 0.0,
+            "face_B_direction_pt": 1.0658141036401503e-14,
+            "face_B_intersection_pt": 0.0003111269837106079,
+            "mirror_intersection_pt": 1.7763568394002505e-15,
+            "mirror_reflection": 1.1322097734007351e-15,
+            "combiner_reflection": 4.440892098500626e-16,
+            "snell_exit": 6.279268523656789e-05
+          },
+          "source_sha256": "d6beb75c26e1ed17a9630b78c3e3c81463c9bc55c38454572fbec8235670887c",
+          "template_sha256": "ed5002ecb8ad354356d72f8ca52e39c51b3e93df836fafc2c9f70e1cf6c809a4",
+          "exact_replay_fls_sha256": "8d0a8662540be1bd0643ebca996365694a8b8f4c0641c768a5203afe1420e994",
+          "studio_recorder": {
+            "status": "PASS",
+            "sha256": "1f9d85dc6213bf5fb81949d038a1d311907636ac7ee7ce5c701688b405645ddc",
+            "job": "_tz_driver.fls",
+            "recorded_output": "_tz_driver.log"
+          }
+        }
+      }
+    }
+  },
+  "status": "PASS"
+}

@@ -39,7 +39,11 @@ def digest(contents):
     return hashlib.sha256(contents).hexdigest()
 
 
-def verify_gui_recorder(archive, prefix, phase, case):
+def canonical_windows_path(path, cwd=''):
+    return ntpath.normcase(ntpath.normpath(ntpath.join(cwd, path.strip().strip('"').removeprefix('\\\\?\\'))))
+
+
+def verify_gui_recorder(archive, prefix, phase, case, launch):
     recorder = phase['recorder']
     if recorder is None:
         return {'status': 'NOT_CAPTURED'}
@@ -48,18 +52,26 @@ def verify_gui_recorder(archive, prefix, phase, case):
     lines = raw.decode('utf-8-sig', errors='replace').splitlines()
     cwd = next((line[4:].strip('"') for line in lines if line.startswith('PWD ')), '')
     require(bool(cwd), f'{case}: no PWD in Studio recorder')
-    inputs = {
-        ntpath.normcase(ntpath.normpath(ntpath.join(cwd, line[6:].strip('"').removeprefix('\\\\?\\'))))
-        for line in lines if line.startswith('INPUT ')
-    }
-    authored = [path for path in inputs if ntpath.basename(path) == case.lower() + '.tex']
-    require(len(authored) == 1, f'{case}: missing or ambiguous author source in Studio recorder')
-    project = ntpath.dirname(authored[0])
-    require(ntpath.basename(project) == case.lower() and ntpath.join(project, TEMPLATE) in inputs,
-            f'{case}: Studio recorder did not load the project-local optical template')
-    require(any(line.startswith('OUTPUT ') and line.rstrip('"').lower().endswith('.pdf') for line in lines),
-            f'{case}: Studio recorder does not identify a PDF')
-    return {'status': 'PASS', 'sha256': digest(raw), 'job': recorder['job']}
+    compiler_temp = canonical_windows_path(launch['compilerTemp'])
+    profile, temp_name = ntpath.split(compiler_temp)
+    require(temp_name == 'recorder-temp' and ntpath.basename(profile) == 'webview-profile',
+            f'{case}: unexpected compiler temp location')
+    project = ntpath.join(ntpath.dirname(profile), case)
+    expected_inputs = {canonical_windows_path(name, project) for name in (case + '.tex', TEMPLATE)}
+    inputs = {canonical_windows_path(line[6:], cwd) for line in lines if line.startswith('INPUT ')}
+    require(expected_inputs <= inputs, f'{case}: Studio recorder did not load the exact project inputs')
+    stem = ntpath.splitext(recorder['job'])[0].lower()
+    outputs = {canonical_windows_path(line[7:], cwd) for line in lines if line.startswith('OUTPUT ')}
+    # MiKTeX can omit the PDF and XDV names. The harness observes the completed
+    # sibling PDF; the recorder identifies that job by its driver and log.
+    logs = {path for path in outputs if ntpath.basename(path) == stem + '.log'}
+    driver = canonical_windows_path(stem + '.tex', cwd)
+    verified = [log for log in logs if ntpath.dirname(log).startswith(compiler_temp + '\\')
+                and ntpath.basename(ntpath.dirname(log)) == 'out']
+    require(len(verified) == 1 and driver in inputs and canonical_windows_path(cwd).startswith(compiler_temp + '\\'),
+            f'{case}: Studio recorder does not identify its private driver and output job')
+    return {'status': 'PASS', 'sha256': digest(raw), 'job': recorder['job'],
+            'recorded_output': ntpath.basename(verified[0])}
 
 
 def read_native_saves(path, receipt):
@@ -104,7 +116,7 @@ def read_native_saves(path, receipt):
             info = archive.read(f'{prefix}-pdfinfo.txt').decode('utf-8', errors='replace')
             require(any(line.startswith('Pages:') and line.split()[-1] == '1' for line in info.splitlines()),
                     f'{identifier}: expected one page')
-            recordings[phase] = verify_gui_recorder(archive, prefix, build, case)
+            recordings[phase] = verify_gui_recorder(archive, prefix, build, case, report['launch'])
         builds = [report['phases'][f'{case}-{phase}'] for phase in PHASES]
         require([build['buildOrdinal'] for build in builds] == [1, 2, 3], f'{case}: Build ordering')
         require(builds[0]['rasterSha256'] == builds[2]['rasterSha256'] != builds[1]['rasterSha256'],

@@ -1,0 +1,146 @@
+{
+  "status": "FAIL",
+  "phases": {
+    "AK-F6_5-before": {
+      "sourceSha256": "d6beb75c26e1ed17a9630b78c3e3c81463c9bc55c38454572fbec8235670887c",
+      "rasterSha256": "30a8066eea8624e0902409289cd883d989aec1fa8a42b4b4a97ba0cb3bd5b344",
+      "pdfSha256": "bdb50dbd6ccc14a0899e2a151d47d18f2eef7c53d7afc9068351741c07b657f1",
+      "dimensions": [
+        991,
+        405
+      ],
+      "buildOrdinal": 1,
+      "revision": "1",
+      "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #1",
+      "button": "[data-testid=\"canvas-empty-pdf-build-btn\"]",
+      "engineLabel": "Точный нативный XeLaTeX (MiKTeX-XeTeX 4.18 (MiKTeX 26.5))",
+      "diagnostics": [
+        {
+          "file": null,
+          "line": null,
+          "severity": "warning",
+          "message": "Package shellesc Warning: Shell escape disabled on input line 73."
+        }
+      ],
+      "dependencySha256": "ed5002ecb8ad354356d72f8ca52e39c51b3e93df836fafc2c9f70e1cf6c809a4",
+      "dependenciesCount": 118,
+      "dependencyHashesVerified": true,
+      "recorder": null
+    }
+  },
+  "errors": [],
+  "fixtures": [
+    {
+      "key": "AK-F6_5",
+      "sha256": "d6beb75c26e1ed17a9630b78c3e3c81463c9bc55c38454572fbec8235670887c",
+      "line": 9,
+      "path": "fixtures/AK/F6_5/figure.tex",
+      "projectDependencies": [
+        {
+          "name": "optics-common.tex",
+          "sha256": "ed5002ecb8ad354356d72f8ca52e39c51b3e93df836fafc2c9f70e1cf6c809a4"
+        }
+      ]
+    }
+  ],
+  "sourceSha": "c4b3ced4754cdec3ef56f9b02a21b46bd0eaaf94",
+  "launch": {
+    "sourceSha": "c4b3ced4754cdec3ef56f9b02a21b46bd0eaaf94",
+    "exe": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-c4b3ced-ccd84547\\candidate-verified\\tikzarium-studio-tauri.exe",
+    "exeSha256": "5fcdaabad9dbdea4b25b239a80227f2aa92886067c1777910203574fa01ee767",
+    "additionalExeHashVerified": true,
+    "builtProfile": "dev/custom-protocol",
+    "frontendSha256": "a37924d26589dc13fa77bac24a02f69566c8f60a02f9e9d33a5b6759fcf5070a",
+    "launchPid": 18652,
+    "python": "C:\\DevTools\\Python313\\python.exe",
+    "session": 2,
+    "os": "Microsoft Windows 11 Pro",
+    "build": "26200",
+    "cdp": "127.0.0.1:19548",
+    "fontconfigSha256": "7b3df01dbe059d6c16f6eec3b0d2f8694d58fa2d468664d925c859240b93b30f",
+    "compilerTemp": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-c4b3ced-ccd84547\\native-l3plate65\\run-20270101T122326102Z-3012\\webview-profile\\recorder-temp"
+  },
+  "webview": {
+    "browser": "Edg/159.0.4402.78",
+    "url": "http://tauri.localhost/",
+    "viewport": [
+      1440,
+      900
+    ]
+  },
+  "step": "edit AK-F6_5",
+  "failure": "Error: Timed out: Studio Save writes exact UTF-8 bytes\n    at until (C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-c4b3ced-ccd84547\\native-l3plate65\\native-sci142-plate-batch.cjs:77:9)\n    at async saveExact (C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-c4b3ced-ccd84547\\native-l3plate65\\native-sci142-plate-batch.cjs:288:7)\n    at async main (C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-c4b3ced-ccd84547\\native-l3plate65\\native-sci142-plate-batch.cjs:500:7)",
+  "failureUi": "Меню\nAK-F6_5.tex (диск ОС)\nОптическая схема (совм. формат n1)\nБыстрый старт (quickstart.tex)\nКириллица и ГОСТ (Windows CRLF)\nСпектральный график PGFPlots\nПример диагностики ошибок TeX\nОптическая схема: тонкая линза\nГенераторы\nМануал\nНаборы\nCtrl+K\nXeLaTeX\nLuaLaTeX\nСобрать · Устарел\nАвто\nЭкспорт\nХолст\nХолст + PDF\nPDF\nPDF-подложка\nОбновить\nДекарт\nr·θ\n30°\nПакеты\nВид ▾\n⋯\nОтрезок\nстр. 37\nЧёрный\nСиний\nКрасный\nБирюзовый\nОранжевый\nПо умолч.\nthin\nsemithick\nthick\nvery thick\nДублировать\nКопировать TikZ\nК строке 37\nУдалить\n-1\n0\n1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12\n13\n14\n15\n16\n17\n18 см\n-2\n-1\n1\n2\n3\n4\n5\n6\n7 см\nα(ω')\nб\nEntrance\nUpperSource\nLowerSource\nX 0.00 · Y 0.00 см\n·\n-1..18×-2.5..7.5см\n·\nшаг 0.1 см\nКод рисунка\nПреамбула\n(0)\nВесь .tex\nИспользуются без подключения: arrows.meta, calc\nПодключить в преамбулу\nФормат\nПоиск\nНа холст\nЗначение:\n−\n0\n+\nКод ▾\n1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12\n13\n14\n15\n16\n17\n!18\n19\n20\n21\n22\n23\n24\n25\n26\n27\n28\n29\n30\n31\n32\n!33\n!34\n35\n36\n37\n38\n39\n40\n41\n42\n43\n44\n45\n46\n47\n48\n49\n50\n51\n% FIG 6.5: two lasers, turning mirror 3, combining plate 4, gas cell 5.\n% Incident and reflected segments meet ON each actual surface.\n% Probe from below reflects at PB and overlaps the transmitted upper beam.\n% Unused additional Fresnel branches are omitted, as in the author schematic.\n\\documentclass[border=4pt]{standalone}\n\\input{optics-common.tex}\n\\begin{document}\n\\begin{tikzpicture}[x=1cm,y=1cm,line cap=round,line join=round]\n\\PlateParameters{45}{.42}{1.50}\n\\coordinate (Entrance) at (4.30,5.30);\n\\Plate{P}{Entrance}{.82}\n\\coordinate (UpperSource) at (.45,5.30);\n\\Laser{U}{UpperSource}{2.35}{1}\n\\draw[ray] (UOutput)--(PA);\n\\draw[beam] (PA)--(PB);\n\\fill (PA) circle[radius=.035cm];\n\\fill (PB) circle[radius=.035cm];\n\\draw[beam,-{Latex[length=2.3mm,width=1.35mm]}] (PA)--++(0,1.32);\n\\node[oid] at ($(PB)+(.57,-.51)$) {4};\n% Turning mirror lies on the vertical ray ending at PB, NOT at plate centre.\n\\coordinate (LowerSource) at (.45,1.55);\n\\Laser{D}{LowerSource}{2.35}{2}\n\\coordinate (M) at (PB |- DOutput);\n\\TurnMirror{M}{3}\n\\draw[ray] (DOutput)--(M);\n\\draw[ray] (M)--(PB);\n% 2->3->4->5 joins 1->4->5 at the actual plate output point PB.\n\\fill (M) circle[radius=.038cm];\n\\coordinate (CellIn) at (6.0,0 |- PB);\n\\GasCell{C}{CellIn}{2.35}{5}\n\\draw[ray] (PB)--(CIn);\n\\draw[ray] (CIn)--(COut);\n\\draw[beam,-{Latex[length=2.3mm,width=1.35mm]}] (COut)--++(.68,0);\n\\node[opanel] at (4.50,.02) {а};\n% Broader panel b. Axes and labels kept out of curve's ink region.\n\\begin{scope}[shift={(9.65,1.55)}]\n  \\draw[axis] (0,0)--(7.60,0);\n  \\draw[axis] (3.53,0)--(3.53,4.47);\n  \\node[olabel,anchor=west] at (3.72,4.36) {$\\alpha(\\omega')$};\n  \\node[olabel,anchor=north east] at (7.57,-.15) {$\\omega'$};\n  \\draw[curve,samples=600,domain=-3.25:3.45,smooth]\n    plot ({3.53+1.08*\\x},{2.85*exp(-(.39*\\x)^2)-.97*exp(-((\\x-1.10)/.20)^2)});\n  \\draw[tick] (3.53,-.10)--(3.53,.12);\n  \\draw[tick] ({3.53+1.08*1.10},-.10)--({3.53+1.08*1.10},.12);\n  \\node[olabel,anchor=north] at (3.53,-.18) {$\\omega_0$};\n  \\node[olabel,anchor=north] at ({3.53+1.08*1.10},-.18) {$\\omega$};\n  \\node[opanel] at (3.80,-1.53) {б};\n\\end{scope}\n\\end{tikzpicture}\n\\end{document}\n​\n\\draw\n·\nОтрезок (tikz.line)\nPDF: pgfmanual.pdf · стр. 162 · Shift+F1\n51 стр.\n·\nLF\n·\n2135 Б\nСтр. 37, стлб. 3\n·\nФормат: Shift+Alt+F\nСвойства\nСлои\nОшибки (2)\nОтменить\nОтрезок TikZ\n\nПоля исходника · чистый .tex\n\nСтр. 37\nX₁\nY₁\nX₂\nY₂\nЦвет линии\nЗаливка\nТолщина\nПо умолчанию\nthin\nsemithick\nthick\nvery thick\nШтрих\nsolid\ndashed\ndotted\nСтрелки (arrows)\nНет\n-> (базовая)\n<-> (двусторонняя)\n-{Stealth}\n-{Latex}\n-{Triangle}\n-{To}\n-{Straight Barb}\nУглы (lineJoin)\nПо умолч.\nmiter\nround\nbevel\nНепрозрачность (opacity)\nПараметры оптической пластинки\n\\PlateParameters · стр. 9\n\nНаклон 45° · optics-common.tex\n\nШаблон проверен\n\nПоказатель преломления\nПрименить\nТолщина пластинки, см\nПрименить\nТрансформации, порядок Z и метрики\nДиагностика TeX: 3 замечаний\nОткрыть проверку →\nИнструменты TikZ: переменные, стили и структуры\nXeLaTeX\n·\nAK-F6_5.tex ● не сохранён\n·\nОбъектов: 4\n·\nPDF: устарел (#1 → #2)",
+  "nativeIpc": [
+    {
+      "command": "tz_render_pdf_underlay",
+      "status": 200,
+      "ok": true,
+      "sourceDigest": "d6beb75c26e1ed17a9630b78c3e3c81463c9bc55c38454572fbec8235670887c",
+      "revision": 1,
+      "dependenciesCount": 118,
+      "dependencyHashesVerified": true,
+      "diagnostic": null,
+      "diagnostics": [
+        {
+          "file": null,
+          "line": null,
+          "severity": "warning",
+          "message": "Package shellesc Warning: Shell escape disabled on input line 73."
+        }
+      ],
+      "opticalDependencyAudit": null
+    },
+    {
+      "command": "tz_inspect_data_dependencies",
+      "status": 200,
+      "diagnostic": null,
+      "diagnostics": null,
+      "opticalDependencyAudit": [
+        {
+          "path": "optics-common.tex",
+          "status": "UNBUILT",
+          "bytes": 4782,
+          "sha256": "ed5002ecb8ad354356d72f8ca52e39c51b3e93df836fafc2c9f70e1cf6c809a4",
+          "builtSha256": null,
+          "modifiedUnixMs": 1798806214881,
+          "detailRu": "Хэш рассчитан; для фиксации базы выполните сборку PDF."
+        }
+      ]
+    },
+    {
+      "command": "tz_inspect_data_dependencies",
+      "status": 200,
+      "diagnostic": null,
+      "diagnostics": null,
+      "opticalDependencyAudit": [
+        {
+          "path": "optics-common.tex",
+          "status": "UNBUILT",
+          "bytes": 4782,
+          "sha256": "ed5002ecb8ad354356d72f8ca52e39c51b3e93df836fafc2c9f70e1cf6c809a4",
+          "builtSha256": null,
+          "modifiedUnixMs": 1798806214881,
+          "detailRu": "Хэш рассчитан; для фиксации базы выполните сборку PDF."
+        }
+      ]
+    },
+    {
+      "command": "tz_inspect_data_dependencies",
+      "status": 200,
+      "diagnostic": null,
+      "diagnostics": null,
+      "opticalDependencyAudit": [
+        {
+          "path": "optics-common.tex",
+          "status": "UNBUILT",
+          "bytes": 4782,
+          "sha256": "ed5002ecb8ad354356d72f8ca52e39c51b3e93df836fafc2c9f70e1cf6c809a4",
+          "builtSha256": null,
+          "modifiedUnixMs": 1798806214881,
+          "detailRu": "Хэш рассчитан; для фиксации базы выполните сборку PDF."
+        }
+      ]
+    }
+  ]
+}
