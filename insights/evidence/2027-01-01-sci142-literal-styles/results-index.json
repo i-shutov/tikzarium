@@ -1,0 +1,54 @@
+{
+  "source_sha": "929d4940921838aa12ac2a1e4576495ae6092541",
+  "exe_sha256": "aad14750e3bff7318ba64403ba8bef24416d97d8ca5a6dc87055b8d7485be67b",
+  "cases": {
+    "SV-036": {
+      "proof_sha256": "9cbf641b224bbd7bca80a27fd2e8307fb25e3cd163e69d9259a1774bea746a50",
+      "selection": {
+        "route": "figure-explorer-code → inspector-clean-primitive-card",
+        "statementId": "stmt-0",
+        "line": 43,
+        "property": "Ширина узла",
+        "before": "3cm",
+        "after": "4cm"
+      },
+      "raster_delta": {
+        "width": 249,
+        "height": 249,
+        "changedPixels": 19166
+      }
+    },
+    "AK-F9_9": {
+      "proof_sha256": "adafa2c0fe866a57b96001948f9cfd2b8c01be8b2efe0bcb80f2da96b635b76d",
+      "selection": {
+        "route": "figure-explorer-code → inspector-clean-primitive-card",
+        "statementId": "stmt-17",
+        "line": 52,
+        "property": "Рисунок пунктира",
+        "before": "on 4pt off 2.5pt",
+        "after": "on 5pt off 2.5pt"
+      },
+      "raster_delta": {
+        "width": 834,
+        "height": 395,
+        "changedPixels": 665
+      }
+    },
+    "AK-F12_1": {
+      "proof_sha256": "9a6b4df56864d277558b3c260a4dccd4786971f0458f72ab6a2de5a6121069d5",
+      "selection": {
+        "route": "figure-explorer-code → inspector-clean-primitive-card",
+        "statementId": "stmt-6",
+        "line": 42,
+        "property": "Амплитуда декорации",
+        "before": ".17mm",
+        "after": ".25mm"
+      },
+      "raster_delta": {
+        "width": 494,
+        "height": 480,
+        "changedPixels": 50
+      }
+    }
+  }
+}
