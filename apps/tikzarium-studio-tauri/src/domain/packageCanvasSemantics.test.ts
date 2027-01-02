@@ -25,6 +25,7 @@ import {
   patchPackageObjectInSource,
   patchSimpleForeachBoundsInSource,
   readPackageNodeAnchor,
+  readRelativePackageLineMove,
   renameNamedPathAndFillBetweenRefs,
   scanAxisSeriesLiterals,
   scanDeclaredFunctionCalls,
@@ -39,6 +40,7 @@ import {
   applyCheckedSourcePatch,
 } from './sourcePatchEngine';
 import { StudioControlEngine } from './studioControlApi';
+import { invertWorldDeltaToLocalCm } from './tikz-cst/ctmTransform';
 
 const MINIMAL_DOC = [
   '\\documentclass[tikz,border=2pt]{standalone}',
@@ -48,6 +50,73 @@ const MINIMAL_DOC = [
   '\\end{document}',
   '',
 ].join('\n');
+
+test('moving + and ++ lines maps the world delta into the nested scope and changes only the selected origin', () => {
+  const command = '\\draw[blue,thick] ( 1.2345 , -0.5 ) -- + (0.25, 2);';
+  const second = '\\draw[red] (10 mm,20mm) -- ++(8mm, 2 cm);';
+  const source = [
+    '\\begin{tikzpicture}', '\\begin{scope}[shift={(4,2)},rotate=90]', '\\begin{scope}[scale=2]',
+    `  ${command} ${command} % образец 🧪`, `  ${second}`, '\\end{scope}', '\\end{scope}', '\\end{tikzpicture}', '',
+  ].join('\r\n');
+  const objects = parseScenePackageObjects(source).filter(({ props }) => props?.hasRelativeCoords);
+  assert.equal(objects.length, 3);
+  const target = readRelativePackageLineMove(source, objects[1]);
+  assert.ok(target);
+  assert.equal(readRelativePackageLineMove(source, objects[1], source.indexOf(command)), null);
+  const delta = invertWorldDeltaToLocalCm(target.ctm, 1, 1);
+  assert.ok(delta);
+  const changedFirst = translatePackageObjectInSource(source, objects[1].objectId, delta.dx, delta.dy);
+  assert.equal(changedFirst.ok, true);
+  assert.equal(changedFirst.nextSource, source.replace(`${command} %`, `${command.replace('1.2345 , -0.5', '1.7345 , -1')} %`));
+
+  const changedSecond = translatePackageObjectInSource(source, objects[2].objectId, -.5, .5);
+  assert.equal(changedSecond.ok, true);
+  assert.equal(changedSecond.nextSource, source.replace('(10 mm,20mm)', '(5 mm,25mm)'));
+  assert.equal(translatePackageObjectInSource(source, objects[2].objectId, Number.POSITIVE_INFINITY, .5).nextSource, source);
+  assert.equal(translatePackageObjectInSource(source, objects[2].objectId, 0, 0).nextSource, source);
+
+  const nearZero = source.replace('(10 mm,20mm)', '(-0.0099999,1)');
+  const tinyOrigin = translatePackageObjectInSource(nearZero, objects[2].objectId, .01, 0);
+  assert.equal(tinyOrigin.nextSource, nearZero.replace('(-0.0099999,1)', '(0.0000001,1)'));
+  assert.ok(translatePackageObjectInSource(tinyOrigin.nextSource, objects[2].objectId, .01, 0).ok);
+
+  const magnified = nearZero.replace('scale=2', 'scale=100').replace('(-0.0099999,1)', '(0.01,0.01)')
+    .replace('++(8mm, 2 cm)', '++(0.01,0.01)');
+  const subtleMove = translatePackageObjectInSource(magnified, objects[2].objectId, .005, 0);
+  assert.equal(subtleMove.nextSource, magnified.replace('(0.01,0.01)', '(0.015,0.01)'));
+});
+
+test('moving a relative line accepts the AK-F13_13 stroke style and refuses unknown transformation frames', () => {
+  const source = fs.readFileSync(new URL(
+    '../../../../roadmap/Tikzarium_Scientific_142_R4/fixtures/AK/F13_13/figure.tex', import.meta.url,
+  ), 'utf8');
+  const object = parseScenePackageObjects(source).find(({ rawSnippet }) => rawSnippet.includes('(0.2500,7.9598)--++'));
+  assert.ok(object);
+  const moved = translatePackageObjectInSource(source, object.objectId, .5, 0);
+  assert.equal(moved.ok, true);
+  assert.equal(moved.nextSource, source.replace('(0.2500,7.9598)--++', '(0.75,7.9598)--++'));
+
+  const path = '\\draw (1,1) -- +(2,0);';
+  const base = '\\begin{tikzpicture}\n\\begin{scope}[scale=2]\n' + path + '\n\\end{scope}\n\\end{tikzpicture}';
+  const refusals = [
+    base.replace('scale=2', 'scale=0'),
+    base.replace('scale=2', 'shift={(-.5,1)}'),
+    base.replace('scale=2', 'unknown frame'),
+    base.replace('scale=2', 'transform canvas={scale=2}'),
+    base.replace('scale=2', 'x=2cm'),
+    base.replace(path, '\\draw[unknown style] (1,1) -- +(2,0);'),
+    base.replace(path, '\\ifnum0=1\n' + path + '\n\\fi'),
+    '\\renewcommand{\\draw}[1]{}\n' + base,
+    '\\tikzset{every path/.style={scale=2}}\n' + base,
+    '\\tikzset{draw/.append style={scale=2}}\n' + base,
+    base.replace(path, '\\draw (1cm,1) -- +(2,0);'),
+  ];
+  for (const candidate of refusals) {
+    const [line] = parseScenePackageObjects(candidate).filter(({ props }) => props?.hasRelativeCoords);
+    assert.ok(line, candidate);
+    assert.equal(translatePackageObjectInSource(candidate, line.objectId, 1, 1).ok, false, candidate);
+  }
+});
 
 test('a local node anchor changes one selected value among styled scientific labels', () => {
   const fixtures = [

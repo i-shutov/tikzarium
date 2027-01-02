@@ -5606,6 +5606,7 @@ export default function App() {
           const canvasStageNode = (
             <CanvasStage
               source={source}
+              sourceRevisionKey={inspectorSourceEdit.revisionKey}
               activeTool={activeTool}
               onSelectTool={setActiveTool}
               canvasMode={canvasMode}

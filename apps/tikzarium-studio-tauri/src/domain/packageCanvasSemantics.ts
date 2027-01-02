@@ -30,6 +30,7 @@ import {
 } from './tikz-cst/lexer';
 import { parseTikzCst } from './tikz-cst/parser';
 import { parsePgfKeysAst, patchPgfKeyInBracket } from './tikz-cst/pgfkeysCascade';
+import { moveRelativeLineOrigin, readRelativeLineMove, readRelativeLinePair } from './tikz-cst/relativeLineMove';
 import type { CharSpan, TikzStatement } from './tikz-cst/model';
 
 export type RoadmapStageId =
@@ -3109,10 +3110,12 @@ export function parseScenePackageObjects(source: string): RecognizedPackageObjec
       const segMatch = /^\s*\(([^)]+)\)\s*--\s*(\+{1,2})?\s*\(([^)]+)\)\s*;/.exec(cmd.slice(restPos));
       if (segMatch) {
         const isRel = Boolean(segMatch[2]);
-        const p1 = parseCoordPairCm(segMatch[1]) ?? statePositions.get(segMatch[1].trim());
-        const rawP2 = parseCoordPairCm(segMatch[3]) ?? statePositions.get(segMatch[3].trim());
+        const p1 = (isRel ? readRelativeLinePair(`(${segMatch[1]})`) : null) ??
+          parseCoordPairCm(segMatch[1]) ?? statePositions.get(segMatch[1].trim());
+        const rawP2 = (isRel ? readRelativeLinePair(`(${segMatch[3]})`) : null) ??
+          parseCoordPairCm(segMatch[3]) ?? statePositions.get(segMatch[3].trim());
         const p2 = rawP2 && isRel && p1
-          ? { x: +(p1.x + rawP2.x).toFixed(2), y: +(p1.y + rawP2.y).toFixed(2) }
+          ? { x: p1.x + rawP2.x, y: p1.y + rawP2.y }
           : rawP2;
         if (p1 && p2) {
           const isArrow = /->|<-|<->|Stealth|Latex/.test(opts);
@@ -3426,8 +3429,22 @@ export function insertPackageCanvasObjectFromGesture(
   };
 }
 
+export function readRelativePackageLineMove(source: string, object: RecognizedPackageObject, statementStart?: number) {
+  if (object.kind !== 'clean-line' || !object.props?.hasRelativeCoords) return null;
+  const starts = computeLineStarts(source);
+  const lineStart = starts[object.startLine - 1];
+  if (lineStart === undefined) return null;
+  const line = source.slice(lineStart, starts[object.startLine]);
+  const command = resolveObjectCommandSpan(line, object.objectId, object.startLine)?.span;
+  if (!command || command.text.trim() !== object.rawSnippet.trim()) return null;
+  const start = lineStart + command.start;
+  if (statementStart !== undefined && start !== statementStart) return null;
+  const context = parseActivePackageCst(source, (statement) => statement.span.start === start);
+  return readRelativeLineMove(source, start, context);
+}
+
 /**
- * Translates any clean idiomatic TikZ / package object directly in `.tex` by `(dxCm, dyCm)`
+ * Translates a clean idiomatic TikZ / package object directly in `.tex` by `(dxCm, dyCm)`
  * without attaching `% tikzarium:n1:` comments!
  */
 export function translatePackageObjectInSource(
@@ -3440,6 +3457,14 @@ export function translatePackageObjectInSource(
   const obj = objs.find((o) => o.objectId === objectId);
   if (!obj) {
     return { ok: false, nextSource: source, summaryRu: 'Объект пакета не найден в исходнике.' };
+  }
+
+  if (obj.props?.hasRelativeCoords) {
+    const target = readRelativePackageLineMove(source, obj);
+    return target ? moveRelativeLineOrigin(source, target, dxCm, dyCm) : {
+      ok: false, nextSource: source,
+      summaryRu: 'Не удалось однозначно определить начало и преобразование относительного отрезка.',
+    };
   }
 
   const lines = source.split(/\r?\n/);
@@ -3477,15 +3502,6 @@ export function translatePackageObjectInSource(
   }
 
   const origLine = lines[obj.startLine - 1];
-  // SC-PATH-004: preserve relative `+`/`++` coordinates instead of rewriting them to absolute values.
-  if (obj.props?.hasRelativeCoords) {
-    return {
-      ok: false,
-      nextSource: source,
-      summaryRu:
-        'Команда использует относительные координаты (+ / ++); перенос отключён для сохранения относительной записи (SC-PATH-004).',
-    };
-  }
   if (obj.commandSpan) {
     return { ok: false, nextSource: source, summaryRu: 'Положение объекта задано именованными связями.' };
   }

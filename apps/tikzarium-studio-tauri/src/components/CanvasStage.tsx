@@ -121,7 +121,7 @@ import type {
   AtomicFigureProfileId,
   ContextualRailToolId,
 } from '../domain/atomicFigureProfile';
-import { PACKAGE_CANVAS_TOOLS } from '../domain/packageCanvasSemantics';
+import { PACKAGE_CANVAS_TOOLS, readRelativePackageLineMove } from '../domain/packageCanvasSemantics';
 import { mapPackageSceneStatements } from './canvas/canvasPackageSelection';
 import type {
   PackageCanvasToolSpec,
@@ -277,6 +277,7 @@ interface CanvasStageProps {
   onChangePdfUnderlayOpacity?: (opacity: number) => void;
   onDownloadRenderedPdf?: () => void;
   source?: string;
+  sourceRevisionKey: string;
   onStageBoundsChange?: (bounds: {
     minXCm: number;
     maxXCm: number;
@@ -382,6 +383,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
   onChangePdfUnderlayOpacity,
   onDownloadRenderedPdf,
   source = '',
+  sourceRevisionKey,
   onStageBoundsChange,
   compositeLayers = {
     vectorVisible: true,
@@ -476,11 +478,14 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
   cleanHandleDragRef.current = cleanHandleDrag;
   const [pkgMoveDrag, setPkgMoveDrag] = useState<{
     objectId: string;
-    sourceAtPointerDown?: string;
+    sourceAtPointerDown: string;
+    revisionAtPointerDown: string;
     localTransform?: Affine2D;
-    arrowStatementId?: string;
+    statementId?: string;
+    relativeLine: boolean;
     originCm: { x: number; y: number };
     deltaCm: { x: number; y: number };
+    moved: boolean;
   } | null>(null);
   const quickBarWrapRef = useRef<HTMLDivElement | null>(null);
   const [quickBarLayoutTick, setQuickBarLayoutTick] = useState<number>(0);
@@ -776,7 +781,12 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
     [packageObjects, sceneGeometry, source],
   );
   const renderedSceneIds = useMemo(() => new Set(sceneGeometry.paths.map(({ statement }) => statement.id)), [sceneGeometry]);
-  const paintInSceneOrder = arrowNodes.length > 0 || sceneGeometry.hasExplicitLayerOrder;
+  const paintInSceneOrder = useMemo(() => arrowNodes.length > 0 || sceneGeometry.hasExplicitLayerOrder ||
+    packageObjects.some((object) => {
+      if (object.kind !== 'clean-line' || !object.props?.hasRelativeCoords) return false;
+      const item = packageSceneStatements.get(object.objectId);
+      return item?.raw.trim() === object.rawSnippet.trim() && renderedSceneIds.has(item.statement.id);
+    }), [arrowNodes.length, sceneGeometry.hasExplicitLayerOrder, packageObjects, packageSceneStatements, renderedSceneIds]);
   const suppressedPackagePaths = useMemo(() => new Set(packageObjects.filter((obj) => {
     const item = packageSceneStatements.get(obj.objectId);
     if (!item?.graph || !renderedSceneIds.has(item.statement.id) || item.raw.trim() !== obj.rawSnippet.trim()) return false;
@@ -1128,6 +1138,8 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
         : { dx, dy };
       if (offset) setPkgMoveDrag((prev) => prev ? {
         ...prev, deltaCm: { x: offset.dx, y: offset.dy },
+        moved: prev.relativeLine ? Math.max(Math.abs(dx), Math.abs(dy)) >= 0.01
+          : Math.max(Math.abs(offset.dx), Math.abs(offset.dy)) >= 0.01,
       } : null);
       return;
     }
@@ -1188,19 +1200,19 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
     }
 
     if (pkgMoveDrag) {
-      if (pkgMoveDrag.sourceAtPointerDown !== source) {
+      if (pkgMoveDrag.sourceAtPointerDown !== source || pkgMoveDrag.revisionAtPointerDown !== sourceRevisionKey) {
         setPkgMoveDrag(null);
         return;
       }
-      if (Math.abs(pkgMoveDrag.deltaCm.x) >= 0.01 || Math.abs(pkgMoveDrag.deltaCm.y) >= 0.01) {
+      if (pkgMoveDrag.moved) {
         onMovePackageObjectCm?.(
           pkgMoveDrag.objectId,
           pkgMoveDrag.deltaCm.x,
           pkgMoveDrag.deltaCm.y,
-          pkgMoveDrag.arrowStatementId,
+          pkgMoveDrag.statementId,
         );
-      } else if (pkgMoveDrag.arrowStatementId) {
-        onSelectCstStatement?.(pkgMoveDrag.arrowStatementId, pkgMoveDrag.objectId);
+      } else if (pkgMoveDrag.statementId) {
+        onSelectCstStatement?.(pkgMoveDrag.statementId, pkgMoveDrag.objectId);
       }
       setPkgMoveDrag(null);
       return;
@@ -2188,13 +2200,19 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
     onSelectPrimitive(null, false);
     onSelectPackageObject?.(object.objectId);
     if (!onMovePackageObjectCm) return;
+    const item = packageSceneStatements.get(object.objectId);
+    const relative = object.props?.hasRelativeCoords && item && !item.isClip && !item.unsupportedClip
+      ? readRelativePackageLineMove(source, object, item.statement.span.start) : null;
+    if (object.props?.hasRelativeCoords && !relative) return;
     svgRef.current?.setPointerCapture(event.pointerId);
     const originCm = clientToCm(event.clientX, event.clientY, true);
-    const item = packageSceneStatements.get(object.objectId);
-    const localTransform = arrow ? arrow.anchorTransform
-      : object.kind.startsWith('clean-') && item?.transform ? item.ctm?.ctm : undefined;
-    setPkgMoveDrag({ objectId: object.objectId, sourceAtPointerDown: source, localTransform, arrowStatementId: arrow?.statement.id,
-      originCm, deltaCm: { x: 0, y: 0 } });
+    const localTransform = relative?.ctm ?? arrow?.anchorTransform ??
+      (object.kind.startsWith('clean-') && item?.transform ? item.ctm?.ctm : undefined);
+    setPkgMoveDrag({
+      objectId: object.objectId, sourceAtPointerDown: source, revisionAtPointerDown: sourceRevisionKey,
+      localTransform, statementId: relative?.statementId ?? arrow?.statement.id, relativeLine: Boolean(relative),
+      originCm, deltaCm: { x: 0, y: 0 }, moved: false,
+    });
   };
 
   const renderPackageObjectSvg = (rawObj: RecognizedPackageObject) => {
@@ -3997,7 +4015,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                           if (arrow && !onMovePackageObjectCm) return undefined;
                           return object ? (event) => beginPackageDrag(object, event, arrow) : undefined;
                         } : undefined}
-                        selectedStatementId={pkgMoveDrag?.arrowStatementId ?? selectedCstStatementId}
+                        selectedStatementId={pkgMoveDrag?.statementId ?? selectedCstStatementId}
                         onSelectStatement={activeTool === 'select' && !spaceHeld ? onSelectCstStatement : undefined}
                       />
                     )}
