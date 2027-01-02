@@ -1,0 +1,4 @@
+running 1 test
+test commands::tex_underlay::tests::recorded_inputs_only_list_project_files_used_by_the_build ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 59 filtered out; finished in 0.15s

@@ -1,0 +1,70 @@
+{
+  "scope": "NATIVE_WIN11_VECTOR_AND_BUILD_VERIFIED",
+  "build": {
+    "source_sha": "1f5dd464e834e90f732e3ac84a349888af1be0a1",
+    "source_archive_sha256": "5797d23c4b5923355297d4b7a3faab290e45f2a3ef637ddbe1dc31a91769dc02",
+    "frontend_sha256": "24321816daddbbf72133bf82e9a336572c476385b892267a5f5f2271a9f70fef",
+    "exe_sha256": "169bd5b1350bae4284dad4948a428cd2f02098644a4b29e0b67f162b8a582d59"
+  },
+  "proof_sha256": "b998391c2ba5e3f5b4ea8e329e1742d4644bfbf42cd103240db34812d8aa12c8",
+  "target": "\u0394E2,-1",
+  "line": 82,
+  "unchanged_neighboring_labels": [
+    "\u0394E1,0",
+    "\u0394E3,-2"
+  ],
+  "unchanged_paths": 24,
+  "unchanged_other_text_runs": 5,
+  "moving_glyphs": 6,
+  "first_origin_baseline_bp": [
+    243.557007,
+    66.145004
+  ],
+  "first_origin_edited_bp": [
+    243.557007,
+    70.538002
+  ],
+  "glyph_shifts_x_y_down_bp": [
+    [
+      0.0,
+      4.392998
+    ],
+    [
+      0.0,
+      4.392998
+    ],
+    [
+      0.0,
+      4.393005
+    ],
+    [
+      0.0,
+      4.393005
+    ],
+    [
+      0.0,
+      4.393005
+    ],
+    [
+      0.0,
+      4.393005
+    ]
+  ],
+  "expected_shift_from_local_x_y_down_bp": [
+    0,
+    4.393
+  ],
+  "producer": "MiKTeX-dvipdfmx (20260404)",
+  "undo_paths_labels_and_raster_identical": true,
+  "pdf_sha256": {
+    "before": "f349d50c9ca497b96b89f5175af9a53416fe54bdb81bfd6f55268bbbf66c9f40",
+    "edited": "fd6c7a89983ac5ff4648b3bfa7b59676474a4dd035d9350298d72787f1bfd2a2",
+    "undo": "038753aede8d80a5793f13a4e890056ba3daf5ba74656d04b7fc443f87fd8001"
+  },
+  "pymupdf_raster_sha256": {
+    "before": "6292a7198103da5c9d7e560ce432ce3e0b0de101a3f656b039a0d418ede82ec4",
+    "edited": "7d730d3e3c0697535b50e33ff076ab053991b1cfdde8db415fe465d67183ea52",
+    "undo": "6292a7198103da5c9d7e560ce432ce3e0b0de101a3f656b039a0d418ede82ec4"
+  },
+  "status": "PASS"
+}

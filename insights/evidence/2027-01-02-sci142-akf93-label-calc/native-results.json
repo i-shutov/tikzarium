@@ -1,0 +1,167 @@
+{
+  "status": "PASS",
+  "scope": "NATIVE_WIN11_CALC_EDIT_BUILD_UNDO",
+  "build": {
+    "source_sha": "1f5dd464e834e90f732e3ac84a349888af1be0a1",
+    "source_archive_sha256": "5797d23c4b5923355297d4b7a3faab290e45f2a3ef637ddbe1dc31a91769dc02",
+    "frontend_sha256": "24321816daddbbf72133bf82e9a336572c476385b892267a5f5f2271a9f70fef",
+    "exe_sha256": "169bd5b1350bae4284dad4948a428cd2f02098644a4b29e0b67f162b8a582d59"
+  },
+  "receipt_sha256": "420af623ad7f976b5ff165e47fe8c58594b8423b2cbbe59c5b607c52476f82ee",
+  "fixture_manifest_sha256": "edd0aa2ed4bc25e89683d8a3fae54f005cfee9687fd019cc6eaf462a8480b62d",
+  "positive_builds": 3,
+  "verified_recorders": 3,
+  "case": {
+    "sha256": "b998391c2ba5e3f5b4ea8e329e1742d4644bfbf42cd103240db34812d8aa12c8",
+    "fixture_id": "AK-F9_3",
+    "line": 82,
+    "statement_id": "stmt-31",
+    "source_byte_span": [
+      4344,
+      4346
+    ],
+    "open_method": "staged-picker-path-only",
+    "open": {
+      "method": "staged-picker-path-only",
+      "pickerCommand": "plugin:dialog|open",
+      "stagedPath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-1f5dd46-418425a8\\native-akf93-calc-1f5dd46-v2\\run-20270102T091132202Z-23220\\projects\\AK-F9_3\\AK-F9_3.tex",
+      "injectedPickerResults": 1,
+      "observedNativeOpens": 1,
+      "studioPid": 26856,
+      "nativeOpen": {
+        "command": "tz_open_document",
+        "responseStatus": 200,
+        "responseKind": "ok",
+        "requestedPath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-1f5dd46-418425a8\\native-akf93-calc-1f5dd46-v2\\run-20270102T091132202Z-23220\\projects\\AK-F9_3\\AK-F9_3.tex",
+        "requestedDocId": "native-1798881104667",
+        "responsePath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-1f5dd46-418425a8\\native-akf93-calc-1f5dd46-v2\\run-20270102T091132202Z-23220\\projects\\AK-F9_3\\AK-F9_3.tex",
+        "sourceSha256": "c53476d01fa01e2199d5f2fb9acd2e7f129f1d460a38681f9608a8ec81ecf920",
+        "responseDocId": "native-1798881104667",
+        "filename": "AK-F9_3.tex",
+        "lineEnding": "LF"
+      },
+      "error": null
+    },
+    "phases": {
+      "before": {
+        "source_sha256": "c53476d01fa01e2199d5f2fb9acd2e7f129f1d460a38681f9608a8ec81ecf920",
+        "pdf_sha256": "f349d50c9ca497b96b89f5175af9a53416fe54bdb81bfd6f55268bbbf66c9f40",
+        "raster_sha256": "321044c9a4ec6a230a54052236acc6268880a8ebcf5890bc1a19f9525295c5a5",
+        "revision": 1,
+        "raster_dimensions": [
+          794,
+          176
+        ],
+        "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #1",
+        "build_ordinal": 1,
+        "engine": "Точный нативный XeLaTeX (MiKTeX-XeTeX 4.18 (MiKTeX 26.5))",
+        "diagnostics": [
+          {
+            "file": null,
+            "line": null,
+            "severity": "warning",
+            "message": "Package shellesc Warning: Shell escape disabled on input line 73."
+          }
+        ],
+        "recorder": {
+          "status": "PASS",
+          "sha256": "bc20f1604b550630b094c844922d838af87d12598e2630125ba61bd0e72b8b9e",
+          "job": "_tz_driver.fls",
+          "job_directory": "c:\\users\\admin\\documents\\tikzarium-qa\\native-1f5dd46-418425a8\\native-akf93-calc-1f5dd46-v2\\run-20270102t091132202z-23220\\webview-profile\\recorder-temp\\.tmp3xl3c8\\out",
+          "pdfEvidence": "same-job-pdf-header",
+          "projectInputs": [
+            "AK-F9_3.tex"
+          ]
+        },
+        "artifacts_prefix": "evidence/AK-F9_3-before",
+        "build_retries": []
+      },
+      "edited": {
+        "source_sha256": "2c64331c66ad44e862bfc4a54b0f22977d3ee3a846e388d899a84bedbed4cde8",
+        "pdf_sha256": "fd6c7a89983ac5ff4648b3bfa7b59676474a4dd035d9350298d72787f1bfd2a2",
+        "raster_sha256": "f4d4729cca6cc40f0023a5486c4d76bc6b0eb84ca3409c4813903a72ef5b4768",
+        "revision": 2,
+        "raster_dimensions": [
+          794,
+          176
+        ],
+        "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #2",
+        "build_ordinal": 2,
+        "engine": "Точный нативный XeLaTeX (MiKTeX-XeTeX 4.18 (MiKTeX 26.5))",
+        "diagnostics": [
+          {
+            "file": null,
+            "line": null,
+            "severity": "warning",
+            "message": "Package shellesc Warning: Shell escape disabled on input line 73."
+          }
+        ],
+        "recorder": {
+          "status": "PASS",
+          "sha256": "2c2c106cc320b95746440254cac663c3b96a6f8948450ae73f05398b7675eb82",
+          "job": "_tz_driver.fls",
+          "job_directory": "c:\\users\\admin\\documents\\tikzarium-qa\\native-1f5dd46-418425a8\\native-akf93-calc-1f5dd46-v2\\run-20270102t091132202z-23220\\webview-profile\\recorder-temp\\.tmpx5rrd4\\out",
+          "pdfEvidence": "same-job-pdf-header",
+          "projectInputs": [
+            "AK-F9_3.tex"
+          ]
+        },
+        "artifacts_prefix": "evidence/AK-F9_3-edited",
+        "build_retries": [],
+        "changed_pixels": 792
+      },
+      "undo": {
+        "source_sha256": "c53476d01fa01e2199d5f2fb9acd2e7f129f1d460a38681f9608a8ec81ecf920",
+        "pdf_sha256": "038753aede8d80a5793f13a4e890056ba3daf5ba74656d04b7fc443f87fd8001",
+        "raster_sha256": "321044c9a4ec6a230a54052236acc6268880a8ebcf5890bc1a19f9525295c5a5",
+        "revision": 1,
+        "raster_dimensions": [
+          794,
+          176
+        ],
+        "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #1",
+        "build_ordinal": 3,
+        "engine": "Точный нативный XeLaTeX (MiKTeX-XeTeX 4.18 (MiKTeX 26.5))",
+        "diagnostics": [
+          {
+            "file": null,
+            "line": null,
+            "severity": "warning",
+            "message": "Package shellesc Warning: Shell escape disabled on input line 73."
+          }
+        ],
+        "recorder": {
+          "status": "PASS",
+          "sha256": "5a1aac299aea08f53eb989c987b2179355a55f42d4e5c64552b71f514fc01514",
+          "job": "_tz_driver.fls",
+          "job_directory": "c:\\users\\admin\\documents\\tikzarium-qa\\native-1f5dd46-418425a8\\native-akf93-calc-1f5dd46-v2\\run-20270102t091132202z-23220\\webview-profile\\recorder-temp\\.tmpiwczv9\\out",
+          "pdfEvidence": "same-job-pdf-header",
+          "projectInputs": [
+            "AK-F9_3.tex"
+          ]
+        },
+        "artifacts_prefix": "evidence/AK-F9_3-undo",
+        "build_retries": [],
+        "changed_pixels": 0
+      }
+    },
+    "selection": {
+      "route": "figure-explorer-code → inspector-calc-interpolation",
+      "statementId": "stmt-31",
+      "line": 82,
+      "title": "Положение узла · calc .5",
+      "field": "Коэффициент calc",
+      "commit": "Применить коэффициент",
+      "before": ".5",
+      "entered": ".75",
+      "after": ".75",
+      "draftUncommitted": true
+    },
+    "platform": {
+      "os": "Microsoft Windows 11 Pro",
+      "build": "26200",
+      "webview": "Edg/159.0.4402.78",
+      "pid": 26856
+    }
+  }
+}

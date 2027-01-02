@@ -1,0 +1,404 @@
+{
+  "schema": "sc-data-006-native-proof-v1",
+  "status": "PASS",
+  "scope": "CONDITIONAL_OCCURRENCE_UI_AND_AUTHORITATIVE_BUILD",
+  "behavior": "recorder-aware",
+  "studio_commit": "2b80a460dcafb5281cdc398faa8de03868f25148",
+  "exe_sha256": "96d41ce1df0b7b891246c8dd5deb3a5c50a91587b925b3999d9ff13f7e24b4c1",
+  "proof_sha256": "98ee7d66422fda11145af90c70a429b9edc3874f2e1b02a8c70bcb267f1fcc0a",
+  "build_receipt_sha256": "65008577e9551ee8196f6d8b02775fc1d11635d8aa2f60ddd3af78753277a698",
+  "fixture_manifest_sha256": "58672fc4b789ed038e9f26d6b5c721eecf12c0d4979285cade113da565562f5f",
+  "open_method": "staged-picker-path-only",
+  "platform": {
+    "browser": "Edg/159.0.4402.78",
+    "url": "http://tauri.localhost/",
+    "viewport": [
+      1440,
+      900
+    ]
+  },
+  "build": {
+    "revision": "1",
+    "source_sha256": "f15671b6ad69013776041a096ef474e0773a246eedb516b00aafab88cd811c5b",
+    "pdf_sha256": "ba7d969b9fdba67341b01d1a8016a06b01ba72a1087b09521995f7a0db37b502",
+    "raster_sha256": "2f474a2ff70ccfeed17352d90fbbcbb70e63b039be24148aad5083283fdc7163",
+    "recorder": {
+      "project_inputs": [
+        "QA-DATA_006.tex",
+        "shared.dat"
+      ],
+      "omitted_branch": "branch.dat",
+      "pdf_evidence": "same-job-pdf-header",
+      "sha256": "b835b6ccbabd6a77ae293b17313fded89e2f7f5370b91b29b808274421ac0c1a"
+    },
+    "retries": [],
+    "rust_recorded_project_inputs": [
+      "shared.dat"
+    ]
+  },
+  "audits": {
+    "before": {
+      "button": "Проверить файлы",
+      "request_ordinal": 1,
+      "native_rows": {
+        "branch.dat": {
+          "path": "branch.dat",
+          "status": "UNBUILT",
+          "bytes": 34,
+          "sha256": "825504527e7053e31ff251a8e4a16011828608c15ca3a910398cf5d2ff75ed1d",
+          "builtSha256": null,
+          "modifiedUnixMs": 1798881809652,
+          "detailRu": "Хэш рассчитан; для фиксации базы выполните сборку PDF."
+        },
+        "shared.dat": {
+          "path": "shared.dat",
+          "status": "UNBUILT",
+          "bytes": 34,
+          "sha256": "b466b10bd088f806eade6e8698de183901d7c85fe90b5455a1b168ad2d8939c6",
+          "builtSha256": null,
+          "modifiedUnixMs": 1798881809656,
+          "detailRu": "Хэш рассчитан; для фиксации базы выполните сборку PDF."
+        }
+      },
+      "inspector_rows": [
+        {
+          "path": "branch.dat",
+          "line": 8,
+          "statuses": [
+            "UNKNOWN"
+          ],
+          "text": "branch.dat\nНеизвестно (UNKNOWN)\nстр.8",
+          "sha256": null
+        },
+        {
+          "path": "shared.dat",
+          "line": 9,
+          "statuses": [
+            "UNKNOWN"
+          ],
+          "text": "shared.dat\nНеизвестно (UNKNOWN)\nстр.9",
+          "sha256": null
+        },
+        {
+          "path": "shared.dat",
+          "line": 11,
+          "statuses": [
+            "UNBUILT"
+          ],
+          "text": "shared.dat\nНе собирался\nстр.11\nsha256: b466b10bd088… · 34 Б",
+          "sha256": "b466b10bd088f806eade6e8698de183901d7c85fe90b5455a1b168ad2d8939c6"
+        }
+      ],
+      "false_conditional_build_baseline": false,
+      "pdf": null,
+      "mutated_resource": null
+    },
+    "after": {
+      "button": "Проверить файлы",
+      "request_ordinal": 4,
+      "native_rows": {
+        "branch.dat": {
+          "path": "branch.dat",
+          "status": "UNBUILT",
+          "bytes": 34,
+          "sha256": "825504527e7053e31ff251a8e4a16011828608c15ca3a910398cf5d2ff75ed1d",
+          "builtSha256": null,
+          "modifiedUnixMs": 1798881809652,
+          "detailRu": "Хэш рассчитан; для фиксации базы выполните сборку PDF."
+        },
+        "shared.dat": {
+          "path": "shared.dat",
+          "status": "FRESH",
+          "bytes": 34,
+          "sha256": "b466b10bd088f806eade6e8698de183901d7c85fe90b5455a1b168ad2d8939c6",
+          "builtSha256": "b466b10bd088f806eade6e8698de183901d7c85fe90b5455a1b168ad2d8939c6",
+          "modifiedUnixMs": 1798881809656,
+          "detailRu": "SHA-256 совпадает с последней успешной сборкой PDF."
+        }
+      },
+      "inspector_rows": [
+        {
+          "path": "branch.dat",
+          "line": 8,
+          "statuses": [
+            "UNKNOWN"
+          ],
+          "text": "branch.dat\nНеизвестно (UNKNOWN)\nстр.8",
+          "sha256": null
+        },
+        {
+          "path": "shared.dat",
+          "line": 9,
+          "statuses": [
+            "UNKNOWN"
+          ],
+          "text": "shared.dat\nНеизвестно (UNKNOWN)\nстр.9",
+          "sha256": null
+        },
+        {
+          "path": "shared.dat",
+          "line": 11,
+          "statuses": [
+            "FRESH"
+          ],
+          "text": "shared.dat\nАктуален\nстр.11\nsha256: b466b10bd088… · 34 Б",
+          "sha256": "b466b10bd088f806eade6e8698de183901d7c85fe90b5455a1b168ad2d8939c6"
+        }
+      ],
+      "false_conditional_build_baseline": false,
+      "pdf": {
+        "state": "current",
+        "label": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #1",
+        "previous": false,
+        "rasterSha256": "2f474a2ff70ccfeed17352d90fbbcbb70e63b039be24148aad5083283fdc7163"
+      },
+      "mutated_resource": null
+    },
+    "branch-changed": {
+      "button": "Проверить файлы",
+      "request_ordinal": 5,
+      "native_rows": {
+        "branch.dat": {
+          "path": "branch.dat",
+          "status": "UNBUILT",
+          "bytes": 34,
+          "sha256": "060eaff73b58c882985334f4e8c15be3f04be7be28e7a0e3bf6b7a2b53261c41",
+          "builtSha256": null,
+          "modifiedUnixMs": 1798881821029,
+          "detailRu": "Хэш рассчитан; для фиксации базы выполните сборку PDF."
+        },
+        "shared.dat": {
+          "path": "shared.dat",
+          "status": "FRESH",
+          "bytes": 34,
+          "sha256": "b466b10bd088f806eade6e8698de183901d7c85fe90b5455a1b168ad2d8939c6",
+          "builtSha256": "b466b10bd088f806eade6e8698de183901d7c85fe90b5455a1b168ad2d8939c6",
+          "modifiedUnixMs": 1798881809656,
+          "detailRu": "SHA-256 совпадает с последней успешной сборкой PDF."
+        }
+      },
+      "inspector_rows": [
+        {
+          "path": "branch.dat",
+          "line": 8,
+          "statuses": [
+            "UNKNOWN"
+          ],
+          "text": "branch.dat\nНеизвестно (UNKNOWN)\nстр.8",
+          "sha256": null
+        },
+        {
+          "path": "shared.dat",
+          "line": 9,
+          "statuses": [
+            "UNKNOWN"
+          ],
+          "text": "shared.dat\nНеизвестно (UNKNOWN)\nстр.9",
+          "sha256": null
+        },
+        {
+          "path": "shared.dat",
+          "line": 11,
+          "statuses": [
+            "FRESH"
+          ],
+          "text": "shared.dat\nАктуален\nстр.11\nsha256: b466b10bd088… · 34 Б",
+          "sha256": "b466b10bd088f806eade6e8698de183901d7c85fe90b5455a1b168ad2d8939c6"
+        }
+      ],
+      "false_conditional_build_baseline": false,
+      "pdf": {
+        "state": "current",
+        "label": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #1",
+        "previous": false,
+        "rasterSha256": "2f474a2ff70ccfeed17352d90fbbcbb70e63b039be24148aad5083283fdc7163"
+      },
+      "mutated_resource": "branch.dat"
+    },
+    "branch-restored": {
+      "button": "Проверить файлы",
+      "request_ordinal": 6,
+      "native_rows": {
+        "branch.dat": {
+          "path": "branch.dat",
+          "status": "UNBUILT",
+          "bytes": 34,
+          "sha256": "825504527e7053e31ff251a8e4a16011828608c15ca3a910398cf5d2ff75ed1d",
+          "builtSha256": null,
+          "modifiedUnixMs": 1798881821486,
+          "detailRu": "Хэш рассчитан; для фиксации базы выполните сборку PDF."
+        },
+        "shared.dat": {
+          "path": "shared.dat",
+          "status": "FRESH",
+          "bytes": 34,
+          "sha256": "b466b10bd088f806eade6e8698de183901d7c85fe90b5455a1b168ad2d8939c6",
+          "builtSha256": "b466b10bd088f806eade6e8698de183901d7c85fe90b5455a1b168ad2d8939c6",
+          "modifiedUnixMs": 1798881809656,
+          "detailRu": "SHA-256 совпадает с последней успешной сборкой PDF."
+        }
+      },
+      "inspector_rows": [
+        {
+          "path": "branch.dat",
+          "line": 8,
+          "statuses": [
+            "UNKNOWN"
+          ],
+          "text": "branch.dat\nНеизвестно (UNKNOWN)\nстр.8",
+          "sha256": null
+        },
+        {
+          "path": "shared.dat",
+          "line": 9,
+          "statuses": [
+            "UNKNOWN"
+          ],
+          "text": "shared.dat\nНеизвестно (UNKNOWN)\nстр.9",
+          "sha256": null
+        },
+        {
+          "path": "shared.dat",
+          "line": 11,
+          "statuses": [
+            "FRESH"
+          ],
+          "text": "shared.dat\nАктуален\nстр.11\nsha256: b466b10bd088… · 34 Б",
+          "sha256": "b466b10bd088f806eade6e8698de183901d7c85fe90b5455a1b168ad2d8939c6"
+        }
+      ],
+      "false_conditional_build_baseline": false,
+      "pdf": {
+        "state": "current",
+        "label": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #1",
+        "previous": false,
+        "rasterSha256": "2f474a2ff70ccfeed17352d90fbbcbb70e63b039be24148aad5083283fdc7163"
+      },
+      "mutated_resource": null
+    },
+    "shared-changed": {
+      "button": "Проверить файлы",
+      "request_ordinal": 7,
+      "native_rows": {
+        "branch.dat": {
+          "path": "branch.dat",
+          "status": "UNBUILT",
+          "bytes": 34,
+          "sha256": "825504527e7053e31ff251a8e4a16011828608c15ca3a910398cf5d2ff75ed1d",
+          "builtSha256": null,
+          "modifiedUnixMs": 1798881821486,
+          "detailRu": "Хэш рассчитан; для фиксации базы выполните сборку PDF."
+        },
+        "shared.dat": {
+          "path": "shared.dat",
+          "status": "STALE",
+          "bytes": 34,
+          "sha256": "a564788445db9a292468554c980693344e6f6755e5a69707340e1aaf53b89622",
+          "builtSha256": "b466b10bd088f806eade6e8698de183901d7c85fe90b5455a1b168ad2d8939c6",
+          "modifiedUnixMs": 1798881821816,
+          "detailRu": "Файл данных изменился на диске после последней сборки PDF — пересоберите фигуру."
+        }
+      },
+      "inspector_rows": [
+        {
+          "path": "branch.dat",
+          "line": 8,
+          "statuses": [
+            "UNKNOWN"
+          ],
+          "text": "branch.dat\nНеизвестно (UNKNOWN)\nстр.8",
+          "sha256": null
+        },
+        {
+          "path": "shared.dat",
+          "line": 9,
+          "statuses": [
+            "UNKNOWN"
+          ],
+          "text": "shared.dat\nНеизвестно (UNKNOWN)\nстр.9",
+          "sha256": null
+        },
+        {
+          "path": "shared.dat",
+          "line": 11,
+          "statuses": [
+            "STALE"
+          ],
+          "text": "shared.dat\nИзменён\nстр.11\nsha256: a564788445db… · 34 Б",
+          "sha256": "a564788445db9a292468554c980693344e6f6755e5a69707340e1aaf53b89622"
+        }
+      ],
+      "false_conditional_build_baseline": false,
+      "pdf": {
+        "state": "stale",
+        "label": "Предпросмотр PDF (XeLaTeX)·Показан предыдущий PDF↻ Пересобрать",
+        "previous": true,
+        "rasterSha256": "2f474a2ff70ccfeed17352d90fbbcbb70e63b039be24148aad5083283fdc7163"
+      },
+      "mutated_resource": "shared.dat"
+    },
+    "shared-restored": {
+      "button": "Проверить файлы",
+      "request_ordinal": 8,
+      "native_rows": {
+        "branch.dat": {
+          "path": "branch.dat",
+          "status": "UNBUILT",
+          "bytes": 34,
+          "sha256": "825504527e7053e31ff251a8e4a16011828608c15ca3a910398cf5d2ff75ed1d",
+          "builtSha256": null,
+          "modifiedUnixMs": 1798881821486,
+          "detailRu": "Хэш рассчитан; для фиксации базы выполните сборку PDF."
+        },
+        "shared.dat": {
+          "path": "shared.dat",
+          "status": "FRESH",
+          "bytes": 34,
+          "sha256": "b466b10bd088f806eade6e8698de183901d7c85fe90b5455a1b168ad2d8939c6",
+          "builtSha256": "b466b10bd088f806eade6e8698de183901d7c85fe90b5455a1b168ad2d8939c6",
+          "modifiedUnixMs": 1798881822151,
+          "detailRu": "SHA-256 совпадает с последней успешной сборкой PDF."
+        }
+      },
+      "inspector_rows": [
+        {
+          "path": "branch.dat",
+          "line": 8,
+          "statuses": [
+            "UNKNOWN"
+          ],
+          "text": "branch.dat\nНеизвестно (UNKNOWN)\nстр.8",
+          "sha256": null
+        },
+        {
+          "path": "shared.dat",
+          "line": 9,
+          "statuses": [
+            "UNKNOWN"
+          ],
+          "text": "shared.dat\nНеизвестно (UNKNOWN)\nстр.9",
+          "sha256": null
+        },
+        {
+          "path": "shared.dat",
+          "line": 11,
+          "statuses": [
+            "FRESH"
+          ],
+          "text": "shared.dat\nАктуален\nстр.11\nsha256: b466b10bd088… · 34 Б",
+          "sha256": "b466b10bd088f806eade6e8698de183901d7c85fe90b5455a1b168ad2d8939c6"
+        }
+      ],
+      "false_conditional_build_baseline": false,
+      "pdf": {
+        "state": "current",
+        "label": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #1",
+        "previous": false,
+        "rasterSha256": "2f474a2ff70ccfeed17352d90fbbcbb70e63b039be24148aad5083283fdc7163"
+      },
+      "mutated_resource": null
+    }
+  },
+  "conditional_only_file_false_build_baseline": false,
+  "conditional_only_file_change_invalidated_pdf": false
+}
