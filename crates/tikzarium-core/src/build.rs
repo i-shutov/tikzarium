@@ -658,7 +658,7 @@ mod tests {
                 r#"
                 $arguments = @{
                     FilePath = (Join-Path $PSHOME 'powershell.exe')
-                    ArgumentList = '-NoProfile -NonInteractive -Command Start-Sleep -Seconds 12'
+                    ArgumentList = '-NoProfile -NonInteractive -Command Start-Sleep -Seconds 30'
                     WindowStyle = 'Hidden'
                     PassThru = $true
                 }
@@ -689,9 +689,13 @@ mod tests {
         assert!(descendant > 0);
         let command = format!(
             r#"
-            try {{ $process = Get-Process -Id {descendant} -ErrorAction Stop }} catch {{ exit 2 }}
+            try {{
+                $process = Get-Process -Id {descendant} -ErrorAction Stop
+                $null = $process.Handle
+            }} catch {{ exit 2 }}
             [IO.File]::WriteAllText($env:TIKZARIUM_TEST_OBSERVER, 'ready')
             if ($process.WaitForExit(5000)) {{ exit 0 }}
+            $process.Kill()
             exit 1
             "#
         );
