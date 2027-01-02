@@ -781,12 +781,15 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
     [packageObjects, sceneGeometry, source],
   );
   const renderedSceneIds = useMemo(() => new Set(sceneGeometry.paths.map(({ statement }) => statement.id)), [sceneGeometry]);
-  const paintInSceneOrder = useMemo(() => arrowNodes.length > 0 || sceneGeometry.hasExplicitLayerOrder ||
+  // Keep the clipped paths and package objects in one paint and hit-testing order.
+  const hasResolvedClips = sceneGeometry.clips.length > 0;
+  const paintInSceneOrderWithoutClips = useMemo(() => arrowNodes.length > 0 || sceneGeometry.hasExplicitLayerOrder ||
     packageObjects.some((object) => {
       if (object.kind !== 'clean-line' || !object.props?.hasRelativeCoords) return false;
       const item = packageSceneStatements.get(object.objectId);
       return item?.raw.trim() === object.rawSnippet.trim() && renderedSceneIds.has(item.statement.id);
     }), [arrowNodes.length, sceneGeometry.hasExplicitLayerOrder, packageObjects, packageSceneStatements, renderedSceneIds]);
+  const paintInSceneOrder = paintInSceneOrderWithoutClips || hasResolvedClips;
   const suppressedPackagePaths = useMemo(() => new Set(packageObjects.filter((obj) => {
     const item = packageSceneStatements.get(obj.objectId);
     if (!item?.graph || !renderedSceneIds.has(item.statement.id) || item.raw.trim() !== obj.rawSnippet.trim()) return false;
@@ -831,6 +834,17 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
     return item && (suppressedPackagePaths.has(object.objectId) || replacedArrowPackages.has(object.objectId))
       ? [[item.statement.id, object] as const] : [];
   })), [packageObjects, packageSceneStatements, suppressedPackagePaths, replacedArrowPackages]);
+  const interiorDragIds = useMemo(() => {
+    if (!hasResolvedClips || paintInSceneOrderWithoutClips) return undefined;
+    // These outlines formerly used a package hit area that included their interiors.
+    const ids = new Set<string>();
+    for (const [statementId, object] of draggableSceneObjects) {
+      const item = packageSceneStatements.get(object.objectId);
+      if ((object.kind === 'clean-rect' || object.kind === 'clean-circle') &&
+          item && !item.transform && item.clipIds.length === 0) ids.add(statementId);
+    }
+    return ids;
+  }, [hasResolvedClips, paintInSceneOrderWithoutClips, draggableSceneObjects, packageSceneStatements]);
   const movingCstPath = pkgMoveDrag ? packageSceneStatements.get(pkgMoveDrag.objectId) : undefined;
   const movingScopedPath = pkgMoveDrag && movingCstPath && draggableSceneObjects.has(movingCstPath.statement.id)
     ? { statementId: movingCstPath.statement.id, dx: pkgMoveDrag.deltaCm.x, dy: pkgMoveDrag.deltaCm.y }
@@ -4016,6 +4030,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                         clipPrefix={clipPrefix}
                         excludedStatementIds={excludedCstPaths}
                         movingPath={movingScopedPath}
+                        interiorDragIds={interiorDragIds}
                         getDragHandler={activeTool === 'select' && !spaceHeld ? (id) => {
                           const object = draggableSceneObjects.get(id);
                           const arrow = arrowNodesById.get(id);

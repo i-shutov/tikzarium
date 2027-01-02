@@ -34,6 +34,60 @@ def hit(page, point):
     return page.evaluate('([x,y]) => document.elementFromPoint(x,y)?.getAttribute("data-cst-statement-id")', point)
 
 
+def verify_package_fill_order(page):
+    background = r'\filldraw[fill=blue,draw=blue] (0,0) rectangle (4,3);'
+    clipped = (
+        r'\begin{scope}',
+        r'\clip (1,0) rectangle (3,3);',
+        r'\fill[red] (0,.5) -- (4,.5) -- (4,2.5) -- (0,2.5) -- cycle;',
+        r'\end{scope}',
+    )
+    scene = page.get_by_test_id('canvas-clean-scene-layer')
+    card = page.get_by_test_id('inspector-clean-primitive-card')
+    for commands, clipped_in_front in (((background, *clipped), True), ((*clipped, background), False)):
+        source = '\n'.join((r'\begin{tikzpicture}', *commands, r'\end{tikzpicture}', ''))
+        editor = load_source(page, source)
+        blue = scene.locator('path[data-cst-statement-id][fill="#0000ff"]')
+        red = scene.locator('path[data-cst-statement-id][fill="#ff0000"]')
+        expect(blue).to_have_count(1)
+        expect(red).to_have_count(1)
+        for world, expected in (((2, 1.5), red if clipped_in_front else blue), ((.5, 1.5), blue)):
+            point = world_position(blue, *world)
+            color = expected.get_attribute('fill')
+            assert hit(page, point) == expected.get_attribute('data-cst-statement-id'), (world, clipped_in_front, color)
+            with Image.open(BytesIO(page.screenshot(scale='css'))) as screen:
+                expected_pixel = (255, 0, 0) if color == '#ff0000' else (0, 0, 255)
+                assert screen.convert('RGB').getpixel(tuple(map(round, point))) == expected_pixel
+            command = clipped[2] if color == '#ff0000' else background
+            line = source.splitlines().index(command) + 1
+            page.mouse.click(*point)
+            expect(card.get_by_role('button', name=f'Стр. {line}', exact=True)).to_be_visible()
+            expect(editor).to_have_value(source)
+
+
+def verify_outline_selection_with_unrelated_clip(page):
+    source = '\n'.join((
+        r'\begin{tikzpicture}',
+        r'\draw[blue] (0,0) rectangle (4,3);',
+        r'\draw[red] (6,1.5) circle (1);',
+        r'\begin{scope}',
+        r'\clip (8,8) rectangle (9,9);',
+        r'\end{scope}',
+        r'\end{tikzpicture}',
+        '',
+    ))
+    editor = load_source(page, source)
+    scene = page.get_by_test_id('canvas-clean-scene-layer')
+    rectangle = scene.locator('path[data-cst-statement-id="stmt-0"]')
+    card = page.get_by_test_id('inspector-clean-primitive-card')
+    for statement, line, world in (('stmt-0', 2, (2, 1.5)), ('stmt-1', 3, (6, 1.5))):
+        point = world_position(rectangle, *world)
+        assert hit(page, point) == statement
+        page.mouse.click(*point)
+        expect(card.get_by_role('button', name=f'Стр. {line}', exact=True)).to_be_visible()
+        expect(editor).to_have_value(source)
+
+
 def verify(page, url):
     page.goto(url)
     page.get_by_test_id('canvas-mode-sketch-btn').click()
@@ -73,6 +127,8 @@ def verify(page, url):
             page.mouse.click(*outside)
             expect(empty).to_be_visible()
         expect(editor).to_have_value(source)
+    verify_package_fill_order(page)
+    verify_outline_selection_with_unrelated_clip(page)
 
 
 def main():

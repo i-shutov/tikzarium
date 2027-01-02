@@ -24,6 +24,7 @@ export interface CanvasCleanSceneLayerProps {
   excludedStatementIds?: ReadonlySet<string>;
   onSelectStatement?: (statementId: string) => void;
   getDragHandler?: (statementId: string) => React.PointerEventHandler<SVGElement> | undefined;
+  interiorDragIds?: ReadonlySet<string>;
   movingPath?: { statementId: string; dx: number; dy: number };
   selectedStatementId?: string | null;
 }
@@ -110,7 +111,7 @@ export function collectArrowNodes(source: string, scene: CanvasSceneGeometry): A
 
 export const CanvasCleanSceneLayer: React.FC<CanvasCleanSceneLayerProps> = ({
   source, cmToSvgX, cmToSvgY, pxPerCm, geometry, arrowNodes, packageItems, clipPrefix, excludedStatementIds,
-  renderPackageItem, onSelectStatement, getDragHandler, movingPath, selectedStatementId = null,
+  renderPackageItem, onSelectStatement, getDragHandler, interiorDragIds, movingPath, selectedStatementId = null,
 }) => {
   const id = useId();
   const prefix = clipPrefix ?? 'tz-scene-' + id;
@@ -208,6 +209,7 @@ export const CanvasCleanSceneLayer: React.FC<CanvasCleanSceneLayerProps> = ({
           || (valueRaw === undefined && SKETCH_STROKE_PRESETS.has(keyRaw))).at(-1);
         const width = widthEntry?.keyRaw;
         const pointerClass = drag ? 'cursor-grab active:cursor-grabbing' : select ? 'cursor-pointer' : undefined;
+        const interiorHit = filled || Boolean(drag && interiorDragIds?.has(statement.id));
         return (
           <CanvasClipGroup key={statement.id} ids={clipIds} prefix={prefix}>
             <g transform={[transform, localOffset].filter(Boolean).join(' ') || undefined} opacity={unsupportedClip ? 0.45 : undefined}>
@@ -218,8 +220,8 @@ export const CanvasCleanSceneLayer: React.FC<CanvasCleanSceneLayerProps> = ({
               <path data-cst-statement-id={statement.id}
                 d={d} fill={fill} stroke={stroke} strokeWidth={resolveStrokeWidthPx(width, isSelected ? 2.2 : 1.1)}
                 strokeDasharray={options.some(({ keyName }) => keyName === 'dashed' || keyName === 'dotted') ? '4 3' : undefined}
-                pointerEvents={(select || drag) && filled ? 'fill' : 'none'}
-                className={filled ? pointerClass : undefined} onClick={select} onPointerDown={drag} />
+                pointerEvents={(select || drag) && interiorHit ? 'fill' : 'none'}
+                className={interiorHit ? pointerClass : undefined} onClick={select} onPointerDown={drag} />
             </g>
           </CanvasClipGroup>
         );
