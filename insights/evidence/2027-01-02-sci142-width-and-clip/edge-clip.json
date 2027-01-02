@@ -1,0 +1,7 @@
+{
+  "case": "AK-F15_3",
+  "line": 22,
+  "statement_id": "stmt-4",
+  "edited": " \\clip (0,0) ellipse[x radius=1.10,y radius=3.06];",
+  "undo": true
+}

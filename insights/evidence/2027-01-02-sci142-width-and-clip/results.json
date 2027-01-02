@@ -1,0 +1,762 @@
+{
+  "status": "PASS",
+  "scope": "NATIVE_WIN11_NAMED_ARC_WIDTH_AND_CLIP_PDF",
+  "build": {
+    "source_sha": "4aa296bc57bcba6b6ce0487baf6b8ea89b7cc7e8",
+    "source_archive_sha256": "4015cb5635c0cfbbe51c2fddb2b3c12058d4da169c92c0c30774fc2617fb95a7",
+    "frontend_sha256": "ca5c51b9f306e9ee2436e51f68d166dae2b87dcffcb5947f03eee8fc5aa11171",
+    "exe_sha256": "23ecbed94da74e8d7ccf4483b3b3b322a89257263dce10845f61611ebae47c8d"
+  },
+  "receipt_sha256": "886e7b6ae87f2222abb169bc3d8fae1b265eda27216ba951c87272085aefb717",
+  "fixture_manifest_sha256": "6d14ee32fdd59d959335e5728f2c4eda831ddc0d6ce8ea740b7d1f10793714f0",
+  "positive_builds": 6,
+  "verified_recorders": 6,
+  "archives": {
+    "proofs/run-1.zip": {
+      "source_file": "proof-native-4aa296b-8b0c2d9c-path-width-clip-4aa296b.zip",
+      "sha256": "dcd86d62464fb92b27c0ef03ef58fa3bf4d19365afd1a3ba506ce09901552c18",
+      "fixture_aliases": [
+        "SV-039",
+        "AK-F15_3"
+      ],
+      "cases": {
+        "SV-039": {
+          "line": 47,
+          "statement_id": "stmt-4",
+          "source_byte_span": [
+            1924,
+            1929
+          ],
+          "operation": "stroke-width",
+          "open_method": "staged-picker-path-only",
+          "open": {
+            "method": "staged-picker-path-only",
+            "pickerCommand": "plugin:dialog|open",
+            "stagedPath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-4aa296b-8b0c2d9c\\native-path-width-clip-4aa296b\\run-20270102T103410792Z-22104\\projects\\SV-039\\SV-039.tex",
+            "injectedPickerResults": 1,
+            "observedNativeOpens": 1,
+            "studioPid": 21448,
+            "nativeOpen": {
+              "command": "tz_open_document",
+              "responseStatus": 200,
+              "responseKind": "ok",
+              "requestedPath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-4aa296b-8b0c2d9c\\native-path-width-clip-4aa296b\\run-20270102T103410792Z-22104\\projects\\SV-039\\SV-039.tex",
+              "requestedDocId": "native-1798886062480",
+              "responsePath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-4aa296b-8b0c2d9c\\native-path-width-clip-4aa296b\\run-20270102T103410792Z-22104\\projects\\SV-039\\SV-039.tex",
+              "sourceSha256": "7a98b2c96d5b4038c66b0e1615eb8e629b490b19fb7c1f54b5bdf98cf144ae73",
+              "responseDocId": "native-1798886062480",
+              "filename": "SV-039.tex",
+              "lineEnding": "LF"
+            },
+            "error": null
+          },
+          "selection": {
+            "route": "sketch-cst-path → inspector-clean-primitive-card",
+            "operation": "stroke-width",
+            "statementId": "stmt-4",
+            "line": 47,
+            "field": "Локальная толщина обводки",
+            "before": "thick",
+            "after": "very thick",
+            "commit": "select-change",
+            "draftUncommitted": false,
+            "unchangedRadiusY": null,
+            "hit": {
+              "statementId": "stmt-4",
+              "svgPath": "M 150 80 A 300 300 0 0 1 150 680",
+              "fraction": 0.32,
+              "x": 270.1100158691406,
+              "y": 407.0169677734375,
+              "target": "transparent-stroke",
+              "press": {
+                "trusted": true,
+                "expectedStroke": true,
+                "pointerType": "mouse",
+                "button": 0,
+                "x": 270.1100158691406,
+                "y": 407.0169677734375
+              }
+            },
+            "svgCenterlineUnchanged": true
+          },
+          "phases": {
+            "before": {
+              "source_sha256": "7a98b2c96d5b4038c66b0e1615eb8e629b490b19fb7c1f54b5bdf98cf144ae73",
+              "pdf_sha256": "98b9e31834351682c9836a19aa5771b874f63864f9847e5a4c75ff0ee2ec80da",
+              "raster_sha256": "a6a3d966ee936f3becd10de89fc887f85e5e4af95e852e9aa8a58b9efa4332a0",
+              "revision": 1,
+              "raster_dimensions": [
+                409,
+                294
+              ],
+              "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #1",
+              "build_ordinal": 1,
+              "engine": "Точный нативный XeLaTeX (MiKTeX-XeTeX 4.18 (MiKTeX 26.5))",
+              "diagnostics": [
+                {
+                  "file": null,
+                  "line": null,
+                  "severity": "warning",
+                  "message": "Package shellesc Warning: Shell escape disabled on input line 73."
+                },
+                {
+                  "file": null,
+                  "line": null,
+                  "severity": "warning",
+                  "message": "Package inputenc Warning: inputenc package ignored with utf8 based engines."
+                }
+              ],
+              "recorder": {
+                "status": "PASS",
+                "sha256": "0287b68921914b34cf865cfaf68b8a5b6ffb995e029d233c42da86431a0c1fbc",
+                "job": "_tz_driver.fls",
+                "job_directory": "c:\\users\\admin\\documents\\tikzarium-qa\\native-4aa296b-8b0c2d9c\\native-path-width-clip-4aa296b\\run-20270102t103410792z-22104\\webview-profile\\recorder-temp\\.tmpunxxnh\\out",
+                "pdfEvidence": "same-job-pdf-header",
+                "projectInputs": [
+                  "SV-039.tex"
+                ]
+              },
+              "artifacts_prefix": "evidence/SV-039-before",
+              "build_retries": []
+            },
+            "edited": {
+              "source_sha256": "527a1f5c2a204225c15390e713e419d0136bd7b3dfa896ca5f46e9e430b3bd7a",
+              "pdf_sha256": "f86d715e2dc861e52f7e96d8b696a72d20cbe15632ef9f1013e2fce25f95999a",
+              "raster_sha256": "6edc60d82a8cf506864d16427fc1e29a92fd7418b0f3c92b60af4d1f1d53c8f1",
+              "revision": 2,
+              "raster_dimensions": [
+                409,
+                295
+              ],
+              "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #2",
+              "build_ordinal": 2,
+              "engine": "Точный нативный XeLaTeX (MiKTeX-XeTeX 4.18 (MiKTeX 26.5))",
+              "diagnostics": [
+                {
+                  "file": null,
+                  "line": null,
+                  "severity": "warning",
+                  "message": "Package shellesc Warning: Shell escape disabled on input line 73."
+                },
+                {
+                  "file": null,
+                  "line": null,
+                  "severity": "warning",
+                  "message": "Package inputenc Warning: inputenc package ignored with utf8 based engines."
+                }
+              ],
+              "recorder": {
+                "status": "PASS",
+                "sha256": "fdab70c23a46285d7764d9402a904b9a51fa5fccb5a92669c04f34ce11c6e76c",
+                "job": "_tz_driver.fls",
+                "job_directory": "c:\\users\\admin\\documents\\tikzarium-qa\\native-4aa296b-8b0c2d9c\\native-path-width-clip-4aa296b\\run-20270102t103410792z-22104\\webview-profile\\recorder-temp\\.tmpdk64dx\\out",
+                "pdfEvidence": "same-job-pdf-header",
+                "projectInputs": [
+                  "SV-039.tex"
+                ]
+              },
+              "artifacts_prefix": "evidence/SV-039-edited",
+              "build_retries": [],
+              "changed_pixels": 3115
+            },
+            "undo": {
+              "source_sha256": "7a98b2c96d5b4038c66b0e1615eb8e629b490b19fb7c1f54b5bdf98cf144ae73",
+              "pdf_sha256": "b595e4f0d0da104db430ab5920700407e5ac15d05366616ffe06cfa77ec5081c",
+              "raster_sha256": "a6a3d966ee936f3becd10de89fc887f85e5e4af95e852e9aa8a58b9efa4332a0",
+              "revision": 1,
+              "raster_dimensions": [
+                409,
+                294
+              ],
+              "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #1",
+              "build_ordinal": 3,
+              "engine": "Точный нативный XeLaTeX (MiKTeX-XeTeX 4.18 (MiKTeX 26.5))",
+              "diagnostics": [
+                {
+                  "file": null,
+                  "line": null,
+                  "severity": "warning",
+                  "message": "Package shellesc Warning: Shell escape disabled on input line 73."
+                },
+                {
+                  "file": null,
+                  "line": null,
+                  "severity": "warning",
+                  "message": "Package inputenc Warning: inputenc package ignored with utf8 based engines."
+                }
+              ],
+              "recorder": {
+                "status": "PASS",
+                "sha256": "539dc9f060da3676f6e1b3426844744e0c95e290e7c6b6d4a8177d794315c927",
+                "job": "_tz_driver.fls",
+                "job_directory": "c:\\users\\admin\\documents\\tikzarium-qa\\native-4aa296b-8b0c2d9c\\native-path-width-clip-4aa296b\\run-20270102t103410792z-22104\\webview-profile\\recorder-temp\\.tmputmmg0\\out",
+                "pdfEvidence": "same-job-pdf-header",
+                "projectInputs": [
+                  "SV-039.tex"
+                ]
+              },
+              "artifacts_prefix": "evidence/SV-039-undo",
+              "build_retries": [],
+              "changed_pixels": 0
+            }
+          },
+          "vectors": {
+            "operation": "stroke-width",
+            "unchanged_neighbor_paths": 6,
+            "arc_cubic_segments": 2,
+            "arc_centerline_unchanged": true,
+            "page_origin_delta_bp": [
+              0.0,
+              0.199989
+            ],
+            "stroke_width_before_bp": 0.79703,
+            "stroke_width_edited_bp": 1.19553,
+            "named_intersection_center_baseline_bp": [
+              95.884907,
+              73.395264
+            ],
+            "named_intersection_center_edited_bp": [
+              95.884907,
+              73.595253
+            ],
+            "named_intersection_center_preserved": true,
+            "undo_paths_labels_and_page_identical": true
+          }
+        },
+        "AK-F15_3": {
+          "line": 22,
+          "statement_id": "stmt-4",
+          "source_byte_span": [
+            1050,
+            1054
+          ],
+          "operation": "clip-ellipse-radius",
+          "open_method": "staged-picker-path-only",
+          "open": {
+            "method": "staged-picker-path-only",
+            "pickerCommand": "plugin:dialog|open",
+            "stagedPath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-4aa296b-8b0c2d9c\\native-path-width-clip-4aa296b\\run-20270102T103410792Z-22104\\projects\\AK-F15_3\\AK-F15_3.tex",
+            "injectedPickerResults": 1,
+            "observedNativeOpens": 1,
+            "studioPid": 21448,
+            "nativeOpen": {
+              "command": "tz_open_document",
+              "responseStatus": 200,
+              "responseKind": "ok",
+              "requestedPath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-4aa296b-8b0c2d9c\\native-path-width-clip-4aa296b\\run-20270102T103410792Z-22104\\projects\\AK-F15_3\\AK-F15_3.tex",
+              "requestedDocId": "native-1798886101630",
+              "responsePath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-4aa296b-8b0c2d9c\\native-path-width-clip-4aa296b\\run-20270102T103410792Z-22104\\projects\\AK-F15_3\\AK-F15_3.tex",
+              "sourceSha256": "df2fa7e98623d6d56a758bf324ae45ad92f24598ba8b3471552c01ebdc65754c",
+              "responseDocId": "native-1798886101630",
+              "filename": "AK-F15_3.tex",
+              "lineEnding": "LF"
+            },
+            "error": null
+          },
+          "selection": {
+            "route": "figure-explorer-code → inspector-clean-primitive-card",
+            "operation": "clip-ellipse-radius",
+            "statementId": "stmt-4",
+            "line": 22,
+            "field": "Радиус X",
+            "before": "1.22",
+            "after": "1.10",
+            "commit": "Применить параметры",
+            "draftUncommitted": true,
+            "unchangedRadiusY": "3.06"
+          },
+          "phases": {
+            "before": {
+              "source_sha256": "df2fa7e98623d6d56a758bf324ae45ad92f24598ba8b3471552c01ebdc65754c",
+              "pdf_sha256": "fd3b17021e2a2bb94486b524bde89f8427217116a1e1a6cadc43cad8246b755e",
+              "raster_sha256": "13716a50947e208a8235d76e915e8d4ba8b90c1a2177e774217d897029d562f5",
+              "revision": 1,
+              "raster_dimensions": [
+                383,
+                493
+              ],
+              "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #1",
+              "build_ordinal": 4,
+              "engine": "Точный нативный XeLaTeX (MiKTeX-XeTeX 4.18 (MiKTeX 26.5))",
+              "diagnostics": [
+                {
+                  "file": null,
+                  "line": null,
+                  "severity": "warning",
+                  "message": "Package shellesc Warning: Shell escape disabled on input line 73."
+                }
+              ],
+              "recorder": {
+                "status": "PASS",
+                "sha256": "804098fd9daa175539afbc2de86fc85656bd02b9cf8c8f067b1baa9b151511e2",
+                "job": "_tz_driver.fls",
+                "job_directory": "c:\\users\\admin\\documents\\tikzarium-qa\\native-4aa296b-8b0c2d9c\\native-path-width-clip-4aa296b\\run-20270102t103410792z-22104\\webview-profile\\recorder-temp\\.tmpyyxyk2\\out",
+                "pdfEvidence": "same-job-pdf-header",
+                "projectInputs": [
+                  "AK-F15_3.tex"
+                ]
+              },
+              "artifacts_prefix": "evidence/AK-F15_3-before",
+              "build_retries": []
+            },
+            "edited": {
+              "source_sha256": "89be8f7e36e6448d5e66ccf650f60a3cb4c4f7a57d2232d31b09541cb2fd6a1c",
+              "pdf_sha256": "a1d56ecde243c7078bd2f726ba6a49161f6fbf25495e2dfbedc7bcc0c5f595bf",
+              "raster_sha256": "07973e1db4e4e0b8dea5f3efded2887ebcf839d4e2a938e6af15e16417050448",
+              "revision": 2,
+              "raster_dimensions": [
+                383,
+                493
+              ],
+              "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #2",
+              "build_ordinal": 5,
+              "engine": "Точный нативный XeLaTeX (MiKTeX-XeTeX 4.18 (MiKTeX 26.5))",
+              "diagnostics": [
+                {
+                  "file": null,
+                  "line": null,
+                  "severity": "warning",
+                  "message": "Package shellesc Warning: Shell escape disabled on input line 73."
+                }
+              ],
+              "recorder": {
+                "status": "PASS",
+                "sha256": "a057809339237b8e084361727b6419ff9cd48b40f6b328d80febd20a0a4e20b6",
+                "job": "_tz_driver.fls",
+                "job_directory": "c:\\users\\admin\\documents\\tikzarium-qa\\native-4aa296b-8b0c2d9c\\native-path-width-clip-4aa296b\\run-20270102t103410792z-22104\\webview-profile\\recorder-temp\\.tmpspilms\\out",
+                "pdfEvidence": "same-job-pdf-header",
+                "projectInputs": [
+                  "AK-F15_3.tex"
+                ]
+              },
+              "artifacts_prefix": "evidence/AK-F15_3-edited",
+              "build_retries": [],
+              "changed_pixels": 318
+            },
+            "undo": {
+              "source_sha256": "df2fa7e98623d6d56a758bf324ae45ad92f24598ba8b3471552c01ebdc65754c",
+              "pdf_sha256": "be5d98b740323603f541652ef43aa73e9e8334f13a4ba2c506de7640d18ba10d",
+              "raster_sha256": "13716a50947e208a8235d76e915e8d4ba8b90c1a2177e774217d897029d562f5",
+              "revision": 1,
+              "raster_dimensions": [
+                383,
+                493
+              ],
+              "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #1",
+              "build_ordinal": 6,
+              "engine": "Точный нативный XeLaTeX (MiKTeX-XeTeX 4.18 (MiKTeX 26.5))",
+              "diagnostics": [
+                {
+                  "file": null,
+                  "line": null,
+                  "severity": "warning",
+                  "message": "Package shellesc Warning: Shell escape disabled on input line 73."
+                }
+              ],
+              "recorder": {
+                "status": "PASS",
+                "sha256": "cb9b4651d466a1cd6da1b63e17f992af118703977ff31a64a0dd2beb3a60bf63",
+                "job": "_tz_driver.fls",
+                "job_directory": "c:\\users\\admin\\documents\\tikzarium-qa\\native-4aa296b-8b0c2d9c\\native-path-width-clip-4aa296b\\run-20270102t103410792z-22104\\webview-profile\\recorder-temp\\.tmpgx4kzi\\out",
+                "pdfEvidence": "same-job-pdf-header",
+                "projectInputs": [
+                  "AK-F15_3.tex"
+                ]
+              },
+              "artifacts_prefix": "evidence/AK-F15_3-undo",
+              "build_retries": [],
+              "changed_pixels": 0
+            }
+          },
+          "vectors": {
+            "operation": "clip-ellipse-radius",
+            "unchanged_neighbor_paths": 22,
+            "outer_ellipse_and_latitude_geometry_unchanged": true,
+            "page_origin_delta_bp": [
+              0.0,
+              0.0
+            ],
+            "clip_width_before_bp": 69.165386,
+            "clip_width_edited_bp": 62.362518,
+            "clip_height_before_bp": 173.480095,
+            "clip_height_edited_bp": 173.480095,
+            "clip_narrowing_per_side_bp": 3.401575,
+            "undo_paths_labels_and_page_identical": true
+          }
+        }
+      },
+      "platform": {
+        "os": "Microsoft Windows 11 Pro",
+        "build": "26200",
+        "webview": "Edg/159.0.4402.78",
+        "pid": 21448
+      }
+    }
+  },
+  "cases": {
+    "SV-039": {
+      "line": 47,
+      "statement_id": "stmt-4",
+      "source_byte_span": [
+        1924,
+        1929
+      ],
+      "operation": "stroke-width",
+      "open_method": "staged-picker-path-only",
+      "open": {
+        "method": "staged-picker-path-only",
+        "pickerCommand": "plugin:dialog|open",
+        "stagedPath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-4aa296b-8b0c2d9c\\native-path-width-clip-4aa296b\\run-20270102T103410792Z-22104\\projects\\SV-039\\SV-039.tex",
+        "injectedPickerResults": 1,
+        "observedNativeOpens": 1,
+        "studioPid": 21448,
+        "nativeOpen": {
+          "command": "tz_open_document",
+          "responseStatus": 200,
+          "responseKind": "ok",
+          "requestedPath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-4aa296b-8b0c2d9c\\native-path-width-clip-4aa296b\\run-20270102T103410792Z-22104\\projects\\SV-039\\SV-039.tex",
+          "requestedDocId": "native-1798886062480",
+          "responsePath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-4aa296b-8b0c2d9c\\native-path-width-clip-4aa296b\\run-20270102T103410792Z-22104\\projects\\SV-039\\SV-039.tex",
+          "sourceSha256": "7a98b2c96d5b4038c66b0e1615eb8e629b490b19fb7c1f54b5bdf98cf144ae73",
+          "responseDocId": "native-1798886062480",
+          "filename": "SV-039.tex",
+          "lineEnding": "LF"
+        },
+        "error": null
+      },
+      "selection": {
+        "route": "sketch-cst-path → inspector-clean-primitive-card",
+        "operation": "stroke-width",
+        "statementId": "stmt-4",
+        "line": 47,
+        "field": "Локальная толщина обводки",
+        "before": "thick",
+        "after": "very thick",
+        "commit": "select-change",
+        "draftUncommitted": false,
+        "unchangedRadiusY": null,
+        "hit": {
+          "statementId": "stmt-4",
+          "svgPath": "M 150 80 A 300 300 0 0 1 150 680",
+          "fraction": 0.32,
+          "x": 270.1100158691406,
+          "y": 407.0169677734375,
+          "target": "transparent-stroke",
+          "press": {
+            "trusted": true,
+            "expectedStroke": true,
+            "pointerType": "mouse",
+            "button": 0,
+            "x": 270.1100158691406,
+            "y": 407.0169677734375
+          }
+        },
+        "svgCenterlineUnchanged": true
+      },
+      "phases": {
+        "before": {
+          "source_sha256": "7a98b2c96d5b4038c66b0e1615eb8e629b490b19fb7c1f54b5bdf98cf144ae73",
+          "pdf_sha256": "98b9e31834351682c9836a19aa5771b874f63864f9847e5a4c75ff0ee2ec80da",
+          "raster_sha256": "a6a3d966ee936f3becd10de89fc887f85e5e4af95e852e9aa8a58b9efa4332a0",
+          "revision": 1,
+          "raster_dimensions": [
+            409,
+            294
+          ],
+          "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #1",
+          "build_ordinal": 1,
+          "engine": "Точный нативный XeLaTeX (MiKTeX-XeTeX 4.18 (MiKTeX 26.5))",
+          "diagnostics": [
+            {
+              "file": null,
+              "line": null,
+              "severity": "warning",
+              "message": "Package shellesc Warning: Shell escape disabled on input line 73."
+            },
+            {
+              "file": null,
+              "line": null,
+              "severity": "warning",
+              "message": "Package inputenc Warning: inputenc package ignored with utf8 based engines."
+            }
+          ],
+          "recorder": {
+            "status": "PASS",
+            "sha256": "0287b68921914b34cf865cfaf68b8a5b6ffb995e029d233c42da86431a0c1fbc",
+            "job": "_tz_driver.fls",
+            "job_directory": "c:\\users\\admin\\documents\\tikzarium-qa\\native-4aa296b-8b0c2d9c\\native-path-width-clip-4aa296b\\run-20270102t103410792z-22104\\webview-profile\\recorder-temp\\.tmpunxxnh\\out",
+            "pdfEvidence": "same-job-pdf-header",
+            "projectInputs": [
+              "SV-039.tex"
+            ]
+          },
+          "artifacts_prefix": "evidence/SV-039-before",
+          "build_retries": []
+        },
+        "edited": {
+          "source_sha256": "527a1f5c2a204225c15390e713e419d0136bd7b3dfa896ca5f46e9e430b3bd7a",
+          "pdf_sha256": "f86d715e2dc861e52f7e96d8b696a72d20cbe15632ef9f1013e2fce25f95999a",
+          "raster_sha256": "6edc60d82a8cf506864d16427fc1e29a92fd7418b0f3c92b60af4d1f1d53c8f1",
+          "revision": 2,
+          "raster_dimensions": [
+            409,
+            295
+          ],
+          "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #2",
+          "build_ordinal": 2,
+          "engine": "Точный нативный XeLaTeX (MiKTeX-XeTeX 4.18 (MiKTeX 26.5))",
+          "diagnostics": [
+            {
+              "file": null,
+              "line": null,
+              "severity": "warning",
+              "message": "Package shellesc Warning: Shell escape disabled on input line 73."
+            },
+            {
+              "file": null,
+              "line": null,
+              "severity": "warning",
+              "message": "Package inputenc Warning: inputenc package ignored with utf8 based engines."
+            }
+          ],
+          "recorder": {
+            "status": "PASS",
+            "sha256": "fdab70c23a46285d7764d9402a904b9a51fa5fccb5a92669c04f34ce11c6e76c",
+            "job": "_tz_driver.fls",
+            "job_directory": "c:\\users\\admin\\documents\\tikzarium-qa\\native-4aa296b-8b0c2d9c\\native-path-width-clip-4aa296b\\run-20270102t103410792z-22104\\webview-profile\\recorder-temp\\.tmpdk64dx\\out",
+            "pdfEvidence": "same-job-pdf-header",
+            "projectInputs": [
+              "SV-039.tex"
+            ]
+          },
+          "artifacts_prefix": "evidence/SV-039-edited",
+          "build_retries": [],
+          "changed_pixels": 3115
+        },
+        "undo": {
+          "source_sha256": "7a98b2c96d5b4038c66b0e1615eb8e629b490b19fb7c1f54b5bdf98cf144ae73",
+          "pdf_sha256": "b595e4f0d0da104db430ab5920700407e5ac15d05366616ffe06cfa77ec5081c",
+          "raster_sha256": "a6a3d966ee936f3becd10de89fc887f85e5e4af95e852e9aa8a58b9efa4332a0",
+          "revision": 1,
+          "raster_dimensions": [
+            409,
+            294
+          ],
+          "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #1",
+          "build_ordinal": 3,
+          "engine": "Точный нативный XeLaTeX (MiKTeX-XeTeX 4.18 (MiKTeX 26.5))",
+          "diagnostics": [
+            {
+              "file": null,
+              "line": null,
+              "severity": "warning",
+              "message": "Package shellesc Warning: Shell escape disabled on input line 73."
+            },
+            {
+              "file": null,
+              "line": null,
+              "severity": "warning",
+              "message": "Package inputenc Warning: inputenc package ignored with utf8 based engines."
+            }
+          ],
+          "recorder": {
+            "status": "PASS",
+            "sha256": "539dc9f060da3676f6e1b3426844744e0c95e290e7c6b6d4a8177d794315c927",
+            "job": "_tz_driver.fls",
+            "job_directory": "c:\\users\\admin\\documents\\tikzarium-qa\\native-4aa296b-8b0c2d9c\\native-path-width-clip-4aa296b\\run-20270102t103410792z-22104\\webview-profile\\recorder-temp\\.tmputmmg0\\out",
+            "pdfEvidence": "same-job-pdf-header",
+            "projectInputs": [
+              "SV-039.tex"
+            ]
+          },
+          "artifacts_prefix": "evidence/SV-039-undo",
+          "build_retries": [],
+          "changed_pixels": 0
+        }
+      },
+      "vectors": {
+        "operation": "stroke-width",
+        "unchanged_neighbor_paths": 6,
+        "arc_cubic_segments": 2,
+        "arc_centerline_unchanged": true,
+        "page_origin_delta_bp": [
+          0.0,
+          0.199989
+        ],
+        "stroke_width_before_bp": 0.79703,
+        "stroke_width_edited_bp": 1.19553,
+        "named_intersection_center_baseline_bp": [
+          95.884907,
+          73.395264
+        ],
+        "named_intersection_center_edited_bp": [
+          95.884907,
+          73.595253
+        ],
+        "named_intersection_center_preserved": true,
+        "undo_paths_labels_and_page_identical": true
+      }
+    },
+    "AK-F15_3": {
+      "line": 22,
+      "statement_id": "stmt-4",
+      "source_byte_span": [
+        1050,
+        1054
+      ],
+      "operation": "clip-ellipse-radius",
+      "open_method": "staged-picker-path-only",
+      "open": {
+        "method": "staged-picker-path-only",
+        "pickerCommand": "plugin:dialog|open",
+        "stagedPath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-4aa296b-8b0c2d9c\\native-path-width-clip-4aa296b\\run-20270102T103410792Z-22104\\projects\\AK-F15_3\\AK-F15_3.tex",
+        "injectedPickerResults": 1,
+        "observedNativeOpens": 1,
+        "studioPid": 21448,
+        "nativeOpen": {
+          "command": "tz_open_document",
+          "responseStatus": 200,
+          "responseKind": "ok",
+          "requestedPath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-4aa296b-8b0c2d9c\\native-path-width-clip-4aa296b\\run-20270102T103410792Z-22104\\projects\\AK-F15_3\\AK-F15_3.tex",
+          "requestedDocId": "native-1798886101630",
+          "responsePath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-4aa296b-8b0c2d9c\\native-path-width-clip-4aa296b\\run-20270102T103410792Z-22104\\projects\\AK-F15_3\\AK-F15_3.tex",
+          "sourceSha256": "df2fa7e98623d6d56a758bf324ae45ad92f24598ba8b3471552c01ebdc65754c",
+          "responseDocId": "native-1798886101630",
+          "filename": "AK-F15_3.tex",
+          "lineEnding": "LF"
+        },
+        "error": null
+      },
+      "selection": {
+        "route": "figure-explorer-code → inspector-clean-primitive-card",
+        "operation": "clip-ellipse-radius",
+        "statementId": "stmt-4",
+        "line": 22,
+        "field": "Радиус X",
+        "before": "1.22",
+        "after": "1.10",
+        "commit": "Применить параметры",
+        "draftUncommitted": true,
+        "unchangedRadiusY": "3.06"
+      },
+      "phases": {
+        "before": {
+          "source_sha256": "df2fa7e98623d6d56a758bf324ae45ad92f24598ba8b3471552c01ebdc65754c",
+          "pdf_sha256": "fd3b17021e2a2bb94486b524bde89f8427217116a1e1a6cadc43cad8246b755e",
+          "raster_sha256": "13716a50947e208a8235d76e915e8d4ba8b90c1a2177e774217d897029d562f5",
+          "revision": 1,
+          "raster_dimensions": [
+            383,
+            493
+          ],
+          "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #1",
+          "build_ordinal": 4,
+          "engine": "Точный нативный XeLaTeX (MiKTeX-XeTeX 4.18 (MiKTeX 26.5))",
+          "diagnostics": [
+            {
+              "file": null,
+              "line": null,
+              "severity": "warning",
+              "message": "Package shellesc Warning: Shell escape disabled on input line 73."
+            }
+          ],
+          "recorder": {
+            "status": "PASS",
+            "sha256": "804098fd9daa175539afbc2de86fc85656bd02b9cf8c8f067b1baa9b151511e2",
+            "job": "_tz_driver.fls",
+            "job_directory": "c:\\users\\admin\\documents\\tikzarium-qa\\native-4aa296b-8b0c2d9c\\native-path-width-clip-4aa296b\\run-20270102t103410792z-22104\\webview-profile\\recorder-temp\\.tmpyyxyk2\\out",
+            "pdfEvidence": "same-job-pdf-header",
+            "projectInputs": [
+              "AK-F15_3.tex"
+            ]
+          },
+          "artifacts_prefix": "evidence/AK-F15_3-before",
+          "build_retries": []
+        },
+        "edited": {
+          "source_sha256": "89be8f7e36e6448d5e66ccf650f60a3cb4c4f7a57d2232d31b09541cb2fd6a1c",
+          "pdf_sha256": "a1d56ecde243c7078bd2f726ba6a49161f6fbf25495e2dfbedc7bcc0c5f595bf",
+          "raster_sha256": "07973e1db4e4e0b8dea5f3efded2887ebcf839d4e2a938e6af15e16417050448",
+          "revision": 2,
+          "raster_dimensions": [
+            383,
+            493
+          ],
+          "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #2",
+          "build_ordinal": 5,
+          "engine": "Точный нативный XeLaTeX (MiKTeX-XeTeX 4.18 (MiKTeX 26.5))",
+          "diagnostics": [
+            {
+              "file": null,
+              "line": null,
+              "severity": "warning",
+              "message": "Package shellesc Warning: Shell escape disabled on input line 73."
+            }
+          ],
+          "recorder": {
+            "status": "PASS",
+            "sha256": "a057809339237b8e084361727b6419ff9cd48b40f6b328d80febd20a0a4e20b6",
+            "job": "_tz_driver.fls",
+            "job_directory": "c:\\users\\admin\\documents\\tikzarium-qa\\native-4aa296b-8b0c2d9c\\native-path-width-clip-4aa296b\\run-20270102t103410792z-22104\\webview-profile\\recorder-temp\\.tmpspilms\\out",
+            "pdfEvidence": "same-job-pdf-header",
+            "projectInputs": [
+              "AK-F15_3.tex"
+            ]
+          },
+          "artifacts_prefix": "evidence/AK-F15_3-edited",
+          "build_retries": [],
+          "changed_pixels": 318
+        },
+        "undo": {
+          "source_sha256": "df2fa7e98623d6d56a758bf324ae45ad92f24598ba8b3471552c01ebdc65754c",
+          "pdf_sha256": "be5d98b740323603f541652ef43aa73e9e8334f13a4ba2c506de7640d18ba10d",
+          "raster_sha256": "13716a50947e208a8235d76e915e8d4ba8b90c1a2177e774217d897029d562f5",
+          "revision": 1,
+          "raster_dimensions": [
+            383,
+            493
+          ],
+          "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #1",
+          "build_ordinal": 6,
+          "engine": "Точный нативный XeLaTeX (MiKTeX-XeTeX 4.18 (MiKTeX 26.5))",
+          "diagnostics": [
+            {
+              "file": null,
+              "line": null,
+              "severity": "warning",
+              "message": "Package shellesc Warning: Shell escape disabled on input line 73."
+            }
+          ],
+          "recorder": {
+            "status": "PASS",
+            "sha256": "cb9b4651d466a1cd6da1b63e17f992af118703977ff31a64a0dd2beb3a60bf63",
+            "job": "_tz_driver.fls",
+            "job_directory": "c:\\users\\admin\\documents\\tikzarium-qa\\native-4aa296b-8b0c2d9c\\native-path-width-clip-4aa296b\\run-20270102t103410792z-22104\\webview-profile\\recorder-temp\\.tmpgx4kzi\\out",
+            "pdfEvidence": "same-job-pdf-header",
+            "projectInputs": [
+              "AK-F15_3.tex"
+            ]
+          },
+          "artifacts_prefix": "evidence/AK-F15_3-undo",
+          "build_retries": [],
+          "changed_pixels": 0
+        }
+      },
+      "vectors": {
+        "operation": "clip-ellipse-radius",
+        "unchanged_neighbor_paths": 22,
+        "outer_ellipse_and_latitude_geometry_unchanged": true,
+        "page_origin_delta_bp": [
+          0.0,
+          0.0
+        ],
+        "clip_width_before_bp": 69.165386,
+        "clip_width_edited_bp": 62.362518,
+        "clip_height_before_bp": 173.480095,
+        "clip_height_edited_bp": 173.480095,
+        "clip_narrowing_per_side_bp": 3.401575,
+        "undo_paths_labels_and_page_identical": true
+      }
+    }
+  }
+}

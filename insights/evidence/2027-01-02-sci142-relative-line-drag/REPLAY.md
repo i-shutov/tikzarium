@@ -9,8 +9,8 @@
 ```powershell
 python -X utf8 -B verify-sci142-relative-line-drag-native.py `
   --receipt build-receipt.json `
-  --proof <native-plus-and-plusplus.zip> --expect AK-DRAG_BOTH `
-  --proof <native-ak-f13_13.zip> --expect AK-F13_13
+  --proof proofs/run-1.zip --expect AK-DRAG_BOTH `
+  --proof proofs/run-2.zip --expect AK-F13_13
 ```
 
 Проверка сверяет цель реального жеста, матрицу SVG, байты исходника до и после Save, ревизию каждого Build, оригинальный `.fls`, концы отрезка и остальные контуры PDF. Повторный Save и Build после одного Undo должны вернуть исходник, векторы и растр.
