@@ -967,9 +967,10 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
   const resolvePointWithSmartSnap = (
     clientX: number,
     clientY: number,
-    excludeIds: number[] = []
+    excludeIds: number[] = [],
+    snapAbsolutePoint = true,
   ): { pt: { x: number; y: number }; guides: SnapGuide[]; snappedNodeId?: string } => {
-    const gridPt = clientToCm(clientX, clientY, true);
+    const gridPt = clientToCm(clientX, clientY, snapAbsolutePoint);
     if (!smartSnapEnabled) {
       return { pt: gridPt, guides: [] };
     }
@@ -1128,7 +1129,9 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
     }
 
     if (pkgMoveDrag) {
-      const { pt, guides } = resolvePointWithSmartSnap(e.clientX, e.clientY);
+      // Round the displacement once. Rounding both mouse positions can shift an exact grid-sized gesture by one cell.
+      const snapAbsolutePoint = !pkgMoveDrag.relativeLine || gridMode !== 'cartesian';
+      const { pt, guides } = resolvePointWithSmartSnap(e.clientX, e.clientY, [], snapAbsolutePoint);
       setCursorCm(pt);
       setActiveGuides(guides);
       const dx = snapCoordinateCm(pt.x - pkgMoveDrag.originCm.x, gridSnap);
@@ -2205,7 +2208,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
       ? readRelativePackageLineMove(source, object, item.statement.span.start) : null;
     if (object.props?.hasRelativeCoords && !relative) return;
     svgRef.current?.setPointerCapture(event.pointerId);
-    const originCm = clientToCm(event.clientX, event.clientY, true);
+    const originCm = clientToCm(event.clientX, event.clientY, !relative || gridMode !== 'cartesian');
     const localTransform = relative?.ctm ?? arrow?.anchorTransform ??
       (object.kind.startsWith('clean-') && item?.transform ? item.ctm?.ctm : undefined);
     setPkgMoveDrag({
