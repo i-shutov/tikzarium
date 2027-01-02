@@ -501,6 +501,60 @@ test('computeScopeCtmStack composes nested scopes, isolates siblings, handles re
   assertNear(applyAffinePoint(stack[siblingDraw.id].ctm, 1, 0).x, 2);
 });
 
+test('scalar x/y vectors stay separate from the CTM and respect scoped shifts, overrides and resets', () => {
+  const source = String.raw`\begin{tikzpicture}[x=.016cm,y=-.016cm]
+    \draw (440,389) -- (504,529);
+    \begin{scope}[y=3mm,shift={(2,4)}]
+      \draw[shift={(1,2)},x=.2cm] (1,1) -- (2,1);
+      \begin{scope}[shift={(1cm,2)}]
+        \draw (0,0) -- (1,1);
+        \begin{scope}[reset cm,x=1cm]
+          \draw (0,0) -- (1,1);
+        \end{scope}
+      \end{scope}
+      \draw (0,0) -- (1,1);
+    \end{scope}
+    \begin{scope}[/tikz/x={(2cm,1cm)}]
+      \draw (0,0) -- (1,1);
+      \draw[/tikz/x=.5cm] (0,0) -- (1,1);
+    \end{scope}
+    \draw (0,0) -- (1,1);
+  \end{tikzpicture}`;
+  const picture = parseTikzCst(source).pictures[0];
+  const stack = computeScopeCtmStack(source);
+  const [outside, shiftedScope, vectorScope, sibling] = picture.statements;
+  const [path, invalidShiftScope, shiftedSibling] = shiftedScope.children;
+  const [unresolved, resetScope] = invalidShiftScope.children;
+  const [reset] = resetScope.children;
+  const [vector, scalarOverride] = vectorScope.children;
+
+  const expectedScalar = 29_846 * (2.54 / 72.27 / 65_536);
+  assert.deepEqual(stack[outside.id].scalarBasis2d, { x: expectedScalar, y: -expectedScalar });
+  assert.deepEqual(stack[outside.id].ctm, [1, 0, 0, 1, 0, 0]);
+  assertNear(stack[path.id].scalarBasis2d?.x ?? NaN, .2, .00001);
+  assertNear(stack[path.id].scalarBasis2d?.y ?? NaN, .3, .00001);
+  // The shift key is before the local x override, so it uses the inherited x vector.
+  assertNear(stack[path.id].ctm[4], 3 * expectedScalar);
+  assertNear(stack[path.id].ctm[5], 1.8, .00001);
+  assert.equal(stack[unresolved.id].hasUnresolvedScalarBasisShift, true);
+  assert.equal(stack[reset.id].hasUnresolvedScalarBasisShift, undefined);
+  assertNear(stack[reset.id].scalarBasis2d?.x ?? NaN, 1);
+  assertNear(stack[reset.id].scalarBasis2d?.y ?? NaN, .3, .00001);
+  assert.deepEqual(stack[reset.id].ctm, [1, 0, 0, 1, 0, 0]);
+  assert.equal(stack[shiftedSibling.id].scalarBasis2d?.x, expectedScalar);
+  assertNear(stack[shiftedSibling.id].scalarBasis2d?.y ?? NaN, .3, .00001);
+  assert.deepEqual(stack[vector.id].scalarBasis2d, { x: null, y: -expectedScalar });
+  assertNear(stack[scalarOverride.id].scalarBasis2d?.x ?? NaN, .5);
+  assert.equal(stack[scalarOverride.id].scalarBasis2d?.y, -expectedScalar);
+  assert.deepEqual(stack[sibling.id].scalarBasis2d, { x: expectedScalar, y: -expectedScalar });
+  assert.equal(stack[sibling.id].compoundClipRule, false);
+  assert.deepEqual(stack[sibling.id].ctm, [1, 0, 0, 1, 0, 0]);
+
+  const vectorPlane = parseScopeCtmDelta('[x={(2,0)},y={(0,3)},canvas is xy plane at z=0,shift={(1,2)}]');
+  assert.deepEqual(vectorPlane.scalarBasis2d, { x: null, y: null });
+  assert.deepEqual(vectorPlane.ctm, [2, 0, 0, 3, 2, 6]);
+});
+
 // ---------------------------------------------------------------------------
 // 9. findTransformCanvasWarnings
 // ---------------------------------------------------------------------------

@@ -62,7 +62,7 @@ import {
 } from './canvas/CanvasPdfUnderlayLayer';
 import { CanvasCleanSceneLayer, CanvasClipGroup, collectArrowNodes } from './canvas/CanvasCleanSceneLayer';
 import type { ArrowSceneStatement, CanvasPackageSceneStatement } from './canvas/CanvasCleanSceneLayer';
-import { buildCanvasSceneGeometry } from './canvas/canvasSceneGeometry';
+import { buildCanvasSceneGeometry, readScalarBasisPictureBounds, usesNonDefaultScalarBasis } from './canvas/canvasSceneGeometry';
 import type { CanvasSceneStatement } from './canvas/canvasSceneGeometry';
 import { CanvasRelationalSnapOverlay } from './canvas/CanvasRelationalSnapOverlay';
 import { CanvasSelectionQuickBar } from './canvas/CanvasSelectionQuickBar';
@@ -648,13 +648,18 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
         expandPoint(h.xCm, h.yCm, pad);
       }
     }
-    for (const pkg of packageObjects) {
-      const pad =
-        pkg.kind === 'clean-circle' || pkg.kind === 'automata-state'
-          ? Math.max(0.5, (pkg.radiusCm ?? 0.42) + 0.3)
-          : 0.6;
-      expandPoint(pkg.x1Cm, pkg.y1Cm, pad);
-      expandPoint(pkg.x2Cm, pkg.y2Cm, pad);
+    const authoredBounds = source && readScalarBasisPictureBounds(source);
+    if (authoredBounds) {
+      for (const point of authoredBounds) expandPoint(point.x, point.y, 0.6);
+    } else {
+      for (const pkg of packageObjects) {
+        const pad =
+          pkg.kind === 'clean-circle' || pkg.kind === 'automata-state'
+            ? Math.max(0.5, (pkg.radiusCm ?? 0.42) + 0.3)
+            : 0.6;
+        expandPoint(pkg.x1Cm, pkg.y1Cm, pad);
+        expandPoint(pkg.x2Cm, pkg.y2Cm, pad);
+      }
     }
     const underlayBounds = pdfUnderlay?.response?.underlayBoundsCm;
     if (
@@ -678,7 +683,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
       maxYCm: maxY,
       labelRu: expanded ? `${minX}..${maxX}×${minY}..${maxY}см` : preset.labelRu,
     };
-  }, [boundsPresetId, ownedPrimitives, packageObjects, pdfUnderlay?.response?.underlayBoundsCm]);
+  }, [boundsPresetId, ownedPrimitives, packageObjects, pdfUnderlay?.response?.underlayBoundsCm, source]);
 
   useEffect(() => {
     onStageBoundsChange?.({
@@ -822,7 +827,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
       if (kind !== 'clean-node' && kind !== 'clean-arrow' && kind !== 'clean-rect' &&
           kind !== 'clean-circle' && kind !== 'clean-line') continue;
       const item = packageSceneStatements.get(objectId);
-      if (!item || item.raw.trim() !== object.rawSnippet.trim() || item.isClip || item.unsupportedClip ||
+      if (!item || item.raw.trim() !== object.rawSnippet.trim() || item.isClip || item.unsupportedClip || item.sourceOnlyProjection || usesNonDefaultScalarBasis(item.ctm) ||
           replacedArrowPackages.has(objectId) || suppressedPackagePaths.has(objectId)) continue;
       ordered.set(objectId, { object, item: { ...item, packageObjectId: objectId } });
     }
@@ -831,7 +836,8 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
   const orderedPackageItems = useMemo(() => Array.from(orderedPackageObjects.values(), ({ item }) => item), [orderedPackageObjects]);
   const draggableSceneObjects = useMemo(() => new Map(packageObjects.flatMap((object) => {
     const item = packageSceneStatements.get(object.objectId);
-    return item && (suppressedPackagePaths.has(object.objectId) || replacedArrowPackages.has(object.objectId))
+    return item && !item.sourceOnlyProjection && !usesNonDefaultScalarBasis(item.ctm) &&
+      (suppressedPackagePaths.has(object.objectId) || replacedArrowPackages.has(object.objectId))
       ? [[item.statement.id, object] as const] : [];
   })), [packageObjects, packageSceneStatements, suppressedPackagePaths, replacedArrowPackages]);
   const interiorDragIds = useMemo(() => {
@@ -4043,14 +4049,14 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                     )}
                     {packageObjects.map((obj) => {
                       const item = packageSceneStatements.get(obj.objectId);
-                      if (item?.isClip || item?.unsupportedClip || suppressedPackagePaths.has(obj.objectId) ||
+                      if (item?.isClip || item?.unsupportedClip || item?.sourceOnlyProjection || usesNonDefaultScalarBasis(item?.ctm) || suppressedPackagePaths.has(obj.objectId) ||
                           orderedPackageObjects.has(obj.objectId)) return null;
                       if (replacedArrowPackages.has(obj.objectId)) return null;
                       return renderScenePackageObject(obj, item);
                     })}
                     {livePrimitives.map((item) => {
                       const statement = sceneGeometry.byLine.get(item.lineNumber)?.find(({ statement }) => statement.legacyN1Span);
-                      if (statement?.isClip || statement?.unsupportedClip) return null;
+                      if (statement?.isClip || statement?.unsupportedClip || statement?.sourceOnlyProjection || usesNonDefaultScalarBasis(statement?.ctm)) return null;
                       return (
                         <CanvasClipGroup key={item.id} ids={statement?.clipIds ?? []} prefix={clipPrefix}>
                           {renderPrimitiveSvg(item, livePrimitives, true, '#0f172a')}
@@ -4062,6 +4068,8 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
                       onPatchCleanPrimitive &&
                       !selectedCleanPrimitive.hasInlineNode &&
                       !selectedSceneStatement?.transform &&
+                      !selectedSceneStatement?.sourceOnlyProjection &&
+                      !usesNonDefaultScalarBasis(selectedSceneStatement?.ctm) &&
                       !selectedSceneStatement?.clipIds.length &&
                       !selectedSceneStatement?.unsupportedClip &&
                       (() => {

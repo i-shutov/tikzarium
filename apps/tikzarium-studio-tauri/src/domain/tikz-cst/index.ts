@@ -107,6 +107,7 @@ export {
   findTransformCanvasWarnings,
   invertAffine,
   invertWorldDeltaToLocalCm,
+  isDefaultScalarBasis,
   multiplyAffine,
   parseScopeCtmDelta,
 } from './ctmTransform';

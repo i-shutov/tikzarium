@@ -7,7 +7,7 @@ import type { Affine2D } from '../../domain/tikz-cst';
 import { resolveArrowNodeSketch } from '../../domain/tikz-cst/relationalGeometrySolver';
 import type { ArrowNodeSketch, Point2D } from '../../domain/tikz-cst/relationalGeometrySolver';
 import { TIKZ_STROKE_WIDTH_PRESETS } from '../../domain/tikz-cst/cleanPrimitiveBridge';
-import { buildCanvasSceneGeometry } from './canvasSceneGeometry';
+import { buildCanvasSceneGeometry, usesNonDefaultScalarBasis } from './canvasSceneGeometry';
 import type { CanvasSceneGeometry, CanvasSceneStatement } from './canvasSceneGeometry';
 import { resolveFillColorRgba, resolveHatchPatternUrl, resolveStrokeColorHex, resolveStrokeWidthPx } from './CanvasOverlayWidgets';
 
@@ -80,7 +80,7 @@ export function collectArrowNodes(source: string, scene: CanvasSceneGeometry): A
       const { statement, raw, ctm } = item;
       if (result.length >= 128) return result;
       if (statement.kind !== 'node' || statement.decidability !== 'class-a' || statement.legacyN1Span
-        || ctm?.hasTransformCanvasWarning || ctm?.canvasPlane) continue;
+        || item.sourceOnlyProjection || ctm?.hasTransformCanvasWarning || ctm?.canvasPlane || usesNonDefaultScalarBasis(ctm)) continue;
       const spec = parseCleanNodeSpec(raw, statement.span.start);
       const arrow = spec && resolveArrowNodeSketch(spec);
       if (!arrow || !spec?.atRaw || raw.slice(spec.endOffset - statement.span.start).trim() !== ';') continue;
@@ -144,6 +144,30 @@ export const CanvasCleanSceneLayer: React.FC<CanvasCleanSceneLayerProps> = ({
           return <React.Fragment key={statement.id}>{renderPackageItem?.(item)}</React.Fragment>;
         }
         if (excludedStatementIds?.has(statement.id)) return null;
+        if (item.foreachHatch) {
+          const { strokes, stroke, widthCm } = item.foreachHatch;
+          const selected = statement.id === selectedStatementId;
+          const select = onSelectStatement ? (event: React.MouseEvent) => {
+            if (event.button !== 0) return;
+            event.stopPropagation();
+            onSelectStatement(statement.id);
+          } : undefined;
+          const ink = selected ? 'var(--tz-link)' : stroke === 'green' ? '#00ff00'
+            : sketchColor(stroke, (raw) => resolveStrokeColorHex(raw, '#0f172a'));
+          return (
+            <CanvasClipGroup key={statement.id} ids={clipIds} prefix={prefix}>
+              <g transform={transform}>
+                {select && <path data-foreach-statement-id={statement.id}
+                  d={strokes.map(({ d: path }) => path).join(' ')} fill="none" stroke="transparent"
+                  strokeWidth={Math.max(6, widthCm * pxPerCm)} pointerEvents="stroke"
+                  className="cursor-pointer" onClick={select} />}
+                {strokes.map(({ value, d: path }) => <path key={value} data-foreach-statement-id={statement.id}
+                  data-foreach-value={value} d={path} fill="none" stroke={ink}
+                  strokeWidth={Math.max(selected ? 2.2 : 0, widthCm * pxPerCm)} pointerEvents="none" />)}
+              </g>
+            </CanvasClipGroup>
+          );
+        }
         if ('arrow' in item) {
           const { arrow, outline, anchorTransform } = item;
           const drag = unsupportedClip ? undefined : getDragHandler?.(statement.id);

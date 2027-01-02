@@ -377,6 +377,26 @@ test('resolveTikzCoord covers all 10 TikZ coordinate systems and modifiers', () 
   assert.equal(trn.ok && trn.isRelative, true);
 });
 
+test('scalar x/y vectors project unitless Cartesian coordinates and preserve physical lengths', () => {
+  const ctx: CoordEvalContext = {
+    env: { vars: { t: .5, unknown: 2 } },
+    scalarBasis2d: { x: .016, y: -.016 },
+    scalarBasisNumericVars: new Set(['t']),
+  };
+  assertCoordOk(resolveTikzCoord('(440,389)', ctx), 7.04, -6.224, 'implicit');
+  assertCoordOk(resolveTikzCoord(String.raw`({440+64*\t},{389+140*\t})`, ctx), 7.552, -7.344, 'implicit');
+  assertCoordOk(resolveTikzCoord('($ (400,300) + (40,89) $)', ctx), 7.04, -6.224, 'calc');
+  assertCoordOk(resolveTikzCoord('(2cm,5mm)', ctx), 2, .5, 'implicit');
+  assertCoordOk(resolveTikzCoord('(canvas cs:x=2cm,y=5mm)', ctx), 2, .5, 'canvas');
+  assertCoordOk(resolveTikzCoord('+(2,3)', { ...ctx, currentPoint: { x: 7, y: -6 } }), 7.032, -6.048, 'relative');
+  assert.equal(resolveTikzCoord('(1cm,2)', ctx).ok, false);
+  assert.equal(resolveTikzCoord(String.raw`(\unknown,2)`, ctx).ok, false);
+  assert.equal(resolveTikzCoord('(45:2)', ctx).ok, false);
+  const unresolved = { ...ctx, scalarBasis2d: { x: null, y: -.016 } };
+  assert.equal(resolveTikzCoord('(1,2)', unresolved).ok, false);
+  assertCoordOk(resolveTikzCoord('(2cm,5mm)', unresolved), 2, .5, 'implicit');
+});
+
 test('calc ($...$), evalPathLetBindings, and convertCoordSystem work end-to-end', () => {
   const ctx: CoordEvalContext = {
     env: { vars: { ang: 90 } },

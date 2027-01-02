@@ -4,7 +4,7 @@ import test from 'node:test';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { CanvasCleanSceneLayer } from '../components/canvas/CanvasCleanSceneLayer';
-import { buildCanvasSceneGeometry } from '../components/canvas/canvasSceneGeometry';
+import { buildCanvasSceneGeometry, readScalarBasisPictureBounds } from '../components/canvas/canvasSceneGeometry';
 
 const fixture = readFileSync(
   new URL('../../../../fixtures/tikz-semantics/rotated-scope-clip.tex', import.meta.url),
@@ -129,7 +129,8 @@ test('unresolved scope options, global styles and coordinates keep compound clip
   ]) {
     const scene = buildCanvasSceneGeometry(source, (x) => x, (y) => -y, 1);
     assert.deepEqual(scene.clips, []);
-    assert.deepEqual(scene.paths.map(({ unsupportedClip }) => unsupportedClip), [false, true, false]);
+    const authoredPaths = [...scene.byLine.values()].flat().filter(({ statement, isClip }) => statement.kind === 'path' && !isClip);
+    assert.deepEqual(authoredPaths.map(({ unsupportedClip }) => unsupportedClip), [false, true, false]);
   }
 });
 
@@ -151,17 +152,92 @@ test('opaque or incomplete implicit clips close no region and do not leak out of
   }
 });
 
-test('AK-F20_2 preserves the authored cubic closing segment in local clip coordinates', () => {
+test('AK-F20_2 projects the cubic clip and owned hatch strokes using the authored basis', () => {
   const source = readFileSync(new URL('../../../../roadmap/Tikzarium_Scientific_142_R4/fixtures/AK/F20_2/figure.tex', import.meta.url), 'utf8');
   const scene = buildCanvasSceneGeometry(source, (x) => x, (y) => -y, 1);
   const original = scene.byLine.get(63)?.[0];
   assert.equal(original?.raw, String.raw`\clip (440,389)--(504,529) -- (604,478)
      .. controls (543,463) and (468,427) .. cycle;`);
   assert.equal(scene.clips.length, 1);
-  assert.equal(scene.clips[0].d, 'M 440 -389 L 504 -529 L 604 -478 C 543 -463 468 -427 440 -389 Z');
+  assert.equal(scene.clips[0].d.match(/[A-Z]/g)?.join(''), 'MLLCZ');
+  const actual = scene.clips[0].d.match(/[\d.]+/g)?.map(Number);
+  const ideal = [440, 389, 504, 529, 604, 478, 543, 463, 468, 427, 440, 389].map((n) => n * .016);
+  assert.ok(actual && actual.length === ideal.length && actual.every((n, k) => Math.abs(n - ideal[k]) < .004));
   assert.equal(scene.clips[0].id, original?.statement.id);
-  assert.deepEqual(scene.byLine.get(65)?.[0]?.clipIds, [scene.clips[0].id]);
+  const loop = scene.paths.find(({ foreachHatch }) => foreachHatch);
+  assert.equal(loop?.statement.span.lineStart, 65);
+  assert.deepEqual(loop?.clipIds, [scene.clips[0].id]);
+  assert.equal(loop?.foreachHatch?.strokes.length, 23);
+  assert.equal(loop?.foreachHatch?.stroke, 'black');
   assert.deepEqual(scene.byLine.get(71)?.[0]?.clipIds, []);
+
+  const updated = buildCanvasSceneGeometry(source.replace('{1,...,23}', '{1,...,17}'), (x) => x, (y) => -y, 1);
+  const strokes = updated.paths.find(({ foreachHatch }) => foreachHatch)?.foreachHatch?.strokes;
+  assert.equal(strokes?.length, 17);
+  assert.deepEqual(strokes, loop?.foreachHatch?.strokes.slice(0, 17));
+  assert.deepEqual(updated.clips, scene.clips);
+
+  const unsupported = buildCanvasSceneGeometry(source.replace('{\\i/24}', '{\\i/\\authorScale}'), (x) => x, (y) => -y, 1);
+  assert.equal(unsupported.paths.some(({ foreachHatch }) => foreachHatch), false);
+});
+
+test('scalar page bounds keep all four transformed corners', () => {
+  const source = String.raw`\begin{tikzpicture}[x=2cm,y=1cm,rotate=45]
+    \path[use as bounding box] (0,0) rectangle (1,2);
+  \end{tikzpicture}`;
+  const bounds = readScalarBasisPictureBounds(source);
+  assert.equal(bounds?.length, 4);
+  const [a, b, c, d] = bounds!;
+  assert.ok(Math.abs(a.x) < 1e-5 && Math.abs(c.x) < 1e-5);
+  assert.ok(b.x < -1.4 && d.x > 1.4);
+});
+
+test('scalar projections do not publish paths under unresolved picture or scope transforms', () => {
+  const clipAndStroke = String.raw`\clip (0,0) rectangle (3,3); \draw (1,1)--(2,2);`;
+  for (const source of [
+    String.raw`\def\myangle{90}\begin{tikzpicture}[x=.5cm,y=.5cm,rotate=\myangle] ${clipAndStroke}\end{tikzpicture}`,
+    String.raw`\tikzset{moved/.style={x=2cm}}\begin{tikzpicture}[x=.5cm,y=.5cm] \begin{scope}[moved] ${clipAndStroke}\end{scope}\end{tikzpicture}`,
+  ]) {
+    const scene = buildCanvasSceneGeometry(source, (x) => x, (y) => -y, 1);
+    assert.deepEqual(scene.paths, []);
+    assert.deepEqual(scene.clips, []);
+    assert.equal(scene.hasUnsupportedClip, true);
+  }
+});
+
+test('generated hatch strokes are bounded across the scene without publishing a partial loop', () => {
+  const loop = String.raw`\foreach \i in {1,...,150} {\pgfmathsetmacro{\t}{\i/150}\draw[hair] (\t,0)--(\t,1);}`;
+  const source = String.raw`\tikzset{hair/.style={draw=black,line width=.51pt}}
+\begin{tikzpicture}
+  \clip (0,0) rectangle (1,1);
+  ${loop}
+  ${loop}
+\end{tikzpicture}`;
+  const scene = buildCanvasSceneGeometry(source, (x) => x, (y) => -y, 1);
+  assert.deepEqual(scene.paths.flatMap(({ foreachHatch }) => foreachHatch ? [foreachHatch.strokes.length] : []), [150]);
+});
+
+test('an explicit 3D canvas plane continues to project its own local coordinates', () => {
+  const source = String.raw`\begin{tikzpicture}[x={(1cm,0cm)},y={(0cm,1cm)},z={(0.4cm,0.8cm)}]
+  \begin{scope}[canvas is xz plane at y=0cm]
+    \draw (0,0) -- (2,1);
+  \end{scope}
+  \end{tikzpicture}`;
+  const scene = buildCanvasSceneGeometry(source, (x) => x, (y) => -y, 1);
+  assert.equal(scene.paths.length, 1);
+  assert.equal(scene.paths[0].d, 'M 0 0 L 2 -1');
+  assert.equal(scene.paths[0].transform, 'matrix(1 0 -0.4 0.8 0 0)');
+});
+
+test('an explicitly written default basis preserves existing sketch shapes', () => {
+  const source = String.raw`\begin{tikzpicture}[x=1.0cm,y=10mm]
+  \draw (1,1) circle (1cm);
+  \draw (1,1) -- (2,2);
+  \end{tikzpicture}`;
+  const scene = buildCanvasSceneGeometry(source, (x) => x, (y) => -y, 1);
+  assert.equal(scene.paths.length, 2);
+  assert.match(scene.paths[0].d ?? '', /A/);
+  assert.equal(scene.paths[1].d, 'M 1 -1 L 2 -2');
 });
 
 const layeredSource = String.raw`

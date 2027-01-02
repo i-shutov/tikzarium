@@ -25,6 +25,26 @@ export interface Basis3D {
   ez: readonly [number, number];
 }
 
+/** Scalar TikZ coordinate vectors in centimetres per unit. A null axis is unresolved in 2D. */
+export interface ScalarBasis2D {
+  readonly x: number | null;
+  readonly y: number | null;
+}
+
+const DEFAULT_SCALAR_BASIS_2D: ScalarBasis2D = { x: 1, y: 1 };
+const PHYSICAL_LENGTH_LITERAL = /^([+-]?)(\d+(?:\.\d*)?|\.\d+)\s*(cm|mm|pt|bp|in)$/;
+const SP_PER_PT = 65_536;
+const MAX_TEX_DIMENSION_SP = 1_073_741_823;
+const TEX_POINTS_PER_UNIT: Readonly<Record<string, readonly [number, number]>> = {
+  cm: [7227, 254], mm: [7227, 2540], pt: [1, 1], bp: [7227, 7200], in: [7227, 100],
+};
+const CM_PER_SP = 2.54 / 72.27 / SP_PER_PT;
+const TEX_DEFAULT_SCALAR_UNIT = Math.floor(SP_PER_PT * 7227 / 254) * CM_PER_SP;
+
+export function isDefaultScalarBasis(basis: ScalarBasis2D) {
+  return [basis.x, basis.y].every((unit) => unit === 1 || unit === TEX_DEFAULT_SCALAR_UNIT);
+}
+
 /** Default PGF 3D projection basis (`x=(1cm,0)`, `y=(0,1cm)`, `z=(-3.85mm,-3.85mm)`). */
 export const DEFAULT_BASIS_3D: Basis3D = {
   ex: [1, 0],
@@ -35,6 +55,8 @@ export const DEFAULT_BASIS_3D: Basis3D = {
 export interface CtmState {
   ctm: Affine2D;
   basis3d: Basis3D;
+  scalarBasis2d?: ScalarBasis2D;
+  hasUnresolvedScalarBasisShift?: true;
   transformShape: boolean;
   transformCanvas?: Affine2D;
   hasTransformCanvasWarning: boolean;
@@ -164,6 +186,16 @@ function parseLengthCm(raw: string | undefined): number | null {
   return parseTikzCoordLiteralToCm(cleaned);
 }
 
+/** A literal physical coordinate. A bare number belongs to the active coordinate basis instead. */
+export function parseScalarBasisPhysicalLengthCm(raw: string | undefined): number | null {
+  if (raw === undefined) return null;
+  const literal = PHYSICAL_LENGTH_LITERAL.exec(stripOuterBraces(raw).trim());
+  if (!literal) return null;
+  const [, sign, number, unit] = literal;
+  const magnitude = number.replace(/^\./, '0.').replace(/\.$/, '.0');
+  return parseTikzCoordLiteralToCm(`${sign}${magnitude}${unit}`);
+}
+
 function splitTopLevelByChar(raw: string, sepCharCode: number): string[] {
   const parts: string[] = [];
   let depth = 0;
@@ -183,7 +215,7 @@ function splitTopLevelByChar(raw: string, sepCharCode: number): string[] {
   return parts;
 }
 
-function parseCoordPairCm(raw: string | undefined): [number, number] | null {
+function parseCoordPairCm(raw: string | undefined, scalarBasis?: ScalarBasis2D): [number, number] | null {
   if (!raw) return null;
   let s = stripOuterBraces(raw).trim();
   if (s.startsWith('(') && s.endsWith(')')) {
@@ -191,13 +223,23 @@ function parseCoordPairCm(raw: string | undefined): [number, number] | null {
   }
   const parts = splitTopLevelByChar(s, 44); // ','
   if (parts.length !== 2) return null;
+  if (scalarBasis) {
+    const xLength = parseScalarBasisPhysicalLengthCm(parts[0]);
+    const yLength = parseScalarBasisPhysicalLengthCm(parts[1]);
+    if (xLength !== null && yLength !== null) return [xLength, yLength];
+    const x = parseFiniteNumber(stripOuterBraces(parts[0]));
+    const y = parseFiniteNumber(stripOuterBraces(parts[1]));
+    if (x === null || y === null || scalarBasis.x === null || scalarBasis.y === null) return null;
+    const projected: [number, number] = [x * scalarBasis.x, y * scalarBasis.y];
+    return projected.every(Number.isFinite) ? projected : null;
+  }
   const x = parseLengthCm(parts[0]);
   const y = parseLengthCm(parts[1]);
   if (x === null || y === null) return null;
   return [x, y];
 }
 
-function parseCmMatrixValue(raw: string | undefined): Affine2D | null {
+function parseCmMatrixValue(raw: string | undefined, scalarBasis?: ScalarBasis2D): Affine2D | null {
   if (!raw) return null;
   const inner = stripOuterBraces(raw).trim();
   const parts = splitTopLevelByChar(inner, 44); // ','
@@ -206,18 +248,18 @@ function parseCmMatrixValue(raw: string | undefined): Affine2D | null {
   const b = parseFiniteNumber(parts[1]);
   const c = parseFiniteNumber(parts[2]);
   const d = parseFiniteNumber(parts[3]);
-  const t = parseCoordPairCm(parts[4]);
+  const t = parseCoordPairCm(parts[4], scalarBasis);
   if (a === null || b === null || c === null || d === null || t === null) return null;
   return [a, b, c, d, t[0], t[1]];
 }
 
-function parseRotateAroundValue(raw: string | undefined): Affine2D | null {
+function parseRotateAroundValue(raw: string | undefined, scalarBasis?: ScalarBasis2D): Affine2D | null {
   if (!raw) return null;
   const inner = stripOuterBraces(raw).trim();
   const parts = splitTopLevelByChar(inner, 58); // ':'
   if (parts.length !== 2) return null;
   const deg = parseAngleDeg(parts[0]);
-  const center = parseCoordPairCm(parts[1]);
+  const center = parseCoordPairCm(parts[1], scalarBasis);
   if (deg === null || center === null) return null;
   const [cx, cy] = center;
   return multiplyAffine(
@@ -279,6 +321,29 @@ function cloneBasis(b: Basis3D): Basis3D {
   };
 }
 
+function readScalarBasisAxis(key: string): keyof ScalarBasis2D | undefined {
+  if (key === 'x' || key === '/tikz/x') return 'x';
+  if (key === 'y' || key === '/tikz/y') return 'y';
+  return undefined;
+}
+
+function assignScalarBasisAxis(base: ScalarBasis2D | undefined, axis: keyof ScalarBasis2D, raw: string | undefined): ScalarBasis2D {
+  const literal = PHYSICAL_LENGTH_LITERAL.exec(stripOuterBraces(raw ?? '').trim());
+  let scale: number | null = null;
+  if (literal) {
+    const [, sign, magnitude, unit] = literal;
+    const [numerator, denominator] = TEX_POINTS_PER_UNIT[unit];
+    // TeX rounds the decimal before converting the dimension to integer scaled points.
+    // In a small picture basis that rounding is multiplied by every coordinate value.
+    const scaled = Math.round(Number(magnitude) * SP_PER_PT);
+    const sp = Math.floor(scaled * numerator / denominator);
+    if (sp > 0 && sp <= MAX_TEX_DIMENSION_SP) {
+      scale = (sign === '-' ? -sp : sp) * CM_PER_SP;
+    }
+  }
+  return { ...(base ?? DEFAULT_SCALAR_BASIS_2D), [axis]: scale };
+}
+
 /**
  * Parses TikZ scope/picture transform options into a composable `CtmState` delta.
  * Supports `shift`, `xshift`, `yshift`, `rotate`, `rotate around`, `scale`, `xscale`,
@@ -287,13 +352,18 @@ function cloneBasis(b: Basis3D): Basis3D {
  */
 export function parseScopeCtmDelta(
   optionsSrc: string,
-  baseBasis: Basis3D = DEFAULT_BASIS_3D
+  baseBasis: Basis3D = DEFAULT_BASIS_3D,
+  baseScalarBasis2d?: ScalarBasis2D,
+  insideCanvasPlane = false,
 ): CtmState {
   const inner = stripOptionalOuterBrackets(optionsSrc);
   const entries = parsePgfKeysAst(inner, 0);
+  const usesCanvasPlane = insideCanvasPlane || entries.some(({ keyName, handler }) => !handler && CANVAS_PLANE_RE.test(keyName.trim()));
 
   let ctm: Affine2D = IDENTITY_AFFINE;
   const basis3d: Basis3D = cloneBasis(baseBasis);
+  let scalarBasis2d = baseScalarBasis2d;
+  let hasUnresolvedScalarBasisShift = false;
   let transformShape = false;
   let transformCanvas: Affine2D | undefined;
   let hasTransformCanvasWarning = false;
@@ -310,14 +380,20 @@ export function parseScopeCtmDelta(
     }
     const key = entry.keyName.trim();
     const val = entry.valueRaw;
+    // Keep 3D canvas-plane and vector CTMs on their pre-existing projection path.
+    const scalarShiftBasis = !usesCanvasPlane && scalarBasis2d?.x !== null && scalarBasis2d?.y !== null
+      ? scalarBasis2d : undefined;
     if (val === undefined && (key === 'even odd rule' || key === 'nonzero rule')) {
       if (compoundClipRule !== false) compoundClipRule = key === 'even odd rule' ? 'evenodd' : 'nonzero';
       continue;
     }
     if (key === 'shift') {
-      const pair = parseCoordPairCm(val);
+      const pair = parseCoordPairCm(val, scalarShiftBasis);
       if (pair) ctm = multiplyAffine(ctm, makeTranslate(pair[0], pair[1]));
-      else compoundClipRule = false;
+      else {
+        compoundClipRule = false;
+        hasUnresolvedScalarBasisShift = true;
+      }
       continue;
     }
     // The compound preview only resolves literal winding and shifts in a default basis.
@@ -326,6 +402,7 @@ export function parseScopeCtmDelta(
     if (key === 'reset cm') {
       ctm = IDENTITY_AFFINE;
       resetApplied = true;
+      hasUnresolvedScalarBasisShift = false;
       continue;
     }
 
@@ -343,7 +420,7 @@ export function parseScopeCtmDelta(
       hasTransformCanvasWarning = true;
       if (val !== undefined) {
         const canvasInner = stripOuterBraces(val);
-        const sub = parseScopeCtmDelta(canvasInner, basis3d);
+        const sub = parseScopeCtmDelta(canvasInner, basis3d, scalarBasis2d, usesCanvasPlane);
         transformCanvas = transformCanvas
           ? multiplyAffine(transformCanvas, sub.ctm)
           : sub.ctm;
@@ -352,14 +429,16 @@ export function parseScopeCtmDelta(
     }
 
     if (key === 'xshift') {
-      const dx = parseLengthCm(val);
+      const dx = scalarShiftBasis ? parseScalarBasisPhysicalLengthCm(val) : parseLengthCm(val);
       if (dx !== null) ctm = multiplyAffine(ctm, makeTranslate(dx, 0));
+      else hasUnresolvedScalarBasisShift = true;
       continue;
     }
 
     if (key === 'yshift') {
-      const dy = parseLengthCm(val);
+      const dy = scalarShiftBasis ? parseScalarBasisPhysicalLengthCm(val) : parseLengthCm(val);
       if (dy !== null) ctm = multiplyAffine(ctm, makeTranslate(0, dy));
+      else hasUnresolvedScalarBasisShift = true;
       continue;
     }
 
@@ -370,8 +449,9 @@ export function parseScopeCtmDelta(
     }
 
     if (key === 'rotate around') {
-      const mat = parseRotateAroundValue(val);
+      const mat = parseRotateAroundValue(val, scalarShiftBasis);
       if (mat) ctm = multiplyAffine(ctm, mat);
+      else hasUnresolvedScalarBasisShift = true;
       continue;
     }
 
@@ -406,11 +486,14 @@ export function parseScopeCtmDelta(
     }
 
     if (key === 'cm') {
-      const mat = parseCmMatrixValue(val);
+      const mat = parseCmMatrixValue(val, scalarShiftBasis);
       if (mat) ctm = multiplyAffine(ctm, mat);
+      else hasUnresolvedScalarBasisShift = true;
       continue;
     }
 
+    const scalarAxis = readScalarBasisAxis(key);
+    if (scalarAxis) scalarBasis2d = assignScalarBasisAxis(scalarBasis2d, scalarAxis, val);
     if (key === 'x' || key === 'y' || key === 'z') {
       const vec = parseCoordPairCm(val);
       if (vec) {
@@ -440,6 +523,8 @@ export function parseScopeCtmDelta(
     hasTransformCanvasWarning,
     resetApplied,
   };
+  if (scalarBasis2d !== undefined) state.scalarBasis2d = scalarBasis2d;
+  if (hasUnresolvedScalarBasisShift) state.hasUnresolvedScalarBasisShift = true;
   if (transformCanvas !== undefined) state.transformCanvas = transformCanvas;
   if (compoundClipRule !== undefined) state.compoundClipRule = compoundClipRule;
   if (canvasPlane !== undefined) state.canvasPlane = canvasPlane;
@@ -487,6 +572,10 @@ function composeCtmStates(parent: CtmState, delta: CtmState, rawOptionsSrc?: str
     hasTransformCanvasWarning: parent.hasTransformCanvasWarning || delta.hasTransformCanvasWarning,
     resetApplied: delta.resetApplied,
   };
+  if (delta.scalarBasis2d !== undefined) next.scalarBasis2d = delta.scalarBasis2d;
+  if (delta.hasUnresolvedScalarBasisShift || (!delta.resetApplied && parent.hasUnresolvedScalarBasisShift)) {
+    next.hasUnresolvedScalarBasisShift = true;
+  }
   if (nextTransformCanvas !== undefined) next.transformCanvas = nextTransformCanvas;
   const compoundClipRule = parent.compoundClipRule === false ? false : delta.compoundClipRule ?? parent.compoundClipRule;
   if (compoundClipRule !== undefined) next.compoundClipRule = compoundClipRule;
@@ -514,7 +603,7 @@ export function computeScopeCtmStack(source: string): Record<string, CtmState> {
       let effective = current;
       if (stmt.optionsSpan) {
         const optSrc = source.slice(stmt.optionsSpan.start, stmt.optionsSpan.end);
-        const delta = parseScopeCtmDelta(optSrc, current.basis3d);
+        const delta = parseScopeCtmDelta(optSrc, current.basis3d, current.scalarBasis2d, current.canvasPlane !== undefined);
         effective = composeCtmStates(current, delta, optSrc);
       }
 

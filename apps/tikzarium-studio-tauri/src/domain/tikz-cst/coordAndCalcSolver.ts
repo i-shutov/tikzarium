@@ -10,8 +10,8 @@
  * - Zero `eval` / `new Function`, bounded recursion (`MAX_EXPR_DEPTH = 32`).
  */
 
-import { DEFAULT_BASIS_3D } from './ctmTransform';
-import type { Affine2D, Basis3D } from './ctmTransform';
+import { DEFAULT_BASIS_3D, parseScalarBasisPhysicalLengthCm } from './ctmTransform';
+import type { Affine2D, Basis3D, ScalarBasis2D } from './ctmTransform';
 import {
   findMatchingBrace,
   findMatchingBracket,
@@ -66,6 +66,10 @@ export interface CoordEvalContext {
   env: PgfMathEnv;
   ctm?: Affine2D;
   basis3d?: Basis3D;
+  /** Opt-in coordinate vectors for implicit two-component Cartesian coordinates. */
+  scalarBasis2d?: ScalarBasis2D;
+  /** Normalized names of proven dimensionless numeric bindings, for example local foreach variables. */
+  scalarBasisNumericVars?: ReadonlySet<string>;
   nodes?: Record<string, NodeAnchorInfo>;
   currentPoint?: { x: number; y: number };
   currentDirectionDeg?: number;
@@ -148,6 +152,16 @@ function hasParamOrMacroRef(expr: string): boolean {
 
 function hasMathOperatorsOrCalls(expr: string): boolean {
   return /[*/^?]|[A-Za-z_]\s*\(/.test(expr);
+}
+
+function isDimensionlessBasisExpression(raw: string, context: CoordEvalContext, env: PgfMathEnv) {
+  const tokens = raw.replace(/\\[A-Za-z@]+/g, (token) => {
+    const name = normalizePgfVarName(token);
+    const value = env.vars[name];
+    return context.scalarBasisNumericVars?.has(name) && typeof value === 'number' && Number.isFinite(value)
+      ? '0' : token;
+  });
+  return /^[\d\s.{}()+*/^-]+$/u.test(tokens);
 }
 
 function bumpContext(ctx: CoordEvalContext): CoordEvalContext | null {
@@ -1062,6 +1076,9 @@ export function resolveTikzCoord(raw: string, ctx: CoordEvalContext): ResolvedCo
     }
 
     // 6. Implicit polar `(angle:r)` or `(angle:rx and ry)`
+    if (nextCtx.scalarBasis2d) {
+      return { ok: false, system: 'polar', raw, error: 'Полярные координаты с изменённым базисом x/y не вычисляются в эскизе.' };
+    }
     const angRaw = inner.slice(0, csColon).trim();
     const radRaw = inner.slice(csColon + 1).trim();
     const angRes = evalPgfMath(angRaw, env);
@@ -1172,10 +1189,30 @@ export function resolveTikzCoord(raw: string, ctx: CoordEvalContext): ResolvedCo
         raw,
       };
     }
+    let x = xRes.value;
+    let y = yRes.value;
+    const scalarBasis = nextCtx.scalarBasis2d;
+    if (scalarBasis) {
+      const xLength = parseScalarBasisPhysicalLengthCm(parts[0]);
+      const yLength = parseScalarBasisPhysicalLengthCm(parts[1]);
+      if (xLength !== null && yLength !== null) {
+        x = xLength;
+        y = yLength;
+      } else if (scalarBasis.x !== null && scalarBasis.y !== null &&
+          parts.every((component) => isDimensionlessBasisExpression(component, nextCtx, env))) {
+        x *= scalarBasis.x;
+        y *= scalarBasis.y;
+      } else {
+        return { ok: false, system: 'implicit', raw, error: 'Не удалось однозначно определить координату при изменённом базисе x/y.' };
+      }
+      if (!Number.isFinite(x) || !Number.isFinite(y)) {
+        return { ok: false, system: 'implicit', raw, error: 'Координата выходит за допустимый диапазон.' };
+      }
+    }
     return {
       ok: true,
-      x: cleanZero(xRes.value),
-      y: cleanZero(yRes.value),
+      x: cleanZero(x),
+      y: cleanZero(y),
       system: 'implicit',
       isRelative: false,
       editability: isParam ? 'parametric-var' : 'free-literal',

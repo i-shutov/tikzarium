@@ -1,16 +1,21 @@
 import {
   affineToSvgTransform,
+  applyAffinePoint,
   buildPathSvgD,
   computeScopeCtmStack,
   extractPgfLayersAndClips,
   extractPgfMathEnvFromSource,
+  isDefaultScalarBasis,
+  MAX_FOREACH_PREVIEW,
   parsePathActionGraph,
   parsePgfKeysAst,
   parseTikzCst,
   resolveTikzCoord,
   skipWsAndComments,
 } from '../../domain/tikz-cst';
-import type { CtmState, PathActionGraph, PathSegment, TikzCstDocument, TikzStatement } from '../../domain/tikz-cst';
+import type { CharSpan, CoordEvalContext, CtmState, PathActionGraph, PathSegment, TikzCstDocument, TikzStatement } from '../../domain/tikz-cst';
+import { readForeachHatchSketch, readHatchStrokeStyles } from './foreachHatchSketch';
+import type { ForeachHatchSketch } from './foreachHatchSketch';
 import { collectNamedCalcSketchNodes } from './namedCalcSketch';
 
 export interface CanvasSceneStatement {
@@ -20,9 +25,11 @@ export interface CanvasSceneStatement {
   unsupportedClip: boolean;
   layerRank?: number;
   ctm?: CtmState;
+  sourceOnlyProjection?: boolean;
   transform?: string;
   d?: string;
   graph?: PathActionGraph;
+  foreachHatch?: ForeachHatchSketch;
   isClip: boolean;
 }
 
@@ -138,6 +145,70 @@ function hasCompleteClipPath(source: string, graph: PathActionGraph, start: numb
   }) && skipWsAndComments(source, cursor, end - 1) === end - 1;
 }
 
+function pathCoordinatesResolve(segments: readonly PathSegment[], ctx: CoordEvalContext, absolute = false) {
+  return segments.every(({ coordRaw, control1Raw, control2Raw }) =>
+    [coordRaw, control1Raw, control2Raw].every((coordinate) => {
+      if (!coordinate) return true;
+      const point = resolveTikzCoord(coordinate, { ...ctx, currentPoint: { x: 0, y: 0 } });
+      return point.ok && Number.isFinite(point.x) && Number.isFinite(point.y) && (!absolute || !point.isRelative);
+    }));
+}
+
+const scalarBasisPathKinds: ReadonlySet<PathSegment['kind']> = new Set([
+  'moveTo', 'lineTo', 'hvTo', 'vhTo', 'rectangle', 'bezierControls', 'cycle',
+]);
+
+function activeScalarBasis(ctm?: CtmState) {
+  // A canvas plane already projects its local coordinates through the 3D basis in the CTM.
+  const basis = ctm?.scalarBasis2d;
+  return !basis || ctm.canvasPlane || (isDefaultScalarBasis(basis) && !ctm.hasUnresolvedScalarBasisShift)
+    ? undefined : basis;
+}
+
+function hasUsableScalarBasis(ctm: CtmState | undefined) {
+  const basis = activeScalarBasis(ctm);
+  return Boolean(basis && basis.x !== null && basis.y !== null &&
+    !ctm?.hasUnresolvedScalarBasisShift && !ctm?.hasTransformCanvasWarning);
+}
+
+function literalScalarFrame(source: string, span?: CharSpan) {
+  if (!span) return true;
+  return parsePgfKeysAst(source.slice(span.start + 1, span.end - 1)).every(({ keyRaw, valueRaw, handler }) => {
+    if (handler) return false;
+    if (keyRaw === 'x' || keyRaw === 'y' || keyRaw === 'shift') return valueRaw !== undefined;
+    if (keyRaw === 'reset cm') return valueRaw === undefined;
+    return /^(?:rotate|scale|xscale|yscale|xslant|yslant)$/u.test(keyRaw) && valueRaw !== undefined &&
+      /^[+-]?(?:\d+(?:\.\d+)?|\.\d+)$/u.test(valueRaw) && Number.isFinite(Number(valueRaw));
+  });
+}
+
+export function usesNonDefaultScalarBasis(ctm?: CtmState) {
+  return activeScalarBasis(ctm) !== undefined;
+}
+
+/** Use the authored page rectangle to include reflected and scaled source coordinates in the view. */
+export function readScalarBasisPictureBounds(source: string) {
+  if (!source.includes('use as bounding box') || source.length > 200_000) return undefined;
+  const cst = parseTikzCst(source);
+  const [picture] = cst.pictures;
+  if (cst.truncated || cst.pictures.length !== 1 || !picture.closed || !literalScalarFrame(source, picture.optionsSpan)) return undefined;
+  const bounding = picture.statements.find(({ kind, optionsSpan }) => kind === 'path' && optionsSpan &&
+    source.slice(optionsSpan.start + 1, optionsSpan.end - 1).trim() === 'use as bounding box');
+  if (!bounding || bounding.legacyN1Span) return undefined;
+  const ctm = computeScopeCtmStack(source)[bounding.id];
+  if (!hasUsableScalarBasis(ctm)) return undefined;
+  const graph = parsePathActionGraph(source.slice(bounding.span.start, bounding.span.end), bounding.span.start);
+  if (!graph || graph.segments.length !== 2 || graph.segments[0].kind !== 'moveTo' ||
+      graph.segments[1].kind !== 'rectangle' || !bounding.optionsSpan ||
+      !hasCompleteClipPath(source, graph, bounding.optionsSpan.end, bounding.span.end)) return undefined;
+  const coordinates = graph.segments.map(({ coordRaw }) => coordRaw &&
+    resolveTikzCoord(coordRaw, { env: { vars: {} }, scalarBasis2d: ctm.scalarBasis2d }));
+  const [a, b] = coordinates;
+  if (!a || !a.ok || a.isRelative || !b || !b.ok || b.isRelative) return undefined;
+  return [a, { x: a.x, y: b.y }, b, { x: b.x, y: a.y }]
+    .map(({ x, y }) => applyAffinePoint(ctm.ctm, x, y));
+}
+
 export function buildCanvasSceneGeometry(
   source: string,
   cmToSvgX: (cm: number) => number,
@@ -160,19 +231,16 @@ export function buildCanvasSceneGeometry(
   const cmToSvg = (x: number, y: number) => ({ x: cmToSvgX(x), y: cmToSvgY(y) });
   const x0 = cmToSvgX(0);
   const y0 = cmToSvgY(0);
-
-  function clipCoordinatesResolve(segments: readonly PathSegment[], absolute = false) {
-    return segments.every(({ coordRaw, control1Raw, control2Raw }) =>
-      [coordRaw, control1Raw, control2Raw].every((coordinate) => {
-        if (!coordinate) return true;
-        const point = resolveTikzCoord(coordinate, { env, currentPoint: { x: 0, y: 0 } });
-        return point.ok && Number.isFinite(point.x) && Number.isFinite(point.y) && (!absolute || !point.isRelative);
-      }));
-  }
+  let hatchStyles: ReturnType<typeof readHatchStrokeStyles> | null = null;
+  let remainingHatchStrokes = MAX_FOREACH_PREVIEW;
 
   function getClipGeometry(item: CanvasSceneStatement): Pick<CanvasClipPath, 'd' | 'rule'> | undefined {
     const { statement, raw, graph, d, ctm } = item;
-    if (!graph || statement.decidability !== 'class-a' || ctm?.hasTransformCanvasWarning) return undefined;
+    const scalarBasis2d = activeScalarBasis(ctm);
+    if (!graph || item.sourceOnlyProjection || statement.decidability !== 'class-a' || ctm?.hasTransformCanvasWarning ||
+        (scalarBasis2d && (!hasUsableScalarBasis(ctm) ||
+          !graph.segments.every(({ kind }) => scalarBasisPathKinds.has(kind))))) return undefined;
+    const ctx = { env, scalarBasis2d };
     const { segments } = graph;
     const [start, shape] = segments;
     if (start?.kind !== 'moveTo' || !start.coordRaw) return undefined;
@@ -182,7 +250,7 @@ export function buildCanvasSceneGeometry(
     const closedShape = segments.length === 2 &&
       (shape.kind === 'rectangle' || shape.kind === 'circle' || shape.kind === 'ellipse');
     const closedPolygon = segments.length >= 4 && last?.kind === 'cycle' && segments.slice(1, -1).every(isStraightClipSegment);
-    if (complete && (closedShape || closedPolygon) && d && /[LA]/.test(d) && clipCoordinatesResolve(segments)) return { d };
+    if (complete && (closedShape || closedPolygon) && d && /[LA]/.test(d) && pathCoordinatesResolve(segments, ctx)) return { d };
 
     // The added geometry only covers pure clipping and literal fill-rule keys.
     const options = graph.optionsRaw ? parsePgfKeysAst(graph.optionsRaw.slice(1, -1)) : [];
@@ -192,14 +260,14 @@ export function buildCanvasSceneGeometry(
     // Keep all closed contours together and apply the literal rule inherited from their scope.
     if (ctm?.compoundClipRule && !hasUnresolvedClipDefaults && complete && d &&
         options.every(({ keyRaw }) => keyRaw === 'clip') && hasLiteralCompoundContours(source, segments) &&
-        clipCoordinatesResolve(segments, true)) {
-      const compoundD = buildPathSvgD(graph, { env }, cmToSvg, { pgfRectangleWinding: true });
+        pathCoordinatesResolve(segments, ctx, true)) {
+      const compoundD = buildPathSvgD(graph, ctx, cmToSvg, { pgfRectangleWinding: true });
       return { d: compoundD, rule: ctm.compoundClipRule === 'evenodd' ? 'evenodd' : undefined };
     }
 
     const edges = segments.slice(1);
     if (complete && d && (edges.length >= 2 || edges[0]?.kind === 'hvTo' || edges[0]?.kind === 'vhTo') &&
-        edges.every(isStraightClipSegment) && clipCoordinatesResolve(segments)) return { d: `${d} Z` };
+        edges.every(isStraightClipSegment) && pathCoordinatesResolve(segments, ctx)) return { d: `${d} Z` };
 
     if (last?.kind !== 'cycle' || source.slice(last.startOffset, last.endOffset) !== 'cycle') return undefined;
     // PGF substitutes the start of the subpath as the target of a terminal curve-to cycle.
@@ -211,12 +279,16 @@ export function buildCanvasSceneGeometry(
         curved.segments.at(-1)?.kind !== 'cycle' ||
         !curved.segments.slice(1, -2).every(isStraightClipSegment) ||
         !hasCompleteClipPath(expanded, curved, bodyStart - statement.span.start, expanded.length) ||
-        !clipCoordinatesResolve(curved.segments, true)) return undefined;
-    const curvedD = buildPathSvgD(curved, { env }, cmToSvg);
+        !pathCoordinatesResolve(curved.segments, ctx, true)) return undefined;
+    const curvedD = buildPathSvgD(curved, ctx, cmToSvg);
     return curvedD ? { d: curvedD } : undefined;
   }
 
-  const walk = (statements: readonly TikzStatement[], inherited: readonly string[], unresolved: boolean, layerRank: number) => {
+  const literalHatchFrame = (options?: CharSpan) => !options || parsePgfKeysAst(source.slice(options.start + 1, options.end - 1))
+    .every(({ keyRaw, valueRaw, handler }) => !handler && valueRaw !== undefined && (keyRaw === 'x' || keyRaw === 'y'));
+
+  const walk = (statements: readonly TikzStatement[], inherited: readonly string[], unresolved: boolean,
+    layerRank: number, hatchFrame: boolean, scalarFrame: boolean) => {
     let clipIds = inherited;
     let unsupportedClip = unresolved;
     for (const statement of statements) {
@@ -226,10 +298,15 @@ export function buildCanvasSceneGeometry(
       const isClip = statement.head === '\\clip' || options.some(({ keyName }) => keyName === 'clip');
       const ctm = ctmByStatement[statement.id];
       const transform = toCanvasSvgTransform(ctm?.ctm, x0, y0, pxPerCm);
-      const d = graph ? buildPathSvgD(graph, { env, nodes: namedCalcNodes?.get(statement.id) }, cmToSvg) || undefined : undefined;
+      const scalarBasis2d = activeScalarBasis(ctm);
+      const ctx = { env, scalarBasis2d, nodes: namedCalcNodes?.get(statement.id) };
+      const sourceOnlyProjection = Boolean(scalarBasis2d && (!scalarFrame || !hasUsableScalarBasis(ctm)));
+      const projectable = !sourceOnlyProjection && (!scalarBasis2d || (graph &&
+        graph.segments.every(({ kind }) => scalarBasisPathKinds.has(kind)) && pathCoordinatesResolve(graph.segments, ctx)));
+      const d = graph && projectable ? buildPathSvgD(graph, ctx, cmToSvg) || undefined : undefined;
       const item: CanvasSceneStatement = {
         statement, raw, clipIds, unsupportedClip, layerRank: layerOrder ? layerRank : undefined,
-        ctm, transform, d, graph, isClip,
+        ctm, sourceOnlyProjection, transform, d, graph, isClip,
       };
       const line = byLine.get(statement.span.lineStart);
       if (line) line.push(item);
@@ -246,17 +323,31 @@ export function buildCanvasSceneGeometry(
           unsupportedClip = true;
           hasUnsupportedClip = true;
         }
+      } else if (statement.kind === 'foreach' && hatchFrame && !sourceOnlyProjection && !unsupportedClip &&
+          clipIds.length > 0 && paths.length < 128 && remainingHatchStrokes > 0 &&
+          (!scalarBasis2d || hasUsableScalarBasis(ctm))) {
+        if (hatchStyles === null) hatchStyles = readHatchStrokeStyles(source);
+        const hatch = hatchStyles && readForeachHatchSketch(raw, statement.span.start, scalarBasis2d, hatchStyles, cmToSvg, remainingHatchStrokes);
+        if (hatch) {
+          remainingHatchStrokes -= hatch.strokes.length;
+          item.foreachHatch = hatch;
+          paths.push(item);
+          continue;
+        }
       } else if (graph && d && !statement.legacyN1Span && graph.action !== 'useasboundingbox' && paths.length < 128) {
         paths.push(item);
       }
       if (statement.children.length > 0) {
         const childRank = layerOrder?.rankByBlock.get(statement.id) ?? layerRank;
-        walk(statement.children, clipIds, unsupportedClip, childRank);
+        walk(statement.children, clipIds, unsupportedClip, childRank,
+          hatchFrame && statement.kind === 'scope' && literalHatchFrame(statement.optionsSpan),
+          scalarFrame && literalScalarFrame(source, statement.optionsSpan));
       }
     }
   };
 
-  for (const picture of cst.pictures) walk(picture.statements, [], false, layerOrder?.mainRank ?? 0);
+  for (const picture of cst.pictures) walk(picture.statements, [], false, layerOrder?.mainRank ?? 0,
+    literalHatchFrame(picture.optionsSpan), literalScalarFrame(source, picture.optionsSpan));
   // Traverse in source order for clip state and byLine. SVG paint and hit-testing share this stable layer order.
   if (layerOrder) paths.sort((a, b) => (a.layerRank ?? 0) - (b.layerRank ?? 0));
   return { paths, clips, byLine, hasUnsupportedClip, hasExplicitLayerOrder: layerOrder !== undefined };
