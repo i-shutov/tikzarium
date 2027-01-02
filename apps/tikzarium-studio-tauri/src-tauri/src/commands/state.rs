@@ -159,6 +159,9 @@ pub struct PdfUnderlayRenderResponse {
     pub diagnostics: Vec<BuildDiagnosticDto>,
     pub dependencies_count: usize,
     pub dependency_hashes_verified: bool,
+    /// Project-relative author inputs confirmed by a complete, verified recorder.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub recorded_project_inputs: Option<Vec<String>>,
     pub error_ru: Option<String>,
 }
 

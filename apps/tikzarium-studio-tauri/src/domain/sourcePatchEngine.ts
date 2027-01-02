@@ -290,6 +290,7 @@ export interface PdfUnderlayRenderResponse {
   diagnostics?: BuildDiagnosticItem[];
   dependenciesCount?: number;
   dependencyHashesVerified?: boolean;
+  recordedProjectInputs?: string[];
   errorRu?: string;
 }
 

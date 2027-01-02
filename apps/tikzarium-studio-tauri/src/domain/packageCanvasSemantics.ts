@@ -4425,7 +4425,7 @@ function literalTexConditionalRanges(
 }
 
 function opaqueDataDependencyRanges(source: string) {
-  if (!/\\(?:if[A-Za-z]*|[egx]?def|(?:new|renew|provide)command|input|include|savebox|lrbox|sbox|usebox|foreach)\b/.test(source)) return [];
+  if (!/\\(?:if[A-Za-z]*|[egx]?def|(?:new|renew|provide)command|input|include|savebox|lrbox|sbox|usebox|foreach)(?![A-Za-z])/.test(source)) return [];
   const cst = parseTikzCst(source);
   const ranges: DataDependencySourceRange[] = cst.preamble
     .filter((item) => item.kind === 'command-def')

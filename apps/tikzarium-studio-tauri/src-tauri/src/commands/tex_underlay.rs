@@ -9,7 +9,7 @@ use crate::patch_engine::sha256_hex;
 use base64::{Engine as _, engine::general_purpose::STANDARD as BASE64};
 use sha2::{Digest, Sha256};
 use std::{
-    collections::HashMap,
+    collections::{BTreeSet, HashMap},
     fs::{self, File},
     io::Read,
     path::{Path, PathBuf},
@@ -296,6 +296,51 @@ impl SnapshotProjectBaseline {
 
         saw_compile_source
     }
+}
+
+fn relative_recorded_project_inputs(
+    root: &Path,
+    source: &Path,
+    work_dir: &Path,
+    canonical_inputs: &[PathBuf],
+    recorded_inputs: &[PathBuf],
+) -> Option<Vec<String>> {
+    let canonical_root = root.canonicalize().ok()?;
+    let canonical_source = source.canonicalize().ok()?;
+    let canonical_work_dir = work_dir.canonicalize().ok()?;
+    let mut inputs = BTreeSet::new();
+    for path in canonical_inputs.iter().chain(recorded_inputs) {
+        if path.as_path() == source
+            || path == &canonical_source
+            || path.starts_with(work_dir)
+            || path.starts_with(&canonical_work_dir)
+        {
+            continue;
+        }
+        let Ok(relative) = path
+            .strip_prefix(&canonical_root)
+            .or_else(|_| path.strip_prefix(root))
+        else {
+            continue;
+        };
+        let segments: Option<Vec<_>> = relative
+            .components()
+            .map(|component| match component {
+                std::path::Component::Normal(value) => value.to_str().filter(|value| {
+                    !value
+                        .chars()
+                        .any(|ch| ch.is_control() || matches!(ch, '/' | '\\' | ':'))
+                }),
+                _ => None,
+            })
+            .collect();
+        if let Some(segments) = segments {
+            if !segments.is_empty() {
+                inputs.insert(segments.join("/"));
+            }
+        }
+    }
+    Some(inputs.into_iter().collect())
 }
 
 pub(super) fn texinputs_dir_encodable(dir: &Path) -> bool {
@@ -911,6 +956,7 @@ pub(super) fn render_failure_response(
         diagnostics,
         dependencies_count: 0,
         dependency_hashes_verified: false,
+        recorded_project_inputs: None,
         error_ru: Some(error_ru),
     }
 }
@@ -1135,7 +1181,7 @@ pub async fn tz_render_pdf_underlay(
                         timeout: Duration::from_secs(45),
                         rasterize_first_page: false,
                         log_path: None,
-                        project_root,
+                        project_root: project_root.clone(),
                         engine: engine_kind,
                         extra_texinputs_dir,
                     },
@@ -1244,6 +1290,17 @@ pub async fn tz_render_pdf_underlay(
                     artifact.project_dependencies.recorder_complete()
                         && artifact.project_dependencies.build_inputs_verified()
                 };
+                let recorded_project_inputs = if dependency_hashes_verified {
+                    project_root.as_deref().and_then(|root| relative_recorded_project_inputs(
+                        root,
+                        &compile_source,
+                        work_dir.path(),
+                        &artifact.dependencies,
+                        &artifact.recorded_inputs,
+                    ))
+                } else {
+                    None
+                };
                 let engine_ver = env
                     .engine_version(engine_kind)
                     .unwrap_or_else(|| "-no-shell-escape".to_owned());
@@ -1270,6 +1327,7 @@ pub async fn tz_render_pdf_underlay(
                     diagnostics,
                     dependencies_count,
                     dependency_hashes_verified,
+                    recorded_project_inputs,
                     error_ru: raster_error_ru,
                 }
             }
@@ -1615,6 +1673,47 @@ mod tests {
             assert_eq!(ax_snap.axes[0].xmin, Some(0.0));
             assert_eq!(ax_snap.axes[0].xmax, Some(4.0));
         }
+    }
+
+    #[test]
+    fn recorded_inputs_only_list_project_files_used_by_the_build() {
+        let project = tempfile::tempdir().unwrap();
+        let external = tempfile::tempdir().unwrap();
+        let work = tempfile::tempdir_in(project.path()).unwrap();
+        let source = project.path().join("figure.tex");
+        let read = project.path().join("data/shared.dat");
+        let unread = project.path().join("data/branch.dat");
+        let external_input = external.path().join("engine.tex");
+        let driver = work.path().join("driver.tex");
+        fs::create_dir(project.path().join("data")).unwrap();
+        for file in [&source, &read, &unread, &external_input, &driver] {
+            fs::write(file, b"input").unwrap();
+        }
+        let recorded = [source.clone(), read, external_input, driver];
+        let canonical = recorded
+            .iter()
+            .map(|path| path.canonicalize().unwrap())
+            .collect::<Vec<_>>();
+        assert_eq!(
+            relative_recorded_project_inputs(
+                project.path(),
+                &source,
+                work.path(),
+                &canonical,
+                &recorded
+            ),
+            Some(vec![String::from("data/shared.dat")]),
+        );
+        assert_eq!(
+            relative_recorded_project_inputs(
+                project.path(),
+                &source,
+                work.path(),
+                &canonical[..1],
+                &recorded[..1]
+            ),
+            Some(Vec::new()),
+        );
     }
 
     #[test]

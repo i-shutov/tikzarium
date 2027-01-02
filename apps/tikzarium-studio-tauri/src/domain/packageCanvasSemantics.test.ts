@@ -670,6 +670,21 @@ test('SC-DATA-006 recognizes all literal ifcase branches and document-level tabl
   ]);
 });
 
+test('SC-DATA-006 treats a digit immediately after a TeX conditional as an operand', () => {
+  const source = String.raw`\begin{tikzpicture}
+\begin{axis}
+\ifnum0=1
+  \addplot table {branch.dat};
+  \addplot table {shared.dat};
+\fi
+\addplot table {shared.dat};
+\end{axis}
+\end{tikzpicture}`;
+  assert.deepEqual(inspectDataFileDependencies(source).map(({ path, conditional }) => [path, conditional]), [
+    ['branch.dat', true], ['shared.dat', true], ['shared.dat', undefined],
+  ]);
+});
+
 test('SC-GEO-001 & SC-GEO-004: scanNamedPathsInSource, pgfplots-fillbetween, atomic rename, collision rejection, CRLF & inversePatch', () => {
   const docCrlf = [
     '\\documentclass[tikz]{standalone}',

@@ -389,6 +389,7 @@ import {
   tauriScanScientificSource,
   tauriSetWindowTitle,
 } from './domain/tauriNativeBridge';
+import { dataDependencyBuildAudit } from './domain/dataDependencyBuildAudit';
 import type {
   CourseSampleInfo,
   TauriDataDependencyStatusDto,
@@ -1465,8 +1466,7 @@ export default function App() {
         const buildBaseDir = nativeFilePath
           ? nativeFilePath.replace(/[\\/][^\\/]+$/, '')
           : (activeSpecimenMeta.resourceBaseDir ?? null);
-        let preBuildHashes: Record<string, string> | null = {};
-        let preBuildItems: TauriDataDependencyStatusDto[] = [];
+        let preBuildItems: TauriDataDependencyStatusDto[] | null = [];
         if (buildDepPaths.length > 0 && buildBaseDir && isTauriRuntime()) {
           try {
             const preResp = await tauriInspectDataDependencies({
@@ -1474,18 +1474,9 @@ export default function App() {
               paths: buildDepPaths,
               builtHashes: {},
             });
-            const nextHashes: Record<string, string> = {};
-            preBuildItems = preResp.items.map((it) => {
-              if (it.sha256) {
-                nextHashes[it.path] = it.sha256;
-                return { ...it, status: 'FRESH' as const, builtSha256: it.sha256 };
-              }
-              return it;
-            });
-            preBuildHashes = nextHashes;
+            preBuildItems = preResp.items;
           } catch {
-            preBuildHashes = null;
-            preBuildItems = [];
+            preBuildItems = null;
           }
         }
         const buildReq: PdfUnderlayRenderRequest = {
@@ -1553,14 +1544,15 @@ export default function App() {
           baseDir: buildBaseDir,
           entry: getActiveSourceEntry(txStateRef.current),
         };
-        if (preBuildHashes === null) {
+        if (preBuildItems === null) {
           setBuiltDataDepHashes({});
           setDataDepAudit(null);
           setToastBanner('Предупреждение: не удалось зафиксировать SHA-256 файлов данных до сборки.');
         } else if (buildDepPaths.length > 0 && buildBaseDir && isTauriRuntime()) {
-          setBuiltDataDepHashes(preBuildHashes);
-          setDataDepAudit({ ...depContext, items: preBuildItems });
-          const baselineHashes = preBuildHashes;
+          const recordedInputs = result.dependencyHashesVerified ? result.recordedProjectInputs : undefined;
+          const { hashes: baselineHashes, statuses } = dataDependencyBuildAudit(preBuildItems, recordedInputs);
+          setBuiltDataDepHashes(baselineHashes);
+          setDataDepAudit({ ...depContext, items: statuses });
           void tauriInspectDataDependencies({
             baseDir: buildBaseDir,
             paths: buildDepPaths,
