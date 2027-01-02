@@ -195,6 +195,7 @@ import type {
   ProjectModalTab,
   ScientificModalTab,
 } from './components/ScientificAndProjectModals';
+import { dirnameOfPath } from './components/workbench/workbenchTypes';
 
 const ArticleProjectModal = lazy(() =>
   import('./components/ScientificAndProjectModals').then((m) => ({
@@ -571,6 +572,8 @@ export default function App() {
 
   // Build, PDF triad & Modals state (P13, P15, P16, P18, P19, P20)
   const [texEngine, setTexEngine] = useState<TexEngineId>('xelatex');
+  const selectedTexEngineRef = useRef(texEngine);
+  selectedTexEngineRef.current = texEngine;
   const [buildStatus, setBuildStatus] = useState<BuildStatus>('idle');
   const [buildDiagnostics, setBuildDiagnostics] = useState<TexDiagnostic[]>([]);
   const [builtRevision, setBuiltRevision] = useState<number | null>(null);
@@ -1036,7 +1039,7 @@ export default function App() {
   );
 
   const dataDepBaseDir = nativeFilePath
-    ? nativeFilePath.replace(/[\\/][^\\/]+$/, '')
+    ? dirnameOfPath(nativeFilePath)
     : (activeSpecimenMeta.resourceBaseDir ?? null);
   const currentProjectAudit = dataDepAudit?.documentId === specimenId && dataDepAudit.baseDir === dataDepBaseDir
     ? dataDepAudit : null;
@@ -1448,13 +1451,19 @@ export default function App() {
   );
 
   const executeBuildCycle = useCallback(
-    async (targetRev: number, targetSource: string, switchToPdfTab = true) => {
+    async (
+      targetRev: number,
+      targetSource: string,
+      switchToPdfTab = true,
+      buildPath = nativeFilePath,
+      activeEngine = texEngine,
+    ) => {
       const ticket = buildGateRef.current.begin(targetSource, targetRev, documentEpochRef.current);
       liveAdmissionRef.current.remember(targetSource, targetRev, documentEpochRef.current);
       const current = () => buildGateRef.current.isCurrent(ticket,
         liveSourceRef.current.source, liveSourceRef.current.revision, documentEpochRef.current);
-      const activeEngine = texEngine;
       const engineDisplay = activeEngine === 'lualatex' ? 'LuaLaTeX' : 'XeLaTeX';
+      const buildFilename = buildPath?.split(/[\\/]/).pop() || filename;
       setBuildStatus('running');
       setBuildDiagnostics([]);
       setPdfUnderlayLoading(true);
@@ -1466,8 +1475,8 @@ export default function App() {
         const buildDepPaths = Array.from(
           new Set(inspectDataFileDependencies(targetSource, activeSpecimenMeta.dataDependencies).map((e) => e.path))
         ).filter((p) => p.trim().length > 0);
-        const buildBaseDir = nativeFilePath
-          ? nativeFilePath.replace(/[\\/][^\\/]+$/, '')
+        const buildBaseDir = buildPath
+          ? dirnameOfPath(buildPath)
           : (activeSpecimenMeta.resourceBaseDir ?? null);
         let preBuildItems: TauriDataDependencyStatusDto[] | null = [];
         if (buildDepPaths.length > 0 && buildBaseDir && isTauriRuntime()) {
@@ -1490,7 +1499,7 @@ export default function App() {
           ...stageBoundsCm,
           dpi: 144,
           engine: activeEngine,
-          sourcePath: nativeFilePath,
+          sourcePath: buildPath,
           sourceDir: buildBaseDir,
         };
         const result = await engineAdapter.renderPdfUnderlay(buildReq);
@@ -1500,8 +1509,8 @@ export default function App() {
             engine: activeEngine,
             diagnostics: result.diagnostics,
             errorMessage: result.errorRu,
-            nativeFilePath,
-            filename,
+            nativeFilePath: buildPath,
+            filename: buildFilename,
           });
           setBuildDiagnostics(mapped);
           const rawDiags = result.diagnostics ?? [];
@@ -1509,8 +1518,8 @@ export default function App() {
           if (firstErr) {
             const isActiveBuffer = isDiagnosticInActiveBuffer(
               firstErr.file,
-              nativeFilePath,
-              filename
+              buildPath,
+              buildFilename
             );
             if (firstErr.line && isActiveBuffer) {
               setActiveLine(firstErr.line);
@@ -1535,8 +1544,8 @@ export default function App() {
         setBuildDiagnostics(mapBuildDiagnosticsToTexDiagnostics({
           engine: activeEngine,
           diagnostics: result.diagnostics,
-          nativeFilePath,
-          filename,
+          nativeFilePath: buildPath,
+          filename: buildFilename,
         }));
         setPdfUnderlayResponse(result);
         setBuildStatus('succeeded');
@@ -1578,7 +1587,7 @@ export default function App() {
         setLastGoodPrimitives(parseOwnedPrimitives(targetSource));
         if (switchToPdfTab) {
           setCanvasMode((prev) => prev === 'onion' || prev === 'split' ? prev : 'pdf');
-          setToastBanner(`PDF ${filename}: внешний ${engineDisplay} подтвердил ревизию #${targetRev}.`);
+          setToastBanner(`PDF ${buildFilename}: внешний ${engineDisplay} подтвердил ревизию #${targetRev}.`);
         }
       } catch (error) {
         if (!current()) return;
@@ -1588,8 +1597,8 @@ export default function App() {
             engine: activeEngine,
             diagnostics: [],
             errorMessage: msg,
-            nativeFilePath,
-            filename,
+            nativeFilePath: buildPath,
+            filename: buildFilename,
           })
         );
         setBuildStatus('failed');
@@ -3969,7 +3978,7 @@ export default function App() {
         ).filter((p) => p.trim().length > 0);
         const copyFromDir =
           forceSaveAs && nativeFilePath
-            ? nativeFilePath.replace(/[\\/][^\\/]+$/, '')
+            ? dirnameOfPath(nativeFilePath)
             : !nativeFilePath && activeSpecimenMeta.resourceBaseDir
               ? activeSpecimenMeta.resourceBaseDir
               : null;
@@ -4025,9 +4034,20 @@ export default function App() {
                   ]
                 : prev;
             });
+            if (saved.path !== nativeFilePath) {
+              if (liveDebounceRef.current) {
+                window.clearTimeout(liveDebounceRef.current);
+                liveDebounceRef.current = null;
+              }
+              buildGateRef.current.invalidate();
+              liveAdmissionRef.current.reset();
+              setBuiltSource(null);
+              setPdfUnderlayLoading(false);
+              setBuildStatus((prev) => (prev === 'running' ? 'cancelled' : prev));
+            }
             setNativeFilePath(saved.path);
             setFilename(savedFilename);
-            setSavedDirectory(saved.path.replace(/[\\/][^\\/]+$/, ''));
+            setSavedDirectory(dirnameOfPath(saved.path));
             setTxState((prev) => {
               const next = markSourceTransactionSaved(prev, buildRev);
               txStateRef.current = next;
@@ -4042,9 +4062,9 @@ export default function App() {
               );
             }
           },
-          () =>
+          (saved) =>
             triggerBuildAfter
-              ? executeBuildCycle(buildRev, buildSrc, false)
+              ? executeBuildCycle(buildRev, buildSrc, false, saved.path, selectedTexEngineRef.current)
               : Promise.resolve()
         );
         if (epoch === documentEpochRef.current && outcome !== 'continued') {

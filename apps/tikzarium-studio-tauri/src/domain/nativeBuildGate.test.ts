@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { dirnameOfPath } from '../components/workbench/workbenchTypes';
 import {
   NativeBuildGate,
   LiveBuildAdmission,
@@ -72,6 +73,32 @@ test('Save must settle before publication and render; deferred errors do not rac
   await Promise.resolve();assert.deepEqual(calls,[]);
   release({ok:true,sha256Short:computeSourceDigest(req.source).slice(0,16)});
   await run;assert.deepEqual(calls,['saved','build']);
+});
+
+test('Save+Build uses the verified destination returned by the native save dialog', async () => {
+  const saved = {
+    ok: true,
+    sha256Short: computeSourceDigest(req.source).slice(0, 16),
+    path: 'C:\\Тест Пробел\\renamed.tex',
+  };
+  let publishedPath: string | undefined;
+  let buildPath: string | undefined;
+  const outcome = await saveThenContinue(
+    req.source,
+    async () => saved,
+    () => true,
+    (receipt) => { publishedPath = receipt.path; },
+    async (receipt) => { buildPath = receipt.path; },
+  );
+  assert.equal(outcome, 'continued');
+  assert.equal(publishedPath, saved.path);
+  assert.equal(buildPath, saved.path);
+});
+
+test('Build dependency audit preserves drive and POSIX roots of saved TeX paths', () => {
+  assert.equal(dirnameOfPath('C:\\figure.tex'), 'C:\\');
+  assert.equal(dirnameOfPath('/figure.tex'), '/');
+  assert.equal(dirnameOfPath('C:\\Тест Пробел\\figure.tex'), 'C:\\Тест Пробел');
 });
 
 test('Async SourcePatch bridge invokes actual command contract, not synchronous preview', async () => {

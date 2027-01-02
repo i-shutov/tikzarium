@@ -116,7 +116,7 @@ export function formatBuildStatusBadge(
 /** A cancelled/failed save cannot mark a revision saved or launch compilation. */
 export async function saveThenContinue<T extends { ok: boolean; sha256Short: string; sha256?: string }>(
   source: string, save: () => Promise<T | null>, isCurrent: () => boolean,
-  onSaved: (saved: T) => void, build: () => Promise<void>
+  onSaved: (saved: T) => void, build: (saved: T) => Promise<void>
 ): Promise<'cancelled' | 'superseded' | 'continued'> {
   const saved = await save();
   if (!saved) return 'cancelled';
@@ -130,7 +130,7 @@ export async function saveThenContinue<T extends { ok: boolean; sha256Short: str
   }
   if (!isCurrent()) return 'superseded';
   onSaved(saved);
-  await build();
+  await build(saved);
   return 'continued';
 }
 
