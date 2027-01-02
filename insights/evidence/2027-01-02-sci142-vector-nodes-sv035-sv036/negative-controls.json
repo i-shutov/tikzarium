@@ -1,0 +1,12 @@
+[
+  {
+    "check": "Wrong-definition-target",
+    "decision": "REJECTED",
+    "reason": "ValueError: The focused editor cursor did not land on the physical macro definition"
+  },
+  {
+    "check": "Wrong-undo-source",
+    "decision": "REJECTED",
+    "reason": "ValueError: evidence/SV-036-undo: exact saved TeX differs"
+  }
+]

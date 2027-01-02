@@ -1,0 +1,64 @@
+{
+  "scope": "PDF_VECTOR_AND_COMPANION_SOURCE",
+  "tolerance_bp": 0.02,
+  "SV-035": {
+    "reference_pdf_sha256": "336ce4b506809f77fa8a6a9157749f33d434f48fd1dac4c1c08c55a7fe785f97",
+    "baseline_max_control_point_error_bp": 0.0023952410923067853,
+    "phases": {
+      "before": {
+        "pdf_sha256": "513dc518688977d4270ee9b0e48779b02121938c9dda4565d75d80e3b33406c5",
+        "tex_sha256": "dd8d92bb0397cede60d621cd12d2a62ff408ffbc301d08a55da9478b2d53101e",
+        "image_objects": 0
+      }
+    },
+    "translation_bp": [
+      158.74070739746094,
+      -68.03175354003906
+    ],
+    "pair_control_point_error_bp": 3.0517578125e-05
+  },
+  "SV-036": {
+    "reference_pdf_sha256": "3a57597e4780fdc394d2007c500920cc23a8cf3fb92c2cf0561862323e8eda82",
+    "baseline_max_control_point_error_bp": 0.0009109701540903,
+    "phases": {
+      "before": {
+        "pdf_sha256": "e79d25ebc98f4f6914a625f2a0de9c94111736a078c4a26a0d81e318d6f09071",
+        "tex_sha256": "bde1a29ed1f1af9cc8a0b6bb15213f6af63e6a138f803a19a03fe7342c0f1be1",
+        "image_objects": 0
+      },
+      "edited": {
+        "pdf_sha256": "7e3290b011a6ed852c292508cde3a981b0b5beaa28fec9ecbe4deaf56f816fcc",
+        "tex_sha256": "b85d3ce94a38c4d778ebaed52417be25bd9aa8426d63b2c6eae43914a75df389",
+        "image_objects": 0
+      },
+      "undo": {
+        "pdf_sha256": "7eb765d12b1bb07d29b478ab86e6c32c5292eda621b3e37eb1f1a96a1c521754",
+        "tex_sha256": "bde1a29ed1f1af9cc8a0b6bb15213f6af63e6a138f803a19a03fe7342c0f1be1",
+        "image_objects": 0
+      }
+    },
+    "undo_max_control_point_error_bp": 0.0,
+    "cylinder_before_bp": [
+      113.38583755493164,
+      85.03936386108398
+    ],
+    "cylinder_edited_bp": [
+      113.38582611083984,
+      113.38583755493164
+    ],
+    "dashed_arc_before_bp": [
+      4.71990966796875,
+      85.03937149047852
+    ],
+    "dashed_arc_edited_bp": [
+      4.719890594482422,
+      113.38583374023438
+    ],
+    "dashed_arc_dash_bp": [
+      2.9888,
+      2.9888,
+      0.0
+    ]
+  },
+  "status": "PASS"
+}

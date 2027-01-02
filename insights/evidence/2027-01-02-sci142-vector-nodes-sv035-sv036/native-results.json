@@ -1,0 +1,694 @@
+{
+  "status": "PASS",
+  "scope": "NATIVE_WIN11_WEBVIEW2_SC_GEO_010_SV035_SV036",
+  "build": {
+    "source_sha": "dd6303e91606b5a07f76136edaf06750162b9f67",
+    "source_archive_sha256": "3d1d33f2d86ca79ac59cbed27cae91324f73006b12d18e8aeee0e7f28a3cefe0",
+    "frontend_sha256": "72f5d7909e06bd03de0157fa31501e6bd18c4ace84efa94a66af1de6d0d223d5",
+    "exe_sha256": "0d8cd24717957007b74e6a8db9936699e8558d1b50c49e3f3b662d9ecbb34b1e"
+  },
+  "cases": {
+    "SV-035": {
+      "status": "PASS",
+      "archive_sha256": "247f76cabbb36461c1bbce0d7a56348c5d3cf46e43243cb866311606a6c2d8ae",
+      "platform": {
+        "os": "Microsoft Windows 11 Pro",
+        "build": "26200",
+        "webview": "Edg/159.0.4402.78"
+      },
+      "revisions": [
+        1
+      ],
+      "native_ui": [
+        {
+          "statementId": "stmt-6",
+          "sourceLine": 55,
+          "argument": "(7,-4)",
+          "title": "Вызов \\myarrow (7,-4) · исходник",
+          "definitionLabel": "Определение \\myarrow · стр. 49",
+          "rowPress": {
+            "trusted": true,
+            "button": 0,
+            "pointerType": "mouse",
+            "x": 1266,
+            "y": 864,
+            "owned": true
+          },
+          "definitionPress": {
+            "trusted": true,
+            "button": 0,
+            "pointerType": "mouse",
+            "x": 1187,
+            "y": 164,
+            "owned": true
+          },
+          "expandedSketch": false,
+          "jump": {
+            "line": 49,
+            "focus": true,
+            "selectionStart": 1797,
+            "source": "\\def\\myarrow(#1){"
+          },
+          "sourceSha256": "dd8d92bb0397cede60d621cd12d2a62ff408ffbc301d08a55da9478b2d53101e"
+        },
+        {
+          "statementId": "stmt-7",
+          "sourceLine": 56,
+          "argument": "(0,-7)",
+          "title": "Вызов \\myarrow (0,-7) · исходник",
+          "definitionLabel": "Определение \\myarrow · стр. 49",
+          "rowPress": {
+            "trusted": true,
+            "button": 0,
+            "pointerType": "mouse",
+            "x": 1266,
+            "y": 864,
+            "owned": true
+          },
+          "definitionPress": {
+            "trusted": true,
+            "button": 0,
+            "pointerType": "mouse",
+            "x": 1187,
+            "y": 164,
+            "owned": true
+          },
+          "expandedSketch": false,
+          "jump": {
+            "line": 49,
+            "focus": true,
+            "selectionStart": 1797,
+            "source": "\\def\\myarrow(#1){"
+          },
+          "sourceSha256": "dd8d92bb0397cede60d621cd12d2a62ff408ffbc301d08a55da9478b2d53101e"
+        }
+      ],
+      "builds": {
+        "canonical": {
+          "source_sha256": "dd8d92bb0397cede60d621cd12d2a62ff408ffbc301d08a55da9478b2d53101e",
+          "pdf_sha256": "513dc518688977d4270ee9b0e48779b02121938c9dda4565d75d80e3b33406c5",
+          "raster_sha256": "fd6ce56d8672ce9963f6b0d7b1d0f13d2c382b59245ce2056a025d444ef4e63e",
+          "revision": 1,
+          "raster_dimensions": [
+            715,
+            486
+          ],
+          "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #1",
+          "build_ordinal": 1,
+          "engine": "Точный нативный XeLaTeX (MiKTeX-XeTeX 4.18 (MiKTeX 26.5))",
+          "diagnostics": [
+            {
+              "file": null,
+              "line": null,
+              "severity": "warning",
+              "message": "Package shellesc Warning: Shell escape disabled on input line 73."
+            },
+            {
+              "file": null,
+              "line": null,
+              "severity": "warning",
+              "message": "Package inputenc Warning: inputenc package ignored with utf8 based engines."
+            },
+            {
+              "file": null,
+              "line": null,
+              "severity": "warning",
+              "message": "Missing character: There is no ; in font nullfont!"
+            },
+            {
+              "file": null,
+              "line": null,
+              "severity": "warning",
+              "message": "Missing character: There is no ; in font nullfont!"
+            },
+            {
+              "file": null,
+              "line": null,
+              "severity": "warning",
+              "message": "Missing character: There is no ; in font nullfont!"
+            },
+            {
+              "file": null,
+              "line": null,
+              "severity": "warning",
+              "message": "Missing character: There is no ; in font nullfont!"
+            },
+            {
+              "file": null,
+              "line": null,
+              "severity": "warning",
+              "message": "Missing character: There is no ; in font nullfont!"
+            },
+            {
+              "file": null,
+              "line": null,
+              "severity": "warning",
+              "message": "Missing character: There is no ; in font nullfont!"
+            }
+          ],
+          "recorder": {
+            "status": "PASS",
+            "sha256": "4f48d2ddf621ad21620f02cef31a4a533cd761ec4cc023ccf2aad377097efa76",
+            "job": "_tz_driver.fls",
+            "job_directory": "c:\\users\\admin\\documents\\tikzarium-qa\\native-dd6303e-1eca3187\\native-sv-035-vector-dd6303e\\run-20270102t172747845z-27316\\webview-profile\\recorder-temp\\.tmp7tex1w\\out",
+            "pdfEvidence": "same-job-pdf-header",
+            "projectInputs": [
+              "SV-035.tex"
+            ]
+          },
+          "artifacts_prefix": "evidence/SV-035-canonical"
+        }
+      },
+      "pdf_geometry": {
+        "pdf_sha256": "513dc518688977d4270ee9b0e48779b02121938c9dda4565d75d80e3b33406c5",
+        "page_bp": [
+          0.0,
+          0.0,
+          357.1199951171875,
+          242.97999572753906
+        ],
+        "text": [
+          "l",
+          "d"
+        ],
+        "embedded_images": 0,
+        "outline_count": 2,
+        "outline_edge_vectors_bp": [
+          [
+            [
+              -2.455108642578125,
+              28.071868896484375
+            ],
+            [
+              8.1048583984375,
+              -6.8009185791015625
+            ],
+            [
+              38.422882080078125,
+              45.78987121582031
+            ],
+            [
+              14.317108154296875,
+              -12.013656616210938
+            ],
+            [
+              -38.422882080078125,
+              -45.789878845214844
+            ],
+            [
+              8.104888916015625,
+              -6.8009033203125
+            ],
+            [
+              -28.071746826171875,
+              -2.4563827514648438
+            ]
+          ],
+          [
+            [
+              -2.4551239013671875,
+              28.071853637695312
+            ],
+            [
+              8.104873657226562,
+              -6.8009185791015625
+            ],
+            [
+              38.422882080078125,
+              45.78985595703125
+            ],
+            [
+              14.317123413085938,
+              -12.013641357421875
+            ],
+            [
+              -38.42289733886719,
+              -45.789886474609375
+            ],
+            [
+              8.104873657226562,
+              -6.8009033203125
+            ],
+            [
+              -28.071731567382812,
+              -2.45635986328125
+            ]
+          ]
+        ],
+        "base_points_bp": [
+          [
+            271.2973937988281,
+            102.70634460449219
+          ],
+          [
+            112.55668640136719,
+            170.73809814453125
+          ]
+        ],
+        "base_displacement_bp": [
+          -158.74070739746094,
+          68.03175354003906
+        ],
+        "stroke_widths_bp": [
+          0.39851000905036926,
+          0.39851000905036926
+        ]
+      }
+    },
+    "SV-036": {
+      "status": "PASS",
+      "archive_sha256": "ac3c086e137710ea46aba9a66a6fd1e0f2decff1c66037b62bac7543c1807d5d",
+      "platform": {
+        "os": "Microsoft Windows 11 Pro",
+        "build": "26200",
+        "webview": "Edg/159.0.4402.78"
+      },
+      "revisions": [
+        1,
+        2,
+        1
+      ],
+      "native_ui": {
+        "route": "figure-explorer-code → inspector-clean-primitive-card",
+        "statementId": "stmt-0",
+        "sourceLine": 43,
+        "field": "Ширина узла",
+        "before": "3cm",
+        "after": "4cm",
+        "rowPress": {
+          "trusted": true,
+          "button": 0,
+          "pointerType": "mouse",
+          "x": 1270,
+          "y": 606,
+          "owned": true
+        }
+      },
+      "builds": {
+        "before": {
+          "source_sha256": "bde1a29ed1f1af9cc8a0b6bb15213f6af63e6a138f803a19a03fe7342c0f1be1",
+          "pdf_sha256": "e79d25ebc98f4f6914a625f2a0de9c94111736a078c4a26a0d81e318d6f09071",
+          "raster_sha256": "2ea9cebff5bb44dfb950f3adf3c385e95deb0794e02ed627e0172a877eef7d73",
+          "revision": 1,
+          "raster_dimensions": [
+            249,
+            192
+          ],
+          "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #1",
+          "build_ordinal": 1,
+          "engine": "Точный нативный XeLaTeX (MiKTeX-XeTeX 4.18 (MiKTeX 26.5))",
+          "diagnostics": [
+            {
+              "file": null,
+              "line": null,
+              "severity": "warning",
+              "message": "Package shellesc Warning: Shell escape disabled on input line 73."
+            },
+            {
+              "file": null,
+              "line": null,
+              "severity": "warning",
+              "message": "Package inputenc Warning: inputenc package ignored with utf8 based engines."
+            }
+          ],
+          "recorder": {
+            "status": "PASS",
+            "sha256": "4e6c13ddf69ba945f0c1b18b91ccfcf1896e00980d72bf830934fc9adac8681f",
+            "job": "_tz_driver.fls",
+            "job_directory": "c:\\users\\admin\\documents\\tikzarium-qa\\native-dd6303e-1eca3187\\native-sv-036-vector-dd6303e\\run-20270102t172911716z-26988\\webview-profile\\recorder-temp\\.tmpagi2vo\\out",
+            "pdfEvidence": "same-job-pdf-header",
+            "projectInputs": [
+              "SV-036.tex"
+            ]
+          },
+          "artifacts_prefix": "evidence/SV-036-before"
+        },
+        "edited": {
+          "source_sha256": "b85d3ce94a38c4d778ebaed52417be25bd9aa8426d63b2c6eae43914a75df389",
+          "pdf_sha256": "7e3290b011a6ed852c292508cde3a981b0b5beaa28fec9ecbe4deaf56f816fcc",
+          "raster_sha256": "b4630f5052ac5ca6b09cbec41e457267e75c6a59b2eb4e76da589cbe651bcc2f",
+          "revision": 2,
+          "raster_dimensions": [
+            249,
+            249
+          ],
+          "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #2",
+          "build_ordinal": 2,
+          "engine": "Точный нативный XeLaTeX (MiKTeX-XeTeX 4.18 (MiKTeX 26.5))",
+          "diagnostics": [
+            {
+              "file": null,
+              "line": null,
+              "severity": "warning",
+              "message": "Package shellesc Warning: Shell escape disabled on input line 73."
+            },
+            {
+              "file": null,
+              "line": null,
+              "severity": "warning",
+              "message": "Package inputenc Warning: inputenc package ignored with utf8 based engines."
+            }
+          ],
+          "recorder": {
+            "status": "PASS",
+            "sha256": "d88e8354dcc7783c224e4441421f2812729584a2140e5266442e121427db98c1",
+            "job": "_tz_driver.fls",
+            "job_directory": "c:\\users\\admin\\documents\\tikzarium-qa\\native-dd6303e-1eca3187\\native-sv-036-vector-dd6303e\\run-20270102t172911716z-26988\\webview-profile\\recorder-temp\\.tmpsmyz8m\\out",
+            "pdfEvidence": "same-job-pdf-header",
+            "projectInputs": [
+              "SV-036.tex"
+            ]
+          },
+          "artifacts_prefix": "evidence/SV-036-edited"
+        },
+        "undo": {
+          "source_sha256": "bde1a29ed1f1af9cc8a0b6bb15213f6af63e6a138f803a19a03fe7342c0f1be1",
+          "pdf_sha256": "7eb765d12b1bb07d29b478ab86e6c32c5292eda621b3e37eb1f1a96a1c521754",
+          "raster_sha256": "2ea9cebff5bb44dfb950f3adf3c385e95deb0794e02ed627e0172a877eef7d73",
+          "revision": 1,
+          "raster_dimensions": [
+            249,
+            192
+          ],
+          "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #1",
+          "build_ordinal": 3,
+          "engine": "Точный нативный XeLaTeX (MiKTeX-XeTeX 4.18 (MiKTeX 26.5))",
+          "diagnostics": [
+            {
+              "file": null,
+              "line": null,
+              "severity": "warning",
+              "message": "Package shellesc Warning: Shell escape disabled on input line 73."
+            },
+            {
+              "file": null,
+              "line": null,
+              "severity": "warning",
+              "message": "Package inputenc Warning: inputenc package ignored with utf8 based engines."
+            }
+          ],
+          "recorder": {
+            "status": "PASS",
+            "sha256": "ce09be48fd2f58e39ea21acc2ea195c2610f7fa4f8c8ef72cc004554854ad1c2",
+            "job": "_tz_driver.fls",
+            "job_directory": "c:\\users\\admin\\documents\\tikzarium-qa\\native-dd6303e-1eca3187\\native-sv-036-vector-dd6303e\\run-20270102t172911716z-26988\\webview-profile\\recorder-temp\\.tmpfncsss\\out",
+            "pdfEvidence": "same-job-pdf-header",
+            "projectInputs": [
+              "SV-036.tex"
+            ]
+          },
+          "artifacts_prefix": "evidence/SV-036-undo"
+        }
+      },
+      "pdf_geometry": {
+        "phases": {
+          "before": {
+            "pdf_sha256": "e79d25ebc98f4f6914a625f2a0de9c94111736a078c4a26a0d81e318d6f09071",
+            "width_cm": 3,
+            "page_bp": [
+              0.0,
+              0.0,
+              124.1500015258789,
+              96.0
+            ],
+            "text": [
+              "A"
+            ],
+            "embedded_images": 0,
+            "layers": {
+              "body": {
+                "commands": "cclccl",
+                "rect_bp": [
+                  5.379528045654297,
+                  5.381320953369141,
+                  114.04547119140625,
+                  90.42068481445312
+                ],
+                "span_bp": [
+                  108.66594314575195,
+                  85.03936386108398
+                ],
+                "stroke_width_bp": null,
+                "dashes": null
+              },
+              "end": {
+                "commands": "cccc",
+                "rect_bp": [
+                  109.32557678222656,
+                  5.381320953369141,
+                  118.76536560058594,
+                  90.42068481445312
+                ],
+                "span_bp": [
+                  9.439788818359375,
+                  85.03936386108398
+                ],
+                "stroke_width_bp": null,
+                "dashes": null
+              },
+              "outline": {
+                "commands": "cclcclcc",
+                "rect_bp": [
+                  5.379528045654297,
+                  5.381320953369141,
+                  118.76536560058594,
+                  90.42068481445312
+                ],
+                "span_bp": [
+                  113.38583755493164,
+                  85.03936386108398
+                ],
+                "stroke_width_bp": 0.797029972076416,
+                "dashes": "[] 0"
+              },
+              "arc": {
+                "commands": "cc",
+                "rect_bp": [
+                  9.700927734375,
+                  5.779811859130859,
+                  14.42083740234375,
+                  90.81918334960938
+                ],
+                "span_bp": [
+                  4.71990966796875,
+                  85.03937149047852
+                ],
+                "stroke_width_bp": 0.39851000905036926,
+                "dashes": "[ 2.9888 2.9888 ] 0"
+              }
+            },
+            "offset_from_outline_bp": {
+              "body": [
+                0.0,
+                0.0
+              ],
+              "end": [
+                103.94604873657227,
+                0.0
+              ],
+              "outline": [
+                0.0,
+                0.0
+              ],
+              "arc": [
+                4.321399688720703,
+                0.39849090576171875
+              ]
+            }
+          },
+          "edited": {
+            "pdf_sha256": "7e3290b011a6ed852c292508cde3a981b0b5beaa28fec9ecbe4deaf56f816fcc",
+            "width_cm": 4,
+            "page_bp": [
+              0.0,
+              0.0,
+              124.1500015258789,
+              124.33999633789062
+            ],
+            "text": [
+              "A"
+            ],
+            "embedded_images": 0,
+            "layers": {
+              "body": {
+                "commands": "cclccl",
+                "rect_bp": [
+                  5.380104064941406,
+                  5.375072479248047,
+                  114.04603576660156,
+                  118.76091003417969
+                ],
+                "span_bp": [
+                  108.66593170166016,
+                  113.38583755493164
+                ],
+                "stroke_width_bp": null,
+                "dashes": null
+              },
+              "end": {
+                "commands": "cccc",
+                "rect_bp": [
+                  109.32614135742188,
+                  5.375072479248047,
+                  118.76593017578125,
+                  118.76091003417969
+                ],
+                "span_bp": [
+                  9.439788818359375,
+                  113.38583755493164
+                ],
+                "stroke_width_bp": null,
+                "dashes": null
+              },
+              "outline": {
+                "commands": "cclcclcc",
+                "rect_bp": [
+                  5.380104064941406,
+                  5.375072479248047,
+                  118.76593017578125,
+                  118.76091003417969
+                ],
+                "span_bp": [
+                  113.38582611083984,
+                  113.38583755493164
+                ],
+                "stroke_width_bp": 0.797029972076416,
+                "dashes": "[] 0"
+              },
+              "arc": {
+                "commands": "cc",
+                "rect_bp": [
+                  9.701492309570312,
+                  5.7735748291015625,
+                  14.421382904052734,
+                  119.15940856933594
+                ],
+                "span_bp": [
+                  4.719890594482422,
+                  113.38583374023438
+                ],
+                "stroke_width_bp": 0.39851000905036926,
+                "dashes": "[ 2.9888 2.9888 ] 0"
+              }
+            },
+            "offset_from_outline_bp": {
+              "body": [
+                0.0,
+                0.0
+              ],
+              "end": [
+                103.94603729248047,
+                0.0
+              ],
+              "outline": [
+                0.0,
+                0.0
+              ],
+              "arc": [
+                4.321388244628906,
+                0.3985023498535156
+              ]
+            }
+          },
+          "undo": {
+            "pdf_sha256": "7eb765d12b1bb07d29b478ab86e6c32c5292eda621b3e37eb1f1a96a1c521754",
+            "width_cm": 3,
+            "page_bp": [
+              0.0,
+              0.0,
+              124.1500015258789,
+              96.0
+            ],
+            "text": [
+              "A"
+            ],
+            "embedded_images": 0,
+            "layers": {
+              "body": {
+                "commands": "cclccl",
+                "rect_bp": [
+                  5.379528045654297,
+                  5.381320953369141,
+                  114.04547119140625,
+                  90.42068481445312
+                ],
+                "span_bp": [
+                  108.66594314575195,
+                  85.03936386108398
+                ],
+                "stroke_width_bp": null,
+                "dashes": null
+              },
+              "end": {
+                "commands": "cccc",
+                "rect_bp": [
+                  109.32557678222656,
+                  5.381320953369141,
+                  118.76536560058594,
+                  90.42068481445312
+                ],
+                "span_bp": [
+                  9.439788818359375,
+                  85.03936386108398
+                ],
+                "stroke_width_bp": null,
+                "dashes": null
+              },
+              "outline": {
+                "commands": "cclcclcc",
+                "rect_bp": [
+                  5.379528045654297,
+                  5.381320953369141,
+                  118.76536560058594,
+                  90.42068481445312
+                ],
+                "span_bp": [
+                  113.38583755493164,
+                  85.03936386108398
+                ],
+                "stroke_width_bp": 0.797029972076416,
+                "dashes": "[] 0"
+              },
+              "arc": {
+                "commands": "cc",
+                "rect_bp": [
+                  9.700927734375,
+                  5.779811859130859,
+                  14.42083740234375,
+                  90.81918334960938
+                ],
+                "span_bp": [
+                  4.71990966796875,
+                  85.03937149047852
+                ],
+                "stroke_width_bp": 0.39851000905036926,
+                "dashes": "[ 2.9888 2.9888 ] 0"
+              }
+            },
+            "offset_from_outline_bp": {
+              "body": [
+                0.0,
+                0.0
+              ],
+              "end": [
+                103.94604873657227,
+                0.0
+              ],
+              "outline": [
+                0.0,
+                0.0
+              ],
+              "arc": [
+                4.321399688720703,
+                0.39849090576171875
+              ]
+            }
+          }
+        },
+        "undo_raster_different_pixels": 0,
+        "raster_dpi": 144,
+        "outline_width_change_bp": 28.346473693847656
+      }
+    }
+  }
+}
