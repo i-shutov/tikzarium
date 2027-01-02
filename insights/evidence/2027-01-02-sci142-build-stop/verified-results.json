@@ -1,0 +1,110 @@
+{
+  "status": "PASS",
+  "environment": {
+    "os": "Microsoft Windows 11 Pro",
+    "build": "26200",
+    "webview": "Edg/159.0.4402.78",
+    "pid": 15052,
+    "compilerTemp": "c:\\users\\admin\\documents\\tikzarium-qa\\native-6064ca6-de8c9867\\native-stop-driver-6064ca6-r5\\run-20270102t181820652z-25036\\webview-profile\\recorder-temp",
+    "run": "c:\\users\\admin\\documents\\tikzarium-qa\\native-6064ca6-de8c9867\\native-stop-driver-6064ca6-r5\\run-20270102t181820652z-25036"
+  },
+  "driver": {
+    "studioPid": 15052,
+    "parentPid": 24560,
+    "driverPid": 15376,
+    "session": 2,
+    "parentExe": "C:\\DevTools\\MiKTeX\\install\\miktex\\bin\\x64\\xelatex.exe",
+    "driverExe": "C:\\DevTools\\MiKTeX\\install\\miktex\\bin\\x64\\miktex-dvipdfmx.exe",
+    "parentCommandLine": "\"C:\\DevTools\\MiKTeX\\install\\miktex\\bin\\x64\\xelatex.exe\" --disable-installer -interaction=nonstopmode -halt-on-error -file-line-error -recorder -no-shell-escape -output-directory=C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-6064ca6-de8c9867\\native-stop-driver-6064ca6-r5\\run-20270102T181820652Z-25036\\webview-profile\\recorder-temp\\.tmprZAVJY\\out ./_tz_driver.tex",
+    "driverCommandLine": "miktex-dvipdfmx.exe --miktex-disable-installer -q -E -o C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-6064ca6-de8c9867\\native-stop-driver-6064ca6-r5\\run-20270102T181820652Z-25036\\webview-profile\\recorder-temp\\.tmprZAVJY\\out\\_tz_driver.pdf",
+    "parentCreatedAt": "2027-01-02T18:19:12.4719347Z",
+    "driverCreatedAt": "2027-01-02T18:19:23.3583430Z",
+    "armedAt": "2027-01-02T18:19:10.0521542Z",
+    "observedAt": "2027-01-02T18:19:24.6072887Z",
+    "hold": "none"
+  },
+  "exit": {
+    "parentPid": 24560,
+    "driverPid": 15376,
+    "parentExited": true,
+    "driverExited": true,
+    "parentExitCode": 1,
+    "driverExitCode": 1,
+    "parentExitAt": "2027-01-02T18:19:25.1620445Z",
+    "driverExitAt": "2027-01-02T18:19:25.1615307Z",
+    "checkedAt": "2027-01-02T18:19:25.1768202Z",
+    "studioAlive": true
+  },
+  "order": {
+    "documentSelectorKeydownBeforeNativeReply": true,
+    "stopToNativeReplyMs": 1036
+  },
+  "recorderSha256": {
+    "A-baseline": "4e34c295c31021f85805fd399101194fa845103d8413d74dbd1d899ae7d69889",
+    "B-fresh": "b3e8710d86e5990d12af21a3f038366f78598504be7f95386948d6333187f981",
+    "A-recovered": "cdfe44fb5f34b6dbbf9f950e7d4d910d1c81dc997ffd38014d8b26e0384b39aa"
+  },
+  "stoppedRecorderStatus": "not-captured-before-kill",
+  "pdfGeometry": {
+    "phases": {
+      "A-baseline": {
+        "page_bp": [
+          0.0,
+          0.0,
+          612.0,
+          792.0
+        ],
+        "bounds_bp": [
+          147.94122314453125,
+          167.3213348388672,
+          204.63409423828125,
+          195.66778564453125
+        ],
+        "fill": [
+          1.0,
+          0.0,
+          0.0
+        ]
+      },
+      "B-fresh": {
+        "page_bp": [
+          0.0,
+          0.0,
+          612.0,
+          792.0
+        ],
+        "bounds_bp": [
+          147.94122314453125,
+          138.97491455078125,
+          204.63409423828125,
+          195.66778564453125
+        ],
+        "fill": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      "A-recovered": {
+        "page_bp": [
+          0.0,
+          0.0,
+          612.0,
+          792.0
+        ],
+        "bounds_bp": [
+          147.94122314453125,
+          167.3213348388672,
+          218.80734252929688,
+          195.66778564453125
+        ],
+        "fill": [
+          1.0,
+          0.0,
+          0.0
+        ]
+      }
+    },
+    "A_right_edge_delta_bp": 14.173248291015625
+  }
+}
