@@ -43,7 +43,6 @@ test('Sketch leaves unsound named calc geometry unresolved', () => {
     picture(a.replace('\\coordinate', '\\coordinate[xshift=1cm]'), b, line),
     picture(a, '\\begin{scope}[xshift=1cm]', b, '\\end{scope}', line),
     picture(a, b, '\\begin{scope}[xshift=1cm]', line, '\\end{scope}'),
-    picture(a, b, line).replace('\\begin{tikzpicture}', '\\begin{tikzpicture}[x=2cm]'),
     picture(a, b, line.replace('[blue,thick]', '[xshift=1cm]')),
     picture(a, b, line.replace('(A)!', '(A.center)!')),
     picture(a, b, line.replace('!0.25!', '!1/4!')),
@@ -58,4 +57,7 @@ test('Sketch leaves unsound named calc geometry unresolved', () => {
     assert.ok(path, source);
     assert.equal(path.d, 'M 0 1', source);
   }
+  const nonDefaultBasis = sketch(picture(a, b, line).replace('\\begin{tikzpicture}', '\\begin{tikzpicture}[x=2cm]'));
+  assert.equal(nonDefaultBasis.paths.length, 0);
+  assert.ok([...nonDefaultBasis.byLine.values()].flat().some(({ raw, d }) => raw === line && d === undefined));
 });

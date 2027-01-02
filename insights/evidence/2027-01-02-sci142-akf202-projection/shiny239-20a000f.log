@@ -1,0 +1,308 @@
+job=/ext/ruser/sandbox/jobs/tikzarium-akf202-20a000f.mFgbzM
+log=/ext/ruser/sandbox/logs/tikzarium-akf202-20a000f.u7x1CB.log
+source=20a000f44c70ddfc5cd720f2acf154fa8f45ffcc
+/ext/temp/tikzarium-akf202-20a000f/source.tar.gz: OK
+v22.23.5
+10.9.9
+TAP version 13
+# Subtest: the rotated clip limits both the painted path and its SVG pointer target
+ok 1 - the rotated clip limits both the painted path and its SVG pointer target
+  ---
+  duration_ms: 25.323404
+  type: 'test'
+  ...
+# Subtest: clips affect only subsequent commands and accumulate in nested scopes
+ok 2 - clips affect only subsequent commands and accumulate in nested scopes
+  ---
+  duration_ms: 2.738011
+  type: 'test'
+  ...
+# Subtest: a straight clip implicitly closes only its preview and respects its scope
+ok 3 - a straight clip implicitly closes only its preview and respects its scope
+  ---
+  duration_ms: 2.452008
+  type: 'test'
+  ...
+# Subtest: one clip preserves both rectangles and the last literal scoped winding rule
+ok 4 - one clip preserves both rectangles and the last literal scoped winding rule
+  ---
+  duration_ms: 1.719424
+  type: 'test'
+  ...
+# Subtest: one clip preserves a rectangle and an explicitly closed polygon in either order
+ok 5 - one clip preserves a rectangle and an explicitly closed polygon in either order
+  ---
+  duration_ms: 2.591461
+  type: 'test'
+  ...
+# Subtest: unresolved scope options, global styles and coordinates keep compound clips source-first
+ok 6 - unresolved scope options, global styles and coordinates keep compound clips source-first
+  ---
+  duration_ms: 22.787908
+  type: 'test'
+  ...
+# Subtest: opaque or incomplete implicit clips close no region and do not leak out of scope
+ok 7 - opaque or incomplete implicit clips close no region and do not leak out of scope
+  ---
+  duration_ms: 10.050209
+  type: 'test'
+  ...
+# Subtest: AK-F20_2 projects the cubic clip and owned hatch strokes using the authored basis
+ok 8 - AK-F20_2 projects the cubic clip and owned hatch strokes using the authored basis
+  ---
+  duration_ms: 39.682683
+  type: 'test'
+  ...
+# Subtest: scalar page bounds keep all four transformed corners
+ok 9 - scalar page bounds keep all four transformed corners
+  ---
+  duration_ms: 1.249123
+  type: 'test'
+  ...
+# Subtest: scalar projections do not publish paths under unresolved picture or scope transforms
+ok 10 - scalar projections do not publish paths under unresolved picture or scope transforms
+  ---
+  duration_ms: 2.463211
+  type: 'test'
+  ...
+# Subtest: generated hatch strokes are bounded across the scene without publishing a partial loop
+ok 11 - generated hatch strokes are bounded across the scene without publishing a partial loop
+  ---
+  duration_ms: 7.754508
+  type: 'test'
+  ...
+# Subtest: an explicit 3D canvas plane continues to project its own local coordinates
+ok 12 - an explicit 3D canvas plane continues to project its own local coordinates
+  ---
+  duration_ms: 0.672217
+  type: 'test'
+  ...
+# Subtest: an explicitly written default basis preserves existing sketch shapes
+ok 13 - an explicitly written default basis preserves existing sketch shapes
+  ---
+  duration_ms: 0.58181
+  type: 'test'
+  ...
+# Subtest: literal PGF layer order changes paint without changing source lookup or clip transforms
+ok 14 - literal PGF layer order changes paint without changing source lookup or clip transforms
+  ---
+  duration_ms: 1.885533
+  type: 'test'
+  ...
+# Subtest: ambiguous and out-of-scope PGF layer declarations retain sketch source order
+ok 15 - ambiguous and out-of-scope PGF layer declarations retain sketch source order
+  ---
+  duration_ms: 5.085707
+  type: 'test'
+  ...
+# Subtest: parsePgfKeysAst handles nested groups, xcolor, comments, escapes, trailing commas, and baseOffset
+ok 16 - parsePgfKeysAst handles nested groups, xcolor, comments, escapes, trailing commas, and baseOffset
+  ---
+  duration_ms: 3.074687
+  type: 'test'
+  ...
+# Subtest: parsePgfKeysAst recognizes all 7 pgfkeys handlers and ignores comment after value
+ok 17 - parsePgfKeysAst recognizes all 7 pgfkeys handlers and ignores comment after value
+  ---
+  duration_ms: 1.476414
+  type: 'test'
+  ...
+# Subtest: patchPgfKeyInBracket performs minimal replace/insert/remove preserving comments
+ok 18 - patchPgfKeyInBracket performs minimal replace/insert/remove preserving comments
+  ---
+  duration_ms: 0.953672
+  type: 'test'
+  ...
+# Subtest: buildStyleCascadeFromSource and resolveStatementStyle honour full cascade and \#1/.default
+ok 19 - buildStyleCascadeFromSource and resolveStatementStyle honour full cascade and \#1/.default
+  ---
+  duration_ms: 3.184232
+  type: 'test'
+  ...
+# Subtest: extractPgfLayersAndClips extracts declared layers, order, pgfonlayer blocks, and scoped clips
+ok 20 - extractPgfLayersAndClips extracts declared layers, order, pgfonlayer blocks, and scoped clips
+  ---
+  duration_ms: 2.0295
+  type: 'test'
+  ...
+# Subtest: planUpsertTikzStyle creates, appends, and updates styles in place with CRLF + exact Undo
+ok 21 - planUpsertTikzStyle creates, appends, and updates styles in place with CRLF + exact Undo
+  ---
+  duration_ms: 2.82422
+  type: 'test'
+  ...
+# Subtest: planWrapStatementsInScope wraps exact bytes preserving CRLF, comments, and exact Undo
+ok 22 - planWrapStatementsInScope wraps exact bytes preserving CRLF, comments, and exact Undo
+  ---
+  duration_ms: 0.838828
+  type: 'test'
+  ...
+# Subtest: planDeclarePgfLayer and planMoveStatementToLayer declare background before main with exact Undo
+ok 23 - planDeclarePgfLayer and planMoveStatementToLayer declare background before main with exact Undo
+  ---
+  duration_ms: 1.840724
+  type: 'test'
+  ...
+# Subtest: affine matrix primitives, invertAffine, SVG formatting, and invertWorldDeltaToLocalCm
+ok 24 - affine matrix primitives, invertAffine, SVG formatting, and invertWorldDeltaToLocalCm
+  ---
+  duration_ms: 1.001218
+  type: 'test'
+  ...
+# Subtest: parseScopeCtmDelta handles all 2D transforms, reset cm, transform shape/canvas, and 3D planes
+ok 25 - parseScopeCtmDelta handles all 2D transforms, reset cm, transform shape/canvas, and 3D planes
+  ---
+  duration_ms: 2.881503
+  type: 'test'
+  ...
+# Subtest: computeScopeCtmStack composes nested scopes, isolates siblings, handles reset cm, and propagates transform shape
+ok 26 - computeScopeCtmStack composes nested scopes, isolates siblings, handles reset cm, and propagates transform shape
+  ---
+  duration_ms: 1.023908
+  type: 'test'
+  ...
+# Subtest: scalar x/y vectors stay separate from the CTM and respect scoped shifts, overrides and resets
+ok 27 - scalar x/y vectors stay separate from the CTM and respect scoped shifts, overrides and resets
+  ---
+  duration_ms: 1.756278
+  type: 'test'
+  ...
+# Subtest: findTransformCanvasWarnings detects active usages and ignores comments and verbatim
+ok 28 - findTransformCanvasWarnings detects active usages and ignores comments and verbatim
+  ---
+  duration_ms: 0.568203
+  type: 'test'
+  ...
+# Subtest: evalPgfMath handles precedence, unary ops, comparisons, logicals, and short-circuit ternary
+ok 29 - evalPgfMath handles precedence, unary ops, comparisons, logicals, and short-circuit ternary
+  ---
+  duration_ms: 5.706447
+  type: 'test'
+  ...
+# Subtest: evalPgfMath supports degree trig, radian suffix r, full math functions, arrays, and TeX units
+ok 30 - evalPgfMath supports degree trig, radian suffix r, full math functions, arrays, and TeX units
+  ---
+  duration_ms: 2.752639
+  type: 'test'
+  ...
+# Subtest: extractPgfMathEnvFromSource extracts macros, truncated macros, functions, arrays, and ignores comments/verbatim
+ok 31 - extractPgfMathEnvFromSource extracts macros, truncated macros, functions, arrays, and ignores comments/verbatim
+  ---
+  duration_ms: 2.544972
+  type: 'test'
+  ...
+# Subtest: evalPgfMath enforces cycle guard, division-by-zero rejection, and MAX_EXPR_DEPTH
+ok 32 - evalPgfMath enforces cycle guard, division-by-zero rejection, and MAX_EXPR_DEPTH
+  ---
+  duration_ms: 0.953784
+  type: 'test'
+  ...
+# Subtest: inspectAndEvalTikzMath evaluates real, int, coordinate, function, if/else, and bounded for loops
+ok 33 - inspectAndEvalTikzMath evaluates real, int, coordinate, function, if/else, and bounded for loops
+  ---
+  duration_ms: 21.583287
+  type: 'test'
+  ...
+# Subtest: planPatchTikzMathVar patches expression minimally with CRLF preservation and exact Undo
+ok 34 - planPatchTikzMathVar patches expression minimally with CRLF preservation and exact Undo
+  ---
+  duration_ms: 8.534265
+  type: 'test'
+  ...
+# Subtest: resolveTikzCoord covers all 10 TikZ coordinate systems and modifiers
+ok 35 - resolveTikzCoord covers all 10 TikZ coordinate systems and modifiers
+  ---
+  duration_ms: 6.819394
+  type: 'test'
+  ...
+# Subtest: scalar x/y vectors project unitless Cartesian coordinates and preserve physical lengths
+ok 36 - scalar x/y vectors project unitless Cartesian coordinates and preserve physical lengths
+  ---
+  duration_ms: 4.101419
+  type: 'test'
+  ...
+# Subtest: calc ($...$), evalPathLetBindings, and convertCoordSystem work end-to-end
+ok 37 - calc ($...$), evalPathLetBindings, and convertCoordSystem work end-to-end
+  ---
+  duration_ms: 3.158061
+  type: 'test'
+  ...
+# Subtest: inspectForeachStatement supports multi-var, ranges, count, evaluate, remember, and caps at 256
+ok 38 - inspectForeachStatement supports multi-var, ranges, count, evaluate, remember, and caps at 256
+  ---
+  duration_ms: 8.879898
+  type: 'test'
+  ...
+# Subtest: classifyEditabilityMode returns all 4 canonical EditabilityModes
+ok 39 - classifyEditabilityMode returns all 4 canonical EditabilityModes
+  ---
+  duration_ms: 0.272725
+  type: 'test'
+  ...
+# Subtest: buildSceneDependencyDag detects cycles and recomputes incrementally in topological order
+ok 40 - buildSceneDependencyDag detects cycles and recomputes incrementally in topological order
+  ---
+  duration_ms: 7.582473
+  type: 'test'
+  ...
+# Subtest: SceneDependencyDag 200-node incremental drag benchmark stays sub-5ms (target <2ms)
+ok 41 - SceneDependencyDag 200-node incremental drag benchmark stays sub-5ms (target <2ms)
+  ---
+  duration_ms: 10.853984
+  type: 'test'
+  ...
+1..41
+# tests 41
+# suites 0
+# pass 41
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1349.646665
+
+> tikzarium-studio-tauri@1.1.0 lint
+> tsc --noEmit && node scripts/check_react_hooks_rules.mjs
+
+HOOKS_LINT_OK: 0 violations across 146 source files
+npm notice
+npm notice New major version of npm available! 10.9.9 -> 12.2.3
+npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+npm notice To update run: npm install -g npm@12.2.3
+npm notice
+
+> tikzarium-studio-tauri@1.1.0 build
+> vite build
+
+vite v8.3.8 building client environment for production...
+transforming...
+✓ 1799 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                                    2.57 kB │ gzip:   0.83 kB
+dist/assets/pdfSourceListing.worker-Dwvfss11.js   25.09 kB
+dist/assets/texAnalysis.worker-DvmsjJn9.js        57.88 kB
+dist/assets/index-BsykocpM.css                    72.88 kB │ gzip:  13.42 kB
+dist/assets/rolldown-runtime-XKyaHtl9.js           0.72 kB │ gzip:   0.42 kB
+dist/assets/studio-workbench-shared-BVQy935x.js   12.92 kB │ gzip:   4.74 kB
+dist/assets/studio-samples-C4jJxvhV.js            14.00 kB │ gzip:   4.30 kB
+dist/assets/studio-explorer-7RnQs-13.js           18.92 kB │ gzip:   5.92 kB
+dist/assets/vendor-ui-ByyOBVf8.js                 32.31 kB │ gzip:  10.31 kB
+dist/assets/LibrariesAndUxViews-C5KObkE3.js       41.70 kB │ gzip:   8.80 kB
+dist/assets/studio-typst-BlsfMh73.js              50.20 kB │ gzip:  15.65 kB
+dist/assets/studio-uml-CXSfC4d3.js                69.61 kB │ gzip:  20.30 kB
+dist/assets/domain-extensions-BCrz6YXh.js         70.17 kB │ gzip:  19.50 kB
+dist/assets/studio-bpmn-Bp-t3Iog.js               94.39 kB │ gzip:  25.86 kB
+dist/assets/studio-asymptote-2pl7jU1w.js         110.23 kB │ gzip:  31.93 kB
+dist/assets/studio-editor-DUq2oiRp.js            132.51 kB │ gzip:  37.20 kB
+dist/assets/studio-canvas-8i9UUrVF.js            214.38 kB │ gzip:  64.12 kB
+dist/assets/vendor-react-BIuw6VVY.js             218.74 kB │ gzip:  68.27 kB
+dist/assets/index-CzN19V83.js                    220.37 kB │ gzip:  59.76 kB
+dist/assets/domain-tikz-cst-adv-BCtiMv_f.js      222.74 kB │ gzip:  64.40 kB
+dist/assets/studio-inspector-9w5iCx0h.js         313.08 kB │ gzip:  75.96 kB
+dist/assets/domain-tikz-cst-Cr84pun5.js          337.56 kB │ gzip:  98.86 kB
+dist/assets/domain-ledgers-CgzBeW2V.js           341.50 kB │ gzip: 101.16 kB
+dist/assets/studio-modals-3yydvdwq.js            421.04 kB │ gzip:  91.52 kB
+
+✓ built in 2.20s
+SHA256_LOG_DIRECTORY=/ext/ruser/sandbox/logs/tikzarium-akf202-20a000f.u7x1CB.log

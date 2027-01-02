@@ -1,0 +1,18 @@
+{
+  "wrong-count": {
+    "status": "REJECTED",
+    "error": "edited: expected 17 actual clipped PDF strokes, observed 23"
+  },
+  "wrong-curve": {
+    "status": "REJECTED",
+    "error": "before cubic clip: point delta 2.268572 exceeds tolerance 0.025000"
+  },
+  "wrong-scale": {
+    "status": "REJECTED",
+    "error": "before: PDF basis scale or reflection differs"
+  },
+  "native-subpixel-raw-path-edit": {
+    "status": "REJECTED",
+    "error": "ValueError: edited: exact projected SVG raw clip or hatch paths changed"
+  }
+}
