@@ -1,0 +1,8 @@
+﻿{
+    "source_sha":  "514810fa2a0cee4f4b38c55bc2a7cc6542f5ab05",
+    "source_archive_sha256":  "1c386e1a886b918a5cfc6459ea3362406a3eeefe9e520198f321ddf2266093ab",
+    "frontend_sha256":  "514bb2196e19ca361966aae9b7b15247fe952451bdb9ecd405af53a227d0d55e",
+    "app_sha256":  "2ad2b176f44f5a7256576ffe4211a2f8451ce29121b676be671166a8bf8cf3ad",
+    "profile":  "dev/custom-protocol",
+    "cargo_exit":  0
+}

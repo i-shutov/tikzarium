@@ -1,0 +1,863 @@
+{
+  "status": "PASS",
+  "scope": "NATIVE_WIN11_WEBVIEW2_COMPOUND_CLIP",
+  "source_commit": "514810fa2a0cee4f4b38c55bc2a7cc6542f5ab05",
+  "platform": {
+    "os": "Microsoft Windows 11 Pro",
+    "build": "26200",
+    "webview": "Edg/159.0.4402.78"
+  },
+  "zip_sha256": "57ef59d16d38eeb3bcb0391c7ca3f85e448f72c906493005335ae8dae5e24d8c",
+  "source_sha256": "49c356dada0a9d46ad780c861d8c5790151e8329123a688289a9013358a6c026",
+  "open": {
+    "method": "staged-picker-path-only",
+    "pickerCommand": "plugin:dialog|open",
+    "stagedPath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-514810f-e3d7c2c7\\native-geo007-compound-514810f\\run-20270102T155127765Z-27412\\projects\\SC-GEO-007-COMPOUND\\SC-GEO-007-COMPOUND.tex",
+    "injectedPickerResults": 1,
+    "observedNativeOpens": 1,
+    "studioPid": 22668,
+    "nativeOpen": {
+      "command": "tz_open_document",
+      "responseStatus": 200,
+      "responseKind": "ok",
+      "requestedPath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-514810f-e3d7c2c7\\native-geo007-compound-514810f\\run-20270102T155127765Z-27412\\projects\\SC-GEO-007-COMPOUND\\SC-GEO-007-COMPOUND.tex",
+      "requestedDocId": "native-1798905141595",
+      "responsePath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-514810f-e3d7c2c7\\native-geo007-compound-514810f\\run-20270102T155127765Z-27412\\projects\\SC-GEO-007-COMPOUND\\SC-GEO-007-COMPOUND.tex",
+      "sourceSha256": "49c356dada0a9d46ad780c861d8c5790151e8329123a688289a9013358a6c026",
+      "responseDocId": "native-1798905141595",
+      "filename": "SC-GEO-007-COMPOUND.tex",
+      "lineEnding": "CRLF"
+    },
+    "error": null
+  },
+  "sketch": {
+    "screenshot_sha256": "615a4acecfad0a010cf728686cb6822507833e9483bd03a760aab9312a1743fd",
+    "clips": [
+      {
+        "id": "tz-canvas-_r_0_-stmt-2",
+        "rule": "evenodd",
+        "subpaths_cm": [
+          [
+            [
+              1.0,
+              0.5
+            ],
+            [
+              4.0,
+              0.5
+            ],
+            [
+              4.0,
+              3.5
+            ],
+            [
+              1.0,
+              3.5
+            ]
+          ],
+          [
+            [
+              2.0,
+              1.5
+            ],
+            [
+              3.0,
+              1.5
+            ],
+            [
+              3.0,
+              2.5
+            ],
+            [
+              2.0,
+              2.5
+            ]
+          ]
+        ]
+      },
+      {
+        "id": "tz-canvas-_r_0_-stmt-6",
+        "rule": "nonzero",
+        "subpaths_cm": [
+          [
+            [
+              7.0,
+              0.5
+            ],
+            [
+              10.0,
+              0.5
+            ],
+            [
+              10.0,
+              3.5
+            ],
+            [
+              7.0,
+              3.5
+            ]
+          ],
+          [
+            [
+              8.0,
+              1.5
+            ],
+            [
+              9.0,
+              1.5
+            ],
+            [
+              9.0,
+              2.5
+            ],
+            [
+              8.0,
+              2.5
+            ]
+          ]
+        ]
+      }
+    ],
+    "visually_verified_trusted_hits": [
+      {
+        "world": [
+          0.5,
+          2
+        ],
+        "color": "blue",
+        "owner": "stmt-1",
+        "line": 6,
+        "screenshot_sha256": "4eceb4ad477514aea4d7e355105b5936548f8187172801a46af6adf451a697ef"
+      },
+      {
+        "world": [
+          1.5,
+          2
+        ],
+        "color": "red",
+        "owner": "stmt-3",
+        "line": 9,
+        "screenshot_sha256": "ba112ae803baffba77a7d44e6ca3611969642e35a0997480fbe7bcd6715f63c4"
+      },
+      {
+        "world": [
+          2.5,
+          2
+        ],
+        "color": "blue",
+        "owner": "stmt-1",
+        "line": 6,
+        "screenshot_sha256": "727683be3df16b2043cd83f3bd9860d6708c2ecd459e677b6a7eff67fe753405"
+      },
+      {
+        "world": [
+          6.5,
+          2
+        ],
+        "color": "blue",
+        "owner": "stmt-5",
+        "line": 11,
+        "screenshot_sha256": "d5f8ed07f98534ce85cfd10d7c4a616d15a17a3116dba639de0d316d227ca0ae"
+      },
+      {
+        "world": [
+          7.5,
+          2
+        ],
+        "color": "red",
+        "owner": "stmt-7",
+        "line": 14,
+        "screenshot_sha256": "699a2c3146f144e1741b595d6f09efa6a04e74b4fd4cf03ca329220a82ba0bd2"
+      },
+      {
+        "world": [
+          8.5,
+          2
+        ],
+        "color": "red",
+        "owner": "stmt-7",
+        "line": 14,
+        "screenshot_sha256": "ffe95b7f4c487915ee6991fdf11994bddf6d01bb24c6dc146ff02feb33426a29"
+      }
+    ]
+  },
+  "build": {
+    "source_sha256": "49c356dada0a9d46ad780c861d8c5790151e8329123a688289a9013358a6c026",
+    "pdf_sha256": "be9e289e80ace7c9bf5fbe131a78e52dfa66e3e18c2872a2f08abbe9a7630f33",
+    "raster_sha256": "eed14fa2f7c6c2b484de66e183a7b814dc1db531cc44046cb1a0501475712c5f",
+    "revision": 1,
+    "raster_dimensions": [
+      652,
+      256
+    ],
+    "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #1",
+    "build_ordinal": 1,
+    "engine": "Точный нативный XeLaTeX (MiKTeX-XeTeX 4.18 (MiKTeX 26.5))",
+    "diagnostics": [
+      {
+        "file": null,
+        "line": null,
+        "severity": "warning",
+        "message": "Package shellesc Warning: Shell escape disabled on input line 73."
+      }
+    ],
+    "recorder": {
+      "status": "PASS",
+      "sha256": "59e5c4ca77c129582ca525c76abc8964d4be084ade16b958a1d2fcc829f2010d",
+      "job": "_tz_driver.fls",
+      "job_directory": "c:\\users\\admin\\documents\\tikzarium-qa\\native-514810f-e3d7c2c7\\native-geo007-compound-514810f\\run-20270102t155127765z-27412\\webview-profile\\recorder-temp\\.tmpzqxlar\\out",
+      "pdfEvidence": "same-job-pdf-header",
+      "projectInputs": [
+        "SC-GEO-007-COMPOUND.tex"
+      ]
+    },
+    "artifacts_prefix": "evidence/SC-GEO-007-COMPOUND-canonical"
+  },
+  "build_retries": [],
+  "native_preview_samples": [
+    {
+      "name": "evenodd-outside",
+      "world": [
+        0.5,
+        2
+      ],
+      "color": "blue",
+      "pixel": [
+        43,
+        128
+      ],
+      "samples": [
+        [
+          0,
+          0,
+          255,
+          255
+        ],
+        [
+          0,
+          0,
+          255,
+          255
+        ],
+        [
+          0,
+          0,
+          255,
+          255
+        ],
+        [
+          0,
+          0,
+          255,
+          255
+        ],
+        [
+          0,
+          0,
+          255,
+          255
+        ]
+      ]
+    },
+    {
+      "name": "evenodd-ring",
+      "world": [
+        1.5,
+        2
+      ],
+      "color": "red",
+      "pixel": [
+        99,
+        128
+      ],
+      "samples": [
+        [
+          255,
+          0,
+          0,
+          255
+        ],
+        [
+          255,
+          0,
+          0,
+          255
+        ],
+        [
+          255,
+          0,
+          0,
+          255
+        ],
+        [
+          255,
+          0,
+          0,
+          255
+        ],
+        [
+          255,
+          0,
+          0,
+          255
+        ]
+      ]
+    },
+    {
+      "name": "evenodd-inner",
+      "world": [
+        2.5,
+        2
+      ],
+      "color": "blue",
+      "pixel": [
+        156,
+        128
+      ],
+      "samples": [
+        [
+          0,
+          0,
+          255,
+          255
+        ],
+        [
+          0,
+          0,
+          255,
+          255
+        ],
+        [
+          0,
+          0,
+          255,
+          255
+        ],
+        [
+          0,
+          0,
+          255,
+          255
+        ],
+        [
+          0,
+          0,
+          255,
+          255
+        ]
+      ]
+    },
+    {
+      "name": "nonzero-outside",
+      "world": [
+        6.5,
+        2
+      ],
+      "color": "blue",
+      "pixel": [
+        383,
+        128
+      ],
+      "samples": [
+        [
+          0,
+          0,
+          255,
+          255
+        ],
+        [
+          0,
+          0,
+          255,
+          255
+        ],
+        [
+          0,
+          0,
+          255,
+          255
+        ],
+        [
+          0,
+          0,
+          255,
+          255
+        ],
+        [
+          0,
+          0,
+          255,
+          255
+        ]
+      ]
+    },
+    {
+      "name": "nonzero-ring",
+      "world": [
+        7.5,
+        2
+      ],
+      "color": "red",
+      "pixel": [
+        439,
+        128
+      ],
+      "samples": [
+        [
+          255,
+          0,
+          0,
+          255
+        ],
+        [
+          255,
+          0,
+          0,
+          255
+        ],
+        [
+          255,
+          0,
+          0,
+          255
+        ],
+        [
+          255,
+          0,
+          0,
+          255
+        ],
+        [
+          255,
+          0,
+          0,
+          255
+        ]
+      ]
+    },
+    {
+      "name": "nonzero-inner",
+      "world": [
+        8.5,
+        2
+      ],
+      "color": "red",
+      "pixel": [
+        496,
+        128
+      ],
+      "samples": [
+        [
+          255,
+          0,
+          0,
+          255
+        ],
+        [
+          255,
+          0,
+          0,
+          255
+        ],
+        [
+          255,
+          0,
+          0,
+          255
+        ],
+        [
+          255,
+          0,
+          0,
+          255
+        ],
+        [
+          255,
+          0,
+          0,
+          255
+        ]
+      ]
+    }
+  ],
+  "pdf": {
+    "frame_bp": [
+      0.0,
+      0.0,
+      325.9800109863281,
+      127.55999755859375
+    ],
+    "clips": [
+      {
+        "fill_rule": "evenodd",
+        "clip_bounds_bp": [
+          35.433448791503906,
+          21.260452270507812,
+          120.47278594970703,
+          106.2997817993164
+        ],
+        "subpath_vertices_bp": [
+          [
+            [
+              35.433448791503906,
+              106.2997817993164
+            ],
+            [
+              35.433448791503906,
+              21.260452270507812
+            ],
+            [
+              120.47278594970703,
+              21.260452270507812
+            ],
+            [
+              120.47278594970703,
+              106.2997817993164
+            ]
+          ],
+          [
+            [
+              63.77989959716797,
+              77.95333099365234
+            ],
+            [
+              63.77989959716797,
+              49.606903076171875
+            ],
+            [
+              92.12633514404297,
+              49.606903076171875
+            ],
+            [
+              92.12633514404297,
+              77.95333099365234
+            ]
+          ]
+        ],
+        "signed_areas_bp2": [
+          7231.688215507893,
+          803.5201919469982
+        ]
+      },
+      {
+        "fill_rule": "nonzero",
+        "clip_bounds_bp": [
+          205.51211547851562,
+          21.260452270507812,
+          290.55145263671875,
+          106.2997817993164
+        ],
+        "subpath_vertices_bp": [
+          [
+            [
+              205.51211547851562,
+              106.2997817993164
+            ],
+            [
+              205.51211547851562,
+              21.260452270507812
+            ],
+            [
+              290.55145263671875,
+              21.260452270507812
+            ],
+            [
+              290.55145263671875,
+              106.2997817993164
+            ]
+          ],
+          [
+            [
+              233.85855102539062,
+              77.95333099365234
+            ],
+            [
+              233.85855102539062,
+              49.606903076171875
+            ],
+            [
+              262.20501708984375,
+              49.606903076171875
+            ],
+            [
+              262.20501708984375,
+              77.95333099365234
+            ]
+          ]
+        ],
+        "signed_areas_bp2": [
+          7231.688215507893,
+          803.5210570113268
+        ]
+      }
+    ],
+    "points": [
+      {
+        "name": "evenodd-outside",
+        "world": [
+          0.5,
+          2
+        ],
+        "color": "blue",
+        "pixel": [
+          43,
+          128
+        ],
+        "samples": [
+          [
+            0,
+            0,
+            255,
+            255
+          ],
+          [
+            0,
+            0,
+            255,
+            255
+          ],
+          [
+            0,
+            0,
+            255,
+            255
+          ],
+          [
+            0,
+            0,
+            255,
+            255
+          ],
+          [
+            0,
+            0,
+            255,
+            255
+          ]
+        ]
+      },
+      {
+        "name": "evenodd-ring",
+        "world": [
+          1.5,
+          2
+        ],
+        "color": "red",
+        "pixel": [
+          99,
+          128
+        ],
+        "samples": [
+          [
+            255,
+            0,
+            0,
+            255
+          ],
+          [
+            255,
+            0,
+            0,
+            255
+          ],
+          [
+            255,
+            0,
+            0,
+            255
+          ],
+          [
+            255,
+            0,
+            0,
+            255
+          ],
+          [
+            255,
+            0,
+            0,
+            255
+          ]
+        ]
+      },
+      {
+        "name": "evenodd-inner",
+        "world": [
+          2.5,
+          2
+        ],
+        "color": "blue",
+        "pixel": [
+          156,
+          128
+        ],
+        "samples": [
+          [
+            0,
+            0,
+            255,
+            255
+          ],
+          [
+            0,
+            0,
+            255,
+            255
+          ],
+          [
+            0,
+            0,
+            255,
+            255
+          ],
+          [
+            0,
+            0,
+            255,
+            255
+          ],
+          [
+            0,
+            0,
+            255,
+            255
+          ]
+        ]
+      },
+      {
+        "name": "nonzero-outside",
+        "world": [
+          6.5,
+          2
+        ],
+        "color": "blue",
+        "pixel": [
+          383,
+          128
+        ],
+        "samples": [
+          [
+            0,
+            0,
+            255,
+            255
+          ],
+          [
+            0,
+            0,
+            255,
+            255
+          ],
+          [
+            0,
+            0,
+            255,
+            255
+          ],
+          [
+            0,
+            0,
+            255,
+            255
+          ],
+          [
+            0,
+            0,
+            255,
+            255
+          ]
+        ]
+      },
+      {
+        "name": "nonzero-ring",
+        "world": [
+          7.5,
+          2
+        ],
+        "color": "red",
+        "pixel": [
+          439,
+          128
+        ],
+        "samples": [
+          [
+            255,
+            0,
+            0,
+            255
+          ],
+          [
+            255,
+            0,
+            0,
+            255
+          ],
+          [
+            255,
+            0,
+            0,
+            255
+          ],
+          [
+            255,
+            0,
+            0,
+            255
+          ],
+          [
+            255,
+            0,
+            0,
+            255
+          ]
+        ]
+      },
+      {
+        "name": "nonzero-inner",
+        "world": [
+          8.5,
+          2
+        ],
+        "color": "red",
+        "pixel": [
+          496,
+          128
+        ],
+        "samples": [
+          [
+            255,
+            0,
+            0,
+            255
+          ],
+          [
+            255,
+            0,
+            0,
+            255
+          ],
+          [
+            255,
+            0,
+            0,
+            255
+          ],
+          [
+            255,
+            0,
+            0,
+            255
+          ],
+          [
+            255,
+            0,
+            0,
+            255
+          ]
+        ]
+      }
+    ],
+    "raster_dpi": 144,
+    "raster_sha256": "0e4ee7dcf165a09f6a2279d07244c424376bc8c39e24caacfb47b7d4b37d01c5"
+  }
+}

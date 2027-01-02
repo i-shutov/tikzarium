@@ -1,0 +1,10 @@
+{
+  "wrong-winding": {
+    "status": "REJECTED",
+    "error": "ValueError: PDF winding, scope, or outer clip extent differs"
+  },
+  "lost-inner-subpath": {
+    "status": "REJECTED",
+    "error": "ValueError: Expected one PDF clip containing two closed rectangle subpaths"
+  }
+}
