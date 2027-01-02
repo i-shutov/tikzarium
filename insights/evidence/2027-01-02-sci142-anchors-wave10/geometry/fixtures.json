@@ -1,0 +1,116 @@
+[
+  {
+    "key": "AK-F12_5",
+    "fixtureCommit": "070fc1fd8b77e02b9bc8eda7a00a0a81cc7bed97",
+    "line": 70,
+    "statementId": "stmt-94",
+    "packageObjectId": "pkg-L70",
+    "label": "схематические населённости; точки по целым $n$",
+    "title": "clean-node схематические населённости; точки по целым $n$",
+    "initialValue": "west",
+    "finalValue": "south west",
+    "fromText": "\\node[small,anchor=west] at (4.50,4.55) {схематические населённости; точки по целым $n$};",
+    "toText": "\\node[small,anchor=south west] at (4.50,4.55) {схематические населённости; точки по целым $n$};",
+    "sha256": "2223dff4da269abeb0bbc095747245837c70cd5ebb536bc7646e6c65c95c2ee0",
+    "editedSha256": "3d8e011a21871fa465c8b23b51b0e56698f5aac80de712af9d6c4cdc83f8f1cd",
+    "sourceSpanUtf8": [
+      27556,
+      27560
+    ]
+  },
+  {
+    "key": "AK-F15_3",
+    "fixtureCommit": "070fc1fd8b77e02b9bc8eda7a00a0a81cc7bed97",
+    "line": 33,
+    "statementId": "stmt-11",
+    "packageObjectId": "pkg-L33",
+    "label": "$I_1$",
+    "title": "clean-node $I_1$",
+    "initialValue": "east",
+    "finalValue": "south east",
+    "fromText": "\\node[txt,anchor=east] at (-2.80,-1.05) {$I_1$};",
+    "toText": "\\node[txt,anchor=south east] at (-2.80,-1.05) {$I_1$};",
+    "sha256": "df2fa7e98623d6d56a758bf324ae45ad92f24598ba8b3471552c01ebdc65754c",
+    "editedSha256": "f38d8e81e8ce721e024d8dd635baae76a0a2d2b374cc313e5c85e6fe0fd4bfce",
+    "sourceSpanUtf8": [
+      1691,
+      1695
+    ]
+  },
+  {
+    "key": "AK-F15_12",
+    "fixtureCommit": "070fc1fd8b77e02b9bc8eda7a00a0a81cc7bed97",
+    "line": 22,
+    "statementId": "stmt-3",
+    "packageObjectId": "pkg-L22",
+    "label": "$P$",
+    "title": "clean-node $P$",
+    "initialValue": "south",
+    "finalValue": "south east",
+    "fromText": "\\node[lab,anchor=south] at (3.24,2.45) {$P$};",
+    "toText": "\\node[lab,anchor=south east] at (3.24,2.45) {$P$};",
+    "sha256": "a75865b1520448bd74d792cd30508d8325c2c27a324224b4913147e7047ad5a0",
+    "editedSha256": "eef853843b5409d0ceb75e3cc1faff3d9079aeda2e2636dc1c90066125dd95c3",
+    "sourceSpanUtf8": [
+      31367,
+      31372
+    ]
+  },
+  {
+    "key": "AK-F17_4",
+    "fixtureCommit": "070fc1fd8b77e02b9bc8eda7a00a0a81cc7bed97",
+    "line": 44,
+    "statementId": "stmt-23",
+    "packageObjectId": "pkg-L44",
+    "label": "$\\delta y$",
+    "title": "clean-node $\\delta y$",
+    "initialValue": "west",
+    "finalValue": "south west",
+    "fromText": "\\node[lab,anchor=west] at (3.57200,7.98000) {$\\delta y$};",
+    "toText": "\\node[lab,anchor=south west] at (3.57200,7.98000) {$\\delta y$};",
+    "sha256": "831331ed2c7160e3ee6defe3f05109045d59ebc4e4c1982382c477500a826115",
+    "editedSha256": "608e7c5c4dc9518bc7189d38fdeb9ec5be36735d1d9065a669acc4c1ab1de153",
+    "sourceSpanUtf8": [
+      3139,
+      3143
+    ]
+  },
+  {
+    "key": "AK-F19_2",
+    "fixtureCommit": "070fc1fd8b77e02b9bc8eda7a00a0a81cc7bed97",
+    "line": 43,
+    "statementId": "stmt-14",
+    "packageObjectId": "pkg-L43",
+    "label": "$A$",
+    "title": "clean-node $A$",
+    "initialValue": "north west",
+    "finalValue": "west",
+    "fromText": "\\node[txt,anchor=north west] at (6.60,3.64) {$A$};",
+    "toText": "\\node[txt,anchor=west] at (6.60,3.64) {$A$};",
+    "sha256": "9ca60e846cc7c0c2ac3e89ba1a92743e550a60819d8aebef8ec6c1e71536efc9",
+    "editedSha256": "873d45cd9e8d8458f3f38910a8052cea5746cca30f94d700213b40ac6a2f99da",
+    "sourceSpanUtf8": [
+      2266,
+      2276
+    ]
+  },
+  {
+    "key": "AK-F20_1",
+    "fixtureCommit": "070fc1fd8b77e02b9bc8eda7a00a0a81cc7bed97",
+    "line": 31,
+    "statementId": "stmt-16",
+    "packageObjectId": "pkg-L31",
+    "label": "$F(T)\\propto e^{-E_i/kT}/T$",
+    "title": "clean-node $F(T)\\propto e^{-E_i/kT}/T$",
+    "initialValue": "west",
+    "finalValue": "south west",
+    "fromText": "\\node[small,anchor=west] at (5.3,1.10) {$F(T)\\propto e^{-E_i/kT}/T$};",
+    "toText": "\\node[small,anchor=south west] at (5.3,1.10) {$F(T)\\propto e^{-E_i/kT}/T$};",
+    "sha256": "abcac5112353a2f11a9cfeed08ff642f6e1eab98a558fbd917d3ce397ab76db0",
+    "editedSha256": "8202e79b1d18680697bc14f57bdab6bbfcad5d2e6577e8f457fd75268a91df8c",
+    "sourceSpanUtf8": [
+      26007,
+      26011
+    ]
+  }
+]

@@ -1,0 +1,919 @@
+{
+  "scope": "LOCAL_XELATEX_ONLY",
+  "status": "PASS",
+  "fixture_manifest_sha256": "5f3df7c889db5a259b10b61569abe1d7ee3195ec6b29ec47bd1f7e3a7f7433e4",
+  "cases": {
+    "AK-F12_5": {
+      "moved_glyphs": "схематическиенаселённости;точкипоцелымn",
+      "glyphs_shifted": 39,
+      "occurrence": null,
+      "label_font_version": "2.015",
+      "delta_xy_bp": [
+        0.0,
+        -6.02899
+      ],
+      "target_relative_glyphs": [
+        [
+          "NotoSerif-Regular",
+          10.4608,
+          ";",
+          [
+            267.63209,
+            -122.05753
+          ]
+        ],
+        [
+          "NotoSerif-Regular",
+          10.4608,
+          "а",
+          [
+            136.60009,
+            -122.05753
+          ]
+        ],
+        [
+          "NotoSerif-Regular",
+          10.4608,
+          "а",
+          [
+            201.10139,
+            -122.05753
+          ]
+        ],
+        [
+          "NotoSerif-Regular",
+          10.4608,
+          "е",
+          [
+            122.37341,
+            -122.05753
+          ]
+        ],
+        [
+          "NotoSerif-Regular",
+          10.4608,
+          "е",
+          [
+            161.77925,
+            -122.05753
+          ]
+        ],
+        [
+          "NotoSerif-Regular",
+          10.4608,
+          "е",
+          [
+            185.77632,
+            -122.05753
+          ]
+        ],
+        [
+          "NotoSerif-Regular",
+          10.4608,
+          "е",
+          [
+            212.21077,
+            -122.05753
+          ]
+        ],
+        [
+          "NotoSerif-Regular",
+          10.4608,
+          "е",
+          [
+            330.09352,
+            -122.05753
+          ]
+        ],
+        [
+          "NotoSerif-Regular",
+          10.4608,
+          "и",
+          [
+            148.10698,
+            -122.05753
+          ]
+        ],
+        [
+          "NotoSerif-Regular",
+          10.4608,
+          "и",
+          [
+            178.71528,
+            -122.05753
+          ]
+        ],
+        [
+          "NotoSerif-Regular",
+          10.4608,
+          "и",
+          [
+            260.57106,
+            -122.05753
+          ]
+        ],
+        [
+          "NotoSerif-Regular",
+          10.4608,
+          "и",
+          [
+            297.73829,
+            -122.05753
+          ]
+        ],
+        [
+          "NotoSerif-Regular",
+          10.4608,
+          "к",
+          [
+            172.52249,
+            -122.05753
+          ]
+        ],
+        [
+          "NotoSerif-Regular",
+          10.4608,
+          "к",
+          [
+            291.54548,
+            -122.05753
+          ]
+        ],
+        [
+          "NotoSerif-Regular",
+          10.4608,
+          "л",
+          [
+            217.80729,
+            -122.05753
+          ]
+        ],
+        [
+          "NotoSerif-Regular",
+          10.4608,
+          "л",
+          [
+            335.69007,
+            -122.05753
+          ]
+        ],
+        [
+          "NotoSerif-Regular",
+          10.4608,
+          "м",
+          [
+            127.96994,
+            -122.05753
+          ]
+        ],
+        [
+          "NotoSerif-Regular",
+          10.4608,
+          "м",
+          [
+            350.68037,
+            -122.05753
+          ]
+        ],
+        [
+          "NotoSerif-Regular",
+          10.4608,
+          "н",
+          [
+            194.09266,
+            -122.05753
+          ]
+        ],
+        [
+          "NotoSerif-Regular",
+          10.4608,
+          "н",
+          [
+            229.8163,
+            -122.05753
+          ]
+        ],
+        [
+          "NotoSerif-Regular",
+          10.4608,
+          "н",
+          [
+            236.82502,
+            -122.05753
+          ]
+        ],
+        [
+          "NotoSerif-Regular",
+          10.4608,
+          "о",
+          [
+            243.83375,
+            -122.05753
+          ]
+        ],
+        [
+          "NotoSerif-Regular",
+          10.4608,
+          "о",
+          [
+            278.88792,
+            -122.05753
+          ]
+        ],
+        [
+          "NotoSerif-Regular",
+          10.4608,
+          "о",
+          [
+            314.42326,
+            -122.05753
+          ]
+        ],
+        [
+          "NotoSerif-Regular",
+          10.4608,
+          "п",
+          [
+            307.51912,
+            -122.05753
+          ]
+        ],
+        [
+          "NotoSerif-Regular",
+          10.4608,
+          "с",
+          [
+            111.18036,
+            -122.05753
+          ]
+        ],
+        [
+          "NotoSerif-Regular",
+          10.4608,
+          "с",
+          [
+            167.37577,
+            -122.05753
+          ]
+        ],
+        [
+          "NotoSerif-Regular",
+          10.4608,
+          "с",
+          [
+            207.06405,
+            -122.05753
+          ]
+        ],
+        [
+          "NotoSerif-Regular",
+          10.4608,
+          "с",
+          [
+            249.88011,
+            -122.05753
+          ]
+        ],
+        [
+          "NotoSerif-Regular",
+          10.4608,
+          "т",
+          [
+            142.56276,
+            -122.05753
+          ]
+        ],
+        [
+          "NotoSerif-Regular",
+          10.4608,
+          "т",
+          [
+            255.02681,
+            -122.05753
+          ]
+        ],
+        [
+          "NotoSerif-Regular",
+          10.4608,
+          "т",
+          [
+            273.3437,
+            -122.05753
+          ]
+        ],
+        [
+          "NotoSerif-Regular",
+          10.4608,
+          "х",
+          [
+            116.32707,
+            -122.05753
+          ]
+        ],
+        [
+          "NotoSerif-Regular",
+          10.4608,
+          "ц",
+          [
+            323.1894,
+            -122.05753
+          ]
+        ],
+        [
+          "NotoSerif-Regular",
+          10.4608,
+          "ч",
+          [
+            155.16801,
+            -122.05753
+          ]
+        ],
+        [
+          "NotoSerif-Regular",
+          10.4608,
+          "ч",
+          [
+            284.93425,
+            -122.05753
+          ]
+        ],
+        [
+          "NotoSerif-Regular",
+          10.4608,
+          "ы",
+          [
+            342.10255,
+            -122.05753
+          ]
+        ],
+        [
+          "NotoSerif-Regular",
+          10.4608,
+          "ё",
+          [
+            224.21977,
+            -122.05753
+          ]
+        ],
+        [
+          "STIXTwoMath-Regular",
+          10.4608,
+          "𝑛",
+          [
+            362.03035,
+            -122.05753
+          ]
+        ]
+      ],
+      "normalization_shift_bp": [
+        0.0,
+        0.0
+      ],
+      "page_frames_bp": [
+        [
+          0.0,
+          0.0,
+          381.9700012207031,
+          166.9499969482422
+        ],
+        [
+          0.0,
+          0.0,
+          381.9700012207031,
+          166.9499969482422
+        ],
+        [
+          0.0,
+          0.0,
+          381.9700012207031,
+          166.9499969482422
+        ]
+      ],
+      "unchanged_vectors": 52,
+      "unchanged_other_glyphs": 13,
+      "undo_exact_geometry_text_raster": true,
+      "pdf_sha256": {
+        "before": "b7d242ecd6399f33a8f4f05d1046bcbe54f47df7454429ffa45bd04bf2158e41",
+        "edited": "3a121e94ebd4bba9499e2ea6430f2969f4576c3e0193eb2e836e4862984c2ed6",
+        "undo": "adc78a320ea9388f2a81d476a6e8a2e91613e05f8ae5a0eec3d6a776a709f940"
+      },
+      "phases": {
+        "before": {
+          "source_sha256": "2223dff4da269abeb0bbc095747245837c70cd5ebb536bc7646e6c65c95c2ee0",
+          "pdf_sha256": "b7d242ecd6399f33a8f4f05d1046bcbe54f47df7454429ffa45bd04bf2158e41",
+          "fls_sha256": "d3487ba41ed9e2e6742da5e27d3289dab8fbbb8243e51a13ddf5634aab03e5d5"
+        },
+        "edited": {
+          "source_sha256": "3d8e011a21871fa465c8b23b51b0e56698f5aac80de712af9d6c4cdc83f8f1cd",
+          "pdf_sha256": "3a121e94ebd4bba9499e2ea6430f2969f4576c3e0193eb2e836e4862984c2ed6",
+          "fls_sha256": "72e1a963b25c26b451d9f525d8e6fec850857e33b781b18dfba5903bc04eca74"
+        },
+        "undo": {
+          "source_sha256": "2223dff4da269abeb0bbc095747245837c70cd5ebb536bc7646e6c65c95c2ee0",
+          "pdf_sha256": "adc78a320ea9388f2a81d476a6e8a2e91613e05f8ae5a0eec3d6a776a709f940",
+          "fls_sha256": "2b39a2acbe1880ae44aaa3951f23e1377c860424a447e392a8e8352586e838a9"
+        }
+      }
+    },
+    "AK-F15_3": {
+      "moved_glyphs": "I1",
+      "glyphs_shifted": 2,
+      "occurrence": {
+        "total": 3,
+        "rank_from_left": 1
+      },
+      "label_font_version": null,
+      "delta_xy_bp": [
+        0.0,
+        -6.04601
+      ],
+      "target_relative_glyphs": [
+        [
+          "STIXTwoMath-Regular",
+          7.6712,
+          "1",
+          [
+            4.22312,
+            34.51501
+          ]
+        ],
+        [
+          "STIXTwoMath-Regular",
+          10.9589,
+          "𝐼",
+          [
+            0.46412,
+            32.21301
+          ]
+        ]
+      ],
+      "normalization_shift_bp": [
+        0.0,
+        0.0
+      ],
+      "page_frames_bp": [
+        [
+          0.0,
+          0.0,
+          191.4600067138672,
+          246.38999938964844
+        ],
+        [
+          0.0,
+          0.0,
+          191.4600067138672,
+          246.38999938964844
+        ],
+        [
+          0.0,
+          0.0,
+          191.4600067138672,
+          246.38999938964844
+        ]
+      ],
+      "unchanged_vectors": 23,
+      "unchanged_other_glyphs": 4,
+      "undo_exact_geometry_text_raster": true,
+      "pdf_sha256": {
+        "before": "75e497a525157a056a62c63304fef355e1b6551ddf8582e1c1ff764b3e8a9527",
+        "edited": "00ff22e5b775a3d5fd18d13c1cf7a106879ae042be2fca0019c09d249f4beaef",
+        "undo": "61ce47694e9a204d2c0ba5be72b97c5ad93b981773fe266ec8f555933a12236b"
+      },
+      "phases": {
+        "before": {
+          "source_sha256": "df2fa7e98623d6d56a758bf324ae45ad92f24598ba8b3471552c01ebdc65754c",
+          "pdf_sha256": "75e497a525157a056a62c63304fef355e1b6551ddf8582e1c1ff764b3e8a9527",
+          "fls_sha256": "8ef978a2eb68a6dbb23abc63b3ee4871cb6d7d4caa70994604585823b6202e5e"
+        },
+        "edited": {
+          "source_sha256": "f38d8e81e8ce721e024d8dd635baae76a0a2d2b374cc313e5c85e6fe0fd4bfce",
+          "pdf_sha256": "00ff22e5b775a3d5fd18d13c1cf7a106879ae042be2fca0019c09d249f4beaef",
+          "fls_sha256": "227328f2f74cfe11152b1f77e332d3deb70225b67e5f9c3bccbabbbe4eee7b8e"
+        },
+        "undo": {
+          "source_sha256": "df2fa7e98623d6d56a758bf324ae45ad92f24598ba8b3471552c01ebdc65754c",
+          "pdf_sha256": "61ce47694e9a204d2c0ba5be72b97c5ad93b981773fe266ec8f555933a12236b",
+          "fls_sha256": "250d1efd5df058f5f1064a43d1d2eeb56a59d09acad0b895b6ef42812d4225f6"
+        }
+      }
+    },
+    "AK-F15_12": {
+      "moved_glyphs": "P",
+      "glyphs_shifted": 1,
+      "occurrence": {
+        "total": 2,
+        "rank_from_left": 1
+      },
+      "label_font_version": null,
+      "delta_xy_bp": [
+        -5.30399,
+        0.0
+      ],
+      "target_relative_glyphs": [
+        [
+          "STIXTwoMath-Regular",
+          11.9552,
+          "𝑃",
+          [
+            83.12983,
+            -55.8351
+          ]
+        ]
+      ],
+      "normalization_shift_bp": [
+        0.0,
+        0.0
+      ],
+      "page_frames_bp": [
+        [
+          0.0,
+          0.0,
+          363.989990234375,
+          211.58999633789062
+        ],
+        [
+          0.0,
+          0.0,
+          363.989990234375,
+          211.58999633789062
+        ],
+        [
+          0.0,
+          0.0,
+          363.989990234375,
+          211.58999633789062
+        ]
+      ],
+      "unchanged_vectors": 10,
+      "unchanged_other_glyphs": 37,
+      "undo_exact_geometry_text_raster": true,
+      "pdf_sha256": {
+        "before": "56059bcfd2eab7288308deafe87036ae4a5de8866b0c441591e032b16371c0c3",
+        "edited": "12c0718a24cc197bacc362ac7e632086f22ddc150605a7399e49080aa39ab9ee",
+        "undo": "1d693bf11b4fb3113c14982b0a6ddeb031a4ca9b4ce892a823094adef5dd5003"
+      },
+      "phases": {
+        "before": {
+          "source_sha256": "a75865b1520448bd74d792cd30508d8325c2c27a324224b4913147e7047ad5a0",
+          "pdf_sha256": "56059bcfd2eab7288308deafe87036ae4a5de8866b0c441591e032b16371c0c3",
+          "fls_sha256": "0c1bafb80a98849875d6f4ca2198b8959ccbe0f056fad3785b590af94e48ce70"
+        },
+        "edited": {
+          "source_sha256": "eef853843b5409d0ceb75e3cc1faff3d9079aeda2e2636dc1c90066125dd95c3",
+          "pdf_sha256": "12c0718a24cc197bacc362ac7e632086f22ddc150605a7399e49080aa39ab9ee",
+          "fls_sha256": "3fc08d9a2cd8d0e460ec1cbd0853ae71cffc59132c25f0709507156331d049a0"
+        },
+        "undo": {
+          "source_sha256": "a75865b1520448bd74d792cd30508d8325c2c27a324224b4913147e7047ad5a0",
+          "pdf_sha256": "1d693bf11b4fb3113c14982b0a6ddeb031a4ca9b4ce892a823094adef5dd5003",
+          "fls_sha256": "f830e35a736e4808989bf53e768575441e6edd733019f79baa1e62a227f5c867"
+        }
+      }
+    },
+    "AK-F17_4": {
+      "moved_glyphs": "δy",
+      "glyphs_shifted": 2,
+      "occurrence": {
+        "total": 4,
+        "rank_from_left": 1
+      },
+      "label_font_version": null,
+      "delta_xy_bp": [
+        0.0,
+        -7.35301
+      ],
+      "target_relative_glyphs": [
+        [
+          "STIXTwoMath-Regular",
+          11.9552,
+          "𝑦",
+          [
+            93.94493,
+            132.30301
+          ]
+        ],
+        [
+          "STIXTwoMath-Regular",
+          11.9552,
+          "𝛿",
+          [
+            87.51303,
+            132.30301
+          ]
+        ]
+      ],
+      "normalization_shift_bp": [
+        0.0,
+        0.0
+      ],
+      "page_frames_bp": [
+        [
+          0.0,
+          0.0,
+          238.3800048828125,
+          438.4100036621094
+        ],
+        [
+          0.0,
+          0.0,
+          238.3800048828125,
+          438.4100036621094
+        ],
+        [
+          0.0,
+          0.0,
+          238.3800048828125,
+          438.4100036621094
+        ]
+      ],
+      "unchanged_vectors": 35,
+      "unchanged_other_glyphs": 9,
+      "undo_exact_geometry_text_raster": true,
+      "pdf_sha256": {
+        "before": "acf92718d2bb3448a81d82c4df4b85df116d00cd36f6683ae01a679973c060f6",
+        "edited": "82789628381c011de9a7d02c80f8198b14fb4f5fe333ff3b61b72bb98af97918",
+        "undo": "f8bda6780115fdd9b8ec140f381bec5c04c6100d581db192a74d7f7dc516e923"
+      },
+      "phases": {
+        "before": {
+          "source_sha256": "831331ed2c7160e3ee6defe3f05109045d59ebc4e4c1982382c477500a826115",
+          "pdf_sha256": "acf92718d2bb3448a81d82c4df4b85df116d00cd36f6683ae01a679973c060f6",
+          "fls_sha256": "432fc1e38f58ea4ed446669e9f814f76478813f0609374438ba7e76b7db20bcb"
+        },
+        "edited": {
+          "source_sha256": "608e7c5c4dc9518bc7189d38fdeb9ec5be36735d1d9065a669acc4c1ab1de153",
+          "pdf_sha256": "82789628381c011de9a7d02c80f8198b14fb4f5fe333ff3b61b72bb98af97918",
+          "fls_sha256": "318dff76373d43bcb79f8caf9def42c195c809acf6874a80bcd8bd6f2f331427"
+        },
+        "undo": {
+          "source_sha256": "831331ed2c7160e3ee6defe3f05109045d59ebc4e4c1982382c477500a826115",
+          "pdf_sha256": "f8bda6780115fdd9b8ec140f381bec5c04c6100d581db192a74d7f7dc516e923",
+          "fls_sha256": "bad6a7de4a8a08a692b8ee5fef34a1e20665853e93fc78302328406709379d97"
+        }
+      }
+    },
+    "AK-F19_2": {
+      "moved_glyphs": "A",
+      "glyphs_shifted": 1,
+      "occurrence": {
+        "total": 1,
+        "rank_from_left": 1
+      },
+      "label_font_version": null,
+      "delta_xy_bp": [
+        0.0,
+        -4.917
+      ],
+      "target_relative_glyphs": [
+        [
+          "STIXTwoMath-Regular",
+          10.9589,
+          "𝐴",
+          [
+            179.31095,
+            -84.72057
+          ]
+        ]
+      ],
+      "normalization_shift_bp": [
+        0.0,
+        0.0
+      ],
+      "page_frames_bp": [
+        [
+          0.0,
+          0.0,
+          242.27999877929688,
+          229.85000610351562
+        ],
+        [
+          0.0,
+          0.0,
+          242.27999877929688,
+          229.85000610351562
+        ],
+        [
+          0.0,
+          0.0,
+          242.27999877929688,
+          229.85000610351562
+        ]
+      ],
+      "unchanged_vectors": 18,
+      "unchanged_other_glyphs": 7,
+      "undo_exact_geometry_text_raster": true,
+      "pdf_sha256": {
+        "before": "a1529cb6b9bc2f6db287fd271602ec7e91940d63959227af40b192907e1db2a5",
+        "edited": "fa00d68ce21748e276fb232088ca28f327cda952099834faca32a22f16508307",
+        "undo": "81d86e845c30f848d31964b67975c31bd3f2215a1e665685ab3e0a13c1accdb4"
+      },
+      "phases": {
+        "before": {
+          "source_sha256": "9ca60e846cc7c0c2ac3e89ba1a92743e550a60819d8aebef8ec6c1e71536efc9",
+          "pdf_sha256": "a1529cb6b9bc2f6db287fd271602ec7e91940d63959227af40b192907e1db2a5",
+          "fls_sha256": "f9b721407d848973ad4610d04ed780f5fcddd6afee4f4ca14f69720891d808c0"
+        },
+        "edited": {
+          "source_sha256": "873d45cd9e8d8458f3f38910a8052cea5746cca30f94d700213b40ac6a2f99da",
+          "pdf_sha256": "fa00d68ce21748e276fb232088ca28f327cda952099834faca32a22f16508307",
+          "fls_sha256": "9528ef93a0f922fb342dbfd81a7916fd6567e553be6c816c2391500e3427ac86"
+        },
+        "undo": {
+          "source_sha256": "9ca60e846cc7c0c2ac3e89ba1a92743e550a60819d8aebef8ec6c1e71536efc9",
+          "pdf_sha256": "81d86e845c30f848d31964b67975c31bd3f2215a1e665685ab3e0a13c1accdb4",
+          "fls_sha256": "491725a8f645471cfbfa5840a8ed8dd8fe08ae6cfa532448c46f1f9766d1da5c"
+        }
+      }
+    },
+    "AK-F20_1": {
+      "moved_glyphs": "F(T)∝e−Ei/kT/T",
+      "glyphs_shifted": 14,
+      "occurrence": {
+        "total": 2,
+        "rank_from_left": 2
+      },
+      "label_font_version": null,
+      "delta_xy_bp": [
+        0.0,
+        -6.97801
+      ],
+      "target_relative_glyphs": [
+        [
+          "STIXTwoMath-Regular",
+          5.2304,
+          "𝑖",
+          [
+            183.89235,
+            -13.23599
+          ]
+        ],
+        [
+          "STIXTwoMath-Regular",
+          7.3225,
+          "/",
+          [
+            186.45136,
+            -14.774
+          ]
+        ],
+        [
+          "STIXTwoMath-Regular",
+          7.3225,
+          "−",
+          [
+            172.94536,
+            -14.774
+          ]
+        ],
+        [
+          "STIXTwoMath-Regular",
+          7.3225,
+          "𝐸",
+          [
+            178.59833,
+            -14.774
+          ]
+        ],
+        [
+          "STIXTwoMath-Regular",
+          7.3225,
+          "𝑇",
+          [
+            194.05944,
+            -14.774
+          ]
+        ],
+        [
+          "STIXTwoMath-Regular",
+          7.3225,
+          "𝑘",
+          [
+            189.5561,
+            -14.774
+          ]
+        ],
+        [
+          "STIXTwoMath-Regular",
+          10.4608,
+          "(",
+          [
+            140.62551,
+            -11.008
+          ]
+        ],
+        [
+          "STIXTwoMath-Regular",
+          10.4608,
+          ")",
+          [
+            151.42104,
+            -11.008
+          ]
+        ],
+        [
+          "STIXTwoMath-Regular",
+          10.4608,
+          "/",
+          [
+            200.04236,
+            -11.008
+          ]
+        ],
+        [
+          "STIXTwoMath-Regular",
+          10.4608,
+          "∝",
+          [
+            158.06365,
+            -11.008
+          ]
+        ],
+        [
+          "STIXTwoMath-Regular",
+          10.4608,
+          "𝐹",
+          [
+            133.85735,
+            -11.008
+          ]
+        ],
+        [
+          "STIXTwoMath-Regular",
+          10.4608,
+          "𝑇",
+          [
+            144.36,
+            -11.008
+          ]
+        ],
+        [
+          "STIXTwoMath-Regular",
+          10.4608,
+          "𝑇",
+          [
+            204.08022,
+            -11.008
+          ]
+        ],
+        [
+          "STIXTwoMath-Regular",
+          10.4608,
+          "𝑒",
+          [
+            168.50353,
+            -11.008
+          ]
+        ]
+      ],
+      "normalization_shift_bp": [
+        0.0,
+        0.0
+      ],
+      "page_frames_bp": [
+        [
+          0.0,
+          0.0,
+          257.239990234375,
+          166.6199951171875
+        ],
+        [
+          0.0,
+          0.0,
+          257.239990234375,
+          166.6199951171875
+        ],
+        [
+          0.0,
+          0.0,
+          257.239990234375,
+          166.6199951171875
+        ]
+      ],
+      "unchanged_vectors": 13,
+      "unchanged_other_glyphs": 30,
+      "undo_exact_geometry_text_raster": true,
+      "pdf_sha256": {
+        "before": "f94ae69a764f16e43fe0405a9a51994c43d874d9977e2bd1053a6c381ea9647a",
+        "edited": "dbfd37c5003e0ef8c83c12025da6d54a4f49ebf72fd991e9656ad951dbb45a50",
+        "undo": "3ce47e5ec3a89aea35968e1e57664127686a0f33c9df3f10493eb03aed01a57e"
+      },
+      "phases": {
+        "before": {
+          "source_sha256": "abcac5112353a2f11a9cfeed08ff642f6e1eab98a558fbd917d3ce397ab76db0",
+          "pdf_sha256": "f94ae69a764f16e43fe0405a9a51994c43d874d9977e2bd1053a6c381ea9647a",
+          "fls_sha256": "b163dfe848c10b3dd85d6c7e8de9d73520b0dc1575152936b8678fa484ffbf42"
+        },
+        "edited": {
+          "source_sha256": "8202e79b1d18680697bc14f57bdab6bbfcad5d2e6577e8f457fd75268a91df8c",
+          "pdf_sha256": "dbfd37c5003e0ef8c83c12025da6d54a4f49ebf72fd991e9656ad951dbb45a50",
+          "fls_sha256": "b519e57950a266044b9b2d6888f79f158a327b46336ecf56e8926431440b7d2d"
+        },
+        "undo": {
+          "source_sha256": "abcac5112353a2f11a9cfeed08ff642f6e1eab98a558fbd917d3ce397ab76db0",
+          "pdf_sha256": "3ce47e5ec3a89aea35968e1e57664127686a0f33c9df3f10493eb03aed01a57e",
+          "fls_sha256": "999775632e50451ec2143a3bf2f487c08cb39a690867d59c6fe8f30a2141e2aa"
+        }
+      }
+    }
+  }
+}
