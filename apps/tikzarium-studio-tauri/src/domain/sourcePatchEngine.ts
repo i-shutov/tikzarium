@@ -291,6 +291,22 @@ export interface PdfUnderlayRenderResponse {
   dependenciesCount?: number;
   dependencyHashesVerified?: boolean;
   recordedProjectInputs?: string[];
+  buildReceipt?: {
+    id: string;
+    sourceSha256: string;
+    pdfSha256: string;
+    revision: number;
+    engine: string;
+    engineExecutable: string;
+    engineVersion: string | null;
+    sourcePath: string | null;
+    projectRoot: string | null;
+    texinputsDir: string | null;
+    telemetryDriver: boolean;
+    shellEscape: boolean;
+    dpi: number;
+    inputs: { path: string; sha256: string }[] | null;
+  };
   errorRu?: string;
 }
 

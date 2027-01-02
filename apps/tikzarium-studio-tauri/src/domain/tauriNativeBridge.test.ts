@@ -270,6 +270,12 @@ test('tauriExportAuthoritativePdf exports current PDF via tz_export_pdf and retu
     dataEvidence,
   });
   assert.deepEqual(calls.at(-1)?.args?.dataEvidence, dataEvidence);
+  await tauriExportAuthoritativePdf(pdfB64, 'diagram.pdf', sha, sha, okGlobal, {
+    isCurrent: () => true,
+    buildReceiptId: 'tex-7',
+  });
+  assert.equal(calls.at(-1)?.args?.buildReceiptId, 'tex-7');
+  assert.equal(calls.at(-1)?.args?.dataEvidence, undefined);
 });
 
 test('tauriScanScientificSource and tauriPlanScientificLiteralEdit use exact Tauri v2 camelCase IPC args', async () => {

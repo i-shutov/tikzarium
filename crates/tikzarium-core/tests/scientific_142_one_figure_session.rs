@@ -210,6 +210,7 @@ fn native_build_artifact_bytes_are_preserved_without_export_or_second_renderer()
     // BuildService is independently exercised with XeLaTeX in CI. Here we
     // test its actual Rust response shape, not claim a rendered scientific PDF.
     let artifact = BuildArtifact {
+        engine_version: "test fixture".to_owned(),
         pdf: pdf_bytes.to_vec(),
         log: String::new(),
         dependencies: Vec::new(),

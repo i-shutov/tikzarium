@@ -1,5 +1,6 @@
 //! Состояние Tauri-сессий, общие DTO, runtime info, растеризация превью и таргетная отмена сборок.
 
+use super::pdf_build_receipt::{PdfBuildReceipt, PdfBuildReceipts};
 use crate::session_store::DocumentSessionStore;
 use notify::RecommendedWatcher;
 use serde::{Deserialize, Serialize};
@@ -25,6 +26,7 @@ pub struct StudioSessionInner {
     pub active_typst_build: Arc<TypstBuildService>,
     pub active_plantuml_build: Arc<PlantUmlBuildService>,
     pub active_bpmn_build: Arc<BuildService>,
+    pub(super) pdf_build_receipts: PdfBuildReceipts,
     pub fs_watchers: HashMap<String, RecommendedWatcher>,
 }
 
@@ -37,6 +39,7 @@ impl Default for StudioSessionInner {
             active_typst_build: Arc::new(TypstBuildService::new()),
             active_plantuml_build: Arc::new(PlantUmlBuildService::new()),
             active_bpmn_build: Arc::new(BuildService::new()),
+            pdf_build_receipts: PdfBuildReceipts::default(),
             fs_watchers: HashMap::new(),
         }
     }
@@ -162,6 +165,8 @@ pub struct PdfUnderlayRenderResponse {
     /// Project-relative author inputs confirmed by a complete, verified recorder.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub recorded_project_inputs: Option<Vec<String>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(super) build_receipt: Option<PdfBuildReceipt>,
     pub error_ru: Option<String>,
 }
 

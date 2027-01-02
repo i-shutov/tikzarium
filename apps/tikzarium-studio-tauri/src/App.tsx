@@ -2004,6 +2004,15 @@ export default function App() {
     const b64 = pdfUnderlayResponse.pdfBase64!;
     const stem = filename.replace(/\.(tex|tikz)$/i, '') || 'figure';
     if (isTauriRuntime() && builtSha) {
+      const buildReceipt = pdfUnderlayResponse.buildReceipt;
+      if (!buildReceipt?.id) {
+        setToastBanner('Экспорт PDF отклонён: квитанция сборки отсутствует. Пересоберите рисунок.');
+        return;
+      }
+      if (buildReceipt.inputs === null) {
+        setToastBanner('Экспорт PDF отклонён: входы сборки не подтверждены. Пересоберите рисунок.');
+        return;
+      }
       if (pdfExportInFlightRef.current) return;
       const epoch = documentEpochRef.current;
       const isCurrent = () => {
@@ -2021,8 +2030,7 @@ export default function App() {
         undefined,
         {
           isCurrent,
-          dataEvidence: Object.keys(builtDataDepHashes).length > 0
-            ? { baseDir: dataDepBaseDir, builtHashes: builtDataDepHashes } : undefined,
+          buildReceiptId: buildReceipt.id,
         }
       )
         .then((res) => {
@@ -2035,9 +2043,12 @@ export default function App() {
         })
         .catch((err) => {
           if (documentEpochRef.current !== epoch) return;
-          setToastBanner(`Ошибка экспорта PDF: ${err instanceof Error ? err.message : String(err)}`);
-          if (isCurrent() && Object.keys(builtDataDepHashes).length > 0) {
-            void handleRefreshDataDependencies();
+          const message = err instanceof Error ? err.message : String(err);
+          setToastBanner(`Ошибка экспорта PDF: ${message}`);
+          if (isCurrent() && (message.includes('Экспорт PDF отклонён: вход сборки') ||
+              message.includes('Экспорт PDF отклонён: квитанция сборки отсутствует'))) {
+            setBuiltSource(null);
+            if (Object.keys(builtDataDepHashes).length > 0) void handleRefreshDataDependencies();
           }
         })
         .finally(() => {

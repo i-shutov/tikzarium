@@ -712,6 +712,7 @@ export async function tauriExportAuthoritativePdf(
   recheck?: {
     isCurrent: () => boolean;
     dataEvidence?: { baseDir: string | null; builtHashes: Record<string, string> };
+    buildReceiptId?: string;
   }
 ): Promise<TauriExportPdfResult | null> {
   if (!pdfBase64.trim() || !expectedSourceSha256 || expectedSourceSha256 !== builtSourceSha256) {
@@ -740,6 +741,7 @@ export async function tauriExportAuthoritativePdf(
       expectedSourceSha256,
       builtSourceSha256,
       ...(recheck?.dataEvidence ? { dataEvidence: recheck.dataEvidence } : {}),
+      ...(recheck?.buildReceiptId ? { buildReceiptId: recheck.buildReceiptId } : {}),
     },
     explicitGlobal
   );

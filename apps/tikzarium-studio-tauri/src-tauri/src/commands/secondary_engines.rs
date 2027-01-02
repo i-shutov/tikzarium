@@ -247,6 +247,7 @@ pub async fn tz_render_asymptote(
                     dependencies_count: 0,
                     dependency_hashes_verified: false,
                     recorded_project_inputs: None,
+                    build_receipt: None,
                     error_ru: raster_err,
                 }
             }
@@ -456,6 +457,7 @@ pub async fn tz_render_typst(
                     dependencies_count: 0,
                     dependency_hashes_verified: false,
                     recorded_project_inputs: None,
+                    build_receipt: None,
                     error_ru: raster_err,
                 }
             }

@@ -5,6 +5,7 @@ use super::{
     PgfAnchorCmDto, PgfAxisTelemetryDto, PgfNodeTelemetryDto, StudioTauriState,
     TEX_BUILD_CANCELLED_RU, rasterize_pdf_page_at_dpi_until_cancelled,
 };
+use super::pdf_build_receipt::{MAX_RECEIPT_INPUTS, PdfBuildReceipt, PdfReceiptInput, digest_hex};
 use crate::patch_engine::sha256_hex;
 use base64::{Engine as _, engine::general_purpose::STANDARD as BASE64};
 use sha2::{Digest, Sha256};
@@ -30,7 +31,9 @@ const TELEMETRY_LOG_NAME: &str = "telemetry.log";
 const MAX_TELEMETRY_LOG_BYTES: u64 = 16 * 1024 * 1024;
 const MAX_SNAPSHOT_FILES: usize = 512;
 const MAX_SNAPSHOT_DEPTH: usize = 6;
-const MAX_SNAPSHOT_FILE_BYTES: u64 = 32 * 1024 * 1024;
+const MAX_SNAPSHOT_ENTRIES: usize = 16_384;
+const MAX_SNAPSHOT_BYTES: u64 = 256 * 1024 * 1024;
+pub(super) const MAX_SNAPSHOT_FILE_BYTES: u64 = 32 * 1024 * 1024;
 
 #[derive(Debug, Clone)]
 pub(super) struct SnapshotProjectBaseline {
@@ -41,7 +44,7 @@ pub(super) struct SnapshotProjectBaseline {
     complete: bool,
 }
 
-fn sha256_regular_file_bounded(path: &Path, max_bytes: u64) -> Option<[u8; 32]> {
+pub(super) fn sha256_regular_file_bounded(path: &Path, max_bytes: u64) -> Option<[u8; 32]> {
     let mut file = File::open(path).ok()?;
     let before = file.metadata().ok()?;
     if !before.is_file() || before.len() > max_bytes {
@@ -62,7 +65,9 @@ fn sha256_regular_file_bounded(path: &Path, max_bytes: u64) -> Option<[u8; 32]> 
         hasher.update(&buf[..count]);
     }
     let after = fs::metadata(path).ok()?;
-    if total != before.len() || after.len() != before.len() {
+    if total != before.len() || after.len() != before.len()
+        || after.modified().ok() != before.modified().ok()
+    {
         return None;
     }
     Some(hasher.finalize().into())
@@ -72,7 +77,7 @@ fn should_skip_snapshot_dir(name: &str) -> bool {
     name == ".git" || name == "target" || name == "node_modules" || name.starts_with('.')
 }
 
-fn has_symlink_under_root(path: &Path, root: &Path) -> bool {
+pub(super) fn has_symlink_under_root(path: &Path, root: &Path) -> bool {
     let Ok(rel) = path.strip_prefix(root) else {
         return false;
     };
@@ -102,7 +107,17 @@ fn has_symlink_under_root(path: &Path, root: &Path) -> bool {
 }
 
 impl SnapshotProjectBaseline {
+    #[cfg(test)]
     pub(super) fn capture(project_root: &Path, compile_source: &Path) -> Self {
+        Self::capture_for_build(project_root, compile_source, false, || false)
+    }
+
+    fn capture_for_build(
+        project_root: &Path,
+        compile_source: &Path,
+        in_memory_source: bool,
+        is_cancelled: impl Fn() -> bool,
+    ) -> Self {
         let project_root_spelling = if project_root.is_absolute() {
             project_root.to_path_buf()
         } else {
@@ -134,7 +149,7 @@ impl SnapshotProjectBaseline {
         let Ok(canonical_source) = compile_source.canonicalize() else {
             return baseline;
         };
-        if !canonical_source.starts_with(&canonical_root) {
+        if !in_memory_source && !canonical_source.starts_with(&canonical_root) {
             return baseline;
         }
 
@@ -142,6 +157,8 @@ impl SnapshotProjectBaseline {
         baseline.canonical_source = Some(canonical_source.clone());
         baseline.complete = true;
 
+        let mut budget = MAX_SNAPSHOT_BYTES;
+        let mut visited = 0;
         let mut pending = vec![(canonical_root, 0_usize)];
         while let Some((dir, depth)) = pending.pop() {
             let Ok(entries) = fs::read_dir(&dir) else {
@@ -149,6 +166,11 @@ impl SnapshotProjectBaseline {
                 return baseline;
             };
             for entry in entries {
+                visited += 1;
+                if visited > MAX_SNAPSHOT_ENTRIES || is_cancelled() {
+                    baseline.complete = false;
+                    return baseline;
+                }
                 let Ok(entry) = entry else {
                     baseline.complete = false;
                     return baseline;
@@ -177,16 +199,17 @@ impl SnapshotProjectBaseline {
                     continue;
                 }
                 if baseline.pre_hashes.len() >= MAX_SNAPSHOT_FILES
-                    || meta.len() > MAX_SNAPSHOT_FILE_BYTES
+                    || meta.len() > MAX_SNAPSHOT_FILE_BYTES.min(budget)
                 {
                     baseline.complete = false;
                     return baseline;
                 }
-                let Some(digest) = sha256_regular_file_bounded(&path, MAX_SNAPSHOT_FILE_BYTES)
+                let Some(digest) = sha256_regular_file_bounded(&path, meta.len())
                 else {
                     baseline.complete = false;
                     return baseline;
                 };
+                budget -= meta.len();
                 baseline.pre_hashes.insert(path, digest);
             }
         }
@@ -197,7 +220,7 @@ impl SnapshotProjectBaseline {
                 return baseline;
             }
             let Some(digest) =
-                sha256_regular_file_bounded(&canonical_source, MAX_SNAPSHOT_FILE_BYTES)
+                sha256_regular_file_bounded(&canonical_source, MAX_SNAPSHOT_FILE_BYTES.min(budget))
             else {
                 baseline.complete = false;
                 return baseline;
@@ -208,40 +231,61 @@ impl SnapshotProjectBaseline {
         baseline
     }
 
+    #[cfg(test)]
     pub(super) fn verify(
         &self,
         recorded_deps: &[PathBuf],
         recorder_complete: bool,
         temp_work_dir: &Path,
     ) -> bool {
+        self.verified_inputs(recorded_deps, recorder_complete, temp_work_dir, None, || false)
+            .is_some()
+    }
+
+    fn verified_inputs(
+        &self,
+        recorded_deps: &[PathBuf],
+        recorder_complete: bool,
+        temp_work_dir: &Path,
+        author_sha: Option<&str>,
+        is_cancelled: impl Fn() -> bool,
+    ) -> Option<Vec<PdfReceiptInput>> {
         if !self.complete || !recorder_complete {
-            return false;
+            return None;
         }
         let (Some(canonical_root), Some(canonical_source)) = (
             self.canonical_root.as_deref(),
             self.canonical_source.as_deref(),
         ) else {
-            return false;
+            return None;
         };
         let Some(expected_source_hash) = self.pre_hashes.get(canonical_source) else {
-            return false;
+            return None;
         };
+        if author_sha.is_some_and(|sha| sha != digest_hex(expected_source_hash)) {
+            return None;
+        }
         if fs::symlink_metadata(canonical_source)
             .map(|meta| meta.file_type().is_symlink() || !meta.is_file())
             .unwrap_or(true)
         {
-            return false;
+            return None;
         }
         if sha256_regular_file_bounded(canonical_source, MAX_SNAPSHOT_FILE_BYTES).as_ref()
             != Some(expected_source_hash)
         {
-            return false;
+            return None;
         }
 
         let canonical_temp_dir = temp_work_dir.canonicalize().ok();
         let mut saw_compile_source = false;
+        let mut verified = std::collections::BTreeMap::new();
+        let mut current_hashes = HashMap::new();
 
         for dep in recorded_deps {
+            if is_cancelled() {
+                return None;
+            }
             let dep_abs = if dep.is_absolute() {
                 dep.to_path_buf()
             } else {
@@ -253,48 +297,54 @@ impl SnapshotProjectBaseline {
                 Ok(path) => path,
                 Err(_) => {
                     if dep_lexically_local {
-                        return false;
+                        return None;
                     }
                     continue;
                 }
             };
-            if canon_dep != canonical_source
-                && canonical_temp_dir
-                    .as_deref()
-                    .is_some_and(|td| canon_dep.starts_with(td))
+            let generated_input = canonical_temp_dir.as_deref().is_some_and(|td| canon_dep.starts_with(td));
+            if canon_dep == canonical_source {
+                saw_compile_source = true;
+            }
+            if dep_lexically_local && (!canon_dep.starts_with(canonical_root)
+                || has_symlink_under_root(&dep_abs, canonical_root)
+                || has_symlink_under_root(&dep_abs, &self.project_root_spelling))
             {
+                return None;
+            }
+            if generated_input && (canon_dep != canonical_source || author_sha.is_none()) {
                 continue;
             }
-            if dep_lexically_local && !canon_dep.starts_with(canonical_root) {
-                return false;
-            }
             if canon_dep.starts_with(canonical_root) {
-                if has_symlink_under_root(&dep_abs, canonical_root)
-                    || has_symlink_under_root(&dep_abs, &self.project_root_spelling)
-                {
-                    return false;
+                if verified.contains_key(&dep_abs) {
+                    continue;
                 }
-                if canon_dep == canonical_source {
-                    saw_compile_source = true;
+                if verified.len() >= MAX_RECEIPT_INPUTS {
+                    return None;
                 }
                 let Some(expected_hash) = self.pre_hashes.get(&canon_dep) else {
-                    return false;
+                    return None;
                 };
                 if fs::symlink_metadata(&canon_dep)
                     .map(|meta| meta.file_type().is_symlink() || !meta.is_file())
                     .unwrap_or(true)
                 {
-                    return false;
+                    return None;
                 }
-                if sha256_regular_file_bounded(&canon_dep, MAX_SNAPSHOT_FILE_BYTES).as_ref()
-                    != Some(expected_hash)
-                {
-                    return false;
+                let observed = current_hashes.entry(canon_dep.clone()).or_insert_with(|| {
+                    sha256_regular_file_bounded(&canon_dep, MAX_SNAPSHOT_FILE_BYTES)
+                });
+                if observed.as_ref() != Some(expected_hash) {
+                    return None;
                 }
+                let input = PdfReceiptInput::from_verified(
+                    canonical_root, dep_abs.clone(), canon_dep, digest_hex(expected_hash),
+                )?;
+                verified.insert(dep_abs, input);
             }
         }
 
-        saw_compile_source
+        saw_compile_source.then(|| verified.into_values().collect())
     }
 }
 
@@ -957,6 +1007,7 @@ pub(super) fn render_failure_response(
         dependencies_count: 0,
         dependency_hashes_verified: false,
         recorded_project_inputs: None,
+        build_receipt: None,
         error_ru: Some(error_ru),
     }
 }
@@ -1011,7 +1062,7 @@ pub async fn tz_render_pdf_underlay(
     let source_dir_clone = req.source_dir.clone();
     let digest_clone = source_digest.clone();
 
-    let blocking_out = tauri::async_runtime::spawn_blocking(move || {
+    let mut blocking_out = tauri::async_runtime::spawn_blocking(move || {
         let cancelled = || {
             render_failure_response(
                 RenderFailureMeta {
@@ -1145,13 +1196,21 @@ pub async fn tz_render_pdf_underlay(
             extra_texinputs_dir.as_deref(),
         );
         let mut used_driver = driver_plan.is_some();
-        let snapshot_baseline = if compile_from_saved && used_driver {
-            project_root
-                .as_deref()
-                .map(|root| SnapshotProjectBaseline::capture(root, &compile_source))
-        } else {
-            None
-        };
+        let audit_root = project_root.as_deref().or(extra_texinputs_dir.as_deref());
+        let unresolved_project = audit_root.is_none()
+            && [source_path_clone.as_deref(), source_dir_clone.as_deref()]
+                .into_iter().flatten().any(|path| !path.trim().is_empty());
+        let snapshot_baseline = (!unresolved_project && (used_driver || !compile_from_saved)).then(|| {
+            SnapshotProjectBaseline::capture_for_build(
+                audit_root.unwrap_or(work_dir.path()),
+                &compile_source,
+                !compile_from_saved,
+                || build_service.is_cancelled(),
+            )
+        });
+        if build_service.is_cancelled() {
+            return cancelled();
+        }
         let build_req = match driver_plan {
             Some((driver_path, driver_extra_dir)) => BuildRequest {
                 source: driver_path,
@@ -1198,7 +1257,7 @@ pub async fn tz_render_pdf_underlay(
                         log_path: None,
                         project_root: project_root.clone(),
                         engine: engine_kind,
-                        extra_texinputs_dir,
+                        extra_texinputs_dir: extra_texinputs_dir.clone(),
                     },
                 };
                 build_service.run(&fallback_req)
@@ -1299,22 +1358,36 @@ pub async fn tz_render_pdf_underlay(
                     })
                     .collect();
                 let dependencies_count = artifact.dependencies.len();
-                let dependency_hashes_verified = if !compile_from_saved {
-                    false
-                } else if used_driver {
-                    snapshot_baseline.as_ref().is_some_and(|baseline| {
-                        baseline.verify(
+                let snapshot = &artifact.project_dependencies;
+                let receipt_inputs: Option<Vec<PdfReceiptInput>> = if used_driver || !compile_from_saved {
+                    snapshot_baseline.as_ref().and_then(|baseline| {
+                        baseline.verified_inputs(
                             &artifact.recorded_inputs,
-                            artifact.project_dependencies.recorder_complete(),
+                            snapshot.recorder_complete(),
                             work_dir.path(),
+                            compile_from_saved.then_some(digest_clone.as_str()),
+                            || build_service.is_cancelled(),
                         )
                     })
+                } else if snapshot.build_inputs_verified()
+                    && snapshot.tracked_project_paths().len() <= MAX_RECEIPT_INPUTS
+                    && snapshot.matches_author_source_bytes(&compile_source, source_clone.as_bytes())
+                {
+                    snapshot.project_input_records().into_iter().map(|record| {
+                        if !record.bytes_current {
+                            return None;
+                        }
+                        PdfReceiptInput::from_verified(
+                            snapshot.root(), record.recorded_path, record.resolved_path, record.sha256?,
+                        )
+                    }).collect()
                 } else {
-                    artifact.project_dependencies.recorder_complete()
-                        && artifact.project_dependencies.build_inputs_verified()
+                    None
                 };
+                let receipt_inputs = receipt_inputs.filter(|inputs| inputs.len() <= MAX_RECEIPT_INPUTS);
+                let dependency_hashes_verified = receipt_inputs.is_some() && audit_root.is_some();
                 let recorded_project_inputs = if dependency_hashes_verified {
-                    project_root.as_deref().and_then(|root| relative_recorded_project_inputs(
+                    audit_root.and_then(|root| relative_recorded_project_inputs(
                         root,
                         &compile_source,
                         work_dir.path(),
@@ -1324,10 +1397,37 @@ pub async fn tz_render_pdf_underlay(
                 } else {
                     None
                 };
-                let engine_ver = env
-                    .engine_version(engine_kind)
-                    .unwrap_or_else(|| "-no-shell-escape".to_owned());
+                let engine_ver = artifact.engine_version;
                 let pdf_base64 = BASE64.encode(&artifact.pdf);
+                let build_receipt = png_data_url.as_ref().map(|_| PdfBuildReceipt {
+                    id: String::new(),
+                    source_sha256: digest_clone.clone(),
+                    pdf_sha256: digest_hex(&Sha256::digest(&artifact.pdf).into()),
+                    revision,
+                    engine: engine_kind.as_str().to_owned(),
+                    engine_executable: build_req.xelatex.to_string_lossy().into_owned(),
+                    engine_version: Some(engine_ver.clone()),
+                    source_path: source_path_clone,
+                    project_root: audit_root.and_then(|_| {
+                        if used_driver || !compile_from_saved {
+                            snapshot_baseline.as_ref()?.canonical_root.clone()
+                        } else {
+                            Some(artifact.project_dependencies.root().to_path_buf())
+                        }
+                    })
+                        .map(|root| root.to_string_lossy().into_owned()),
+                    project_root_spelling: audit_root.map(Path::to_path_buf),
+                    texinputs_dir: (if used_driver {
+                        build_req.options.extra_texinputs_dir.as_deref()
+                    } else {
+                        extra_texinputs_dir.as_deref()
+                    })
+                        .map(|dir| dir.to_string_lossy().into_owned()),
+                    telemetry_driver: used_driver,
+                    shell_escape: false,
+                    dpi,
+                    inputs: receipt_inputs,
+                });
 
                 if build_service.is_cancelled() {
                     return cancelled();
@@ -1355,6 +1455,7 @@ pub async fn tz_render_pdf_underlay(
                     dependencies_count,
                     dependency_hashes_verified,
                     recorded_project_inputs,
+                    build_receipt,
                     error_ru: raster_error_ru,
                 }
             }
@@ -1410,6 +1511,10 @@ pub async fn tz_render_pdf_underlay(
     .await
     .map_err(|e| format!("spawn_blocking error: {e}"))?;
 
+    if let Some(receipt) = blocking_out.build_receipt.as_mut() {
+        state.inner.lock().map_err(|_| "Блокировка состояния сессии повреждена".to_owned())?
+            .pdf_build_receipts.register(receipt);
+    }
     Ok(blocking_out)
 }
 
@@ -1756,7 +1861,12 @@ mod tests {
 
         let baseline = SnapshotProjectBaseline::capture(project.path(), &source);
         assert!(baseline.complete);
-        assert!(baseline.verify(&[driver, source, data], true, work_dir.path()));
+        let inputs = [driver, source, data];
+        let exact_sha = sha256_hex("\\documentclass{standalone}\n");
+        let verified = baseline.verified_inputs(&inputs, true, work_dir.path(), Some(&exact_sha), || false).unwrap();
+        assert_eq!(verified.len(), 2);
+        assert!(verified.iter().any(|input| input.path == "fig.tex" && input.sha256 == exact_sha));
+        assert!(baseline.verified_inputs(&inputs, true, work_dir.path(), Some(&sha256_hex("old buffer")), || false).is_none());
     }
 
     #[test]
@@ -1775,6 +1885,22 @@ mod tests {
 
         fs::write(&data, "0 1\n1 9\n").unwrap();
         assert!(!baseline.verify(&[source, data], true, work_dir.path()));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn snapshot_baseline_rejects_project_input_pointing_into_the_build_directory() {
+        let project = tempfile::tempdir().unwrap();
+        let work_dir = tempfile::tempdir().unwrap();
+        let source = project.path().join("fig.tex");
+        let generated = work_dir.path().join("generated.tex");
+        let link = project.path().join("linked.tex");
+        fs::write(&source, "author source").unwrap();
+        fs::write(&generated, "generated resource").unwrap();
+        std::os::unix::fs::symlink(&generated, &link).unwrap();
+        let baseline = SnapshotProjectBaseline::capture(project.path(), &source);
+        assert!(baseline.verify(&[source.clone(), generated], true, work_dir.path()));
+        assert!(!baseline.verify(&[source, link], true, work_dir.path()));
     }
 
     #[test]

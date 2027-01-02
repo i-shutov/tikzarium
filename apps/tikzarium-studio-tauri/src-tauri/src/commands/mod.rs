@@ -6,6 +6,7 @@
 pub mod doctor_and_deps;
 pub mod documents;
 pub mod export_and_manuals;
+mod pdf_build_receipt;
 pub mod scientific_and_samples;
 pub mod secondary_engines;
 pub mod state;

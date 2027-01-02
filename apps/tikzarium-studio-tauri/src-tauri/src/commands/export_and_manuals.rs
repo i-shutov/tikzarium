@@ -1,7 +1,9 @@
 //! Экспорт PDF/SVG/PNG (`tz_export_pdf`, `tz_export_publication_graphic`) и чтение локальных PDF-мануалов.
 
+use super::pdf_build_receipt::PdfBuildReceipt;
 use super::{
-    ExportPdfResultDto, ExportPublicationGraphicResultDto, ManualPageRasterDto, apply_no_window,
+    ExportPdfResultDto, ExportPublicationGraphicResultDto, ManualPageRasterDto, StudioTauriState,
+    apply_no_window,
     doctor_and_deps::{
         InspectDataDependenciesRequest, inspect_data_dependencies_sync, join_project_data_path,
     },
@@ -130,6 +132,16 @@ pub fn export_pdf_bytes(
     expected_source_sha256: &str,
     built_source_sha256: &str,
 ) -> Result<ExportPdfResultDto, String> {
+    export_pdf_bytes_checked(pdf_base64, destination, expected_source_sha256, built_source_sha256, None)
+}
+
+fn export_pdf_bytes_checked(
+    pdf_base64: &str,
+    destination: &Path,
+    expected_source_sha256: &str,
+    built_source_sha256: &str,
+    receipt: Option<&PdfBuildReceipt>,
+) -> Result<ExportPdfResultDto, String> {
     if !is_valid_sha256_hex(expected_source_sha256) || !is_valid_sha256_hex(built_source_sha256) {
         return Err("Экспорт отклонён: некорректный формат SHA-256 ревизии исходника.".to_owned());
     }
@@ -204,6 +216,10 @@ pub fn export_pdf_bytes(
     temp.as_file()
         .sync_all()
         .map_err(|err| format!("Ошибка синхронизации PDF на диск: {err}"))?;
+    let pdf_sha256 = sha256_bytes_hex(&pdf_bytes);
+    if let Some(receipt) = receipt {
+        receipt.verify_export(expected_source_sha256, &pdf_sha256, destination)?;
+    }
     temp.persist(destination).map_err(|err| {
         format!(
             "Не удалось сохранить PDF в {}: {}",
@@ -216,7 +232,7 @@ pub fn export_pdf_bytes(
         ok: true,
         path: destination.display().to_string(),
         bytes: pdf_bytes.len(),
-        pdf_sha256: sha256_bytes_hex(&pdf_bytes),
+        pdf_sha256,
     })
 }
 
@@ -234,17 +250,25 @@ pub async fn tz_export_pdf(
     expected_source_sha256: String,
     built_source_sha256: String,
     data_evidence: Option<PdfDataEvidence>,
+    build_receipt_id: Option<String>,
+    state: tauri::State<'_, StudioTauriState>,
 ) -> Result<ExportPdfResultDto, String> {
+    let receipt = build_receipt_id.map(|id| {
+        state.inner.lock().map_err(|_| "Блокировка состояния сессии повреждена".to_owned())?
+            .pdf_build_receipts.get(&id)
+            .ok_or_else(|| "Экспорт PDF отклонён: квитанция сборки отсутствует. Пересоберите рисунок.".to_owned())
+    }).transpose()?;
     tauri::async_runtime::spawn_blocking(move || {
         let destination = Path::new(&destination_path);
         if let Some(evidence) = data_evidence {
             verify_pdf_data_evidence(evidence, destination)?;
         }
-        export_pdf_bytes(
+        export_pdf_bytes_checked(
             &pdf_base64,
             destination,
             &expected_source_sha256,
             &built_source_sha256,
+            receipt.as_ref(),
         )
     })
     .await
@@ -313,6 +337,63 @@ fn pdf_export_refuses_changed_or_missing_recorded_data() {
             .unwrap_err()
             .contains("curve.dat")
     );
+}
+
+#[cfg(test)]
+#[test]
+fn pdf_export_receipt_binds_pdf_and_revalidates_each_recorded_input() {
+    use super::pdf_build_receipt::{PdfBuildReceipts, PdfReceiptInput};
+
+    let project = tempfile::tempdir().unwrap();
+    let root = project.path().canonicalize().unwrap();
+    let original = b"source";
+    let pdf = b"%PDF-1.7\nfixture";
+    let source_sha = sha256_bytes_hex(original);
+    let inputs = ["figure.tex", "label.tex", "curve.dat", "chip.png", "included.pdf"]
+        .map(|name| project.path().join(name));
+    for path in &inputs {
+        fs::write(path, original).unwrap();
+    }
+    let mut receipt = PdfBuildReceipt {
+        id: String::new(),
+        source_sha256: source_sha.clone(),
+        pdf_sha256: sha256_bytes_hex(pdf),
+        revision: 1,
+        engine: "xelatex".into(),
+        engine_executable: "xelatex".into(),
+        engine_version: Some("fixture".into()),
+        source_path: Some(inputs[0].to_string_lossy().into_owned()),
+        project_root: Some(root.to_string_lossy().into_owned()),
+        project_root_spelling: Some(project.path().to_path_buf()),
+        texinputs_dir: None,
+        telemetry_driver: true,
+        shell_escape: false,
+        dpi: 144,
+        inputs: Some(inputs.iter().map(|path| {
+            PdfReceiptInput::from_verified(&root, path.clone(), path.canonicalize().unwrap(), source_sha.clone()).unwrap()
+        }).collect()),
+    };
+    let mut receipts = PdfBuildReceipts::default();
+    receipts.register(&mut receipt);
+    assert!(receipts.get("missing").is_none());
+    let receipt = receipts.get(&receipt.id).unwrap();
+    let target = project.path().join("output.pdf");
+    let export = |payload: &[u8], destination: &Path| export_pdf_bytes_checked(
+        &BASE64.encode(payload), destination, &source_sha, &source_sha, Some(&receipt),
+    );
+    fs::write(&target, b"sentinel").unwrap();
+    assert!(export(b"%PDF-1.7\ndifferent", &target).unwrap_err().contains("квитанции"));
+    for path in &inputs {
+        fs::write(path, b"edited").unwrap();
+        let error = export(pdf, &target).unwrap_err();
+        assert!(error.contains(path.file_name().unwrap().to_str().unwrap()), "{error}");
+        assert_eq!(fs::read(&target).unwrap(), b"sentinel");
+        fs::write(path, original).unwrap();
+    }
+    assert!(export(pdf, &inputs[4]).unwrap_err().contains("входом сборки"));
+    fs::write(project.path().join("unread.dat"), b"new unrelated data").unwrap();
+    assert!(export(pdf, &target).unwrap().ok);
+    assert_eq!(fs::read(target).unwrap(), pdf);
 }
 
 pub(super) fn check_safe_export_target(

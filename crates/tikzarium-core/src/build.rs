@@ -69,6 +69,7 @@ pub struct BuildRequest {
 #[derive(Debug)]
 pub struct BuildArtifact {
     pub pdf: Vec<u8>,
+    pub engine_version: String,
     pub log: String,
     pub dependencies: Vec<PathBuf>,
     /// Uncanonicalized `.fls` INPUT paths preserving symlinks, filtered of `out_dir`,
@@ -412,6 +413,7 @@ impl BuildService {
         let diagnostics = extract_diagnostics(&log);
         Ok(BuildArtifact {
             pdf,
+            engine_version: identity.version,
             log,
             dependencies,
             recorded_inputs,
