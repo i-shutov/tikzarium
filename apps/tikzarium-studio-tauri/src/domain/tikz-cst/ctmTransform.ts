@@ -39,6 +39,7 @@ export interface CtmState {
   transformCanvas?: Affine2D;
   hasTransformCanvasWarning: boolean;
   resetApplied: boolean;
+  compoundClipRule?: 'evenodd' | 'nonzero' | false;
   canvasPlane?: 'xy' | 'xz' | 'yz';
   canvasPlaneOffset?: number;
 }
@@ -297,14 +298,30 @@ export function parseScopeCtmDelta(
   let transformCanvas: Affine2D | undefined;
   let hasTransformCanvasWarning = false;
   let resetApplied = false;
+  let compoundClipRule: CtmState['compoundClipRule'];
   let canvasPlane: 'xy' | 'xz' | 'yz' | undefined;
   let canvasPlaneOffset: number | undefined;
 
   for (let i = 0; i < entries.length; i++) {
     const entry = entries[i];
-    if (entry.handler) continue;
+    if (entry.handler) {
+      compoundClipRule = false;
+      continue;
+    }
     const key = entry.keyName.trim();
     const val = entry.valueRaw;
+    if (val === undefined && (key === 'even odd rule' || key === 'nonzero rule')) {
+      if (compoundClipRule !== false) compoundClipRule = key === 'even odd rule' ? 'evenodd' : 'nonzero';
+      continue;
+    }
+    if (key === 'shift') {
+      const pair = parseCoordPairCm(val);
+      if (pair) ctm = multiplyAffine(ctm, makeTranslate(pair[0], pair[1]));
+      else compoundClipRule = false;
+      continue;
+    }
+    // The compound preview only resolves literal winding and shifts in a default basis.
+    if (key !== 'clip') compoundClipRule = false;
 
     if (key === 'reset cm') {
       ctm = IDENTITY_AFFINE;
@@ -331,12 +348,6 @@ export function parseScopeCtmDelta(
           ? multiplyAffine(transformCanvas, sub.ctm)
           : sub.ctm;
       }
-      continue;
-    }
-
-    if (key === 'shift') {
-      const pair = parseCoordPairCm(val);
-      if (pair) ctm = multiplyAffine(ctm, makeTranslate(pair[0], pair[1]));
       continue;
     }
 
@@ -430,6 +441,7 @@ export function parseScopeCtmDelta(
     resetApplied,
   };
   if (transformCanvas !== undefined) state.transformCanvas = transformCanvas;
+  if (compoundClipRule !== undefined) state.compoundClipRule = compoundClipRule;
   if (canvasPlane !== undefined) state.canvasPlane = canvasPlane;
   if (canvasPlaneOffset !== undefined) state.canvasPlaneOffset = canvasPlaneOffset;
   return state;
@@ -476,6 +488,8 @@ function composeCtmStates(parent: CtmState, delta: CtmState, rawOptionsSrc?: str
     resetApplied: delta.resetApplied,
   };
   if (nextTransformCanvas !== undefined) next.transformCanvas = nextTransformCanvas;
+  const compoundClipRule = parent.compoundClipRule === false ? false : delta.compoundClipRule ?? parent.compoundClipRule;
+  if (compoundClipRule !== undefined) next.compoundClipRule = compoundClipRule;
   if (delta.canvasPlane !== undefined) {
     next.canvasPlane = delta.canvasPlane;
     next.canvasPlaneOffset = delta.canvasPlaneOffset;

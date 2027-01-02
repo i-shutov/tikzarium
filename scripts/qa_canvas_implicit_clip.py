@@ -88,6 +88,42 @@ def verify_outline_selection_with_unrelated_clip(page):
         expect(editor).to_have_value(source)
 
 
+def verify_compound_rectangle_clip(page):
+    scene = page.get_by_test_id('canvas-clean-scene-layer')
+    card = page.get_by_test_id('inspector-clean-primitive-card')
+    for rule in ('even odd rule', 'nonzero rule'):
+        source = '\n'.join((
+            r'\begin{tikzpicture}',
+            r'\filldraw[fill=blue,draw=blue] (0,0) rectangle (5,4);',
+            rf'\begin{{scope}}[{rule}]',
+            r'\clip (1,.5) rectangle (4,3.5) (2,1.5) rectangle (3,2.5);',
+            r'\fill[red] (0,0) -- (5,0) -- (5,4) -- (0,4) -- cycle;',
+            r'\end{scope}',
+            r'\end{tikzpicture}',
+            '',
+        ))
+        editor = load_source(page, source)
+        blue = scene.locator('path[data-cst-statement-id][fill="#0000ff"]')
+        red = scene.locator('path[data-cst-statement-id][fill="#ff0000"]')
+        expect(scene.locator('clipPath path')).to_have_count(1)
+        expect(blue).to_have_count(1)
+        expect(red).to_have_count(1)
+        samples = (
+            ((.5, 2), blue, (0, 0, 255), 2),
+            ((1.5, 2), red, (255, 0, 0), 5),
+            ((2.5, 2), blue, (0, 0, 255), 2) if rule == 'even odd rule' else ((2.5, 2), red, (255, 0, 0), 5),
+        )
+        with Image.open(BytesIO(page.screenshot(scale='css'))) as screen:
+            pixels = screen.convert('RGB')
+            for world, path, color, line in samples:
+                point = world_position(blue, *world)
+                assert pixels.getpixel(tuple(map(round, point))) == color, (rule, world)
+                assert hit(page, point) == path.get_attribute('data-cst-statement-id'), (rule, world)
+                page.mouse.click(*point)
+                expect(card.get_by_role('button', name=f'Стр. {line}', exact=True)).to_be_visible()
+                expect(editor).to_have_value(source)
+
+
 def verify(page, url):
     page.goto(url)
     page.get_by_test_id('canvas-mode-sketch-btn').click()
@@ -129,6 +165,7 @@ def verify(page, url):
         expect(editor).to_have_value(source)
     verify_package_fill_order(page)
     verify_outline_selection_with_unrelated_clip(page)
+    verify_compound_rectangle_clip(page)
 
 
 def main():
@@ -144,7 +181,7 @@ def main():
         verify(page, args.url)
         assert not errors, errors
         browser.close()
-    print('Implicit and cubic clip paint, picking, exact source, and scope boundaries PASS')
+    print('Implicit, cubic and compound clip paint, picking, exact source, and scope boundaries PASS')
 
 
 if __name__ == '__main__':

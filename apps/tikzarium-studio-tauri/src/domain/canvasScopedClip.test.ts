@@ -74,6 +74,43 @@ test('a straight clip implicitly closes only its preview and respects its scope'
   assert.equal([...scene.byLine.values()].flat().find(({ isClip }) => isClip)?.raw, polygon);
 });
 
+test('one clip preserves both rectangles and the last literal scoped winding rule', () => {
+  const clip = String.raw`\clip (0,0) rectangle (4,4) (1,1) rectangle (3,3);`;
+  const source = scopedClipSource(clip).replace('shift={(1,1)}', 'nonzero rule,even odd rule,shift={(1,1)}');
+  const scene = buildCanvasSceneGeometry(source, (x) => x, (y) => -y, 1);
+  assert.equal(scene.hasUnsupportedClip, false);
+  assert.deepEqual(scene.clips.map(({ d, rule, transform }) => ({ d, rule, transform })), [{
+    d: 'M 0 0 L 4 0 L 4 -4 L 0 -4 Z M 1 -1 L 3 -1 L 3 -3 L 1 -3 Z',
+    rule: 'evenodd',
+    transform: 'matrix(1 0 0 1 1 -1)',
+  }]);
+  assert.deepEqual(scene.paths.map(({ clipIds }) => clipIds), [[], [scene.clips[0].id], []]);
+});
+
+test('unresolved scope options, global styles and coordinates keep compound clips source-first', () => {
+  const clip = String.raw`\clip (0,0) rectangle (4,4) (1,1) rectangle (3,3);`;
+  const plain = scopedClipSource(clip);
+  const scoped = plain.replace('shift={(1,1)}', 'even odd rule,shift={(1,1)}');
+  for (const source of [
+    plain,
+    scoped.replace('\\begin{tikzpicture}', '\\begin{tikzpicture}[x=2cm]'),
+    scoped.replace('shift={(1,1)}', '/tikz/y=-2cm,shift={(1,1)}'),
+    scoped.replace('shift={(1,1)}', 'x={(2cm,1cm)},shift={(1,1)}'),
+    scoped.replace('shift={(1,1)}', 'rounded corners=.5cm,shift={(1,1)}'),
+    scoped.replace('shift={(1,1)}', 'author clip settings,shift={(1,1)}'),
+    scoped.replace('(3,3);', '+(2,2);'),
+    scoped.replace('(3,3);', '(unknown);'),
+    scoped.replace('(3,3);', '(4-1,3);'),
+    scoped.replace('(3,3);', '(3,3) (4,4);'),
+    String.raw`\tikzset{every path/.style={rounded corners=.5cm}}` + scoped,
+    scoped.replace(clip, String.raw`\pgfsetnonzerorule` + '\n' + clip),
+  ]) {
+    const scene = buildCanvasSceneGeometry(source, (x) => x, (y) => -y, 1);
+    assert.deepEqual(scene.clips, []);
+    assert.deepEqual(scene.paths.map(({ unsupportedClip }) => unsupportedClip), [false, true, false]);
+  }
+});
+
 test('opaque or incomplete implicit clips close no region and do not leak out of scope', () => {
   const variants = [
     polygon.replace('-- (2,2)', String.raw`-- (2,2) \unknown`),

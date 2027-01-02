@@ -95,6 +95,8 @@ function isStraightClipSegment(segment: PathSegment) {
   return Boolean(segment.coordRaw) && (segment.kind === 'lineTo' || segment.kind === 'hvTo' || segment.kind === 'vhTo');
 }
 
+const literalCartesianPair = /^\(\s*[+-]?(?:\d+(?:\.\d*)?|\.\d+)\s*,\s*[+-]?(?:\d+(?:\.\d*)?|\.\d+)\s*\)$/u;
+
 function hasCompleteClipPath(source: string, graph: PathActionGraph, start: number, end: number) {
   if (graph.endOffset !== end || source[end - 1] !== ';') return false;
   let cursor = start;
@@ -121,6 +123,7 @@ export function buildCanvasSceneGeometry(
   const layerOrder = source.includes('\\pgfsetlayers') ? resolveLiteralLayerOrder(source, cst) : undefined;
   const ctmByStatement = computeScopeCtmStack(source);
   const env = extractPgfMathEnvFromSource(source);
+  const hasUnresolvedClipDefaults = /\\(?:tikzset|tikzstyle|pgfkeys|pgfset(?:[xyz]vec|cornersarced|eorule|nonzerorule))(?![A-Za-z@])/u.test(source);
   const namedCalcNodes = source.includes('\\coordinate') && source.includes('($')
     ? collectNamedCalcSketchNodes(source, cst, env) : undefined;
   const cmToSvg = (x: number, y: number) => ({ x: cmToSvgX(x), y: cmToSvgY(y) });
@@ -136,7 +139,7 @@ export function buildCanvasSceneGeometry(
       }));
   }
 
-  function getClipD(item: CanvasSceneStatement) {
+  function getClipGeometry(item: CanvasSceneStatement): Pick<CanvasClipPath, 'd' | 'rule'> | undefined {
     const { statement, raw, graph, d, ctm } = item;
     if (!graph || statement.decidability !== 'class-a' || ctm?.hasTransformCanvasWarning) return undefined;
     const { segments } = graph;
@@ -148,16 +151,23 @@ export function buildCanvasSceneGeometry(
     const closedShape = segments.length === 2 &&
       (shape.kind === 'rectangle' || shape.kind === 'circle' || shape.kind === 'ellipse');
     const closedPolygon = segments.length >= 4 && last?.kind === 'cycle' && segments.slice(1, -1).every(isStraightClipSegment);
-    if (complete && (closedShape || closedPolygon) && d && /[LA]/.test(d) && clipCoordinatesResolve(segments)) return d;
+    if (complete && (closedShape || closedPolygon) && d && /[LA]/.test(d) && clipCoordinatesResolve(segments)) return { d };
 
     // The added geometry only covers pure clipping and literal fill-rule keys.
     const options = graph.optionsRaw ? parsePgfKeysAst(graph.optionsRaw.slice(1, -1)) : [];
     if (ctm?.canvasPlane || (graph.action !== 'clip' && graph.action !== 'path') || options.some(({ keyRaw, valueRaw }) =>
       valueRaw !== undefined || (keyRaw !== 'clip' && keyRaw !== 'even odd rule' && keyRaw !== 'nonzero rule'))) return undefined;
 
+    // Keep all rectangles together and apply the literal rule inherited from their scope.
+    if (ctm?.compoundClipRule && !hasUnresolvedClipDefaults && complete && d && segments.length >= 4 && segments.length % 2 === 0 &&
+        options.every(({ keyRaw }) => keyRaw === 'clip') &&
+        segments.every((segment, index) => segment.kind === (index % 2 === 0 ? 'moveTo' : 'rectangle') &&
+          segment.coordRaw && literalCartesianPair.test(segment.coordRaw) && !segment.optionsRaw) &&
+        clipCoordinatesResolve(segments, true)) return { d, rule: ctm.compoundClipRule === 'evenodd' ? 'evenodd' : undefined };
+
     const edges = segments.slice(1);
     if (complete && d && (edges.length >= 2 || edges[0]?.kind === 'hvTo' || edges[0]?.kind === 'vhTo') &&
-        edges.every(isStraightClipSegment) && clipCoordinatesResolve(segments)) return `${d} Z`;
+        edges.every(isStraightClipSegment) && clipCoordinatesResolve(segments)) return { d: `${d} Z` };
 
     if (last?.kind !== 'cycle' || source.slice(last.startOffset, last.endOffset) !== 'cycle') return undefined;
     // PGF substitutes the start of the subpath as the target of a terminal curve-to cycle.
@@ -170,7 +180,8 @@ export function buildCanvasSceneGeometry(
         !curved.segments.slice(1, -2).every(isStraightClipSegment) ||
         !hasCompleteClipPath(expanded, curved, bodyStart - statement.span.start, expanded.length) ||
         !clipCoordinatesResolve(curved.segments, true)) return undefined;
-    return buildPathSvgD(curved, { env }, cmToSvg) || undefined;
+    const curvedD = buildPathSvgD(curved, { env }, cmToSvg);
+    return curvedD ? { d: curvedD } : undefined;
   }
 
   const walk = (statements: readonly TikzStatement[], inherited: readonly string[], unresolved: boolean, layerRank: number) => {
@@ -193,11 +204,11 @@ export function buildCanvasSceneGeometry(
       else byLine.set(statement.span.lineStart, [item]);
 
       if (isClip) {
-        const clipD = getClipD(item);
-        if (clipD) {
+        const clip = getClipGeometry(item);
+        if (clip) {
           const id = statement.id;
           const rule = options.filter(({ keyRaw }) => keyRaw === 'even odd rule' || keyRaw === 'nonzero rule').at(-1)?.keyRaw;
-          clips.push({ id, d: clipD, transform, rule: rule === 'even odd rule' ? 'evenodd' : undefined });
+          clips.push({ id, d: clip.d, transform, rule: rule === 'even odd rule' ? 'evenodd' : clip.rule });
           clipIds = [...clipIds, id];
         } else {
           unsupportedClip = true;
