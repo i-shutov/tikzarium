@@ -747,13 +747,16 @@ export async function tauriExportAuthoritativePdf(
   );
 }
 
+type TexGraphicExportCheck = { isCurrent: () => boolean; buildReceiptId: string };
+
 /** Exports an authoritative current PDF's first page as safe vector SVG via Poppler `pdftocairo`. */
 export async function tauriExportAuthoritativeSvg(
   pdfBase64: string,
   defaultSvgFilename: string,
   expectedSourceSha256: string,
   builtSourceSha256: string,
-  explicitGlobal?: Record<string, unknown>
+  explicitGlobal?: Record<string, unknown>,
+  recheck?: TexGraphicExportCheck,
 ): Promise<TauriExportGraphicResult | null> {
   if (!pdfBase64.trim() || !expectedSourceSha256 || expectedSourceSha256 !== builtSourceSha256) {
     throw new Error('Экспорт SVG заблокирован: PDF отсутствует или устарел для текущей ревизии исходника.');
@@ -770,6 +773,9 @@ export async function tauriExportAuthoritativeSvg(
     explicitGlobal
   );
   if (!picked) return null;
+  if (recheck && !recheck.isCurrent()) {
+    throw new Error('Экспорт SVG отклонён: документ или его ревизия изменились.');
+  }
   return invokeTauriCommand<TauriExportGraphicResult>(
     'tz_export_publication_graphic',
     {
@@ -780,6 +786,7 @@ export async function tauriExportAuthoritativeSvg(
         dpi: null,
         expectedSourceSha256,
         builtSourceSha256,
+        ...(recheck ? { buildReceiptId: recheck.buildReceiptId } : {}),
       },
     },
     explicitGlobal
@@ -793,7 +800,8 @@ export async function tauriExportAuthoritativePng(
   dpi: 300 | 600,
   expectedSourceSha256: string,
   builtSourceSha256: string,
-  explicitGlobal?: Record<string, unknown>
+  explicitGlobal?: Record<string, unknown>,
+  recheck?: TexGraphicExportCheck,
 ): Promise<TauriExportGraphicResult | null> {
   if (!pdfBase64.trim() || !expectedSourceSha256 || expectedSourceSha256 !== builtSourceSha256) {
     throw new Error('Экспорт PNG заблокирован: PDF отсутствует или устарел для текущей ревизии исходника.');
@@ -810,6 +818,9 @@ export async function tauriExportAuthoritativePng(
     explicitGlobal
   );
   if (!picked) return null;
+  if (recheck && !recheck.isCurrent()) {
+    throw new Error('Экспорт PNG отклонён: документ или его ревизия изменились.');
+  }
   return invokeTauriCommand<TauriExportGraphicResult>(
     'tz_export_publication_graphic',
     {
@@ -820,6 +831,7 @@ export async function tauriExportAuthoritativePng(
         dpi,
         expectedSourceSha256,
         builtSourceSha256,
+        ...(recheck ? { buildReceiptId: recheck.buildReceiptId } : {}),
       },
     },
     explicitGlobal

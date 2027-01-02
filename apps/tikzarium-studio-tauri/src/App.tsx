@@ -1061,6 +1061,8 @@ export default function App() {
     builtRevision === null ? 'absent' :
       builtRevision === sourceRevision && builtSource === source && buildStatus === 'succeeded' &&
       pdfUnderlayResponse !== null && externalDiskChange === null && !hasStaleDataDep ? 'current' : 'stale';
+  const pdfReceiptUnavailable = isTauriRuntime() && pdfStatus === 'current' &&
+    (!pdfUnderlayResponse?.buildReceipt?.id || pdfUnderlayResponse.buildReceipt.inputs === null);
   const livePdfExportRef = useRef({ pdfStatus, pdfUnderlayResponse, texEngine, dataDepBaseDir });
   livePdfExportRef.current = { pdfStatus, pdfUnderlayResponse, texEngine, dataDepBaseDir };
   const pdfExportInFlightRef = useRef(false);
@@ -2073,6 +2075,55 @@ export default function App() {
     setToastBanner(`Сохранён PDF «${stem}.pdf» (${pdfUnderlayResponse.engineLabelRu}).`);
   }, [builtDataDepHashes, builtSource, dataDepBaseDir, filename, handleRefreshDataDependencies,
     pdfUnderlayResponse, pdfStatus, source, sourceRevision, stageBoundsCm, texEngine]);
+
+  const handleExportRenderedGraphic = useCallback(async (format: 'svg' | 'png', dpi: 300 | 600 = 300) => {
+    const builtSha = builtSource ? computeSourceDigest(builtSource) : '';
+    const currentPdf = pdfUnderlayResponse;
+    const guard = canExportCurrentPdf(pdfStatus, currentPdf?.pdfBase64, builtSha, source);
+    const label = format.toUpperCase();
+    if (!guard.allowed || !currentPdf?.pdfBase64 || currentPdf.engine !== texEngine) {
+      setToastBanner(guard.reasonRu ?? `Экспорт ${label} заблокирован.`);
+      return;
+    }
+    if (!isTauriRuntime()) {
+      setToastBanner(`Экспорт ${label} доступен только в окне Tauri v2.`);
+      return;
+    }
+    const receipt = currentPdf.buildReceipt;
+    if (!receipt?.id || receipt.inputs === null) {
+      setToastBanner(`Экспорт ${label} отклонён: нет подтверждённой квитанции сборки. Пересоберите рисунок.`);
+      return;
+    }
+    if (pdfExportInFlightRef.current) return;
+    const epoch = documentEpochRef.current;
+    const isCurrent = () => {
+      const live = livePdfExportRef.current;
+      return documentEpochRef.current === epoch && live.pdfStatus === 'current' &&
+        live.pdfUnderlayResponse === currentPdf && live.texEngine === texEngine && live.dataDepBaseDir === dataDepBaseDir;
+    };
+    pdfExportInFlightRef.current = true;
+    try {
+      const recheck = { isCurrent, buildReceiptId: receipt.id };
+      const stem = filename.replace(/\.(tex|tikz)$/i, '') || 'figure';
+      const sourceSha = computeSourceDigest(source);
+      const pdf = currentPdf.pdfBase64;
+      const res = format === 'svg'
+        ? await tauriExportAuthoritativeSvg(pdf, `${stem}.svg`, sourceSha, builtSha, undefined, recheck)
+        : await tauriExportAuthoritativePng(pdf, `${stem}_${dpi}dpi.png`, dpi, sourceSha, builtSha, undefined, recheck);
+      if (documentEpochRef.current !== epoch) return;
+      setToastBanner(res ? `Сохранён ${label}: ${res.path} (${res.bytes} Б).` : `Экспорт ${label} отменён.`);
+    } catch (error) {
+      if (documentEpochRef.current !== epoch) return;
+      const message = error instanceof Error ? error.message : String(error);
+      setToastBanner(`Ошибка экспорта ${label}: ${message}`);
+      if (isCurrent() && (message.includes('Экспорт PDF отклонён: вход сборки') ||
+          message.includes('Экспорт PDF отклонён: квитанция сборки отсутствует'))) {
+        setBuiltSource(null);
+      }
+    } finally {
+      pdfExportInFlightRef.current = false;
+    }
+  }, [builtSource, dataDepBaseDir, filename, pdfUnderlayResponse, pdfStatus, source, texEngine]);
 
   const handleSelectMultiplePrimitives = useCallback((ids: number[]) => {
     setSelectedPrimitiveIds(ids);
@@ -6336,7 +6387,7 @@ export default function App() {
             }}
             onSaveWorkingTex={() => handleSaveDocumentOnly(false, true)}
             hasAuthoritativePdf={
-              pdfUnderlayResponse?.engine === texEngine &&
+              !pdfReceiptUnavailable && pdfUnderlayResponse?.engine === texEngine &&
               canExportCurrentPdf(
                 pdfStatus,
                 pdfUnderlayResponse?.pdfBase64,
@@ -6344,78 +6395,12 @@ export default function App() {
                 source
               ).allowed
             }
+            exportUnavailableReason={pdfReceiptUnavailable
+              ? 'Квитанция не подтверждает входы сборки. Пересоберите документ перед экспортом.'
+              : undefined}
             pdftocairoAvailable={tauriRuntimeInfo?.pdftocairoPresent !== false}
-            onExportAuthoritativeSvg={async () => {
-              const builtSha = builtSource ? computeSourceDigest(builtSource) : '';
-              const guard = canExportCurrentPdf(
-                pdfStatus,
-                pdfUnderlayResponse?.pdfBase64,
-                builtSha,
-                source
-              );
-              if (!guard.allowed || !pdfUnderlayResponse?.pdfBase64 || pdfUnderlayResponse.engine !== texEngine) {
-                setToastBanner(guard.reasonRu ?? 'Экспорт векторного SVG заблокирован.');
-                return;
-              }
-              if (!isTauriRuntime()) {
-                setToastBanner('Эталонный экспорт SVG (pdftocairo) доступен только в окне Tauri v2.');
-                return;
-              }
-              try {
-                const stem = filename.replace(/\.(tex|tikz)$/i, '') || 'figure';
-                const res = await tauriExportAuthoritativeSvg(
-                  pdfUnderlayResponse.pdfBase64,
-                  `${stem}.svg`,
-                  computeSourceDigest(source),
-                  builtSha
-                );
-                if (!res) {
-                  setToastBanner('Экспорт SVG отменён пользователем.');
-                  return;
-                }
-                setToastBanner(`Эталонный векторный SVG сохранён: ${res.path} (${res.bytes} Б).`);
-              } catch (err) {
-                setToastBanner(
-                  `Ошибка экспорта SVG: ${err instanceof Error ? err.message : String(err)}`
-                );
-              }
-            }}
-            onExportAuthoritativePng={async (dpi) => {
-              const builtSha = builtSource ? computeSourceDigest(builtSource) : '';
-              const guard = canExportCurrentPdf(
-                pdfStatus,
-                pdfUnderlayResponse?.pdfBase64,
-                builtSha,
-                source
-              );
-              if (!guard.allowed || !pdfUnderlayResponse?.pdfBase64 || pdfUnderlayResponse.engine !== texEngine) {
-                setToastBanner(guard.reasonRu ?? 'Экспорт эталонного PNG заблокирован.');
-                return;
-              }
-              if (!isTauriRuntime()) {
-                setToastBanner('Эталонный экспорт PNG (pdftoppm) доступен только в окне Tauri v2.');
-                return;
-              }
-              try {
-                const stem = filename.replace(/\.(tex|tikz)$/i, '') || 'figure';
-                const res = await tauriExportAuthoritativePng(
-                  pdfUnderlayResponse.pdfBase64,
-                  `${stem}_${dpi}dpi.png`,
-                  dpi,
-                  computeSourceDigest(source),
-                  builtSha
-                );
-                if (!res) {
-                  setToastBanner('Экспорт PNG отменён пользователем.');
-                  return;
-                }
-                setToastBanner(`Эталонный PNG (${dpi} DPI) сохранён: ${res.path} (${res.bytes} Б).`);
-              } catch (err) {
-                setToastBanner(
-                  `Ошибка экспорта PNG: ${err instanceof Error ? err.message : String(err)}`
-                );
-              }
-            }}
+            onExportAuthoritativeSvg={() => handleExportRenderedGraphic('svg')}
+            onExportAuthoritativePng={(dpi) => handleExportRenderedGraphic('png', dpi)}
             onExportAuthoritativePdf={handleDownloadRenderedPdf}
             onNotify={(msg) => setToastBanner(msg)}
           />

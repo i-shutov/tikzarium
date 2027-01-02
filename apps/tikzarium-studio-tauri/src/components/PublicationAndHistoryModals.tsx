@@ -272,6 +272,7 @@ interface PublicationExportModalProps {
   ownedPrimitives: OwnedPrimitive[];
   pdfStatus: 'absent' | 'current' | 'stale';
   hasAuthoritativePdf?: boolean;
+  exportUnavailableReason?: string;
   pdftocairoAvailable?: boolean;
   onExportAuthoritativePdf?: () => Promise<void> | void;
   onExportAuthoritativeSvg?: () => Promise<void> | void;
@@ -302,6 +303,7 @@ export const PublicationExportModal: React.FC<PublicationExportModalProps> = ({
   ownedPrimitives,
   pdfStatus,
   hasAuthoritativePdf = false,
+  exportUnavailableReason,
   pdftocairoAvailable = true,
   onExportAuthoritativePdf,
   onExportAuthoritativeSvg,
@@ -679,7 +681,7 @@ export const PublicationExportModal: React.FC<PublicationExportModalProps> = ({
                     <p className="text-[11.5px] text-[var(--tz-muted)] mt-1">
                       {canExportCurrentPdf
                         ? `Актуальный PDF подтверждён для текущей ревизии исходника ${filename}.`
-                        : 'Экспорт эталонного PDF заблокирован: PDF отсутствует или устарел. Пересоберите документ перед экспортом.'}
+                        : exportUnavailableReason ?? 'Экспорт эталонного PDF заблокирован: PDF отсутствует или устарел. Пересоберите документ перед экспортом.'}
                     </p>
                   </div>
                   <div className="flex flex-wrap items-center gap-2 shrink-0">

@@ -1,11 +1,11 @@
 //! Автообвязка фрагментов TikZ/PGFPlots, маппинг строк диагностики и `tz_render_pdf_underlay`.
 
+use super::pdf_build_receipt::{MAX_RECEIPT_INPUTS, PdfBuildReceipt, PdfReceiptInput, digest_hex};
 use super::{
     BuildDiagnosticDto, PdfUnderlayHitboxDto, PdfUnderlayRenderRequest, PdfUnderlayRenderResponse,
     PgfAnchorCmDto, PgfAxisTelemetryDto, PgfNodeTelemetryDto, StudioTauriState,
     TEX_BUILD_CANCELLED_RU, rasterize_pdf_page_at_dpi_until_cancelled,
 };
-use super::pdf_build_receipt::{MAX_RECEIPT_INPUTS, PdfBuildReceipt, PdfReceiptInput, digest_hex};
 use crate::patch_engine::sha256_hex;
 use base64::{Engine as _, engine::general_purpose::STANDARD as BASE64};
 use sha2::{Digest, Sha256};
@@ -65,7 +65,8 @@ pub(super) fn sha256_regular_file_bounded(path: &Path, max_bytes: u64) -> Option
         hasher.update(&buf[..count]);
     }
     let after = fs::metadata(path).ok()?;
-    if total != before.len() || after.len() != before.len()
+    if total != before.len()
+        || after.len() != before.len()
         || after.modified().ok() != before.modified().ok()
     {
         return None;
@@ -204,8 +205,7 @@ impl SnapshotProjectBaseline {
                     baseline.complete = false;
                     return baseline;
                 }
-                let Some(digest) = sha256_regular_file_bounded(&path, meta.len())
-                else {
+                let Some(digest) = sha256_regular_file_bounded(&path, meta.len()) else {
                     baseline.complete = false;
                     return baseline;
                 };
@@ -238,8 +238,14 @@ impl SnapshotProjectBaseline {
         recorder_complete: bool,
         temp_work_dir: &Path,
     ) -> bool {
-        self.verified_inputs(recorded_deps, recorder_complete, temp_work_dir, None, || false)
-            .is_some()
+        self.verified_inputs(
+            recorded_deps,
+            recorder_complete,
+            temp_work_dir,
+            None,
+            || false,
+        )
+        .is_some()
     }
 
     fn verified_inputs(
@@ -302,13 +308,16 @@ impl SnapshotProjectBaseline {
                     continue;
                 }
             };
-            let generated_input = canonical_temp_dir.as_deref().is_some_and(|td| canon_dep.starts_with(td));
+            let generated_input = canonical_temp_dir
+                .as_deref()
+                .is_some_and(|td| canon_dep.starts_with(td));
             if canon_dep == canonical_source {
                 saw_compile_source = true;
             }
-            if dep_lexically_local && (!canon_dep.starts_with(canonical_root)
-                || has_symlink_under_root(&dep_abs, canonical_root)
-                || has_symlink_under_root(&dep_abs, &self.project_root_spelling))
+            if dep_lexically_local
+                && (!canon_dep.starts_with(canonical_root)
+                    || has_symlink_under_root(&dep_abs, canonical_root)
+                    || has_symlink_under_root(&dep_abs, &self.project_root_spelling))
             {
                 return None;
             }
@@ -338,7 +347,10 @@ impl SnapshotProjectBaseline {
                     return None;
                 }
                 let input = PdfReceiptInput::from_verified(
-                    canonical_root, dep_abs.clone(), canon_dep, digest_hex(expected_hash),
+                    canonical_root,
+                    dep_abs.clone(),
+                    canon_dep,
+                    digest_hex(expected_hash),
                 )?;
                 verified.insert(dep_abs, input);
             }
@@ -1512,8 +1524,12 @@ pub async fn tz_render_pdf_underlay(
     .map_err(|e| format!("spawn_blocking error: {e}"))?;
 
     if let Some(receipt) = blocking_out.build_receipt.as_mut() {
-        state.inner.lock().map_err(|_| "Блокировка состояния сессии повреждена".to_owned())?
-            .pdf_build_receipts.register(receipt);
+        state
+            .inner
+            .lock()
+            .map_err(|_| "Блокировка состояния сессии повреждена".to_owned())?
+            .pdf_build_receipts
+            .register(receipt);
     }
     Ok(blocking_out)
 }
@@ -1863,10 +1879,26 @@ mod tests {
         assert!(baseline.complete);
         let inputs = [driver, source, data];
         let exact_sha = sha256_hex("\\documentclass{standalone}\n");
-        let verified = baseline.verified_inputs(&inputs, true, work_dir.path(), Some(&exact_sha), || false).unwrap();
+        let verified = baseline
+            .verified_inputs(&inputs, true, work_dir.path(), Some(&exact_sha), || false)
+            .unwrap();
         assert_eq!(verified.len(), 2);
-        assert!(verified.iter().any(|input| input.path == "fig.tex" && input.sha256 == exact_sha));
-        assert!(baseline.verified_inputs(&inputs, true, work_dir.path(), Some(&sha256_hex("old buffer")), || false).is_none());
+        assert!(
+            verified
+                .iter()
+                .any(|input| input.path == "fig.tex" && input.sha256 == exact_sha)
+        );
+        assert!(
+            baseline
+                .verified_inputs(
+                    &inputs,
+                    true,
+                    work_dir.path(),
+                    Some(&sha256_hex("old buffer")),
+                    || false
+                )
+                .is_none()
+        );
     }
 
     #[test]

@@ -557,6 +557,20 @@ test('tauriExportAuthoritativeSvg and tauriExportAuthoritativePng fail closed an
     },
   });
 
+  calls.length = 0;
+  const recheck = { isCurrent: () => true, buildReceiptId: 'tex-3' };
+  await tauriExportAuthoritativeSvg('JVBERi0=', 'fig.svg', sha, sha, mockGlobal, recheck);
+  await tauriExportAuthoritativePng('JVBERi0=', 'fig.png', 300, sha, sha, mockGlobal, recheck);
+  assert.deepEqual(calls.filter(({ cmd }) => cmd === 'tz_export_publication_graphic').map(({ args }) =>
+    (args?.req as { buildReceiptId: string }).buildReceiptId), ['tex-3', 'tex-3']);
+
+  calls.length = 0;
+  await assert.rejects(tauriExportAuthoritativePng('JVBERi0=', 'fig.png', 300, sha, sha, mockGlobal, {
+    ...recheck,
+    isCurrent: () => false,
+  }), /ревизия изменились/);
+  assert.deepEqual(calls.map(({ cmd }) => cmd), ['plugin:dialog|save']);
+
   cancelNext = true;
   assert.equal(await tauriExportAuthoritativeSvg('JVBERi0=', 'fig.svg', sha, sha, mockGlobal), null);
 });

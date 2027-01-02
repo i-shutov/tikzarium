@@ -132,7 +132,13 @@ pub fn export_pdf_bytes(
     expected_source_sha256: &str,
     built_source_sha256: &str,
 ) -> Result<ExportPdfResultDto, String> {
-    export_pdf_bytes_checked(pdf_base64, destination, expected_source_sha256, built_source_sha256, None)
+    export_pdf_bytes_checked(
+        pdf_base64,
+        destination,
+        expected_source_sha256,
+        built_source_sha256,
+        None,
+    )
 }
 
 fn export_pdf_bytes_checked(
@@ -253,11 +259,7 @@ pub async fn tz_export_pdf(
     build_receipt_id: Option<String>,
     state: tauri::State<'_, StudioTauriState>,
 ) -> Result<ExportPdfResultDto, String> {
-    let receipt = build_receipt_id.map(|id| {
-        state.inner.lock().map_err(|_| "Блокировка состояния сессии повреждена".to_owned())?
-            .pdf_build_receipts.get(&id)
-            .ok_or_else(|| "Экспорт PDF отклонён: квитанция сборки отсутствует. Пересоберите рисунок.".to_owned())
-    }).transpose()?;
+    let receipt = find_pdf_build_receipt(&state, build_receipt_id.as_deref())?;
     tauri::async_runtime::spawn_blocking(move || {
         let destination = Path::new(&destination_path);
         if let Some(evidence) = data_evidence {
@@ -273,6 +275,22 @@ pub async fn tz_export_pdf(
     })
     .await
     .map_err(|error| format!("Ошибка выполнения экспорта PDF: {error}"))?
+}
+
+fn find_pdf_build_receipt(
+    state: &StudioTauriState,
+    id: Option<&str>,
+) -> Result<Option<PdfBuildReceipt>, String> {
+    let Some(id) = id else {
+        return Ok(None);
+    };
+    let guard = state
+        .inner
+        .lock()
+        .map_err(|_| "Блокировка состояния сессии повреждена".to_owned())?;
+    guard.pdf_build_receipts.get(id).map(Some).ok_or_else(|| {
+        "Экспорт PDF отклонён: квитанция сборки отсутствует. Пересоберите рисунок.".to_owned()
+    })
 }
 
 fn verify_pdf_data_evidence(evidence: PdfDataEvidence, destination: &Path) -> Result<(), String> {
@@ -349,8 +367,14 @@ fn pdf_export_receipt_binds_pdf_and_revalidates_each_recorded_input() {
     let original = b"source";
     let pdf = b"%PDF-1.7\nfixture";
     let source_sha = sha256_bytes_hex(original);
-    let inputs = ["figure.tex", "label.tex", "curve.dat", "chip.png", "included.pdf"]
-        .map(|name| project.path().join(name));
+    let inputs = [
+        "figure.tex",
+        "label.tex",
+        "curve.dat",
+        "chip.png",
+        "included.pdf",
+    ]
+    .map(|name| project.path().join(name));
     for path in &inputs {
         fs::write(path, original).unwrap();
     }
@@ -369,28 +393,74 @@ fn pdf_export_receipt_binds_pdf_and_revalidates_each_recorded_input() {
         telemetry_driver: true,
         shell_escape: false,
         dpi: 144,
-        inputs: Some(inputs.iter().map(|path| {
-            PdfReceiptInput::from_verified(&root, path.clone(), path.canonicalize().unwrap(), source_sha.clone()).unwrap()
-        }).collect()),
+        inputs: Some(
+            inputs
+                .iter()
+                .map(|path| {
+                    PdfReceiptInput::from_verified(
+                        &root,
+                        path.clone(),
+                        path.canonicalize().unwrap(),
+                        source_sha.clone(),
+                    )
+                    .unwrap()
+                })
+                .collect(),
+        ),
     };
     let mut receipts = PdfBuildReceipts::default();
     receipts.register(&mut receipt);
     assert!(receipts.get("missing").is_none());
     let receipt = receipts.get(&receipt.id).unwrap();
     let target = project.path().join("output.pdf");
-    let export = |payload: &[u8], destination: &Path| export_pdf_bytes_checked(
-        &BASE64.encode(payload), destination, &source_sha, &source_sha, Some(&receipt),
-    );
+    let export = |payload: &[u8], destination: &Path| {
+        export_pdf_bytes_checked(
+            &BASE64.encode(payload),
+            destination,
+            &source_sha,
+            &source_sha,
+            Some(&receipt),
+        )
+    };
     fs::write(&target, b"sentinel").unwrap();
-    assert!(export(b"%PDF-1.7\ndifferent", &target).unwrap_err().contains("квитанции"));
+    assert!(
+        export(b"%PDF-1.7\ndifferent", &target)
+            .unwrap_err()
+            .contains("квитанции")
+    );
     for path in &inputs {
         fs::write(path, b"edited").unwrap();
         let error = export(pdf, &target).unwrap_err();
-        assert!(error.contains(path.file_name().unwrap().to_str().unwrap()), "{error}");
+        assert!(
+            error.contains(path.file_name().unwrap().to_str().unwrap()),
+            "{error}"
+        );
         assert_eq!(fs::read(&target).unwrap(), b"sentinel");
         fs::write(path, original).unwrap();
     }
-    assert!(export(pdf, &inputs[4]).unwrap_err().contains("входом сборки"));
+    assert!(
+        export(pdf, &inputs[4])
+            .unwrap_err()
+            .contains("входом сборки")
+    );
+    fs::write(&inputs[1], b"edited").unwrap();
+    for (format, dpi) in [("svg", None), ("png", Some(300)), ("png", Some(600))] {
+        let destination = project.path().join(format!("output.{format}"));
+        fs::write(&destination, b"sentinel").unwrap();
+        let failed = export_publication_graphic_bytes_checked(
+            &BASE64.encode(pdf),
+            &destination,
+            format,
+            dpi,
+            &source_sha,
+            &source_sha,
+            Some(&receipt),
+        )
+        .unwrap_err();
+        assert!(failed.contains("label.tex"), "{failed}");
+        assert_eq!(fs::read(destination).unwrap(), b"sentinel");
+    }
+    fs::write(&inputs[1], original).unwrap();
     fs::write(project.path().join("unread.dat"), b"new unrelated data").unwrap();
     assert!(export(pdf, &target).unwrap().ok);
     assert_eq!(fs::read(target).unwrap(), pdf);
@@ -451,6 +521,26 @@ pub fn export_publication_graphic_bytes(
     expected_source_sha256: &str,
     built_source_sha256: &str,
 ) -> Result<ExportPublicationGraphicResultDto, String> {
+    export_publication_graphic_bytes_checked(
+        pdf_base64,
+        destination,
+        format,
+        dpi,
+        expected_source_sha256,
+        built_source_sha256,
+        None,
+    )
+}
+
+fn export_publication_graphic_bytes_checked(
+    pdf_base64: &str,
+    destination: &Path,
+    format: &str,
+    dpi: Option<u32>,
+    expected_source_sha256: &str,
+    built_source_sha256: &str,
+    receipt: Option<&PdfBuildReceipt>,
+) -> Result<ExportPublicationGraphicResultDto, String> {
     if !is_valid_sha256_hex(expected_source_sha256) || !is_valid_sha256_hex(built_source_sha256) {
         return Err("Экспорт отклонён: некорректный формат SHA-256 ревизии исходника.".to_owned());
     }
@@ -500,6 +590,14 @@ pub fn export_publication_graphic_bytes(
     if !pdf_bytes.starts_with(b"%PDF-") {
         return Err("Экспорт отклонён: декодированные данные не имеют заголовка %PDF-.".to_owned());
     }
+    let receipt_proof = receipt.map(|receipt| (receipt, sha256_bytes_hex(&pdf_bytes)));
+    let verify_pdf = || {
+        if let Some((receipt, pdf_sha)) = receipt_proof.as_ref() {
+            receipt.verify_export(expected_source_sha256, pdf_sha, destination)?;
+        }
+        Ok::<(), String>(())
+    };
+    verify_pdf()?;
 
     let pdf_temp_dir =
         tempfile::tempdir().map_err(|err| format!("Ошибка создания временного каталога: {err}"))?;
@@ -542,6 +640,7 @@ pub fn export_publication_graphic_bytes(
     temp.as_file()
         .sync_all()
         .map_err(|err| format!("Экспорт отклонён: ошибка sync_all: {err}"))?;
+    verify_pdf()?;
     temp.persist(destination)
         .map_err(|err| format!("Экспорт отклонён: ошибка атомарной замены: {}", err.error))?;
 
@@ -564,20 +663,24 @@ pub struct ExportPublicationGraphicRequest {
     pub dpi: Option<u32>,
     pub expected_source_sha256: String,
     pub built_source_sha256: String,
+    pub build_receipt_id: Option<String>,
 }
 
 #[tauri::command]
 pub async fn tz_export_publication_graphic(
     req: ExportPublicationGraphicRequest,
+    state: tauri::State<'_, StudioTauriState>,
 ) -> Result<ExportPublicationGraphicResultDto, String> {
+    let receipt = find_pdf_build_receipt(&state, req.build_receipt_id.as_deref())?;
     tauri::async_runtime::spawn_blocking(move || {
-        export_publication_graphic_bytes(
+        export_publication_graphic_bytes_checked(
             &req.pdf_base64,
             Path::new(&req.destination_path),
             &req.format,
             req.dpi,
             &req.expected_source_sha256,
             &req.built_source_sha256,
+            receipt.as_ref(),
         )
     })
     .await
