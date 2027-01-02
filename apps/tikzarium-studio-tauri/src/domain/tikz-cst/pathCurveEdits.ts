@@ -3,7 +3,7 @@ import { parseActivePackageCst } from '../packageCanvasSemantics';
 import { applyMultiSpanCheckedPatch, type MultiSpanPatchItem } from './multiSpanPatch';
 import { parsePathActionGraph, type PathSegment } from './pathActionGraph';
 import { parsePgfKeysAst } from './pgfkeysCascade';
-import { skipWsAndComments } from './lexer';
+import { hasCommentJoinedToken, skipWsAndComments } from './lexer';
 import { getStyleDefinitions } from './staticPlotStrokeStyles';
 
 const ANGLES = ['start angle', 'end angle', 'delta angle'] as const;
@@ -100,6 +100,7 @@ export function readEditablePathCurves(source: string, statement: TikzStatement)
 /** Index native elliptical clips that have no independently selectable stroke on the canvas. */
 export function listEditableEllipseClips(source: string) {
   if (!source.includes('\\clip') || !source.includes('ellipse')) return [];
+  if (source.includes('^^') || hasCommentJoinedToken(source)) return [];
   const context = parseActivePackageCst(source, ({ head }) => head === '\\clip');
   const { handlers } = getStyleDefinitions(source, context);
   if (['clip', 'ellipse', ...RADII, 'every path', 'every picture', 'every scope'].some((key) => handlers.has(key))) return [];

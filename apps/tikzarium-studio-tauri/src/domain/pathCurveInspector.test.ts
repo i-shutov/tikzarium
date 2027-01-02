@@ -103,6 +103,8 @@ test('conditional, redefined and nonliteral clips stay out of the editable Code 
     '\\renewcommand{\\path}[1]{}\n' + document(clip),
     '\\tikzset{clip/.style={draw}}\n' + document(clip),
     '\\tikzset{/tikz/x radius/.code={\\tikzset{radius=2}}}\n' + document(clip),
+    '\\tikzset{cl%\nip/.style={draw}}\n' + document(clip),
+    '\\tikzset{cl^^69p/.style={draw}}\n' + document(clip),
     '\\tikzset{every scope/.style={rotate=90}}\n' + document(clip),
     document(clip.replace('1.22', '{\\r}')),
     document(clip.replace('(0,0)', '(center)')),
