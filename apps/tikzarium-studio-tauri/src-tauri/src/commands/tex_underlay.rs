@@ -3,7 +3,7 @@
 use super::{
     BuildDiagnosticDto, PdfUnderlayHitboxDto, PdfUnderlayRenderRequest, PdfUnderlayRenderResponse,
     PgfAnchorCmDto, PgfAxisTelemetryDto, PgfNodeTelemetryDto, StudioTauriState,
-    rasterize_pdf_page_at_dpi,
+    TEX_BUILD_CANCELLED_RU, rasterize_pdf_page_at_dpi_until_cancelled,
 };
 use crate::patch_engine::sha256_hex;
 use base64::{Engine as _, engine::general_purpose::STANDARD as BASE64};
@@ -1012,6 +1012,21 @@ pub async fn tz_render_pdf_underlay(
     let digest_clone = source_digest.clone();
 
     let blocking_out = tauri::async_runtime::spawn_blocking(move || {
+        let cancelled = || {
+            render_failure_response(
+                RenderFailureMeta {
+                    revision,
+                    source_digest: digest_clone.clone(),
+                    engine: engine_kind.as_str().to_owned(),
+                    engine_label_ru: engine_kind.display_name().to_owned(),
+                    page_width_pt: width_pt,
+                    page_height_pt: height_pt,
+                    render_ms: started.elapsed().as_millis() as u64,
+                },
+                Vec::new(),
+                TEX_BUILD_CANCELLED_RU.to_owned(),
+            )
+        };
         let env = TexEnvironment::discover();
         let Some(engine_bin) = env.engine_executable(engine_kind) else {
             let name = engine_kind.display_name();
@@ -1195,20 +1210,28 @@ pub async fn tz_render_pdf_underlay(
             Ok(artifact) => {
                 let pdf_path = work_dir.path().join("figure.pdf");
                 let _ = fs::write(&pdf_path, &artifact.pdf);
-                let (png_data_url, raster_error_ru) =
-                    match rasterize_pdf_page_at_dpi(env.pdf_renderer.as_deref(), &pdf_path, 1, dpi)
-                    {
-                        Ok(bytes) => (
-                            Some(format!("data:image/png;base64,{}", BASE64.encode(bytes))),
-                            None,
-                        ),
-                        Err(err_msg) => (
-                            None,
-                            Some(format!(
-                                "PDF собран, но растеризация pdftoppm/pdftocairo не удалась: {err_msg}"
-                            )),
-                        ),
-                    };
+                let raster = rasterize_pdf_page_at_dpi_until_cancelled(
+                    env.pdf_renderer.as_deref(),
+                    &pdf_path,
+                    1,
+                    dpi,
+                    || build_service.is_cancelled(),
+                );
+                if build_service.is_cancelled() {
+                    return cancelled();
+                }
+                let (png_data_url, raster_error_ru) = match raster {
+                    Ok(bytes) => (
+                        Some(format!("data:image/png;base64,{}", BASE64.encode(bytes))),
+                        None,
+                    ),
+                    Err(err_msg) => (
+                        None,
+                        Some(format!(
+                            "PDF собран, но растеризация pdftoppm/pdftocairo не удалась: {err_msg}"
+                        )),
+                    ),
+                };
                 let diagnostics = map_diagnostics_with_offset(
                     &artifact.diagnostics,
                     line_offset,
@@ -1304,7 +1327,11 @@ pub async fn tz_render_pdf_underlay(
                 let engine_ver = env
                     .engine_version(engine_kind)
                     .unwrap_or_else(|| "-no-shell-escape".to_owned());
+                let pdf_base64 = BASE64.encode(&artifact.pdf);
 
+                if build_service.is_cancelled() {
+                    return cancelled();
+                }
                 PdfUnderlayRenderResponse {
                     ok: png_data_url.is_some(),
                     revision,
@@ -1315,7 +1342,7 @@ pub async fn tz_render_pdf_underlay(
                         engine_kind.display_name()
                     ),
                     png_data_url,
-                    pdf_base64: Some(BASE64.encode(&artifact.pdf)),
+                    pdf_base64: Some(pdf_base64),
                     page_width_pt: out_width_pt,
                     page_height_pt: out_height_pt,
                     underlay_bounds_cm: telemetry.underlay_bounds_cm,
@@ -1361,7 +1388,7 @@ pub async fn tz_render_pdf_underlay(
                         }
                     });
                 let detail = match &build_err {
-                    BuildError::Cancelled => "Сборка отменена пользователем.".to_owned(),
+                    BuildError::Cancelled => TEX_BUILD_CANCELLED_RU.to_owned(),
                     _ => first_diag.unwrap_or_else(|| build_err.to_string()),
                 };
                 render_failure_response(

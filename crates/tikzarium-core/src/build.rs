@@ -157,6 +157,11 @@ impl BuildService {
         self.cancelled.store(true, Ordering::SeqCst);
     }
 
+    #[must_use]
+    pub fn is_cancelled(&self) -> bool {
+        self.cancelled.load(Ordering::SeqCst)
+    }
+
     pub fn run(&self, request: &BuildRequest) -> Result<BuildArtifact, BuildError> {
         if !request.source.is_file() {
             return Err(BuildError::MissingSource(request.source.clone()));

@@ -1,0 +1,34 @@
+03d0c8ba9a04fa36f6723bb1e2d240b0ae85dc72d5b2831d3bf13ccca61cc3f1  apps/tikzarium-studio-tauri/src-tauri/src/commands/state.rs
+1c21e2717610d8f4b6aea22cd1d9f775cabc8e582eeb9ea126a16d8d41ff3c04  apps/tikzarium-studio-tauri/src-tauri/src/commands/tests.rs
+05de47a4808531a39a20fda72c65a27a4faf4c6a92077a200f2c0ebc52f8d93c  apps/tikzarium-studio-tauri/src-tauri/src/commands/tex_underlay.rs
+bde9957ee19c17299cdd13a4dd73bd29d228c3818c8a92af9bb9f89e5c526cb7  crates/tikzarium-core/src/build.rs
+   Compiling tikzarium-studio-tauri v1.1.0 (/ext/ruser/sandbox/workspace/tikzarium-stop-raster-509c044/apps/tikzarium-studio-tauri/src-tauri)
+    Finished `test` profile [unoptimized] target(s) in 4.00s
+     Running unittests src/lib.rs (/ext/ruser/sandbox/cache/cargo-target/tikzarium/debug/build/tikzarium-studio-tauri/5002b521c0548d17/out/tikzarium_studio_tauri_lib-5002b521c0548d17)
+
+running 2 tests
+test commands::tests::cancelled_pdf_raster_does_not_require_a_renderer ... ok
+test commands::tests::cancelling_pdf_raster_reaps_its_running_child ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 61 filtered out; finished in 0.03s
+
+    Finished `test` profile [unoptimized] target(s) in 0.11s
+     Running unittests src/lib.rs (/ext/ruser/sandbox/cache/cargo-target/tikzarium/debug/build/tikzarium-core/c9512948843075d6/out/tikzarium_core-c9512948843075d6)
+
+running 12 tests
+test build::tests::dependencies_are_deduplicated ... ok
+test build::tests::cancelled_job_never_launches_engine ... ok
+test build::tests::compose_texinputs_prepends_dir_and_preserves_default_search_path ... ok
+test build::tests::source_operand_is_portable_and_protects_dash_prefixed_names ... ok
+test build::tests::successful_engine_warnings_remain_visible_without_a_false_build_failure ... ok
+test build::tests::missing_source_is_reported ... ok
+test build::tests::successful_engine_without_stderr_keeps_the_original_tex_log_byte_exact ... ok
+test build::tests::tex_failure_formats_selected_engine_label ... ok
+test build::tests::recorder_preserves_link_spelling_without_changing_public_resolved_paths ... ok
+test build::tests::recorder_preserves_symlink_parent_dotdot_without_collapsing_it ... ok
+test build::tests::recorder_pwd_resolves_relative_paths ... ok
+test build::tests::recorder_reader_rejects_oversized_and_invalid_utf8_without_truncating ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 117 filtered out; finished in 0.04s
+
+{"status": "ok", "dry_run": false, "target_dir": "/ext/ruser/sandbox/cache/cargo-target/tikzarium", "kept_unit_dirs": 98, "deleted_unit_dirs": 0, "deleted_legacy_files": 0, "deleted_incremental_dirs": 0, "freed_bytes": 0, "freed_mib": 0.0, "profiles": [{"profile": "debug", "status": "ok", "kept_unit_dirs": 92, "deleted_unit_dirs": 0, "deleted_legacy_files": 0, "deleted_incremental_dirs": 0, "freed_bytes": 0}, {"profile": "release", "status": "ok", "kept_unit_dirs": 6, "deleted_unit_dirs": 0, "deleted_legacy_files": 0, "deleted_incremental_dirs": 0, "freed_bytes": 0}]}

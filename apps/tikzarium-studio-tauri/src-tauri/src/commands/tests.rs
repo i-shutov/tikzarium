@@ -1,6 +1,7 @@
 //! Модульные тесты IPC-слоя `commands/`.
 
 use super::*;
+use super::state::{TEX_BUILD_CANCELLED_RU, rasterize_pdf_page_at_dpi_until_cancelled};
 use base64::{Engine as _, engine::general_purpose::STANDARD as BASE64};
 use std::{
     fs,
@@ -13,6 +14,37 @@ use tikzarium_core::{
     Severity, TexDistribution, TexEngineKind, TexEnvironment, TypstBuildError, TypstBuildRequest,
     TypstBuildService, discover_pdftocairo,
 };
+
+#[test]
+fn cancelled_pdf_raster_does_not_require_a_renderer() {
+    let result =
+        rasterize_pdf_page_at_dpi_until_cancelled(None, Path::new("figure.pdf"), 1, 144, || true);
+    assert_eq!(result.unwrap_err(), TEX_BUILD_CANCELLED_RU);
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn cancelling_pdf_raster_reaps_its_running_child() {
+    use std::os::unix::fs::PermissionsExt;
+
+    let dir = tempfile::tempdir().unwrap();
+    let fixture = dir.path().join("mock-pdftoppm");
+    let pdf = dir.path().join("figure.pdf");
+    let marker = pdf.with_extension("pdf.pid");
+    fs::write(&fixture, b"#!/bin/sh\nprintf '%s\\n' \"$$\" > \"$9.pid\"\nexec sleep 30\n").unwrap();
+    fs::set_permissions(&fixture, fs::Permissions::from_mode(0o700)).unwrap();
+
+    let cancel = BuildService::new();
+    let result = rasterize_pdf_page_at_dpi_until_cancelled(Some(&fixture), &pdf, 1, 144, || {
+        if fs::metadata(&marker).is_ok_and(|m| m.len() > 0) {
+            cancel.cancel();
+        }
+        cancel.is_cancelled()
+    });
+    let pid: u32 = fs::read_to_string(marker).unwrap().trim().parse().unwrap();
+    assert_eq!(result.unwrap_err(), TEX_BUILD_CANCELLED_RU);
+    assert!(!Path::new("/proc").join(pid.to_string()).exists());
+}
 
 #[test]
 fn export_pdf_bytes_writes_valid_pdf_atomically() {

@@ -323,6 +323,21 @@ pub(super) fn rasterize_pdf_page_at_dpi(
     page: u32,
     dpi: u32,
 ) -> Result<Vec<u8>, String> {
+    rasterize_pdf_page_at_dpi_until_cancelled(pdftoppm, pdf_path, page, dpi, || false)
+}
+
+pub(super) const TEX_BUILD_CANCELLED_RU: &str = "Сборка отменена пользователем.";
+
+pub(super) fn rasterize_pdf_page_at_dpi_until_cancelled(
+    pdftoppm: Option<&Path>,
+    pdf_path: &Path,
+    page: u32,
+    dpi: u32,
+    is_cancelled: impl Fn() -> bool,
+) -> Result<Vec<u8>, String> {
+    if is_cancelled() {
+        return Err(TEX_BUILD_CANCELLED_RU.to_owned());
+    }
     let clamped_dpi = dpi.clamp(96, 300);
     let temp = tempfile::tempdir().map_err(|e| format!("tempdir: {e}"))?;
 
@@ -358,6 +373,11 @@ pub(super) fn rasterize_pdf_page_at_dpi(
     let timeout = std::time::Duration::from_secs(20);
     let started = std::time::Instant::now();
     let status = loop {
+        if is_cancelled() {
+            let _ = child.kill();
+            let _ = child.wait();
+            return Err(TEX_BUILD_CANCELLED_RU.to_owned());
+        }
         match child.try_wait() {
             Ok(Some(st)) => break st,
             Ok(None) => {

@@ -1482,6 +1482,8 @@ export default function App() {
             preBuildItems = null;
           }
         }
+        // Stop or a document switch can invalidate the ticket during the dependency audit.
+        if (!current()) return;
         const buildReq: PdfUnderlayRenderRequest = {
           source: targetSource,
           revision: targetRev,
