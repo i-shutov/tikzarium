@@ -259,6 +259,17 @@ test('tauriExportAuthoritativePdf exports current PDF via tz_export_pdf and retu
     tauriExportAuthoritativePdf(pdfB64, 'diagram.pdf', sha, 'b'.repeat(64), okGlobal),
     /устарел/
   );
+  calls.length = 0;
+  await assert.rejects(tauriExportAuthoritativePdf(pdfB64, 'diagram.pdf', sha, sha, okGlobal, {
+    isCurrent: () => false,
+  }), /ревизия изменились/);
+  assert.deepEqual(calls.map(({ cmd }) => cmd), ['plugin:dialog|save']);
+  const dataEvidence = { baseDir: '/tmp/project', builtHashes: { 'curve.dat': sha } };
+  await tauriExportAuthoritativePdf(pdfB64, 'diagram.pdf', sha, sha, okGlobal, {
+    isCurrent: () => true,
+    dataEvidence,
+  });
+  assert.deepEqual(calls.at(-1)?.args?.dataEvidence, dataEvidence);
 });
 
 test('tauriScanScientificSource and tauriPlanScientificLiteralEdit use exact Tauri v2 camelCase IPC args', async () => {

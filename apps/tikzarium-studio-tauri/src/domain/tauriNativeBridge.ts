@@ -708,7 +708,11 @@ export async function tauriExportAuthoritativePdf(
   defaultPdfFilename: string,
   expectedSourceSha256: string,
   builtSourceSha256: string,
-  explicitGlobal?: Record<string, unknown>
+  explicitGlobal?: Record<string, unknown>,
+  recheck?: {
+    isCurrent: () => boolean;
+    dataEvidence?: { baseDir: string | null; builtHashes: Record<string, string> };
+  }
 ): Promise<TauriExportPdfResult | null> {
   if (!pdfBase64.trim() || !expectedSourceSha256 || expectedSourceSha256 !== builtSourceSha256) {
     throw new Error('Экспорт PDF заблокирован: артефакт отсутствует или устарел для текущей ревизии исходника.');
@@ -725,6 +729,9 @@ export async function tauriExportAuthoritativePdf(
     explicitGlobal
   );
   if (!picked) return null;
+  if (recheck && !recheck.isCurrent()) {
+    throw new Error('Экспорт PDF отклонён: документ или его ревизия изменились.');
+  }
   return invokeTauriCommand<TauriExportPdfResult>(
     'tz_export_pdf',
     {
@@ -732,6 +739,7 @@ export async function tauriExportAuthoritativePdf(
       pdfBase64,
       expectedSourceSha256,
       builtSourceSha256,
+      ...(recheck?.dataEvidence ? { dataEvidence: recheck.dataEvidence } : {}),
     },
     explicitGlobal
   );

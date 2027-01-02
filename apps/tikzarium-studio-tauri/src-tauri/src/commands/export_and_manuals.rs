@@ -2,6 +2,7 @@
 
 use super::{
     ExportPdfResultDto, ExportPublicationGraphicResultDto, ManualPageRasterDto, apply_no_window,
+    doctor_and_deps::{InspectDataDependenciesRequest, inspect_data_dependencies_sync},
     rasterize_pdf_page_at_dpi,
 };
 use base64::{Engine as _, engine::general_purpose::STANDARD as BASE64};
@@ -217,19 +218,82 @@ pub fn export_pdf_bytes(
     })
 }
 
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PdfDataEvidence {
+    base_dir: Option<String>,
+    built_hashes: std::collections::HashMap<String, String>,
+}
+
 #[tauri::command]
-pub fn tz_export_pdf(
+pub async fn tz_export_pdf(
     pdf_base64: String,
     destination_path: String,
     expected_source_sha256: String,
     built_source_sha256: String,
+    data_evidence: Option<PdfDataEvidence>,
 ) -> Result<ExportPdfResultDto, String> {
-    export_pdf_bytes(
-        &pdf_base64,
-        Path::new(&destination_path),
-        &expected_source_sha256,
-        &built_source_sha256,
-    )
+    tauri::async_runtime::spawn_blocking(move || {
+        if let Some(evidence) = data_evidence {
+            verify_pdf_data_evidence(evidence)?;
+        }
+        export_pdf_bytes(
+            &pdf_base64,
+            Path::new(&destination_path),
+            &expected_source_sha256,
+            &built_source_sha256,
+        )
+    })
+    .await
+    .map_err(|error| format!("Ошибка выполнения экспорта PDF: {error}"))?
+}
+
+fn verify_pdf_data_evidence(evidence: PdfDataEvidence) -> Result<(), String> {
+    let request = InspectDataDependenciesRequest {
+        paths: evidence.built_hashes.keys().cloned().collect(),
+        base_dir: evidence.base_dir,
+        built_hashes: evidence.built_hashes,
+    };
+    let audit = inspect_data_dependencies_sync(&request);
+    if audit.items.len() != request.paths.len() {
+        return Err(
+            "Экспорт PDF отклонён: не удалось проверить все использованные файлы данных."
+                .to_owned(),
+        );
+    }
+    if let Some(item) = audit.items.iter().find(|item| item.status != "FRESH") {
+        return Err(format!(
+            "Экспорт PDF отклонён: данные `{}` изменились или недоступны. Пересоберите рисунок.",
+            item.path
+        ));
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+#[test]
+fn pdf_export_refuses_changed_or_missing_recorded_data() {
+    let project = tempfile::tempdir().unwrap();
+    let data = project.path().join("curve.dat");
+    let original = b"0 1\n";
+    fs::write(&data, original).unwrap();
+    let evidence = || PdfDataEvidence {
+        base_dir: Some(project.path().to_string_lossy().into_owned()),
+        built_hashes: [("curve.dat".to_owned(), sha256_bytes_hex(original))].into(),
+    };
+    assert!(verify_pdf_data_evidence(evidence()).is_ok());
+    fs::write(&data, b"0 2\n").unwrap();
+    assert!(
+        verify_pdf_data_evidence(evidence())
+            .unwrap_err()
+            .contains("curve.dat")
+    );
+    fs::remove_file(data).unwrap();
+    assert!(
+        verify_pdf_data_evidence(evidence())
+            .unwrap_err()
+            .contains("curve.dat")
+    );
 }
 
 pub(super) fn check_safe_export_target(

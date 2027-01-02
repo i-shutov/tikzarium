@@ -1058,6 +1058,8 @@ export default function App() {
     builtRevision === null ? 'absent' :
       builtRevision === sourceRevision && builtSource === source && buildStatus === 'succeeded' &&
       pdfUnderlayResponse !== null && externalDiskChange === null && !hasStaleDataDep ? 'current' : 'stale';
+  const livePdfExportRef = useRef({ pdfStatus, pdfUnderlayResponse, texEngine, dataDepBaseDir });
+  livePdfExportRef.current = { pdfStatus, pdfUnderlayResponse, texEngine, dataDepBaseDir };
 
   const handleRefreshDataDependencies = useCallback(async () => {
     const reqEpoch = documentEpochRef.current;
@@ -1990,14 +1992,27 @@ export default function App() {
     const b64 = pdfUnderlayResponse.pdfBase64!;
     const stem = filename.replace(/\.(tex|tikz)$/i, '') || 'figure';
     if (isTauriRuntime() && builtSha) {
+      const epoch = documentEpochRef.current;
+      const isCurrent = () => {
+        const live = livePdfExportRef.current;
+        return documentEpochRef.current === epoch && live.pdfStatus === 'current' &&
+          live.pdfUnderlayResponse === pdfUnderlayResponse && live.texEngine === texEngine &&
+          live.dataDepBaseDir === dataDepBaseDir;
+      };
       void tauriExportAuthoritativePdf(
         b64,
         `${stem}.pdf`,
         computeSourceDigest(source),
-        builtSha
+        builtSha,
+        undefined,
+        {
+          isCurrent,
+          dataEvidence: Object.keys(builtDataDepHashes).length > 0
+            ? { baseDir: dataDepBaseDir, builtHashes: builtDataDepHashes } : undefined,
+        }
       )
         .then((res) => {
-          if (!res) return;
+          if (!res || documentEpochRef.current !== epoch) return;
           setToastBanner(
             res.ok
               ? `Экспортирован PDF: ${res.path} (${pdfUnderlayResponse.engineLabelRu}).`
@@ -2005,7 +2020,11 @@ export default function App() {
           );
         })
         .catch((err) => {
+          if (documentEpochRef.current !== epoch) return;
           setToastBanner(`Ошибка экспорта PDF: ${err instanceof Error ? err.message : String(err)}`);
+          if (isCurrent() && Object.keys(builtDataDepHashes).length > 0) {
+            void handleRefreshDataDependencies();
+          }
         });
       return;
     }
@@ -2024,7 +2043,8 @@ export default function App() {
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
     setToastBanner(`Сохранён PDF «${stem}.pdf» (${pdfUnderlayResponse.engineLabelRu}).`);
-  }, [builtSource, filename, pdfUnderlayResponse, pdfStatus, source, sourceRevision, stageBoundsCm, texEngine]);
+  }, [builtDataDepHashes, builtSource, dataDepBaseDir, filename, handleRefreshDataDependencies,
+    pdfUnderlayResponse, pdfStatus, source, sourceRevision, stageBoundsCm, texEngine]);
 
   const handleSelectMultiplePrimitives = useCallback((ids: number[]) => {
     setSelectedPrimitiveIds(ids);
@@ -6357,41 +6377,7 @@ export default function App() {
                 );
               }
             }}
-            onExportAuthoritativePdf={async () => {
-              const builtSha = builtSource ? computeSourceDigest(builtSource) : '';
-              const guard = canExportCurrentPdf(
-                pdfStatus,
-                pdfUnderlayResponse?.pdfBase64,
-                builtSha,
-                source
-              );
-              if (!guard.allowed || !pdfUnderlayResponse?.pdfBase64 || pdfUnderlayResponse.engine !== texEngine) {
-                setToastBanner(guard.reasonRu ?? 'Экспорт актуального PDF заблокирован.');
-                return;
-              }
-              if (!isTauriRuntime()) {
-                handleDownloadRenderedPdf();
-                return;
-              }
-              try {
-                const stem = filename.replace(/\.(tex|tikz)$/i, '') || 'figure';
-                const res = await tauriExportAuthoritativePdf(
-                  pdfUnderlayResponse.pdfBase64,
-                  `${stem}.pdf`,
-                  computeSourceDigest(source),
-                  builtSha
-                );
-                if (!res) {
-                  setToastBanner('Экспорт PDF отменён пользователем.');
-                  return;
-                }
-                setToastBanner(`Авторитетный PDF сохранён: ${res.path} (${res.bytes} Б).`);
-              } catch (err) {
-                setToastBanner(
-                  `Ошибка экспорта PDF: ${err instanceof Error ? err.message : String(err)}`
-                );
-              }
-            }}
+            onExportAuthoritativePdf={handleDownloadRenderedPdf}
             onNotify={(msg) => setToastBanner(msg)}
           />
         </Suspense>
