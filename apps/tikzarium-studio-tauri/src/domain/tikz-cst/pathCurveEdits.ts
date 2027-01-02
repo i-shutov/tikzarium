@@ -1,8 +1,10 @@
 import type { TikzStatement } from './model';
+import { parseActivePackageCst } from '../packageCanvasSemantics';
 import { applyMultiSpanCheckedPatch, type MultiSpanPatchItem } from './multiSpanPatch';
 import { parsePathActionGraph, type PathSegment } from './pathActionGraph';
 import { parsePgfKeysAst } from './pgfkeysCascade';
 import { skipWsAndComments } from './lexer';
+import { getStyleDefinitions } from './staticPlotStrokeStyles';
 
 const ANGLES = ['start angle', 'end angle', 'delta angle'] as const;
 const RADII = ['radius', 'x radius', 'y radius'] as const;
@@ -92,6 +94,33 @@ export function readEditablePathCurves(source: string, statement: TikzStatement)
     if (kind !== 'arc' && kind !== 'ellipse') return [];
     const fields = readCurveFields(source, segment, kind);
     return fields.length ? [{ segmentIndex, kind, fields }] : [];
+  });
+}
+
+/** Index native elliptical clips that have no independently selectable stroke on the canvas. */
+export function listEditableEllipseClips(source: string) {
+  if (!source.includes('\\clip') || !source.includes('ellipse')) return [];
+  const context = parseActivePackageCst(source, ({ head }) => head === '\\clip');
+  const { handlers } = getStyleDefinitions(source, context);
+  if (['clip', 'ellipse', ...RADII, 'every path', 'every picture', 'every scope'].some((key) => handlers.has(key))) return [];
+  const cutoff = Math.min(context.clipRedefinedAt, context.pathRedefinedAt);
+  return [...context.statements.values()].flatMap((statement) => {
+    const { start, end, lineStart } = statement.span;
+    if (statement.head !== '\\clip' || statement.optionsSpan || start >= cutoff ||
+        context.outerConditionals.some((span) => span.start <= start && start < span.end)) return [];
+    const graph = parsePathActionGraph(source.slice(start, end), start);
+    if (graph?.segments.length !== 2) return [];
+    const [center, outline] = graph.segments;
+    const centerPair = center.coordRaw?.match(/^\(([^,()]*),([^,()]*)\)$/);
+    if (center.kind !== 'moveTo' || !centerPair ||
+        !centerPair.slice(1).every((component) => {
+          const coordinate = RADIUS_PATTERN.exec(component.trim());
+          return coordinate && Number.isFinite(Number(coordinate[1]));
+        }) ||
+        outline.kind !== 'ellipse' || outline.inlineNodes.length || center.inlineNodes.length) return [];
+    const [ellipse] = readEditablePathCurves(source, statement);
+    return ellipse?.kind === 'ellipse' && ellipse.fields.length === 2
+      ? [{ statementId: statement.id, line: lineStart, title: 'Эллиптический клип TikZ' }] : [];
   });
 }
 

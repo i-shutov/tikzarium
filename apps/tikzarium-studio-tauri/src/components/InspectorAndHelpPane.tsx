@@ -90,6 +90,7 @@ import {
   readPackageNodeAnchor,
 } from '../domain/packageCanvasSemantics';
 import { listLocalTikzStyleCommands } from '../domain/localTikzStyleEdits';
+import { listEditableEllipseClips } from '../domain/tikz-cst/pathCurveEdits';
 import { scanEditableDataPlotStyles } from '../domain/tikz-cst/dataPlotStyleEdits';
 import { scanEditableFormulaPlotDomains } from '../domain/tikz-cst/formulaPlotDomainEdits';
 import { scanLocalFillPatterns } from '../domain/tikz-cst/localFillPattern';
@@ -869,7 +870,8 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
     const nodeCalcs = scanEditableNodeCalcInterpolations(indexedSource).map(({ statementId, lineNumber, factor }) => ({
       statementId, line: lineNumber, title: `Положение узла · calc ${factor}`,
     }));
-    const rows = geometry.concat(listLocalTikzStyleCommands(indexedSource), loops, rangeRows, plots, formulas, fillPatterns, nodeCalcs);
+    const clips = listEditableEllipseClips(indexedSource);
+    const rows = geometry.concat(listLocalTikzStyleCommands(indexedSource), loops, rangeRows, plots, formulas, fillPatterns, nodeCalcs, clips);
     const unique = new Map(rows.map((row) => [row.statementId, row]));
     return [...unique.values()]
       .map(({ statementId, line, title }): FigureExplorerItem => ({

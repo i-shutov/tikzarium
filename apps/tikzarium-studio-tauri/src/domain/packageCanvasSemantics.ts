@@ -2276,7 +2276,7 @@ export function parseActivePackageCst(source: string, includeStatement?: (statem
   const statements = new Map<number, TikzStatement>();
   const result = {
     cst, statements, syntax: '', outerConditionals: [] as DataDependencySourceRange[], documentEnd: 0,
-    picRedefinedAt: source.length, pathRedefinedAt: source.length,
+    picRedefinedAt: source.length, pathRedefinedAt: source.length, clipRedefinedAt: source.length,
     drawRedefinedAt: source.length,
     markerRedefinedAt: source.length, addplotRedefinedAt: source.length, nodeRedefinedAt: source.length,
     foreachRedefinedAt: source.length,
@@ -2289,7 +2289,7 @@ export function parseActivePackageCst(source: string, includeStatement?: (statem
     !isEscapedByBackslash(syntax, index) &&
     !preamble.some(({ start, end }) => start <= index && index < end)
   )?.index ?? source.length;
-  const redefinitions = [...syntax.matchAll(/\\(?:[egx]?def|let|newcommand|renewcommand|providecommand|DeclareRobustCommand|(?:New|Renew|Provide|Declare)(?:Expandable)?DocumentCommand)\b\s*\*?\s*(?:\{\s*)?\\(pic|path|coordinate|fill|addplot|node|draw|foreach)(?![A-Za-z@])/g)]
+  const redefinitions = [...syntax.matchAll(/\\(?:[egx]?def|let|newcommand|renewcommand|providecommand|DeclareRobustCommand|(?:New|Renew|Provide|Declare)(?:Expandable)?DocumentCommand)\b\s*\*?\s*(?:\{\s*)?\\(pic|path|clip|coordinate|fill|addplot|node|draw|foreach)(?![A-Za-z@])/g)]
     .filter(({ index }) => !isEscapedByBackslash(syntax, index));
   const visit = (owned: TikzStatement[]) => {
     for (const statement of owned) {
@@ -2317,6 +2317,7 @@ export function parseActivePackageCst(source: string, includeStatement?: (statem
     documentEnd,
     picRedefinedAt: redefinitions.find((item) => item[1] === 'pic')?.index ?? source.length,
     pathRedefinedAt: redefinitions.find((item) => item[1] === 'path')?.index ?? source.length,
+    clipRedefinedAt: redefinitions.find((item) => item[1] === 'clip')?.index ?? source.length,
     drawRedefinedAt: redefinitions.find((item) => item[1] === 'draw')?.index ?? source.length,
     markerRedefinedAt: redefinitions.find((item) => item[1] === 'coordinate' || item[1] === 'fill')?.index ?? source.length,
     addplotRedefinedAt: redefinitions.find((item) => item[1] === 'addplot')?.index ?? source.length,

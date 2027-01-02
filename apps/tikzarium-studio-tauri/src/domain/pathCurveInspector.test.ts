@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { computeSourceDigest } from './sourceDigest';
-import { buildPathSvgD, parsePathActionGraph, parseTikzCst } from './tikz-cst';
-import { planPathCurveEdit, readEditablePathCurves } from './tikz-cst/pathCurveEdits';
+import { buildPathSvgD, findStatementById, parsePathActionGraph, parseTikzCst } from './tikz-cst';
+import { listEditableEllipseClips, planPathCurveEdit, readEditablePathCurves } from './tikz-cst/pathCurveEdits';
 
 const document = (line: string, eol = '\n') => ['\\begin{tikzpicture}', line, '\\end{tikzpicture}'].join(eol);
 
@@ -79,4 +80,33 @@ test('sketch uses an ellipse common radius and derives only an omitted arc angle
   assert.match(project(arc), /A 1 1/);
   assert.equal(project(arc), project(arc.replace('end angle=90', 'start angle=45, end angle=90')));
   assert.doesNotMatch(project(arc.replace('end angle=90', 'start angle={\\authorAngle}, end angle=90')), /A/);
+});
+
+test('the Code tree targets the nested clip of AK-F15_3 without editing its identical visible outline', () => {
+  const source = readFileSync(new URL(
+    '../../../../roadmap/Tikzarium_Scientific_142_R4/fixtures/AK/F15_3/figure.tex', import.meta.url,
+  ), 'utf8');
+  const clips = listEditableEllipseClips(source);
+  assert.deepEqual(clips.map(({ statementId, line }) => [statementId, line]), [['stmt-4', 22]]);
+  const statement = findStatementById(parseTikzCst(source), clips[0].statementId);
+  assert.ok(statement);
+  const edit = planPathCurveEdit(source, statement, 1, new Map([['x radius', '1.10']]), computeSourceDigest(source));
+  assert.equal(edit.nextSource, source.replace('\\clip (0,0) ellipse[x radius=1.22', '\\clip (0,0) ellipse[x radius=1.10'));
+});
+
+test('conditional, redefined and nonliteral clips stay out of the editable Code rows', () => {
+  const clip = '\\clip (0,0) ellipse[x radius=1.22,y radius=3.06];';
+  assert.equal(listEditableEllipseClips(document(clip)).length, 1);
+  for (const source of [
+    document(`\\ifnum0=1\n${clip}\n\\fi`),
+    '\\renewcommand{\\clip}[1]{}\n' + document(clip),
+    '\\renewcommand{\\path}[1]{}\n' + document(clip),
+    '\\tikzset{clip/.style={draw}}\n' + document(clip),
+    '\\tikzset{/tikz/x radius/.code={\\tikzset{radius=2}}}\n' + document(clip),
+    '\\tikzset{every scope/.style={rotate=90}}\n' + document(clip),
+    document(clip.replace('1.22', '{\\r}')),
+    document(clip.replace('(0,0)', '(center)')),
+    document(clip.replace('\\clip ', '\\clip[author preset] ')),
+    document(clip.replace(';', ' -- cycle;')),
+  ]) assert.deepEqual(listEditableEllipseClips(source), [], source);
 });
