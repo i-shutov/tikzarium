@@ -2,6 +2,7 @@ import {
   affineToSvgTransform,
   applyAffinePoint,
   buildPathSvgD,
+  buildStyleCascadeFromSource,
   computeScopeCtmStack,
   extractPgfLayersAndClips,
   extractPgfMathEnvFromSource,
@@ -13,7 +14,9 @@ import {
   resolveTikzCoord,
   skipWsAndComments,
 } from '../../domain/tikz-cst';
-import type { CharSpan, CoordEvalContext, CtmState, PathActionGraph, PathSegment, TikzCstDocument, TikzStatement } from '../../domain/tikz-cst';
+import type { CharSpan, CoordEvalContext, CtmState, PathActionGraph, PathSegment, PgfKeyEntry, TikzCstDocument, TikzStatement } from '../../domain/tikz-cst';
+import { parseActivePackageCst } from '../../domain/packageCanvasSemantics';
+import { getStyleDefinitions, staticStrokeOption } from '../../domain/tikz-cst/staticPlotStrokeStyles';
 import { readForeachHatchSketch, readHatchStrokeStyles } from './foreachHatchSketch';
 import type { ForeachHatchSketch } from './foreachHatchSketch';
 import { collectNamedCalcSketchNodes } from './namedCalcSketch';
@@ -173,13 +176,21 @@ function hasUsableScalarBasis(ctm: CtmState | undefined) {
 
 function literalScalarFrame(source: string, span?: CharSpan) {
   if (!span) return true;
-  return parsePgfKeysAst(source.slice(span.start + 1, span.end - 1)).every(({ keyRaw, valueRaw, handler }) => {
-    if (handler) return false;
-    if (keyRaw === 'x' || keyRaw === 'y' || keyRaw === 'shift') return valueRaw !== undefined;
-    if (keyRaw === 'reset cm') return valueRaw === undefined;
-    return /^(?:rotate|scale|xscale|yscale|xslant|yslant)$/u.test(keyRaw) && valueRaw !== undefined &&
-      /^[+-]?(?:\d+(?:\.\d+)?|\.\d+)$/u.test(valueRaw) && Number.isFinite(Number(valueRaw));
-  });
+  return parsePgfKeysAst(source.slice(span.start + 1, span.end - 1)).every(literalScalarFrameOption);
+}
+
+function literalScalarFrameOption({ keyRaw, valueRaw, handler }: PgfKeyEntry) {
+  if (handler) return false;
+  if (keyRaw === 'x' || keyRaw === 'y' || keyRaw === 'shift') return valueRaw !== undefined;
+  if (keyRaw === 'reset cm') return valueRaw === undefined;
+  return /^(?:rotate|scale|xscale|yscale|xslant|yslant)$/u.test(keyRaw) && valueRaw !== undefined &&
+    /^[+-]?(?:\d+(?:\.\d+)?|\.\d+)$/u.test(valueRaw) && Number.isFinite(Number(valueRaw));
+}
+
+function scalarPathInkOption(entry: PgfKeyEntry) {
+  const { keyRaw, valueRaw, handler } = entry;
+  return staticStrokeOption(entry) || (!handler && valueRaw === undefined &&
+    /^(?:(?:black|blue|red|cyan|gray|green|magenta|white)|-\{Latex\[length=\d+(?:\.\d+)?mm,width=\d+(?:\.\d+)?mm\]\})$/u.test(keyRaw));
 }
 
 export function usesNonDefaultScalarBasis(ctm?: CtmState) {
@@ -232,7 +243,29 @@ export function buildCanvasSceneGeometry(
   const x0 = cmToSvgX(0);
   const y0 = cmToSvgY(0);
   let hatchStyles: ReturnType<typeof readHatchStrokeStyles> | null = null;
+  let scalarStyles: ReturnType<typeof getStyleDefinitions> | undefined;
+  let hasUnknownScalarDefaults: boolean | undefined;
   let remainingHatchStrokes = MAX_FOREACH_PREVIEW;
+
+  function hasLiteralScalarPathOptions(options: readonly PgfKeyEntry[], isClip: boolean, start: number) {
+    if (hasUnknownScalarDefaults === undefined) {
+      const active = parseActivePackageCst(source);
+      const cascade = buildStyleCascadeFromSource(source);
+      hasUnknownScalarDefaults = Boolean(cascade.everyPicture.length || cascade.everyScope.length || cascade.everyPath.length ||
+        /\\(?:pgfkeys|tikzstyle|pgfset[xyz]vec)(?![A-Za-z@])/u.test(active.syntax));
+      scalarStyles = getStyleDefinitions(source, active, scalarPathInkOption);
+    }
+    if (hasUnknownScalarDefaults || !scalarStyles) return false;
+    const { handlers, styles } = scalarStyles;
+    return options.every((entry) => {
+      const { keyRaw, valueRaw, handler } = entry;
+      if (handler || /[%\\]/u.test(keyRaw)) return false;
+      if (valueRaw === undefined && /^(?:clip|even odd rule|nonzero rule)$/u.test(keyRaw)) return !handlers.has(keyRaw);
+      if (literalScalarFrameOption(entry) || (!isClip && scalarPathInkOption(entry))) return !handlers.has(keyRaw);
+      const style = valueRaw === undefined && styles.get(keyRaw);
+      return !isClip && style && style.before < start && style.options.every(({ keyName }) => !handlers.has(keyName));
+    });
+  }
 
   function getClipGeometry(item: CanvasSceneStatement): Pick<CanvasClipPath, 'd' | 'rule'> | undefined {
     const { statement, raw, graph, d, ctm } = item;
@@ -300,8 +333,10 @@ export function buildCanvasSceneGeometry(
       const transform = toCanvasSvgTransform(ctm?.ctm, x0, y0, pxPerCm);
       const scalarBasis2d = activeScalarBasis(ctm);
       const ctx = { env, scalarBasis2d, nodes: namedCalcNodes?.get(statement.id) };
-      const sourceOnlyProjection = Boolean(scalarBasis2d && (!scalarFrame || !hasUsableScalarBasis(ctm)));
+      const sourceOnlyProjection = Boolean(scalarBasis2d && (!scalarFrame || !hasUsableScalarBasis(ctm) ||
+        (graph && !hasLiteralScalarPathOptions(options, isClip, statement.span.start))));
       const projectable = !sourceOnlyProjection && (!scalarBasis2d || (graph &&
+        hasCompleteClipPath(source, graph, statement.optionsSpan?.end ?? statement.span.start + statement.head.length, statement.span.end) &&
         graph.segments.every(({ kind }) => scalarBasisPathKinds.has(kind)) && pathCoordinatesResolve(graph.segments, ctx)));
       const d = graph && projectable ? buildPathSvgD(graph, ctx, cmToSvg) || undefined : undefined;
       const item: CanvasSceneStatement = {

@@ -197,12 +197,18 @@ test('scalar projections do not publish paths under unresolved picture or scope 
   for (const source of [
     String.raw`\def\myangle{90}\begin{tikzpicture}[x=.5cm,y=.5cm,rotate=\myangle] ${clipAndStroke}\end{tikzpicture}`,
     String.raw`\tikzset{moved/.style={x=2cm}}\begin{tikzpicture}[x=.5cm,y=.5cm] \begin{scope}[moved] ${clipAndStroke}\end{scope}\end{tikzpicture}`,
+    String.raw`\def\myangle{90}\begin{tikzpicture}[x=.5cm,y=.5cm] \clip[rotate=\myangle] (0,0) rectangle (3,3); \draw[rotate=\myangle] (1,1)--(2,2);\end{tikzpicture}`,
+    String.raw`\tikzset{moved/.style={x=2cm}}\begin{tikzpicture}[x=.5cm,y=.5cm] \clip[moved] (0,0) rectangle (3,3); \draw[moved] (1,1)--(2,2);\end{tikzpicture}`,
+    String.raw`\tikzset{every path/.style={x=2cm}}\begin{tikzpicture}[x=.5cm,y=.5cm] ${clipAndStroke}\end{tikzpicture}`,
   ]) {
     const scene = buildCanvasSceneGeometry(source, (x) => x, (y) => -y, 1);
     assert.deepEqual(scene.paths, []);
     assert.deepEqual(scene.clips, []);
     assert.equal(scene.hasUnsupportedClip, true);
   }
+  const literal = String.raw`\begin{tikzpicture}[x=.5cm,y=.5cm] \clip[rotate=90] (0,0) rectangle (3,3);\end{tikzpicture}`;
+  const scene = buildCanvasSceneGeometry(literal, (x) => x, (y) => -y, 1);
+  assert.equal(scene.clips[0].transform, 'matrix(0 -1 1 0 0 0)');
 });
 
 test('generated hatch strokes are bounded across the scene without publishing a partial loop', () => {
