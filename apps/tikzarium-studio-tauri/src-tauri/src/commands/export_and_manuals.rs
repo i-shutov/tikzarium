@@ -2,7 +2,9 @@
 
 use super::{
     ExportPdfResultDto, ExportPublicationGraphicResultDto, ManualPageRasterDto, apply_no_window,
-    doctor_and_deps::{InspectDataDependenciesRequest, inspect_data_dependencies_sync},
+    doctor_and_deps::{
+        InspectDataDependenciesRequest, inspect_data_dependencies_sync, join_project_data_path,
+    },
     rasterize_pdf_page_at_dpi,
 };
 use base64::{Engine as _, engine::general_purpose::STANDARD as BASE64};
@@ -270,8 +272,7 @@ fn verify_pdf_data_evidence(evidence: PdfDataEvidence, destination: &Path) -> Re
     }
     if let (Ok(target), Some(base)) = (destination.canonicalize(), request.base_dir.as_deref())
         && request.paths.iter().any(|path| {
-            Path::new(base.trim())
-                .join(path)
+            join_project_data_path(Path::new(base.trim()), path)
                 .canonicalize()
                 .is_ok_and(|input| input == target)
         })
@@ -288,12 +289,14 @@ fn verify_pdf_data_evidence(evidence: PdfDataEvidence, destination: &Path) -> Re
 #[test]
 fn pdf_export_refuses_changed_or_missing_recorded_data() {
     let project = tempfile::tempdir().unwrap();
-    let data = project.path().join("curve.dat");
+    let directory = project.path().join("data");
+    fs::create_dir(&directory).unwrap();
+    let data = directory.join("curve.dat");
     let original = b"0 1\n";
     fs::write(&data, original).unwrap();
     let evidence = || PdfDataEvidence {
         base_dir: Some(project.path().to_string_lossy().into_owned()),
-        built_hashes: [("curve.dat".to_owned(), sha256_bytes_hex(original))].into(),
+        built_hashes: [("data\\curve.dat".to_owned(), sha256_bytes_hex(original))].into(),
     };
     let destination = project.path().join("export.pdf");
     assert!(verify_pdf_data_evidence(evidence(), &destination).is_ok());

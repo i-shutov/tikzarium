@@ -467,6 +467,17 @@ pub(super) fn is_safe_relative_data_path(raw: &str) -> bool {
 /// Read-only проверка `.csv`/`.dat` зависимостей открытого рисунка с вычислением SHA-256
 /// и проверкой свежести (`FRESH` / `STALE` / `UNBUILT` / `MISSING` / `UNSAFE_PATH` / `NO_BASE_DIR` / `TOO_LARGE`).
 /// Строго запрещает абсолютные пути, `..` и выход через symlink за пределы `base_dir`.
+pub(super) fn join_project_data_path(base: &Path, relative: &str) -> std::path::PathBuf {
+    let mut path = base.to_path_buf();
+    for segment in relative
+        .split(['/', '\\'])
+        .filter(|segment| !segment.is_empty() && *segment != ".")
+    {
+        path.push(segment);
+    }
+    path
+}
+
 pub fn inspect_data_dependencies_sync(
     req: &InspectDataDependenciesRequest,
 ) -> InspectDataDependenciesResponse {
@@ -529,12 +540,7 @@ pub fn inspect_data_dependencies_sync(
             continue;
         };
 
-        let mut candidate = base_canon.clone();
-        for seg in key.split(['/', '\\']) {
-            if !seg.is_empty() && seg != "." {
-                candidate.push(seg);
-            }
-        }
+        let candidate = join_project_data_path(base_canon, &key);
         match fs::symlink_metadata(&candidate) {
             Ok(sym_meta) => {
                 if sym_meta.file_type().is_symlink() && !candidate.exists() {
