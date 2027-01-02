@@ -351,7 +351,9 @@ impl BuildService {
             );
         }
 
-        let pdf = pdf.ok_or(BuildError::MissingPdf(pdf_path))?;
+        let Some(pdf) = pdf else {
+            return Err(BuildError::MissingPdf(pdf_path));
+        };
         let recorder = read_fls_recorder(&fls_path);
         // Any INPUT line is insufficient: a truncated or foreign-only .fls
         // could miss actual project dependencies. Require a recorder that
