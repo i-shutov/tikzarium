@@ -1,6 +1,6 @@
 import { parseActivePackageCst } from '../packageCanvasSemantics';
 import { applyCheckedSourcePatch, type CheckedSourcePatchResult } from '../sourcePatchEngine';
-import { scanTopLevelPreamble } from './activePreamble';
+import { collectDirectMacroDefinitions, scanTopLevelPreamble } from './activePreamble';
 import { isEscapedAt } from './lexer';
 
 const DECIMAL = String.raw`(?:\d+(?:\.\d+)?|\.\d+)`;
@@ -33,25 +33,13 @@ export interface AffineMacroLiteralEdit {
   replacement: string;
 }
 
-function directDefinitions(syntax: string): Map<string, number[]> {
-  const definitions = /\\(?:[egx]?def|let|futurelet|newcommand|renewcommand|providecommand|(?:new|renew|provide)robustcmd|DeclareRobustCommand|(?:New|Renew|Provide|Declare)(?:Expandable)?DocumentCommand|DeclareMathOperator|pgfmath(?:set|truncate|setlength)macro|(?:mathchar|char|count|dimen|skip|muskip|toks)def)(?![A-Za-z@])\s*\*?\s*(?:\{\s*)?\\([A-Za-z]+)(?![A-Za-z@])/g;
-  const byName = new Map<string, number[]>();
-  for (const match of syntax.matchAll(definitions)) {
-    if (isEscapedAt(syntax, match.index)) continue;
-    const existing = byName.get(match[1]);
-    if (existing) existing.push(match.index);
-    else byName.set(match[1], [match.index]);
-  }
-  return byName;
-}
-
 /** Finds directly declared affine formulas without expanding math or touching their call sites. */
 export function scanEditableAffineMacros(source: string): EditableAffineMacro[] {
   if (!source.includes('\\newcommand')) return [];
   const { cst, syntax, outerConditionals } = parseActivePackageCst(source);
   const preamble = scanTopLevelPreamble(syntax, outerConditionals, '\\newcommand');
   if (!preamble?.offsets.size) return [];
-  const definitions = directDefinitions(syntax);
+  const definitions = collectDirectMacroDefinitions(syntax);
   const indirectNames = new Set([...syntax.matchAll(/\\csname\s*([A-Za-z]+)\s*\\endcsname\b/g)]
     .filter(({ index }) => !isEscapedAt(syntax, index)).map((match) => match[1]));
   if (definitions.has('newcommand') || indirectNames.has('newcommand')) return [];

@@ -93,6 +93,7 @@ import { listLocalTikzStyleCommands } from '../domain/localTikzStyleEdits';
 import { listEditableEllipseClips } from '../domain/tikz-cst/pathCurveEdits';
 import { scanEditableDataPlotStyles } from '../domain/tikz-cst/dataPlotStyleEdits';
 import { scanEditableFormulaPlotDomains } from '../domain/tikz-cst/formulaPlotDomainEdits';
+import { listOpaqueMacroReferences } from '../domain/tikz-cst/opaqueMacroReferences';
 import { scanLocalFillPatterns } from '../domain/tikz-cst/localFillPattern';
 import { scanLiteralGeometry } from '../domain/tikz-cst/literalGeometryEdits';
 import { scanEditableNodeCalcInterpolations } from '../domain/tikz-cst/nodeCalcEdits';
@@ -871,7 +872,8 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
       statementId, line: lineNumber, title: `Положение узла · calc ${factor}`,
     }));
     const clips = listEditableEllipseClips(indexedSource);
-    const rows = geometry.concat(listLocalTikzStyleCommands(indexedSource), loops, rangeRows, plots, formulas, fillPatterns, nodeCalcs, clips);
+    const rows = geometry.concat(listLocalTikzStyleCommands(indexedSource), loops, rangeRows, plots, formulas, fillPatterns, nodeCalcs, clips,
+      listOpaqueMacroReferences(indexedSource));
     const unique = new Map(rows.map((row) => [row.statementId, row]));
     return [...unique.values()]
       .map(({ statementId, line, title }): FigureExplorerItem => ({

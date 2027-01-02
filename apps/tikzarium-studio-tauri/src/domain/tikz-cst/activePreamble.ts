@@ -1,3 +1,5 @@
+import { isEscapedAt } from './lexer';
+
 /** Offsets in the masked source, before the active top-level document begins. */
 export function scanTopLevelPreamble(
   syntax: string,
@@ -27,4 +29,17 @@ export function scanTopLevelPreamble(
       groups--;
     }
   }
+}
+
+/** Source offsets of direct macro bindings, including declarations that only alias a command. */
+export function collectDirectMacroDefinitions(syntax: string): Map<string, number[]> {
+  const definitions = /\\(?:[egx]?def|let|futurelet|newcommand|renewcommand|providecommand|(?:new|renew|provide)robustcmd|DeclareRobustCommand|(?:New|Renew|Provide|Declare)(?:Expandable)?DocumentCommand|DeclareMathOperator|pgfmath(?:set|truncate|setlength)macro|(?:mathchar|char|count|dimen|skip|muskip|toks)def)(?![A-Za-z@])\s*\*?\s*(?:\{\s*)?\\([A-Za-z]+)(?![A-Za-z@])/g;
+  const byName = new Map<string, number[]>();
+  for (const match of syntax.matchAll(definitions)) {
+    if (isEscapedAt(syntax, match.index)) continue;
+    const existing = byName.get(match[1]);
+    if (existing) existing.push(match.index);
+    else byName.set(match[1], [match.index]);
+  }
+  return byName;
 }

@@ -11,6 +11,7 @@ import { scanLocalFillPatterns } from '../../domain/tikz-cst/localFillPattern';
 import { patchLiteralGeometry, scanLiteralGeometry } from '../../domain/tikz-cst/literalGeometryEdits';
 import { canMoveDrawLineOrigin, getEditableDrawCalcInterpolations, readDrawLineCoordinates } from '../../domain/tikz-cst/drawLineEdits';
 import { scanEditableNodeCalcInterpolations } from '../../domain/tikz-cst/nodeCalcEdits';
+import { listOpaqueMacroReferences } from '../../domain/tikz-cst/opaqueMacroReferences';
 import { readEditablePathCurves } from '../../domain/tikz-cst/pathCurveEdits';
 import { readRelativeLineFrame } from '../../domain/tikz-cst/relativeLineMove';
 import { readPathStrokeWidthPreset, TIKZ_STROKE_WIDTH_PRESETS } from '../../domain/tikz-cst/cleanPrimitiveBridge';
@@ -225,6 +226,10 @@ export const InspectorCleanPrimitiveCard: React.FC<InspectorCleanPrimitiveCardPr
   }, [source, drawId, drawStart, drawEnd]);
   const dataPlot = plotTargets?.data;
   const formulaPlot = plotTargets?.formula;
+  const opaqueStatementId = cstStatement?.kind === 'opaque' ? cstStatement.id : undefined;
+  const opaqueMacro = useMemo(() => opaqueStatementId
+    ? listOpaqueMacroReferences(source).find(({ statementId }) => statementId === opaqueStatementId)
+    : undefined, [source, opaqueStatementId]);
   const geometryId = checkedSourceEdit && cleanPrimitive?.statementId;
   const geometry = useMemo(() => geometryId ? scanLiteralGeometry(source, geometryId)[0] : undefined, [source, geometryId]);
   const fillId = checkedSourceEdit && (cstStatement?.head === '\\fill' || cstStatement?.head === '\\path')
@@ -657,6 +662,13 @@ export const InspectorCleanPrimitiveCard: React.FC<InspectorCleanPrimitiveCardPr
       {localStyleEditor}
       {dataPlotEditor}
       {fillPatternEditor}
+      {opaqueMacro && (
+        <button type="button" className="tz-btn min-h-[28px] px-2"
+          data-testid="opaque-macro-jump-definition"
+          onClick={() => onJumpToLine(opaqueMacro.definitionLine)}>
+          Определение {opaqueMacro.name} · стр. {opaqueMacro.definitionLine}
+        </button>
+      )}
       {formulaPlot && checkedSourceEdit && (
         <InspectorFormulaPlotDomain key={`${checkedSourceEdit.revisionKey}:${formulaPlot.statementId}`}
           source={source} plot={formulaPlot} apply={checkedSourceEdit.apply} />
