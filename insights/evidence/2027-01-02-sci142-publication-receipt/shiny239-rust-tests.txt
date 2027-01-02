@@ -1,0 +1,40 @@
+source=6b52d484a563f340eb15514c22ca47e02501a689
+source.tar.gz: OK
+   Compiling tikzarium-core v1.1.0 (/ext/ruser/sandbox/workspace/tikzarium-publication-receipt-6b52d48/crates/tikzarium-core)
+   Compiling tikzarium-studio-tauri v1.1.0 (/ext/ruser/sandbox/workspace/tikzarium-publication-receipt-6b52d48/apps/tikzarium-studio-tauri/src-tauri)
+   Compiling tikzarium-extensions v1.1.0 (/ext/ruser/sandbox/workspace/tikzarium-publication-receipt-6b52d48/crates/tikzarium-extensions)
+    Finished `test` profile [unoptimized] target(s) in 10.33s
+     Running unittests src/lib.rs (/ext/ruser/sandbox/cache/cargo-target/tikzarium/debug/build/tikzarium-studio-tauri/6a5cbd49c533e841/out/tikzarium_studio_tauri_lib-6a5cbd49c533e841)
+
+running 2 tests
+test commands::export_and_manuals::pdf_export_refuses_changed_or_missing_recorded_data ... ok
+test commands::export_and_manuals::pdf_export_receipt_binds_pdf_and_revalidates_each_recorded_input ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 63 filtered out; finished in 0.01s
+
+    Finished `test` profile [unoptimized] target(s) in 0.28s
+     Running unittests src/lib.rs (/ext/ruser/sandbox/cache/cargo-target/tikzarium/debug/build/tikzarium-studio-tauri/6a5cbd49c533e841/out/tikzarium_studio_tauri_lib-6a5cbd49c533e841)
+
+running 2 tests
+test commands::tests::export_publication_graphic_rejects_stale_extension_mismatch_and_non_pdf ... ok
+test commands::tests::export_publication_graphic_real_svg_and_png_when_tools_present ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 63 filtered out; finished in 1.25s
+
+   Compiling tikzarium-core v1.1.0 (/ext/ruser/sandbox/workspace/tikzarium-publication-receipt-6b52d48/crates/tikzarium-core)
+    Finished `test` profile [unoptimized] target(s) in 1.60s
+     Running tests/scientific_142_one_figure_session.rs (/ext/ruser/sandbox/cache/cargo-target/tikzarium/debug/build/tikzarium-core/fd5597ae07ad0664/out/scientific_142_one_figure_session-fd5597ae07ad0664)
+
+running 8 tests
+test missing_or_invalid_pdf_preserves_last_good_as_failed_not_current ... ok
+test one_source_utf8_selection_undo_revisions_and_disk_bytes ... ok
+test unsaved_source_cannot_claim_a_current_pdf_from_an_old_fls ... ok
+test native_build_artifact_bytes_are_preserved_without_export_or_second_renderer ... ok
+test recorded_data_change_and_failure_never_claim_fresh_pdf ... ok
+test save_as_keeps_original_source_and_marks_old_pdf_stale ... ok
+test delayed_build_outcome_and_tampered_pdf_never_masquerade_as_current ... ok
+test unrelated_source_or_changed_recorder_input_never_qualifies_a_pdf ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+{"status": "ok", "dry_run": false, "target_dir": "/ext/ruser/sandbox/cache/cargo-target/tikzarium", "kept_unit_dirs": 98, "deleted_unit_dirs": 3, "deleted_legacy_files": 0, "deleted_incremental_dirs": 0, "freed_bytes": 36131350, "freed_mib": 34.46, "profiles": [{"profile": "debug", "status": "ok", "kept_unit_dirs": 92, "deleted_unit_dirs": 3, "deleted_legacy_files": 0, "deleted_incremental_dirs": 0, "freed_bytes": 36131350}, {"profile": "release", "status": "ok", "kept_unit_dirs": 6, "deleted_unit_dirs": 0, "deleted_legacy_files": 0, "deleted_incremental_dirs": 0, "freed_bytes": 0}]}

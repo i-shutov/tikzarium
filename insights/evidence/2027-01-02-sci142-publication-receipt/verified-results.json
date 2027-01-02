@@ -1,0 +1,542 @@
+{
+  "status": "PASS",
+  "source_commit": "6b52d484a563f340eb15514c22ca47e02501a689",
+  "archive_sha256": "10fdd6f34cd190872917ba4ad930f33bf7c2d2dabe4e9b562d4adf52a54bb5c3",
+  "platform": {
+    "os": "Microsoft Windows 11 Pro",
+    "build": "26200",
+    "webview": "Edg/159.0.4402.78"
+  },
+  "builds": {
+    "before": {
+      "receipt": {
+        "id": "tex-1",
+        "sourceSha256": "77211215205fa4aa985187cd14db5cbca0d13ebafcda367ca8456aa44323aa6e",
+        "pdfSha256": "733a13808751abd8a7733313963a0a4b82999393c2f501d25d3963fd30988cdf",
+        "revision": 1,
+        "engine": "xelatex",
+        "engineExecutable": "C:\\DevTools\\MiKTeX\\install\\miktex\\bin\\x64\\xelatex.exe",
+        "engineVersion": "MiKTeX-XeTeX 4.18 (MiKTeX 26.5)",
+        "sourcePath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-6b52d48-b49f97cc\\native-publication-receipt-6b52d48\\run-20270102T190632037Z-22436\\projects\\SV-PUB_RECEIPT\\SV-PUB_RECEIPT.tex",
+        "projectRoot": "\\\\?\\C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-6b52d48-b49f97cc\\native-publication-receipt-6b52d48\\run-20270102T190632037Z-22436\\projects\\SV-PUB_RECEIPT",
+        "texinputsDir": "\\\\?\\C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-6b52d48-b49f97cc\\native-publication-receipt-6b52d48\\run-20270102T190632037Z-22436\\projects\\SV-PUB_RECEIPT",
+        "telemetryDriver": true,
+        "shellEscape": false,
+        "dpi": 144,
+        "inputs": [
+          {
+            "path": "SV-PUB_RECEIPT.tex",
+            "sha256": "77211215205fa4aa985187cd14db5cbca0d13ebafcda367ca8456aa44323aa6e"
+          },
+          {
+            "path": "chip.png",
+            "sha256": "3fd6e6be528c182d768563a63b65ac5a70d022149a01eeeaaa30396d75f426e0"
+          },
+          {
+            "path": "curve.dat",
+            "sha256": "60f3fff334f43e268124fcc9afb6642a52648c7b4a7581935fc90b72a3851c8b"
+          },
+          {
+            "path": "label.tex",
+            "sha256": "6e0b12614baf5ba5cf77866e1d25ecbdb9b4057d9a9bf71339847aa7ff7725cb"
+          }
+        ]
+      },
+      "recorder": {
+        "status": "PASS",
+        "sha256": "7707e47424442729400bb7a5585efe156b33b174f26eec37bd79894c67e2922b",
+        "job": "_tz_driver.fls",
+        "job_directory": "c:\\users\\admin\\documents\\tikzarium-qa\\native-6b52d48-b49f97cc\\native-publication-receipt-6b52d48\\run-20270102t190632037z-22436\\webview-profile\\recorder-temp\\.tmpghlixd\\out",
+        "pdfEvidence": "same-job-pdf-header",
+        "projectInputs": [
+          "SV-PUB_RECEIPT.tex",
+          "chip.png",
+          "curve.dat",
+          "label.tex"
+        ]
+      },
+      "retries": [],
+      "revision": "1",
+      "pdf_sha256": "733a13808751abd8a7733313963a0a4b82999393c2f501d25d3963fd30988cdf",
+      "raster_sha256": "fb77242f86dfb07424d4aa8bbb9e7dc66e374addd5f522c99f4d64a921606dcf"
+    },
+    "tex": {
+      "receipt": {
+        "id": "tex-2",
+        "sourceSha256": "77211215205fa4aa985187cd14db5cbca0d13ebafcda367ca8456aa44323aa6e",
+        "pdfSha256": "e2965c5eae9efa064ffd394ad395f635325568884477f9082ef51fb8774f8377",
+        "revision": 1,
+        "engine": "xelatex",
+        "engineExecutable": "C:\\DevTools\\MiKTeX\\install\\miktex\\bin\\x64\\xelatex.exe",
+        "engineVersion": "MiKTeX-XeTeX 4.18 (MiKTeX 26.5)",
+        "sourcePath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-6b52d48-b49f97cc\\native-publication-receipt-6b52d48\\run-20270102T190632037Z-22436\\projects\\SV-PUB_RECEIPT\\SV-PUB_RECEIPT.tex",
+        "projectRoot": "\\\\?\\C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-6b52d48-b49f97cc\\native-publication-receipt-6b52d48\\run-20270102T190632037Z-22436\\projects\\SV-PUB_RECEIPT",
+        "texinputsDir": "\\\\?\\C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-6b52d48-b49f97cc\\native-publication-receipt-6b52d48\\run-20270102T190632037Z-22436\\projects\\SV-PUB_RECEIPT",
+        "telemetryDriver": true,
+        "shellEscape": false,
+        "dpi": 144,
+        "inputs": [
+          {
+            "path": "SV-PUB_RECEIPT.tex",
+            "sha256": "77211215205fa4aa985187cd14db5cbca0d13ebafcda367ca8456aa44323aa6e"
+          },
+          {
+            "path": "chip.png",
+            "sha256": "3fd6e6be528c182d768563a63b65ac5a70d022149a01eeeaaa30396d75f426e0"
+          },
+          {
+            "path": "curve.dat",
+            "sha256": "60f3fff334f43e268124fcc9afb6642a52648c7b4a7581935fc90b72a3851c8b"
+          },
+          {
+            "path": "label.tex",
+            "sha256": "c015fc7731bcf9eb0d00f412ec5803043baa82eff65d58b8c8cacd472b52b5ea"
+          }
+        ]
+      },
+      "recorder": {
+        "status": "PASS",
+        "sha256": "f67d65cf2c25026d2a05c99b54ebb78e42ea8637bddd79aa823d3823c71a3463",
+        "job": "_tz_driver.fls",
+        "job_directory": "c:\\users\\admin\\documents\\tikzarium-qa\\native-6b52d48-b49f97cc\\native-publication-receipt-6b52d48\\run-20270102t190632037z-22436\\webview-profile\\recorder-temp\\.tmpnmdbnn\\out",
+        "pdfEvidence": "same-job-pdf-header",
+        "projectInputs": [
+          "SV-PUB_RECEIPT.tex",
+          "chip.png",
+          "curve.dat",
+          "label.tex"
+        ]
+      },
+      "retries": [],
+      "revision": "1",
+      "pdf_sha256": "e2965c5eae9efa064ffd394ad395f635325568884477f9082ef51fb8774f8377",
+      "raster_sha256": "58a134b380ff387b64e2ab1afa6fe9a5e2f451ff3d8d9538d29e984bb381e6e5"
+    }
+  },
+  "visible_label_change_pixels_144dpi": 985,
+  "exports": {
+    "fresh-svg": {
+      "attempt": {
+        "press": {
+          "trusted": true,
+          "button": 0,
+          "pointerType": "mouse",
+          "x": 725,
+          "y": 435,
+          "owned": true
+        },
+        "receipt": {
+          "kind": "fresh-svg",
+          "destination": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-6b52d48-b49f97cc\\native-publication-receipt-6b52d48\\run-20270102T190632037Z-22436\\export\\fresh-svg.svg",
+          "format": "svg",
+          "dpi": null,
+          "picked": 1,
+          "exported": 1,
+          "request": {
+            "command": "tz_export_publication_graphic",
+            "destinationPath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-6b52d48-b49f97cc\\native-publication-receipt-6b52d48\\run-20270102T190632037Z-22436\\export\\fresh-svg.svg",
+            "format": "svg",
+            "dpi": null,
+            "expectedSourceSha256": "77211215205fa4aa985187cd14db5cbca0d13ebafcda367ca8456aa44323aa6e",
+            "builtSourceSha256": "77211215205fa4aa985187cd14db5cbca0d13ebafcda367ca8456aa44323aa6e",
+            "pdfEncodedLength": 8356,
+            "fieldNames": [
+              "buildReceiptId",
+              "builtSourceSha256",
+              "destinationPath",
+              "dpi",
+              "expectedSourceSha256",
+              "format",
+              "pdfBase64"
+            ],
+            "closureFields": {
+              "buildReceiptId": "tex-1"
+            },
+            "captureIndex": 0
+          },
+          "response": {
+            "status": 200,
+            "kind": "ok",
+            "value": {
+              "ok": true,
+              "path": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-6b52d48-b49f97cc\\native-publication-receipt-6b52d48\\run-20270102T190632037Z-22436\\export\\fresh-svg.svg",
+              "bytes": 18949,
+              "artifactSha256": "12761f8a7aed748d642172a4317f886f58648447d85681474c2ef4be7a758b99",
+              "format": "svg",
+              "dpi": null
+            }
+          },
+          "error": null,
+          "pickerOptions": {
+            "defaultPath": "SV-PUB_RECEIPT.svg",
+            "title": "Экспортировать эталонный векторный SVG",
+            "filters": [
+              {
+                "name": "Векторная графика SVG",
+                "extensions": [
+                  "svg"
+                ]
+              }
+            ]
+          }
+        },
+        "destination": {
+          "beforeSha256": "3ee46c8f19a2388a8d80ea4142fea0bb2d383c43a0185b8bf798b58bf06bfa18",
+          "afterSha256": "12761f8a7aed748d642172a4317f886f58648447d85681474c2ef4be7a758b99",
+          "byteCount": 18949,
+          "dimensions": null
+        }
+      },
+      "geometry": {
+        "size_bp": [
+          376.47,
+          206.4
+        ],
+        "vector_paths": 21,
+        "blue_plot_paths": 1,
+        "included_png_rgb": [
+          255,
+          0,
+          0
+        ],
+        "reference_mean_channel_error": [
+          1.432,
+          1.622,
+          1.233
+        ],
+        "maximum_blue_plot_vertex_error_bp": 0.5003,
+        "blue_stroke_width_bp": 0.7947
+      }
+    },
+    "fresh-png300": {
+      "attempt": {
+        "press": {
+          "trusted": true,
+          "button": 0,
+          "pointerType": "mouse",
+          "x": 843,
+          "y": 435,
+          "owned": true
+        },
+        "receipt": {
+          "kind": "fresh-png300",
+          "destination": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-6b52d48-b49f97cc\\native-publication-receipt-6b52d48\\run-20270102T190632037Z-22436\\export\\fresh-png300.png",
+          "format": "png",
+          "dpi": 300,
+          "picked": 1,
+          "exported": 1,
+          "request": {
+            "command": "tz_export_publication_graphic",
+            "destinationPath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-6b52d48-b49f97cc\\native-publication-receipt-6b52d48\\run-20270102T190632037Z-22436\\export\\fresh-png300.png",
+            "format": "png",
+            "dpi": 300,
+            "expectedSourceSha256": "77211215205fa4aa985187cd14db5cbca0d13ebafcda367ca8456aa44323aa6e",
+            "builtSourceSha256": "77211215205fa4aa985187cd14db5cbca0d13ebafcda367ca8456aa44323aa6e",
+            "pdfEncodedLength": 8356,
+            "fieldNames": [
+              "buildReceiptId",
+              "builtSourceSha256",
+              "destinationPath",
+              "dpi",
+              "expectedSourceSha256",
+              "format",
+              "pdfBase64"
+            ],
+            "closureFields": {
+              "buildReceiptId": "tex-1"
+            },
+            "captureIndex": 0
+          },
+          "response": {
+            "status": 200,
+            "kind": "ok",
+            "value": {
+              "ok": true,
+              "path": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-6b52d48-b49f97cc\\native-publication-receipt-6b52d48\\run-20270102T190632037Z-22436\\export\\fresh-png300.png",
+              "bytes": 25110,
+              "artifactSha256": "908f82d74946d59d2dbbad809c293b8243a96404e84b58ce2bfef9bb36637b3d",
+              "format": "png",
+              "dpi": 300
+            }
+          },
+          "error": null,
+          "pickerOptions": {
+            "defaultPath": "SV-PUB_RECEIPT_300dpi.png",
+            "title": "Экспортировать эталонный PNG (300 DPI)",
+            "filters": [
+              {
+                "name": "Изображение PNG",
+                "extensions": [
+                  "png"
+                ]
+              }
+            ]
+          }
+        },
+        "destination": {
+          "beforeSha256": "3ee46c8f19a2388a8d80ea4142fea0bb2d383c43a0185b8bf798b58bf06bfa18",
+          "afterSha256": "908f82d74946d59d2dbbad809c293b8243a96404e84b58ce2bfef9bb36637b3d",
+          "byteCount": 25110,
+          "dimensions": [
+            1569,
+            860
+          ]
+        }
+      },
+      "geometry": {
+        "dimensions_px": [
+          1569,
+          860
+        ],
+        "dpi": 300,
+        "included_png_rgb": [
+          255,
+          0,
+          0
+        ],
+        "reference_mean_channel_error": [
+          1.044,
+          1.5,
+          1.09
+        ]
+      }
+    },
+    "fresh-png600": {
+      "attempt": {
+        "press": {
+          "trusted": true,
+          "button": 0,
+          "pointerType": "mouse",
+          "x": 932,
+          "y": 435,
+          "owned": true
+        },
+        "receipt": {
+          "kind": "fresh-png600",
+          "destination": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-6b52d48-b49f97cc\\native-publication-receipt-6b52d48\\run-20270102T190632037Z-22436\\export\\fresh-png600.png",
+          "format": "png",
+          "dpi": 600,
+          "picked": 1,
+          "exported": 1,
+          "request": {
+            "command": "tz_export_publication_graphic",
+            "destinationPath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-6b52d48-b49f97cc\\native-publication-receipt-6b52d48\\run-20270102T190632037Z-22436\\export\\fresh-png600.png",
+            "format": "png",
+            "dpi": 600,
+            "expectedSourceSha256": "77211215205fa4aa985187cd14db5cbca0d13ebafcda367ca8456aa44323aa6e",
+            "builtSourceSha256": "77211215205fa4aa985187cd14db5cbca0d13ebafcda367ca8456aa44323aa6e",
+            "pdfEncodedLength": 8356,
+            "fieldNames": [
+              "buildReceiptId",
+              "builtSourceSha256",
+              "destinationPath",
+              "dpi",
+              "expectedSourceSha256",
+              "format",
+              "pdfBase64"
+            ],
+            "closureFields": {
+              "buildReceiptId": "tex-1"
+            },
+            "captureIndex": 0
+          },
+          "response": {
+            "status": 200,
+            "kind": "ok",
+            "value": {
+              "ok": true,
+              "path": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-6b52d48-b49f97cc\\native-publication-receipt-6b52d48\\run-20270102T190632037Z-22436\\export\\fresh-png600.png",
+              "bytes": 55482,
+              "artifactSha256": "21e5d5207b560ce907d2ec5b5552b5d8f4df846557e7ee6378723621deee947e",
+              "format": "png",
+              "dpi": 600
+            }
+          },
+          "error": null,
+          "pickerOptions": {
+            "defaultPath": "SV-PUB_RECEIPT_600dpi.png",
+            "title": "Экспортировать эталонный PNG (600 DPI)",
+            "filters": [
+              {
+                "name": "Изображение PNG",
+                "extensions": [
+                  "png"
+                ]
+              }
+            ]
+          }
+        },
+        "destination": {
+          "beforeSha256": "3ee46c8f19a2388a8d80ea4142fea0bb2d383c43a0185b8bf798b58bf06bfa18",
+          "afterSha256": "21e5d5207b560ce907d2ec5b5552b5d8f4df846557e7ee6378723621deee947e",
+          "byteCount": 55482,
+          "dimensions": [
+            3138,
+            1720
+          ]
+        }
+      },
+      "geometry": {
+        "dimensions_px": [
+          3138,
+          1720
+        ],
+        "dpi": 600,
+        "included_png_rgb": [
+          255,
+          0,
+          0
+        ],
+        "reference_mean_channel_error": [
+          0.96,
+          1.446,
+          1.039
+        ]
+      }
+    },
+    "stale-svg": {
+      "attempt": {
+        "press": {
+          "trusted": true,
+          "button": 0,
+          "pointerType": "mouse",
+          "x": 725,
+          "y": 435,
+          "owned": true
+        },
+        "receipt": {
+          "kind": "stale-svg",
+          "destination": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-6b52d48-b49f97cc\\native-publication-receipt-6b52d48\\run-20270102T190632037Z-22436\\export\\stale-svg.svg",
+          "format": "svg",
+          "dpi": null,
+          "picked": 1,
+          "exported": 1,
+          "request": {
+            "command": "tz_export_publication_graphic",
+            "destinationPath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-6b52d48-b49f97cc\\native-publication-receipt-6b52d48\\run-20270102T190632037Z-22436\\export\\stale-svg.svg",
+            "format": "svg",
+            "dpi": null,
+            "expectedSourceSha256": "77211215205fa4aa985187cd14db5cbca0d13ebafcda367ca8456aa44323aa6e",
+            "builtSourceSha256": "77211215205fa4aa985187cd14db5cbca0d13ebafcda367ca8456aa44323aa6e",
+            "pdfEncodedLength": 8356,
+            "fieldNames": [
+              "buildReceiptId",
+              "builtSourceSha256",
+              "destinationPath",
+              "dpi",
+              "expectedSourceSha256",
+              "format",
+              "pdfBase64"
+            ],
+            "closureFields": {
+              "buildReceiptId": "tex-1"
+            },
+            "captureIndex": 0
+          },
+          "response": {
+            "status": 200,
+            "kind": "error",
+            "value": "Экспорт PDF отклонён: вход сборки `label.tex` изменился или недоступен. Пересоберите рисунок."
+          },
+          "error": null,
+          "pickerOptions": {
+            "defaultPath": "SV-PUB_RECEIPT.svg",
+            "title": "Экспортировать эталонный векторный SVG",
+            "filters": [
+              {
+                "name": "Векторная графика SVG",
+                "extensions": [
+                  "svg"
+                ]
+              }
+            ]
+          }
+        },
+        "destination": {
+          "beforeSha256": "3ee46c8f19a2388a8d80ea4142fea0bb2d383c43a0185b8bf798b58bf06bfa18",
+          "afterSha256": "3ee46c8f19a2388a8d80ea4142fea0bb2d383c43a0185b8bf798b58bf06bfa18",
+          "byteCount": 72,
+          "mtimeMsBefore": 1798916820508.3308,
+          "mtimeMsAfter": 1798916820508.3308
+        },
+        "visiblePreview": {
+          "staleNotice": "Показан предыдущий PDF",
+          "previousRasterRetained": true
+        }
+      },
+      "changed_input": "label.tex"
+    },
+    "stale-png600": {
+      "attempt": {
+        "press": {
+          "trusted": true,
+          "button": 0,
+          "pointerType": "mouse",
+          "x": 932,
+          "y": 435,
+          "owned": true
+        },
+        "receipt": {
+          "kind": "stale-png600",
+          "destination": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-6b52d48-b49f97cc\\native-publication-receipt-6b52d48\\run-20270102T190632037Z-22436\\export\\stale-png600.png",
+          "format": "png",
+          "dpi": 600,
+          "picked": 1,
+          "exported": 1,
+          "request": {
+            "command": "tz_export_publication_graphic",
+            "destinationPath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-6b52d48-b49f97cc\\native-publication-receipt-6b52d48\\run-20270102T190632037Z-22436\\export\\stale-png600.png",
+            "format": "png",
+            "dpi": 600,
+            "expectedSourceSha256": "77211215205fa4aa985187cd14db5cbca0d13ebafcda367ca8456aa44323aa6e",
+            "builtSourceSha256": "77211215205fa4aa985187cd14db5cbca0d13ebafcda367ca8456aa44323aa6e",
+            "pdfEncodedLength": 8468,
+            "fieldNames": [
+              "buildReceiptId",
+              "builtSourceSha256",
+              "destinationPath",
+              "dpi",
+              "expectedSourceSha256",
+              "format",
+              "pdfBase64"
+            ],
+            "closureFields": {
+              "buildReceiptId": "tex-2"
+            },
+            "captureIndex": 1
+          },
+          "response": {
+            "status": 200,
+            "kind": "error",
+            "value": "Экспорт PDF отклонён: вход сборки `chip.png` изменился или недоступен. Пересоберите рисунок."
+          },
+          "error": null,
+          "pickerOptions": {
+            "defaultPath": "SV-PUB_RECEIPT_600dpi.png",
+            "title": "Экспортировать эталонный PNG (600 DPI)",
+            "filters": [
+              {
+                "name": "Изображение PNG",
+                "extensions": [
+                  "png"
+                ]
+              }
+            ]
+          }
+        },
+        "destination": {
+          "beforeSha256": "3ee46c8f19a2388a8d80ea4142fea0bb2d383c43a0185b8bf798b58bf06bfa18",
+          "afterSha256": "3ee46c8f19a2388a8d80ea4142fea0bb2d383c43a0185b8bf798b58bf06bfa18",
+          "byteCount": 72,
+          "mtimeMsBefore": 1798916829584.7935,
+          "mtimeMsAfter": 1798916829584.7935
+        },
+        "visiblePreview": {
+          "staleNotice": "Показан предыдущий PDF",
+          "previousRasterRetained": true
+        }
+      },
+      "changed_input": "chip.png"
+    }
+  }
+}

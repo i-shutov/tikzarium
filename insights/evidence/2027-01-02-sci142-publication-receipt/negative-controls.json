@@ -1,0 +1,6 @@
+{
+  "rejected_destination_modified": "ValueError: stale-svg: final native destination differs from sentinel",
+  "wrong_receipt": "ValueError: fresh-svg: Native Export request bypassed or changed the actual build receipt/PDF/dpi",
+  "wrong_png_dpi": "ValueError: PNG dimensions/DPI disagree with native source PDF: (3138, 1720) / (1569, 860) at (599.9988, 599.9988)",
+  "changed_blue_polyline_vertex": "ValueError: SVG blue geometry differs from the original PDF by 2.0000 bp"
+}
