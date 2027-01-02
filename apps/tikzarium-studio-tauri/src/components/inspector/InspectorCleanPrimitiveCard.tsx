@@ -7,6 +7,7 @@ import { scanEditableDataPlotStyles } from '../../domain/tikz-cst/dataPlotStyleE
 import { scanEditableForeachTargets } from '../../domain/tikz-cst/foreachLiteralEdits';
 import { scanEditableFormulaPlotDomains } from '../../domain/tikz-cst/formulaPlotDomainEdits';
 import { scanLocalFillPatterns } from '../../domain/tikz-cst/localFillPattern';
+import { patchLiteralGeometry, scanLiteralGeometry } from '../../domain/tikz-cst/literalGeometryEdits';
 import { getEditableDrawCalcInterpolations, readDrawLineCoordinates } from '../../domain/tikz-cst/drawLineEdits';
 import { readEditablePathCurves } from '../../domain/tikz-cst/pathCurveEdits';
 import { readPathStrokeWidthPreset, TIKZ_STROKE_WIDTH_PRESETS } from '../../domain/tikz-cst/cleanPrimitiveBridge';
@@ -221,6 +222,8 @@ export const InspectorCleanPrimitiveCard: React.FC<InspectorCleanPrimitiveCardPr
   }, [source, drawId, drawStart, drawEnd]);
   const dataPlot = plotTargets?.data;
   const formulaPlot = plotTargets?.formula;
+  const geometryId = checkedSourceEdit && cleanPrimitive?.statementId;
+  const geometry = useMemo(() => geometryId ? scanLiteralGeometry(source, geometryId)[0] : undefined, [source, geometryId]);
   const fillId = checkedSourceEdit && (cstStatement?.head === '\\fill' || cstStatement?.head === '\\path')
     ? cstStatement.id : undefined;
   const fillPattern = useMemo(() => fillId ? scanLocalFillPatterns(source, fillId)[0] : undefined, [source, fillId]);
@@ -267,7 +270,15 @@ export const InspectorCleanPrimitiveCard: React.FC<InspectorCleanPrimitiveCardPr
     const nextVal = draft[key] ?? '';
     const prevVal = (key === 'node_id' ? (cleanPrimitive.values.node_id ?? cleanPrimitive.nodeName) : cleanPrimitive.values[key]) ?? '';
     if (nextVal === prevVal) return;
-    commitPatch({ [key]: nextVal }, `Изменение ${labelRu} (${TOOL_TITLES_RU[cleanPrimitive.tool]})`);
+    const descriptionRu = `Изменение ${labelRu} (${TOOL_TITLES_RU[cleanPrimitive.tool]})`;
+    if (geometry && checkedSourceEdit && Object.hasOwn(geometry.fields, key)) {
+      const result = patchLiteralGeometry(source, geometry.statementId, key, nextVal, computeSourceDigest(source));
+      if (!result.ok) setErrorRu(result.errorRu ?? 'Не удалось изменить координату.');
+      else if (!checkedSourceEdit.apply(result.nextSource, descriptionRu)) setErrorRu('Исходник изменился. Выберите элемент заново.');
+      else setErrorRu(null);
+      return;
+    }
+    commitPatch({ [key]: nextVal }, descriptionRu);
   };
 
   const handleKeyDown = (ev: React.KeyboardEvent<HTMLInputElement>, key: string, labelRu: string) => {

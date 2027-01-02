@@ -13,12 +13,17 @@ const cases = [
   { figure: 'F6_1', line: 41, id: 'stmt-6', lower: '-3.72', upper: '3.72', next: '3.10', samples: 410 },
   { figure: 'F6_2', line: 41, id: 'stmt-4', lower: '-4.75', upper: '4.75', next: '4.15', samples: 410 },
   { figure: 'F6_3', line: 38, id: 'stmt-5', lower: '-4.45', upper: '4.55', next: '3.95', samples: 480 },
+  { corpus: 'SR', figure: 'SV-031', line: 46, id: 'stmt-3', lower: '0', upper: '2.5', next: '2.3', samples: 50 },
+  { corpus: 'SR', figure: 'SV-034', line: 48, id: 'stmt-4', lower: '0', upper: '2', next: '1.65', samples: 150 },
 ];
 
 for (const fixture of cases) {
-  test(`AK-${fixture.figure} changes exactly one domain endpoint and restores the entire figure in one Undo`, () => {
-    const source = readFileSync(new URL(`../../../../roadmap/Tikzarium_Scientific_142_R4/fixtures/AK/${fixture.figure}/figure.tex`, import.meta.url), 'utf8');
+  const corpus = fixture.corpus ?? 'AK';
+  const title = corpus === 'SR' ? fixture.figure : `AK-${fixture.figure}`;
+  test(`${title} changes exactly one domain endpoint and restores the entire figure in one Undo`, () => {
+    const source = readFileSync(new URL(`../../../../roadmap/Tikzarium_Scientific_142_R4/fixtures/${corpus}/${fixture.figure}/figure.tex`, import.meta.url), 'utf8');
     const plots = scanEditableFormulaPlotDomains(source);
+    if (fixture.figure === 'SV-034') assert.deepEqual(plots.map(({ statementId }) => statementId), ['stmt-4']);
     const target = plots.find(({ statementId }) => statementId === fixture.id);
     assert.ok(target);
     assert.equal(target.lineNumber, fixture.line);
@@ -86,7 +91,23 @@ test('formula adapter refuses conflicting domains, nonformula paths and unsuppor
     draw.replace(formula, 'function {exp(x)}'),
     draw.replace(formula, '(\\x,\\dynamicCoordinate)'),
     draw.replace(';', ' -- (0,0);'),
+    draw.replace(';', ' \\verb|[domain=0:2]|;'),
   ]) assert.deepEqual(scanEditableFormulaPlotDomains(wrap(command)), [], command);
+});
+
+test('only two contiguous literal draw option lists may supply a single domain and sample count', () => {
+  const source = wrap(`\\draw[red,thick] % цвет сохранится\n  [domain=-2:3,samples=40] plot ${formula};`).replaceAll('\n', '\r\n');
+  const [target] = scanEditableFormulaPlotDomains(source);
+  assert.ok(target);
+  const patch = patchFormulaPlotDomainEndInSource(source, target.statementId, '3', '2.5', computeSourceDigest(source));
+  assert.equal(patch.nextSource, source.replace('domain=-2:3', 'domain=-2:2.5'));
+  for (const head of [
+    '[blue,domain=-2:3][/tikz/domain=-2:4,samples=40]',
+    '[blue,samples=50][domain=-2:3,/tikz/samples=40]',
+    '[blue][domain=-2:3,samples at={0,1,2},samples=40]',
+    '[blue][domain=-2:3,samples=40][thick]',
+    '[blue] \\chooseDomain [domain=-2:3,samples=40]',
+  ]) assert.deepEqual(scanEditableFormulaPlotDomains(wrap(`\\draw${head} plot ${formula};`)), [], head);
 });
 
 test('inherited options, opaque owners and plot redefinitions cannot change the edit target', () => {
@@ -98,7 +119,14 @@ test('inherited options, opaque owners and plot redefinitions cannot change the 
     wrap(draw, '\\tikzset{every plot/.style={samples at={1,2,3}}}'),
     wrap(draw, '\\tikzset{samples at={1,2,3}}'),
     wrap(draw.replace('[', '[curve,'), '\\tikzset{curve/.style={samples at={1,2,3}}}'),
+    wrap(draw.replace('[', '[blue,'), '\\tikzset{blue/.style={samples at={1,2,3}}}'),
+    wrap(draw, '\\tikzset{add reference/.style={insert path={coordinate [samples=2] (#1 center)}}}'),
+    wrap(draw, '\\pgfplotsset{compat=1.17,/tikz/domain/.style={samples at={1,2,3}}}'),
+    wrap(draw, '\\pgfmathdeclarefunction{exp}{1}{\\pgfmathparse{0}}'),
+    wrap(draw, '\\pgfmathdeclarefunction{gauss}{3}{\\pgfmathparse{0}}'),
+    wrap(`\\pgfsetlayers{bg,main,ft} ${draw}`),
     wrap(draw, '\\let\\draw\\path'),
+    wrap(`\\draw[blue][domain=-2:3,samples=40] plot ${formula};`, '\\chardef\\draw=65'),
     wrap(draw, '\\RenewExpandableDocumentCommand{\\draw}{}{\\path}'),
     `\\def\\later{${wrap(draw)}}`,
   ]) assert.deepEqual(scanEditableFormulaPlotDomains(source), [], source);

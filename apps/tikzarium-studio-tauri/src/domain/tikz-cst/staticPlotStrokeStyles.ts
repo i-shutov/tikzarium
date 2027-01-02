@@ -35,7 +35,11 @@ export function staticStrokeOption(entry: PgfKeyEntry): boolean {
   return key !== 'line width' || safeWidth(entry.valueRaw);
 }
 
-export function getStyleDefinitions(source: string, context: ReturnType<typeof parseActivePackageCst>) {
+export function getStyleDefinitions(
+  source: string,
+  context: ReturnType<typeof parseActivePackageCst>,
+  acceptOption = staticStrokeOption,
+) {
   const handlers = new Map<string, number>();
   const handler = /(?:^|[,\s{])(?:\/tikz\/)?([A-Za-z](?:[A-Za-z0-9 _-]{0,62}[A-Za-z0-9_-])?)\s*\/\s*\./g;
   for (const match of context.syntax.matchAll(handler)) {
@@ -53,7 +57,7 @@ export function getStyleDefinitions(source: string, context: ReturnType<typeof p
       const key = normalizeStrokeKey(entry.keyName);
       if (entry.handler !== 'style' || !entry.valueRaw || handlers.get(key) !== 1) continue;
       const options = parsePgfKeysAst(stripOuterBraces(entry.valueRaw));
-      if (options.length > 0 && options.every(staticStrokeOption)) styles.set(key, { before: span.end, options });
+      if (options.length > 0 && options.every(acceptOption)) styles.set(key, { before: span.end, options });
     }
   }
   return { handlers, styles };

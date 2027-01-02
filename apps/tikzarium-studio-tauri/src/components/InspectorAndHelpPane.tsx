@@ -93,6 +93,7 @@ import { listLocalTikzStyleCommands } from '../domain/localTikzStyleEdits';
 import { scanEditableDataPlotStyles } from '../domain/tikz-cst/dataPlotStyleEdits';
 import { scanEditableFormulaPlotDomains } from '../domain/tikz-cst/formulaPlotDomainEdits';
 import { scanLocalFillPatterns } from '../domain/tikz-cst/localFillPattern';
+import { scanLiteralGeometry } from '../domain/tikz-cst/literalGeometryEdits';
 import { scanEditableForeachTargets } from '../domain/tikz-cst/foreachLiteralEdits';
 import {
   extractPgfLayersAndClips,
@@ -861,7 +862,11 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
     const fillPatterns = scanLocalFillPatterns(indexedSource).map(({ statementId, lineNumber, value }) => ({
       statementId, line: lineNumber, title: `Штриховка контура · ${value}`,
     }));
-    const unique = new Map(listLocalTikzStyleCommands(indexedSource).concat(loops, rangeRows, plots, formulas, fillPatterns).map((row) => [row.statementId, row]));
+    const geometry = scanLiteralGeometry(indexedSource).map(({ statementId, lineNumber, title }) => ({
+      statementId, line: lineNumber, title,
+    }));
+    const rows = geometry.concat(listLocalTikzStyleCommands(indexedSource), loops, rangeRows, plots, formulas, fillPatterns);
+    const unique = new Map(rows.map((row) => [row.statementId, row]));
     return [...unique.values()]
       .map(({ statementId, line, title }): FigureExplorerItem => ({
         id: statementId,

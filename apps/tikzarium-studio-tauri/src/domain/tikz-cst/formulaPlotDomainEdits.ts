@@ -1,7 +1,7 @@
 import { parseActivePackageCst } from '../packageCanvasSemantics';
 import { applyCheckedSourcePatch, type CheckedSourcePatchResult } from '../sourcePatchEngine';
 import { scanTopLevelPreamble } from './activePreamble';
-import { hasCommentJoinedToken, isEscapedAt } from './lexer';
+import { findMatchingBracket, hasCommentJoinedToken, isEscapedAt, skipWsAndComments } from './lexer';
 import type { CharSpan, TikzStatement } from './model';
 import { parsePathActionGraph } from './pathActionGraph';
 import { splitTopLevelCommas } from './pgfMathEvaluator';
@@ -20,9 +20,22 @@ const MATH_FUNCTIONS = new Set(['cosh', 'exp', 'ln', 'sqrt', 'sin', 'cos', 'tan'
 const MAX_PGF_NUMBER = 16_383;
 const SCALED_POINTS_PER_POINT = 65_536;
 const MIN_PGF_PLOT_STEP = 0.0001;
-const UNSAFE_CONTROL = /\\(?:[egx]def|let|futurelet|newif|catcode|csname|expandafter|scantokens|global|input|include|tikzstyle|tikzoption|pgf(?:keys|set|declare|register)[A-Za-z@]*|pgfmath(?:declarefunction|declarefunctionalias|truncatemacro)|newcommand|renewcommand|providecommand|newenvironment|renewenvironment|DeclareRobustCommand|(?:New|Renew|Provide|Declare)(?:Expandable)?Document(?:Command|Environment)|makeatletter|ExplSyntaxOn)(?![A-Za-z@])/g;
+const UNSAFE_CONTROL = /\\(?:[egx]def|(?:char|mathchar|count|dimen|skip|muskip|toks)def|let|futurelet|newif|catcode|csname|expandafter|scantokens|global|input|include|tikzstyle|tikzoption|pgfplotsset|pgf(?:keys|set|declare|register)[A-Za-z@]*|pgfmath(?:declarefunction|declarefunctionalias|truncatemacro)|newcommand|renewcommand|providecommand|newenvironment|renewenvironment|DeclareRobustCommand|(?:New|Renew|Provide|Declare)(?:Expandable)?Document(?:Command|Environment)|makeatletter|ExplSyntaxOn)(?![A-Za-z@])/g;
 const PLOT_KEY_HANDLER = /(?:^|[\s{,])(?:\/?(?:tikz|pgf)\/)?(?:domain|samples(?:\s+at)?|variable|plot|smooth|sharp\s+plot|every\s+(?:plot|path|picture|scope))\s*\/\s*\./;
+// The common Sarov preamble sets layer names and declares a Gaussian function
+// which neither the editable formula grammar nor the accepted path styles call.
+const STATIC_PREAMBLE_DECLARATIONS = new Map([
+  ['\\pgfdeclarelayer', /^\\pgfdeclarelayer\s*\{\s*[A-Za-z][A-Za-z0-9_-]*\s*\}$/],
+  ['\\pgfsetlayers', /^\\pgfsetlayers\s*\{\s*[A-Za-z][A-Za-z0-9_-]*(?:\s*,\s*[A-Za-z][A-Za-z0-9_-]*)*\s*\}$/],
+  ['\\pgfplotsset', /^\\pgfplotsset\s*\{\s*compat\s*=\s*(?:1\.\d+|newest)\s*\}$/],
+  ['\\pgfmathdeclarefunction', /^\\pgfmathdeclarefunction\s*\{gauss\}\s*\{3\}\s*\{\s*\\pgfmathparse\s*\{1\/\(#3\*sqrt\(2\*pi\)\)\*exp\(-\(\(#1-#2\)\^2\)\/\(2\*#3\^2\)\)\}\s*\}$/],
+]);
+const REFERENCE_ANCHOR = String.raw`#1\s+(?:center|east|west|(?:north|south)(?:\s+(?:east|west))?)`;
+const REFERENCE_POINT = String.raw`\(\s*${REFERENCE_ANCHOR}(?:\s*(?:\|-|-\|)\s*${REFERENCE_ANCHOR})?\s*\)`;
+const REFERENCE_OPTION = String.raw`(?:pos\s*=\s*${DECIMAL}|[xy]shift\s*=\s*${DECIMAL}\\pgflinewidth)`;
+const REFERENCE_PATH = new RegExp(String.raw`^\{(?:\s*(?:coordinate\s*(?:\[\s*${REFERENCE_OPTION}(?:\s*,\s*${REFERENCE_OPTION})*\s*\]\s*)?)?${REFERENCE_POINT})+\s*\}$`);
 
+type ActiveCst = ReturnType<typeof parseActivePackageCst>;
 type Definitions = ReturnType<typeof getStyleDefinitions>;
 
 export interface EditableFormulaPlotDomain {
@@ -44,10 +57,23 @@ function safeDomain(lower: string, upper: string, samples: number) {
     width <= MAX_PGF_NUMBER && step >= MIN_PGF_PLOT_STEP + allowance && end + step + allowance <= MAX_PGF_NUMBER;
 }
 
-function hasDynamicPlotContext(source: string, syntax: string) {
+function hasDynamicPlotContext(source: string, context: ActiveCst) {
+  const { syntax, cst, outerConditionals } = context;
   if (source.includes('^^') || PLOT_KEY_HANDLER.test(syntax) || /\/\s*\.(?!style\s*=)[A-Za-z]/.test(syntax) ||
       /\b(?:execute at (?:begin|end)|(?:append|prefix) after command)\b/.test(syntax)) return true;
-  if ([...syntax.matchAll(UNSAFE_CONTROL)].some(({ index }) => !isEscapedAt(syntax, index))) return true;
+  const preambleOffsets = new Map<string, ReadonlySet<number> | undefined>();
+  let preambleEnds: ReadonlyMap<number, number> | undefined;
+  for (const { index, 0: command } of syntax.matchAll(UNSAFE_CONTROL)) {
+    if (isEscapedAt(syntax, index)) continue;
+    const literal = STATIC_PREAMBLE_DECLARATIONS.get(command);
+    if (!literal) return true;
+    if (!preambleOffsets.has(command)) {
+      preambleOffsets.set(command, scanTopLevelPreamble(syntax, outerConditionals, command)?.offsets);
+    }
+    preambleEnds ??= new Map(cst.preamble.map(({ span }) => [span.start, span.end]));
+    const end = preambleEnds.get(index);
+    if (end === undefined || !preambleOffsets.get(command)?.has(index) || !literal.test(syntax.slice(index, end))) return true;
+  }
   return hasCommentJoinedToken(source);
 }
 
@@ -72,13 +98,22 @@ function numericDefinitions(syntax: string) {
   return constants;
 }
 
-function hasOnlyPreambleStyleDeclarations(source: string, context: ReturnType<typeof parseActivePackageCst>) {
+function isStaticReferenceStyle(entry: PgfKeyEntry) {
+  if (normalizeStrokeKey(entry.keyName) !== 'add reference' || !entry.valueRaw) return false;
+  const fields = parsePgfKeysAst(stripOuterBraces(entry.valueRaw));
+  const [field] = fields;
+  return fields.length === 1 && field.keyRaw === 'insert path' && !!field.valueRaw &&
+    field.valueRaw.length <= 2048 && REFERENCE_PATH.test(field.valueRaw);
+}
+
+function hasOnlyPreambleStyleDeclarations(source: string, context: ActiveCst) {
   const top = scanTopLevelPreamble(context.syntax, context.outerConditionals, '\\tikzset')?.offsets;
   const declarations = new Set(context.cst.preamble.filter((item) => {
     const arg = item.argSpan;
     return item.kind === 'tikzset' && arg && top?.has(item.span.start) &&
       parsePgfKeysAst(source.slice(arg.start + 1, arg.end - 1)).every((entry) =>
-        entry.handler === 'style' && /^[A-Za-z][A-Za-z0-9_-]*$/.test(normalizeStrokeKey(entry.keyName)));
+        entry.handler === 'style' && (/^[A-Za-z][A-Za-z0-9_-]*$/.test(normalizeStrokeKey(entry.keyName)) ||
+          isStaticReferenceStyle(entry)));
   }).map(({ span }) => span.start));
   return [...context.syntax.matchAll(/\\tikzset(?![A-Za-z@])/g)].every(({ index }) =>
     isEscapedAt(context.syntax, index) || declarations.has(index));
@@ -128,19 +163,28 @@ function isFormulaPair(raw: string, constants: ReadonlySet<string>) {
 }
 
 function readFormulaPlot(
-  source: string, syntax: string, statement: TikzStatement, definitions: Definitions, constants: ReadonlySet<string>,
+  source: string, statement: TikzStatement, definitions: Definitions, constants: ReadonlySet<string>,
 ): EditableFormulaPlotDomain | null {
   const { span, optionsSpan } = statement;
   if (!optionsSpan) return null;
   const graph = parsePathActionGraph(source.slice(span.start, span.end), span.start);
   const segment = graph?.segments[0];
   if (graph?.segments.length !== 1 || segment?.kind !== 'plot' || segment.optionsRaw || segment.inlineNodes.length ||
-      syntax.slice(optionsSpan.end, segment.startOffset).trim() !== '' || syntax.slice(segment.endOffset, span.end).trim() !== ';' ||
+      source[span.end - 1] !== ';' || skipWsAndComments(source, segment.endOffset, span.end) !== span.end - 1 ||
       !isFormulaPair(segment.plotBodyRaw ?? '', constants)) return null;
+  let headEnd = skipWsAndComments(source, optionsSpan.end, segment.startOffset);
+  const entries = entriesIn(source, optionsSpan);
+  if (source[headEnd] === '[') {
+    const secondEnd = findMatchingBracket(source, headEnd, segment.startOffset);
+    if (secondEnd === -1) return null;
+    entries.push(...parsePgfKeysAst(source.slice(headEnd + 1, secondEnd - 1), headEnd + 1));
+    headEnd = skipWsAndComments(source, secondEnd, segment.startOffset);
+  }
+  if (headEnd !== segment.startOffset) return null;
 
   let domain: PgfKeyEntry | undefined;
   let samples: number | undefined;
-  for (const entry of entriesIn(source, optionsSpan)) {
+  for (const entry of entries) {
     const key = normalizeStrokeKey(entry.keyName);
     if (entry.handler || /[%\\]/.test(entry.keyRaw)) return null;
     if (key === 'domain') {
@@ -150,7 +194,7 @@ function readFormulaPlot(
       if (samples !== undefined || !/^[1-9]\d*$/.test(entry.valueRaw ?? '')) return null;
       samples = Number(entry.valueRaw);
       if (samples < 2 || samples > MAX_PGF_NUMBER) return null;
-    } else if (key === 'smooth' && entry.valueRaw === undefined) {
+    } else if ((key === 'smooth' || key === 'red' || key === 'blue') && entry.valueRaw === undefined) {
       if (definitions.handlers.has(key)) return null;
     } else if (!safeStroke(entry, definitions, span.start)) {
       return null;
@@ -171,7 +215,7 @@ export function scanEditableFormulaPlotDomains(source: string, statementId?: str
   const matches = ({ head, id }: TikzStatement) => head === '\\draw' && (statementId === undefined || id === statementId);
   const context = parseActivePackageCst(source, matches);
   const { syntax, cst, outerConditionals } = context;
-  if (cst.truncated || hasDynamicPlotContext(source, syntax) || !hasOnlyPreambleStyleDeclarations(source, context)) return [];
+  if (cst.truncated || hasDynamicPlotContext(source, context) || !hasOnlyPreambleStyleDeclarations(source, context)) return [];
   const constants = numericDefinitions(syntax);
   if (!constants) return [];
   const definitions = getStyleDefinitions(source, context);
@@ -192,7 +236,7 @@ export function scanEditableFormulaPlotDomains(source: string, statementId?: str
         if (!matches(statement) || !context.statements.has(start) || !syntax.slice(start, statement.span.end).includes('plot')) continue;
         const bindings = new Set([...constants].filter(([, offset]) => offset < start && !inactive(offset) &&
           (directDefinitions.has(offset) || preamble?.has(offset))).map(([name]) => name));
-        const plot = readFormulaPlot(source, syntax, statement, definitions, bindings);
+        const plot = readFormulaPlot(source, statement, definitions, bindings);
         if (plot) plots.push(plot);
       }
     };
