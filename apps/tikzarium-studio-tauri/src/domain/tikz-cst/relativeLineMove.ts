@@ -7,7 +7,7 @@ import { hasCommentJoinedToken, isEscapedAt, skipWsAndComments } from './lexer';
 import type { CharSpan, TikzStatement } from './model';
 import { parsePathActionGraph } from './pathActionGraph';
 import { parsePgfKeysAst, stripOuterBraces, type PgfKeyEntry } from './pgfkeysCascade';
-import { getStyleDefinitions, normalizeStrokeKey, staticStrokeOption } from './staticPlotStrokeStyles';
+import { getStyleDefinitions, normalizeStrokeKey, safeWidth, staticStrokeOption } from './staticPlotStrokeStyles';
 
 const NUMBER = String.raw`[+-]?(?:\d+(?:\.\d+)?|\.\d+)`;
 const SCALAR = String.raw`(${NUMBER})([ \t]*(cm|mm|pt|bp|in))?`;
@@ -44,9 +44,13 @@ function readPair(raw: string) {
   };
 }
 
+export function isRelativeLinePointInBounds(x: number, y: number) {
+  return Math.abs(x) < MAX_CM && Math.abs(y) < MAX_CM;
+}
+
 export function readRelativeLinePair(raw: string) {
   const pair = readPair(raw);
-  if (!pair || !(Math.abs(pair.x) < MAX_CM && Math.abs(pair.y) < MAX_CM)) return null;
+  if (!pair || !isRelativeLinePointInBounds(pair.x, pair.y)) return null;
   return pair;
 }
 
@@ -92,8 +96,8 @@ function enclosingFrames(
   return undefined;
 }
 
-export function readRelativeLineMove(
-  source: string, start: number, context: ReturnType<typeof parseActivePackageCst>,
+export function readRelativeLineFrame(
+  source: string, start: number, context: ReturnType<typeof parseActivePackageCst>, allowRoundedCorners = false,
 ) {
   const statement = context.statements.get(start);
   if (statement?.head !== '\\draw' || statement.kind !== 'path' || statement.legacyN1Span ||
@@ -114,6 +118,8 @@ export function readRelativeLineMove(
   const safeOptions = (span: CharSpan, inFrame: boolean) =>
     parsePgfKeysAst(source.slice(span.start + 1, span.end - 1)).every((entry) => {
       const key = normalizeStrokeKey(entry.keyName);
+      if (!inFrame && allowRoundedCorners && !entry.handler && key === 'rounded corners' &&
+          entry.valueRaw && safeWidth(entry.valueRaw) && !definitions.handlers.has(key)) return true;
       if ((inFrame ? frameOption(entry) : strokeOption(entry)) && !definitions.handlers.has(key)) return true;
       if (entry.handler || entry.valueRaw !== undefined) return false;
       const style = definitions.styles.get(key);
@@ -127,6 +133,15 @@ export function readRelativeLineMove(
     parent, parseScopeCtmDelta(source.slice(span.start, span.end)).ctm,
   ), IDENTITY_AFFINE);
   if (!ctm.every(Number.isFinite) || !invertAffine(ctm)) return null;
+  return { statement, ctm };
+}
+
+export function readRelativeLineMove(
+  source: string, start: number, context: ReturnType<typeof parseActivePackageCst>,
+) {
+  const frame = readRelativeLineFrame(source, start, context);
+  if (!frame) return null;
+  const { statement, ctm } = frame;
   const { end } = statement.span;
   const graph = parsePathActionGraph(source.slice(start, end), start);
   if (graph?.segments.length !== 2) return null;

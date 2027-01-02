@@ -1,11 +1,14 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { getEditableDrawCalcInterpolations, readDrawLineCoordinates } from './tikz-cst/drawLineEdits';
+import { canMoveDrawLineOrigin, getEditableDrawCalcInterpolations, readDrawLineCoordinates } from './tikz-cst/drawLineEdits';
 import { planPatchNodeCalcFactor, scanEditableNodeCalcInterpolations } from './tikz-cst/nodeCalcEdits';
 import { getEditableRelativeLineEnds } from '../components/inspector/InspectorRelativeLineEnd';
 import { parseTikzCst, planPatchPathSegmentCoord } from './tikz-cst';
 import { computeSourceDigest } from './sourceDigest';
+import { parseActivePackageCst } from './packageCanvasSemantics';
+import { readRelativeLineFrame } from './tikz-cst/relativeLineMove';
+import { IDENTITY_AFFINE } from './tikz-cst/ctmTransform';
 import { commitSourceChange, createSourceTransactionState, getActiveSourceEntry, undoSourceTransaction } from './sourceTransactionStore';
 
 function document(path: string) {
@@ -28,6 +31,34 @@ test('relative Inspector selects a specific literal end without changing another
   const patch = planPatchPathSegmentCoord(source, draw.id, targets[1].segmentIndex, '++ (0,1.5)', computeSourceDigest(source));
   assert.ok(patch.ok, patch.errorRu);
   assert.equal(patch.nextSource, source.replace('++ (0,1)', '++ (0,1.5)'));
+});
+
+test('moving the origin of SV-012 preserves all 13 relative legs, rounded corners and z0', () => {
+  const source = readFileSync(new URL(
+    '../../../../roadmap/Tikzarium_Scientific_142_R4/fixtures/SR/SV-012/figure.tex', import.meta.url,
+  ), 'utf8').replace(/\r?\n/g, '\r\n');
+  const draw = parseTikzCst(source).pictures[0].statements.find(({ span }) =>
+    source.slice(span.start, span.end).startsWith('\\draw [rounded corners=8pt]'));
+  assert.ok(draw);
+  const coordinates = readDrawLineCoordinates(source, draw);
+  assert.ok(coordinates);
+  assert.equal(coordinates.length, 14);
+  const frame = readRelativeLineFrame(source, draw.span.start, parseActivePackageCst(source,
+    ({ span }) => span.start === draw.span.start), true);
+  assert.ok(frame);
+  assert.ok(canMoveDrawLineOrigin(coordinates, frame.ctm, '(6.5,0.5)'));
+  assert.equal(canMoveDrawLineOrigin(coordinates, frame.ctm, '(580,0)'), false);
+  assert.equal(canMoveDrawLineOrigin(coordinates, [3, 0, 0, 3, 0, 0], '(300,0)'), false);
+  assert.equal(canMoveDrawLineOrigin(['(0,0)', '+(1,0)', '(2,0)'], IDENTITY_AFFINE), false);
+  assert.equal(canMoveDrawLineOrigin(['(0,0)', '++(1,0)', '+(\\authorLength,0)'], IDENTITY_AFFINE), false);
+  assert.ok(canMoveDrawLineOrigin(['(0,0)', '+(560,0)', '+(560,0)'], IDENTITY_AFFINE));
+  assert.equal(canMoveDrawLineOrigin(['(0,0)', '++(560,0)', '+(560,0)'], IDENTITY_AFFINE), false);
+  const patch = planPatchPathSegmentCoord(source, draw.id, 0, '(6.5,0.5)', computeSourceDigest(source));
+  assert.ok(patch.ok, patch.errorRu);
+  const start = source.indexOf('(6,0)', draw.span.start);
+  assert.equal(patch.nextSource, source.slice(0, start) + '(6.5,0.5)' + source.slice(start + '(6,0)'.length));
+  const transaction = commitSourceChange(createSourceTransactionState(source), patch.nextSource, 'Перенос цепочки');
+  assert.equal(getActiveSourceEntry(undoSourceTransaction(transaction.state)).source, source);
 });
 
 test('calc Inspector targets the selected factor and Undo restores all original bytes', () => {

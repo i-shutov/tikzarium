@@ -2,15 +2,17 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { AlertTriangle, Crosshair, Lock, Sparkles, Trash2 } from 'lucide-react';
 import { isImeComposingEvent } from '../StudioModalShell';
 import { computeSourceDigest } from '../../domain/sourceDigest';
+import { parseActivePackageCst } from '../../domain/packageCanvasSemantics';
 import { readLocalTikzStyleFields } from '../../domain/localTikzStyleEdits';
 import { scanEditableDataPlotStyles } from '../../domain/tikz-cst/dataPlotStyleEdits';
 import { scanEditableForeachTargets } from '../../domain/tikz-cst/foreachLiteralEdits';
 import { scanEditableFormulaPlotDomains } from '../../domain/tikz-cst/formulaPlotDomainEdits';
 import { scanLocalFillPatterns } from '../../domain/tikz-cst/localFillPattern';
 import { patchLiteralGeometry, scanLiteralGeometry } from '../../domain/tikz-cst/literalGeometryEdits';
-import { getEditableDrawCalcInterpolations, readDrawLineCoordinates } from '../../domain/tikz-cst/drawLineEdits';
+import { canMoveDrawLineOrigin, getEditableDrawCalcInterpolations, readDrawLineCoordinates } from '../../domain/tikz-cst/drawLineEdits';
 import { scanEditableNodeCalcInterpolations } from '../../domain/tikz-cst/nodeCalcEdits';
 import { readEditablePathCurves } from '../../domain/tikz-cst/pathCurveEdits';
+import { readRelativeLineFrame } from '../../domain/tikz-cst/relativeLineMove';
 import { readPathStrokeWidthPreset, TIKZ_STROKE_WIDTH_PRESETS } from '../../domain/tikz-cst/cleanPrimitiveBridge';
 import { InspectorCalcInterpolation } from './InspectorCalcInterpolation';
 import { InspectorPathCurves } from './InspectorPathCurves';
@@ -579,10 +581,17 @@ export const InspectorCleanPrimitiveCard: React.FC<InspectorCleanPrimitiveCardPr
   const stmt = cstStatement!;
   const drawCoordinates = checkedSourceEdit ? readDrawLineCoordinates(source, stmt) : null;
   const relativeLineEnds = drawCoordinates ? getEditableRelativeLineEnds(drawCoordinates) : [];
+  const relativeOriginFrame = drawCoordinates && drawCoordinates.length > 2 &&
+    drawCoordinates.slice(1).every((coordinate) => coordinate.startsWith('+'))
+      ? readRelativeLineFrame(source, stmt.span.start, parseActivePackageCst(source,
+        ({ span }) => span.start === stmt.span.start), true)
+      : null;
+  const originCtm = drawCoordinates && relativeOriginFrame && canMoveDrawLineOrigin(drawCoordinates, relativeOriginFrame.ctm)
+    ? relativeOriginFrame.ctm : undefined;
   const calcInterpolations = drawCoordinates ? getEditableDrawCalcInterpolations(drawCoordinates) : [];
   const pathCurves = checkedSourceEdit && !drawCoordinates ? readEditablePathCurves(source, stmt) : [];
   const strokeWidth = checkedSourceEdit && !dataPlot ? readPathStrokeWidthPreset(source, stmt) : null;
-  const hasEditableFields = Boolean(nodeCalc) || relativeLineEnds.length > 0 || calcInterpolations.length > 0 ||
+  const hasEditableFields = Boolean(nodeCalc || originCtm) || relativeLineEnds.length > 0 || calcInterpolations.length > 0 ||
     pathCurves.length > 0 || strokeWidth !== null || styleFields.length > 0 || Boolean(selectedLoop || selectedRange || dataPlot || formulaPlot);
   const rawSnippet = source.slice(stmt.span.start, stmt.span.end).trim();
   const previewText = rawSnippet.length > 420 ? `${rawSnippet.slice(0, 420)}…` : rawSnippet;
@@ -660,11 +669,13 @@ export const InspectorCleanPrimitiveCard: React.FC<InspectorCleanPrimitiveCardPr
         <InspectorForeachRange key={`${checkedSourceEdit.revisionKey}:${selectedRange.statementId}`}
           source={source} range={selectedRange} apply={checkedSourceEdit.apply} />
       )}
-      {relativeLineEnds.length > 0 && checkedSourceEdit && (
+      {drawCoordinates && (relativeLineEnds.length > 0 || originCtm) && checkedSourceEdit && (
         <InspectorRelativeLineEnd
           key={`relative:${checkedSourceEdit.revisionKey}:${stmt.id}`}
           source={source}
           statementId={stmt.id}
+          coordinates={drawCoordinates}
+          originCtm={originCtm}
           lineEnds={relativeLineEnds}
           apply={checkedSourceEdit.apply}
         />

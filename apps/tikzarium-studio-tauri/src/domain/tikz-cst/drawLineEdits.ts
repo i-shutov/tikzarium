@@ -1,5 +1,7 @@
+import { applyAffinePoint, type Affine2D } from './ctmTransform';
 import type { TikzStatement } from './model';
 import { parseLiteralCalcInterpolation, parsePathActionGraph } from './pathActionGraph';
+import { isRelativeLinePointInBounds, readRelativeLinePair } from './relativeLineMove';
 
 /** Returns the coordinates only when the graph accounts for every token of the line chain. */
 export function readDrawLineCoordinates(source: string, statement: TikzStatement): string[] | null {
@@ -42,4 +44,31 @@ export function getEditableDrawCalcInterpolations(coordinates: readonly string[]
     if (!interpolation || /[\r\n%\\#]/.test(coordinate)) return [];
     return [{ ...interpolation, segmentIndex }];
   });
+}
+
+/** Repositioning the first point is a translation only while every later coordinate is relative. */
+export function canMoveDrawLineOrigin(coordinates: readonly string[], ctm: Affine2D, origin = coordinates[0]) {
+  if (coordinates.length < 3 || coordinates.length > 128 || !origin) return false;
+  const first = readRelativeLinePair(origin);
+  if (!first) return false;
+  let baseX = first.x;
+  let baseY = first.y;
+  let world = applyAffinePoint(ctm, baseX, baseY);
+  if (!isRelativeLinePointInBounds(world.x, world.y)) return false;
+  for (const raw of coordinates.slice(1)) {
+    const relative = /^(\+\+?)[ \t]*(\([^()]+\))$/u.exec(raw);
+    const delta = relative && readRelativeLinePair(relative[2]);
+    if (!delta) return false;
+    const x = baseX + delta.x;
+    const y = baseY + delta.y;
+    const next = applyAffinePoint(ctm, x, y);
+    if (!isRelativeLinePointInBounds(x, y) || !isRelativeLinePointInBounds(next.x, next.y) ||
+        !isRelativeLinePointInBounds(next.x - world.x, next.y - world.y)) return false;
+    world = next;
+    if (relative[1] === '++') {
+      baseX = x;
+      baseY = y;
+    }
+  }
+  return true;
 }

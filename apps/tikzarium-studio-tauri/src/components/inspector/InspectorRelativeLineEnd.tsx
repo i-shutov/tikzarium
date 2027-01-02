@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import type { KeyboardEvent } from 'react';
 import { computeSourceDigest } from '../../domain/sourceDigest';
+import { canMoveDrawLineOrigin } from '../../domain/tikz-cst/drawLineEdits';
+import type { Affine2D } from '../../domain/tikz-cst/ctmTransform';
 import {
   parseTikzCoordLiteralToCm,
   planPatchPathSegmentCoord,
@@ -26,13 +28,22 @@ function isLiteral(value: string) {
 interface InspectorRelativeLineEndProps {
   source: string;
   statementId: string;
+  coordinates: readonly string[];
+  originCtm?: Affine2D;
   lineEnds: ReturnType<typeof getEditableRelativeLineEnds>;
   apply: CheckedInspectorSourceEdit['apply'];
 }
 
-export function InspectorRelativeLineEnd({ source, statementId, lineEnds, apply }: InspectorRelativeLineEndProps) {
+export function InspectorRelativeLineEnd({ source, statementId, coordinates, originCtm, lineEnds, apply }: InspectorRelativeLineEndProps) {
+  const origin = originCtm
+    ? /^([ \t]*\([ \t]*)([^,()]+?)([ \t]*,[ \t]*)([^,()]+?)([ \t]*\))$/u.exec(coordinates[0])
+    : null;
+  const targets = origin ? [...lineEnds, {
+    segmentIndex: 0, mode: '', opening: origin[1], x: origin[2], separator: origin[3], y: origin[4], closing: origin[5],
+  }] : lineEnds;
   const [index, setIndex] = useState(0);
-  const lineEnd = lineEnds[index];
+  const lineEnd = targets[index];
+  const editingOrigin = lineEnd.segmentIndex === 0;
   const [x, setX] = useState(lineEnd.x);
   const [y, setY] = useState(lineEnd.y);
   const [errorRu, setErrorRu] = useState<string | null>(null);
@@ -40,19 +51,23 @@ export function InspectorRelativeLineEnd({ source, statementId, lineEnds, apply 
 
   const applyEdit = () => {
     if (!changed) return;
-    if (!isLiteral(x) || !isLiteral(y)) {
+    if (!editingOrigin && (!isLiteral(x) || !isLiteral(y))) {
       setErrorRu('Допустимы числа и величины в cm, mm, pt, bp или in. Для дробной части используйте точку.');
       return;
     }
 
     const { mode, opening, separator, closing } = lineEnd;
     const coordinate = `${mode}${opening}${x.trim()}${separator}${y.trim()}${closing}`;
+    if (editingOrigin && (!originCtm || !canMoveDrawLineOrigin(coordinates, originCtm, coordinate))) {
+      setErrorRu('В новой позиции все вершины должны оставаться в допустимом диапазоне координат TeX.');
+      return;
+    }
     const result = planPatchPathSegmentCoord(source, statementId, lineEnd.segmentIndex, coordinate, computeSourceDigest(source));
     if (!result.ok) {
       setErrorRu(result.errorRu ?? 'Не удалось изменить конец отрезка.');
       return;
     }
-    if (!apply(result.nextSource, 'Смещение конца отрезка TikZ')) {
+    if (!apply(result.nextSource, editingOrigin ? 'Перенос относительной цепочки TikZ' : 'Смещение конца отрезка TikZ')) {
       setErrorRu('Исходник изменился. Выберите отрезок снова и повторите правку.');
     } else {
       setErrorRu(null);
@@ -78,28 +93,28 @@ export function InspectorRelativeLineEnd({ source, statementId, lineEnds, apply 
 
   return (
     <fieldset className="space-y-1">
-      <legend className="text-[var(--tz-text)]">Смещение конца <code>{lineEnd.mode}</code></legend>
-      {lineEnds.length > 1 && (
+      <legend className="text-[var(--tz-text)]">{editingOrigin ? 'Начало цепочки' : <>Смещение конца <code>{lineEnd.mode}</code></>}</legend>
+      {targets.length > 1 && (
         <select aria-label="Относительный сегмент пути" value={index} className={inputClass} onChange={(event) => {
           const next = event.currentTarget.selectedIndex;
           setIndex(next);
-          setX(lineEnds[next].x);
-          setY(lineEnds[next].y);
+          setX(targets[next].x);
+          setY(targets[next].y);
           setErrorRu(null);
         }}>
-          {lineEnds.map(({ segmentIndex, mode }, optionIndex) => (
-            <option key={segmentIndex} value={optionIndex}>Сегмент {segmentIndex} ({mode})</option>
+          {targets.map(({ segmentIndex, mode }, optionIndex) => (
+            <option key={segmentIndex} value={optionIndex}>{segmentIndex === 0 ? 'Начало цепочки' : `Сегмент ${segmentIndex} (${mode})`}</option>
           ))}
         </select>
       )}
       <div className="grid grid-cols-2 gap-2">
         <label className="text-[var(--tz-muted)]">
-          ΔX
+          {editingOrigin ? 'X' : 'ΔX'}
           <input type="text" className={inputClass} value={x} onKeyDown={onKeyDown}
             onChange={(event) => { setX(event.target.value); setErrorRu(null); }} />
         </label>
         <label className="text-[var(--tz-muted)]">
-          ΔY
+          {editingOrigin ? 'Y' : 'ΔY'}
           <input type="text" className={inputClass} value={y} onKeyDown={onKeyDown}
             onChange={(event) => { setY(event.target.value); setErrorRu(null); }} />
         </label>
