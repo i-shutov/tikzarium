@@ -10,8 +10,9 @@ export function listOpaqueMacroReferences(source: string) {
   const result: { statementId: string; line: number; definitionLine: number; title: string; name: string }[] = [];
   if (!source.includes('\\def') || source.includes('^^') || source.length > 200_000 || hasCommentJoinedToken(source)) return result;
   const { cst, syntax, documentEnd, outerConditionals } = parseActivePackageCst(source);
-  if (/\\(?:catcode|csname|endlinechar|expandafter|scantokens)(?![A-Za-z@])/u.test(syntax)) return result;
+  if (/\\(?:aftergroup|begingroup|bgroup|catcode|csname|egroup|endgroup|endlinechar|expandafter|newif|scantokens)(?![A-Za-z@])/u.test(syntax)) return result;
   const bindings = collectDirectMacroDefinitions(syntax);
+  if (bindings.has('def')) return result;
   const inactive = (start: number) => outerConditionals.some((span) => span.start <= start && start < span.end);
   for (const picture of cst.pictures) {
     if (!picture.closed || picture.span.end > documentEnd || inactive(picture.span.start)) continue;

@@ -19,6 +19,8 @@ test('an ambiguous or out-of-scope declaration is unavailable for navigation', (
   for (const variant of [
     source.replace('\\myarrow (7,-4);', '\\let\\myarrow\\someOtherCommand\n\\myarrow (7,-4);'),
     source.replace('\\def\\myarrow', '\\begin{scope}\n\\def\\myarrow').replace('\\myarrow (7,-4);', '\\end{scope}\n\\myarrow (7,-4);'),
+    source.replace('\\def\\myarrow', '\\begingroup\n\\def\\myarrow').replace('\\myarrow (7,-4);', '\\endgroup\n\\myarrow (7,-4);'),
+    source.replace('\\def\\myarrow', '\\let\\def\\otherDefinition\n\\def\\myarrow'),
     source.replace('\\myarrow (7,-4);', '\\myarrow (authorX,-4);').replace('\\myarrow (0,-7);', '\\myarrow (0,authorY);'),
     source.replace('\\myarrow (7,-4);', '\\expandafter\\def\\csname myarrow\\endcsname(#1){}\n\\myarrow (7,-4);'),
   ]) {
