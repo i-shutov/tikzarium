@@ -81,6 +81,14 @@ case "$name" in
         printf 'ready\n' > "$PWD/fake-engine-ready"
         wait "$grandchild_pid"
         ;;
+    oversized-log.tex)
+        dd if=/dev/null of="$out/$stem.log" bs=1 count=0 seek=16777217 2>/dev/null
+        sleep 10
+        ;;
+    oversized-pdf.tex)
+        dd if=/dev/null of="$out/$stem.pdf" bs=1 count=0 seek=33554433 2>/dev/null
+        exit 0
+        ;;
 esac
 printf 'LaTeX Warning: Integration fixture.\nCommand: %s\n' "$*" > "$out/$stem.log"
 printf 'PWD %s\nINPUT ./%s\nINPUT ./assets/shape.tex\nINPUT %s/%s.aux\n' "$PWD" "$name" "$out" "$stem" > "$out/$stem.fls"
@@ -311,6 +319,34 @@ fn timeout_retains_partial_log() {
             .unwrap()
             .contains("Starting slow compilation")
     );
+}
+
+#[test]
+fn excessive_tex_output_keeps_the_author_source_and_existing_log() {
+    let workspace = tempfile::tempdir().unwrap();
+    let engine = fake_xelatex(workspace.path());
+    let saved_log = workspace.path().join("previous.log");
+    fs::write(&saved_log, b"previous build").unwrap();
+    for (name, extension, expected_limit) in [
+        ("oversized-log.tex", "log", 16 * 1024 * 1024),
+        ("oversized-pdf.tex", "pdf", 32 * 1024 * 1024),
+    ] {
+        let source = workspace.path().join(name);
+        fs::write(&source, b"% source on disk\r\n").unwrap();
+        let mut request = request(&source, &engine);
+        request.options.log_path = Some(saved_log.clone());
+        request.options.timeout = Duration::from_secs(3);
+
+        match BuildService::new().run(&request).unwrap_err() {
+            BuildError::OutputLimit { path, limit_bytes } => {
+                assert_eq!(path.extension().unwrap(), extension);
+                assert_eq!(limit_bytes, expected_limit);
+            }
+            other => panic!("expected output size diagnostic, got {other}"),
+        }
+        assert_eq!(fs::read(&source).unwrap(), b"% source on disk\r\n");
+        assert_eq!(fs::read(&saved_log).unwrap(), b"previous build");
+    }
 }
 
 #[test]

@@ -6,7 +6,8 @@ use crate::{
     diagnostics::{BuildDiagnostic, Severity, extract_diagnostics},
     discovery::{TexDistribution, TexEngineKind, inspect_tex_engine},
     preview::{Preview, render_first_page},
-    process_util::configure_headless_process_group,
+    process_util::{configure_headless_process_group, read_file_bounded},
+    publication_export::MAX_PUBLICATION_EXPORT_BYTES,
     windows_tex_security::require_safe_tex_child,
 };
 use std::{
@@ -26,6 +27,7 @@ use std::{
 use thiserror::Error;
 
 const MAX_FLS_RECORDER_BYTES: u64 = 8 * 1024 * 1024;
+const MAX_TEX_LOG_BYTES: u64 = 16 * 1024 * 1024;
 
 #[derive(Debug, Clone)]
 pub struct BuildOptions {
@@ -102,6 +104,8 @@ pub enum BuildError {
     },
     #[error("Compiled PDF missing: {0}")]
     MissingPdf(PathBuf),
+    #[error("TeX build output exceeds the {limit_bytes}-byte limit: {path}")]
+    OutputLimit { path: PathBuf, limit_bytes: u64 },
     #[error("Build log path would overwrite the TeX source: {0}")]
     UnsafeLogPath(PathBuf),
     #[error("Invalid project root {path}: {details}")]
@@ -270,6 +274,12 @@ impl BuildService {
         let log_path = job_path.with_extension("log");
         let pdf_path = job_path.with_extension("pdf");
         let fls_path = job_path.with_extension("fls");
+        let outputs = [
+            (&log_path, MAX_TEX_LOG_BYTES),
+            (&stdout_file, MAX_TEX_LOG_BYTES),
+            (&stderr_file, MAX_TEX_LOG_BYTES),
+            (&pdf_path, MAX_PUBLICATION_EXPORT_BYTES),
+        ];
 
         let status = loop {
             if self.cancelled.load(Ordering::SeqCst) {
@@ -282,6 +292,13 @@ impl BuildService {
                 let _ = save_log(&log_path, &stdout_file, request.options.log_path.as_deref());
                 return Err(BuildError::Timeout(request.options.timeout));
             }
+            if let Err(error) = outputs
+                .iter()
+                .try_for_each(|(path, limit)| verify_output_size(path, *limit))
+            {
+                terminate_child(&mut child);
+                return Err(error);
+            }
             match child.try_wait() {
                 Ok(Some(status)) => break status,
                 Ok(None) => thread::sleep(Duration::from_millis(60)),
@@ -292,6 +309,9 @@ impl BuildService {
             }
         };
 
+        for (path, limit) in outputs {
+            verify_output_size(path, limit)?;
+        }
         let mut log = read_capped(&log_path, 1_000_000).unwrap_or_default();
         if log.is_empty() {
             log = read_capped(&stdout_file, 1_000_000).unwrap_or_default();
@@ -328,7 +348,8 @@ impl BuildService {
         if !pdf_path.is_file() {
             return Err(BuildError::MissingPdf(pdf_path));
         }
-        let pdf = fs::read(&pdf_path)?;
+        let pdf = read_file_bounded(&pdf_path, MAX_PUBLICATION_EXPORT_BYTES)
+            .map_err(|error| map_output_limit(&pdf_path, MAX_PUBLICATION_EXPORT_BYTES, error))?;
         let recorder = read_fls_recorder(&fls_path);
         // Any INPUT line is insufficient: a truncated or foreign-only .fls
         // could miss actual project dependencies. Require a recorder that
@@ -486,6 +507,28 @@ fn terminate_child(child: &mut Child) {
     let _ = child.wait();
 }
 
+fn verify_output_size(path: &Path, limit_bytes: u64) -> Result<(), BuildError> {
+    match fs::metadata(path) {
+        Ok(metadata) if metadata.len() > limit_bytes => Err(BuildError::OutputLimit {
+            path: path.to_path_buf(),
+            limit_bytes,
+        }),
+        Ok(_) => Ok(()),
+        Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(()),
+        Err(error) => Err(error.into()),
+    }
+}
+
+fn map_output_limit(path: &Path, limit_bytes: u64, error: io::Error) -> BuildError {
+    if error.kind() == io::ErrorKind::InvalidData {
+        return BuildError::OutputLimit {
+            path: path.to_path_buf(),
+            limit_bytes,
+        };
+    }
+    error.into()
+}
+
 fn save_log(primary: &Path, stdout: &Path, destination: Option<&Path>) -> Result<(), BuildError> {
     let Some(destination) = destination else {
         return Ok(());
@@ -494,19 +537,32 @@ fn save_log(primary: &Path, stdout: &Path, destination: Option<&Path>) -> Result
         .parent()
         .filter(|path| !path.as_os_str().is_empty())
         .unwrap_or_else(|| Path::new("."));
-    let result = (|| -> io::Result<()> {
+    let source = if primary.is_file() { primary } else { stdout };
+    let result = (|| -> Result<(), BuildError> {
         fs::create_dir_all(directory)?;
+        verify_output_size(source, MAX_TEX_LOG_BYTES)?;
         let mut temp = tempfile::NamedTempFile::new_in(directory)?;
-        let source = if primary.is_file() { primary } else { stdout };
-        io::copy(&mut File::open(source)?, &mut temp)?;
+        let length = io::copy(
+            &mut File::open(source)?.take(MAX_TEX_LOG_BYTES + 1),
+            &mut temp,
+        )?;
+        if length > MAX_TEX_LOG_BYTES {
+            return Err(BuildError::OutputLimit {
+                path: source.to_path_buf(),
+                limit_bytes: MAX_TEX_LOG_BYTES,
+            });
+        }
         temp.flush()?;
         temp.as_file().sync_all()?;
         temp.persist(destination).map_err(|error| error.error)?;
         Ok(())
     })();
-    result.map_err(|cause| BuildError::LogWrite {
-        path: destination.to_path_buf(),
-        cause,
+    result.map_err(|error| match error {
+        BuildError::Io(cause) => BuildError::LogWrite {
+            path: destination.to_path_buf(),
+            cause,
+        },
+        other => other,
     })
 }
 
