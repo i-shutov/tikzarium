@@ -1,0 +1,525 @@
+{
+  "status": "PASS",
+  "fixture": "SV-011",
+  "scope": "NATIVE_WIN11_WEBVIEW2_SV011_AFFINE_INTERSECTION",
+  "archive_sha256": "becc1be970ae809521b0d5628eeaac01138e5405e06a9cbf245aa17fad70cb84",
+  "native_commit": "a10121990e939636005bb6b5b45181506aa3fd16",
+  "platform": {
+    "os": "Microsoft Windows 11 Pro",
+    "build": "26200",
+    "webview": "Edg/159.0.4402.78"
+  },
+  "revisions": [
+    1,
+    2,
+    1
+  ],
+  "inspector_edit": {
+    "label": "Пересечение line1∩line2",
+    "route": "figure-explorer-code → inspector-package-object-card",
+    "field": "Свободный член числителя · line1",
+    "formulaLine": 58,
+    "intersectionLine": 60,
+    "aliasLine": 61,
+    "markerLine": 63,
+    "before": "30.64",
+    "after": "31.64",
+    "applyPress": {
+      "trusted": true,
+      "button": 0,
+      "pointerType": "mouse",
+      "x": 1398,
+      "y": 367
+    },
+    "paths": [
+      "line1",
+      "line2"
+    ],
+    "markerAnchor": "op1",
+    "intersectionAnchor": "intersection-1",
+    "markerRadius": "2pt"
+  },
+  "builds": {
+    "before": {
+      "source_sha256": "5e798dedd654a37f8268d2b36ec5a0d01891a9d9808c0d154afc5de1f2c89484",
+      "pdf_sha256": "bc6d927608fbc4faaba0093dbf7e0b503f09659ca1d916911f582ee915d42b8e",
+      "raster_sha256": "19829c92e88761ab52fe315f23d21a617939120a217d409da8c2b29faee7db96",
+      "revision": 1,
+      "raster_dimensions": [
+        497,
+        397
+      ],
+      "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #1",
+      "build_ordinal": 1,
+      "engine": "Точный нативный XeLaTeX (MiKTeX-XeTeX 4.18 (MiKTeX 26.5))",
+      "diagnostics": [
+        {
+          "file": null,
+          "line": null,
+          "severity": "warning",
+          "message": "Package shellesc Warning: Shell escape disabled on input line 73."
+        },
+        {
+          "file": null,
+          "line": null,
+          "severity": "warning",
+          "message": "Package inputenc Warning: inputenc package ignored with utf8 based engines."
+        }
+      ],
+      "recorder": {
+        "status": "PASS",
+        "sha256": "48ff7a2bef84d4133c0640d861fc3e8465e5f1e929fce246791c173342bd0d91",
+        "job": "_tz_driver.fls",
+        "job_directory": "c:\\users\\admin\\documents\\tikzarium-qa\\native-a101219-c2165374\\native-geo002-sv011-a101219\\run-20270102t171047392z-27132\\webview-profile\\recorder-temp\\.tmp1hl89e\\out",
+        "pdfEvidence": "same-job-pdf-header",
+        "projectInputs": [
+          "SV-011.tex"
+        ]
+      },
+      "artifacts_prefix": "evidence/SV-011-before",
+      "build_retries": []
+    },
+    "edited": {
+      "source_sha256": "a816b789f4e0bdbd5abdf753f9f40db3e45e859a263ec1705af4416c62dc0009",
+      "pdf_sha256": "30a15663c1176f38129013c4d2ccac843a67aa44986354eeb41874cd72713e71",
+      "raster_sha256": "89ea972dd6bbd2365c1a461bf01cc6eccb37085cca054cfc9b75e92efd186961",
+      "revision": 2,
+      "raster_dimensions": [
+        497,
+        397
+      ],
+      "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #2",
+      "build_ordinal": 2,
+      "engine": "Точный нативный XeLaTeX (MiKTeX-XeTeX 4.18 (MiKTeX 26.5))",
+      "diagnostics": [
+        {
+          "file": null,
+          "line": null,
+          "severity": "warning",
+          "message": "Package shellesc Warning: Shell escape disabled on input line 73."
+        },
+        {
+          "file": null,
+          "line": null,
+          "severity": "warning",
+          "message": "Package inputenc Warning: inputenc package ignored with utf8 based engines."
+        }
+      ],
+      "recorder": {
+        "status": "PASS",
+        "sha256": "0d4f8e2b50e12c57108e1eba6d8455bb306723576c78c90cb566c0706732b0b5",
+        "job": "_tz_driver.fls",
+        "job_directory": "c:\\users\\admin\\documents\\tikzarium-qa\\native-a101219-c2165374\\native-geo002-sv011-a101219\\run-20270102t171047392z-27132\\webview-profile\\recorder-temp\\.tmpmgnqpv\\out",
+        "pdfEvidence": "same-job-pdf-header",
+        "projectInputs": [
+          "SV-011.tex"
+        ]
+      },
+      "artifacts_prefix": "evidence/SV-011-edited",
+      "build_retries": []
+    },
+    "undo": {
+      "source_sha256": "5e798dedd654a37f8268d2b36ec5a0d01891a9d9808c0d154afc5de1f2c89484",
+      "pdf_sha256": "d03991fa77429e4dc0a1d3efa30eef1fd1e0f3abd02a84c1159e54a0cbfd591e",
+      "raster_sha256": "19829c92e88761ab52fe315f23d21a617939120a217d409da8c2b29faee7db96",
+      "revision": 1,
+      "raster_dimensions": [
+        497,
+        397
+      ],
+      "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #1",
+      "build_ordinal": 3,
+      "engine": "Точный нативный XeLaTeX (MiKTeX-XeTeX 4.18 (MiKTeX 26.5))",
+      "diagnostics": [
+        {
+          "file": null,
+          "line": null,
+          "severity": "warning",
+          "message": "Package shellesc Warning: Shell escape disabled on input line 73."
+        },
+        {
+          "file": null,
+          "line": null,
+          "severity": "warning",
+          "message": "Package inputenc Warning: inputenc package ignored with utf8 based engines."
+        }
+      ],
+      "recorder": {
+        "status": "PASS",
+        "sha256": "c50e5960892c39f353670794e89e261f5830be4f13d88a12a1e242a5518b2be0",
+        "job": "_tz_driver.fls",
+        "job_directory": "c:\\users\\admin\\documents\\tikzarium-qa\\native-a101219-c2165374\\native-geo002-sv011-a101219\\run-20270102t171047392z-27132\\webview-profile\\recorder-temp\\.tmpx2veh0\\out",
+        "pdfEvidence": "same-job-pdf-header",
+        "projectInputs": [
+          "SV-011.tex"
+        ]
+      },
+      "artifacts_prefix": "evidence/SV-011-undo",
+      "build_retries": []
+    }
+  },
+  "raster_dpi": 144,
+  "undo_raster_different_pixels": 0,
+  "pdf_geometry": {
+    "marker_displacement_bp": [
+      5.254981994628906,
+      3.6226234436035156
+    ],
+    "marker_displacement_axis_data": [
+      0.17582148011666598,
+      0.04143299869219996
+    ],
+    "analytic_displacement_axis_data": [
+      0.17536884256563878,
+      0.04224472118484046
+    ],
+    "unchanged_red_curve_max_drift_axis_data": 1.0979457969462203e-06,
+    "phases": {
+      "before": {
+        "intercept": 30.64,
+        "page_size_bp": [
+          248.35000610351562,
+          198.38999938964844
+        ],
+        "text": [
+          "0",
+          "Ropt",
+          "1",
+          "R",
+          "IВых"
+        ],
+        "marker_center_bp": [
+          151.66777801513672,
+          65.32512283325195
+        ],
+        "marker_radii_bp": [
+          1.9925308227539062,
+          1.9925270080566406
+        ],
+        "blue_cubic_crossing_bp": [
+          151.67400983599538,
+          65.34741166741468
+        ],
+        "blue_endpoint_chord_crossing_bp": [
+          151.67639907480833,
+          65.34669551497689
+        ],
+        "marker_to_cubic_crossing_bp": 0.023143632375834257,
+        "cubic_to_chord_crossing_bp": 0.002494260695971876,
+        "blue_path_endpoints_bp": [
+          [
+            [
+              109.33157348632812,
+              13.389175415039062
+            ],
+            [
+              228.88421630859375,
+              160.08145141601562
+            ]
+          ],
+          [
+            [
+              34.611000061035156,
+              106.18275451660156
+            ],
+            [
+              228.88409423828125,
+              38.41424560546875
+            ]
+          ]
+        ],
+        "blue_stroke_widths_bp": [
+          0.39851000905036926,
+          0.39851000905036926
+        ],
+        "blue_dash_patterns": [
+          "[ 2.9888 2.9888 ] 0",
+          "[ 2.9888 2.9888 ] 0"
+        ],
+        "edited_blue_endpoints_axis_data": [
+          [
+            2.500005105294139,
+            3.729013252606846
+          ],
+          [
+            6.500004084235311,
+            0.33969238184211586
+          ]
+        ],
+        "fixed_ropt_guide_axis_data": [
+          [
+            3.9200079540482684,
+            -9.506648632672443e-06
+          ],
+          [
+            3.9200079540482684,
+            3.500012227261634
+          ]
+        ],
+        "blue_max_chord_deviation_bp": [
+          0.004405071495733928,
+          0.005755299035153879
+        ],
+        "line2_affine_bp_per_data_unit": [
+          29.888168334960938,
+          -43.28072838021928
+        ],
+        "line2_affine_origin_bp": [
+          34.611000061035156,
+          174.78358512735397
+        ],
+        "drawn_axis_origin_bp": [
+          34.611000061035156,
+          174.78399658203125
+        ],
+        "center_axis_data": [
+          3.9164921932394674,
+          2.5290346625526787
+        ],
+        "blue_cubic_crossing_axis_data": [
+          3.9167006978486767,
+          2.528519679672379
+        ],
+        "analytic_intersection_axis_data": [
+          3.916774349289295,
+          2.5285347116709027
+        ],
+        "rgb_dimensions": [
+          497,
+          397
+        ],
+        "rgb_sha256": "355ba73eb08ecc1146bdaf98f0d3d727a3ab980f4b5ab620e4745cb144020f39"
+      },
+      "edited": {
+        "intercept": 31.64,
+        "page_size_bp": [
+          248.3800048828125,
+          198.38999938964844
+        ],
+        "text": [
+          "0",
+          "Ropt",
+          "1",
+          "R",
+          "IВых"
+        ],
+        "marker_center_bp": [
+          156.92276000976562,
+          68.94774627685547
+        ],
+        "marker_radii_bp": [
+          1.992523193359375,
+          1.9925308227539062
+        ],
+        "blue_cubic_crossing_bp": [
+          156.91984687814528,
+          68.93532585152869
+        ],
+        "blue_endpoint_chord_crossing_bp": [
+          156.91733236124605,
+          68.93501972523786
+        ],
+        "marker_to_cubic_crossing_bp": 0.012757480203221653,
+        "cubic_to_chord_crossing_bp": 0.002533082813968578,
+        "blue_path_endpoints_bp": [
+          [
+            [
+              109.33157348632812,
+              13.390045166015625
+            ],
+            [
+              228.88421630859375,
+              152.93911743164062
+            ]
+          ],
+          [
+            [
+              34.611000061035156,
+              109.5223388671875
+            ],
+            [
+              228.88409423828125,
+              45.05287170410156
+            ]
+          ]
+        ],
+        "blue_stroke_widths_bp": [
+          0.39851000905036926,
+          0.39851000905036926
+        ],
+        "blue_dash_patterns": [
+          "[ 2.9888 2.9888 ] 0",
+          "[ 2.9888 2.9888 ] 0"
+        ],
+        "edited_blue_endpoints_axis_data": [
+          [
+            2.500005105294139,
+            3.9198143738737747
+          ],
+          [
+            6.500004084235311,
+            0.5305437930704556
+          ]
+        ],
+        "fixed_ropt_guide_axis_data": [
+          [
+            3.9200079540482684,
+            -9.402616109429275e-06
+          ],
+          [
+            3.9200079540482684,
+            3.500011961085919
+          ]
+        ],
+        "blue_max_chord_deviation_bp": [
+          0.00540421197968729,
+          0.005500966948757841
+        ],
+        "line2_affine_bp_per_data_unit": [
+          29.888168334960938,
+          -41.17377734785321
+        ],
+        "line2_affine_origin_bp": [
+          34.611000061035156,
+          174.78360944080907
+        ],
+        "drawn_axis_origin_bp": [
+          34.611000061035156,
+          174.78399658203125
+        ],
+        "center_axis_data": [
+          4.092313673356133,
+          2.5704676612448787
+        ],
+        "blue_cubic_crossing_axis_data": [
+          4.092216205636208,
+          2.570769319876338
+        ],
+        "analytic_intersection_axis_data": [
+          4.092143191854934,
+          2.570779432855743
+        ],
+        "rgb_dimensions": [
+          497,
+          397
+        ],
+        "rgb_sha256": "6cfc5fdc69de3f26379b9054be76cb311471b1f1eb1a558af977da528cac9fe0"
+      },
+      "undo": {
+        "intercept": 30.64,
+        "page_size_bp": [
+          248.35000610351562,
+          198.38999938964844
+        ],
+        "text": [
+          "0",
+          "Ropt",
+          "1",
+          "R",
+          "IВых"
+        ],
+        "marker_center_bp": [
+          151.66777801513672,
+          65.32512283325195
+        ],
+        "marker_radii_bp": [
+          1.9925308227539062,
+          1.9925270080566406
+        ],
+        "blue_cubic_crossing_bp": [
+          151.67400983599538,
+          65.34741166741468
+        ],
+        "blue_endpoint_chord_crossing_bp": [
+          151.67639907480833,
+          65.34669551497689
+        ],
+        "marker_to_cubic_crossing_bp": 0.023143632375834257,
+        "cubic_to_chord_crossing_bp": 0.002494260695971876,
+        "blue_path_endpoints_bp": [
+          [
+            [
+              109.33157348632812,
+              13.389175415039062
+            ],
+            [
+              228.88421630859375,
+              160.08145141601562
+            ]
+          ],
+          [
+            [
+              34.611000061035156,
+              106.18275451660156
+            ],
+            [
+              228.88409423828125,
+              38.41424560546875
+            ]
+          ]
+        ],
+        "blue_stroke_widths_bp": [
+          0.39851000905036926,
+          0.39851000905036926
+        ],
+        "blue_dash_patterns": [
+          "[ 2.9888 2.9888 ] 0",
+          "[ 2.9888 2.9888 ] 0"
+        ],
+        "edited_blue_endpoints_axis_data": [
+          [
+            2.500005105294139,
+            3.729013252606846
+          ],
+          [
+            6.500004084235311,
+            0.33969238184211586
+          ]
+        ],
+        "fixed_ropt_guide_axis_data": [
+          [
+            3.9200079540482684,
+            -9.506648632672443e-06
+          ],
+          [
+            3.9200079540482684,
+            3.500012227261634
+          ]
+        ],
+        "blue_max_chord_deviation_bp": [
+          0.004405071495733928,
+          0.005755299035153879
+        ],
+        "line2_affine_bp_per_data_unit": [
+          29.888168334960938,
+          -43.28072838021928
+        ],
+        "line2_affine_origin_bp": [
+          34.611000061035156,
+          174.78358512735397
+        ],
+        "drawn_axis_origin_bp": [
+          34.611000061035156,
+          174.78399658203125
+        ],
+        "center_axis_data": [
+          3.9164921932394674,
+          2.5290346625526787
+        ],
+        "blue_cubic_crossing_axis_data": [
+          3.9167006978486767,
+          2.528519679672379
+        ],
+        "analytic_intersection_axis_data": [
+          3.916774349289295,
+          2.5285347116709027
+        ],
+        "rgb_dimensions": [
+          497,
+          397
+        ],
+        "rgb_sha256": "355ba73eb08ecc1146bdaf98f0d3d727a3ab980f4b5ab620e4745cb144020f39"
+      }
+    }
+  }
+}
