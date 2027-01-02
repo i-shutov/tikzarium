@@ -1,0 +1,134 @@
+{
+  "status": "PASS",
+  "source_commit": "bf8542f3b3a776da5f720473f80727e8df20f839",
+  "archive_sha256": "6dea82b58b9be1adde2aa63533b364b139bc35302c3938caa06609b64ac594dc",
+  "platform": {
+    "os": "Microsoft Windows 11 Pro",
+    "build": "26200",
+    "webview": "Edg/159.0.4402.78"
+  },
+  "first_unsaved_editor": {
+    "title": "* diagram_flow.tex — TikZarium Studio",
+    "dirty": true,
+    "fileExists": false,
+    "projectDataSha256": "60f3fff334f43e268124fcc9afb6642a52648c7b4a7581935fc90b72a3851c8b"
+  },
+  "genuine_native_events": {
+    "save_request": {
+      "path": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-bf8542f-c2c99e9e\\native-save-build-path-bf8542f-r2\\run-20270102T183330065Z-11196\\projects\\SV-SAVE_BUILD\\SV-SAVE_BUILD.tex",
+      "docId": "tpl-diagram-1",
+      "sourceExact": true,
+      "expectedBaselineSha256": null,
+      "copiedFromDir": null
+    },
+    "save_receipt": {
+      "status": 200,
+      "kind": "ok",
+      "value": {
+        "ok": true,
+        "docId": "tpl-diagram-1",
+        "path": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-bf8542f-c2c99e9e\\native-save-build-path-bf8542f-r2\\run-20270102T183330065Z-11196\\projects\\SV-SAVE_BUILD\\SV-SAVE_BUILD.tex",
+        "dirty": false,
+        "sha256": "d3a31a175bc63661536b95f34cd924fccace1994311b78553433297f347d9f49",
+        "sha256Short": "d3a31a175bc63661",
+        "copiedResources": []
+      }
+    },
+    "render_requests": [
+      {
+        "sourcePath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-bf8542f-c2c99e9e\\native-save-build-path-bf8542f-r2\\run-20270102T183330065Z-11196\\projects\\SV-SAVE_BUILD\\SV-SAVE_BUILD.tex",
+        "sourceDir": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-bf8542f-c2c99e9e\\native-save-build-path-bf8542f-r2\\run-20270102T183330065Z-11196\\projects\\SV-SAVE_BUILD",
+        "sourceExact": true,
+        "baseDir": null,
+        "paths": null
+      }
+    ],
+    "event_types": [
+      "dialog-result",
+      "native-save-invoke",
+      "native-save-response",
+      "tz_inspect_data_dependencies",
+      "tz_inspect_data_dependencies",
+      "tz_render_pdf_underlay",
+      "tz_inspect_data_dependencies"
+    ]
+  },
+  "source_sha256": "d3a31a175bc63661536b95f34cd924fccace1994311b78553433297f347d9f49",
+  "data_sha256": "60f3fff334f43e268124fcc9afb6642a52648c7b4a7581935fc90b72a3851c8b",
+  "pdf_sha256": "63a1780d29a84837d0a48199cd07156db0edfe48d173750eccdbdbae6438d733",
+  "recorder": {
+    "status": "PASS",
+    "sha256": "0e279ef41d3d8fdbb0075c9111c2bf900707314a7e770854172d4b0a1488a60c",
+    "job": "_tz_driver.fls",
+    "job_directory": "c:\\users\\admin\\documents\\tikzarium-qa\\native-bf8542f-c2c99e9e\\native-save-build-path-bf8542f-r2\\run-20270102t183330065z-11196\\webview-profile\\recorder-temp\\.tmpkpayo8\\out",
+    "pdfEvidence": "same-job-pdf-header",
+    "projectInputs": [
+      "SV-SAVE_BUILD.tex",
+      "curve.dat"
+    ]
+  },
+  "retries": [],
+  "native_data_audits": [
+    {
+      "before_render": true,
+      "path": "curve.dat",
+      "status": "UNBUILT",
+      "bytes": 28,
+      "sha256": "60f3fff334f43e268124fcc9afb6642a52648c7b4a7581935fc90b72a3851c8b",
+      "builtSha256": null,
+      "modifiedUnixMs": 1798914821183,
+      "detailRu": "Хэш рассчитан; для фиксации базы выполните сборку PDF."
+    },
+    {
+      "before_render": true,
+      "path": "curve.dat",
+      "status": "UNBUILT",
+      "bytes": 28,
+      "sha256": "60f3fff334f43e268124fcc9afb6642a52648c7b4a7581935fc90b72a3851c8b",
+      "builtSha256": null,
+      "modifiedUnixMs": 1798914821183,
+      "detailRu": "Хэш рассчитан; для фиксации базы выполните сборку PDF."
+    },
+    {
+      "before_render": false,
+      "path": "curve.dat",
+      "status": "FRESH",
+      "bytes": 28,
+      "sha256": "60f3fff334f43e268124fcc9afb6642a52648c7b4a7581935fc90b72a3851c8b",
+      "builtSha256": "60f3fff334f43e268124fcc9afb6642a52648c7b4a7581935fc90b72a3851c8b",
+      "modifiedUnixMs": 1798914821183,
+      "detailRu": "SHA-256 совпадает с последней успешной сборкой PDF."
+    }
+  ],
+  "vectors": {
+    "page_bp": [
+      0.0,
+      0.0,
+      209.52999877929688,
+      120.33000183105469
+    ],
+    "four_plot_vertices_bp": [
+      [
+        16.803001403808594,
+        88.52246856689453
+      ],
+      [
+        77.44900512695312,
+        57.51325607299805
+      ],
+      [
+        138.09500122070312,
+        74.9559326171875
+      ],
+      [
+        198.740966796875,
+        42.0086555480957
+      ]
+    ],
+    "axes_scale_bp": [
+      60.64598846435547,
+      19.380755424499508
+    ],
+    "maximum_table_vector_error_bp": 2.3979741975174252e-05
+  }
+}
