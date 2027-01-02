@@ -6,6 +6,7 @@ use crate::{
     diagnostics::{BuildDiagnostic, Severity, extract_diagnostics},
     discovery::{TexDistribution, TexEngineKind, inspect_tex_engine},
     preview::{Preview, render_first_page},
+    process_util::configure_headless_process_group,
     windows_tex_security::require_safe_tex_child,
 };
 use std::{
@@ -248,17 +249,7 @@ impl BuildService {
         }
         // Recheck immediately before spawn: no-shell-escape is NOT a token sandbox.
         require_safe_tex_child()?;
-        #[cfg(unix)]
-        {
-            use std::os::unix::process::CommandExt;
-            command.process_group(0);
-        }
-        #[cfg(windows)]
-        {
-            use std::os::windows::process::CommandExt;
-            // CREATE_NO_WINDOW prevents flashing Windows Terminal/conhost over Tauri GUI.
-            command.creation_flags(0x0800_0000);
-        }
+        configure_headless_process_group(&mut command);
         let mut child = command
             .current_dir(cwd)
             .arg("-interaction=nonstopmode")
@@ -472,7 +463,13 @@ fn read_fls_recorder(path: &Path) -> Option<String> {
     String::from_utf8(bytes).ok()
 }
 
-pub(crate) fn terminate_child(child: &mut Child) {
+#[cfg(windows)]
+fn terminate_child(child: &mut Child) {
+    crate::process_util::kill_child_process_tree(child);
+}
+
+#[cfg(not(windows))]
+fn terminate_child(child: &mut Child) {
     #[cfg(unix)]
     {
         let pgid = child.id();
@@ -645,6 +642,84 @@ fn tail(text: &str, max: usize) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(windows)]
+    #[test]
+    fn stopping_tex_launcher_stops_its_descendant_on_windows() {
+        let sandbox = tempfile::tempdir().unwrap();
+        let ready = sandbox.path().join("descendant.txt");
+        let mut launcher = Command::new("powershell.exe");
+        configure_headless_process_group(&mut launcher);
+        let mut child = launcher
+            .args([
+                "-NoProfile",
+                "-NonInteractive",
+                "-Command",
+                r#"
+                $arguments = @{
+                    FilePath = (Join-Path $PSHOME 'powershell.exe')
+                    ArgumentList = '-NoProfile -NonInteractive -Command Start-Sleep -Seconds 12'
+                    WindowStyle = 'Hidden'
+                    PassThru = $true
+                }
+                $p = Start-Process @arguments
+                [IO.File]::WriteAllText($env:TIKZARIUM_TEST_DESCENDANT, [string]$p.Id)
+                $p.WaitForExit()
+                "#,
+            ])
+            .env("TIKZARIUM_TEST_DESCENDANT", &ready)
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn()
+            .unwrap();
+        let deadline = Instant::now() + Duration::from_secs(8);
+        let descendant = loop {
+            if let Ok(pid) = fs::read_to_string(&ready)
+                && let Ok(pid) = pid.parse::<u32>()
+            {
+                break pid;
+            }
+            if Instant::now() >= deadline {
+                terminate_child(&mut child);
+                panic!("PowerShell launcher did not create its descendant");
+            }
+            thread::sleep(Duration::from_millis(25));
+        };
+        assert!(descendant > 0);
+        let command = format!(
+            r#"
+            try {{ $process = Get-Process -Id {descendant} -ErrorAction Stop }} catch {{ exit 2 }}
+            [IO.File]::WriteAllText($env:TIKZARIUM_TEST_OBSERVER, 'ready')
+            if ($process.WaitForExit(5000)) {{ exit 0 }}
+            exit 1
+            "#
+        );
+        let mut observer = Command::new("powershell.exe");
+        configure_headless_process_group(&mut observer);
+        let observer_ready = sandbox.path().join("observer.txt");
+        let mut observer = observer
+            .args(["-NoProfile", "-NonInteractive", "-Command", &command])
+            .env("TIKZARIUM_TEST_OBSERVER", &observer_ready)
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn()
+            .unwrap();
+        let deadline = Instant::now() + Duration::from_secs(3);
+        while !observer_ready.is_file() && Instant::now() < deadline {
+            thread::sleep(Duration::from_millis(25));
+        }
+        terminate_child(&mut child);
+        assert!(
+            observer_ready.is_file(),
+            "observer did not acquire the descendant"
+        );
+        assert!(
+            observer.wait().unwrap().success(),
+            "descendant survived cancellation"
+        );
+    }
 
     #[test]
     fn recorder_reader_rejects_oversized_and_invalid_utf8_without_truncating() {
