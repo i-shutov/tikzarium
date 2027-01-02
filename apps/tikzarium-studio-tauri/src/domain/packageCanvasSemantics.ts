@@ -24,10 +24,12 @@ import {
   applyCheckedSourcePatch,
   detectDocumentLineEnding,
 } from './sourcePatchEngine';
-import type { SourcePatchSpan } from './sourcePatchEngine';
+import type { CheckedSourcePatchResult, SourcePatchSpan } from './sourcePatchEngine';
 import {
-  findStatementEnd, matchBeginOrEndEnv, readControlWord, skipWsAndComments, trySkipVerb, trySkipVerbatimEnv,
+  findStatementEnd, hasCommentJoinedToken, matchBeginOrEndEnv, readControlWord, skipWsAndComments, trySkipVerb, trySkipVerbatimEnv,
 } from './tikz-cst/lexer';
+import { hasDynamicAffineIntersectionContext, isAffineIntersectionLiteral, readAffineIntersectionInput } from './tikz-cst/affineIntersectionInput';
+import type { AffineIntersectionInput } from './tikz-cst/affineIntersectionInput';
 import { parseTikzCst } from './tikz-cst/parser';
 import { parsePgfKeysAst, patchPgfKeyInBracket } from './tikz-cst/pgfkeysCascade';
 import { moveRelativeLineOrigin, readRelativeLineMove, readRelativeLinePair } from './tikz-cst/relativeLineMove';
@@ -430,6 +432,7 @@ export interface PackageObjectSemanticProps {
   intersectionPrefix?: string;
   intersectionLabel?: { value: IntersectionLabelPosition; start: number };
   intersectionMarker?: { value: string; start: number; point: string; anchor: string };
+  intersectionInput?: AffineIntersectionInput;
   nodeAnchorCandidate?: true;
   // SC-GEO-008: tikz-pic-angle
   picKind?: 'angle' | 'right angle';
@@ -2430,6 +2433,7 @@ export function parseScenePackageObjects(source: string): RecognizedPackageObjec
   const scopeTransforms: string[] = [];
   let lineStarts: number[] | undefined;
   let packageCst: ReturnType<typeof parseActivePackageCst> | undefined;
+  let canReadIntersectionInput: boolean | undefined;
   for (let i = 0; i < lines.length; i++) {
     const lineNum = i + 1;
     const rawLine = lines[i];
@@ -2561,6 +2565,10 @@ export function parseScenePackageObjects(source: string): RecognizedPackageObjec
             const intersection = readAxisIntersection(packageCst.syntax, path);
             if (!intersection) continue;
             const { ix, labelPosition } = intersection;
+            const marker = readIntersectionMarker(packageCst.syntax, axis, path, ix,
+              Math.min(packageCst.pathRedefinedAt, packageCst.markerRedefinedAt));
+            if (marker) canReadIntersectionInput ??= !hasCommentJoinedToken(source) &&
+              !hasDynamicAffineIntersectionContext(packageCst.syntax);
             results.push({
               objectId: `pkg-L${span.lineStart}-ix-${span.start - lineStarts[span.lineStart - 1]}`,
               kind: 'tikz-intersections',
@@ -2582,8 +2590,10 @@ export function parseScenePackageObjects(source: string): RecognizedPackageObjec
                 byNames: ix.byNames,
                 intersectionPrefix: ix.intersectionPrefix,
                 intersectionLabel: labelPosition,
-                intersectionMarker: readIntersectionMarker(packageCst.syntax, axis, path, ix,
-                  Math.min(packageCst.pathRedefinedAt, packageCst.markerRedefinedAt)),
+                intersectionMarker: marker,
+                intersectionInput: marker && canReadIntersectionInput
+                  ? readAffineIntersectionInput(packageCst.syntax, axis, path, ix.ofA, ix.ofB, packageCst.addplotRedefinedAt)
+                  : undefined,
               },
             });
           }
@@ -4568,6 +4578,36 @@ export interface AxisSeriesLiteralItem {
   color?: string;
   mark?: string;
   formulaPreview: string;
+}
+
+export function patchAffineIntersectionInputInSource(
+  source: string, objectId: string, expectedValue: string, input: string, expectedDigest: string,
+): CheckedSourcePatchResult | { ok: false; nextSource: string; errorRu: string } {
+  const fail = (errorRu: string) => ({ ok: false as const, nextSource: source, errorRu });
+  if (!expectedDigest) return fail('Выберите пересечение заново, чтобы проверить ревизию исходника.');
+  const replacement = input.trim();
+  if (!isAffineIntersectionLiteral(replacement)) return fail('Введите числовой свободный член формулы.');
+  const object = parseScenePackageObjects(source)
+    .find((candidate) => candidate.objectId === objectId && candidate.kind === 'tikz-intersections');
+  const literal = object?.props?.intersectionInput;
+  if (!literal || literal.value !== expectedValue || !object.commandSpan) return fail('Литерал родительской кривой изменился.');
+  const result = applyCheckedSourcePatch(source, {
+    startOffset: literal.start,
+    endOffset: literal.start + literal.value.length,
+    expectedText: expectedValue,
+    replacement,
+    lineEndingPolicy: 'exact',
+    descriptionRu: 'Правка свободного члена родительской кривой пересечения',
+  }, expectedDigest);
+  if (result.ok) {
+    const updatedStart = object.commandSpan.start + replacement.length - literal.value.length;
+    const updated = parseScenePackageObjects(result.nextSource)
+      .find((candidate) => candidate.kind === 'tikz-intersections' && candidate.commandSpan?.start === updatedStart);
+    if (updated?.props?.intersectionInput?.value !== replacement) {
+      return fail('Пересечение должно оставаться внутри диапазона обеих кривых.');
+    }
+  }
+  return result;
 }
 
 const SERIES_HEAD_RE = /^\\addplot3?\+?(?![A-Za-z0-9@])/;

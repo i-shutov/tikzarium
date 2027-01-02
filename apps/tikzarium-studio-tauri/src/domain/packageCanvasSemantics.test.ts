@@ -19,6 +19,7 @@ import {
   parseArrowTipGeometry,
   parseDefinedColors,
   parseScenePackageObjects,
+  patchAffineIntersectionInputInSource,
   patchArrowTipGeometryInSource,
   patchAxisSeriesLiteralInSource,
   patchDeclaredFunctionCallLiteralArgInSource,
@@ -41,6 +42,7 @@ import {
 } from './sourcePatchEngine';
 import { StudioControlEngine } from './studioControlApi';
 import { invertWorldDeltaToLocalCm } from './tikz-cst/ctmTransform';
+import { computeSourceDigest } from './sourceDigest';
 
 const MINIMAL_DOC = [
   '\\documentclass[tikz,border=2pt]{standalone}',
@@ -1206,6 +1208,52 @@ test('axis intersection marker edits require one producer, alias, and direct lit
   ];
   assert.deepEqual(ambiguous.map((statements) => readMarker(statements.join('\n'))),
     ambiguous.map(() => undefined));
+});
+
+test('SV-011 updates only the parent formula input and retains the marker dependency', () => {
+  const source = fs.readFileSync(new URL(
+    '../../../../roadmap/Tikzarium_Scientific_142_R4/fixtures/SR/SV-011/figure.tex',
+    import.meta.url,
+  ), 'utf8').replace(/\r?\n/g, '\r\n');
+  const read = (text: string) => parseScenePackageObjects(text).find(({ kind }) => kind === 'tikz-intersections');
+  const intersection = read(source);
+  assert.ok(intersection);
+  const literal = intersection.props?.intersectionInput;
+  assert.ok(literal);
+  assert.equal(literal.path, 'line1');
+  assert.equal(source.slice(literal.start, literal.start + 5), '30.64');
+  const digest = computeSourceDigest(source);
+  const patch = patchAffineIntersectionInputInSource(source, intersection.objectId, '30.64', '31.64', digest);
+  assert.ok(patch.ok && patch.inversePatch);
+  assert.equal(patch.nextSource, source.replace('(30.64-4.44*x)', '(31.64-4.44*x)'));
+  assert.equal(read(patch.nextSource)?.props?.intersectionInput?.value, '31.64');
+  assert.deepEqual(read(patch.nextSource)?.props?.intersectionMarker, intersection.props?.intersectionMarker);
+  assert.equal(applyCheckedSourcePatch(patch.nextSource, patch.inversePatch).nextSource, source);
+  for (const value of ['0', '20000', '31.64+1', '03', '\\macro']) {
+    const refused = patchAffineIntersectionInputInSource(source, intersection.objectId, '30.64', value, digest);
+    assert.equal(refused.ok, false, value);
+    assert.equal(refused.nextSource, source);
+  }
+  assert.equal(patchAffineIntersectionInputInSource(source + '% изменилось', intersection.objectId, '30.64', '31.64', digest).ok, false);
+  for (const ambiguous of [
+    source.replace('name path=S', 'name path=line1'),
+    source.replace('(30.64-4.44*x)', '(30.64-4.44*x^2)'),
+    source.replace('domain=2.5:6.5', 'domain=5:6.5'),
+    source.replace('name path=line1,dashed', 'name path=line1,dashed,author style'),
+    source.replace('clip=false', 'xmode=log,clip=false'),
+    source.replace('clip=false', 'every axis plot no 3/.append style={name path=line1},clip=false')
+      .replace('    \\path [name intersections', '    \\addplot[black,domain=2:6] {2.5};\r\n    \\path [name intersections'),
+    source.replace('    \\path [name intersections', '    \\draw[name path=\\authorPath] (2,2)--(6,2);\r\n    \\path [name intersections'),
+    source.replace('    \\fill [red]', '    \\authorMarker\r\n    \\fill [red]'),
+  ]) {
+    assert.equal(read(ambiguous)?.props?.intersectionInput, undefined);
+  }
+  const sameLine = source.replace(/;\r\n\s+(?=\\(?:addplot\[blue|path \[name intersections))/g, '; ');
+  const sameIntersection = read(sameLine);
+  assert.ok(sameIntersection);
+  const shorter = patchAffineIntersectionInputInSource(sameLine, sameIntersection.objectId, '30.64', '31.7', computeSourceDigest(sameLine));
+  assert.ok(shorter.ok);
+  assert.equal(shorter.nextSource, sameLine.replace('30.64', '31.7'));
 });
 
 test('axis intersections require a direct unambiguous key and matching label point', () => {

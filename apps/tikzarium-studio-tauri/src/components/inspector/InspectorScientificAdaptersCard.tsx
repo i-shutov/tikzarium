@@ -19,6 +19,7 @@ import type {
   RecognizedPackageObject,
 } from '../../domain/packageCanvasSemantics';
 import type { CheckedInspectorSourceEdit } from './checkedInspectorSourceEdit';
+import { InspectorAffineIntersectionInput } from './InspectorAffineIntersectionInput';
 import { InspectorPgfplotsAxisOptions } from './InspectorPgfplotsAxisOptions';
 
 export interface InspectorScientificAdaptersCardProps {
@@ -101,6 +102,7 @@ export const InspectorScientificAdaptersCard: React.FC<
   const datalistId = `${selectedPackageObject.objectId}-named-paths`;
   const axisIntersection = selectedPackageObject.kind === 'tikz-intersections' && !!selectedPackageObject.commandSpan;
   const marker = selectedPackageObject.props?.intersectionMarker;
+  const intersectionInput = selectedPackageObject.props?.intersectionInput;
 
   return (
     <>
@@ -375,6 +377,15 @@ export const InspectorScientificAdaptersCard: React.FC<
                 ))}
               </select>
             </label>
+          )}
+          {intersectionInput && source && sourceEdit && (
+            <InspectorAffineIntersectionInput
+              key={`${sourceEdit.revisionKey}:${selectedPackageObject.objectId}`}
+              source={source}
+              objectId={selectedPackageObject.objectId}
+              literal={intersectionInput}
+              apply={sourceEdit.apply}
+            />
           )}
           {marker && (
             <label className="flex flex-col gap-0.5 xl:col-span-2">
