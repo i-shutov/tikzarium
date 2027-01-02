@@ -88,15 +88,24 @@ def verify_outline_selection_with_unrelated_clip(page):
         expect(editor).to_have_value(source)
 
 
-def verify_compound_rectangle_clip(page):
+def verify_compound_clip(page):
     scene = page.get_by_test_id('canvas-clean-scene-layer')
     card = page.get_by_test_id('inspector-clean-primitive-card')
-    for rule in ('even odd rule', 'nonzero rule'):
+    rectangle = '(2,1.5) rectangle (3,2.5)'
+    triangle = '(2,1.5) -- (3,1.5) -- (2.5,2.7) -- cycle'
+    reversed_triangle = '(2,1.5) -- (2.5,2.7) -- (3,1.5) -- cycle'
+    for rule, inner, hole in (
+        ('even odd rule', rectangle, True),
+        ('nonzero rule', rectangle, False),
+        ('even odd rule', triangle, True),
+        ('nonzero rule', triangle, True),
+        ('nonzero rule', reversed_triangle, False),
+    ):
         source = '\n'.join((
             r'\begin{tikzpicture}',
             r'\filldraw[fill=blue,draw=blue] (0,0) rectangle (5,4);',
             rf'\begin{{scope}}[{rule}]',
-            r'\clip (1,.5) rectangle (4,3.5) (2,1.5) rectangle (3,2.5);',
+            rf'\clip (1,.5) rectangle (4,3.5) {inner};',
             r'\fill[red] (0,0) -- (5,0) -- (5,4) -- (0,4) -- cycle;',
             r'\end{scope}',
             r'\end{tikzpicture}',
@@ -111,7 +120,7 @@ def verify_compound_rectangle_clip(page):
         samples = (
             ((.5, 2), blue, (0, 0, 255), 2),
             ((1.5, 2), red, (255, 0, 0), 5),
-            ((2.5, 2), blue, (0, 0, 255), 2) if rule == 'even odd rule' else ((2.5, 2), red, (255, 0, 0), 5),
+            ((2.5, 2), blue, (0, 0, 255), 2) if hole else ((2.5, 2), red, (255, 0, 0), 5),
         )
         with Image.open(BytesIO(page.screenshot(scale='css'))) as screen:
             pixels = screen.convert('RGB')
@@ -165,7 +174,7 @@ def verify(page, url):
         expect(editor).to_have_value(source)
     verify_package_fill_order(page)
     verify_outline_selection_with_unrelated_clip(page)
-    verify_compound_rectangle_clip(page)
+    verify_compound_clip(page)
 
 
 def main():

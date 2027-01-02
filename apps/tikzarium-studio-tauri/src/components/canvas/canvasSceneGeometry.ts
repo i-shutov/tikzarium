@@ -97,6 +97,37 @@ function isStraightClipSegment(segment: PathSegment) {
 
 const literalCartesianPair = /^\(\s*[+-]?(?:\d+(?:\.\d*)?|\.\d+)\s*,\s*[+-]?(?:\d+(?:\.\d*)?|\.\d+)\s*\)$/u;
 
+function hasLiteralCompoundContours(source: string, segments: readonly PathSegment[]) {
+  let closedContours = 0;
+  let vertices = 0;
+  for (const { kind, coordRaw, optionsRaw, startOffset } of segments) {
+    if (optionsRaw || (kind !== 'cycle' && (!coordRaw || !literalCartesianPair.test(coordRaw)))) return false;
+    switch (kind) {
+      case 'moveTo':
+        if (vertices !== 0) return false;
+        vertices = 1;
+        break;
+      case 'lineTo':
+        if (vertices === 0) return false;
+        vertices++;
+        break;
+      case 'rectangle':
+        if (vertices !== 1) return false;
+        closedContours++;
+        vertices = 0;
+        break;
+      case 'cycle':
+        if (vertices < 3 || !source.startsWith('--', startOffset)) return false;
+        closedContours++;
+        vertices = 0;
+        break;
+      default:
+        return false;
+    }
+  }
+  return closedContours > 1 && vertices === 0;
+}
+
 function hasCompleteClipPath(source: string, graph: PathActionGraph, start: number, end: number) {
   if (graph.endOffset !== end || source[end - 1] !== ';') return false;
   let cursor = start;
@@ -158,12 +189,13 @@ export function buildCanvasSceneGeometry(
     if (ctm?.canvasPlane || (graph.action !== 'clip' && graph.action !== 'path') || options.some(({ keyRaw, valueRaw }) =>
       valueRaw !== undefined || (keyRaw !== 'clip' && keyRaw !== 'even odd rule' && keyRaw !== 'nonzero rule'))) return undefined;
 
-    // Keep all rectangles together and apply the literal rule inherited from their scope.
-    if (ctm?.compoundClipRule && !hasUnresolvedClipDefaults && complete && d && segments.length >= 4 && segments.length % 2 === 0 &&
-        options.every(({ keyRaw }) => keyRaw === 'clip') &&
-        segments.every((segment, index) => segment.kind === (index % 2 === 0 ? 'moveTo' : 'rectangle') &&
-          segment.coordRaw && literalCartesianPair.test(segment.coordRaw) && !segment.optionsRaw) &&
-        clipCoordinatesResolve(segments, true)) return { d, rule: ctm.compoundClipRule === 'evenodd' ? 'evenodd' : undefined };
+    // Keep all closed contours together and apply the literal rule inherited from their scope.
+    if (ctm?.compoundClipRule && !hasUnresolvedClipDefaults && complete && d &&
+        options.every(({ keyRaw }) => keyRaw === 'clip') && hasLiteralCompoundContours(source, segments) &&
+        clipCoordinatesResolve(segments, true)) {
+      const compoundD = buildPathSvgD(graph, { env }, cmToSvg, { pgfRectangleWinding: true });
+      return { d: compoundD, rule: ctm.compoundClipRule === 'evenodd' ? 'evenodd' : undefined };
+    }
 
     const edges = segments.slice(1);
     if (complete && d && (edges.length >= 2 || edges[0]?.kind === 'hvTo' || edges[0]?.kind === 'vhTo') &&

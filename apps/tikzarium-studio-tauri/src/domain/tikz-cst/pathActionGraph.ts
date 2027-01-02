@@ -1491,7 +1491,8 @@ function buildEllipseArcSvg(
 export function buildPathSvgD(
   graph: PathActionGraph,
   ctx: CoordEvalContext,
-  cmToSvg: (x: number, y: number) => { x: number; y: number }
+  cmToSvg: (x: number, y: number) => { x: number; y: number },
+  options?: { pgfRectangleWinding?: boolean },
 ): string {
   const cmds: string[] = [];
   let curX = ctx.currentPoint?.x ?? 0;
@@ -1684,9 +1685,11 @@ export function buildPathSvgD(
       case 'rectangle': {
         const pt = resolvePt(seg.coordRaw);
         if (!pt) break;
-        const c1 = cmToSvg(pt.x, curY);
+        const xFirst = cmToSvg(pt.x, curY);
         const c2 = cmToSvg(pt.x, pt.y);
-        const c3 = cmToSvg(curX, pt.y);
+        const yFirst = cmToSvg(curX, pt.y);
+        // PGF steps along y first. Compound nonzero clips depend on this winding.
+        const [c1, c3] = options?.pgfRectangleWinding ? [yFirst, xFirst] : [xFirst, yFirst];
         cmds.push(`L ${formatSvgNum(c1.x)} ${formatSvgNum(c1.y)}`);
         cmds.push(`L ${formatSvgNum(c2.x)} ${formatSvgNum(c2.y)}`);
         cmds.push(`L ${formatSvgNum(c3.x)} ${formatSvgNum(c3.y)}`);

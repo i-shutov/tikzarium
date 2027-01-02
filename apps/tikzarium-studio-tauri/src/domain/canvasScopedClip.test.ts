@@ -80,11 +80,29 @@ test('one clip preserves both rectangles and the last literal scoped winding rul
   const scene = buildCanvasSceneGeometry(source, (x) => x, (y) => -y, 1);
   assert.equal(scene.hasUnsupportedClip, false);
   assert.deepEqual(scene.clips.map(({ d, rule, transform }) => ({ d, rule, transform })), [{
-    d: 'M 0 0 L 4 0 L 4 -4 L 0 -4 Z M 1 -1 L 3 -1 L 3 -3 L 1 -3 Z',
+    d: 'M 0 0 L 0 -4 L 4 -4 L 4 0 Z M 1 -1 L 1 -3 L 3 -3 L 3 -1 Z',
     rule: 'evenodd',
     transform: 'matrix(1 0 0 1 1 -1)',
   }]);
   assert.deepEqual(scene.paths.map(({ clipIds }) => clipIds), [[], [scene.clips[0].id], []]);
+});
+
+test('one clip preserves a rectangle and an explicitly closed polygon in either order', () => {
+  const rectangle = '(0,0) rectangle (4,4)';
+  const triangle = '(1,1) -- (3,1) -- (2,3) -- cycle';
+  const rectangleD = 'M 0 0 L 0 -4 L 4 -4 L 4 0 Z';
+  const triangleD = 'M 1 -1 L 3 -1 L 2 -3 Z';
+  for (const [first, second, d] of [
+    [rectangle, triangle, `${rectangleD} ${triangleD}`],
+    [triangle, rectangle, `${triangleD} ${rectangleD}`],
+  ]) {
+    const source = scopedClipSource(String.raw`\clip ${first} ${second};`)
+      .replace('shift={(1,1)}', 'even odd rule,shift={(1,1)}');
+    const scene = buildCanvasSceneGeometry(source, (x) => x, (y) => -y, 1);
+    assert.equal(scene.hasUnsupportedClip, false);
+    assert.deepEqual(scene.clips.map(({ d: path, rule }) => ({ path, rule })), [{ path: d, rule: 'evenodd' }]);
+    assert.deepEqual(scene.paths.map(({ clipIds }) => clipIds), [[], [scene.clips[0].id], []]);
+  }
 });
 
 test('unresolved scope options, global styles and coordinates keep compound clips source-first', () => {
@@ -102,6 +120,10 @@ test('unresolved scope options, global styles and coordinates keep compound clip
     scoped.replace('(3,3);', '(unknown);'),
     scoped.replace('(3,3);', '(4-1,3);'),
     scoped.replace('(3,3);', '(3,3) (4,4);'),
+    scoped.replace('(1,1) rectangle (3,3)', '(1,1) -- (3,1) -- (2,3)'),
+    scoped.replace('(1,1) rectangle (3,3)', '(1,1) -- (3,1) -- (2,3) cycle'),
+    scoped.replace('(1,1) rectangle (3,3)', '(1,1) -- (3,1) -- cycle'),
+    scoped.replace('(1,1) rectangle (3,3)', '(1,1) -- (3,1) -- +(0,2) -- cycle'),
     String.raw`\tikzset{every path/.style={rounded corners=.5cm}}` + scoped,
     scoped.replace(clip, String.raw`\pgfsetnonzerorule` + '\n' + clip),
   ]) {
