@@ -1,5 +1,7 @@
 # TikZarium Studio — единый roadmap: научная графика первой, данные последними
 
+Функциональные работы внутри `ST-SCI` идут по [плану от 2027-01-02](../plans/2027-01-02_ST_SCI_FUNCTIONAL_COMPLETION_RU.md). Он связывает открытые требования с пользовательскими сценариями и нативной приёмкой. Первый этап охватывает проекцию и штриховку AK-F20_2.
+
 ## Current release & QA update — 2026-12-23 (`v1.1.0` released on `main`, tag `v1.1.0`)
 
 - **Released (`v1.1.0`):** стабильный релиз **`v1.1.0` (`ST-SCI`)** выпущен на `main` (точные бинарники `857740b3717646212b57aa76f68a4f9526adbc07`, `shiny239` **`20/20 = 0`**, `22` IPC, Win11 `W0` Run **`51329715002`**, `W4` PASS, прицельный Win11 `96 DPI` smoke `ae615f9b...` PASS). См. [RELEASE_NOTES_1_1_0_RU.md](RELEASE_NOTES_1_1_0_RU.md) · [2026-12-23_V1_1_0_WIN11_SMOKE_AND_RELEASE_GO_RU.md](../insights/2026-12-23_V1_1_0_WIN11_SMOKE_AND_RELEASE_GO_RU.md) · [2026-12-23_POST_W3_UIX_ARCH_AND_V1_1_0_MASTER_PLAN_RU.md](../plans/2026-12-23_POST_W3_UIX_ARCH_AND_V1_1_0_MASTER_PLAN_RU.md).

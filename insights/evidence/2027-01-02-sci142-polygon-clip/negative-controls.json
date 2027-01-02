@@ -1,0 +1,11 @@
+{
+  "wrong-rule": {
+    "status": "REJECTED",
+    "error": "ValueError: evenodd/same: PDF fill rule, clip scope, or outer extent differs"
+  },
+  "reversed-triangle": {
+    "status": "REJECTED",
+    "error": "ValueError: evenodd/same PDF subpath 1: polygon winding or vertex position differs by 28.346808",
+    "raster_retained_144_dpi": true
+  }
+}

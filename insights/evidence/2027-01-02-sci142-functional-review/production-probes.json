@@ -1,0 +1,37 @@
+{
+  "F20_2": {
+    "clipLine": 63,
+    "hatchingLine": 67,
+    "clip": {
+      "id": "stmt-19",
+      "d": "M 440 -389 L 504 -529 L 604 -478 C 543 -463 468 -427 440 -389 Z"
+    },
+    "visibleHatchPaths": 0
+  },
+  "shapes": [
+    {
+      "key": "SV-035",
+      "arrowOutlineCount": 0,
+      "packages": [
+        {
+          "kind": "clean-line"
+        }
+      ]
+    },
+    {
+      "key": "SV-036",
+      "arrowOutlineCount": 0,
+      "packages": []
+    }
+  ],
+  "relativeChain": {
+    "segments": [
+      "moveTo",
+      "lineTo",
+      "lineTo",
+      "lineTo"
+    ],
+    "d": "M 1 -1 L 3 -1 L 2 -2 L 2 -4",
+    "packageKinds": []
+  }
+}

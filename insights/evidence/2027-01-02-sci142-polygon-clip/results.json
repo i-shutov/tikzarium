@@ -1,0 +1,1617 @@
+{
+  "status": "PASS",
+  "scope": "NATIVE_WIN11_WEBVIEW2_POLYGON_CLIP",
+  "source_commit": "e416f407700d1870c8a9f7322dea2553386ce6bf",
+  "platform": {
+    "os": "Microsoft Windows 11 Pro",
+    "build": "26200",
+    "webview": "Edg/159.0.4402.78"
+  },
+  "zip_sha256": "89772b5a4bc90c86eb8ad3cae781726ce6f317fd83319c53fd896f8b0554cfb9",
+  "source_sha256": "6571c1af33039210367af4ef565bd479dc6389aafc21a4b6b7d63897b0c45fb3",
+  "open": {
+    "method": "staged-picker-path-only",
+    "pickerCommand": "plugin:dialog|open",
+    "stagedPath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-e416f40-83612ef1\\native-geo007-polygon-e416f40\\run-20270102T160018169Z-19732\\projects\\SC-GEO-007-POLYGON\\SC-GEO-007-POLYGON.tex",
+    "injectedPickerResults": 1,
+    "observedNativeOpens": 1,
+    "studioPid": 25380,
+    "nativeOpen": {
+      "command": "tz_open_document",
+      "responseStatus": 200,
+      "responseKind": "ok",
+      "requestedPath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-e416f40-83612ef1\\native-geo007-polygon-e416f40\\run-20270102T160018169Z-19732\\projects\\SC-GEO-007-POLYGON\\SC-GEO-007-POLYGON.tex",
+      "requestedDocId": "native-1798905638397",
+      "responsePath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-e416f40-83612ef1\\native-geo007-polygon-e416f40\\run-20270102T160018169Z-19732\\projects\\SC-GEO-007-POLYGON\\SC-GEO-007-POLYGON.tex",
+      "sourceSha256": "6571c1af33039210367af4ef565bd479dc6389aafc21a4b6b7d63897b0c45fb3",
+      "responseDocId": "native-1798905638397",
+      "filename": "SC-GEO-007-POLYGON.tex",
+      "lineEnding": "CRLF"
+    },
+    "error": null
+  },
+  "sketch": {
+    "screenshot_sha256": "b84ed1b15c46674c435f6a2f12b24ef5b165a3a401a5ebe570385756661f591b",
+    "clips": [
+      {
+        "id": "tz-canvas-_r_0_-stmt-2",
+        "rule": "evenodd",
+        "relative_winding": "same",
+        "subpaths_cm": [
+          [
+            [
+              1.0,
+              5.5
+            ],
+            [
+              1.0,
+              8.5
+            ],
+            [
+              4.0,
+              8.5
+            ],
+            [
+              4.0,
+              5.5
+            ]
+          ],
+          [
+            [
+              2.0,
+              6.5
+            ],
+            [
+              2.5,
+              7.7
+            ],
+            [
+              3.0,
+              6.5
+            ]
+          ]
+        ]
+      },
+      {
+        "id": "tz-canvas-_r_0_-stmt-6",
+        "rule": "evenodd",
+        "relative_winding": "opposed",
+        "subpaths_cm": [
+          [
+            [
+              7.0,
+              5.5
+            ],
+            [
+              7.0,
+              8.5
+            ],
+            [
+              10.0,
+              8.5
+            ],
+            [
+              10.0,
+              5.5
+            ]
+          ],
+          [
+            [
+              8.0,
+              6.5
+            ],
+            [
+              9.0,
+              6.5
+            ],
+            [
+              8.5,
+              7.7
+            ]
+          ]
+        ]
+      },
+      {
+        "id": "tz-canvas-_r_0_-stmt-10",
+        "rule": "nonzero",
+        "relative_winding": "same",
+        "subpaths_cm": [
+          [
+            [
+              1.0,
+              0.5
+            ],
+            [
+              1.0,
+              3.5
+            ],
+            [
+              4.0,
+              3.5
+            ],
+            [
+              4.0,
+              0.5
+            ]
+          ],
+          [
+            [
+              2.0,
+              1.5
+            ],
+            [
+              2.5,
+              2.7
+            ],
+            [
+              3.0,
+              1.5
+            ]
+          ]
+        ]
+      },
+      {
+        "id": "tz-canvas-_r_0_-stmt-14",
+        "rule": "nonzero",
+        "relative_winding": "opposed",
+        "subpaths_cm": [
+          [
+            [
+              7.0,
+              0.5
+            ],
+            [
+              7.0,
+              3.5
+            ],
+            [
+              10.0,
+              3.5
+            ],
+            [
+              10.0,
+              0.5
+            ]
+          ],
+          [
+            [
+              8.0,
+              1.5
+            ],
+            [
+              9.0,
+              1.5
+            ],
+            [
+              8.5,
+              2.7
+            ]
+          ]
+        ]
+      }
+    ],
+    "visually_verified_trusted_hits": [
+      {
+        "world": [
+          0.5,
+          7
+        ],
+        "color": "blue",
+        "owner": "stmt-1",
+        "line": 6,
+        "screenshot_sha256": "987d6cbaad711446cb399777625b098d760f6df7de9d2eba91769ac1b509fb0d"
+      },
+      {
+        "world": [
+          1.5,
+          7
+        ],
+        "color": "red",
+        "owner": "stmt-3",
+        "line": 9,
+        "screenshot_sha256": "d211a7fb02eb1de9b70dc3b89a19c0d6c1ceb2f8c5f360dcfdacbfffef6edcf4"
+      },
+      {
+        "world": [
+          2.5,
+          7
+        ],
+        "color": "blue",
+        "owner": "stmt-1",
+        "line": 6,
+        "screenshot_sha256": "c51c71b811d5b03c929f7b3a2ad39930dd84a6b248127764f5abd62441cc5d8c"
+      },
+      {
+        "world": [
+          6.5,
+          7
+        ],
+        "color": "blue",
+        "owner": "stmt-5",
+        "line": 11,
+        "screenshot_sha256": "73436a7500dcd9bbc3df6b2685ad887208e77dab3bb90f74b688c3e24b9d3f84"
+      },
+      {
+        "world": [
+          7.5,
+          7
+        ],
+        "color": "red",
+        "owner": "stmt-7",
+        "line": 14,
+        "screenshot_sha256": "6f13b2c2b814da0d99e2b20bedbf6a90f26fdaddb61f8e495a4e0fab0e4c4d4c"
+      },
+      {
+        "world": [
+          8.5,
+          7
+        ],
+        "color": "blue",
+        "owner": "stmt-5",
+        "line": 11,
+        "screenshot_sha256": "b1c6e62706fb917d1e3c78424dd8b77a5be9c87cb1a91dfe0f5d9da76df0d146"
+      },
+      {
+        "world": [
+          0.5,
+          2
+        ],
+        "color": "blue",
+        "owner": "stmt-9",
+        "line": 16,
+        "screenshot_sha256": "016a7472d9df1a67365ae0e0b8bf2dcc8c29c4c38a4fe3c1633d4946e108dad4"
+      },
+      {
+        "world": [
+          1.5,
+          2
+        ],
+        "color": "red",
+        "owner": "stmt-11",
+        "line": 19,
+        "screenshot_sha256": "99e4cc757d69df6e8605b2e48a5ea2f1b93494182d606db716e6d0d89563d19b"
+      },
+      {
+        "world": [
+          2.5,
+          2
+        ],
+        "color": "red",
+        "owner": "stmt-11",
+        "line": 19,
+        "screenshot_sha256": "48b12805a20b403ae1023d8459e0daf044cc6b1088fa00ea0dfd09db8f7cdeb3"
+      },
+      {
+        "world": [
+          6.5,
+          2
+        ],
+        "color": "blue",
+        "owner": "stmt-13",
+        "line": 21,
+        "screenshot_sha256": "9d873abb126da17adf8e8b435e97d59c5bcb61e5b4cb1f0fe5a038d397c2538d"
+      },
+      {
+        "world": [
+          7.5,
+          2
+        ],
+        "color": "red",
+        "owner": "stmt-15",
+        "line": 24,
+        "screenshot_sha256": "8db6ce390693944990e41e59b69b9aa93ee9a6c2be10084e71f5bc7db3662670"
+      },
+      {
+        "world": [
+          8.5,
+          2
+        ],
+        "color": "blue",
+        "owner": "stmt-13",
+        "line": 21,
+        "screenshot_sha256": "262cd096cfd5fdbdd52f3f11e54202d5398b408354c36a783eb5f1ca032f56c5"
+      }
+    ]
+  },
+  "build": {
+    "source_sha256": "6571c1af33039210367af4ef565bd479dc6389aafc21a4b6b7d63897b0c45fb3",
+    "pdf_sha256": "32d02a623709854780e9da1dc62a39dd1acb9981cd5ae39d89f560152158e65c",
+    "raster_sha256": "d120dbeb00afa3b7ea13b31e8bebad5aabf73d488889bee566be1febe4761cd7",
+    "revision": 1,
+    "raster_dimensions": [
+      652,
+      539
+    ],
+    "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #1",
+    "build_ordinal": 1,
+    "engine": "Точный нативный XeLaTeX (MiKTeX-XeTeX 4.18 (MiKTeX 26.5))",
+    "diagnostics": [
+      {
+        "file": null,
+        "line": null,
+        "severity": "warning",
+        "message": "Package shellesc Warning: Shell escape disabled on input line 73."
+      }
+    ],
+    "recorder": {
+      "status": "PASS",
+      "sha256": "099f9812c69c5b61e7fd6aa4dfef7e8f170ced717bb06a1ff5335fac770bb9d8",
+      "job": "_tz_driver.fls",
+      "job_directory": "c:\\users\\admin\\documents\\tikzarium-qa\\native-e416f40-83612ef1\\native-geo007-polygon-e416f40\\run-20270102t160018169z-19732\\webview-profile\\recorder-temp\\.tmpihihhw\\out",
+      "pdfEvidence": "same-job-pdf-header",
+      "projectInputs": [
+        "SC-GEO-007-POLYGON.tex"
+      ]
+    },
+    "artifacts_prefix": "evidence/SC-GEO-007-POLYGON-canonical"
+  },
+  "build_retries": [],
+  "native_preview_samples": [
+    {
+      "name": "evenodd-same-outside",
+      "world": [
+        0.5,
+        7
+      ],
+      "color": "blue",
+      "pixel": [
+        43,
+        128
+      ],
+      "samples": [
+        [
+          0,
+          0,
+          255,
+          255
+        ],
+        [
+          0,
+          0,
+          255,
+          255
+        ],
+        [
+          0,
+          0,
+          255,
+          255
+        ],
+        [
+          0,
+          0,
+          255,
+          255
+        ],
+        [
+          0,
+          0,
+          255,
+          255
+        ]
+      ]
+    },
+    {
+      "name": "evenodd-same-ring",
+      "world": [
+        1.5,
+        7
+      ],
+      "color": "red",
+      "pixel": [
+        99,
+        128
+      ],
+      "samples": [
+        [
+          255,
+          0,
+          0,
+          255
+        ],
+        [
+          255,
+          0,
+          0,
+          255
+        ],
+        [
+          255,
+          0,
+          0,
+          255
+        ],
+        [
+          255,
+          0,
+          0,
+          255
+        ],
+        [
+          255,
+          0,
+          0,
+          255
+        ]
+      ]
+    },
+    {
+      "name": "evenodd-same-inner",
+      "world": [
+        2.5,
+        7
+      ],
+      "color": "blue",
+      "pixel": [
+        156,
+        128
+      ],
+      "samples": [
+        [
+          0,
+          0,
+          255,
+          255
+        ],
+        [
+          0,
+          0,
+          255,
+          255
+        ],
+        [
+          0,
+          0,
+          255,
+          255
+        ],
+        [
+          0,
+          0,
+          255,
+          255
+        ],
+        [
+          0,
+          0,
+          255,
+          255
+        ]
+      ]
+    },
+    {
+      "name": "evenodd-opposed-outside",
+      "world": [
+        6.5,
+        7
+      ],
+      "color": "blue",
+      "pixel": [
+        383,
+        128
+      ],
+      "samples": [
+        [
+          0,
+          0,
+          255,
+          255
+        ],
+        [
+          0,
+          0,
+          255,
+          255
+        ],
+        [
+          0,
+          0,
+          255,
+          255
+        ],
+        [
+          0,
+          0,
+          255,
+          255
+        ],
+        [
+          0,
+          0,
+          255,
+          255
+        ]
+      ]
+    },
+    {
+      "name": "evenodd-opposed-ring",
+      "world": [
+        7.5,
+        7
+      ],
+      "color": "red",
+      "pixel": [
+        439,
+        128
+      ],
+      "samples": [
+        [
+          255,
+          0,
+          0,
+          255
+        ],
+        [
+          255,
+          0,
+          0,
+          255
+        ],
+        [
+          255,
+          0,
+          0,
+          255
+        ],
+        [
+          255,
+          0,
+          0,
+          255
+        ],
+        [
+          255,
+          0,
+          0,
+          255
+        ]
+      ]
+    },
+    {
+      "name": "evenodd-opposed-inner",
+      "world": [
+        8.5,
+        7
+      ],
+      "color": "blue",
+      "pixel": [
+        496,
+        128
+      ],
+      "samples": [
+        [
+          0,
+          0,
+          255,
+          255
+        ],
+        [
+          0,
+          0,
+          255,
+          255
+        ],
+        [
+          0,
+          0,
+          255,
+          255
+        ],
+        [
+          0,
+          0,
+          255,
+          255
+        ],
+        [
+          0,
+          0,
+          255,
+          255
+        ]
+      ]
+    },
+    {
+      "name": "nonzero-same-outside",
+      "world": [
+        0.5,
+        2
+      ],
+      "color": "blue",
+      "pixel": [
+        43,
+        411
+      ],
+      "samples": [
+        [
+          0,
+          0,
+          255,
+          255
+        ],
+        [
+          0,
+          0,
+          255,
+          255
+        ],
+        [
+          0,
+          0,
+          255,
+          255
+        ],
+        [
+          0,
+          0,
+          255,
+          255
+        ],
+        [
+          0,
+          0,
+          255,
+          255
+        ]
+      ]
+    },
+    {
+      "name": "nonzero-same-ring",
+      "world": [
+        1.5,
+        2
+      ],
+      "color": "red",
+      "pixel": [
+        99,
+        411
+      ],
+      "samples": [
+        [
+          255,
+          0,
+          0,
+          255
+        ],
+        [
+          255,
+          0,
+          0,
+          255
+        ],
+        [
+          255,
+          0,
+          0,
+          255
+        ],
+        [
+          255,
+          0,
+          0,
+          255
+        ],
+        [
+          255,
+          0,
+          0,
+          255
+        ]
+      ]
+    },
+    {
+      "name": "nonzero-same-inner",
+      "world": [
+        2.5,
+        2
+      ],
+      "color": "red",
+      "pixel": [
+        156,
+        411
+      ],
+      "samples": [
+        [
+          255,
+          0,
+          0,
+          255
+        ],
+        [
+          255,
+          0,
+          0,
+          255
+        ],
+        [
+          255,
+          0,
+          0,
+          255
+        ],
+        [
+          255,
+          0,
+          0,
+          255
+        ],
+        [
+          255,
+          0,
+          0,
+          255
+        ]
+      ]
+    },
+    {
+      "name": "nonzero-opposed-outside",
+      "world": [
+        6.5,
+        2
+      ],
+      "color": "blue",
+      "pixel": [
+        383,
+        411
+      ],
+      "samples": [
+        [
+          0,
+          0,
+          255,
+          255
+        ],
+        [
+          0,
+          0,
+          255,
+          255
+        ],
+        [
+          0,
+          0,
+          255,
+          255
+        ],
+        [
+          0,
+          0,
+          255,
+          255
+        ],
+        [
+          0,
+          0,
+          255,
+          255
+        ]
+      ]
+    },
+    {
+      "name": "nonzero-opposed-ring",
+      "world": [
+        7.5,
+        2
+      ],
+      "color": "red",
+      "pixel": [
+        439,
+        411
+      ],
+      "samples": [
+        [
+          255,
+          0,
+          0,
+          255
+        ],
+        [
+          255,
+          0,
+          0,
+          255
+        ],
+        [
+          255,
+          0,
+          0,
+          255
+        ],
+        [
+          255,
+          0,
+          0,
+          255
+        ],
+        [
+          255,
+          0,
+          0,
+          255
+        ]
+      ]
+    },
+    {
+      "name": "nonzero-opposed-inner",
+      "world": [
+        8.5,
+        2
+      ],
+      "color": "blue",
+      "pixel": [
+        496,
+        411
+      ],
+      "samples": [
+        [
+          0,
+          0,
+          255,
+          255
+        ],
+        [
+          0,
+          0,
+          255,
+          255
+        ],
+        [
+          0,
+          0,
+          255,
+          255
+        ],
+        [
+          0,
+          0,
+          255,
+          255
+        ],
+        [
+          0,
+          0,
+          255,
+          255
+        ]
+      ]
+    }
+  ],
+  "pdf": {
+    "frame_bp": [
+      0.0,
+      0.0,
+      325.9800109863281,
+      269.2900085449219
+    ],
+    "clips": [
+      {
+        "fill_rule": "evenodd",
+        "relative_winding": "same",
+        "clip_bounds_bp": [
+          35.433448791503906,
+          21.259231567382812,
+          120.47278594970703,
+          106.29856872558594
+        ],
+        "subpath_vertices_bp": [
+          [
+            [
+              35.433448791503906,
+              106.29856872558594
+            ],
+            [
+              35.433448791503906,
+              21.259231567382812
+            ],
+            [
+              120.47278594970703,
+              21.259231567382812
+            ],
+            [
+              120.47278594970703,
+              106.29856872558594
+            ]
+          ],
+          [
+            [
+              63.77989959716797,
+              77.95211791992188
+            ],
+            [
+              77.95309448242188,
+              43.93647766113281
+            ],
+            [
+              92.12633514404297,
+              77.95211791992188
+            ]
+          ]
+        ],
+        "signed_areas_bp2": [
+          7231.688864306547,
+          482.1110770907253
+        ],
+        "maximum_vertex_error_bp": 0.0007465921326355846
+      },
+      {
+        "fill_rule": "evenodd",
+        "relative_winding": "opposed",
+        "clip_bounds_bp": [
+          205.51211547851562,
+          21.259231567382812,
+          290.55145263671875,
+          106.29856872558594
+        ],
+        "subpath_vertices_bp": [
+          [
+            [
+              205.51211547851562,
+              106.29856872558594
+            ],
+            [
+              205.51211547851562,
+              21.259231567382812
+            ],
+            [
+              290.55145263671875,
+              21.259231567382812
+            ],
+            [
+              290.55145263671875,
+              106.29856872558594
+            ]
+          ],
+          [
+            [
+              233.85855102539062,
+              77.95211791992188
+            ],
+            [
+              262.20501708984375,
+              77.95211791992188
+            ],
+            [
+              248.03176879882812,
+              43.93647766113281
+            ]
+          ]
+        ],
+        "signed_areas_bp2": [
+          7231.688864306547,
+          -482.11159612820484
+        ],
+        "maximum_vertex_error_bp": 0.0007122253964615877
+      },
+      {
+        "fill_rule": "nonzero",
+        "relative_winding": "same",
+        "clip_bounds_bp": [
+          35.433448791503906,
+          162.991455078125,
+          120.47278594970703,
+          248.03079223632812
+        ],
+        "subpath_vertices_bp": [
+          [
+            [
+              35.433448791503906,
+              248.03079223632812
+            ],
+            [
+              35.433448791503906,
+              162.991455078125
+            ],
+            [
+              120.47278594970703,
+              162.991455078125
+            ],
+            [
+              120.47278594970703,
+              248.03079223632812
+            ]
+          ],
+          [
+            [
+              63.77989959716797,
+              219.68434143066406
+            ],
+            [
+              77.95309448242188,
+              185.668701171875
+            ],
+            [
+              92.12633514404297,
+              219.68434143066406
+            ]
+          ]
+        ],
+        "signed_areas_bp2": [
+          7231.688864306547,
+          482.1110770907253
+        ],
+        "maximum_vertex_error_bp": 0.0007988739276770999
+      },
+      {
+        "fill_rule": "nonzero",
+        "relative_winding": "opposed",
+        "clip_bounds_bp": [
+          205.51211547851562,
+          162.991455078125,
+          290.55145263671875,
+          248.03079223632812
+        ],
+        "subpath_vertices_bp": [
+          [
+            [
+              205.51211547851562,
+              248.03079223632812
+            ],
+            [
+              205.51211547851562,
+              162.991455078125
+            ],
+            [
+              290.55145263671875,
+              162.991455078125
+            ],
+            [
+              290.55145263671875,
+              248.03079223632812
+            ]
+          ],
+          [
+            [
+              233.85855102539062,
+              219.68434143066406
+            ],
+            [
+              262.20501708984375,
+              219.68434143066406
+            ],
+            [
+              248.03176879882812,
+              185.668701171875
+            ]
+          ]
+        ],
+        "signed_areas_bp2": [
+          7231.688864306547,
+          -482.11159612820484
+        ],
+        "maximum_vertex_error_bp": 0.0007668538029988191
+      }
+    ],
+    "points": [
+      {
+        "name": "evenodd-same-outside",
+        "world": [
+          0.5,
+          7
+        ],
+        "color": "blue",
+        "pixel": [
+          43,
+          128
+        ],
+        "samples": [
+          [
+            0,
+            0,
+            255,
+            255
+          ],
+          [
+            0,
+            0,
+            255,
+            255
+          ],
+          [
+            0,
+            0,
+            255,
+            255
+          ],
+          [
+            0,
+            0,
+            255,
+            255
+          ],
+          [
+            0,
+            0,
+            255,
+            255
+          ]
+        ]
+      },
+      {
+        "name": "evenodd-same-ring",
+        "world": [
+          1.5,
+          7
+        ],
+        "color": "red",
+        "pixel": [
+          99,
+          128
+        ],
+        "samples": [
+          [
+            255,
+            0,
+            0,
+            255
+          ],
+          [
+            255,
+            0,
+            0,
+            255
+          ],
+          [
+            255,
+            0,
+            0,
+            255
+          ],
+          [
+            255,
+            0,
+            0,
+            255
+          ],
+          [
+            255,
+            0,
+            0,
+            255
+          ]
+        ]
+      },
+      {
+        "name": "evenodd-same-inner",
+        "world": [
+          2.5,
+          7
+        ],
+        "color": "blue",
+        "pixel": [
+          156,
+          128
+        ],
+        "samples": [
+          [
+            0,
+            0,
+            255,
+            255
+          ],
+          [
+            0,
+            0,
+            255,
+            255
+          ],
+          [
+            0,
+            0,
+            255,
+            255
+          ],
+          [
+            0,
+            0,
+            255,
+            255
+          ],
+          [
+            0,
+            0,
+            255,
+            255
+          ]
+        ]
+      },
+      {
+        "name": "evenodd-opposed-outside",
+        "world": [
+          6.5,
+          7
+        ],
+        "color": "blue",
+        "pixel": [
+          383,
+          128
+        ],
+        "samples": [
+          [
+            0,
+            0,
+            255,
+            255
+          ],
+          [
+            0,
+            0,
+            255,
+            255
+          ],
+          [
+            0,
+            0,
+            255,
+            255
+          ],
+          [
+            0,
+            0,
+            255,
+            255
+          ],
+          [
+            0,
+            0,
+            255,
+            255
+          ]
+        ]
+      },
+      {
+        "name": "evenodd-opposed-ring",
+        "world": [
+          7.5,
+          7
+        ],
+        "color": "red",
+        "pixel": [
+          439,
+          128
+        ],
+        "samples": [
+          [
+            255,
+            0,
+            0,
+            255
+          ],
+          [
+            255,
+            0,
+            0,
+            255
+          ],
+          [
+            255,
+            0,
+            0,
+            255
+          ],
+          [
+            255,
+            0,
+            0,
+            255
+          ],
+          [
+            255,
+            0,
+            0,
+            255
+          ]
+        ]
+      },
+      {
+        "name": "evenodd-opposed-inner",
+        "world": [
+          8.5,
+          7
+        ],
+        "color": "blue",
+        "pixel": [
+          496,
+          128
+        ],
+        "samples": [
+          [
+            0,
+            0,
+            255,
+            255
+          ],
+          [
+            0,
+            0,
+            255,
+            255
+          ],
+          [
+            0,
+            0,
+            255,
+            255
+          ],
+          [
+            0,
+            0,
+            255,
+            255
+          ],
+          [
+            0,
+            0,
+            255,
+            255
+          ]
+        ]
+      },
+      {
+        "name": "nonzero-same-outside",
+        "world": [
+          0.5,
+          2
+        ],
+        "color": "blue",
+        "pixel": [
+          43,
+          411
+        ],
+        "samples": [
+          [
+            0,
+            0,
+            255,
+            255
+          ],
+          [
+            0,
+            0,
+            255,
+            255
+          ],
+          [
+            0,
+            0,
+            255,
+            255
+          ],
+          [
+            0,
+            0,
+            255,
+            255
+          ],
+          [
+            0,
+            0,
+            255,
+            255
+          ]
+        ]
+      },
+      {
+        "name": "nonzero-same-ring",
+        "world": [
+          1.5,
+          2
+        ],
+        "color": "red",
+        "pixel": [
+          99,
+          411
+        ],
+        "samples": [
+          [
+            255,
+            0,
+            0,
+            255
+          ],
+          [
+            255,
+            0,
+            0,
+            255
+          ],
+          [
+            255,
+            0,
+            0,
+            255
+          ],
+          [
+            255,
+            0,
+            0,
+            255
+          ],
+          [
+            255,
+            0,
+            0,
+            255
+          ]
+        ]
+      },
+      {
+        "name": "nonzero-same-inner",
+        "world": [
+          2.5,
+          2
+        ],
+        "color": "red",
+        "pixel": [
+          156,
+          411
+        ],
+        "samples": [
+          [
+            255,
+            0,
+            0,
+            255
+          ],
+          [
+            255,
+            0,
+            0,
+            255
+          ],
+          [
+            255,
+            0,
+            0,
+            255
+          ],
+          [
+            255,
+            0,
+            0,
+            255
+          ],
+          [
+            255,
+            0,
+            0,
+            255
+          ]
+        ]
+      },
+      {
+        "name": "nonzero-opposed-outside",
+        "world": [
+          6.5,
+          2
+        ],
+        "color": "blue",
+        "pixel": [
+          383,
+          411
+        ],
+        "samples": [
+          [
+            0,
+            0,
+            255,
+            255
+          ],
+          [
+            0,
+            0,
+            255,
+            255
+          ],
+          [
+            0,
+            0,
+            255,
+            255
+          ],
+          [
+            0,
+            0,
+            255,
+            255
+          ],
+          [
+            0,
+            0,
+            255,
+            255
+          ]
+        ]
+      },
+      {
+        "name": "nonzero-opposed-ring",
+        "world": [
+          7.5,
+          2
+        ],
+        "color": "red",
+        "pixel": [
+          439,
+          411
+        ],
+        "samples": [
+          [
+            255,
+            0,
+            0,
+            255
+          ],
+          [
+            255,
+            0,
+            0,
+            255
+          ],
+          [
+            255,
+            0,
+            0,
+            255
+          ],
+          [
+            255,
+            0,
+            0,
+            255
+          ],
+          [
+            255,
+            0,
+            0,
+            255
+          ]
+        ]
+      },
+      {
+        "name": "nonzero-opposed-inner",
+        "world": [
+          8.5,
+          2
+        ],
+        "color": "blue",
+        "pixel": [
+          496,
+          411
+        ],
+        "samples": [
+          [
+            0,
+            0,
+            255,
+            255
+          ],
+          [
+            0,
+            0,
+            255,
+            255
+          ],
+          [
+            0,
+            0,
+            255,
+            255
+          ],
+          [
+            0,
+            0,
+            255,
+            255
+          ],
+          [
+            0,
+            0,
+            255,
+            255
+          ]
+        ]
+      }
+    ],
+    "raster_dpi": 144,
+    "raster_sha256": "7e4941b4e34edced63ab55696917774474d4b90cc48e24827f7cf86663a3a8c7"
+  }
+}
