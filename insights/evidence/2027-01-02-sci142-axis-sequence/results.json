@@ -1,0 +1,654 @@
+{
+  "status": "PASS",
+  "fixture_manifest_sha256": "8b5fc62e468a794f1452cf8e7fb390413764a0e7715d5ca7752c2efb67400694",
+  "scope": "NATIVE_WIN11_WEBVIEW2_SC_PLOT_004_AXIS_SEQUENCE",
+  "build": {
+    "source_sha": "ae70ffe8e3562e75a283ec6952c176ab7d3f9e15",
+    "source_archive_sha256": "90d85afd1713fb70bf5b9b6f6906f6a113f31dc8f617cf0f2c24fab50bd9fb2e",
+    "frontend_sha256": "22ba4d9eeccc27b99a0f3777c82596b032db7695d09c7d2e118bd2bc32944d1a",
+    "exe_sha256": "9780d01e8eb310d5818f52e5ae72ac5dea7eee69b5b154cf9188f6fcb3ed1701"
+  },
+  "receipt_sha256": "956669543b18416fba0b4368239effb1418ef9001a8f34f639a462fd6ee2eb20",
+  "proof_sha256": "658c570f121db898b25bc831c4cec000475b1db4e2f2fa3021fb170a67febb34",
+  "fixture": "SV-AXIS_SEQUENCE",
+  "platform": {
+    "os": "Microsoft Windows 11 Pro",
+    "build": "26200",
+    "webview": "Edg/159.0.4402.78",
+    "pid": 27156
+  },
+  "source_commit": "ae70ffe8e3562e75a283ec6952c176ab7d3f9e15",
+  "open": {
+    "method": "staged-picker-path-only",
+    "pickerCommand": "plugin:dialog|open",
+    "stagedPath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-ae70ffe-48cbe213\\native-axis-sequence-ae70ffe-v2\\run-20270102T120023343Z-22148\\projects\\SV-AXIS_SEQUENCE\\SV-AXIS_SEQUENCE.tex",
+    "injectedPickerResults": 1,
+    "observedNativeOpens": 1,
+    "studioPid": 27156,
+    "nativeOpen": {
+      "command": "tz_open_document",
+      "responseStatus": 200,
+      "responseKind": "ok",
+      "requestedPath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-ae70ffe-48cbe213\\native-axis-sequence-ae70ffe-v2\\run-20270102T120023343Z-22148\\projects\\SV-AXIS_SEQUENCE\\SV-AXIS_SEQUENCE.tex",
+      "requestedDocId": "native-1798891237474",
+      "responsePath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-ae70ffe-48cbe213\\native-axis-sequence-ae70ffe-v2\\run-20270102T120023343Z-22148\\projects\\SV-AXIS_SEQUENCE\\SV-AXIS_SEQUENCE.tex",
+      "sourceSha256": "3778d56edbfe75d453631b89452cb3a3802c968544c1a4b1a40d68a497335a09",
+      "responseDocId": "native-1798891237474",
+      "filename": "SV-AXIS_SEQUENCE.tex",
+      "lineEnding": "CRLF"
+    },
+    "error": null
+  },
+  "applies": [
+    {
+      "ordinal": 1,
+      "axis": {
+        "rowLabel": "Оси axis",
+        "rowLine": 8
+      },
+      "option": "xlabel",
+      "field": "Подпись оси X (xlabel)",
+      "commit": "Применить",
+      "before": "Old X axis",
+      "entered": "Time axis",
+      "after": "Time axis",
+      "draftUncommitted": true,
+      "previousSourceSha256": "3778d56edbfe75d453631b89452cb3a3802c968544c1a4b1a40d68a497335a09",
+      "nextSourceSha256": "dc30f1f553572ddf5caece01e7fc6640335caa06ebc6fd1cb917e8f58b60114a"
+    },
+    {
+      "ordinal": 2,
+      "axis": {
+        "rowLabel": "Оси axis",
+        "rowLine": 8
+      },
+      "option": "ylabel",
+      "field": "Подпись оси Y (ylabel)",
+      "commit": "Применить",
+      "before": "Old Y axis",
+      "entered": "Signal axis",
+      "after": "Signal axis",
+      "draftUncommitted": true,
+      "previousSourceSha256": "dc30f1f553572ddf5caece01e7fc6640335caa06ebc6fd1cb917e8f58b60114a",
+      "nextSourceSha256": "7267755d79515c80a6cedbdb20a866a48d885e1e07d734d5c8bb2e6a779725c1"
+    },
+    {
+      "ordinal": 3,
+      "axis": {
+        "rowLabel": "Оси axis",
+        "rowLine": 8
+      },
+      "option": "xtick",
+      "field": "Деления X (xtick)",
+      "commit": "Применить",
+      "before": "{-1.5,-0.5,0.5,1.5}",
+      "entered": "-1.25, -0.25, 0.75, 1.50",
+      "after": "{-1.25, -0.25, 0.75, 1.50}",
+      "draftUncommitted": true,
+      "previousSourceSha256": "7267755d79515c80a6cedbdb20a866a48d885e1e07d734d5c8bb2e6a779725c1",
+      "nextSourceSha256": "4f890f408d89c31671567a0a06ae360fe56aad34a1cd271088ac39c7517603b2"
+    },
+    {
+      "ordinal": 4,
+      "axis": {
+        "rowLabel": "Оси axis",
+        "rowLine": 8
+      },
+      "option": "ytick",
+      "field": "Деления Y (ytick)",
+      "commit": "Применить",
+      "before": "{-1.25,-0.25,0.75,1.25}",
+      "entered": "-1.50, -0.50, 0.50, 1.50",
+      "after": "{-1.50, -0.50, 0.50, 1.50}",
+      "draftUncommitted": true,
+      "previousSourceSha256": "4f890f408d89c31671567a0a06ae360fe56aad34a1cd271088ac39c7517603b2",
+      "nextSourceSha256": "e8c518e5276365c1037c8b5e15932f2ea20c25ca641fe49ca0f67b205431bc3e"
+    },
+    {
+      "ordinal": 5,
+      "axis": {
+        "rowLabel": "Оси axis",
+        "rowLine": 8
+      },
+      "option": "xticklabels",
+      "field": "Подписи делений X (xticklabels)",
+      "commit": "Применить",
+      "before": "",
+      "entered": "Xwest, Xnear, Xmid, Xeast",
+      "after": "{Xwest, Xnear, Xmid, Xeast}",
+      "draftUncommitted": true,
+      "previousSourceSha256": "e8c518e5276365c1037c8b5e15932f2ea20c25ca641fe49ca0f67b205431bc3e",
+      "nextSourceSha256": "d0e5ab1e7dbf02148878c8e4f5cc91ccd3ecdc4e161903ffe164a59836105202"
+    },
+    {
+      "ordinal": 6,
+      "axis": {
+        "rowLabel": "Оси axis",
+        "rowLine": 8
+      },
+      "option": "yticklabels",
+      "field": "Подписи делений Y (yticklabels)",
+      "commit": "Применить",
+      "before": "",
+      "entered": "Ylow, Ynear, Ymid, Yhigh",
+      "after": "{Ylow, Ynear, Ymid, Yhigh}",
+      "draftUncommitted": true,
+      "previousSourceSha256": "d0e5ab1e7dbf02148878c8e4f5cc91ccd3ecdc4e161903ffe164a59836105202",
+      "nextSourceSha256": "fd92991b3892f4e49caa730a70ea6b73346a959d6d4eda46fa0704896153ed2b"
+    },
+    {
+      "ordinal": 7,
+      "axis": {
+        "rowLabel": "Оси axis",
+        "rowLine": 8
+      },
+      "option": "axis lines",
+      "field": "Расположение осей (axis lines)",
+      "commit": "Применить",
+      "before": "box",
+      "entered": "middle",
+      "after": "middle",
+      "draftUncommitted": true,
+      "previousSourceSha256": "fd92991b3892f4e49caa730a70ea6b73346a959d6d4eda46fa0704896153ed2b",
+      "nextSourceSha256": "123fbc6c2ce5fcb9eb94c446dbf4656269756ad5d1f9de95df8744304b9e04e4"
+    }
+  ],
+  "undo_steps": [
+    {
+      "ordinal": 1,
+      "reversedOption": "axis lines",
+      "state": 6,
+      "sourceSha256": "fd92991b3892f4e49caa730a70ea6b73346a959d6d4eda46fa0704896153ed2b",
+      "snapshot": "SV-AXIS_SEQUENCE-undo-state-6.tex"
+    },
+    {
+      "ordinal": 2,
+      "reversedOption": "yticklabels",
+      "state": 5,
+      "sourceSha256": "d0e5ab1e7dbf02148878c8e4f5cc91ccd3ecdc4e161903ffe164a59836105202",
+      "snapshot": "SV-AXIS_SEQUENCE-undo-state-5.tex"
+    },
+    {
+      "ordinal": 3,
+      "reversedOption": "xticklabels",
+      "state": 4,
+      "sourceSha256": "e8c518e5276365c1037c8b5e15932f2ea20c25ca641fe49ca0f67b205431bc3e",
+      "snapshot": "SV-AXIS_SEQUENCE-undo-state-4.tex"
+    },
+    {
+      "ordinal": 4,
+      "reversedOption": "ytick",
+      "state": 3,
+      "sourceSha256": "4f890f408d89c31671567a0a06ae360fe56aad34a1cd271088ac39c7517603b2",
+      "snapshot": "SV-AXIS_SEQUENCE-undo-state-3.tex"
+    },
+    {
+      "ordinal": 5,
+      "reversedOption": "xtick",
+      "state": 2,
+      "sourceSha256": "7267755d79515c80a6cedbdb20a866a48d885e1e07d734d5c8bb2e6a779725c1",
+      "snapshot": "SV-AXIS_SEQUENCE-undo-state-2.tex"
+    },
+    {
+      "ordinal": 6,
+      "reversedOption": "ylabel",
+      "state": 1,
+      "sourceSha256": "dc30f1f553572ddf5caece01e7fc6640335caa06ebc6fd1cb917e8f58b60114a",
+      "snapshot": "SV-AXIS_SEQUENCE-undo-state-1.tex"
+    },
+    {
+      "ordinal": 7,
+      "reversedOption": "xlabel",
+      "state": 0,
+      "sourceSha256": "3778d56edbfe75d453631b89452cb3a3802c968544c1a4b1a40d68a497335a09",
+      "snapshot": "SV-AXIS_SEQUENCE-undo-state-0.tex"
+    }
+  ],
+  "build_phases": {
+    "before": {
+      "source_sha256": "3778d56edbfe75d453631b89452cb3a3802c968544c1a4b1a40d68a497335a09",
+      "pdf_sha256": "04839e4340a055e4feb4580d8796a1a55a7bdea22a0a26898774aec7640135f0",
+      "raster_sha256": "e4d290525d2e95ac4e5133f3056027401f6f726eab0917af26b76fb639ea787f",
+      "revision": 1,
+      "raster_dimensions": [
+        811,
+        584
+      ],
+      "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #1",
+      "build_ordinal": 1,
+      "engine": "Точный нативный XeLaTeX (MiKTeX-XeTeX 4.18 (MiKTeX 26.5))",
+      "diagnostics": [
+        {
+          "file": null,
+          "line": null,
+          "severity": "warning",
+          "message": "Package shellesc Warning: Shell escape disabled on input line 73."
+        }
+      ],
+      "recorder": {
+        "status": "PASS",
+        "sha256": "bdd7803143cfac7c3d7895c369b1c3158eae0ab82d7b3b61a5b1125121be71d5",
+        "job": "_tz_driver.fls",
+        "job_directory": "c:\\users\\admin\\documents\\tikzarium-qa\\native-ae70ffe-48cbe213\\native-axis-sequence-ae70ffe-v2\\run-20270102t120023343z-22148\\webview-profile\\recorder-temp\\.tmpw2nosy\\out",
+        "pdfEvidence": "same-job-pdf-header",
+        "projectInputs": [
+          "SV-AXIS_SEQUENCE.tex"
+        ]
+      },
+      "artifacts_prefix": "evidence/SV-AXIS_SEQUENCE-before",
+      "build_retries": []
+    },
+    "edited": {
+      "source_sha256": "123fbc6c2ce5fcb9eb94c446dbf4656269756ad5d1f9de95df8744304b9e04e4",
+      "pdf_sha256": "9b3f18e17bd1e2e7307b3594ad41866ff25149aa5038a180770cf782ca62108a",
+      "raster_sha256": "d9bb41e642d655d9305f33e34a319576d171f7675a97f4dc4b4d3cf0be5de5d5",
+      "revision": 8,
+      "raster_dimensions": [
+        811,
+        584
+      ],
+      "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #8",
+      "build_ordinal": 2,
+      "engine": "Точный нативный XeLaTeX (MiKTeX-XeTeX 4.18 (MiKTeX 26.5))",
+      "diagnostics": [
+        {
+          "file": null,
+          "line": null,
+          "severity": "warning",
+          "message": "Package shellesc Warning: Shell escape disabled on input line 73."
+        }
+      ],
+      "recorder": {
+        "status": "PASS",
+        "sha256": "68b453d8cf63d060237744b9a8361a3b55e732561fda38ac737841539d55bf2e",
+        "job": "_tz_driver.fls",
+        "job_directory": "c:\\users\\admin\\documents\\tikzarium-qa\\native-ae70ffe-48cbe213\\native-axis-sequence-ae70ffe-v2\\run-20270102t120023343z-22148\\webview-profile\\recorder-temp\\.tmpubw30m\\out",
+        "pdfEvidence": "same-job-pdf-header",
+        "projectInputs": [
+          "SV-AXIS_SEQUENCE.tex"
+        ]
+      },
+      "artifacts_prefix": "evidence/SV-AXIS_SEQUENCE-edited",
+      "build_retries": [],
+      "changed_pixels": 8512
+    },
+    "undo": {
+      "source_sha256": "3778d56edbfe75d453631b89452cb3a3802c968544c1a4b1a40d68a497335a09",
+      "pdf_sha256": "18f6212d2aa6fefae64b25de90e11ae68460ed197576aec747ad62216e1d6f35",
+      "raster_sha256": "e4d290525d2e95ac4e5133f3056027401f6f726eab0917af26b76fb639ea787f",
+      "revision": 1,
+      "raster_dimensions": [
+        811,
+        584
+      ],
+      "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #1",
+      "build_ordinal": 3,
+      "engine": "Точный нативный XeLaTeX (MiKTeX-XeTeX 4.18 (MiKTeX 26.5))",
+      "diagnostics": [
+        {
+          "file": null,
+          "line": null,
+          "severity": "warning",
+          "message": "Package shellesc Warning: Shell escape disabled on input line 73."
+        }
+      ],
+      "recorder": {
+        "status": "PASS",
+        "sha256": "78e846ab06e80ee98d4847d8869db4a7e985fbdd276f283da04f1a9c43dc6c1a",
+        "job": "_tz_driver.fls",
+        "job_directory": "c:\\users\\admin\\documents\\tikzarium-qa\\native-ae70ffe-48cbe213\\native-axis-sequence-ae70ffe-v2\\run-20270102t120023343z-22148\\webview-profile\\recorder-temp\\.tmpibae1r\\out",
+        "pdfEvidence": "same-job-pdf-header",
+        "projectInputs": [
+          "SV-AXIS_SEQUENCE.tex"
+        ]
+      },
+      "artifacts_prefix": "evidence/SV-AXIS_SEQUENCE-undo",
+      "build_retries": [],
+      "changed_pixels": 0
+    }
+  },
+  "native_preview_raster": {
+    "size": [
+      811,
+      584
+    ],
+    "edited_changed_pixels": 8512,
+    "undo_changed_pixels": 0
+  },
+  "independent_pdf": {
+    "status": "PASS",
+    "edited_changed_pixels_144dpi": 10560,
+    "undo_changed_pixels_144dpi": 0,
+    "phases": {
+      "before": {
+        "producer": "MiKTeX-dvipdfmx (20260404)",
+        "page_bp": [
+          0.0,
+          0.0,
+          405.2200012207031,
+          291.8299865722656
+        ],
+        "media_box_bp": [
+          0.0,
+          0.0,
+          405.2200012207031,
+          291.8299865722656
+        ],
+        "crop_box_bp": [
+          0.0,
+          0.0,
+          405.2200012207031,
+          291.8299865722656
+        ],
+        "fixed_frame_bp": [
+          4.1840972900390625,
+          4.181427001953125,
+          401.0343017578125,
+          287.6458740234375
+        ],
+        "axis_center_bp": [
+          174.26101975213913,
+          145.91421135104432
+        ],
+        "plot_points_bp": [
+          [
+            83.55380249023438,
+            196.93746948242188
+          ],
+          [
+            140.24581909179688,
+            120.4025650024414
+          ],
+          [
+            213.94541931152344,
+            162.92196655273438
+          ],
+          [
+            262.1336364746094,
+            92.76498413085938
+          ]
+        ],
+        "plot_stroke_width_bp": 1.1955300569534302,
+        "plot_clip_bp": [
+          60.8769981747582,
+          60.8754477987484,
+          287.64504132952004,
+          230.95297490334025
+        ],
+        "axes_bp": {
+          "horizontal": [
+            [
+              60.87544250488281,
+              60.87700271606445,
+              287.6450500488281
+            ],
+            [
+              230.95298767089844,
+              60.87700271606445,
+              287.6450500488281
+            ]
+          ],
+          "vertical": [
+            [
+              60.87700271606445,
+              60.87544250488281,
+              230.95298767089844
+            ],
+            [
+              287.6450500488281,
+              60.87544250488281,
+              230.95298767089844
+            ]
+          ]
+        },
+        "ticks_bp": {
+          "x": [
+            89.223,
+            145.915,
+            202.607,
+            259.299
+          ],
+          "y": [
+            92.765,
+            114.0247,
+            156.544,
+            199.0634
+          ]
+        },
+        "texts": [
+          "-1.5",
+          "-0.5",
+          "0.5",
+          "1.5",
+          "-1.25",
+          "-0.25",
+          "0.75",
+          "1.25",
+          "Old X axis",
+          "Old Y axis"
+        ],
+        "pixel_size": [
+          811,
+          584
+        ],
+        "rgb144_sha256": "004cec504a2a3887be30c3587e398df2c8ec23080f7f54a23ceefc5bda04166d"
+      },
+      "edited": {
+        "producer": "MiKTeX-dvipdfmx (20260404)",
+        "page_bp": [
+          0.0,
+          0.0,
+          405.2200012207031,
+          291.8299865722656
+        ],
+        "media_box_bp": [
+          0.0,
+          0.0,
+          405.2200012207031,
+          291.8299865722656
+        ],
+        "crop_box_bp": [
+          0.0,
+          0.0,
+          405.2200012207031,
+          291.8299865722656
+        ],
+        "fixed_frame_bp": [
+          4.1840972900390625,
+          4.181427001953125,
+          401.0343017578125,
+          287.6458740234375
+        ],
+        "axis_center_bp": [
+          174.26101975213913,
+          145.91422660983338
+        ],
+        "plot_points_bp": [
+          [
+            83.55380249023438,
+            196.93748474121094
+          ],
+          [
+            140.24581909179688,
+            120.40258026123047
+          ],
+          [
+            213.94541931152344,
+            162.92198181152344
+          ],
+          [
+            262.1336364746094,
+            92.76499938964844
+          ]
+        ],
+        "plot_stroke_width_bp": 1.1955300569534302,
+        "plot_clip_bp": [
+          60.8769981747582,
+          60.87546305753746,
+          287.64504132952004,
+          230.9529901621293
+        ],
+        "axes_bp": {
+          "horizontal": [
+            [
+              145.9142303466797,
+              60.87700271606445,
+              285.6525573730469
+            ]
+          ],
+          "vertical": [
+            [
+              174.26101684570312,
+              62.867950439453125,
+              230.9530029296875
+            ]
+          ]
+        },
+        "ticks_bp": {
+          "x": [
+            103.396,
+            160.088,
+            216.78,
+            259.299
+          ],
+          "y": [
+            82.1351,
+            124.6545,
+            167.1739,
+            209.6933
+          ]
+        },
+        "texts": [
+          "Xwest",
+          "Xnear",
+          "Xmid",
+          "Xeast",
+          "Ylow",
+          "Ynear",
+          "Ymid",
+          "Yhigh",
+          "Time axis",
+          "Signal axis"
+        ],
+        "pixel_size": [
+          811,
+          584
+        ],
+        "rgb144_sha256": "5ba209b722acca205f615fae10bf4ae1a80ebedd721b8a89b11e3b9b705749a7"
+      },
+      "undo": {
+        "producer": "MiKTeX-dvipdfmx (20260404)",
+        "page_bp": [
+          0.0,
+          0.0,
+          405.2200012207031,
+          291.8299865722656
+        ],
+        "media_box_bp": [
+          0.0,
+          0.0,
+          405.2200012207031,
+          291.8299865722656
+        ],
+        "crop_box_bp": [
+          0.0,
+          0.0,
+          405.2200012207031,
+          291.8299865722656
+        ],
+        "fixed_frame_bp": [
+          4.1840972900390625,
+          4.181427001953125,
+          401.0343017578125,
+          287.6458740234375
+        ],
+        "axis_center_bp": [
+          174.26101975213913,
+          145.91421135104432
+        ],
+        "plot_points_bp": [
+          [
+            83.55380249023438,
+            196.93746948242188
+          ],
+          [
+            140.24581909179688,
+            120.4025650024414
+          ],
+          [
+            213.94541931152344,
+            162.92196655273438
+          ],
+          [
+            262.1336364746094,
+            92.76498413085938
+          ]
+        ],
+        "plot_stroke_width_bp": 1.1955300569534302,
+        "plot_clip_bp": [
+          60.8769981747582,
+          60.8754477987484,
+          287.64504132952004,
+          230.95297490334025
+        ],
+        "axes_bp": {
+          "horizontal": [
+            [
+              60.87544250488281,
+              60.87700271606445,
+              287.6450500488281
+            ],
+            [
+              230.95298767089844,
+              60.87700271606445,
+              287.6450500488281
+            ]
+          ],
+          "vertical": [
+            [
+              60.87700271606445,
+              60.87544250488281,
+              230.95298767089844
+            ],
+            [
+              287.6450500488281,
+              60.87544250488281,
+              230.95298767089844
+            ]
+          ]
+        },
+        "ticks_bp": {
+          "x": [
+            89.223,
+            145.915,
+            202.607,
+            259.299
+          ],
+          "y": [
+            92.765,
+            114.0247,
+            156.544,
+            199.0634
+          ]
+        },
+        "texts": [
+          "-1.5",
+          "-0.5",
+          "0.5",
+          "1.5",
+          "-1.25",
+          "-0.25",
+          "0.75",
+          "1.25",
+          "Old X axis",
+          "Old Y axis"
+        ],
+        "pixel_size": [
+          811,
+          584
+        ],
+        "rgb144_sha256": "004cec504a2a3887be30c3587e398df2c8ec23080f7f54a23ceefc5bda04166d"
+      }
+    }
+  }
+}
