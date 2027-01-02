@@ -1,0 +1,10 @@
+{
+  "schema": "tikzarium.fixture-audit.v1",
+  "ok": true,
+  "total": 142,
+  "count": {
+    "AK": 100,
+    "SR": 42
+  },
+  "errors": []
+}

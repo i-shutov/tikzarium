@@ -1,0 +1,210 @@
+{
+  "status": "PASS",
+  "scope": "NATIVE_WIN11_WEBVIEW2_CURRENT_PDF_EXPORT_DATA",
+  "commit": "6064ca698927024a1c33fab684c86ac289ccac27",
+  "archive_sha256": "f016679226a4fdca712fd7df50616d5bf0db8be7852fe726d579825c864eaf1f",
+  "platform": {
+    "os": "Microsoft Windows 11 Pro",
+    "build": "26200",
+    "webview": "Edg/159.0.4402.78"
+  },
+  "original_recorders": {
+    "before": {
+      "status": "PASS",
+      "sha256": "d8db66c6b8e96be2321d7365bf68de95fcb43ff170fad89a3ea682c6bd1711f0",
+      "job": "_tz_driver.fls",
+      "job_directory": "c:\\users\\admin\\documents\\tikzarium-qa\\native-6064ca6-de8c9867\\native-current-pdf-6064ca6\\run-20270102t174931007z-8728\\webview-profile\\recorder-temp\\.tmpatnxgo\\out",
+      "pdfEvidence": "same-job-pdf-header",
+      "projectInputs": [
+        "SV-EXPORT_DATA.tex",
+        "curve.dat"
+      ]
+    },
+    "rebuilt": {
+      "status": "PASS",
+      "sha256": "f65f5015a69e7c673c87abf8facee0a8e0b1d0745e39ab876e5bd44109e44d3e",
+      "job": "_tz_driver.fls",
+      "job_directory": "c:\\users\\admin\\documents\\tikzarium-qa\\native-6064ca6-de8c9867\\native-current-pdf-6064ca6\\run-20270102t174931007z-8728\\webview-profile\\recorder-temp\\.tmpdk5obg\\out",
+      "pdfEvidence": "same-job-pdf-header",
+      "projectInputs": [
+        "SV-EXPORT_DATA.tex",
+        "curve.dat"
+      ]
+    }
+  },
+  "export_checks": {
+    "rejected": {
+      "press": {
+        "trusted": true,
+        "button": 0,
+        "pointerType": "mouse",
+        "x": 918,
+        "y": 377,
+        "owned": true
+      },
+      "receipt": {
+        "kind": "stale-data",
+        "destination": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-6064ca6-de8c9867\\native-current-pdf-6064ca6\\run-20270102T174931007Z-8728\\export\\current.pdf",
+        "picked": 1,
+        "exported": 1,
+        "request": {
+          "command": "tz_export_pdf",
+          "destinationPath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-6064ca6-de8c9867\\native-current-pdf-6064ca6\\run-20270102T174931007Z-8728\\export\\current.pdf",
+          "expectedSourceSha256": "d3a31a175bc63661536b95f34cd924fccace1994311b78553433297f347d9f49",
+          "builtSourceSha256": "d3a31a175bc63661536b95f34cd924fccace1994311b78553433297f347d9f49",
+          "dataEvidence": {
+            "baseDir": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-6064ca6-de8c9867\\native-current-pdf-6064ca6\\run-20270102T174931007Z-8728\\projects\\SV-EXPORT_DATA",
+            "builtHashes": {
+              "curve.dat": "60f3fff334f43e268124fcc9afb6642a52648c7b4a7581935fc90b72a3851c8b"
+            }
+          },
+          "pdfEncodedLength": 5068,
+          "captureIndex": 0
+        },
+        "response": {
+          "status": 200,
+          "kind": "error",
+          "value": "Экспорт PDF отклонён: данные `curve.dat` изменились или недоступны. Пересоберите рисунок."
+        },
+        "error": null,
+        "pickerOptions": {
+          "defaultPath": "SV-EXPORT_DATA.pdf",
+          "title": "Экспортировать актуальный PDF",
+          "filters": [
+            {
+              "name": "Документ PDF",
+              "extensions": [
+                "pdf"
+              ]
+            }
+          ]
+        }
+      },
+      "destination": {
+        "beforeSha256": "2fcafc9cd46a45082252e8c91fa124c96b31207ed02076e3eec30eb8318b87fa",
+        "afterSha256": "2fcafc9cd46a45082252e8c91fa124c96b31207ed02076e3eec30eb8318b87fa",
+        "byteCount": 39,
+        "mtimeMsBefore": 1798912195041.2744,
+        "mtimeMsAfter": 1798912195041.2744
+      }
+    },
+    "rebuilt": {
+      "press": {
+        "trusted": true,
+        "button": 0,
+        "pointerType": "mouse",
+        "x": 918,
+        "y": 377,
+        "owned": true
+      },
+      "receipt": {
+        "kind": "rebuilt-current",
+        "destination": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-6064ca6-de8c9867\\native-current-pdf-6064ca6\\run-20270102T174931007Z-8728\\export\\current.pdf",
+        "picked": 1,
+        "exported": 1,
+        "request": {
+          "command": "tz_export_pdf",
+          "destinationPath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-6064ca6-de8c9867\\native-current-pdf-6064ca6\\run-20270102T174931007Z-8728\\export\\current.pdf",
+          "expectedSourceSha256": "d3a31a175bc63661536b95f34cd924fccace1994311b78553433297f347d9f49",
+          "builtSourceSha256": "d3a31a175bc63661536b95f34cd924fccace1994311b78553433297f347d9f49",
+          "dataEvidence": {
+            "baseDir": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-6064ca6-de8c9867\\native-current-pdf-6064ca6\\run-20270102T174931007Z-8728\\projects\\SV-EXPORT_DATA",
+            "builtHashes": {
+              "curve.dat": "57fb98c94393ebfa7bc0bd5755870b21e8e5f4f1dc5ff694aca805bcf388f55e"
+            }
+          },
+          "pdfEncodedLength": 5068,
+          "captureIndex": 1
+        },
+        "response": {
+          "status": 200,
+          "kind": "ok",
+          "value": {
+            "ok": true,
+            "path": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-6064ca6-de8c9867\\native-current-pdf-6064ca6\\run-20270102T174931007Z-8728\\export\\current.pdf",
+            "bytes": 3799,
+            "pdfSha256": "9d7b6198edf00eca3afd517fa8875527a1dce366c7f24bd27b7e07cad5418e45"
+          }
+        },
+        "error": null,
+        "pickerOptions": {
+          "defaultPath": "SV-EXPORT_DATA.pdf",
+          "title": "Экспортировать актуальный PDF",
+          "filters": [
+            {
+              "name": "Документ PDF",
+              "extensions": [
+                "pdf"
+              ]
+            }
+          ]
+        }
+      },
+      "destination": {
+        "beforeSha256": "2fcafc9cd46a45082252e8c91fa124c96b31207ed02076e3eec30eb8318b87fa",
+        "afterSha256": "9d7b6198edf00eca3afd517fa8875527a1dce366c7f24bd27b7e07cad5418e45",
+        "byteCount": 3799
+      }
+    }
+  },
+  "data_sha256_before": "60f3fff334f43e268124fcc9afb6642a52648c7b4a7581935fc90b72a3851c8b",
+  "data_sha256_after": "57fb98c94393ebfa7bc0bd5755870b21e8e5f4f1dc5ff694aca805bcf388f55e",
+  "actual_pdf_plots": {
+    "baseline": {
+      "page_bp": [
+        0.0,
+        0.0,
+        209.52999877929688,
+        120.33000183105469
+      ],
+      "four_plot_vertices_bp": [
+        [
+          16.803001403808594,
+          88.52246856689453
+        ],
+        [
+          77.44900512695312,
+          57.51325607299805
+        ],
+        [
+          138.09500122070312,
+          74.9559326171875
+        ],
+        [
+          198.740966796875,
+          42.0086555480957
+        ]
+      ]
+    },
+    "rebuilt": {
+      "page_bp": [
+        0.0,
+        0.0,
+        209.52999877929688,
+        120.33000183105469
+      ],
+      "four_plot_vertices_bp": [
+        [
+          16.803001403808594,
+          88.52246856689453
+        ],
+        [
+          77.44900512695312,
+          18.751747131347656
+        ],
+        [
+          138.09500122070312,
+          74.9559326171875
+        ],
+        [
+          198.740966796875,
+          42.0086555480957
+        ]
+      ]
+    },
+    "point_1_movement_bp": [
+      0.0,
+      -38.76150894165039
+    ]
+  }
+}

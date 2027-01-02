@@ -464,9 +464,7 @@ pub(super) fn is_safe_relative_data_path(raw: &str) -> bool {
     true
 }
 
-/// Read-only проверка `.csv`/`.dat` зависимостей открытого рисунка с вычислением SHA-256
-/// и проверкой свежести (`FRESH` / `STALE` / `UNBUILT` / `MISSING` / `UNSAFE_PATH` / `NO_BASE_DIR` / `TOO_LARGE`).
-/// Строго запрещает абсолютные пути, `..` и выход через symlink за пределы `base_dir`.
+/// Joins the components of an already checked relative data path on either platform.
 pub(super) fn join_project_data_path(base: &Path, relative: &str) -> std::path::PathBuf {
     let mut path = base.to_path_buf();
     for segment in relative
@@ -478,6 +476,9 @@ pub(super) fn join_project_data_path(base: &Path, relative: &str) -> std::path::
     path
 }
 
+/// Read-only проверка `.csv`/`.dat` зависимостей открытого рисунка с вычислением SHA-256
+/// и проверкой свежести (`FRESH` / `STALE` / `UNBUILT` / `MISSING` / `UNSAFE_PATH` / `NO_BASE_DIR` / `TOO_LARGE`).
+/// Строго запрещает абсолютные пути, `..` и выход через symlink за пределы `base_dir`.
 pub fn inspect_data_dependencies_sync(
     req: &InspectDataDependenciesRequest,
 ) -> InspectDataDependenciesResponse {
