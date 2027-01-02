@@ -317,11 +317,12 @@ impl BuildService {
             log = read_capped(&stdout_file, 1_000_000).unwrap_or_default();
         }
         let stderr = read_capped(&stderr_file, 8_000).unwrap_or_default();
-        let log_saved = save_log(&log_path, &stdout_file, request.options.log_path.as_deref());
         if !status.success() {
             let diagnostics = extract_diagnostics(&log);
             let mut details = failure_details(&log, &stderr);
-            if let Err(error) = log_saved {
+            if let Err(error) =
+                save_log(&log_path, &stdout_file, request.options.log_path.as_deref())
+            {
                 details.push_str(&format!("\nLog persistence also failed: {error}"));
             }
             return Err(BuildError::TeXFailure {
@@ -332,7 +333,12 @@ impl BuildService {
                 diagnostics,
             });
         }
-        log_saved?;
+        let pdf = pdf_path
+            .is_file()
+            .then(|| read_file_bounded(&pdf_path, MAX_PUBLICATION_EXPORT_BYTES))
+            .transpose()
+            .map_err(|error| map_output_limit(&pdf_path, MAX_PUBLICATION_EXPORT_BYTES, error))?;
+        save_log(&log_path, &stdout_file, request.options.log_path.as_deref())?;
         // A successful XeLaTeX process may still emit actionable MiKTeX warnings
         // (e.g. elevated Administrator). Do not mistake stderr for a failure,
         // but do not discard it from GUI evidence or the CLI's stderr stream.
@@ -345,11 +351,7 @@ impl BuildService {
             );
         }
 
-        if !pdf_path.is_file() {
-            return Err(BuildError::MissingPdf(pdf_path));
-        }
-        let pdf = read_file_bounded(&pdf_path, MAX_PUBLICATION_EXPORT_BYTES)
-            .map_err(|error| map_output_limit(&pdf_path, MAX_PUBLICATION_EXPORT_BYTES, error))?;
+        let pdf = pdf.ok_or(BuildError::MissingPdf(pdf_path))?;
         let recorder = read_fls_recorder(&fls_path);
         // Any INPUT line is insufficient: a truncated or foreign-only .fls
         // could miss actual project dependencies. Require a recorder that
