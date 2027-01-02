@@ -1,0 +1,110 @@
+{
+  "status": "PASS",
+  "environment": {
+    "os": "Microsoft Windows 11 Pro",
+    "build": "26200",
+    "webview": "Edg/159.0.4402.78",
+    "pid": 1368,
+    "compilerTemp": "c:\\users\\admin\\documents\\tikzarium-qa\\native-026df55-c59a39fe\\native-poppler-stop-026df55\\run-20270102t182823767z-24320\\webview-profile\\recorder-temp",
+    "run": "c:\\users\\admin\\documents\\tikzarium-qa\\native-026df55-c59a39fe\\native-poppler-stop-026df55\\run-20270102t182823767z-24320"
+  },
+  "raster": {
+    "studioPid": 1368,
+    "parentPid": 1368,
+    "rasterPid": 24748,
+    "session": 2,
+    "executable": "C:\\DevTools\\Poppler\\current\\Library\\bin\\pdftoppm.exe",
+    "commandLine": "\"C:\\DevTools\\Poppler\\current\\Library\\bin\\pdftoppm.exe\" -f 1 -l 1 -singlefile -r 144 -png C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-026df55-c59a39fe\\native-poppler-stop-026df55\\run-20270102T182823767Z-24320\\webview-profile\\recorder-temp\\.tmpB0BwTc\\figure.pdf C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-026df55-c59a39fe\\native-poppler-stop-026df55\\run-20270102T182823767Z-24320\\webview-profile\\recorder-temp\\.tmpXP00vR\\underlay",
+    "inputPath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-026df55-c59a39fe\\native-poppler-stop-026df55\\run-20270102T182823767Z-24320\\webview-profile\\recorder-temp\\.tmpB0BwTc\\figure.pdf",
+    "inputBytes": 226624,
+    "inputSha256": "e3904248f9626f6e7489eedad19636a4c5c27ce65d0bceac9ab754faf3f221d7",
+    "outputPrefix": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-026df55-c59a39fe\\native-poppler-stop-026df55\\run-20270102T182823767Z-24320\\webview-profile\\recorder-temp\\.tmpXP00vR\\underlay",
+    "armedAt": "2027-01-02T18:28:50.8340615Z",
+    "createdAt": "2027-01-02T18:28:59.9145447Z",
+    "observedAt": "2027-01-02T18:29:01.2592003Z",
+    "hold": "none"
+  },
+  "exit": {
+    "parentPid": 1368,
+    "rasterPid": 24748,
+    "rasterExited": true,
+    "rasterExitCode": 1,
+    "rasterExitAt": "2027-01-02T18:29:01.5794700Z",
+    "checkedAt": "2027-01-02T18:29:01.6378197Z",
+    "studioAlive": true
+  },
+  "denseInputPathCount": 60000,
+  "order": {
+    "documentSelectorKeydownBeforeNativeReply": false,
+    "stopToNativeReplyMs": 191
+  },
+  "recorderSha256": {
+    "A-baseline": "69e5dfd7f2bef5c47387fc1af1c1e301efa43ebc2c11b27b7cdc4a130d2c313c",
+    "B-fresh": "5632ebb7129b4093d3a4acdfa1d2da44614f937484b105126052d63809dc9bed",
+    "A-recovered": "b753339d660619e4b8a7acb32650c602ddc792301eebf56ec38e54dd858cc2eb",
+    "A-cancelled": "5bfa66a13cba559a7fe1d4d68616648bc01bfc54ac5443e9dc360da113f1db94"
+  },
+  "stoppedRecorderStatus": "captured",
+  "pdfGeometry": {
+    "phases": {
+      "A-baseline": {
+        "page_bp": [
+          0.0,
+          0.0,
+          612.0,
+          792.0
+        ],
+        "bounds_bp": [
+          147.94122314453125,
+          167.3213348388672,
+          204.63409423828125,
+          195.66778564453125
+        ],
+        "fill": [
+          1.0,
+          0.0,
+          0.0
+        ]
+      },
+      "B-fresh": {
+        "page_bp": [
+          0.0,
+          0.0,
+          612.0,
+          792.0
+        ],
+        "bounds_bp": [
+          147.94122314453125,
+          138.97491455078125,
+          204.63409423828125,
+          195.66778564453125
+        ],
+        "fill": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      "A-recovered": {
+        "page_bp": [
+          0.0,
+          0.0,
+          612.0,
+          792.0
+        ],
+        "bounds_bp": [
+          147.94122314453125,
+          167.3213348388672,
+          218.80734252929688,
+          195.66778564453125
+        ],
+        "fill": [
+          1.0,
+          0.0,
+          0.0
+        ]
+      }
+    },
+    "A_right_edge_delta_bp": 14.173248291015625
+  }
+}
