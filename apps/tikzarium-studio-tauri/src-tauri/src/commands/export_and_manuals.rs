@@ -234,12 +234,13 @@ pub async fn tz_export_pdf(
     data_evidence: Option<PdfDataEvidence>,
 ) -> Result<ExportPdfResultDto, String> {
     tauri::async_runtime::spawn_blocking(move || {
+        let destination = Path::new(&destination_path);
         if let Some(evidence) = data_evidence {
-            verify_pdf_data_evidence(evidence)?;
+            verify_pdf_data_evidence(evidence, destination)?;
         }
         export_pdf_bytes(
             &pdf_base64,
-            Path::new(&destination_path),
+            destination,
             &expected_source_sha256,
             &built_source_sha256,
         )
@@ -248,7 +249,7 @@ pub async fn tz_export_pdf(
     .map_err(|error| format!("Ошибка выполнения экспорта PDF: {error}"))?
 }
 
-fn verify_pdf_data_evidence(evidence: PdfDataEvidence) -> Result<(), String> {
+fn verify_pdf_data_evidence(evidence: PdfDataEvidence, destination: &Path) -> Result<(), String> {
     let request = InspectDataDependenciesRequest {
         paths: evidence.built_hashes.keys().cloned().collect(),
         base_dir: evidence.base_dir,
@@ -267,6 +268,19 @@ fn verify_pdf_data_evidence(evidence: PdfDataEvidence) -> Result<(), String> {
             item.path
         ));
     }
+    if let (Ok(target), Some(base)) = (destination.canonicalize(), request.base_dir.as_deref())
+        && request.paths.iter().any(|path| {
+            Path::new(base.trim())
+                .join(path)
+                .canonicalize()
+                .is_ok_and(|input| input == target)
+        })
+    {
+        return Err(
+            "Экспорт PDF отклонён: файл назначения используется как источник данных рисунка."
+                .to_owned(),
+        );
+    }
     Ok(())
 }
 
@@ -281,16 +295,18 @@ fn pdf_export_refuses_changed_or_missing_recorded_data() {
         base_dir: Some(project.path().to_string_lossy().into_owned()),
         built_hashes: [("curve.dat".to_owned(), sha256_bytes_hex(original))].into(),
     };
-    assert!(verify_pdf_data_evidence(evidence()).is_ok());
+    let destination = project.path().join("export.pdf");
+    assert!(verify_pdf_data_evidence(evidence(), &destination).is_ok());
+    assert!(verify_pdf_data_evidence(evidence(), &data).is_err());
     fs::write(&data, b"0 2\n").unwrap();
     assert!(
-        verify_pdf_data_evidence(evidence())
+        verify_pdf_data_evidence(evidence(), &destination)
             .unwrap_err()
             .contains("curve.dat")
     );
     fs::remove_file(data).unwrap();
     assert!(
-        verify_pdf_data_evidence(evidence())
+        verify_pdf_data_evidence(evidence(), &destination)
             .unwrap_err()
             .contains("curve.dat")
     );
