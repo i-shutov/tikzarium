@@ -1,0 +1,83 @@
+{
+  "status": "PASS",
+  "scope": "NATIVE_WIN11_WEBVIEW2",
+  "figure": "AK-F21_1",
+  "statement_id": "stmt-78",
+  "source_span_utf8": [
+    12765,
+    12781
+  ],
+  "source_sha256": {
+    "before": "7ed6ebf73d0a8b2833432edb34d4f95c96ad6240ab0517e3e6a79914d5e315e0",
+    "edited": "ee69265080a1b40a7b6f81e5d0b3fb4613586ba8c7512ebd2702a1451092b936",
+    "undo": "7ed6ebf73d0a8b2833432edb34d4f95c96ad6240ab0517e3e6a79914d5e315e0"
+  },
+  "original_archive_sha256": "feab2b628aef0dbbd873be5c582c9ffd86c821f3f72eeb2101cddf72085419be",
+  "native_receipt": {
+    "source_sha": "070fc1fd8b77e02b9bc8eda7a00a0a81cc7bed97",
+    "exe_sha256": "7524f99469747a129b8f816c423866999f9b3671d44ba77731382cf5c1729f0b",
+    "frontend_sha256": "06c01141125187a557ea9c08f9f06c8968dcf27f862dc9b2aca15950e4dd9875",
+    "source_archive_sha256": "fab3a167418c37cb97d561b757b1ef47e74e3d9f72ef806430cf67ac117c2060",
+    "webview": "Edg/159.0.4402.78",
+    "windows_build": "26200"
+  },
+  "revisions": {
+    "before": 1,
+    "edited": 2,
+    "undo": 1
+  },
+  "engine": "\u0422\u043e\u0447\u043d\u044b\u0439 \u043d\u0430\u0442\u0438\u0432\u043d\u044b\u0439 XeLaTeX (MiKTeX-XeTeX 4.18 (MiKTeX 26.5))",
+  "native_raster_sha256": {
+    "before": "bbae340d6cdfa3db558d8e224d713ff95f6f36c6cef691ce54d26745605d7935",
+    "edited": "eac269184e22c1f1ad82a266c5a0dddcbe14d395f442b7ce55b37779a960672f",
+    "undo": "bbae340d6cdfa3db558d8e224d713ff95f6f36c6cef691ce54d26745605d7935"
+  },
+  "patterns": [
+    "north east lines",
+    "north west lines"
+  ],
+  "frame_bp": [
+    0.0,
+    0.0,
+    324.36,
+    300.08
+  ],
+  "pdf_operations_unchanged": 3624,
+  "changed_fill_operation": 1292,
+  "clip_depth": 0,
+  "raster_dpi": 216,
+  "raster_dimensions": [
+    974,
+    901
+  ],
+  "changed_pixels": 4096,
+  "outside_stencil_pixels": 0,
+  "stencil_subpixel_dpi": 432,
+  "changed_pixels_needing_subpixel_coverage": 0,
+  "stencil_pixels": 7265,
+  "stencil_bounds_px_xyxy_exclusive": [
+    549,
+    454,
+    656,
+    587
+  ],
+  "delta_bounds_px_xyxy_exclusive": [
+    552,
+    455,
+    653,
+    586
+  ],
+  "original_sibling": null,
+  "raster_hashes": {
+    "before": "df8b8ac7b320ba06b4b33be26365e357cd7f8c6994e78a54f6fed95b179c4ae0",
+    "edited": "0a6ae0074d0a2bfc4fdbef004b228203999c53967d6cf6ecb0e0510b4c5085d8",
+    "undo": "df8b8ac7b320ba06b4b33be26365e357cd7f8c6994e78a54f6fed95b179c4ae0"
+  },
+  "pdf_sha256": {
+    "before": "c466cbb95260585888978cdf71720b8c16ed12eb9e4cd5b1246d1cc3c407c068",
+    "edited": "b3c7025e66602c37358032dfaa2f136abfa5de109c0eeb737ab4b3add0316b4f",
+    "undo": "d440d10c7c46356681c01931841b9b0280510d346f0e7f75cb5580196f378e22"
+  },
+  "undo_exact_geometry_and_raster": true,
+  "contour_path_operators": 953
+}

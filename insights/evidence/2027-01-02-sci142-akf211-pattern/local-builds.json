@@ -1,0 +1,47 @@
+{
+  "status": "PASS",
+  "scope": "LOCAL_XELATEX_ONLY",
+  "fixture_source_sha": "070fc1fd8b77e02b9bc8eda7a00a0a81cc7bed97",
+  "engine": "MiKTeX-XeTeX 4.18 (MiKTeX 26.5)",
+  "engine_options": [
+    "--disable-installer",
+    "-recorder",
+    "-no-shell-escape",
+    "-halt-on-error",
+    "-interaction=nonstopmode",
+    "-file-line-error"
+  ],
+  "archive_sha256": "7db3837cbed114225db2f395825c3e90b41fcf4fb09678187a5f15cfcd9ec350",
+  "cases": [
+    {
+      "id": "AK-F21_1",
+      "line": 98,
+      "statement_id": "stmt-78",
+      "literal": [
+        "north east lines",
+        "north west lines"
+      ],
+      "source_span_utf8": [
+        12765,
+        12781
+      ],
+      "phases": {
+        "before": {
+          "source_sha256": "7ed6ebf73d0a8b2833432edb34d4f95c96ad6240ab0517e3e6a79914d5e315e0",
+          "pdf_sha256": "04f5f3526c4f6b99d3c5fa0dc0e94aab40e9e518c12198ddbcdf34ccf76ec9a8",
+          "fls_sha256": "85aa874e1c37cc460cb9b89a296ffaa4df03d7e06b2056efb193addcbac6bdb3"
+        },
+        "edited": {
+          "source_sha256": "ee69265080a1b40a7b6f81e5d0b3fb4613586ba8c7512ebd2702a1451092b936",
+          "pdf_sha256": "1771d185d64e9f39148dc7c22443db839c59a2c07274bc845f524ac2823ea0a9",
+          "fls_sha256": "35307a1f2334f933884d3f41d8dfb1405222ff0d63b182c07c4504829dac0f41"
+        },
+        "undo": {
+          "source_sha256": "7ed6ebf73d0a8b2833432edb34d4f95c96ad6240ab0517e3e6a79914d5e315e0",
+          "pdf_sha256": "c044f814cad14165ed1af5c3cc5bb775d81c6b7cb9a05c1c955fc03ff2fecdb3",
+          "fls_sha256": "24586409d9c7c74dfb6c73bf20c04554f1f4e2b26bd131fcf5debcfba7963ba3"
+        }
+      }
+    }
+  ]
+}

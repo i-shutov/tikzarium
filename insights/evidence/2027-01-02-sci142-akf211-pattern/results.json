@@ -1,0 +1,119 @@
+{
+  "status": "PASS",
+  "build": {
+    "source_sha": "070fc1fd8b77e02b9bc8eda7a00a0a81cc7bed97",
+    "source_archive_sha256": "fab3a167418c37cb97d561b757b1ef47e74e3d9f72ef806430cf67ac117c2060",
+    "frontend_sha256": "06c01141125187a557ea9c08f9f06c8968dcf27f862dc9b2aca15950e4dd9875",
+    "exe_sha256": "7524f99469747a129b8f816c423866999f9b3671d44ba77731382cf5c1729f0b"
+  },
+  "receipt_sha256": "dfcb186f47a3fc6b2d6b71650175a452889d9198fb06094b6395d53d00dabfe1",
+  "fixture_manifest_sha256": "751bda0f8cf837ecd16a2aae67d35ab33a710f4cd36e6a942b1952db7b23109b",
+  "positive_builds": 3,
+  "verified_recorders": 3,
+  "archives": {
+    "proofs/run-1.zip": {
+      "sha256": "feab2b628aef0dbbd873be5c582c9ffd86c821f3f72eeb2101cddf72085419be",
+      "fixture_ids": [
+        "AK-F21_1"
+      ],
+      "platform": {
+        "os": "Microsoft Windows 11 Pro",
+        "build": "26200",
+        "webview": "Edg/159.0.4402.78",
+        "pid": 23096
+      }
+    }
+  },
+  "cases": {
+    "AK-F21_1": {
+      "status": "PASS",
+      "fixture_id": "AK-F21_1",
+      "line": 98,
+      "statement_id": "stmt-78",
+      "pattern_before": "north east lines",
+      "pattern_after": "north west lines",
+      "open": {
+        "status": "PASS",
+        "studioPid": 23096,
+        "action": "open",
+        "submitted": true,
+        "exe": "tikzarium-studio-tauri.exe",
+        "studioSession": 2,
+        "helperSession": 2,
+        "windowStation": "winsta0",
+        "helperDesktop": "default",
+        "connectionState": "Disconnected",
+        "inputDesktop": null,
+        "foregroundOwnedByStudio": false,
+        "studioVisibleDialogs": [],
+        "filenameCandidatesUnder1148": 1,
+        "verifiedIdOk": true,
+        "filenameMethod": "WM_SETTEXT",
+        "filenameVerified": true,
+        "submitMethod": "WM_COMMAND/IDOK",
+        "dialogClosed": true
+      },
+      "phases": {
+        "before": {
+          "source_sha256": "7ed6ebf73d0a8b2833432edb34d4f95c96ad6240ab0517e3e6a79914d5e315e0",
+          "pdf_sha256": "c466cbb95260585888978cdf71720b8c16ed12eb9e4cd5b1246d1cc3c407c068",
+          "raster_sha256": "bbae340d6cdfa3db558d8e224d713ff95f6f36c6cef691ce54d26745605d7935",
+          "revision": 1,
+          "raster_dimensions": [
+            649,
+            601
+          ],
+          "recorder": {
+            "status": "PASS",
+            "sha256": "6f150c0a03fdd4053809a164961d5dafa9a106c9696ff0f178e5a0e595a8261f",
+            "job": "_tz_driver.fls",
+            "pdfEvidence": "same-job-pdf-header",
+            "projectInputs": [
+              "AK-F21_1.tex"
+            ]
+          }
+        },
+        "edited": {
+          "source_sha256": "ee69265080a1b40a7b6f81e5d0b3fb4613586ba8c7512ebd2702a1451092b936",
+          "pdf_sha256": "b3c7025e66602c37358032dfaa2f136abfa5de109c0eeb737ab4b3add0316b4f",
+          "raster_sha256": "eac269184e22c1f1ad82a266c5a0dddcbe14d395f442b7ce55b37779a960672f",
+          "revision": 2,
+          "raster_dimensions": [
+            649,
+            601
+          ],
+          "recorder": {
+            "status": "PASS",
+            "sha256": "b9f1d9833965b40461ed81823ba9e5537b63a696c3dd3556656f2db891eb2ae0",
+            "job": "_tz_driver.fls",
+            "pdfEvidence": "same-job-pdf-header",
+            "projectInputs": [
+              "AK-F21_1.tex"
+            ]
+          },
+          "changed_pixels": 2164
+        },
+        "undo": {
+          "source_sha256": "7ed6ebf73d0a8b2833432edb34d4f95c96ad6240ab0517e3e6a79914d5e315e0",
+          "pdf_sha256": "d440d10c7c46356681c01931841b9b0280510d346f0e7f75cb5580196f378e22",
+          "raster_sha256": "bbae340d6cdfa3db558d8e224d713ff95f6f36c6cef691ce54d26745605d7935",
+          "revision": 1,
+          "raster_dimensions": [
+            649,
+            601
+          ],
+          "recorder": {
+            "status": "PASS",
+            "sha256": "c889d25ed47f475b14a51c75f53ec178536a9ff7a5ce2a6d493dd384db7e590e",
+            "job": "_tz_driver.fls",
+            "pdfEvidence": "same-job-pdf-header",
+            "projectInputs": [
+              "AK-F21_1.tex"
+            ]
+          },
+          "changed_pixels": 0
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,66 @@
+{
+  "status": "PASS",
+  "scope": "LOCAL_XELATEX_ONLY",
+  "figure": "AK-F21_1",
+  "statement_id": "stmt-78",
+  "source_span_utf8": [
+    12765,
+    12781
+  ],
+  "source_sha256": {
+    "before": "7ed6ebf73d0a8b2833432edb34d4f95c96ad6240ab0517e3e6a79914d5e315e0",
+    "edited": "ee69265080a1b40a7b6f81e5d0b3fb4613586ba8c7512ebd2702a1451092b936",
+    "undo": "7ed6ebf73d0a8b2833432edb34d4f95c96ad6240ab0517e3e6a79914d5e315e0"
+  },
+  "original_archive_sha256": "7db3837cbed114225db2f395825c3e90b41fcf4fb09678187a5f15cfcd9ec350",
+  "native_receipt": null,
+  "engine": "MiKTeX-XeTeX 4.18 (MiKTeX 26.5)",
+  "patterns": [
+    "north east lines",
+    "north west lines"
+  ],
+  "frame_bp": [
+    0.0,
+    0.0,
+    324.36,
+    300.08
+  ],
+  "pdf_operations_unchanged": 3590,
+  "changed_fill_operation": 1292,
+  "clip_depth": 0,
+  "raster_dpi": 216,
+  "raster_dimensions": [
+    974,
+    901
+  ],
+  "changed_pixels": 4096,
+  "outside_stencil_pixels": 0,
+  "stencil_subpixel_dpi": 432,
+  "changed_pixels_needing_subpixel_coverage": 0,
+  "stencil_pixels": 7265,
+  "stencil_bounds_px_xyxy_exclusive": [
+    549,
+    454,
+    656,
+    587
+  ],
+  "delta_bounds_px_xyxy_exclusive": [
+    552,
+    455,
+    653,
+    586
+  ],
+  "original_sibling": null,
+  "raster_hashes": {
+    "before": "df8b8ac7b320ba06b4b33be26365e357cd7f8c6994e78a54f6fed95b179c4ae0",
+    "edited": "0a6ae0074d0a2bfc4fdbef004b228203999c53967d6cf6ecb0e0510b4c5085d8",
+    "undo": "df8b8ac7b320ba06b4b33be26365e357cd7f8c6994e78a54f6fed95b179c4ae0"
+  },
+  "pdf_sha256": {
+    "before": "04f5f3526c4f6b99d3c5fa0dc0e94aab40e9e518c12198ddbcdf34ccf76ec9a8",
+    "edited": "1771d185d64e9f39148dc7c22443db839c59a2c07274bc845f524ac2823ea0a9",
+    "undo": "c044f814cad14165ed1af5c3cc5bb775d81c6b7cb9a05c1c955fc03ff2fecdb3"
+  },
+  "undo_exact_geometry_and_raster": true,
+  "contour_path_operators": 953
+}
