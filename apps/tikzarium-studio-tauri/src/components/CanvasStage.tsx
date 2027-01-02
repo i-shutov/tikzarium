@@ -934,24 +934,25 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
     [stageBounds]
   );
 
+  const rawClientPointCm = (clientX: number, clientY: number) => {
+    const matrix = svgRef.current?.getScreenCTM();
+    if (!matrix) return null;
+    const position = new DOMPoint(clientX, clientY).matrixTransform(matrix.inverse());
+    return {
+      x: Math.max(stageBounds.minXCm, Math.min(stageBounds.maxXCm, stageBounds.minXCm + position.x / PX_PER_CM)),
+      y: Math.max(stageBounds.minYCm, Math.min(stageBounds.maxYCm, stageBounds.maxYCm - position.y / PX_PER_CM)),
+    };
+  };
+
   const clientToCm = (
     clientX: number,
     clientY: number,
     applyGridSnap = true
   ): { x: number; y: number; polarRadiusCm?: number; polarAngleDeg?: number } => {
-    const svg = svgRef.current;
-    if (!svg) return { x: 1, y: 1 };
-    const matrix = svg.getScreenCTM();
-    if (!matrix) return { x: 1, y: 1 };
-    const position = new DOMPoint(clientX, clientY).matrixTransform(matrix.inverse());
-    const svgX = position.x;
-    const svgY = position.y;
-    const rawX = stageBounds.minXCm + svgX / PX_PER_CM;
-    const rawY = stageBounds.maxYCm - svgY / PX_PER_CM;
-    const clampedX = Math.max(stageBounds.minXCm, Math.min(stageBounds.maxXCm, rawX));
-    const clampedY = Math.max(stageBounds.minYCm, Math.min(stageBounds.maxYCm, rawY));
+    const point = rawClientPointCm(clientX, clientY);
+    if (!point) return { x: 1, y: 1 };
     const snapped = snapPointByGridMode(
-      { x: clampedX, y: clampedY },
+      point,
       gridMode,
       applyGridSnap ? gridSnap : 0,
       gridOriginCm
@@ -970,11 +971,12 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
     excludeIds: number[] = [],
     snapAbsolutePoint = true,
   ): { pt: { x: number; y: number }; guides: SnapGuide[]; snappedNodeId?: string } => {
-    const gridPt = clientToCm(clientX, clientY, snapAbsolutePoint);
+    const gridPt = snapAbsolutePoint ? clientToCm(clientX, clientY)
+      : rawClientPointCm(clientX, clientY) ?? { x: 1, y: 1 };
     if (!smartSnapEnabled) {
       return { pt: gridPt, guides: [] };
     }
-    const rawPt = clientToCm(clientX, clientY, false);
+    const rawPt = snapAbsolutePoint ? clientToCm(clientX, clientY, false) : gridPt;
     const smart = computeSmartSnap(rawPt, ownedPrimitives, excludeIds, 0.13);
     return {
       pt: {
@@ -2208,7 +2210,9 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
       ? readRelativePackageLineMove(source, object, item.statement.span.start) : null;
     if (object.props?.hasRelativeCoords && !relative) return;
     svgRef.current?.setPointerCapture(event.pointerId);
-    const originCm = clientToCm(event.clientX, event.clientY, !relative || gridMode !== 'cartesian');
+    const originCm = relative && gridMode === 'cartesian'
+      ? rawClientPointCm(event.clientX, event.clientY) ?? { x: 1, y: 1 }
+      : clientToCm(event.clientX, event.clientY);
     const localTransform = relative?.ctm ?? arrow?.anchorTransform ??
       (object.kind.startsWith('clean-') && item?.transform ? item.ctm?.ctm : undefined);
     setPkgMoveDrag({
