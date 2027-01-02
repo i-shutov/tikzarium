@@ -1060,6 +1060,7 @@ export default function App() {
       pdfUnderlayResponse !== null && externalDiskChange === null && !hasStaleDataDep ? 'current' : 'stale';
   const livePdfExportRef = useRef({ pdfStatus, pdfUnderlayResponse, texEngine, dataDepBaseDir });
   livePdfExportRef.current = { pdfStatus, pdfUnderlayResponse, texEngine, dataDepBaseDir };
+  const pdfExportInFlightRef = useRef(false);
 
   const handleRefreshDataDependencies = useCallback(async () => {
     const reqEpoch = documentEpochRef.current;
@@ -1992,6 +1993,7 @@ export default function App() {
     const b64 = pdfUnderlayResponse.pdfBase64!;
     const stem = filename.replace(/\.(tex|tikz)$/i, '') || 'figure';
     if (isTauriRuntime() && builtSha) {
+      if (pdfExportInFlightRef.current) return;
       const epoch = documentEpochRef.current;
       const isCurrent = () => {
         const live = livePdfExportRef.current;
@@ -1999,6 +2001,7 @@ export default function App() {
           live.pdfUnderlayResponse === pdfUnderlayResponse && live.texEngine === texEngine &&
           live.dataDepBaseDir === dataDepBaseDir;
       };
+      pdfExportInFlightRef.current = true;
       void tauriExportAuthoritativePdf(
         b64,
         `${stem}.pdf`,
@@ -2025,6 +2028,9 @@ export default function App() {
           if (isCurrent() && Object.keys(builtDataDepHashes).length > 0) {
             void handleRefreshDataDependencies();
           }
+        })
+        .finally(() => {
+          pdfExportInFlightRef.current = false;
         });
       return;
     }
