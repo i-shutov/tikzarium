@@ -1,0 +1,72 @@
+{
+  "AK-F6_4": {
+    "figure": "AK-F6_4",
+    "sha256": "bbb44f4d9a9a1d94ab6829dfe783b3f60fd63c709cabcb51b5f9c62333e90f33",
+    "parameters": [
+      45.0,
+      0.3,
+      1.5
+    ],
+    "dependency_sha256": "ed5002ecb8ad354356d72f8ca52e39c51b3e93df836fafc2c9f70e1cf6c809a4"
+  },
+  "AK-F6_4_THICK": {
+    "figure": "AK-F6_4",
+    "sha256": "28627bf2e6a71b439dd4eaea48e86e1701e319a3a1e41d014b4df29375049028",
+    "parameters": [
+      45.0,
+      0.42,
+      1.5
+    ],
+    "dependency_sha256": "ed5002ecb8ad354356d72f8ca52e39c51b3e93df836fafc2c9f70e1cf6c809a4"
+  },
+  "AK-F6_4_INDEX": {
+    "figure": "AK-F6_4",
+    "sha256": "8777d11d1f4803f8bdd62b7dfb7e87ac05e78796bfb050732e27f3f743d09681",
+    "parameters": [
+      45.0,
+      0.3,
+      1.7
+    ],
+    "dependency_sha256": "ed5002ecb8ad354356d72f8ca52e39c51b3e93df836fafc2c9f70e1cf6c809a4"
+  },
+  "AK-F6_4_TILT": {
+    "figure": "AK-F6_4",
+    "sha256": "4234ecc1d27ed01b401b0fe897accf5397a2955c63c77d1042fd5737acbc9928",
+    "parameters": [
+      53.0,
+      0.3,
+      1.5
+    ],
+    "dependency_sha256": "ed5002ecb8ad354356d72f8ca52e39c51b3e93df836fafc2c9f70e1cf6c809a4"
+  },
+  "AK-F6_5": {
+    "figure": "AK-F6_5",
+    "sha256": "d6beb75c26e1ed17a9630b78c3e3c81463c9bc55c38454572fbec8235670887c",
+    "parameters": [
+      45.0,
+      0.3,
+      1.5
+    ],
+    "dependency_sha256": "ed5002ecb8ad354356d72f8ca52e39c51b3e93df836fafc2c9f70e1cf6c809a4"
+  },
+  "AK-F6_5_THICK": {
+    "figure": "AK-F6_5",
+    "sha256": "bd507ab74c671f15d8c8ebc9cf2b0803892d9fd20345e96bbbb1e03e61a8c12f",
+    "parameters": [
+      45.0,
+      0.42,
+      1.5
+    ],
+    "dependency_sha256": "ed5002ecb8ad354356d72f8ca52e39c51b3e93df836fafc2c9f70e1cf6c809a4"
+  },
+  "AK-F6_5_INDEX": {
+    "figure": "AK-F6_5",
+    "sha256": "9f27e02dd56d4d96c9f24ce62b0b16f29d63f5b531cd9ab82f9a2de32f9b48ee",
+    "parameters": [
+      45.0,
+      0.3,
+      1.7
+    ],
+    "dependency_sha256": "ed5002ecb8ad354356d72f8ca52e39c51b3e93df836fafc2c9f70e1cf6c809a4"
+  }
+}

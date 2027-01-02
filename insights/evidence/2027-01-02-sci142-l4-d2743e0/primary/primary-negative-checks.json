@@ -1,0 +1,41 @@
+{
+  "status": "PASS",
+  "expected_rejections": 7,
+  "checks": [
+    {
+      "case": "tree leaf-to-leaf edge in a real PDF",
+      "outcome": "REJECTED",
+      "reason": "Visible tree adjacency differs or an extra edge was drawn"
+    },
+    {
+      "case": "reference to a PDF of a different exact source",
+      "outcome": "REJECTED",
+      "reason": "Sampled stroke count or PGF sample count differs"
+    },
+    {
+      "case": "source changes to the signed pulse amplitude",
+      "outcome": "REJECTED",
+      "reason": "AK-F3_3: supplied TeX does not match pinned corpus source or recorded variant"
+    },
+    {
+      "case": "reversed arrow shaft with unchanged target",
+      "outcome": "REJECTED",
+      "reason": "Missing directed transition from replica L0"
+    },
+    {
+      "case": "energy state tick placed on the wrong physical height",
+      "outcome": "REJECTED",
+      "reason": "state stroke (1,0) differs from E(n,m)"
+    },
+    {
+      "case": "nominally fixed state moved on coefficient perturbation",
+      "outcome": "REJECTED",
+      "reason": "AK-F15_9_N: unexpected endpoint response for 0,0/state"
+    },
+    {
+      "case": "Gaussian shape with one unauthorized control point shift",
+      "outcome": "REJECTED",
+      "reason": "Rendered profile deviation 0.029708326 exceeds 0.002"
+    }
+  ]
+}

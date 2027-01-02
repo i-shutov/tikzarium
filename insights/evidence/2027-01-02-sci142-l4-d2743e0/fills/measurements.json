@@ -1,0 +1,310 @@
+{
+  "schema": "sci142-l4-native-named-fills-v1",
+  "status": "PASS",
+  "studio_commit": "d2743e0298677745f8f65a0da2a830d44c2aa830",
+  "build_receipt_sha256": "fd857c3b11a13089091812c422b4dcdadecf4a22a2f1c3312586f26bbd027904",
+  "staging_sha256": "7248cd539a2c9ffe824f2378288fb3f34c9440a989e5f4d6ec6498c650460ad6",
+  "dpi": 144,
+  "canonical_build_count": 2,
+  "diagnostic_build_count": 9,
+  "native_pdfs": 11,
+  "original_fls": 11,
+  "proofs": [
+    {
+      "name": "proof-native-d2743e0-2d98a6e8-l4rr-ak-base-c.zip",
+      "sha256": "bcc76c2a48c2a7e8c5d521771b50a0fc12a177138e5c27659f3bdf819ecfa9fb",
+      "subjects": [
+        "SV-006-canonical",
+        "SV-027-canonical"
+      ],
+      "os": "Microsoft Windows 11 Pro",
+      "build": "26200",
+      "webview": "Edg/159.0.4402.78",
+      "open_method": "staged-picker-path-only"
+    },
+    {
+      "name": "proof-native-d2743e0-2d98a6e8-l4rr-sv-floor-a.zip",
+      "sha256": "47199205ef560915c35fffaa0e126629d0f02bec4487cd6c66c2cc7cec3fb014",
+      "subjects": [
+        "SV-006-floor-A-baseline",
+        "SV-006-floor-A-curve-A",
+        "SV-006-floor-A-floor-line"
+      ],
+      "os": "Microsoft Windows 11 Pro",
+      "build": "26200",
+      "webview": "Edg/159.0.4402.78",
+      "open_method": "staged-picker-path-only"
+    },
+    {
+      "name": "proof-native-d2743e0-2d98a6e8-l4p-sv-ceil-b.zip",
+      "sha256": "26374f13210f6220bc08cdb7ca779fc530034a44a6e6c73c8da9cd3bdbc0edc6",
+      "subjects": [
+        "SV-006-ceil-B-baseline",
+        "SV-006-ceil-B-ceil-line",
+        "SV-006-ceil-B-curve-B"
+      ],
+      "os": "Microsoft Windows 11 Pro",
+      "build": "26200",
+      "webview": "Edg/159.0.4402.78",
+      "open_method": "staged-picker-path-only"
+    },
+    {
+      "name": "proof-native-d2743e0-2d98a6e8-l4p-sv-xaxis-s.zip",
+      "sha256": "9d7ef33e3012c7b27ff85ccde91b96a3fde0412a7ccd2efe6fb219cd5330773a",
+      "subjects": [
+        "SV-027-xaxis-S-baseline",
+        "SV-027-xaxis-S-curve-S",
+        "SV-027-xaxis-S-xaxis"
+      ],
+      "os": "Microsoft Windows 11 Pro",
+      "build": "26200",
+      "webview": "Edg/159.0.4402.78",
+      "open_method": "staged-picker-path-only"
+    }
+  ],
+  "builds": {
+    "SV-006-canonical": {
+      "alias": "SV-006",
+      "mode": "canonical",
+      "pair": null,
+      "edit": null,
+      "source_sha256": "ccded037c530b5c5e83569194da9473cce4ba9bfab3994325886f717a12e57ef",
+      "pdf_sha256": "fb3de2d5e247b502f008203e32421d48c205cd37058cbd5ae6262a30544c2049",
+      "recorder_sha256": "a789079199916f2f0569797c3b02c42c7cb26850043ff9d25a1098fdfe20e357",
+      "recorder_mode": "same-job-pdf-header",
+      "revision": "1",
+      "build_ordinal": 3,
+      "successful_ipc_index": 3,
+      "failed_build_retries": [
+        {
+          "phase": "SV-006-canonical",
+          "failedAttempt": 1,
+          "ipcIndex": 2,
+          "sourceDigest": "ccded037c530b5c5e83569194da9473cce4ba9bfab3994325886f717a12e57ef",
+          "revision": "1",
+          "reason": "tex-timeout-45s",
+          "diagnostic": "TeX engine exceeded timeout of 45s",
+          "responseHasPdf": false,
+          "responseHasRaster": false
+        }
+      ]
+    },
+    "SV-027-canonical": {
+      "alias": "SV-027",
+      "mode": "canonical",
+      "pair": null,
+      "edit": null,
+      "source_sha256": "da6a5712ab4cdd6949b55ac0cb05571e96418c47fca4398208b931921c3ac608",
+      "pdf_sha256": "d9569b147144aa892dae0ff960999e6a3dc10cb3f40ff4fcf6fef3eeac730887",
+      "recorder_sha256": "b8ac53bf40c4ca030b2f6d149a8c9439bf877df7de654d5abc6f0dba7cc3f234",
+      "recorder_mode": "same-job-pdf-header",
+      "revision": "1",
+      "build_ordinal": 4,
+      "successful_ipc_index": 4,
+      "failed_build_retries": []
+    },
+    "SV-006-floor-A-baseline": {
+      "alias": "SV-006_FLOOR_A_BASELINE",
+      "mode": "variant",
+      "pair": "floor line and A",
+      "edit": null,
+      "source_sha256": "aed6255533356aae021099bc432668b65c1e0a48378cf65d555292ad5c21370b",
+      "pdf_sha256": "a29f1975e1bb576ade88196fa8da0e0c896d76382a7fc058a45929a56eb109b4",
+      "recorder_sha256": "e9e58f44dfb6de0e88164cf78144dc6c725574983c8be4c53acb6ec85194d15b",
+      "recorder_mode": "same-job-pdf-header",
+      "revision": "1",
+      "build_ordinal": 1,
+      "successful_ipc_index": 0,
+      "failed_build_retries": []
+    },
+    "SV-006-floor-A-floor-line": {
+      "alias": "SV-006_FLOOR_A_FLOOR_LINE",
+      "mode": "variant",
+      "pair": "floor line and A",
+      "edit": "floor-line",
+      "source_sha256": "06b5b21864b6fe319ac86cd0aea3478c6d3e172483456614138096772f1eb289",
+      "pdf_sha256": "a28be888de61e524cc5f0e30e258f1a198bb5360179c03f26f5d95813d8b2c12",
+      "recorder_sha256": "9d51b4814638a24ea884cd6ab45990524e9f2ec8bca3fd8aa76ea3ceb52e0f94",
+      "recorder_mode": "same-job-pdf-header",
+      "revision": "1",
+      "build_ordinal": 2,
+      "successful_ipc_index": 1,
+      "failed_build_retries": []
+    },
+    "SV-006-floor-A-curve-A": {
+      "alias": "SV-006_FLOOR_A_CURVE_A",
+      "mode": "variant",
+      "pair": "floor line and A",
+      "edit": "curve-A",
+      "source_sha256": "e744a087c0b8e52608f57ce2c566afafc0565592d5d2b4b21042b864094b0a4d",
+      "pdf_sha256": "28e1717103a98b8ce5c032b87897dad7236c6a35c06cae6f385b0a88168810b4",
+      "recorder_sha256": "4ca07d3d9209024d1fdbae86ef1a3e497cd8a86012bf7ffefca3959e6cf56ddc",
+      "recorder_mode": "same-job-pdf-header",
+      "revision": "1",
+      "build_ordinal": 3,
+      "successful_ipc_index": 2,
+      "failed_build_retries": []
+    },
+    "SV-006-ceil-B-baseline": {
+      "alias": "SV-006_CEIL_B_BASELINE",
+      "mode": "variant",
+      "pair": "ceil line and B",
+      "edit": null,
+      "source_sha256": "3c583339a9d4218e6852cbbe25e2a2a11c3f9c1831b15499b9885619c1897ba0",
+      "pdf_sha256": "83017e220401c271f3b32844fa2a68a65f5535bd6c97e3922597d5e363b5188b",
+      "recorder_sha256": "617b2cd4a1429e6e6857208afbe7c2eddd1b8e1fe244f71b0729fba5b121f923",
+      "recorder_mode": "same-job-pdf-header",
+      "revision": "1",
+      "build_ordinal": 1,
+      "successful_ipc_index": 0,
+      "failed_build_retries": []
+    },
+    "SV-006-ceil-B-ceil-line": {
+      "alias": "SV-006_CEIL_B_CEIL_LINE",
+      "mode": "variant",
+      "pair": "ceil line and B",
+      "edit": "ceil-line",
+      "source_sha256": "e0ff090f074c618ff1ae432c7881ab774195fafb5c132f2d1e4f56db3d93aace",
+      "pdf_sha256": "34d25603475a3a1b5ed95f607a688f1c15bbedc5362ebe1d9d5d272fb66e2420",
+      "recorder_sha256": "d3a8c236785e6a83cfcae4cd433f8cbfb2821b3f8e5160e56b0954ea3be85474",
+      "recorder_mode": "same-job-pdf-header",
+      "revision": "1",
+      "build_ordinal": 2,
+      "successful_ipc_index": 1,
+      "failed_build_retries": []
+    },
+    "SV-006-ceil-B-curve-B": {
+      "alias": "SV-006_CEIL_B_CURVE_B",
+      "mode": "variant",
+      "pair": "ceil line and B",
+      "edit": "curve-B",
+      "source_sha256": "daa03eae7919e155f515061523f6701e669c89c83328b29dc59446773afd4318",
+      "pdf_sha256": "c3f7acae98f7ac298520240a60b3b3eb4b9d89ecdeea2b838d71a07015d9f715",
+      "recorder_sha256": "7ca7d8026abc9a2403bbc1fb1117c887a3f950f230ad895366550a011f6a2ec2",
+      "recorder_mode": "same-job-pdf-header",
+      "revision": "1",
+      "build_ordinal": 3,
+      "successful_ipc_index": 2,
+      "failed_build_retries": []
+    },
+    "SV-027-xaxis-S-baseline": {
+      "alias": "SV-027_XAXIS_S_BASELINE",
+      "mode": "variant",
+      "pair": "xaxis and S",
+      "edit": null,
+      "source_sha256": "b483b7b241fc89181234d18a1871831280287809dfd11a19a144a92bedcf1e5e",
+      "pdf_sha256": "90fd8f81ed69b55f8c463eea21c04c301b5b916fa1d49fe258c0b66007796053",
+      "recorder_sha256": "dc8e04383c91e3ce98ce7a058ead4b9a16204f943aa7b8d4ab75e5a52babbf4e",
+      "recorder_mode": "same-job-pdf-header",
+      "revision": "1",
+      "build_ordinal": 1,
+      "successful_ipc_index": 0,
+      "failed_build_retries": []
+    },
+    "SV-027-xaxis-S-xaxis": {
+      "alias": "SV-027_XAXIS_S_XAXIS",
+      "mode": "variant",
+      "pair": "xaxis and S",
+      "edit": "xaxis",
+      "source_sha256": "ca37778541ec6b215161b533f460fc72b9fa7d066d080778894275bfe7e989ca",
+      "pdf_sha256": "3274897a49fdda605071305aff0bcac30e682d0a79e2f7e368943e3c2704d529",
+      "recorder_sha256": "d3cabb8d95c35362be8e794d44375e6c16e33c6cf484a4b93bc28c9fddf8b100",
+      "recorder_mode": "same-job-pdf-header",
+      "revision": "1",
+      "build_ordinal": 2,
+      "successful_ipc_index": 1,
+      "failed_build_retries": []
+    },
+    "SV-027-xaxis-S-curve-S": {
+      "alias": "SV-027_XAXIS_S_CURVE_S",
+      "mode": "variant",
+      "pair": "xaxis and S",
+      "edit": "curve-S",
+      "source_sha256": "8da4804f0a0a4963ffba6b2bf00d8e121845f29eb20cc971b19983b94f1c976c",
+      "pdf_sha256": "93ecc7e8a9db7ba4003feaa3752f2aac8d734bba67c62f218fd46618af4b4aa6",
+      "recorder_sha256": "ddbca53b77b2602716e24f57f46580246930dd086015971bcd22f4fdb458cb71",
+      "recorder_mode": "same-job-pdf-header",
+      "revision": "1",
+      "build_ordinal": 3,
+      "successful_ipc_index": 2,
+      "failed_build_retries": []
+    }
+  },
+  "independent_native_report_sha256": "3122368801e66125dcc61b317336e370713d05a8b5af7bdfddfafd25678af302",
+  "cases": {
+    "SV-006": {
+      "floor-A": {
+        "isolated_fill_pixels": 100,
+        "opposite_hatch_pixels": 62,
+        "canonical_remap_mismatch_pixels": 3,
+        "boundary_trials": {
+          "floor-line": {
+            "fill_pixels": 169,
+            "opposite_hatch_changed_pixels": 0,
+            "fill_outside_red_outlines": [
+              74,
+              136
+            ]
+          },
+          "curve-A": {
+            "fill_pixels": 34,
+            "opposite_hatch_changed_pixels": 0,
+            "fill_outside_red_outlines": [
+              31,
+              17
+            ]
+          }
+        }
+      },
+      "ceil-B": {
+        "isolated_fill_pixels": 62,
+        "opposite_hatch_pixels": 97,
+        "canonical_remap_mismatch_pixels": 0,
+        "boundary_trials": {
+          "ceil-line": {
+            "fill_pixels": 103,
+            "opposite_hatch_changed_pixels": 0,
+            "fill_outside_red_outlines": [
+              42,
+              82
+            ]
+          },
+          "curve-B": {
+            "fill_pixels": 21,
+            "opposite_hatch_changed_pixels": 0,
+            "fill_outside_red_outlines": [
+              18,
+              12
+            ]
+          }
+        }
+      },
+      "status": "PASS",
+      "raster_size": [
+        531,
+        248
+      ]
+    },
+    "SV-027": {
+      "canonical_visible_fill_pixels": 1231,
+      "isolated_fill_pixels": 1406,
+      "overlay_revealed_fill_pixels": 175,
+      "overlay_lost_fill_pixels": 0,
+      "boundary_trials": {
+        "xaxis": {
+          "fill_pixels": 3289,
+          "unrelated_blue_changed_pixels": 0
+        },
+        "curve-S": {
+          "fill_pixels": 1005,
+          "unrelated_blue_changed_pixels": 0
+        }
+      },
+      "status": "PASS",
+      "raster_size": [
+        508,
+        237
+      ]
+    }
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "AK-F6_4": {
+    "(45, 0.42, 1.5)": "normal_thickness_pt error 3.41471 exceeds tolerance",
+    "(45, 0.3, 1.7)": "snell error 0.0943503 exceeds tolerance",
+    "(53, 0.3, 1.5)": "normal_thickness_pt error 0.551587 exceeds tolerance",
+    "white_incident_ray": "Unexpected optical ray count 8",
+    "clipped_incident_ray": "Unexpected optical ray count 8"
+  },
+  "AK-F6_5": {
+    "(45, 0.42, 1.5)": "normal_thickness_pt error 3.41472 exceeds tolerance",
+    "(45, 0.3, 1.7)": "snell error 0.0943526 exceeds tolerance",
+    "(53, 0.3, 1.5)": "normal_thickness_pt error 0.551577 exceeds tolerance",
+    "white_incident_ray": "Unexpected optical ray count 7",
+    "clipped_incident_ray": "Unexpected optical ray count 7"
+  }
+}

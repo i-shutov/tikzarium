@@ -1,0 +1,4353 @@
+{
+  "status": "PASS",
+  "scope": "NATIVE_WIN11_BUILD_AND_RECORDER",
+  "build": {
+    "source_sha": "d2743e0298677745f8f65a0da2a830d44c2aa830",
+    "source_archive_sha256": "b1b42c0793a8ab6e865e2be26ce1e5907f76c5c87e6a2a28c80f42dacd270ce3",
+    "frontend_sha256": "d1b2330112fee4677ada7d3b0ce741940bfa5f1b758aadc11edfcf41c667b67f",
+    "exe_sha256": "368106fbf8385d01b994dc019552b6a6b9ac8c7e1e2b18381be62fb1ee3d5c9f"
+  },
+  "receipt_sha256": "fd857c3b11a13089091812c422b4dcdadecf4a22a2f1c3312586f26bbd027904",
+  "fixture_manifest_sha256": "f5a135b85a8822451ccc3d847ae8e03bec09feb912d973ee482eec700a27d9ce",
+  "positive_builds": 27,
+  "canonical_builds": 11,
+  "variant_builds": 16,
+  "verified_recorders": 27,
+  "verified_retries": 1,
+  "archives": {
+    "proofs/run-1.zip": {
+      "source_file": "proof-native-d2743e0-2d98a6e8-l4p-ak-base-a.zip",
+      "sha256": "6efd64a24318c442348fc5a6d3101fb99eb1f07e4ce3da6fa8659e01b1efce5f",
+      "fixture_aliases": [
+        "AK-F3_1",
+        "AK-F3_3",
+        "AK-F6_1",
+        "AK-F9_5"
+      ],
+      "open_method": "staged-picker-path-only",
+      "cases": {
+        "AK-F3_1": {
+          "status": "PASS",
+          "figure_id": "AK-F3_1",
+          "alias": "AK-F3_1",
+          "mode": "canonical",
+          "r4_source_path": "fixtures/AK/F3_1/figure.tex",
+          "canonical_source_sha256": "2c5ed153a8de25906f77b25cd929f73ee4568d7c90b17f43d7e75cf1b87a7579",
+          "artifacts_prefix": "evidence/AK-F3_1-canonical",
+          "open_method": "staged-picker-path-only",
+          "open": {
+            "method": "staged-picker-path-only",
+            "pickerCommand": "plugin:dialog|open",
+            "stagedPath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4p-ak-base-a\\run-20270102T083515718Z-18396\\projects\\AK-F3_1\\AK-F3_1.tex",
+            "injectedPickerResults": 1,
+            "observedNativeOpens": 1,
+            "studioPid": 21668,
+            "nativeOpen": {
+              "command": "tz_open_document",
+              "responseStatus": 200,
+              "responseKind": "ok",
+              "requestedPath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4p-ak-base-a\\run-20270102T083515718Z-18396\\projects\\AK-F3_1\\AK-F3_1.tex",
+              "requestedDocId": "native-1798878958820",
+              "responsePath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4p-ak-base-a\\run-20270102T083515718Z-18396\\projects\\AK-F3_1\\AK-F3_1.tex",
+              "sourceSha256": "2c5ed153a8de25906f77b25cd929f73ee4568d7c90b17f43d7e75cf1b87a7579",
+              "responseDocId": "native-1798878958820",
+              "filename": "AK-F3_1.tex",
+              "lineEnding": "LF"
+            },
+            "error": null
+          },
+          "build_retries": [],
+          "source_sha256": "2c5ed153a8de25906f77b25cd929f73ee4568d7c90b17f43d7e75cf1b87a7579",
+          "pdf_sha256": "6e9e0f702671a9dcd2f920d26725904b1ec051c951df402691af8ba4ed293dba",
+          "raster_sha256": "8324947bae8851e8bf5ea8b5e4ebd1bf2d12a64bcc4f0404fd79e269e197a204",
+          "revision": 1,
+          "raster_dimensions": [
+            695,
+            392
+          ],
+          "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #1",
+          "build_ordinal": 1,
+          "engine": "Точный нативный XeLaTeX (MiKTeX-XeTeX 4.18 (MiKTeX 26.5))",
+          "diagnostics": [
+            {
+              "file": null,
+              "line": null,
+              "severity": "warning",
+              "message": "Package shellesc Warning: Shell escape disabled on input line 73."
+            }
+          ],
+          "dependency_sha256": {},
+          "dependencies_count": 120,
+          "dependency_hashes_verified": true,
+          "recorder": {
+            "status": "PASS",
+            "sha256": "5a796bc9a2f80376ef6515b1f2f5588f2102100b7780ec84cabab989bcad3497",
+            "job": "_tz_driver.fls",
+            "job_directory": "c:\\users\\admin\\documents\\tikzarium-qa\\native-d2743e0-2d98a6e8\\native-l4p-ak-base-a\\run-20270102t083515718z-18396\\webview-profile\\recorder-temp\\.tmpyht5bj\\out",
+            "pdfEvidence": "same-job-pdf-header",
+            "projectInputs": [
+              "AK-F3_1.tex"
+            ]
+          }
+        },
+        "AK-F3_3": {
+          "status": "PASS",
+          "figure_id": "AK-F3_3",
+          "alias": "AK-F3_3",
+          "mode": "canonical",
+          "r4_source_path": "fixtures/AK/F3_3/figure.tex",
+          "canonical_source_sha256": "e9e05c073a704b64041b00900d0adbfe0d4039b43457b9fc3ededd84702bfdaf",
+          "artifacts_prefix": "evidence/AK-F3_3-canonical",
+          "open_method": "staged-picker-path-only",
+          "open": {
+            "method": "staged-picker-path-only",
+            "pickerCommand": "plugin:dialog|open",
+            "stagedPath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4p-ak-base-a\\run-20270102T083515718Z-18396\\projects\\AK-F3_3\\AK-F3_3.tex",
+            "injectedPickerResults": 1,
+            "observedNativeOpens": 1,
+            "studioPid": 21668,
+            "nativeOpen": {
+              "command": "tz_open_document",
+              "responseStatus": 200,
+              "responseKind": "ok",
+              "requestedPath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4p-ak-base-a\\run-20270102T083515718Z-18396\\projects\\AK-F3_3\\AK-F3_3.tex",
+              "requestedDocId": "native-1798878985797",
+              "responsePath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4p-ak-base-a\\run-20270102T083515718Z-18396\\projects\\AK-F3_3\\AK-F3_3.tex",
+              "sourceSha256": "e9e05c073a704b64041b00900d0adbfe0d4039b43457b9fc3ededd84702bfdaf",
+              "responseDocId": "native-1798878985797",
+              "filename": "AK-F3_3.tex",
+              "lineEnding": "LF"
+            },
+            "error": null
+          },
+          "build_retries": [],
+          "source_sha256": "e9e05c073a704b64041b00900d0adbfe0d4039b43457b9fc3ededd84702bfdaf",
+          "pdf_sha256": "a1004d7876a524ec9f2bed1466936f464efb68e0d07a7d14750bc1c2b25e07e6",
+          "raster_sha256": "40129945d7717138888105be37984f5ef28e09905e27423c0e1e2a4949442cdf",
+          "revision": 1,
+          "raster_dimensions": [
+            689,
+            386
+          ],
+          "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #1",
+          "build_ordinal": 2,
+          "engine": "Точный нативный XeLaTeX (MiKTeX-XeTeX 4.18 (MiKTeX 26.5))",
+          "diagnostics": [
+            {
+              "file": null,
+              "line": null,
+              "severity": "warning",
+              "message": "Package shellesc Warning: Shell escape disabled on input line 73."
+            }
+          ],
+          "dependency_sha256": {},
+          "dependencies_count": 120,
+          "dependency_hashes_verified": true,
+          "recorder": {
+            "status": "PASS",
+            "sha256": "65b353615c0c41bde9b45fb037aee2b9ce0dc10d69818d82b24fa64e95976ddd",
+            "job": "_tz_driver.fls",
+            "job_directory": "c:\\users\\admin\\documents\\tikzarium-qa\\native-d2743e0-2d98a6e8\\native-l4p-ak-base-a\\run-20270102t083515718z-18396\\webview-profile\\recorder-temp\\.tmp7vyy70\\out",
+            "pdfEvidence": "same-job-pdf-header",
+            "projectInputs": [
+              "AK-F3_3.tex"
+            ]
+          }
+        },
+        "AK-F6_1": {
+          "status": "PASS",
+          "figure_id": "AK-F6_1",
+          "alias": "AK-F6_1",
+          "mode": "canonical",
+          "r4_source_path": "fixtures/AK/F6_1/figure.tex",
+          "canonical_source_sha256": "e1734fd1b72eaacbbb6dd7cb4c8a545738b9d3f8beb5757890742efeb276a71d",
+          "artifacts_prefix": "evidence/AK-F6_1-canonical",
+          "open_method": "staged-picker-path-only",
+          "open": {
+            "method": "staged-picker-path-only",
+            "pickerCommand": "plugin:dialog|open",
+            "stagedPath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4p-ak-base-a\\run-20270102T083515718Z-18396\\projects\\AK-F6_1\\AK-F6_1.tex",
+            "injectedPickerResults": 1,
+            "observedNativeOpens": 1,
+            "studioPid": 21668,
+            "nativeOpen": {
+              "command": "tz_open_document",
+              "responseStatus": 200,
+              "responseKind": "ok",
+              "requestedPath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4p-ak-base-a\\run-20270102T083515718Z-18396\\projects\\AK-F6_1\\AK-F6_1.tex",
+              "requestedDocId": "native-1798879011272",
+              "responsePath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4p-ak-base-a\\run-20270102T083515718Z-18396\\projects\\AK-F6_1\\AK-F6_1.tex",
+              "sourceSha256": "e1734fd1b72eaacbbb6dd7cb4c8a545738b9d3f8beb5757890742efeb276a71d",
+              "responseDocId": "native-1798879011272",
+              "filename": "AK-F6_1.tex",
+              "lineEnding": "LF"
+            },
+            "error": null
+          },
+          "build_retries": [],
+          "source_sha256": "e1734fd1b72eaacbbb6dd7cb4c8a545738b9d3f8beb5757890742efeb276a71d",
+          "pdf_sha256": "a5ff04263bc7549a0c3db29c20a54ca43c9121ccf6434b0a36085885dfee775a",
+          "raster_sha256": "454aa5c1512594d4b0607a320d5621285f0f493374343ec2d984a217c7045ae4",
+          "revision": 1,
+          "raster_dimensions": [
+            514,
+            395
+          ],
+          "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #1",
+          "build_ordinal": 3,
+          "engine": "Точный нативный XeLaTeX (MiKTeX-XeTeX 4.18 (MiKTeX 26.5))",
+          "diagnostics": [
+            {
+              "file": null,
+              "line": null,
+              "severity": "warning",
+              "message": "Package shellesc Warning: Shell escape disabled on input line 73."
+            }
+          ],
+          "dependency_sha256": {},
+          "dependencies_count": 122,
+          "dependency_hashes_verified": true,
+          "recorder": {
+            "status": "PASS",
+            "sha256": "bc07162cc88c1c918c5ec078c5433dacca9d9b9e23087b8600de7416b796b90d",
+            "job": "_tz_driver.fls",
+            "job_directory": "c:\\users\\admin\\documents\\tikzarium-qa\\native-d2743e0-2d98a6e8\\native-l4p-ak-base-a\\run-20270102t083515718z-18396\\webview-profile\\recorder-temp\\.tmpaxekfo\\out",
+            "pdfEvidence": "same-job-pdf-header",
+            "projectInputs": [
+              "AK-F6_1.tex"
+            ]
+          }
+        },
+        "AK-F9_5": {
+          "status": "PASS",
+          "figure_id": "AK-F9_5",
+          "alias": "AK-F9_5",
+          "mode": "canonical",
+          "r4_source_path": "fixtures/AK/F9_5/figure.tex",
+          "canonical_source_sha256": "070c6d736e469879dc6aaea70ce0638e572d5dbc4b9947bb40fadfec21b0bd36",
+          "artifacts_prefix": "evidence/AK-F9_5-canonical",
+          "open_method": "staged-picker-path-only",
+          "open": {
+            "method": "staged-picker-path-only",
+            "pickerCommand": "plugin:dialog|open",
+            "stagedPath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4p-ak-base-a\\run-20270102T083515718Z-18396\\projects\\AK-F9_5\\AK-F9_5.tex",
+            "injectedPickerResults": 1,
+            "observedNativeOpens": 1,
+            "studioPid": 21668,
+            "nativeOpen": {
+              "command": "tz_open_document",
+              "responseStatus": 200,
+              "responseKind": "ok",
+              "requestedPath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4p-ak-base-a\\run-20270102T083515718Z-18396\\projects\\AK-F9_5\\AK-F9_5.tex",
+              "requestedDocId": "native-1798879035670",
+              "responsePath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4p-ak-base-a\\run-20270102T083515718Z-18396\\projects\\AK-F9_5\\AK-F9_5.tex",
+              "sourceSha256": "070c6d736e469879dc6aaea70ce0638e572d5dbc4b9947bb40fadfec21b0bd36",
+              "responseDocId": "native-1798879035670",
+              "filename": "AK-F9_5.tex",
+              "lineEnding": "LF"
+            },
+            "error": null
+          },
+          "build_retries": [],
+          "source_sha256": "070c6d736e469879dc6aaea70ce0638e572d5dbc4b9947bb40fadfec21b0bd36",
+          "pdf_sha256": "58bbaa30a91057f7ed1a84096331cd78dc00f636e946877cb1887c48df643e51",
+          "raster_sha256": "072c04445bece4f3fb56de2700454f210daf22aa5d15af0d9f509f53cff8dfea",
+          "revision": 1,
+          "raster_dimensions": [
+            955,
+            419
+          ],
+          "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #1",
+          "build_ordinal": 4,
+          "engine": "Точный нативный XeLaTeX (MiKTeX-XeTeX 4.18 (MiKTeX 26.5))",
+          "diagnostics": [
+            {
+              "file": null,
+              "line": null,
+              "severity": "warning",
+              "message": "Package shellesc Warning: Shell escape disabled on input line 73."
+            }
+          ],
+          "dependency_sha256": {},
+          "dependencies_count": 119,
+          "dependency_hashes_verified": true,
+          "recorder": {
+            "status": "PASS",
+            "sha256": "70bc7c00be4f2195a34657bc365f3e161dd96e972206b7329fce7e709c921e9c",
+            "job": "_tz_driver.fls",
+            "job_directory": "c:\\users\\admin\\documents\\tikzarium-qa\\native-d2743e0-2d98a6e8\\native-l4p-ak-base-a\\run-20270102t083515718z-18396\\webview-profile\\recorder-temp\\.tmprc2yxe\\out",
+            "pdfEvidence": "same-job-pdf-header",
+            "projectInputs": [
+              "AK-F9_5.tex"
+            ]
+          }
+        }
+      },
+      "platform": {
+        "os": "Microsoft Windows 11 Pro",
+        "build": "26200",
+        "webview": "Edg/159.0.4402.78",
+        "pid": 21668
+      }
+    },
+    "proofs/run-2.zip": {
+      "source_file": "proof-native-d2743e0-2d98a6e8-l4r-ak-base-b.zip",
+      "sha256": "711915ad7dc5f6e0f5033dc6f1d20d4afd417cfe9b6c68eeccd5b2dfd5eb653f",
+      "fixture_aliases": [
+        "AK-F10_6",
+        "AK-F15_9",
+        "SV-040"
+      ],
+      "open_method": "staged-picker-path-only",
+      "cases": {
+        "AK-F10_6": {
+          "status": "PASS",
+          "figure_id": "AK-F10_6",
+          "alias": "AK-F10_6",
+          "mode": "canonical",
+          "r4_source_path": "fixtures/AK/F10_6/figure.tex",
+          "canonical_source_sha256": "f1b51064591248868ce4221a9e27c3c11a3966e9b44b40fdf53674a6b0556838",
+          "artifacts_prefix": "evidence/AK-F10_6-canonical",
+          "open_method": "staged-picker-path-only",
+          "open": {
+            "method": "staged-picker-path-only",
+            "pickerCommand": "plugin:dialog|open",
+            "stagedPath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4r-ak-base-b\\run-20270102T082735321Z-23664\\projects\\AK-F10_6\\AK-F10_6.tex",
+            "injectedPickerResults": 1,
+            "observedNativeOpens": 1,
+            "studioPid": 25140,
+            "nativeOpen": {
+              "command": "tz_open_document",
+              "responseStatus": 200,
+              "responseKind": "ok",
+              "requestedPath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4r-ak-base-b\\run-20270102T082735321Z-23664\\projects\\AK-F10_6\\AK-F10_6.tex",
+              "requestedDocId": "native-1798878473596",
+              "responsePath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4r-ak-base-b\\run-20270102T082735321Z-23664\\projects\\AK-F10_6\\AK-F10_6.tex",
+              "sourceSha256": "f1b51064591248868ce4221a9e27c3c11a3966e9b44b40fdf53674a6b0556838",
+              "responseDocId": "native-1798878473596",
+              "filename": "AK-F10_6.tex",
+              "lineEnding": "LF"
+            },
+            "error": null
+          },
+          "build_retries": [],
+          "source_sha256": "f1b51064591248868ce4221a9e27c3c11a3966e9b44b40fdf53674a6b0556838",
+          "pdf_sha256": "892a1382e30ebb9e92b93d0a6eb9d6d635b37da0384bba29bf318fa4a8f20970",
+          "raster_sha256": "40adedf0a12a241f4fffbd416e4a3e6f27607f3c209d14dc420bdeb298a00ffc",
+          "revision": 1,
+          "raster_dimensions": [
+            936,
+            912
+          ],
+          "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #1",
+          "build_ordinal": 1,
+          "engine": "Точный нативный XeLaTeX (MiKTeX-XeTeX 4.18 (MiKTeX 26.5))",
+          "diagnostics": [
+            {
+              "file": null,
+              "line": null,
+              "severity": "warning",
+              "message": "Package shellesc Warning: Shell escape disabled on input line 73."
+            }
+          ],
+          "dependency_sha256": {},
+          "dependencies_count": 111,
+          "dependency_hashes_verified": true,
+          "recorder": {
+            "status": "PASS",
+            "sha256": "eff31623b3ecc90cfad0bd4fc3efb8643f01ed82f08df6ae6c31a5d67d6d4e86",
+            "job": "_tz_driver.fls",
+            "job_directory": "c:\\users\\admin\\documents\\tikzarium-qa\\native-d2743e0-2d98a6e8\\native-l4r-ak-base-b\\run-20270102t082735321z-23664\\webview-profile\\recorder-temp\\.tmpxucf4p\\out",
+            "pdfEvidence": "same-job-pdf-header",
+            "projectInputs": [
+              "AK-F10_6.tex"
+            ]
+          }
+        },
+        "AK-F15_9": {
+          "status": "PASS",
+          "figure_id": "AK-F15_9",
+          "alias": "AK-F15_9",
+          "mode": "canonical",
+          "r4_source_path": "fixtures/AK/F15_9/figure.tex",
+          "canonical_source_sha256": "6a01d08d1d13d572a811b67e569abee6e8a4ca5fa5faeb5a9711ec0810ac5b2c",
+          "artifacts_prefix": "evidence/AK-F15_9-canonical",
+          "open_method": "staged-picker-path-only",
+          "open": {
+            "method": "staged-picker-path-only",
+            "pickerCommand": "plugin:dialog|open",
+            "stagedPath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4r-ak-base-b\\run-20270102T082735321Z-23664\\projects\\AK-F15_9\\AK-F15_9.tex",
+            "injectedPickerResults": 1,
+            "observedNativeOpens": 1,
+            "studioPid": 25140,
+            "nativeOpen": {
+              "command": "tz_open_document",
+              "responseStatus": 200,
+              "responseKind": "ok",
+              "requestedPath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4r-ak-base-b\\run-20270102T082735321Z-23664\\projects\\AK-F15_9\\AK-F15_9.tex",
+              "requestedDocId": "native-1798878497725",
+              "responsePath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4r-ak-base-b\\run-20270102T082735321Z-23664\\projects\\AK-F15_9\\AK-F15_9.tex",
+              "sourceSha256": "6a01d08d1d13d572a811b67e569abee6e8a4ca5fa5faeb5a9711ec0810ac5b2c",
+              "responseDocId": "native-1798878497725",
+              "filename": "AK-F15_9.tex",
+              "lineEnding": "LF"
+            },
+            "error": null
+          },
+          "build_retries": [],
+          "source_sha256": "6a01d08d1d13d572a811b67e569abee6e8a4ca5fa5faeb5a9711ec0810ac5b2c",
+          "pdf_sha256": "9c5567b1ea00037bf55195d4433d8175d1931dfa63cabafe0d187ee7f7da4371",
+          "raster_sha256": "24b9f755832aacb1a45e8d6085206d27b994a0781514863cb95fe44837327b85",
+          "revision": 1,
+          "raster_dimensions": [
+            1027,
+            485
+          ],
+          "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #1",
+          "build_ordinal": 2,
+          "engine": "Точный нативный XeLaTeX (MiKTeX-XeTeX 4.18 (MiKTeX 26.5))",
+          "diagnostics": [
+            {
+              "file": null,
+              "line": null,
+              "severity": "warning",
+              "message": "Package shellesc Warning: Shell escape disabled on input line 73."
+            }
+          ],
+          "dependency_sha256": {},
+          "dependencies_count": 124,
+          "dependency_hashes_verified": true,
+          "recorder": {
+            "status": "PASS",
+            "sha256": "cb2c971b1a97977830144dab35aa9208605ef5d58b892eeff0dd9021c6a79764",
+            "job": "_tz_driver.fls",
+            "job_directory": "c:\\users\\admin\\documents\\tikzarium-qa\\native-d2743e0-2d98a6e8\\native-l4r-ak-base-b\\run-20270102t082735321z-23664\\webview-profile\\recorder-temp\\.tmpuyidm1\\out",
+            "pdfEvidence": "same-job-pdf-header",
+            "projectInputs": [
+              "AK-F15_9.tex"
+            ]
+          }
+        },
+        "SV-040": {
+          "status": "PASS",
+          "figure_id": "SV-040",
+          "alias": "SV-040",
+          "mode": "canonical",
+          "r4_source_path": "fixtures/SR/SV-040/figure.tex",
+          "canonical_source_sha256": "a87af487a06729c3e0195f0d42ed25368338225bc9a033677e537228b4a1fc75",
+          "artifacts_prefix": "evidence/SV-040-canonical",
+          "open_method": "staged-picker-path-only",
+          "open": {
+            "method": "staged-picker-path-only",
+            "pickerCommand": "plugin:dialog|open",
+            "stagedPath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4r-ak-base-b\\run-20270102T082735321Z-23664\\projects\\SV-040\\SV-040.tex",
+            "injectedPickerResults": 1,
+            "observedNativeOpens": 1,
+            "studioPid": 25140,
+            "nativeOpen": {
+              "command": "tz_open_document",
+              "responseStatus": 200,
+              "responseKind": "ok",
+              "requestedPath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4r-ak-base-b\\run-20270102T082735321Z-23664\\projects\\SV-040\\SV-040.tex",
+              "requestedDocId": "native-1798878518362",
+              "responsePath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4r-ak-base-b\\run-20270102T082735321Z-23664\\projects\\SV-040\\SV-040.tex",
+              "sourceSha256": "a87af487a06729c3e0195f0d42ed25368338225bc9a033677e537228b4a1fc75",
+              "responseDocId": "native-1798878518362",
+              "filename": "SV-040.tex",
+              "lineEnding": "LF"
+            },
+            "error": null
+          },
+          "build_retries": [],
+          "source_sha256": "a87af487a06729c3e0195f0d42ed25368338225bc9a033677e537228b4a1fc75",
+          "pdf_sha256": "d098a609596a8d36661d81679c9656f57821defc1f146a43aedc56aa9382571e",
+          "raster_sha256": "f9e1dfa854042bf3bc5d0fd9192aa3ec107926309d709e3f226b268fd61aefc6",
+          "revision": 1,
+          "raster_dimensions": [
+            495,
+            220
+          ],
+          "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #1",
+          "build_ordinal": 3,
+          "engine": "Точный нативный XeLaTeX (MiKTeX-XeTeX 4.18 (MiKTeX 26.5))",
+          "diagnostics": [
+            {
+              "file": null,
+              "line": null,
+              "severity": "warning",
+              "message": "Package shellesc Warning: Shell escape disabled on input line 73."
+            },
+            {
+              "file": null,
+              "line": null,
+              "severity": "warning",
+              "message": "Package inputenc Warning: inputenc package ignored with utf8 based engines."
+            }
+          ],
+          "dependency_sha256": {},
+          "dependencies_count": 176,
+          "dependency_hashes_verified": true,
+          "recorder": {
+            "status": "PASS",
+            "sha256": "35431095eca880d0334468aaab201213586e0b4a47f7d497d175026fa069acfc",
+            "job": "_tz_driver.fls",
+            "job_directory": "c:\\users\\admin\\documents\\tikzarium-qa\\native-d2743e0-2d98a6e8\\native-l4r-ak-base-b\\run-20270102t082735321z-23664\\webview-profile\\recorder-temp\\.tmpjab5fl\\out",
+            "pdfEvidence": "same-job-pdf-header",
+            "projectInputs": [
+              "SV-040.tex"
+            ]
+          }
+        }
+      },
+      "platform": {
+        "os": "Microsoft Windows 11 Pro",
+        "build": "26200",
+        "webview": "Edg/159.0.4402.78",
+        "pid": 25140
+      }
+    },
+    "proofs/run-3.zip": {
+      "source_file": "proof-native-d2743e0-2d98a6e8-l4rr-ak-base-c.zip",
+      "sha256": "bcc76c2a48c2a7e8c5d521771b50a0fc12a177138e5c27659f3bdf819ecfa9fb",
+      "fixture_aliases": [
+        "AK-F6_4",
+        "AK-F6_5",
+        "SV-006",
+        "SV-027"
+      ],
+      "open_method": "staged-picker-path-only",
+      "cases": {
+        "AK-F6_4": {
+          "status": "PASS",
+          "figure_id": "AK-F6_4",
+          "alias": "AK-F6_4",
+          "mode": "canonical",
+          "r4_source_path": "fixtures/AK/F6_4/figure.tex",
+          "canonical_source_sha256": "bbb44f4d9a9a1d94ab6829dfe783b3f60fd63c709cabcb51b5f9c62333e90f33",
+          "artifacts_prefix": "evidence/AK-F6_4-canonical",
+          "open_method": "staged-picker-path-only",
+          "open": {
+            "method": "staged-picker-path-only",
+            "pickerCommand": "plugin:dialog|open",
+            "stagedPath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4rr-ak-base-c\\run-20270102T083327507Z-24888\\projects\\AK-F6_4\\AK-F6_4.tex",
+            "injectedPickerResults": 1,
+            "observedNativeOpens": 1,
+            "studioPid": 24964,
+            "nativeOpen": {
+              "command": "tz_open_document",
+              "responseStatus": 200,
+              "responseKind": "ok",
+              "requestedPath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4rr-ak-base-c\\run-20270102T083327507Z-24888\\projects\\AK-F6_4\\AK-F6_4.tex",
+              "requestedDocId": "native-1798878826110",
+              "responsePath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4rr-ak-base-c\\run-20270102T083327507Z-24888\\projects\\AK-F6_4\\AK-F6_4.tex",
+              "sourceSha256": "bbb44f4d9a9a1d94ab6829dfe783b3f60fd63c709cabcb51b5f9c62333e90f33",
+              "responseDocId": "native-1798878826110",
+              "filename": "AK-F6_4.tex",
+              "lineEnding": "LF"
+            },
+            "error": null
+          },
+          "build_retries": [],
+          "source_sha256": "bbb44f4d9a9a1d94ab6829dfe783b3f60fd63c709cabcb51b5f9c62333e90f33",
+          "pdf_sha256": "8d76f38f3c22459150b2ae7622e9bfb6408fb3e707fd5f3638a9867072c13620",
+          "raster_sha256": "b22bb2d6f0c039545929bf579a735751b517b8a4a90f0510bfee27daf7689b93",
+          "revision": 1,
+          "raster_dimensions": [
+            880,
+            604
+          ],
+          "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #1",
+          "build_ordinal": 1,
+          "engine": "Точный нативный XeLaTeX (MiKTeX-XeTeX 4.18 (MiKTeX 26.5))",
+          "diagnostics": [
+            {
+              "file": null,
+              "line": null,
+              "severity": "warning",
+              "message": "Package shellesc Warning: Shell escape disabled on input line 73."
+            }
+          ],
+          "dependency_sha256": {
+            "optics-common.tex": "ed5002ecb8ad354356d72f8ca52e39c51b3e93df836fafc2c9f70e1cf6c809a4"
+          },
+          "dependencies_count": 118,
+          "dependency_hashes_verified": true,
+          "recorder": {
+            "status": "PASS",
+            "sha256": "0709946535beb0f694a9751aacf3778046a0c00f852aee9ad81a7bf8ee9f95a0",
+            "job": "_tz_driver.fls",
+            "job_directory": "c:\\users\\admin\\documents\\tikzarium-qa\\native-d2743e0-2d98a6e8\\native-l4rr-ak-base-c\\run-20270102t083327507z-24888\\webview-profile\\recorder-temp\\.tmp9il7yk\\out",
+            "pdfEvidence": "same-job-pdf-header",
+            "projectInputs": [
+              "AK-F6_4.tex",
+              "optics-common.tex"
+            ]
+          }
+        },
+        "AK-F6_5": {
+          "status": "PASS",
+          "figure_id": "AK-F6_5",
+          "alias": "AK-F6_5",
+          "mode": "canonical",
+          "r4_source_path": "fixtures/AK/F6_5/figure.tex",
+          "canonical_source_sha256": "d6beb75c26e1ed17a9630b78c3e3c81463c9bc55c38454572fbec8235670887c",
+          "artifacts_prefix": "evidence/AK-F6_5-canonical",
+          "open_method": "staged-picker-path-only",
+          "open": {
+            "method": "staged-picker-path-only",
+            "pickerCommand": "plugin:dialog|open",
+            "stagedPath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4rr-ak-base-c\\run-20270102T083327507Z-24888\\projects\\AK-F6_5\\AK-F6_5.tex",
+            "injectedPickerResults": 1,
+            "observedNativeOpens": 1,
+            "studioPid": 24964,
+            "nativeOpen": {
+              "command": "tz_open_document",
+              "responseStatus": 200,
+              "responseKind": "ok",
+              "requestedPath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4rr-ak-base-c\\run-20270102T083327507Z-24888\\projects\\AK-F6_5\\AK-F6_5.tex",
+              "requestedDocId": "native-1798878874970",
+              "responsePath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4rr-ak-base-c\\run-20270102T083327507Z-24888\\projects\\AK-F6_5\\AK-F6_5.tex",
+              "sourceSha256": "d6beb75c26e1ed17a9630b78c3e3c81463c9bc55c38454572fbec8235670887c",
+              "responseDocId": "native-1798878874970",
+              "filename": "AK-F6_5.tex",
+              "lineEnding": "LF"
+            },
+            "error": null
+          },
+          "build_retries": [],
+          "source_sha256": "d6beb75c26e1ed17a9630b78c3e3c81463c9bc55c38454572fbec8235670887c",
+          "pdf_sha256": "ca620293d83ed3c1d93f0ee2421ccea4e54edd5441d02822fb033f368a22373e",
+          "raster_sha256": "30a8066eea8624e0902409289cd883d989aec1fa8a42b4b4a97ba0cb3bd5b344",
+          "revision": 1,
+          "raster_dimensions": [
+            991,
+            405
+          ],
+          "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #1",
+          "build_ordinal": 2,
+          "engine": "Точный нативный XeLaTeX (MiKTeX-XeTeX 4.18 (MiKTeX 26.5))",
+          "diagnostics": [
+            {
+              "file": null,
+              "line": null,
+              "severity": "warning",
+              "message": "Package shellesc Warning: Shell escape disabled on input line 73."
+            }
+          ],
+          "dependency_sha256": {
+            "optics-common.tex": "ed5002ecb8ad354356d72f8ca52e39c51b3e93df836fafc2c9f70e1cf6c809a4"
+          },
+          "dependencies_count": 118,
+          "dependency_hashes_verified": true,
+          "recorder": {
+            "status": "PASS",
+            "sha256": "16a4185eb213b8b46c6e4786821632ac5b656b90b44d2f27cf0925ab6adbe589",
+            "job": "_tz_driver.fls",
+            "job_directory": "c:\\users\\admin\\documents\\tikzarium-qa\\native-d2743e0-2d98a6e8\\native-l4rr-ak-base-c\\run-20270102t083327507z-24888\\webview-profile\\recorder-temp\\.tmpk4gwjn\\out",
+            "pdfEvidence": "same-job-pdf-header",
+            "projectInputs": [
+              "AK-F6_5.tex",
+              "optics-common.tex"
+            ]
+          }
+        },
+        "SV-006": {
+          "status": "PASS",
+          "figure_id": "SV-006",
+          "alias": "SV-006",
+          "mode": "canonical",
+          "r4_source_path": "fixtures/SR/SV-006/figure.tex",
+          "canonical_source_sha256": "ccded037c530b5c5e83569194da9473cce4ba9bfab3994325886f717a12e57ef",
+          "artifacts_prefix": "evidence/SV-006-canonical",
+          "open_method": "staged-picker-path-only",
+          "open": {
+            "method": "staged-picker-path-only",
+            "pickerCommand": "plugin:dialog|open",
+            "stagedPath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4rr-ak-base-c\\run-20270102T083327507Z-24888\\projects\\SV-006\\SV-006.tex",
+            "injectedPickerResults": 1,
+            "observedNativeOpens": 1,
+            "studioPid": 24964,
+            "nativeOpen": {
+              "command": "tz_open_document",
+              "responseStatus": 200,
+              "responseKind": "ok",
+              "requestedPath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4rr-ak-base-c\\run-20270102T083327507Z-24888\\projects\\SV-006\\SV-006.tex",
+              "requestedDocId": "native-1798878900771",
+              "responsePath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4rr-ak-base-c\\run-20270102T083327507Z-24888\\projects\\SV-006\\SV-006.tex",
+              "sourceSha256": "ccded037c530b5c5e83569194da9473cce4ba9bfab3994325886f717a12e57ef",
+              "responseDocId": "native-1798878900771",
+              "filename": "SV-006.tex",
+              "lineEnding": "LF"
+            },
+            "error": null
+          },
+          "build_retries": [
+            {
+              "phase": "SV-006-canonical",
+              "failedAttempt": 1,
+              "ipcIndex": 2,
+              "sourceDigest": "ccded037c530b5c5e83569194da9473cce4ba9bfab3994325886f717a12e57ef",
+              "revision": "1",
+              "reason": "tex-timeout-45s",
+              "diagnostic": "TeX engine exceeded timeout of 45s",
+              "responseHasPdf": false,
+              "responseHasRaster": false
+            }
+          ],
+          "source_sha256": "ccded037c530b5c5e83569194da9473cce4ba9bfab3994325886f717a12e57ef",
+          "pdf_sha256": "fb3de2d5e247b502f008203e32421d48c205cd37058cbd5ae6262a30544c2049",
+          "raster_sha256": "b0cb50e19b2fcd6e1339f59cf6357734c13bfb922f7c39a9d44720c92293fcfc",
+          "revision": 1,
+          "raster_dimensions": [
+            531,
+            248
+          ],
+          "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #1",
+          "build_ordinal": 3,
+          "engine": "Точный нативный XeLaTeX (MiKTeX-XeTeX 4.18 (MiKTeX 26.5))",
+          "diagnostics": [
+            {
+              "file": null,
+              "line": null,
+              "severity": "warning",
+              "message": "Package shellesc Warning: Shell escape disabled on input line 73."
+            },
+            {
+              "file": null,
+              "line": null,
+              "severity": "warning",
+              "message": "Package inputenc Warning: inputenc package ignored with utf8 based engines."
+            },
+            {
+              "file": null,
+              "line": null,
+              "severity": "warning",
+              "message": "Missing character: There is no ; in font nullfont!"
+            },
+            {
+              "file": null,
+              "line": null,
+              "severity": "warning",
+              "message": "Missing character: There is no ; in font nullfont!"
+            }
+          ],
+          "dependency_sha256": {},
+          "dependencies_count": 176,
+          "dependency_hashes_verified": true,
+          "recorder": {
+            "status": "PASS",
+            "sha256": "a789079199916f2f0569797c3b02c42c7cb26850043ff9d25a1098fdfe20e357",
+            "job": "_tz_driver.fls",
+            "job_directory": "c:\\users\\admin\\documents\\tikzarium-qa\\native-d2743e0-2d98a6e8\\native-l4rr-ak-base-c\\run-20270102t083327507z-24888\\webview-profile\\recorder-temp\\.tmpr20eyq\\out",
+            "pdfEvidence": "same-job-pdf-header",
+            "projectInputs": [
+              "SV-006.tex"
+            ]
+          }
+        },
+        "SV-027": {
+          "status": "PASS",
+          "figure_id": "SV-027",
+          "alias": "SV-027",
+          "mode": "canonical",
+          "r4_source_path": "fixtures/SR/SV-027/figure.tex",
+          "canonical_source_sha256": "da6a5712ab4cdd6949b55ac0cb05571e96418c47fca4398208b931921c3ac608",
+          "artifacts_prefix": "evidence/SV-027-canonical",
+          "open_method": "staged-picker-path-only",
+          "open": {
+            "method": "staged-picker-path-only",
+            "pickerCommand": "plugin:dialog|open",
+            "stagedPath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4rr-ak-base-c\\run-20270102T083327507Z-24888\\projects\\SV-027\\SV-027.tex",
+            "injectedPickerResults": 1,
+            "observedNativeOpens": 1,
+            "studioPid": 24964,
+            "nativeOpen": {
+              "command": "tz_open_document",
+              "responseStatus": 200,
+              "responseKind": "ok",
+              "requestedPath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4rr-ak-base-c\\run-20270102T083327507Z-24888\\projects\\SV-027\\SV-027.tex",
+              "requestedDocId": "native-1798878989888",
+              "responsePath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4rr-ak-base-c\\run-20270102T083327507Z-24888\\projects\\SV-027\\SV-027.tex",
+              "sourceSha256": "da6a5712ab4cdd6949b55ac0cb05571e96418c47fca4398208b931921c3ac608",
+              "responseDocId": "native-1798878989888",
+              "filename": "SV-027.tex",
+              "lineEnding": "LF"
+            },
+            "error": null
+          },
+          "build_retries": [],
+          "source_sha256": "da6a5712ab4cdd6949b55ac0cb05571e96418c47fca4398208b931921c3ac608",
+          "pdf_sha256": "d9569b147144aa892dae0ff960999e6a3dc10cb3f40ff4fcf6fef3eeac730887",
+          "raster_sha256": "f736f6a6441bcfe0833365ae1468bc3f16c4c3293012bdc0b5ef8ab0bd1a261f",
+          "revision": 1,
+          "raster_dimensions": [
+            508,
+            237
+          ],
+          "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #1",
+          "build_ordinal": 4,
+          "engine": "Точный нативный XeLaTeX (MiKTeX-XeTeX 4.18 (MiKTeX 26.5))",
+          "diagnostics": [
+            {
+              "file": null,
+              "line": null,
+              "severity": "warning",
+              "message": "Package shellesc Warning: Shell escape disabled on input line 73."
+            },
+            {
+              "file": null,
+              "line": null,
+              "severity": "warning",
+              "message": "Package inputenc Warning: inputenc package ignored with utf8 based engines."
+            },
+            {
+              "file": null,
+              "line": null,
+              "severity": "warning",
+              "message": "Missing character: There is no ; in font nullfont!"
+            },
+            {
+              "file": null,
+              "line": null,
+              "severity": "warning",
+              "message": "Missing character: There is no ; in font nullfont!"
+            },
+            {
+              "file": null,
+              "line": null,
+              "severity": "warning",
+              "message": "Missing character: There is no ; in font nullfont!"
+            },
+            {
+              "file": null,
+              "line": null,
+              "severity": "warning",
+              "message": "Missing character: There is no ; in font nullfont!"
+            },
+            {
+              "file": null,
+              "line": null,
+              "severity": "warning",
+              "message": "Missing character: There is no ; in font nullfont!"
+            },
+            {
+              "file": null,
+              "line": null,
+              "severity": "warning",
+              "message": "Missing character: There is no ; in font nullfont!"
+            },
+            {
+              "file": null,
+              "line": null,
+              "severity": "warning",
+              "message": "Missing character: There is no ; in font nullfont!"
+            }
+          ],
+          "dependency_sha256": {},
+          "dependencies_count": 176,
+          "dependency_hashes_verified": true,
+          "recorder": {
+            "status": "PASS",
+            "sha256": "b8ac53bf40c4ca030b2f6d149a8c9439bf877df7de654d5abc6f0dba7cc3f234",
+            "job": "_tz_driver.fls",
+            "job_directory": "c:\\users\\admin\\documents\\tikzarium-qa\\native-d2743e0-2d98a6e8\\native-l4rr-ak-base-c\\run-20270102t083327507z-24888\\webview-profile\\recorder-temp\\.tmprvax8r\\out",
+            "pdfEvidence": "same-job-pdf-header",
+            "projectInputs": [
+              "SV-027.tex"
+            ]
+          }
+        }
+      },
+      "platform": {
+        "os": "Microsoft Windows 11 Pro",
+        "build": "26200",
+        "webview": "Edg/159.0.4402.78",
+        "pid": 24964
+      }
+    },
+    "proofs/run-4.zip": {
+      "source_file": "proof-native-d2743e0-2d98a6e8-l4v2-ak-optics-64.zip",
+      "sha256": "68328610d63b4adbf73fadbaca7bdf6dd8b06f3ab8f4f93916a8938c2ac8be55",
+      "fixture_aliases": [
+        "AK-F6_4_THICK",
+        "AK-F6_4_INDEX",
+        "AK-F6_4_TILT"
+      ],
+      "open_method": "native-dialog",
+      "cases": {
+        "AK-F6_4_THICK": {
+          "status": "PASS",
+          "figure_id": "AK-F6_4",
+          "alias": "AK-F6_4_THICK",
+          "mode": "variant",
+          "r4_source_path": "fixtures/AK/F6_4/figure.tex",
+          "canonical_source_sha256": "bbb44f4d9a9a1d94ab6829dfe783b3f60fd63c709cabcb51b5f9c62333e90f33",
+          "artifacts_prefix": "evidence/AK-F6_4_THICK-variant",
+          "open_method": "native-dialog",
+          "open": {
+            "status": "PASS",
+            "studioPid": 8104,
+            "action": "open",
+            "submitted": true,
+            "exe": "tikzarium-studio-tauri.exe",
+            "studioSession": 2,
+            "helperSession": 2,
+            "windowStation": "winsta0",
+            "helperDesktop": "default",
+            "connectionState": "Disconnected",
+            "inputDesktop": null,
+            "foregroundOwnedByStudio": false,
+            "studioVisibleDialogs": [],
+            "filenameCandidatesUnder1148": 1,
+            "verifiedIdOk": true,
+            "filenameMethod": "WM_SETTEXT",
+            "filenameVerified": true,
+            "submitMethod": "WM_COMMAND/IDOK",
+            "dialogClosed": true
+          },
+          "build_retries": [],
+          "source_sha256": "28627bf2e6a71b439dd4eaea48e86e1701e319a3a1e41d014b4df29375049028",
+          "pdf_sha256": "bdbfc0b59bae64bd4271258208b35f82621e767208425b9a919e41458732f19f",
+          "raster_sha256": "c270a658c7c2fd72095c540acf9d284064ba1968c67dbf03044b275fe48e58b0",
+          "revision": 1,
+          "raster_dimensions": [
+            880,
+            604
+          ],
+          "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #1",
+          "build_ordinal": 1,
+          "engine": "Точный нативный XeLaTeX (MiKTeX-XeTeX 4.18 (MiKTeX 26.5))",
+          "diagnostics": [
+            {
+              "file": null,
+              "line": null,
+              "severity": "warning",
+              "message": "Package shellesc Warning: Shell escape disabled on input line 73."
+            }
+          ],
+          "dependency_sha256": {
+            "optics-common.tex": "ed5002ecb8ad354356d72f8ca52e39c51b3e93df836fafc2c9f70e1cf6c809a4"
+          },
+          "dependencies_count": 118,
+          "dependency_hashes_verified": true,
+          "recorder": {
+            "status": "PASS",
+            "sha256": "9fc037028ba97b8f6987b23f80fc1953f28d814d1090d0358fb332c3139b806e",
+            "job": "_tz_driver.fls",
+            "job_directory": "c:\\users\\admin\\documents\\tikzarium-qa\\native-d2743e0-2d98a6e8\\native-l4v2-ak-optics-64\\run-20270102t081523608z-25500\\webview-profile\\recorder-temp\\.tmpynjrwa\\out",
+            "pdfEvidence": "same-job-pdf-header",
+            "projectInputs": [
+              "AK-F6_4_THICK.tex",
+              "optics-common.tex"
+            ]
+          }
+        },
+        "AK-F6_4_INDEX": {
+          "status": "PASS",
+          "figure_id": "AK-F6_4",
+          "alias": "AK-F6_4_INDEX",
+          "mode": "variant",
+          "r4_source_path": "fixtures/AK/F6_4/figure.tex",
+          "canonical_source_sha256": "bbb44f4d9a9a1d94ab6829dfe783b3f60fd63c709cabcb51b5f9c62333e90f33",
+          "artifacts_prefix": "evidence/AK-F6_4_INDEX-variant",
+          "open_method": "native-dialog",
+          "open": {
+            "status": "PASS",
+            "studioPid": 8104,
+            "action": "open",
+            "submitted": true,
+            "exe": "tikzarium-studio-tauri.exe",
+            "studioSession": 2,
+            "helperSession": 2,
+            "windowStation": "winsta0",
+            "helperDesktop": "default",
+            "connectionState": "Disconnected",
+            "inputDesktop": null,
+            "foregroundOwnedByStudio": false,
+            "studioVisibleDialogs": [],
+            "filenameCandidatesUnder1148": 1,
+            "verifiedIdOk": true,
+            "filenameMethod": "WM_SETTEXT",
+            "filenameVerified": true,
+            "submitMethod": "WM_COMMAND/IDOK",
+            "dialogClosed": true
+          },
+          "build_retries": [],
+          "source_sha256": "8777d11d1f4803f8bdd62b7dfb7e87ac05e78796bfb050732e27f3f743d09681",
+          "pdf_sha256": "ee484662ee509ac9d9af409778d0763eae0df8c0cd89501a06da95bf629072ba",
+          "raster_sha256": "69d38435196c99316949b3dd8f60df4c23ed0de8f44b4a725691856d6e5f52d5",
+          "revision": 1,
+          "raster_dimensions": [
+            880,
+            604
+          ],
+          "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #1",
+          "build_ordinal": 2,
+          "engine": "Точный нативный XeLaTeX (MiKTeX-XeTeX 4.18 (MiKTeX 26.5))",
+          "diagnostics": [
+            {
+              "file": null,
+              "line": null,
+              "severity": "warning",
+              "message": "Package shellesc Warning: Shell escape disabled on input line 73."
+            }
+          ],
+          "dependency_sha256": {
+            "optics-common.tex": "ed5002ecb8ad354356d72f8ca52e39c51b3e93df836fafc2c9f70e1cf6c809a4"
+          },
+          "dependencies_count": 118,
+          "dependency_hashes_verified": true,
+          "recorder": {
+            "status": "PASS",
+            "sha256": "9c24827b32599161ed1dd9e34ad03103353cac6f38d22cff4d7cfdc5a3ecb41c",
+            "job": "_tz_driver.fls",
+            "job_directory": "c:\\users\\admin\\documents\\tikzarium-qa\\native-d2743e0-2d98a6e8\\native-l4v2-ak-optics-64\\run-20270102t081523608z-25500\\webview-profile\\recorder-temp\\.tmpakp1j7\\out",
+            "pdfEvidence": "same-job-pdf-header",
+            "projectInputs": [
+              "AK-F6_4_INDEX.tex",
+              "optics-common.tex"
+            ]
+          }
+        },
+        "AK-F6_4_TILT": {
+          "status": "PASS",
+          "figure_id": "AK-F6_4",
+          "alias": "AK-F6_4_TILT",
+          "mode": "variant",
+          "r4_source_path": "fixtures/AK/F6_4/figure.tex",
+          "canonical_source_sha256": "bbb44f4d9a9a1d94ab6829dfe783b3f60fd63c709cabcb51b5f9c62333e90f33",
+          "artifacts_prefix": "evidence/AK-F6_4_TILT-variant",
+          "open_method": "native-dialog",
+          "open": {
+            "status": "PASS",
+            "studioPid": 8104,
+            "action": "open",
+            "submitted": true,
+            "exe": "tikzarium-studio-tauri.exe",
+            "studioSession": 2,
+            "helperSession": 2,
+            "windowStation": "winsta0",
+            "helperDesktop": "default",
+            "connectionState": "Disconnected",
+            "inputDesktop": null,
+            "foregroundOwnedByStudio": false,
+            "studioVisibleDialogs": [],
+            "filenameCandidatesUnder1148": 1,
+            "verifiedIdOk": true,
+            "filenameMethod": "WM_SETTEXT",
+            "filenameVerified": true,
+            "submitMethod": "WM_COMMAND/IDOK",
+            "dialogClosed": true
+          },
+          "build_retries": [],
+          "source_sha256": "4234ecc1d27ed01b401b0fe897accf5397a2955c63c77d1042fd5737acbc9928",
+          "pdf_sha256": "4214380a936fb087b68d1f4a5f8ea06e123f5bc3b53c21f842c26700cca2f298",
+          "raster_sha256": "91d185f2a02c0cb93aefa8dca6cb6134b5f6cc11267a3d7423acfb9a11dc16bb",
+          "revision": 1,
+          "raster_dimensions": [
+            880,
+            604
+          ],
+          "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #1",
+          "build_ordinal": 3,
+          "engine": "Точный нативный XeLaTeX (MiKTeX-XeTeX 4.18 (MiKTeX 26.5))",
+          "diagnostics": [
+            {
+              "file": null,
+              "line": null,
+              "severity": "warning",
+              "message": "Package shellesc Warning: Shell escape disabled on input line 73."
+            }
+          ],
+          "dependency_sha256": {
+            "optics-common.tex": "ed5002ecb8ad354356d72f8ca52e39c51b3e93df836fafc2c9f70e1cf6c809a4"
+          },
+          "dependencies_count": 118,
+          "dependency_hashes_verified": true,
+          "recorder": {
+            "status": "PASS",
+            "sha256": "4cb3d97e548613ad758c7d4ab10bf419ba2503e7cf608df149c4a694601725c0",
+            "job": "_tz_driver.fls",
+            "job_directory": "c:\\users\\admin\\documents\\tikzarium-qa\\native-d2743e0-2d98a6e8\\native-l4v2-ak-optics-64\\run-20270102t081523608z-25500\\webview-profile\\recorder-temp\\.tmp7greor\\out",
+            "pdfEvidence": "same-job-pdf-header",
+            "projectInputs": [
+              "AK-F6_4_TILT.tex",
+              "optics-common.tex"
+            ]
+          }
+        }
+      },
+      "platform": {
+        "os": "Microsoft Windows 11 Pro",
+        "build": "26200",
+        "webview": "Edg/159.0.4402.78",
+        "pid": 8104
+      }
+    },
+    "proofs/run-5.zip": {
+      "source_file": "proof-native-d2743e0-2d98a6e8-l4p-ak-optics-65.zip",
+      "sha256": "9d226aa24f596d3a5ee307348be435aaa7b9d8fed8cf4dd021dcc61c2ace3f9c",
+      "fixture_aliases": [
+        "AK-F6_5_THICK",
+        "AK-F6_5_INDEX"
+      ],
+      "open_method": "staged-picker-path-only",
+      "cases": {
+        "AK-F6_5_THICK": {
+          "status": "PASS",
+          "figure_id": "AK-F6_5",
+          "alias": "AK-F6_5_THICK",
+          "mode": "variant",
+          "r4_source_path": "fixtures/AK/F6_5/figure.tex",
+          "canonical_source_sha256": "d6beb75c26e1ed17a9630b78c3e3c81463c9bc55c38454572fbec8235670887c",
+          "artifacts_prefix": "evidence/AK-F6_5_THICK-variant",
+          "open_method": "staged-picker-path-only",
+          "open": {
+            "method": "staged-picker-path-only",
+            "pickerCommand": "plugin:dialog|open",
+            "stagedPath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4p-ak-optics-65\\run-20270102T082538352Z-21496\\projects\\AK-F6_5_THICK\\AK-F6_5_THICK.tex",
+            "injectedPickerResults": 1,
+            "observedNativeOpens": 1,
+            "studioPid": 24564,
+            "nativeOpen": {
+              "command": "tz_open_document",
+              "responseStatus": 200,
+              "responseKind": "ok",
+              "requestedPath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4p-ak-optics-65\\run-20270102T082538352Z-21496\\projects\\AK-F6_5_THICK\\AK-F6_5_THICK.tex",
+              "requestedDocId": "native-1798878346134",
+              "responsePath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4p-ak-optics-65\\run-20270102T082538352Z-21496\\projects\\AK-F6_5_THICK\\AK-F6_5_THICK.tex",
+              "sourceSha256": "bd507ab74c671f15d8c8ebc9cf2b0803892d9fd20345e96bbbb1e03e61a8c12f",
+              "responseDocId": "native-1798878346134",
+              "filename": "AK-F6_5_THICK.tex",
+              "lineEnding": "LF"
+            },
+            "error": null
+          },
+          "build_retries": [],
+          "source_sha256": "bd507ab74c671f15d8c8ebc9cf2b0803892d9fd20345e96bbbb1e03e61a8c12f",
+          "pdf_sha256": "9fbcca5145bcfda915ed1f0620544391bba04be9ed007960a923fa87d4e6cea0",
+          "raster_sha256": "4940be673022603f941cb2f31af0d53f69281fa4139e59ae6e88ae706eefb037",
+          "revision": 1,
+          "raster_dimensions": [
+            991,
+            405
+          ],
+          "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #1",
+          "build_ordinal": 1,
+          "engine": "Точный нативный XeLaTeX (MiKTeX-XeTeX 4.18 (MiKTeX 26.5))",
+          "diagnostics": [
+            {
+              "file": null,
+              "line": null,
+              "severity": "warning",
+              "message": "Package shellesc Warning: Shell escape disabled on input line 73."
+            }
+          ],
+          "dependency_sha256": {
+            "optics-common.tex": "ed5002ecb8ad354356d72f8ca52e39c51b3e93df836fafc2c9f70e1cf6c809a4"
+          },
+          "dependencies_count": 118,
+          "dependency_hashes_verified": true,
+          "recorder": {
+            "status": "PASS",
+            "sha256": "a1d52a98a9c0ba5cad5d7cc8ff2867ab6935017d5b6b85b198dfd60a257883f4",
+            "job": "_tz_driver.fls",
+            "job_directory": "c:\\users\\admin\\documents\\tikzarium-qa\\native-d2743e0-2d98a6e8\\native-l4p-ak-optics-65\\run-20270102t082538352z-21496\\webview-profile\\recorder-temp\\.tmpcugrxs\\out",
+            "pdfEvidence": "same-job-pdf-header",
+            "projectInputs": [
+              "AK-F6_5_THICK.tex",
+              "optics-common.tex"
+            ]
+          }
+        },
+        "AK-F6_5_INDEX": {
+          "status": "PASS",
+          "figure_id": "AK-F6_5",
+          "alias": "AK-F6_5_INDEX",
+          "mode": "variant",
+          "r4_source_path": "fixtures/AK/F6_5/figure.tex",
+          "canonical_source_sha256": "d6beb75c26e1ed17a9630b78c3e3c81463c9bc55c38454572fbec8235670887c",
+          "artifacts_prefix": "evidence/AK-F6_5_INDEX-variant",
+          "open_method": "staged-picker-path-only",
+          "open": {
+            "method": "staged-picker-path-only",
+            "pickerCommand": "plugin:dialog|open",
+            "stagedPath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4p-ak-optics-65\\run-20270102T082538352Z-21496\\projects\\AK-F6_5_INDEX\\AK-F6_5_INDEX.tex",
+            "injectedPickerResults": 1,
+            "observedNativeOpens": 1,
+            "studioPid": 24564,
+            "nativeOpen": {
+              "command": "tz_open_document",
+              "responseStatus": 200,
+              "responseKind": "ok",
+              "requestedPath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4p-ak-optics-65\\run-20270102T082538352Z-21496\\projects\\AK-F6_5_INDEX\\AK-F6_5_INDEX.tex",
+              "requestedDocId": "native-1798878368687",
+              "responsePath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4p-ak-optics-65\\run-20270102T082538352Z-21496\\projects\\AK-F6_5_INDEX\\AK-F6_5_INDEX.tex",
+              "sourceSha256": "9f27e02dd56d4d96c9f24ce62b0b16f29d63f5b531cd9ab82f9a2de32f9b48ee",
+              "responseDocId": "native-1798878368687",
+              "filename": "AK-F6_5_INDEX.tex",
+              "lineEnding": "LF"
+            },
+            "error": null
+          },
+          "build_retries": [],
+          "source_sha256": "9f27e02dd56d4d96c9f24ce62b0b16f29d63f5b531cd9ab82f9a2de32f9b48ee",
+          "pdf_sha256": "86224d8f736f6b38a72beae7534954b376d381a7f9714b42c120cda0bc99533b",
+          "raster_sha256": "5822c914ae4ce0325086c368ce2192faed36ef16e9cc8764562f7eabbffd1a9f",
+          "revision": 1,
+          "raster_dimensions": [
+            991,
+            405
+          ],
+          "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #1",
+          "build_ordinal": 2,
+          "engine": "Точный нативный XeLaTeX (MiKTeX-XeTeX 4.18 (MiKTeX 26.5))",
+          "diagnostics": [
+            {
+              "file": null,
+              "line": null,
+              "severity": "warning",
+              "message": "Package shellesc Warning: Shell escape disabled on input line 73."
+            }
+          ],
+          "dependency_sha256": {
+            "optics-common.tex": "ed5002ecb8ad354356d72f8ca52e39c51b3e93df836fafc2c9f70e1cf6c809a4"
+          },
+          "dependencies_count": 118,
+          "dependency_hashes_verified": true,
+          "recorder": {
+            "status": "PASS",
+            "sha256": "669a8942e3b3bb19c21a4e8c419b7d5719a7c668f4d71b94d9c0afee7c1cb282",
+            "job": "_tz_driver.fls",
+            "job_directory": "c:\\users\\admin\\documents\\tikzarium-qa\\native-d2743e0-2d98a6e8\\native-l4p-ak-optics-65\\run-20270102t082538352z-21496\\webview-profile\\recorder-temp\\.tmpe4q0cq\\out",
+            "pdfEvidence": "same-job-pdf-header",
+            "projectInputs": [
+              "AK-F6_5_INDEX.tex",
+              "optics-common.tex"
+            ]
+          }
+        }
+      },
+      "platform": {
+        "os": "Microsoft Windows 11 Pro",
+        "build": "26200",
+        "webview": "Edg/159.0.4402.78",
+        "pid": 24564
+      }
+    },
+    "proofs/run-6.zip": {
+      "source_file": "proof-native-d2743e0-2d98a6e8-l4rr-sv-floor-a.zip",
+      "sha256": "47199205ef560915c35fffaa0e126629d0f02bec4487cd6c66c2cc7cec3fb014",
+      "fixture_aliases": [
+        "SV-006_FLOOR_A_BASELINE",
+        "SV-006_FLOOR_A_FLOOR_LINE",
+        "SV-006_FLOOR_A_CURVE_A"
+      ],
+      "open_method": "staged-picker-path-only",
+      "cases": {
+        "SV-006_FLOOR_A_BASELINE": {
+          "status": "PASS",
+          "figure_id": "SV-006",
+          "alias": "SV-006_FLOOR_A_BASELINE",
+          "mode": "variant",
+          "r4_source_path": "fixtures/SR/SV-006/figure.tex",
+          "canonical_source_sha256": "ccded037c530b5c5e83569194da9473cce4ba9bfab3994325886f717a12e57ef",
+          "artifacts_prefix": "evidence/SV-006_FLOOR_A_BASELINE-variant",
+          "open_method": "staged-picker-path-only",
+          "open": {
+            "method": "staged-picker-path-only",
+            "pickerCommand": "plugin:dialog|open",
+            "stagedPath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4rr-sv-floor-a\\run-20270102T083734205Z-16412\\projects\\SV-006_FLOOR_A_BASELINE\\SV-006_FLOOR_A_BASELINE.tex",
+            "injectedPickerResults": 1,
+            "observedNativeOpens": 1,
+            "studioPid": 25948,
+            "nativeOpen": {
+              "command": "tz_open_document",
+              "responseStatus": 200,
+              "responseKind": "ok",
+              "requestedPath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4rr-sv-floor-a\\run-20270102T083734205Z-16412\\projects\\SV-006_FLOOR_A_BASELINE\\SV-006_FLOOR_A_BASELINE.tex",
+              "requestedDocId": "native-1798879068812",
+              "responsePath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4rr-sv-floor-a\\run-20270102T083734205Z-16412\\projects\\SV-006_FLOOR_A_BASELINE\\SV-006_FLOOR_A_BASELINE.tex",
+              "sourceSha256": "aed6255533356aae021099bc432668b65c1e0a48378cf65d555292ad5c21370b",
+              "responseDocId": "native-1798879068812",
+              "filename": "SV-006_FLOOR_A_BASELINE.tex",
+              "lineEnding": "LF"
+            },
+            "error": null
+          },
+          "build_retries": [],
+          "source_sha256": "aed6255533356aae021099bc432668b65c1e0a48378cf65d555292ad5c21370b",
+          "pdf_sha256": "a29f1975e1bb576ade88196fa8da0e0c896d76382a7fc058a45929a56eb109b4",
+          "raster_sha256": "735335464c8a347fc63227e80b93c88242ffc22e5286f3bf04eeaba3e27f64c1",
+          "revision": 1,
+          "raster_dimensions": [
+            531,
+            248
+          ],
+          "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #1",
+          "build_ordinal": 1,
+          "engine": "Точный нативный XeLaTeX (MiKTeX-XeTeX 4.18 (MiKTeX 26.5))",
+          "diagnostics": [
+            {
+              "file": null,
+              "line": null,
+              "severity": "warning",
+              "message": "Package shellesc Warning: Shell escape disabled on input line 73."
+            },
+            {
+              "file": null,
+              "line": null,
+              "severity": "warning",
+              "message": "Package inputenc Warning: inputenc package ignored with utf8 based engines."
+            },
+            {
+              "file": null,
+              "line": null,
+              "severity": "warning",
+              "message": "Missing character: There is no ; in font nullfont!"
+            },
+            {
+              "file": null,
+              "line": null,
+              "severity": "warning",
+              "message": "Missing character: There is no ; in font nullfont!"
+            }
+          ],
+          "dependency_sha256": {},
+          "dependencies_count": 176,
+          "dependency_hashes_verified": true,
+          "recorder": {
+            "status": "PASS",
+            "sha256": "e9e58f44dfb6de0e88164cf78144dc6c725574983c8be4c53acb6ec85194d15b",
+            "job": "_tz_driver.fls",
+            "job_directory": "c:\\users\\admin\\documents\\tikzarium-qa\\native-d2743e0-2d98a6e8\\native-l4rr-sv-floor-a\\run-20270102t083734205z-16412\\webview-profile\\recorder-temp\\.tmp8zrthm\\out",
+            "pdfEvidence": "same-job-pdf-header",
+            "projectInputs": [
+              "SV-006_FLOOR_A_BASELINE.tex"
+            ]
+          }
+        },
+        "SV-006_FLOOR_A_FLOOR_LINE": {
+          "status": "PASS",
+          "figure_id": "SV-006",
+          "alias": "SV-006_FLOOR_A_FLOOR_LINE",
+          "mode": "variant",
+          "r4_source_path": "fixtures/SR/SV-006/figure.tex",
+          "canonical_source_sha256": "ccded037c530b5c5e83569194da9473cce4ba9bfab3994325886f717a12e57ef",
+          "artifacts_prefix": "evidence/SV-006_FLOOR_A_FLOOR_LINE-variant",
+          "open_method": "staged-picker-path-only",
+          "open": {
+            "method": "staged-picker-path-only",
+            "pickerCommand": "plugin:dialog|open",
+            "stagedPath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4rr-sv-floor-a\\run-20270102T083734205Z-16412\\projects\\SV-006_FLOOR_A_FLOOR_LINE\\SV-006_FLOOR_A_FLOOR_LINE.tex",
+            "injectedPickerResults": 1,
+            "observedNativeOpens": 1,
+            "studioPid": 25948,
+            "nativeOpen": {
+              "command": "tz_open_document",
+              "responseStatus": 200,
+              "responseKind": "ok",
+              "requestedPath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4rr-sv-floor-a\\run-20270102T083734205Z-16412\\projects\\SV-006_FLOOR_A_FLOOR_LINE\\SV-006_FLOOR_A_FLOOR_LINE.tex",
+              "requestedDocId": "native-1798879085309",
+              "responsePath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4rr-sv-floor-a\\run-20270102T083734205Z-16412\\projects\\SV-006_FLOOR_A_FLOOR_LINE\\SV-006_FLOOR_A_FLOOR_LINE.tex",
+              "sourceSha256": "06b5b21864b6fe319ac86cd0aea3478c6d3e172483456614138096772f1eb289",
+              "responseDocId": "native-1798879085309",
+              "filename": "SV-006_FLOOR_A_FLOOR_LINE.tex",
+              "lineEnding": "LF"
+            },
+            "error": null
+          },
+          "build_retries": [],
+          "source_sha256": "06b5b21864b6fe319ac86cd0aea3478c6d3e172483456614138096772f1eb289",
+          "pdf_sha256": "a28be888de61e524cc5f0e30e258f1a198bb5360179c03f26f5d95813d8b2c12",
+          "raster_sha256": "58e6d5d162f24b940e809236d21960c09d598ab6f833fa80fd06251b226a96d6",
+          "revision": 1,
+          "raster_dimensions": [
+            531,
+            248
+          ],
+          "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #1",
+          "build_ordinal": 2,
+          "engine": "Точный нативный XeLaTeX (MiKTeX-XeTeX 4.18 (MiKTeX 26.5))",
+          "diagnostics": [
+            {
+              "file": null,
+              "line": null,
+              "severity": "warning",
+              "message": "Package shellesc Warning: Shell escape disabled on input line 73."
+            },
+            {
+              "file": null,
+              "line": null,
+              "severity": "warning",
+              "message": "Package inputenc Warning: inputenc package ignored with utf8 based engines."
+            },
+            {
+              "file": null,
+              "line": null,
+              "severity": "warning",
+              "message": "Missing character: There is no ; in font nullfont!"
+            },
+            {
+              "file": null,
+              "line": null,
+              "severity": "warning",
+              "message": "Missing character: There is no ; in font nullfont!"
+            }
+          ],
+          "dependency_sha256": {},
+          "dependencies_count": 176,
+          "dependency_hashes_verified": true,
+          "recorder": {
+            "status": "PASS",
+            "sha256": "9d51b4814638a24ea884cd6ab45990524e9f2ec8bca3fd8aa76ea3ceb52e0f94",
+            "job": "_tz_driver.fls",
+            "job_directory": "c:\\users\\admin\\documents\\tikzarium-qa\\native-d2743e0-2d98a6e8\\native-l4rr-sv-floor-a\\run-20270102t083734205z-16412\\webview-profile\\recorder-temp\\.tmponxd6y\\out",
+            "pdfEvidence": "same-job-pdf-header",
+            "projectInputs": [
+              "SV-006_FLOOR_A_FLOOR_LINE.tex"
+            ]
+          }
+        },
+        "SV-006_FLOOR_A_CURVE_A": {
+          "status": "PASS",
+          "figure_id": "SV-006",
+          "alias": "SV-006_FLOOR_A_CURVE_A",
+          "mode": "variant",
+          "r4_source_path": "fixtures/SR/SV-006/figure.tex",
+          "canonical_source_sha256": "ccded037c530b5c5e83569194da9473cce4ba9bfab3994325886f717a12e57ef",
+          "artifacts_prefix": "evidence/SV-006_FLOOR_A_CURVE_A-variant",
+          "open_method": "staged-picker-path-only",
+          "open": {
+            "method": "staged-picker-path-only",
+            "pickerCommand": "plugin:dialog|open",
+            "stagedPath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4rr-sv-floor-a\\run-20270102T083734205Z-16412\\projects\\SV-006_FLOOR_A_CURVE_A\\SV-006_FLOOR_A_CURVE_A.tex",
+            "injectedPickerResults": 1,
+            "observedNativeOpens": 1,
+            "studioPid": 25948,
+            "nativeOpen": {
+              "command": "tz_open_document",
+              "responseStatus": 200,
+              "responseKind": "ok",
+              "requestedPath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4rr-sv-floor-a\\run-20270102T083734205Z-16412\\projects\\SV-006_FLOOR_A_CURVE_A\\SV-006_FLOOR_A_CURVE_A.tex",
+              "requestedDocId": "native-1798879098026",
+              "responsePath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4rr-sv-floor-a\\run-20270102T083734205Z-16412\\projects\\SV-006_FLOOR_A_CURVE_A\\SV-006_FLOOR_A_CURVE_A.tex",
+              "sourceSha256": "e744a087c0b8e52608f57ce2c566afafc0565592d5d2b4b21042b864094b0a4d",
+              "responseDocId": "native-1798879098026",
+              "filename": "SV-006_FLOOR_A_CURVE_A.tex",
+              "lineEnding": "LF"
+            },
+            "error": null
+          },
+          "build_retries": [],
+          "source_sha256": "e744a087c0b8e52608f57ce2c566afafc0565592d5d2b4b21042b864094b0a4d",
+          "pdf_sha256": "28e1717103a98b8ce5c032b87897dad7236c6a35c06cae6f385b0a88168810b4",
+          "raster_sha256": "5e375764976b3de7cd0ebf4d973e0cf790b226ff26afd5d97a85bb5db30670fb",
+          "revision": 1,
+          "raster_dimensions": [
+            531,
+            248
+          ],
+          "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #1",
+          "build_ordinal": 3,
+          "engine": "Точный нативный XeLaTeX (MiKTeX-XeTeX 4.18 (MiKTeX 26.5))",
+          "diagnostics": [
+            {
+              "file": null,
+              "line": null,
+              "severity": "warning",
+              "message": "Package shellesc Warning: Shell escape disabled on input line 73."
+            },
+            {
+              "file": null,
+              "line": null,
+              "severity": "warning",
+              "message": "Package inputenc Warning: inputenc package ignored with utf8 based engines."
+            },
+            {
+              "file": null,
+              "line": null,
+              "severity": "warning",
+              "message": "Missing character: There is no ; in font nullfont!"
+            },
+            {
+              "file": null,
+              "line": null,
+              "severity": "warning",
+              "message": "Missing character: There is no ; in font nullfont!"
+            }
+          ],
+          "dependency_sha256": {},
+          "dependencies_count": 176,
+          "dependency_hashes_verified": true,
+          "recorder": {
+            "status": "PASS",
+            "sha256": "4ca07d3d9209024d1fdbae86ef1a3e497cd8a86012bf7ffefca3959e6cf56ddc",
+            "job": "_tz_driver.fls",
+            "job_directory": "c:\\users\\admin\\documents\\tikzarium-qa\\native-d2743e0-2d98a6e8\\native-l4rr-sv-floor-a\\run-20270102t083734205z-16412\\webview-profile\\recorder-temp\\.tmpehfihn\\out",
+            "pdfEvidence": "same-job-pdf-header",
+            "projectInputs": [
+              "SV-006_FLOOR_A_CURVE_A.tex"
+            ]
+          }
+        }
+      },
+      "platform": {
+        "os": "Microsoft Windows 11 Pro",
+        "build": "26200",
+        "webview": "Edg/159.0.4402.78",
+        "pid": 25948
+      }
+    },
+    "proofs/run-7.zip": {
+      "source_file": "proof-native-d2743e0-2d98a6e8-l4p-sv-ceil-b.zip",
+      "sha256": "26374f13210f6220bc08cdb7ca779fc530034a44a6e6c73c8da9cd3bdbc0edc6",
+      "fixture_aliases": [
+        "SV-006_CEIL_B_BASELINE",
+        "SV-006_CEIL_B_CEIL_LINE",
+        "SV-006_CEIL_B_CURVE_B"
+      ],
+      "open_method": "staged-picker-path-only",
+      "cases": {
+        "SV-006_CEIL_B_BASELINE": {
+          "status": "PASS",
+          "figure_id": "SV-006",
+          "alias": "SV-006_CEIL_B_BASELINE",
+          "mode": "variant",
+          "r4_source_path": "fixtures/SR/SV-006/figure.tex",
+          "canonical_source_sha256": "ccded037c530b5c5e83569194da9473cce4ba9bfab3994325886f717a12e57ef",
+          "artifacts_prefix": "evidence/SV-006_CEIL_B_BASELINE-variant",
+          "open_method": "staged-picker-path-only",
+          "open": {
+            "method": "staged-picker-path-only",
+            "pickerCommand": "plugin:dialog|open",
+            "stagedPath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4p-sv-ceil-b\\run-20270102T083012477Z-25576\\projects\\SV-006_CEIL_B_BASELINE\\SV-006_CEIL_B_BASELINE.tex",
+            "injectedPickerResults": 1,
+            "observedNativeOpens": 1,
+            "studioPid": 10568,
+            "nativeOpen": {
+              "command": "tz_open_document",
+              "responseStatus": 200,
+              "responseKind": "ok",
+              "requestedPath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4p-sv-ceil-b\\run-20270102T083012477Z-25576\\projects\\SV-006_CEIL_B_BASELINE\\SV-006_CEIL_B_BASELINE.tex",
+              "requestedDocId": "native-1798878632623",
+              "responsePath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4p-sv-ceil-b\\run-20270102T083012477Z-25576\\projects\\SV-006_CEIL_B_BASELINE\\SV-006_CEIL_B_BASELINE.tex",
+              "sourceSha256": "3c583339a9d4218e6852cbbe25e2a2a11c3f9c1831b15499b9885619c1897ba0",
+              "responseDocId": "native-1798878632623",
+              "filename": "SV-006_CEIL_B_BASELINE.tex",
+              "lineEnding": "LF"
+            },
+            "error": null
+          },
+          "build_retries": [],
+          "source_sha256": "3c583339a9d4218e6852cbbe25e2a2a11c3f9c1831b15499b9885619c1897ba0",
+          "pdf_sha256": "83017e220401c271f3b32844fa2a68a65f5535bd6c97e3922597d5e363b5188b",
+          "raster_sha256": "9853a45b83f3a74c63257136e8fd54bf5523851f4486954c1fc15ddc63012627",
+          "revision": 1,
+          "raster_dimensions": [
+            531,
+            248
+          ],
+          "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #1",
+          "build_ordinal": 1,
+          "engine": "Точный нативный XeLaTeX (MiKTeX-XeTeX 4.18 (MiKTeX 26.5))",
+          "diagnostics": [
+            {
+              "file": null,
+              "line": null,
+              "severity": "warning",
+              "message": "Package shellesc Warning: Shell escape disabled on input line 73."
+            },
+            {
+              "file": null,
+              "line": null,
+              "severity": "warning",
+              "message": "Package inputenc Warning: inputenc package ignored with utf8 based engines."
+            },
+            {
+              "file": null,
+              "line": null,
+              "severity": "warning",
+              "message": "Missing character: There is no ; in font nullfont!"
+            },
+            {
+              "file": null,
+              "line": null,
+              "severity": "warning",
+              "message": "Missing character: There is no ; in font nullfont!"
+            }
+          ],
+          "dependency_sha256": {},
+          "dependencies_count": 176,
+          "dependency_hashes_verified": true,
+          "recorder": {
+            "status": "PASS",
+            "sha256": "617b2cd4a1429e6e6857208afbe7c2eddd1b8e1fe244f71b0729fba5b121f923",
+            "job": "_tz_driver.fls",
+            "job_directory": "c:\\users\\admin\\documents\\tikzarium-qa\\native-d2743e0-2d98a6e8\\native-l4p-sv-ceil-b\\run-20270102t083012477z-25576\\webview-profile\\recorder-temp\\.tmpiscxc7\\out",
+            "pdfEvidence": "same-job-pdf-header",
+            "projectInputs": [
+              "SV-006_CEIL_B_BASELINE.tex"
+            ]
+          }
+        },
+        "SV-006_CEIL_B_CEIL_LINE": {
+          "status": "PASS",
+          "figure_id": "SV-006",
+          "alias": "SV-006_CEIL_B_CEIL_LINE",
+          "mode": "variant",
+          "r4_source_path": "fixtures/SR/SV-006/figure.tex",
+          "canonical_source_sha256": "ccded037c530b5c5e83569194da9473cce4ba9bfab3994325886f717a12e57ef",
+          "artifacts_prefix": "evidence/SV-006_CEIL_B_CEIL_LINE-variant",
+          "open_method": "staged-picker-path-only",
+          "open": {
+            "method": "staged-picker-path-only",
+            "pickerCommand": "plugin:dialog|open",
+            "stagedPath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4p-sv-ceil-b\\run-20270102T083012477Z-25576\\projects\\SV-006_CEIL_B_CEIL_LINE\\SV-006_CEIL_B_CEIL_LINE.tex",
+            "injectedPickerResults": 1,
+            "observedNativeOpens": 1,
+            "studioPid": 10568,
+            "nativeOpen": {
+              "command": "tz_open_document",
+              "responseStatus": 200,
+              "responseKind": "ok",
+              "requestedPath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4p-sv-ceil-b\\run-20270102T083012477Z-25576\\projects\\SV-006_CEIL_B_CEIL_LINE\\SV-006_CEIL_B_CEIL_LINE.tex",
+              "requestedDocId": "native-1798878666616",
+              "responsePath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4p-sv-ceil-b\\run-20270102T083012477Z-25576\\projects\\SV-006_CEIL_B_CEIL_LINE\\SV-006_CEIL_B_CEIL_LINE.tex",
+              "sourceSha256": "e0ff090f074c618ff1ae432c7881ab774195fafb5c132f2d1e4f56db3d93aace",
+              "responseDocId": "native-1798878666616",
+              "filename": "SV-006_CEIL_B_CEIL_LINE.tex",
+              "lineEnding": "LF"
+            },
+            "error": null
+          },
+          "build_retries": [],
+          "source_sha256": "e0ff090f074c618ff1ae432c7881ab774195fafb5c132f2d1e4f56db3d93aace",
+          "pdf_sha256": "34d25603475a3a1b5ed95f607a688f1c15bbedc5362ebe1d9d5d272fb66e2420",
+          "raster_sha256": "a7e699d8eb746775746b59283335e2d9e5a8611a6163409ed7069046038c2ead",
+          "revision": 1,
+          "raster_dimensions": [
+            531,
+            248
+          ],
+          "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #1",
+          "build_ordinal": 2,
+          "engine": "Точный нативный XeLaTeX (MiKTeX-XeTeX 4.18 (MiKTeX 26.5))",
+          "diagnostics": [
+            {
+              "file": null,
+              "line": null,
+              "severity": "warning",
+              "message": "Package shellesc Warning: Shell escape disabled on input line 73."
+            },
+            {
+              "file": null,
+              "line": null,
+              "severity": "warning",
+              "message": "Package inputenc Warning: inputenc package ignored with utf8 based engines."
+            },
+            {
+              "file": null,
+              "line": null,
+              "severity": "warning",
+              "message": "Missing character: There is no ; in font nullfont!"
+            },
+            {
+              "file": null,
+              "line": null,
+              "severity": "warning",
+              "message": "Missing character: There is no ; in font nullfont!"
+            }
+          ],
+          "dependency_sha256": {},
+          "dependencies_count": 176,
+          "dependency_hashes_verified": true,
+          "recorder": {
+            "status": "PASS",
+            "sha256": "d3a8c236785e6a83cfcae4cd433f8cbfb2821b3f8e5160e56b0954ea3be85474",
+            "job": "_tz_driver.fls",
+            "job_directory": "c:\\users\\admin\\documents\\tikzarium-qa\\native-d2743e0-2d98a6e8\\native-l4p-sv-ceil-b\\run-20270102t083012477z-25576\\webview-profile\\recorder-temp\\.tmpqizcri\\out",
+            "pdfEvidence": "same-job-pdf-header",
+            "projectInputs": [
+              "SV-006_CEIL_B_CEIL_LINE.tex"
+            ]
+          }
+        },
+        "SV-006_CEIL_B_CURVE_B": {
+          "status": "PASS",
+          "figure_id": "SV-006",
+          "alias": "SV-006_CEIL_B_CURVE_B",
+          "mode": "variant",
+          "r4_source_path": "fixtures/SR/SV-006/figure.tex",
+          "canonical_source_sha256": "ccded037c530b5c5e83569194da9473cce4ba9bfab3994325886f717a12e57ef",
+          "artifacts_prefix": "evidence/SV-006_CEIL_B_CURVE_B-variant",
+          "open_method": "staged-picker-path-only",
+          "open": {
+            "method": "staged-picker-path-only",
+            "pickerCommand": "plugin:dialog|open",
+            "stagedPath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4p-sv-ceil-b\\run-20270102T083012477Z-25576\\projects\\SV-006_CEIL_B_CURVE_B\\SV-006_CEIL_B_CURVE_B.tex",
+            "injectedPickerResults": 1,
+            "observedNativeOpens": 1,
+            "studioPid": 10568,
+            "nativeOpen": {
+              "command": "tz_open_document",
+              "responseStatus": 200,
+              "responseKind": "ok",
+              "requestedPath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4p-sv-ceil-b\\run-20270102T083012477Z-25576\\projects\\SV-006_CEIL_B_CURVE_B\\SV-006_CEIL_B_CURVE_B.tex",
+              "requestedDocId": "native-1798878681067",
+              "responsePath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4p-sv-ceil-b\\run-20270102T083012477Z-25576\\projects\\SV-006_CEIL_B_CURVE_B\\SV-006_CEIL_B_CURVE_B.tex",
+              "sourceSha256": "daa03eae7919e155f515061523f6701e669c89c83328b29dc59446773afd4318",
+              "responseDocId": "native-1798878681067",
+              "filename": "SV-006_CEIL_B_CURVE_B.tex",
+              "lineEnding": "LF"
+            },
+            "error": null
+          },
+          "build_retries": [],
+          "source_sha256": "daa03eae7919e155f515061523f6701e669c89c83328b29dc59446773afd4318",
+          "pdf_sha256": "c3f7acae98f7ac298520240a60b3b3eb4b9d89ecdeea2b838d71a07015d9f715",
+          "raster_sha256": "4e5c82e45c713bc1da2a36709418e006f1f95f76255b5865b2d2bcda37d93f64",
+          "revision": 1,
+          "raster_dimensions": [
+            531,
+            248
+          ],
+          "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #1",
+          "build_ordinal": 3,
+          "engine": "Точный нативный XeLaTeX (MiKTeX-XeTeX 4.18 (MiKTeX 26.5))",
+          "diagnostics": [
+            {
+              "file": null,
+              "line": null,
+              "severity": "warning",
+              "message": "Package shellesc Warning: Shell escape disabled on input line 73."
+            },
+            {
+              "file": null,
+              "line": null,
+              "severity": "warning",
+              "message": "Package inputenc Warning: inputenc package ignored with utf8 based engines."
+            },
+            {
+              "file": null,
+              "line": null,
+              "severity": "warning",
+              "message": "Missing character: There is no ; in font nullfont!"
+            },
+            {
+              "file": null,
+              "line": null,
+              "severity": "warning",
+              "message": "Missing character: There is no ; in font nullfont!"
+            }
+          ],
+          "dependency_sha256": {},
+          "dependencies_count": 176,
+          "dependency_hashes_verified": true,
+          "recorder": {
+            "status": "PASS",
+            "sha256": "7ca7d8026abc9a2403bbc1fb1117c887a3f950f230ad895366550a011f6a2ec2",
+            "job": "_tz_driver.fls",
+            "job_directory": "c:\\users\\admin\\documents\\tikzarium-qa\\native-d2743e0-2d98a6e8\\native-l4p-sv-ceil-b\\run-20270102t083012477z-25576\\webview-profile\\recorder-temp\\.tmpz2ybau\\out",
+            "pdfEvidence": "same-job-pdf-header",
+            "projectInputs": [
+              "SV-006_CEIL_B_CURVE_B.tex"
+            ]
+          }
+        }
+      },
+      "platform": {
+        "os": "Microsoft Windows 11 Pro",
+        "build": "26200",
+        "webview": "Edg/159.0.4402.78",
+        "pid": 10568
+      }
+    },
+    "proofs/run-8.zip": {
+      "source_file": "proof-native-d2743e0-2d98a6e8-l4p-sv-xaxis-s.zip",
+      "sha256": "9d7ef33e3012c7b27ff85ccde91b96a3fde0412a7ccd2efe6fb219cd5330773a",
+      "fixture_aliases": [
+        "SV-027_XAXIS_S_BASELINE",
+        "SV-027_XAXIS_S_XAXIS",
+        "SV-027_XAXIS_S_CURVE_S"
+      ],
+      "open_method": "staged-picker-path-only",
+      "cases": {
+        "SV-027_XAXIS_S_BASELINE": {
+          "status": "PASS",
+          "figure_id": "SV-027",
+          "alias": "SV-027_XAXIS_S_BASELINE",
+          "mode": "variant",
+          "r4_source_path": "fixtures/SR/SV-027/figure.tex",
+          "canonical_source_sha256": "da6a5712ab4cdd6949b55ac0cb05571e96418c47fca4398208b931921c3ac608",
+          "artifacts_prefix": "evidence/SV-027_XAXIS_S_BASELINE-variant",
+          "open_method": "staged-picker-path-only",
+          "open": {
+            "method": "staged-picker-path-only",
+            "pickerCommand": "plugin:dialog|open",
+            "stagedPath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4p-sv-xaxis-s\\run-20270102T083207776Z-160\\projects\\SV-027_XAXIS_S_BASELINE\\SV-027_XAXIS_S_BASELINE.tex",
+            "injectedPickerResults": 1,
+            "observedNativeOpens": 1,
+            "studioPid": 8632,
+            "nativeOpen": {
+              "command": "tz_open_document",
+              "responseStatus": 200,
+              "responseKind": "ok",
+              "requestedPath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4p-sv-xaxis-s\\run-20270102T083207776Z-160\\projects\\SV-027_XAXIS_S_BASELINE\\SV-027_XAXIS_S_BASELINE.tex",
+              "requestedDocId": "native-1798878739395",
+              "responsePath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4p-sv-xaxis-s\\run-20270102T083207776Z-160\\projects\\SV-027_XAXIS_S_BASELINE\\SV-027_XAXIS_S_BASELINE.tex",
+              "sourceSha256": "b483b7b241fc89181234d18a1871831280287809dfd11a19a144a92bedcf1e5e",
+              "responseDocId": "native-1798878739395",
+              "filename": "SV-027_XAXIS_S_BASELINE.tex",
+              "lineEnding": "LF"
+            },
+            "error": null
+          },
+          "build_retries": [],
+          "source_sha256": "b483b7b241fc89181234d18a1871831280287809dfd11a19a144a92bedcf1e5e",
+          "pdf_sha256": "90fd8f81ed69b55f8c463eea21c04c301b5b916fa1d49fe258c0b66007796053",
+          "raster_sha256": "7a65a79131dfe4e8a5db1bcb1b3acb065047839862777b569c70e7b3afc885d8",
+          "revision": 1,
+          "raster_dimensions": [
+            508,
+            237
+          ],
+          "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #1",
+          "build_ordinal": 1,
+          "engine": "Точный нативный XeLaTeX (MiKTeX-XeTeX 4.18 (MiKTeX 26.5))",
+          "diagnostics": [
+            {
+              "file": null,
+              "line": null,
+              "severity": "warning",
+              "message": "Package shellesc Warning: Shell escape disabled on input line 73."
+            },
+            {
+              "file": null,
+              "line": null,
+              "severity": "warning",
+              "message": "Package inputenc Warning: inputenc package ignored with utf8 based engines."
+            },
+            {
+              "file": null,
+              "line": null,
+              "severity": "warning",
+              "message": "Missing character: There is no ; in font nullfont!"
+            },
+            {
+              "file": null,
+              "line": null,
+              "severity": "warning",
+              "message": "Missing character: There is no ; in font nullfont!"
+            },
+            {
+              "file": null,
+              "line": null,
+              "severity": "warning",
+              "message": "Missing character: There is no ; in font nullfont!"
+            },
+            {
+              "file": null,
+              "line": null,
+              "severity": "warning",
+              "message": "Missing character: There is no ; in font nullfont!"
+            },
+            {
+              "file": null,
+              "line": null,
+              "severity": "warning",
+              "message": "Missing character: There is no ; in font nullfont!"
+            },
+            {
+              "file": null,
+              "line": null,
+              "severity": "warning",
+              "message": "Missing character: There is no ; in font nullfont!"
+            },
+            {
+              "file": null,
+              "line": null,
+              "severity": "warning",
+              "message": "Missing character: There is no ; in font nullfont!"
+            }
+          ],
+          "dependency_sha256": {},
+          "dependencies_count": 176,
+          "dependency_hashes_verified": true,
+          "recorder": {
+            "status": "PASS",
+            "sha256": "dc8e04383c91e3ce98ce7a058ead4b9a16204f943aa7b8d4ab75e5a52babbf4e",
+            "job": "_tz_driver.fls",
+            "job_directory": "c:\\users\\admin\\documents\\tikzarium-qa\\native-d2743e0-2d98a6e8\\native-l4p-sv-xaxis-s\\run-20270102t083207776z-160\\webview-profile\\recorder-temp\\.tmp1uhugn\\out",
+            "pdfEvidence": "same-job-pdf-header",
+            "projectInputs": [
+              "SV-027_XAXIS_S_BASELINE.tex"
+            ]
+          }
+        },
+        "SV-027_XAXIS_S_XAXIS": {
+          "status": "PASS",
+          "figure_id": "SV-027",
+          "alias": "SV-027_XAXIS_S_XAXIS",
+          "mode": "variant",
+          "r4_source_path": "fixtures/SR/SV-027/figure.tex",
+          "canonical_source_sha256": "da6a5712ab4cdd6949b55ac0cb05571e96418c47fca4398208b931921c3ac608",
+          "artifacts_prefix": "evidence/SV-027_XAXIS_S_XAXIS-variant",
+          "open_method": "staged-picker-path-only",
+          "open": {
+            "method": "staged-picker-path-only",
+            "pickerCommand": "plugin:dialog|open",
+            "stagedPath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4p-sv-xaxis-s\\run-20270102T083207776Z-160\\projects\\SV-027_XAXIS_S_XAXIS\\SV-027_XAXIS_S_XAXIS.tex",
+            "injectedPickerResults": 1,
+            "observedNativeOpens": 1,
+            "studioPid": 8632,
+            "nativeOpen": {
+              "command": "tz_open_document",
+              "responseStatus": 200,
+              "responseKind": "ok",
+              "requestedPath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4p-sv-xaxis-s\\run-20270102T083207776Z-160\\projects\\SV-027_XAXIS_S_XAXIS\\SV-027_XAXIS_S_XAXIS.tex",
+              "requestedDocId": "native-1798878762376",
+              "responsePath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4p-sv-xaxis-s\\run-20270102T083207776Z-160\\projects\\SV-027_XAXIS_S_XAXIS\\SV-027_XAXIS_S_XAXIS.tex",
+              "sourceSha256": "ca37778541ec6b215161b533f460fc72b9fa7d066d080778894275bfe7e989ca",
+              "responseDocId": "native-1798878762376",
+              "filename": "SV-027_XAXIS_S_XAXIS.tex",
+              "lineEnding": "LF"
+            },
+            "error": null
+          },
+          "build_retries": [],
+          "source_sha256": "ca37778541ec6b215161b533f460fc72b9fa7d066d080778894275bfe7e989ca",
+          "pdf_sha256": "3274897a49fdda605071305aff0bcac30e682d0a79e2f7e368943e3c2704d529",
+          "raster_sha256": "f9c7d9e71b4a8c84e85e2752d67cdab1b398d5dd0aebd5035b36215c39ee0bf5",
+          "revision": 1,
+          "raster_dimensions": [
+            508,
+            237
+          ],
+          "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #1",
+          "build_ordinal": 2,
+          "engine": "Точный нативный XeLaTeX (MiKTeX-XeTeX 4.18 (MiKTeX 26.5))",
+          "diagnostics": [
+            {
+              "file": null,
+              "line": null,
+              "severity": "warning",
+              "message": "Package shellesc Warning: Shell escape disabled on input line 73."
+            },
+            {
+              "file": null,
+              "line": null,
+              "severity": "warning",
+              "message": "Package inputenc Warning: inputenc package ignored with utf8 based engines."
+            },
+            {
+              "file": null,
+              "line": null,
+              "severity": "warning",
+              "message": "Missing character: There is no ; in font nullfont!"
+            },
+            {
+              "file": null,
+              "line": null,
+              "severity": "warning",
+              "message": "Missing character: There is no ; in font nullfont!"
+            },
+            {
+              "file": null,
+              "line": null,
+              "severity": "warning",
+              "message": "Missing character: There is no ; in font nullfont!"
+            },
+            {
+              "file": null,
+              "line": null,
+              "severity": "warning",
+              "message": "Missing character: There is no ; in font nullfont!"
+            },
+            {
+              "file": null,
+              "line": null,
+              "severity": "warning",
+              "message": "Missing character: There is no ; in font nullfont!"
+            },
+            {
+              "file": null,
+              "line": null,
+              "severity": "warning",
+              "message": "Missing character: There is no ; in font nullfont!"
+            },
+            {
+              "file": null,
+              "line": null,
+              "severity": "warning",
+              "message": "Missing character: There is no ; in font nullfont!"
+            }
+          ],
+          "dependency_sha256": {},
+          "dependencies_count": 176,
+          "dependency_hashes_verified": true,
+          "recorder": {
+            "status": "PASS",
+            "sha256": "d3cabb8d95c35362be8e794d44375e6c16e33c6cf484a4b93bc28c9fddf8b100",
+            "job": "_tz_driver.fls",
+            "job_directory": "c:\\users\\admin\\documents\\tikzarium-qa\\native-d2743e0-2d98a6e8\\native-l4p-sv-xaxis-s\\run-20270102t083207776z-160\\webview-profile\\recorder-temp\\.tmpizsc2g\\out",
+            "pdfEvidence": "same-job-pdf-header",
+            "projectInputs": [
+              "SV-027_XAXIS_S_XAXIS.tex"
+            ]
+          }
+        },
+        "SV-027_XAXIS_S_CURVE_S": {
+          "status": "PASS",
+          "figure_id": "SV-027",
+          "alias": "SV-027_XAXIS_S_CURVE_S",
+          "mode": "variant",
+          "r4_source_path": "fixtures/SR/SV-027/figure.tex",
+          "canonical_source_sha256": "da6a5712ab4cdd6949b55ac0cb05571e96418c47fca4398208b931921c3ac608",
+          "artifacts_prefix": "evidence/SV-027_XAXIS_S_CURVE_S-variant",
+          "open_method": "staged-picker-path-only",
+          "open": {
+            "method": "staged-picker-path-only",
+            "pickerCommand": "plugin:dialog|open",
+            "stagedPath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4p-sv-xaxis-s\\run-20270102T083207776Z-160\\projects\\SV-027_XAXIS_S_CURVE_S\\SV-027_XAXIS_S_CURVE_S.tex",
+            "injectedPickerResults": 1,
+            "observedNativeOpens": 1,
+            "studioPid": 8632,
+            "nativeOpen": {
+              "command": "tz_open_document",
+              "responseStatus": 200,
+              "responseKind": "ok",
+              "requestedPath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4p-sv-xaxis-s\\run-20270102T083207776Z-160\\projects\\SV-027_XAXIS_S_CURVE_S\\SV-027_XAXIS_S_CURVE_S.tex",
+              "requestedDocId": "native-1798878775333",
+              "responsePath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4p-sv-xaxis-s\\run-20270102T083207776Z-160\\projects\\SV-027_XAXIS_S_CURVE_S\\SV-027_XAXIS_S_CURVE_S.tex",
+              "sourceSha256": "8da4804f0a0a4963ffba6b2bf00d8e121845f29eb20cc971b19983b94f1c976c",
+              "responseDocId": "native-1798878775333",
+              "filename": "SV-027_XAXIS_S_CURVE_S.tex",
+              "lineEnding": "LF"
+            },
+            "error": null
+          },
+          "build_retries": [],
+          "source_sha256": "8da4804f0a0a4963ffba6b2bf00d8e121845f29eb20cc971b19983b94f1c976c",
+          "pdf_sha256": "93ecc7e8a9db7ba4003feaa3752f2aac8d734bba67c62f218fd46618af4b4aa6",
+          "raster_sha256": "cbf27930d922ef57ad32fb4dea15147ea424c385085ff96dfca0b7b332513d1d",
+          "revision": 1,
+          "raster_dimensions": [
+            508,
+            237
+          ],
+          "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #1",
+          "build_ordinal": 3,
+          "engine": "Точный нативный XeLaTeX (MiKTeX-XeTeX 4.18 (MiKTeX 26.5))",
+          "diagnostics": [
+            {
+              "file": null,
+              "line": null,
+              "severity": "warning",
+              "message": "Package shellesc Warning: Shell escape disabled on input line 73."
+            },
+            {
+              "file": null,
+              "line": null,
+              "severity": "warning",
+              "message": "Package inputenc Warning: inputenc package ignored with utf8 based engines."
+            },
+            {
+              "file": null,
+              "line": null,
+              "severity": "warning",
+              "message": "Missing character: There is no ; in font nullfont!"
+            },
+            {
+              "file": null,
+              "line": null,
+              "severity": "warning",
+              "message": "Missing character: There is no ; in font nullfont!"
+            },
+            {
+              "file": null,
+              "line": null,
+              "severity": "warning",
+              "message": "Missing character: There is no ; in font nullfont!"
+            },
+            {
+              "file": null,
+              "line": null,
+              "severity": "warning",
+              "message": "Missing character: There is no ; in font nullfont!"
+            },
+            {
+              "file": null,
+              "line": null,
+              "severity": "warning",
+              "message": "Missing character: There is no ; in font nullfont!"
+            },
+            {
+              "file": null,
+              "line": null,
+              "severity": "warning",
+              "message": "Missing character: There is no ; in font nullfont!"
+            },
+            {
+              "file": null,
+              "line": null,
+              "severity": "warning",
+              "message": "Missing character: There is no ; in font nullfont!"
+            }
+          ],
+          "dependency_sha256": {},
+          "dependencies_count": 176,
+          "dependency_hashes_verified": true,
+          "recorder": {
+            "status": "PASS",
+            "sha256": "ddbca53b77b2602716e24f57f46580246930dd086015971bcd22f4fdb458cb71",
+            "job": "_tz_driver.fls",
+            "job_directory": "c:\\users\\admin\\documents\\tikzarium-qa\\native-d2743e0-2d98a6e8\\native-l4p-sv-xaxis-s\\run-20270102t083207776z-160\\webview-profile\\recorder-temp\\.tmpw0t2w4\\out",
+            "pdfEvidence": "same-job-pdf-header",
+            "projectInputs": [
+              "SV-027_XAXIS_S_CURVE_S.tex"
+            ]
+          }
+        }
+      },
+      "platform": {
+        "os": "Microsoft Windows 11 Pro",
+        "build": "26200",
+        "webview": "Edg/159.0.4402.78",
+        "pid": 8632
+      }
+    },
+    "proofs/run-9.zip": {
+      "source_file": "proof-native-d2743e0-2d98a6e8-l4p-ak-affine.zip",
+      "sha256": "71c0e6dfd7a5bc5e2ad6168f885fe2004bf998dc88b490e3fbd73764c211370a",
+      "fixture_aliases": [
+        "AK-F15_9_N",
+        "AK-F15_9_M"
+      ],
+      "open_method": "staged-picker-path-only",
+      "cases": {
+        "AK-F15_9_N": {
+          "status": "PASS",
+          "figure_id": "AK-F15_9",
+          "alias": "AK-F15_9_N",
+          "mode": "variant",
+          "r4_source_path": "fixtures/AK/F15_9/figure.tex",
+          "canonical_source_sha256": "6a01d08d1d13d572a811b67e569abee6e8a4ca5fa5faeb5a9711ec0810ac5b2c",
+          "artifacts_prefix": "evidence/AK-F15_9_N-variant",
+          "open_method": "staged-picker-path-only",
+          "open": {
+            "method": "staged-picker-path-only",
+            "pickerCommand": "plugin:dialog|open",
+            "stagedPath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4p-ak-affine\\run-20270102T083342732Z-23408\\projects\\AK-F15_9_N\\AK-F15_9_N.tex",
+            "injectedPickerResults": 1,
+            "observedNativeOpens": 1,
+            "studioPid": 25536,
+            "nativeOpen": {
+              "command": "tz_open_document",
+              "responseStatus": 200,
+              "responseKind": "ok",
+              "requestedPath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4p-ak-affine\\run-20270102T083342732Z-23408\\projects\\AK-F15_9_N\\AK-F15_9_N.tex",
+              "requestedDocId": "native-1798878835004",
+              "responsePath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4p-ak-affine\\run-20270102T083342732Z-23408\\projects\\AK-F15_9_N\\AK-F15_9_N.tex",
+              "sourceSha256": "a98ecca2f69e695c92ff8bb04c2ec187ceda17d2ae53b4b5484907e1bf8d0864",
+              "responseDocId": "native-1798878835004",
+              "filename": "AK-F15_9_N.tex",
+              "lineEnding": "LF"
+            },
+            "error": null
+          },
+          "build_retries": [],
+          "source_sha256": "a98ecca2f69e695c92ff8bb04c2ec187ceda17d2ae53b4b5484907e1bf8d0864",
+          "pdf_sha256": "c7757e1b768b18d13f259c8e7f444ecbe74fef5b2b459edfac213b5cdb62f866",
+          "raster_sha256": "24d7da4c9e8c345fa018390455d2f8f97bb82469fa23d2d80cd39f067fbc98a7",
+          "revision": 1,
+          "raster_dimensions": [
+            1027,
+            485
+          ],
+          "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #1",
+          "build_ordinal": 1,
+          "engine": "Точный нативный XeLaTeX (-no-shell-escape)",
+          "diagnostics": [
+            {
+              "file": null,
+              "line": null,
+              "severity": "warning",
+              "message": "Package shellesc Warning: Shell escape disabled on input line 73."
+            }
+          ],
+          "dependency_sha256": {},
+          "dependencies_count": 124,
+          "dependency_hashes_verified": true,
+          "recorder": {
+            "status": "PASS",
+            "sha256": "495b3f1b206d8c7bb5e9f58c431bcef2bdc127232c0810d6f56cfed49cd87702",
+            "job": "_tz_driver.fls",
+            "job_directory": "c:\\users\\admin\\documents\\tikzarium-qa\\native-d2743e0-2d98a6e8\\native-l4p-ak-affine\\run-20270102t083342732z-23408\\webview-profile\\recorder-temp\\.tmps5rf8g\\out",
+            "pdfEvidence": "same-job-pdf-header",
+            "projectInputs": [
+              "AK-F15_9_N.tex"
+            ]
+          }
+        },
+        "AK-F15_9_M": {
+          "status": "PASS",
+          "figure_id": "AK-F15_9",
+          "alias": "AK-F15_9_M",
+          "mode": "variant",
+          "r4_source_path": "fixtures/AK/F15_9/figure.tex",
+          "canonical_source_sha256": "6a01d08d1d13d572a811b67e569abee6e8a4ca5fa5faeb5a9711ec0810ac5b2c",
+          "artifacts_prefix": "evidence/AK-F15_9_M-variant",
+          "open_method": "staged-picker-path-only",
+          "open": {
+            "method": "staged-picker-path-only",
+            "pickerCommand": "plugin:dialog|open",
+            "stagedPath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4p-ak-affine\\run-20270102T083342732Z-23408\\projects\\AK-F15_9_M\\AK-F15_9_M.tex",
+            "injectedPickerResults": 1,
+            "observedNativeOpens": 1,
+            "studioPid": 25536,
+            "nativeOpen": {
+              "command": "tz_open_document",
+              "responseStatus": 200,
+              "responseKind": "ok",
+              "requestedPath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4p-ak-affine\\run-20270102T083342732Z-23408\\projects\\AK-F15_9_M\\AK-F15_9_M.tex",
+              "requestedDocId": "native-1798878863916",
+              "responsePath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4p-ak-affine\\run-20270102T083342732Z-23408\\projects\\AK-F15_9_M\\AK-F15_9_M.tex",
+              "sourceSha256": "3ffae71a62a642cdb10bb2e1602cc49c41c8dcf37534bfd02f6cf31e0c365390",
+              "responseDocId": "native-1798878863916",
+              "filename": "AK-F15_9_M.tex",
+              "lineEnding": "LF"
+            },
+            "error": null
+          },
+          "build_retries": [],
+          "source_sha256": "3ffae71a62a642cdb10bb2e1602cc49c41c8dcf37534bfd02f6cf31e0c365390",
+          "pdf_sha256": "b1ec94021d891f75e25c3dac956c2de952f93a8b692a27ac9269d48ceb5de119",
+          "raster_sha256": "a7ecf136e7d66831a858b2706f06d33651edcf7f36e078a8508a504a257ec0fe",
+          "revision": 1,
+          "raster_dimensions": [
+            1027,
+            485
+          ],
+          "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #1",
+          "build_ordinal": 2,
+          "engine": "Точный нативный XeLaTeX (MiKTeX-XeTeX 4.18 (MiKTeX 26.5))",
+          "diagnostics": [
+            {
+              "file": null,
+              "line": null,
+              "severity": "warning",
+              "message": "Package shellesc Warning: Shell escape disabled on input line 73."
+            }
+          ],
+          "dependency_sha256": {},
+          "dependencies_count": 124,
+          "dependency_hashes_verified": true,
+          "recorder": {
+            "status": "PASS",
+            "sha256": "d7856ddb2fa2b68692fc33023ab3609e9b1a4e66705ee3d44209ea22b6c330a6",
+            "job": "_tz_driver.fls",
+            "job_directory": "c:\\users\\admin\\documents\\tikzarium-qa\\native-d2743e0-2d98a6e8\\native-l4p-ak-affine\\run-20270102t083342732z-23408\\webview-profile\\recorder-temp\\.tmpbaotmg\\out",
+            "pdfEvidence": "same-job-pdf-header",
+            "projectInputs": [
+              "AK-F15_9_M.tex"
+            ]
+          }
+        }
+      },
+      "platform": {
+        "os": "Microsoft Windows 11 Pro",
+        "build": "26200",
+        "webview": "Edg/159.0.4402.78",
+        "pid": 25536
+      }
+    }
+  },
+  "cases": {
+    "AK-F3_1": {
+      "status": "PASS",
+      "figure_id": "AK-F3_1",
+      "alias": "AK-F3_1",
+      "mode": "canonical",
+      "r4_source_path": "fixtures/AK/F3_1/figure.tex",
+      "canonical_source_sha256": "2c5ed153a8de25906f77b25cd929f73ee4568d7c90b17f43d7e75cf1b87a7579",
+      "artifacts_prefix": "evidence/AK-F3_1-canonical",
+      "open_method": "staged-picker-path-only",
+      "open": {
+        "method": "staged-picker-path-only",
+        "pickerCommand": "plugin:dialog|open",
+        "stagedPath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4p-ak-base-a\\run-20270102T083515718Z-18396\\projects\\AK-F3_1\\AK-F3_1.tex",
+        "injectedPickerResults": 1,
+        "observedNativeOpens": 1,
+        "studioPid": 21668,
+        "nativeOpen": {
+          "command": "tz_open_document",
+          "responseStatus": 200,
+          "responseKind": "ok",
+          "requestedPath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4p-ak-base-a\\run-20270102T083515718Z-18396\\projects\\AK-F3_1\\AK-F3_1.tex",
+          "requestedDocId": "native-1798878958820",
+          "responsePath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4p-ak-base-a\\run-20270102T083515718Z-18396\\projects\\AK-F3_1\\AK-F3_1.tex",
+          "sourceSha256": "2c5ed153a8de25906f77b25cd929f73ee4568d7c90b17f43d7e75cf1b87a7579",
+          "responseDocId": "native-1798878958820",
+          "filename": "AK-F3_1.tex",
+          "lineEnding": "LF"
+        },
+        "error": null
+      },
+      "build_retries": [],
+      "source_sha256": "2c5ed153a8de25906f77b25cd929f73ee4568d7c90b17f43d7e75cf1b87a7579",
+      "pdf_sha256": "6e9e0f702671a9dcd2f920d26725904b1ec051c951df402691af8ba4ed293dba",
+      "raster_sha256": "8324947bae8851e8bf5ea8b5e4ebd1bf2d12a64bcc4f0404fd79e269e197a204",
+      "revision": 1,
+      "raster_dimensions": [
+        695,
+        392
+      ],
+      "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #1",
+      "build_ordinal": 1,
+      "engine": "Точный нативный XeLaTeX (MiKTeX-XeTeX 4.18 (MiKTeX 26.5))",
+      "diagnostics": [
+        {
+          "file": null,
+          "line": null,
+          "severity": "warning",
+          "message": "Package shellesc Warning: Shell escape disabled on input line 73."
+        }
+      ],
+      "dependency_sha256": {},
+      "dependencies_count": 120,
+      "dependency_hashes_verified": true,
+      "recorder": {
+        "status": "PASS",
+        "sha256": "5a796bc9a2f80376ef6515b1f2f5588f2102100b7780ec84cabab989bcad3497",
+        "job": "_tz_driver.fls",
+        "job_directory": "c:\\users\\admin\\documents\\tikzarium-qa\\native-d2743e0-2d98a6e8\\native-l4p-ak-base-a\\run-20270102t083515718z-18396\\webview-profile\\recorder-temp\\.tmpyht5bj\\out",
+        "pdfEvidence": "same-job-pdf-header",
+        "projectInputs": [
+          "AK-F3_1.tex"
+        ]
+      }
+    },
+    "AK-F3_3": {
+      "status": "PASS",
+      "figure_id": "AK-F3_3",
+      "alias": "AK-F3_3",
+      "mode": "canonical",
+      "r4_source_path": "fixtures/AK/F3_3/figure.tex",
+      "canonical_source_sha256": "e9e05c073a704b64041b00900d0adbfe0d4039b43457b9fc3ededd84702bfdaf",
+      "artifacts_prefix": "evidence/AK-F3_3-canonical",
+      "open_method": "staged-picker-path-only",
+      "open": {
+        "method": "staged-picker-path-only",
+        "pickerCommand": "plugin:dialog|open",
+        "stagedPath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4p-ak-base-a\\run-20270102T083515718Z-18396\\projects\\AK-F3_3\\AK-F3_3.tex",
+        "injectedPickerResults": 1,
+        "observedNativeOpens": 1,
+        "studioPid": 21668,
+        "nativeOpen": {
+          "command": "tz_open_document",
+          "responseStatus": 200,
+          "responseKind": "ok",
+          "requestedPath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4p-ak-base-a\\run-20270102T083515718Z-18396\\projects\\AK-F3_3\\AK-F3_3.tex",
+          "requestedDocId": "native-1798878985797",
+          "responsePath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4p-ak-base-a\\run-20270102T083515718Z-18396\\projects\\AK-F3_3\\AK-F3_3.tex",
+          "sourceSha256": "e9e05c073a704b64041b00900d0adbfe0d4039b43457b9fc3ededd84702bfdaf",
+          "responseDocId": "native-1798878985797",
+          "filename": "AK-F3_3.tex",
+          "lineEnding": "LF"
+        },
+        "error": null
+      },
+      "build_retries": [],
+      "source_sha256": "e9e05c073a704b64041b00900d0adbfe0d4039b43457b9fc3ededd84702bfdaf",
+      "pdf_sha256": "a1004d7876a524ec9f2bed1466936f464efb68e0d07a7d14750bc1c2b25e07e6",
+      "raster_sha256": "40129945d7717138888105be37984f5ef28e09905e27423c0e1e2a4949442cdf",
+      "revision": 1,
+      "raster_dimensions": [
+        689,
+        386
+      ],
+      "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #1",
+      "build_ordinal": 2,
+      "engine": "Точный нативный XeLaTeX (MiKTeX-XeTeX 4.18 (MiKTeX 26.5))",
+      "diagnostics": [
+        {
+          "file": null,
+          "line": null,
+          "severity": "warning",
+          "message": "Package shellesc Warning: Shell escape disabled on input line 73."
+        }
+      ],
+      "dependency_sha256": {},
+      "dependencies_count": 120,
+      "dependency_hashes_verified": true,
+      "recorder": {
+        "status": "PASS",
+        "sha256": "65b353615c0c41bde9b45fb037aee2b9ce0dc10d69818d82b24fa64e95976ddd",
+        "job": "_tz_driver.fls",
+        "job_directory": "c:\\users\\admin\\documents\\tikzarium-qa\\native-d2743e0-2d98a6e8\\native-l4p-ak-base-a\\run-20270102t083515718z-18396\\webview-profile\\recorder-temp\\.tmp7vyy70\\out",
+        "pdfEvidence": "same-job-pdf-header",
+        "projectInputs": [
+          "AK-F3_3.tex"
+        ]
+      }
+    },
+    "AK-F6_1": {
+      "status": "PASS",
+      "figure_id": "AK-F6_1",
+      "alias": "AK-F6_1",
+      "mode": "canonical",
+      "r4_source_path": "fixtures/AK/F6_1/figure.tex",
+      "canonical_source_sha256": "e1734fd1b72eaacbbb6dd7cb4c8a545738b9d3f8beb5757890742efeb276a71d",
+      "artifacts_prefix": "evidence/AK-F6_1-canonical",
+      "open_method": "staged-picker-path-only",
+      "open": {
+        "method": "staged-picker-path-only",
+        "pickerCommand": "plugin:dialog|open",
+        "stagedPath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4p-ak-base-a\\run-20270102T083515718Z-18396\\projects\\AK-F6_1\\AK-F6_1.tex",
+        "injectedPickerResults": 1,
+        "observedNativeOpens": 1,
+        "studioPid": 21668,
+        "nativeOpen": {
+          "command": "tz_open_document",
+          "responseStatus": 200,
+          "responseKind": "ok",
+          "requestedPath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4p-ak-base-a\\run-20270102T083515718Z-18396\\projects\\AK-F6_1\\AK-F6_1.tex",
+          "requestedDocId": "native-1798879011272",
+          "responsePath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4p-ak-base-a\\run-20270102T083515718Z-18396\\projects\\AK-F6_1\\AK-F6_1.tex",
+          "sourceSha256": "e1734fd1b72eaacbbb6dd7cb4c8a545738b9d3f8beb5757890742efeb276a71d",
+          "responseDocId": "native-1798879011272",
+          "filename": "AK-F6_1.tex",
+          "lineEnding": "LF"
+        },
+        "error": null
+      },
+      "build_retries": [],
+      "source_sha256": "e1734fd1b72eaacbbb6dd7cb4c8a545738b9d3f8beb5757890742efeb276a71d",
+      "pdf_sha256": "a5ff04263bc7549a0c3db29c20a54ca43c9121ccf6434b0a36085885dfee775a",
+      "raster_sha256": "454aa5c1512594d4b0607a320d5621285f0f493374343ec2d984a217c7045ae4",
+      "revision": 1,
+      "raster_dimensions": [
+        514,
+        395
+      ],
+      "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #1",
+      "build_ordinal": 3,
+      "engine": "Точный нативный XeLaTeX (MiKTeX-XeTeX 4.18 (MiKTeX 26.5))",
+      "diagnostics": [
+        {
+          "file": null,
+          "line": null,
+          "severity": "warning",
+          "message": "Package shellesc Warning: Shell escape disabled on input line 73."
+        }
+      ],
+      "dependency_sha256": {},
+      "dependencies_count": 122,
+      "dependency_hashes_verified": true,
+      "recorder": {
+        "status": "PASS",
+        "sha256": "bc07162cc88c1c918c5ec078c5433dacca9d9b9e23087b8600de7416b796b90d",
+        "job": "_tz_driver.fls",
+        "job_directory": "c:\\users\\admin\\documents\\tikzarium-qa\\native-d2743e0-2d98a6e8\\native-l4p-ak-base-a\\run-20270102t083515718z-18396\\webview-profile\\recorder-temp\\.tmpaxekfo\\out",
+        "pdfEvidence": "same-job-pdf-header",
+        "projectInputs": [
+          "AK-F6_1.tex"
+        ]
+      }
+    },
+    "AK-F9_5": {
+      "status": "PASS",
+      "figure_id": "AK-F9_5",
+      "alias": "AK-F9_5",
+      "mode": "canonical",
+      "r4_source_path": "fixtures/AK/F9_5/figure.tex",
+      "canonical_source_sha256": "070c6d736e469879dc6aaea70ce0638e572d5dbc4b9947bb40fadfec21b0bd36",
+      "artifacts_prefix": "evidence/AK-F9_5-canonical",
+      "open_method": "staged-picker-path-only",
+      "open": {
+        "method": "staged-picker-path-only",
+        "pickerCommand": "plugin:dialog|open",
+        "stagedPath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4p-ak-base-a\\run-20270102T083515718Z-18396\\projects\\AK-F9_5\\AK-F9_5.tex",
+        "injectedPickerResults": 1,
+        "observedNativeOpens": 1,
+        "studioPid": 21668,
+        "nativeOpen": {
+          "command": "tz_open_document",
+          "responseStatus": 200,
+          "responseKind": "ok",
+          "requestedPath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4p-ak-base-a\\run-20270102T083515718Z-18396\\projects\\AK-F9_5\\AK-F9_5.tex",
+          "requestedDocId": "native-1798879035670",
+          "responsePath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4p-ak-base-a\\run-20270102T083515718Z-18396\\projects\\AK-F9_5\\AK-F9_5.tex",
+          "sourceSha256": "070c6d736e469879dc6aaea70ce0638e572d5dbc4b9947bb40fadfec21b0bd36",
+          "responseDocId": "native-1798879035670",
+          "filename": "AK-F9_5.tex",
+          "lineEnding": "LF"
+        },
+        "error": null
+      },
+      "build_retries": [],
+      "source_sha256": "070c6d736e469879dc6aaea70ce0638e572d5dbc4b9947bb40fadfec21b0bd36",
+      "pdf_sha256": "58bbaa30a91057f7ed1a84096331cd78dc00f636e946877cb1887c48df643e51",
+      "raster_sha256": "072c04445bece4f3fb56de2700454f210daf22aa5d15af0d9f509f53cff8dfea",
+      "revision": 1,
+      "raster_dimensions": [
+        955,
+        419
+      ],
+      "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #1",
+      "build_ordinal": 4,
+      "engine": "Точный нативный XeLaTeX (MiKTeX-XeTeX 4.18 (MiKTeX 26.5))",
+      "diagnostics": [
+        {
+          "file": null,
+          "line": null,
+          "severity": "warning",
+          "message": "Package shellesc Warning: Shell escape disabled on input line 73."
+        }
+      ],
+      "dependency_sha256": {},
+      "dependencies_count": 119,
+      "dependency_hashes_verified": true,
+      "recorder": {
+        "status": "PASS",
+        "sha256": "70bc7c00be4f2195a34657bc365f3e161dd96e972206b7329fce7e709c921e9c",
+        "job": "_tz_driver.fls",
+        "job_directory": "c:\\users\\admin\\documents\\tikzarium-qa\\native-d2743e0-2d98a6e8\\native-l4p-ak-base-a\\run-20270102t083515718z-18396\\webview-profile\\recorder-temp\\.tmprc2yxe\\out",
+        "pdfEvidence": "same-job-pdf-header",
+        "projectInputs": [
+          "AK-F9_5.tex"
+        ]
+      }
+    },
+    "AK-F10_6": {
+      "status": "PASS",
+      "figure_id": "AK-F10_6",
+      "alias": "AK-F10_6",
+      "mode": "canonical",
+      "r4_source_path": "fixtures/AK/F10_6/figure.tex",
+      "canonical_source_sha256": "f1b51064591248868ce4221a9e27c3c11a3966e9b44b40fdf53674a6b0556838",
+      "artifacts_prefix": "evidence/AK-F10_6-canonical",
+      "open_method": "staged-picker-path-only",
+      "open": {
+        "method": "staged-picker-path-only",
+        "pickerCommand": "plugin:dialog|open",
+        "stagedPath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4r-ak-base-b\\run-20270102T082735321Z-23664\\projects\\AK-F10_6\\AK-F10_6.tex",
+        "injectedPickerResults": 1,
+        "observedNativeOpens": 1,
+        "studioPid": 25140,
+        "nativeOpen": {
+          "command": "tz_open_document",
+          "responseStatus": 200,
+          "responseKind": "ok",
+          "requestedPath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4r-ak-base-b\\run-20270102T082735321Z-23664\\projects\\AK-F10_6\\AK-F10_6.tex",
+          "requestedDocId": "native-1798878473596",
+          "responsePath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4r-ak-base-b\\run-20270102T082735321Z-23664\\projects\\AK-F10_6\\AK-F10_6.tex",
+          "sourceSha256": "f1b51064591248868ce4221a9e27c3c11a3966e9b44b40fdf53674a6b0556838",
+          "responseDocId": "native-1798878473596",
+          "filename": "AK-F10_6.tex",
+          "lineEnding": "LF"
+        },
+        "error": null
+      },
+      "build_retries": [],
+      "source_sha256": "f1b51064591248868ce4221a9e27c3c11a3966e9b44b40fdf53674a6b0556838",
+      "pdf_sha256": "892a1382e30ebb9e92b93d0a6eb9d6d635b37da0384bba29bf318fa4a8f20970",
+      "raster_sha256": "40adedf0a12a241f4fffbd416e4a3e6f27607f3c209d14dc420bdeb298a00ffc",
+      "revision": 1,
+      "raster_dimensions": [
+        936,
+        912
+      ],
+      "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #1",
+      "build_ordinal": 1,
+      "engine": "Точный нативный XeLaTeX (MiKTeX-XeTeX 4.18 (MiKTeX 26.5))",
+      "diagnostics": [
+        {
+          "file": null,
+          "line": null,
+          "severity": "warning",
+          "message": "Package shellesc Warning: Shell escape disabled on input line 73."
+        }
+      ],
+      "dependency_sha256": {},
+      "dependencies_count": 111,
+      "dependency_hashes_verified": true,
+      "recorder": {
+        "status": "PASS",
+        "sha256": "eff31623b3ecc90cfad0bd4fc3efb8643f01ed82f08df6ae6c31a5d67d6d4e86",
+        "job": "_tz_driver.fls",
+        "job_directory": "c:\\users\\admin\\documents\\tikzarium-qa\\native-d2743e0-2d98a6e8\\native-l4r-ak-base-b\\run-20270102t082735321z-23664\\webview-profile\\recorder-temp\\.tmpxucf4p\\out",
+        "pdfEvidence": "same-job-pdf-header",
+        "projectInputs": [
+          "AK-F10_6.tex"
+        ]
+      }
+    },
+    "AK-F15_9": {
+      "status": "PASS",
+      "figure_id": "AK-F15_9",
+      "alias": "AK-F15_9",
+      "mode": "canonical",
+      "r4_source_path": "fixtures/AK/F15_9/figure.tex",
+      "canonical_source_sha256": "6a01d08d1d13d572a811b67e569abee6e8a4ca5fa5faeb5a9711ec0810ac5b2c",
+      "artifacts_prefix": "evidence/AK-F15_9-canonical",
+      "open_method": "staged-picker-path-only",
+      "open": {
+        "method": "staged-picker-path-only",
+        "pickerCommand": "plugin:dialog|open",
+        "stagedPath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4r-ak-base-b\\run-20270102T082735321Z-23664\\projects\\AK-F15_9\\AK-F15_9.tex",
+        "injectedPickerResults": 1,
+        "observedNativeOpens": 1,
+        "studioPid": 25140,
+        "nativeOpen": {
+          "command": "tz_open_document",
+          "responseStatus": 200,
+          "responseKind": "ok",
+          "requestedPath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4r-ak-base-b\\run-20270102T082735321Z-23664\\projects\\AK-F15_9\\AK-F15_9.tex",
+          "requestedDocId": "native-1798878497725",
+          "responsePath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4r-ak-base-b\\run-20270102T082735321Z-23664\\projects\\AK-F15_9\\AK-F15_9.tex",
+          "sourceSha256": "6a01d08d1d13d572a811b67e569abee6e8a4ca5fa5faeb5a9711ec0810ac5b2c",
+          "responseDocId": "native-1798878497725",
+          "filename": "AK-F15_9.tex",
+          "lineEnding": "LF"
+        },
+        "error": null
+      },
+      "build_retries": [],
+      "source_sha256": "6a01d08d1d13d572a811b67e569abee6e8a4ca5fa5faeb5a9711ec0810ac5b2c",
+      "pdf_sha256": "9c5567b1ea00037bf55195d4433d8175d1931dfa63cabafe0d187ee7f7da4371",
+      "raster_sha256": "24b9f755832aacb1a45e8d6085206d27b994a0781514863cb95fe44837327b85",
+      "revision": 1,
+      "raster_dimensions": [
+        1027,
+        485
+      ],
+      "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #1",
+      "build_ordinal": 2,
+      "engine": "Точный нативный XeLaTeX (MiKTeX-XeTeX 4.18 (MiKTeX 26.5))",
+      "diagnostics": [
+        {
+          "file": null,
+          "line": null,
+          "severity": "warning",
+          "message": "Package shellesc Warning: Shell escape disabled on input line 73."
+        }
+      ],
+      "dependency_sha256": {},
+      "dependencies_count": 124,
+      "dependency_hashes_verified": true,
+      "recorder": {
+        "status": "PASS",
+        "sha256": "cb2c971b1a97977830144dab35aa9208605ef5d58b892eeff0dd9021c6a79764",
+        "job": "_tz_driver.fls",
+        "job_directory": "c:\\users\\admin\\documents\\tikzarium-qa\\native-d2743e0-2d98a6e8\\native-l4r-ak-base-b\\run-20270102t082735321z-23664\\webview-profile\\recorder-temp\\.tmpuyidm1\\out",
+        "pdfEvidence": "same-job-pdf-header",
+        "projectInputs": [
+          "AK-F15_9.tex"
+        ]
+      }
+    },
+    "SV-040": {
+      "status": "PASS",
+      "figure_id": "SV-040",
+      "alias": "SV-040",
+      "mode": "canonical",
+      "r4_source_path": "fixtures/SR/SV-040/figure.tex",
+      "canonical_source_sha256": "a87af487a06729c3e0195f0d42ed25368338225bc9a033677e537228b4a1fc75",
+      "artifacts_prefix": "evidence/SV-040-canonical",
+      "open_method": "staged-picker-path-only",
+      "open": {
+        "method": "staged-picker-path-only",
+        "pickerCommand": "plugin:dialog|open",
+        "stagedPath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4r-ak-base-b\\run-20270102T082735321Z-23664\\projects\\SV-040\\SV-040.tex",
+        "injectedPickerResults": 1,
+        "observedNativeOpens": 1,
+        "studioPid": 25140,
+        "nativeOpen": {
+          "command": "tz_open_document",
+          "responseStatus": 200,
+          "responseKind": "ok",
+          "requestedPath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4r-ak-base-b\\run-20270102T082735321Z-23664\\projects\\SV-040\\SV-040.tex",
+          "requestedDocId": "native-1798878518362",
+          "responsePath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4r-ak-base-b\\run-20270102T082735321Z-23664\\projects\\SV-040\\SV-040.tex",
+          "sourceSha256": "a87af487a06729c3e0195f0d42ed25368338225bc9a033677e537228b4a1fc75",
+          "responseDocId": "native-1798878518362",
+          "filename": "SV-040.tex",
+          "lineEnding": "LF"
+        },
+        "error": null
+      },
+      "build_retries": [],
+      "source_sha256": "a87af487a06729c3e0195f0d42ed25368338225bc9a033677e537228b4a1fc75",
+      "pdf_sha256": "d098a609596a8d36661d81679c9656f57821defc1f146a43aedc56aa9382571e",
+      "raster_sha256": "f9e1dfa854042bf3bc5d0fd9192aa3ec107926309d709e3f226b268fd61aefc6",
+      "revision": 1,
+      "raster_dimensions": [
+        495,
+        220
+      ],
+      "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #1",
+      "build_ordinal": 3,
+      "engine": "Точный нативный XeLaTeX (MiKTeX-XeTeX 4.18 (MiKTeX 26.5))",
+      "diagnostics": [
+        {
+          "file": null,
+          "line": null,
+          "severity": "warning",
+          "message": "Package shellesc Warning: Shell escape disabled on input line 73."
+        },
+        {
+          "file": null,
+          "line": null,
+          "severity": "warning",
+          "message": "Package inputenc Warning: inputenc package ignored with utf8 based engines."
+        }
+      ],
+      "dependency_sha256": {},
+      "dependencies_count": 176,
+      "dependency_hashes_verified": true,
+      "recorder": {
+        "status": "PASS",
+        "sha256": "35431095eca880d0334468aaab201213586e0b4a47f7d497d175026fa069acfc",
+        "job": "_tz_driver.fls",
+        "job_directory": "c:\\users\\admin\\documents\\tikzarium-qa\\native-d2743e0-2d98a6e8\\native-l4r-ak-base-b\\run-20270102t082735321z-23664\\webview-profile\\recorder-temp\\.tmpjab5fl\\out",
+        "pdfEvidence": "same-job-pdf-header",
+        "projectInputs": [
+          "SV-040.tex"
+        ]
+      }
+    },
+    "AK-F6_4": {
+      "status": "PASS",
+      "figure_id": "AK-F6_4",
+      "alias": "AK-F6_4",
+      "mode": "canonical",
+      "r4_source_path": "fixtures/AK/F6_4/figure.tex",
+      "canonical_source_sha256": "bbb44f4d9a9a1d94ab6829dfe783b3f60fd63c709cabcb51b5f9c62333e90f33",
+      "artifacts_prefix": "evidence/AK-F6_4-canonical",
+      "open_method": "staged-picker-path-only",
+      "open": {
+        "method": "staged-picker-path-only",
+        "pickerCommand": "plugin:dialog|open",
+        "stagedPath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4rr-ak-base-c\\run-20270102T083327507Z-24888\\projects\\AK-F6_4\\AK-F6_4.tex",
+        "injectedPickerResults": 1,
+        "observedNativeOpens": 1,
+        "studioPid": 24964,
+        "nativeOpen": {
+          "command": "tz_open_document",
+          "responseStatus": 200,
+          "responseKind": "ok",
+          "requestedPath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4rr-ak-base-c\\run-20270102T083327507Z-24888\\projects\\AK-F6_4\\AK-F6_4.tex",
+          "requestedDocId": "native-1798878826110",
+          "responsePath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4rr-ak-base-c\\run-20270102T083327507Z-24888\\projects\\AK-F6_4\\AK-F6_4.tex",
+          "sourceSha256": "bbb44f4d9a9a1d94ab6829dfe783b3f60fd63c709cabcb51b5f9c62333e90f33",
+          "responseDocId": "native-1798878826110",
+          "filename": "AK-F6_4.tex",
+          "lineEnding": "LF"
+        },
+        "error": null
+      },
+      "build_retries": [],
+      "source_sha256": "bbb44f4d9a9a1d94ab6829dfe783b3f60fd63c709cabcb51b5f9c62333e90f33",
+      "pdf_sha256": "8d76f38f3c22459150b2ae7622e9bfb6408fb3e707fd5f3638a9867072c13620",
+      "raster_sha256": "b22bb2d6f0c039545929bf579a735751b517b8a4a90f0510bfee27daf7689b93",
+      "revision": 1,
+      "raster_dimensions": [
+        880,
+        604
+      ],
+      "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #1",
+      "build_ordinal": 1,
+      "engine": "Точный нативный XeLaTeX (MiKTeX-XeTeX 4.18 (MiKTeX 26.5))",
+      "diagnostics": [
+        {
+          "file": null,
+          "line": null,
+          "severity": "warning",
+          "message": "Package shellesc Warning: Shell escape disabled on input line 73."
+        }
+      ],
+      "dependency_sha256": {
+        "optics-common.tex": "ed5002ecb8ad354356d72f8ca52e39c51b3e93df836fafc2c9f70e1cf6c809a4"
+      },
+      "dependencies_count": 118,
+      "dependency_hashes_verified": true,
+      "recorder": {
+        "status": "PASS",
+        "sha256": "0709946535beb0f694a9751aacf3778046a0c00f852aee9ad81a7bf8ee9f95a0",
+        "job": "_tz_driver.fls",
+        "job_directory": "c:\\users\\admin\\documents\\tikzarium-qa\\native-d2743e0-2d98a6e8\\native-l4rr-ak-base-c\\run-20270102t083327507z-24888\\webview-profile\\recorder-temp\\.tmp9il7yk\\out",
+        "pdfEvidence": "same-job-pdf-header",
+        "projectInputs": [
+          "AK-F6_4.tex",
+          "optics-common.tex"
+        ]
+      }
+    },
+    "AK-F6_5": {
+      "status": "PASS",
+      "figure_id": "AK-F6_5",
+      "alias": "AK-F6_5",
+      "mode": "canonical",
+      "r4_source_path": "fixtures/AK/F6_5/figure.tex",
+      "canonical_source_sha256": "d6beb75c26e1ed17a9630b78c3e3c81463c9bc55c38454572fbec8235670887c",
+      "artifacts_prefix": "evidence/AK-F6_5-canonical",
+      "open_method": "staged-picker-path-only",
+      "open": {
+        "method": "staged-picker-path-only",
+        "pickerCommand": "plugin:dialog|open",
+        "stagedPath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4rr-ak-base-c\\run-20270102T083327507Z-24888\\projects\\AK-F6_5\\AK-F6_5.tex",
+        "injectedPickerResults": 1,
+        "observedNativeOpens": 1,
+        "studioPid": 24964,
+        "nativeOpen": {
+          "command": "tz_open_document",
+          "responseStatus": 200,
+          "responseKind": "ok",
+          "requestedPath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4rr-ak-base-c\\run-20270102T083327507Z-24888\\projects\\AK-F6_5\\AK-F6_5.tex",
+          "requestedDocId": "native-1798878874970",
+          "responsePath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4rr-ak-base-c\\run-20270102T083327507Z-24888\\projects\\AK-F6_5\\AK-F6_5.tex",
+          "sourceSha256": "d6beb75c26e1ed17a9630b78c3e3c81463c9bc55c38454572fbec8235670887c",
+          "responseDocId": "native-1798878874970",
+          "filename": "AK-F6_5.tex",
+          "lineEnding": "LF"
+        },
+        "error": null
+      },
+      "build_retries": [],
+      "source_sha256": "d6beb75c26e1ed17a9630b78c3e3c81463c9bc55c38454572fbec8235670887c",
+      "pdf_sha256": "ca620293d83ed3c1d93f0ee2421ccea4e54edd5441d02822fb033f368a22373e",
+      "raster_sha256": "30a8066eea8624e0902409289cd883d989aec1fa8a42b4b4a97ba0cb3bd5b344",
+      "revision": 1,
+      "raster_dimensions": [
+        991,
+        405
+      ],
+      "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #1",
+      "build_ordinal": 2,
+      "engine": "Точный нативный XeLaTeX (MiKTeX-XeTeX 4.18 (MiKTeX 26.5))",
+      "diagnostics": [
+        {
+          "file": null,
+          "line": null,
+          "severity": "warning",
+          "message": "Package shellesc Warning: Shell escape disabled on input line 73."
+        }
+      ],
+      "dependency_sha256": {
+        "optics-common.tex": "ed5002ecb8ad354356d72f8ca52e39c51b3e93df836fafc2c9f70e1cf6c809a4"
+      },
+      "dependencies_count": 118,
+      "dependency_hashes_verified": true,
+      "recorder": {
+        "status": "PASS",
+        "sha256": "16a4185eb213b8b46c6e4786821632ac5b656b90b44d2f27cf0925ab6adbe589",
+        "job": "_tz_driver.fls",
+        "job_directory": "c:\\users\\admin\\documents\\tikzarium-qa\\native-d2743e0-2d98a6e8\\native-l4rr-ak-base-c\\run-20270102t083327507z-24888\\webview-profile\\recorder-temp\\.tmpk4gwjn\\out",
+        "pdfEvidence": "same-job-pdf-header",
+        "projectInputs": [
+          "AK-F6_5.tex",
+          "optics-common.tex"
+        ]
+      }
+    },
+    "SV-006": {
+      "status": "PASS",
+      "figure_id": "SV-006",
+      "alias": "SV-006",
+      "mode": "canonical",
+      "r4_source_path": "fixtures/SR/SV-006/figure.tex",
+      "canonical_source_sha256": "ccded037c530b5c5e83569194da9473cce4ba9bfab3994325886f717a12e57ef",
+      "artifacts_prefix": "evidence/SV-006-canonical",
+      "open_method": "staged-picker-path-only",
+      "open": {
+        "method": "staged-picker-path-only",
+        "pickerCommand": "plugin:dialog|open",
+        "stagedPath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4rr-ak-base-c\\run-20270102T083327507Z-24888\\projects\\SV-006\\SV-006.tex",
+        "injectedPickerResults": 1,
+        "observedNativeOpens": 1,
+        "studioPid": 24964,
+        "nativeOpen": {
+          "command": "tz_open_document",
+          "responseStatus": 200,
+          "responseKind": "ok",
+          "requestedPath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4rr-ak-base-c\\run-20270102T083327507Z-24888\\projects\\SV-006\\SV-006.tex",
+          "requestedDocId": "native-1798878900771",
+          "responsePath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4rr-ak-base-c\\run-20270102T083327507Z-24888\\projects\\SV-006\\SV-006.tex",
+          "sourceSha256": "ccded037c530b5c5e83569194da9473cce4ba9bfab3994325886f717a12e57ef",
+          "responseDocId": "native-1798878900771",
+          "filename": "SV-006.tex",
+          "lineEnding": "LF"
+        },
+        "error": null
+      },
+      "build_retries": [
+        {
+          "phase": "SV-006-canonical",
+          "failedAttempt": 1,
+          "ipcIndex": 2,
+          "sourceDigest": "ccded037c530b5c5e83569194da9473cce4ba9bfab3994325886f717a12e57ef",
+          "revision": "1",
+          "reason": "tex-timeout-45s",
+          "diagnostic": "TeX engine exceeded timeout of 45s",
+          "responseHasPdf": false,
+          "responseHasRaster": false
+        }
+      ],
+      "source_sha256": "ccded037c530b5c5e83569194da9473cce4ba9bfab3994325886f717a12e57ef",
+      "pdf_sha256": "fb3de2d5e247b502f008203e32421d48c205cd37058cbd5ae6262a30544c2049",
+      "raster_sha256": "b0cb50e19b2fcd6e1339f59cf6357734c13bfb922f7c39a9d44720c92293fcfc",
+      "revision": 1,
+      "raster_dimensions": [
+        531,
+        248
+      ],
+      "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #1",
+      "build_ordinal": 3,
+      "engine": "Точный нативный XeLaTeX (MiKTeX-XeTeX 4.18 (MiKTeX 26.5))",
+      "diagnostics": [
+        {
+          "file": null,
+          "line": null,
+          "severity": "warning",
+          "message": "Package shellesc Warning: Shell escape disabled on input line 73."
+        },
+        {
+          "file": null,
+          "line": null,
+          "severity": "warning",
+          "message": "Package inputenc Warning: inputenc package ignored with utf8 based engines."
+        },
+        {
+          "file": null,
+          "line": null,
+          "severity": "warning",
+          "message": "Missing character: There is no ; in font nullfont!"
+        },
+        {
+          "file": null,
+          "line": null,
+          "severity": "warning",
+          "message": "Missing character: There is no ; in font nullfont!"
+        }
+      ],
+      "dependency_sha256": {},
+      "dependencies_count": 176,
+      "dependency_hashes_verified": true,
+      "recorder": {
+        "status": "PASS",
+        "sha256": "a789079199916f2f0569797c3b02c42c7cb26850043ff9d25a1098fdfe20e357",
+        "job": "_tz_driver.fls",
+        "job_directory": "c:\\users\\admin\\documents\\tikzarium-qa\\native-d2743e0-2d98a6e8\\native-l4rr-ak-base-c\\run-20270102t083327507z-24888\\webview-profile\\recorder-temp\\.tmpr20eyq\\out",
+        "pdfEvidence": "same-job-pdf-header",
+        "projectInputs": [
+          "SV-006.tex"
+        ]
+      }
+    },
+    "SV-027": {
+      "status": "PASS",
+      "figure_id": "SV-027",
+      "alias": "SV-027",
+      "mode": "canonical",
+      "r4_source_path": "fixtures/SR/SV-027/figure.tex",
+      "canonical_source_sha256": "da6a5712ab4cdd6949b55ac0cb05571e96418c47fca4398208b931921c3ac608",
+      "artifacts_prefix": "evidence/SV-027-canonical",
+      "open_method": "staged-picker-path-only",
+      "open": {
+        "method": "staged-picker-path-only",
+        "pickerCommand": "plugin:dialog|open",
+        "stagedPath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4rr-ak-base-c\\run-20270102T083327507Z-24888\\projects\\SV-027\\SV-027.tex",
+        "injectedPickerResults": 1,
+        "observedNativeOpens": 1,
+        "studioPid": 24964,
+        "nativeOpen": {
+          "command": "tz_open_document",
+          "responseStatus": 200,
+          "responseKind": "ok",
+          "requestedPath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4rr-ak-base-c\\run-20270102T083327507Z-24888\\projects\\SV-027\\SV-027.tex",
+          "requestedDocId": "native-1798878989888",
+          "responsePath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4rr-ak-base-c\\run-20270102T083327507Z-24888\\projects\\SV-027\\SV-027.tex",
+          "sourceSha256": "da6a5712ab4cdd6949b55ac0cb05571e96418c47fca4398208b931921c3ac608",
+          "responseDocId": "native-1798878989888",
+          "filename": "SV-027.tex",
+          "lineEnding": "LF"
+        },
+        "error": null
+      },
+      "build_retries": [],
+      "source_sha256": "da6a5712ab4cdd6949b55ac0cb05571e96418c47fca4398208b931921c3ac608",
+      "pdf_sha256": "d9569b147144aa892dae0ff960999e6a3dc10cb3f40ff4fcf6fef3eeac730887",
+      "raster_sha256": "f736f6a6441bcfe0833365ae1468bc3f16c4c3293012bdc0b5ef8ab0bd1a261f",
+      "revision": 1,
+      "raster_dimensions": [
+        508,
+        237
+      ],
+      "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #1",
+      "build_ordinal": 4,
+      "engine": "Точный нативный XeLaTeX (MiKTeX-XeTeX 4.18 (MiKTeX 26.5))",
+      "diagnostics": [
+        {
+          "file": null,
+          "line": null,
+          "severity": "warning",
+          "message": "Package shellesc Warning: Shell escape disabled on input line 73."
+        },
+        {
+          "file": null,
+          "line": null,
+          "severity": "warning",
+          "message": "Package inputenc Warning: inputenc package ignored with utf8 based engines."
+        },
+        {
+          "file": null,
+          "line": null,
+          "severity": "warning",
+          "message": "Missing character: There is no ; in font nullfont!"
+        },
+        {
+          "file": null,
+          "line": null,
+          "severity": "warning",
+          "message": "Missing character: There is no ; in font nullfont!"
+        },
+        {
+          "file": null,
+          "line": null,
+          "severity": "warning",
+          "message": "Missing character: There is no ; in font nullfont!"
+        },
+        {
+          "file": null,
+          "line": null,
+          "severity": "warning",
+          "message": "Missing character: There is no ; in font nullfont!"
+        },
+        {
+          "file": null,
+          "line": null,
+          "severity": "warning",
+          "message": "Missing character: There is no ; in font nullfont!"
+        },
+        {
+          "file": null,
+          "line": null,
+          "severity": "warning",
+          "message": "Missing character: There is no ; in font nullfont!"
+        },
+        {
+          "file": null,
+          "line": null,
+          "severity": "warning",
+          "message": "Missing character: There is no ; in font nullfont!"
+        }
+      ],
+      "dependency_sha256": {},
+      "dependencies_count": 176,
+      "dependency_hashes_verified": true,
+      "recorder": {
+        "status": "PASS",
+        "sha256": "b8ac53bf40c4ca030b2f6d149a8c9439bf877df7de654d5abc6f0dba7cc3f234",
+        "job": "_tz_driver.fls",
+        "job_directory": "c:\\users\\admin\\documents\\tikzarium-qa\\native-d2743e0-2d98a6e8\\native-l4rr-ak-base-c\\run-20270102t083327507z-24888\\webview-profile\\recorder-temp\\.tmprvax8r\\out",
+        "pdfEvidence": "same-job-pdf-header",
+        "projectInputs": [
+          "SV-027.tex"
+        ]
+      }
+    },
+    "AK-F6_4_THICK": {
+      "status": "PASS",
+      "figure_id": "AK-F6_4",
+      "alias": "AK-F6_4_THICK",
+      "mode": "variant",
+      "r4_source_path": "fixtures/AK/F6_4/figure.tex",
+      "canonical_source_sha256": "bbb44f4d9a9a1d94ab6829dfe783b3f60fd63c709cabcb51b5f9c62333e90f33",
+      "artifacts_prefix": "evidence/AK-F6_4_THICK-variant",
+      "open_method": "native-dialog",
+      "open": {
+        "status": "PASS",
+        "studioPid": 8104,
+        "action": "open",
+        "submitted": true,
+        "exe": "tikzarium-studio-tauri.exe",
+        "studioSession": 2,
+        "helperSession": 2,
+        "windowStation": "winsta0",
+        "helperDesktop": "default",
+        "connectionState": "Disconnected",
+        "inputDesktop": null,
+        "foregroundOwnedByStudio": false,
+        "studioVisibleDialogs": [],
+        "filenameCandidatesUnder1148": 1,
+        "verifiedIdOk": true,
+        "filenameMethod": "WM_SETTEXT",
+        "filenameVerified": true,
+        "submitMethod": "WM_COMMAND/IDOK",
+        "dialogClosed": true
+      },
+      "build_retries": [],
+      "source_sha256": "28627bf2e6a71b439dd4eaea48e86e1701e319a3a1e41d014b4df29375049028",
+      "pdf_sha256": "bdbfc0b59bae64bd4271258208b35f82621e767208425b9a919e41458732f19f",
+      "raster_sha256": "c270a658c7c2fd72095c540acf9d284064ba1968c67dbf03044b275fe48e58b0",
+      "revision": 1,
+      "raster_dimensions": [
+        880,
+        604
+      ],
+      "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #1",
+      "build_ordinal": 1,
+      "engine": "Точный нативный XeLaTeX (MiKTeX-XeTeX 4.18 (MiKTeX 26.5))",
+      "diagnostics": [
+        {
+          "file": null,
+          "line": null,
+          "severity": "warning",
+          "message": "Package shellesc Warning: Shell escape disabled on input line 73."
+        }
+      ],
+      "dependency_sha256": {
+        "optics-common.tex": "ed5002ecb8ad354356d72f8ca52e39c51b3e93df836fafc2c9f70e1cf6c809a4"
+      },
+      "dependencies_count": 118,
+      "dependency_hashes_verified": true,
+      "recorder": {
+        "status": "PASS",
+        "sha256": "9fc037028ba97b8f6987b23f80fc1953f28d814d1090d0358fb332c3139b806e",
+        "job": "_tz_driver.fls",
+        "job_directory": "c:\\users\\admin\\documents\\tikzarium-qa\\native-d2743e0-2d98a6e8\\native-l4v2-ak-optics-64\\run-20270102t081523608z-25500\\webview-profile\\recorder-temp\\.tmpynjrwa\\out",
+        "pdfEvidence": "same-job-pdf-header",
+        "projectInputs": [
+          "AK-F6_4_THICK.tex",
+          "optics-common.tex"
+        ]
+      }
+    },
+    "AK-F6_4_INDEX": {
+      "status": "PASS",
+      "figure_id": "AK-F6_4",
+      "alias": "AK-F6_4_INDEX",
+      "mode": "variant",
+      "r4_source_path": "fixtures/AK/F6_4/figure.tex",
+      "canonical_source_sha256": "bbb44f4d9a9a1d94ab6829dfe783b3f60fd63c709cabcb51b5f9c62333e90f33",
+      "artifacts_prefix": "evidence/AK-F6_4_INDEX-variant",
+      "open_method": "native-dialog",
+      "open": {
+        "status": "PASS",
+        "studioPid": 8104,
+        "action": "open",
+        "submitted": true,
+        "exe": "tikzarium-studio-tauri.exe",
+        "studioSession": 2,
+        "helperSession": 2,
+        "windowStation": "winsta0",
+        "helperDesktop": "default",
+        "connectionState": "Disconnected",
+        "inputDesktop": null,
+        "foregroundOwnedByStudio": false,
+        "studioVisibleDialogs": [],
+        "filenameCandidatesUnder1148": 1,
+        "verifiedIdOk": true,
+        "filenameMethod": "WM_SETTEXT",
+        "filenameVerified": true,
+        "submitMethod": "WM_COMMAND/IDOK",
+        "dialogClosed": true
+      },
+      "build_retries": [],
+      "source_sha256": "8777d11d1f4803f8bdd62b7dfb7e87ac05e78796bfb050732e27f3f743d09681",
+      "pdf_sha256": "ee484662ee509ac9d9af409778d0763eae0df8c0cd89501a06da95bf629072ba",
+      "raster_sha256": "69d38435196c99316949b3dd8f60df4c23ed0de8f44b4a725691856d6e5f52d5",
+      "revision": 1,
+      "raster_dimensions": [
+        880,
+        604
+      ],
+      "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #1",
+      "build_ordinal": 2,
+      "engine": "Точный нативный XeLaTeX (MiKTeX-XeTeX 4.18 (MiKTeX 26.5))",
+      "diagnostics": [
+        {
+          "file": null,
+          "line": null,
+          "severity": "warning",
+          "message": "Package shellesc Warning: Shell escape disabled on input line 73."
+        }
+      ],
+      "dependency_sha256": {
+        "optics-common.tex": "ed5002ecb8ad354356d72f8ca52e39c51b3e93df836fafc2c9f70e1cf6c809a4"
+      },
+      "dependencies_count": 118,
+      "dependency_hashes_verified": true,
+      "recorder": {
+        "status": "PASS",
+        "sha256": "9c24827b32599161ed1dd9e34ad03103353cac6f38d22cff4d7cfdc5a3ecb41c",
+        "job": "_tz_driver.fls",
+        "job_directory": "c:\\users\\admin\\documents\\tikzarium-qa\\native-d2743e0-2d98a6e8\\native-l4v2-ak-optics-64\\run-20270102t081523608z-25500\\webview-profile\\recorder-temp\\.tmpakp1j7\\out",
+        "pdfEvidence": "same-job-pdf-header",
+        "projectInputs": [
+          "AK-F6_4_INDEX.tex",
+          "optics-common.tex"
+        ]
+      }
+    },
+    "AK-F6_4_TILT": {
+      "status": "PASS",
+      "figure_id": "AK-F6_4",
+      "alias": "AK-F6_4_TILT",
+      "mode": "variant",
+      "r4_source_path": "fixtures/AK/F6_4/figure.tex",
+      "canonical_source_sha256": "bbb44f4d9a9a1d94ab6829dfe783b3f60fd63c709cabcb51b5f9c62333e90f33",
+      "artifacts_prefix": "evidence/AK-F6_4_TILT-variant",
+      "open_method": "native-dialog",
+      "open": {
+        "status": "PASS",
+        "studioPid": 8104,
+        "action": "open",
+        "submitted": true,
+        "exe": "tikzarium-studio-tauri.exe",
+        "studioSession": 2,
+        "helperSession": 2,
+        "windowStation": "winsta0",
+        "helperDesktop": "default",
+        "connectionState": "Disconnected",
+        "inputDesktop": null,
+        "foregroundOwnedByStudio": false,
+        "studioVisibleDialogs": [],
+        "filenameCandidatesUnder1148": 1,
+        "verifiedIdOk": true,
+        "filenameMethod": "WM_SETTEXT",
+        "filenameVerified": true,
+        "submitMethod": "WM_COMMAND/IDOK",
+        "dialogClosed": true
+      },
+      "build_retries": [],
+      "source_sha256": "4234ecc1d27ed01b401b0fe897accf5397a2955c63c77d1042fd5737acbc9928",
+      "pdf_sha256": "4214380a936fb087b68d1f4a5f8ea06e123f5bc3b53c21f842c26700cca2f298",
+      "raster_sha256": "91d185f2a02c0cb93aefa8dca6cb6134b5f6cc11267a3d7423acfb9a11dc16bb",
+      "revision": 1,
+      "raster_dimensions": [
+        880,
+        604
+      ],
+      "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #1",
+      "build_ordinal": 3,
+      "engine": "Точный нативный XeLaTeX (MiKTeX-XeTeX 4.18 (MiKTeX 26.5))",
+      "diagnostics": [
+        {
+          "file": null,
+          "line": null,
+          "severity": "warning",
+          "message": "Package shellesc Warning: Shell escape disabled on input line 73."
+        }
+      ],
+      "dependency_sha256": {
+        "optics-common.tex": "ed5002ecb8ad354356d72f8ca52e39c51b3e93df836fafc2c9f70e1cf6c809a4"
+      },
+      "dependencies_count": 118,
+      "dependency_hashes_verified": true,
+      "recorder": {
+        "status": "PASS",
+        "sha256": "4cb3d97e548613ad758c7d4ab10bf419ba2503e7cf608df149c4a694601725c0",
+        "job": "_tz_driver.fls",
+        "job_directory": "c:\\users\\admin\\documents\\tikzarium-qa\\native-d2743e0-2d98a6e8\\native-l4v2-ak-optics-64\\run-20270102t081523608z-25500\\webview-profile\\recorder-temp\\.tmp7greor\\out",
+        "pdfEvidence": "same-job-pdf-header",
+        "projectInputs": [
+          "AK-F6_4_TILT.tex",
+          "optics-common.tex"
+        ]
+      }
+    },
+    "AK-F6_5_THICK": {
+      "status": "PASS",
+      "figure_id": "AK-F6_5",
+      "alias": "AK-F6_5_THICK",
+      "mode": "variant",
+      "r4_source_path": "fixtures/AK/F6_5/figure.tex",
+      "canonical_source_sha256": "d6beb75c26e1ed17a9630b78c3e3c81463c9bc55c38454572fbec8235670887c",
+      "artifacts_prefix": "evidence/AK-F6_5_THICK-variant",
+      "open_method": "staged-picker-path-only",
+      "open": {
+        "method": "staged-picker-path-only",
+        "pickerCommand": "plugin:dialog|open",
+        "stagedPath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4p-ak-optics-65\\run-20270102T082538352Z-21496\\projects\\AK-F6_5_THICK\\AK-F6_5_THICK.tex",
+        "injectedPickerResults": 1,
+        "observedNativeOpens": 1,
+        "studioPid": 24564,
+        "nativeOpen": {
+          "command": "tz_open_document",
+          "responseStatus": 200,
+          "responseKind": "ok",
+          "requestedPath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4p-ak-optics-65\\run-20270102T082538352Z-21496\\projects\\AK-F6_5_THICK\\AK-F6_5_THICK.tex",
+          "requestedDocId": "native-1798878346134",
+          "responsePath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4p-ak-optics-65\\run-20270102T082538352Z-21496\\projects\\AK-F6_5_THICK\\AK-F6_5_THICK.tex",
+          "sourceSha256": "bd507ab74c671f15d8c8ebc9cf2b0803892d9fd20345e96bbbb1e03e61a8c12f",
+          "responseDocId": "native-1798878346134",
+          "filename": "AK-F6_5_THICK.tex",
+          "lineEnding": "LF"
+        },
+        "error": null
+      },
+      "build_retries": [],
+      "source_sha256": "bd507ab74c671f15d8c8ebc9cf2b0803892d9fd20345e96bbbb1e03e61a8c12f",
+      "pdf_sha256": "9fbcca5145bcfda915ed1f0620544391bba04be9ed007960a923fa87d4e6cea0",
+      "raster_sha256": "4940be673022603f941cb2f31af0d53f69281fa4139e59ae6e88ae706eefb037",
+      "revision": 1,
+      "raster_dimensions": [
+        991,
+        405
+      ],
+      "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #1",
+      "build_ordinal": 1,
+      "engine": "Точный нативный XeLaTeX (MiKTeX-XeTeX 4.18 (MiKTeX 26.5))",
+      "diagnostics": [
+        {
+          "file": null,
+          "line": null,
+          "severity": "warning",
+          "message": "Package shellesc Warning: Shell escape disabled on input line 73."
+        }
+      ],
+      "dependency_sha256": {
+        "optics-common.tex": "ed5002ecb8ad354356d72f8ca52e39c51b3e93df836fafc2c9f70e1cf6c809a4"
+      },
+      "dependencies_count": 118,
+      "dependency_hashes_verified": true,
+      "recorder": {
+        "status": "PASS",
+        "sha256": "a1d52a98a9c0ba5cad5d7cc8ff2867ab6935017d5b6b85b198dfd60a257883f4",
+        "job": "_tz_driver.fls",
+        "job_directory": "c:\\users\\admin\\documents\\tikzarium-qa\\native-d2743e0-2d98a6e8\\native-l4p-ak-optics-65\\run-20270102t082538352z-21496\\webview-profile\\recorder-temp\\.tmpcugrxs\\out",
+        "pdfEvidence": "same-job-pdf-header",
+        "projectInputs": [
+          "AK-F6_5_THICK.tex",
+          "optics-common.tex"
+        ]
+      }
+    },
+    "AK-F6_5_INDEX": {
+      "status": "PASS",
+      "figure_id": "AK-F6_5",
+      "alias": "AK-F6_5_INDEX",
+      "mode": "variant",
+      "r4_source_path": "fixtures/AK/F6_5/figure.tex",
+      "canonical_source_sha256": "d6beb75c26e1ed17a9630b78c3e3c81463c9bc55c38454572fbec8235670887c",
+      "artifacts_prefix": "evidence/AK-F6_5_INDEX-variant",
+      "open_method": "staged-picker-path-only",
+      "open": {
+        "method": "staged-picker-path-only",
+        "pickerCommand": "plugin:dialog|open",
+        "stagedPath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4p-ak-optics-65\\run-20270102T082538352Z-21496\\projects\\AK-F6_5_INDEX\\AK-F6_5_INDEX.tex",
+        "injectedPickerResults": 1,
+        "observedNativeOpens": 1,
+        "studioPid": 24564,
+        "nativeOpen": {
+          "command": "tz_open_document",
+          "responseStatus": 200,
+          "responseKind": "ok",
+          "requestedPath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4p-ak-optics-65\\run-20270102T082538352Z-21496\\projects\\AK-F6_5_INDEX\\AK-F6_5_INDEX.tex",
+          "requestedDocId": "native-1798878368687",
+          "responsePath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4p-ak-optics-65\\run-20270102T082538352Z-21496\\projects\\AK-F6_5_INDEX\\AK-F6_5_INDEX.tex",
+          "sourceSha256": "9f27e02dd56d4d96c9f24ce62b0b16f29d63f5b531cd9ab82f9a2de32f9b48ee",
+          "responseDocId": "native-1798878368687",
+          "filename": "AK-F6_5_INDEX.tex",
+          "lineEnding": "LF"
+        },
+        "error": null
+      },
+      "build_retries": [],
+      "source_sha256": "9f27e02dd56d4d96c9f24ce62b0b16f29d63f5b531cd9ab82f9a2de32f9b48ee",
+      "pdf_sha256": "86224d8f736f6b38a72beae7534954b376d381a7f9714b42c120cda0bc99533b",
+      "raster_sha256": "5822c914ae4ce0325086c368ce2192faed36ef16e9cc8764562f7eabbffd1a9f",
+      "revision": 1,
+      "raster_dimensions": [
+        991,
+        405
+      ],
+      "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #1",
+      "build_ordinal": 2,
+      "engine": "Точный нативный XeLaTeX (MiKTeX-XeTeX 4.18 (MiKTeX 26.5))",
+      "diagnostics": [
+        {
+          "file": null,
+          "line": null,
+          "severity": "warning",
+          "message": "Package shellesc Warning: Shell escape disabled on input line 73."
+        }
+      ],
+      "dependency_sha256": {
+        "optics-common.tex": "ed5002ecb8ad354356d72f8ca52e39c51b3e93df836fafc2c9f70e1cf6c809a4"
+      },
+      "dependencies_count": 118,
+      "dependency_hashes_verified": true,
+      "recorder": {
+        "status": "PASS",
+        "sha256": "669a8942e3b3bb19c21a4e8c419b7d5719a7c668f4d71b94d9c0afee7c1cb282",
+        "job": "_tz_driver.fls",
+        "job_directory": "c:\\users\\admin\\documents\\tikzarium-qa\\native-d2743e0-2d98a6e8\\native-l4p-ak-optics-65\\run-20270102t082538352z-21496\\webview-profile\\recorder-temp\\.tmpe4q0cq\\out",
+        "pdfEvidence": "same-job-pdf-header",
+        "projectInputs": [
+          "AK-F6_5_INDEX.tex",
+          "optics-common.tex"
+        ]
+      }
+    },
+    "SV-006_FLOOR_A_BASELINE": {
+      "status": "PASS",
+      "figure_id": "SV-006",
+      "alias": "SV-006_FLOOR_A_BASELINE",
+      "mode": "variant",
+      "r4_source_path": "fixtures/SR/SV-006/figure.tex",
+      "canonical_source_sha256": "ccded037c530b5c5e83569194da9473cce4ba9bfab3994325886f717a12e57ef",
+      "artifacts_prefix": "evidence/SV-006_FLOOR_A_BASELINE-variant",
+      "open_method": "staged-picker-path-only",
+      "open": {
+        "method": "staged-picker-path-only",
+        "pickerCommand": "plugin:dialog|open",
+        "stagedPath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4rr-sv-floor-a\\run-20270102T083734205Z-16412\\projects\\SV-006_FLOOR_A_BASELINE\\SV-006_FLOOR_A_BASELINE.tex",
+        "injectedPickerResults": 1,
+        "observedNativeOpens": 1,
+        "studioPid": 25948,
+        "nativeOpen": {
+          "command": "tz_open_document",
+          "responseStatus": 200,
+          "responseKind": "ok",
+          "requestedPath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4rr-sv-floor-a\\run-20270102T083734205Z-16412\\projects\\SV-006_FLOOR_A_BASELINE\\SV-006_FLOOR_A_BASELINE.tex",
+          "requestedDocId": "native-1798879068812",
+          "responsePath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4rr-sv-floor-a\\run-20270102T083734205Z-16412\\projects\\SV-006_FLOOR_A_BASELINE\\SV-006_FLOOR_A_BASELINE.tex",
+          "sourceSha256": "aed6255533356aae021099bc432668b65c1e0a48378cf65d555292ad5c21370b",
+          "responseDocId": "native-1798879068812",
+          "filename": "SV-006_FLOOR_A_BASELINE.tex",
+          "lineEnding": "LF"
+        },
+        "error": null
+      },
+      "build_retries": [],
+      "source_sha256": "aed6255533356aae021099bc432668b65c1e0a48378cf65d555292ad5c21370b",
+      "pdf_sha256": "a29f1975e1bb576ade88196fa8da0e0c896d76382a7fc058a45929a56eb109b4",
+      "raster_sha256": "735335464c8a347fc63227e80b93c88242ffc22e5286f3bf04eeaba3e27f64c1",
+      "revision": 1,
+      "raster_dimensions": [
+        531,
+        248
+      ],
+      "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #1",
+      "build_ordinal": 1,
+      "engine": "Точный нативный XeLaTeX (MiKTeX-XeTeX 4.18 (MiKTeX 26.5))",
+      "diagnostics": [
+        {
+          "file": null,
+          "line": null,
+          "severity": "warning",
+          "message": "Package shellesc Warning: Shell escape disabled on input line 73."
+        },
+        {
+          "file": null,
+          "line": null,
+          "severity": "warning",
+          "message": "Package inputenc Warning: inputenc package ignored with utf8 based engines."
+        },
+        {
+          "file": null,
+          "line": null,
+          "severity": "warning",
+          "message": "Missing character: There is no ; in font nullfont!"
+        },
+        {
+          "file": null,
+          "line": null,
+          "severity": "warning",
+          "message": "Missing character: There is no ; in font nullfont!"
+        }
+      ],
+      "dependency_sha256": {},
+      "dependencies_count": 176,
+      "dependency_hashes_verified": true,
+      "recorder": {
+        "status": "PASS",
+        "sha256": "e9e58f44dfb6de0e88164cf78144dc6c725574983c8be4c53acb6ec85194d15b",
+        "job": "_tz_driver.fls",
+        "job_directory": "c:\\users\\admin\\documents\\tikzarium-qa\\native-d2743e0-2d98a6e8\\native-l4rr-sv-floor-a\\run-20270102t083734205z-16412\\webview-profile\\recorder-temp\\.tmp8zrthm\\out",
+        "pdfEvidence": "same-job-pdf-header",
+        "projectInputs": [
+          "SV-006_FLOOR_A_BASELINE.tex"
+        ]
+      }
+    },
+    "SV-006_FLOOR_A_FLOOR_LINE": {
+      "status": "PASS",
+      "figure_id": "SV-006",
+      "alias": "SV-006_FLOOR_A_FLOOR_LINE",
+      "mode": "variant",
+      "r4_source_path": "fixtures/SR/SV-006/figure.tex",
+      "canonical_source_sha256": "ccded037c530b5c5e83569194da9473cce4ba9bfab3994325886f717a12e57ef",
+      "artifacts_prefix": "evidence/SV-006_FLOOR_A_FLOOR_LINE-variant",
+      "open_method": "staged-picker-path-only",
+      "open": {
+        "method": "staged-picker-path-only",
+        "pickerCommand": "plugin:dialog|open",
+        "stagedPath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4rr-sv-floor-a\\run-20270102T083734205Z-16412\\projects\\SV-006_FLOOR_A_FLOOR_LINE\\SV-006_FLOOR_A_FLOOR_LINE.tex",
+        "injectedPickerResults": 1,
+        "observedNativeOpens": 1,
+        "studioPid": 25948,
+        "nativeOpen": {
+          "command": "tz_open_document",
+          "responseStatus": 200,
+          "responseKind": "ok",
+          "requestedPath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4rr-sv-floor-a\\run-20270102T083734205Z-16412\\projects\\SV-006_FLOOR_A_FLOOR_LINE\\SV-006_FLOOR_A_FLOOR_LINE.tex",
+          "requestedDocId": "native-1798879085309",
+          "responsePath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4rr-sv-floor-a\\run-20270102T083734205Z-16412\\projects\\SV-006_FLOOR_A_FLOOR_LINE\\SV-006_FLOOR_A_FLOOR_LINE.tex",
+          "sourceSha256": "06b5b21864b6fe319ac86cd0aea3478c6d3e172483456614138096772f1eb289",
+          "responseDocId": "native-1798879085309",
+          "filename": "SV-006_FLOOR_A_FLOOR_LINE.tex",
+          "lineEnding": "LF"
+        },
+        "error": null
+      },
+      "build_retries": [],
+      "source_sha256": "06b5b21864b6fe319ac86cd0aea3478c6d3e172483456614138096772f1eb289",
+      "pdf_sha256": "a28be888de61e524cc5f0e30e258f1a198bb5360179c03f26f5d95813d8b2c12",
+      "raster_sha256": "58e6d5d162f24b940e809236d21960c09d598ab6f833fa80fd06251b226a96d6",
+      "revision": 1,
+      "raster_dimensions": [
+        531,
+        248
+      ],
+      "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #1",
+      "build_ordinal": 2,
+      "engine": "Точный нативный XeLaTeX (MiKTeX-XeTeX 4.18 (MiKTeX 26.5))",
+      "diagnostics": [
+        {
+          "file": null,
+          "line": null,
+          "severity": "warning",
+          "message": "Package shellesc Warning: Shell escape disabled on input line 73."
+        },
+        {
+          "file": null,
+          "line": null,
+          "severity": "warning",
+          "message": "Package inputenc Warning: inputenc package ignored with utf8 based engines."
+        },
+        {
+          "file": null,
+          "line": null,
+          "severity": "warning",
+          "message": "Missing character: There is no ; in font nullfont!"
+        },
+        {
+          "file": null,
+          "line": null,
+          "severity": "warning",
+          "message": "Missing character: There is no ; in font nullfont!"
+        }
+      ],
+      "dependency_sha256": {},
+      "dependencies_count": 176,
+      "dependency_hashes_verified": true,
+      "recorder": {
+        "status": "PASS",
+        "sha256": "9d51b4814638a24ea884cd6ab45990524e9f2ec8bca3fd8aa76ea3ceb52e0f94",
+        "job": "_tz_driver.fls",
+        "job_directory": "c:\\users\\admin\\documents\\tikzarium-qa\\native-d2743e0-2d98a6e8\\native-l4rr-sv-floor-a\\run-20270102t083734205z-16412\\webview-profile\\recorder-temp\\.tmponxd6y\\out",
+        "pdfEvidence": "same-job-pdf-header",
+        "projectInputs": [
+          "SV-006_FLOOR_A_FLOOR_LINE.tex"
+        ]
+      }
+    },
+    "SV-006_FLOOR_A_CURVE_A": {
+      "status": "PASS",
+      "figure_id": "SV-006",
+      "alias": "SV-006_FLOOR_A_CURVE_A",
+      "mode": "variant",
+      "r4_source_path": "fixtures/SR/SV-006/figure.tex",
+      "canonical_source_sha256": "ccded037c530b5c5e83569194da9473cce4ba9bfab3994325886f717a12e57ef",
+      "artifacts_prefix": "evidence/SV-006_FLOOR_A_CURVE_A-variant",
+      "open_method": "staged-picker-path-only",
+      "open": {
+        "method": "staged-picker-path-only",
+        "pickerCommand": "plugin:dialog|open",
+        "stagedPath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4rr-sv-floor-a\\run-20270102T083734205Z-16412\\projects\\SV-006_FLOOR_A_CURVE_A\\SV-006_FLOOR_A_CURVE_A.tex",
+        "injectedPickerResults": 1,
+        "observedNativeOpens": 1,
+        "studioPid": 25948,
+        "nativeOpen": {
+          "command": "tz_open_document",
+          "responseStatus": 200,
+          "responseKind": "ok",
+          "requestedPath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4rr-sv-floor-a\\run-20270102T083734205Z-16412\\projects\\SV-006_FLOOR_A_CURVE_A\\SV-006_FLOOR_A_CURVE_A.tex",
+          "requestedDocId": "native-1798879098026",
+          "responsePath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4rr-sv-floor-a\\run-20270102T083734205Z-16412\\projects\\SV-006_FLOOR_A_CURVE_A\\SV-006_FLOOR_A_CURVE_A.tex",
+          "sourceSha256": "e744a087c0b8e52608f57ce2c566afafc0565592d5d2b4b21042b864094b0a4d",
+          "responseDocId": "native-1798879098026",
+          "filename": "SV-006_FLOOR_A_CURVE_A.tex",
+          "lineEnding": "LF"
+        },
+        "error": null
+      },
+      "build_retries": [],
+      "source_sha256": "e744a087c0b8e52608f57ce2c566afafc0565592d5d2b4b21042b864094b0a4d",
+      "pdf_sha256": "28e1717103a98b8ce5c032b87897dad7236c6a35c06cae6f385b0a88168810b4",
+      "raster_sha256": "5e375764976b3de7cd0ebf4d973e0cf790b226ff26afd5d97a85bb5db30670fb",
+      "revision": 1,
+      "raster_dimensions": [
+        531,
+        248
+      ],
+      "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #1",
+      "build_ordinal": 3,
+      "engine": "Точный нативный XeLaTeX (MiKTeX-XeTeX 4.18 (MiKTeX 26.5))",
+      "diagnostics": [
+        {
+          "file": null,
+          "line": null,
+          "severity": "warning",
+          "message": "Package shellesc Warning: Shell escape disabled on input line 73."
+        },
+        {
+          "file": null,
+          "line": null,
+          "severity": "warning",
+          "message": "Package inputenc Warning: inputenc package ignored with utf8 based engines."
+        },
+        {
+          "file": null,
+          "line": null,
+          "severity": "warning",
+          "message": "Missing character: There is no ; in font nullfont!"
+        },
+        {
+          "file": null,
+          "line": null,
+          "severity": "warning",
+          "message": "Missing character: There is no ; in font nullfont!"
+        }
+      ],
+      "dependency_sha256": {},
+      "dependencies_count": 176,
+      "dependency_hashes_verified": true,
+      "recorder": {
+        "status": "PASS",
+        "sha256": "4ca07d3d9209024d1fdbae86ef1a3e497cd8a86012bf7ffefca3959e6cf56ddc",
+        "job": "_tz_driver.fls",
+        "job_directory": "c:\\users\\admin\\documents\\tikzarium-qa\\native-d2743e0-2d98a6e8\\native-l4rr-sv-floor-a\\run-20270102t083734205z-16412\\webview-profile\\recorder-temp\\.tmpehfihn\\out",
+        "pdfEvidence": "same-job-pdf-header",
+        "projectInputs": [
+          "SV-006_FLOOR_A_CURVE_A.tex"
+        ]
+      }
+    },
+    "SV-006_CEIL_B_BASELINE": {
+      "status": "PASS",
+      "figure_id": "SV-006",
+      "alias": "SV-006_CEIL_B_BASELINE",
+      "mode": "variant",
+      "r4_source_path": "fixtures/SR/SV-006/figure.tex",
+      "canonical_source_sha256": "ccded037c530b5c5e83569194da9473cce4ba9bfab3994325886f717a12e57ef",
+      "artifacts_prefix": "evidence/SV-006_CEIL_B_BASELINE-variant",
+      "open_method": "staged-picker-path-only",
+      "open": {
+        "method": "staged-picker-path-only",
+        "pickerCommand": "plugin:dialog|open",
+        "stagedPath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4p-sv-ceil-b\\run-20270102T083012477Z-25576\\projects\\SV-006_CEIL_B_BASELINE\\SV-006_CEIL_B_BASELINE.tex",
+        "injectedPickerResults": 1,
+        "observedNativeOpens": 1,
+        "studioPid": 10568,
+        "nativeOpen": {
+          "command": "tz_open_document",
+          "responseStatus": 200,
+          "responseKind": "ok",
+          "requestedPath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4p-sv-ceil-b\\run-20270102T083012477Z-25576\\projects\\SV-006_CEIL_B_BASELINE\\SV-006_CEIL_B_BASELINE.tex",
+          "requestedDocId": "native-1798878632623",
+          "responsePath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4p-sv-ceil-b\\run-20270102T083012477Z-25576\\projects\\SV-006_CEIL_B_BASELINE\\SV-006_CEIL_B_BASELINE.tex",
+          "sourceSha256": "3c583339a9d4218e6852cbbe25e2a2a11c3f9c1831b15499b9885619c1897ba0",
+          "responseDocId": "native-1798878632623",
+          "filename": "SV-006_CEIL_B_BASELINE.tex",
+          "lineEnding": "LF"
+        },
+        "error": null
+      },
+      "build_retries": [],
+      "source_sha256": "3c583339a9d4218e6852cbbe25e2a2a11c3f9c1831b15499b9885619c1897ba0",
+      "pdf_sha256": "83017e220401c271f3b32844fa2a68a65f5535bd6c97e3922597d5e363b5188b",
+      "raster_sha256": "9853a45b83f3a74c63257136e8fd54bf5523851f4486954c1fc15ddc63012627",
+      "revision": 1,
+      "raster_dimensions": [
+        531,
+        248
+      ],
+      "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #1",
+      "build_ordinal": 1,
+      "engine": "Точный нативный XeLaTeX (MiKTeX-XeTeX 4.18 (MiKTeX 26.5))",
+      "diagnostics": [
+        {
+          "file": null,
+          "line": null,
+          "severity": "warning",
+          "message": "Package shellesc Warning: Shell escape disabled on input line 73."
+        },
+        {
+          "file": null,
+          "line": null,
+          "severity": "warning",
+          "message": "Package inputenc Warning: inputenc package ignored with utf8 based engines."
+        },
+        {
+          "file": null,
+          "line": null,
+          "severity": "warning",
+          "message": "Missing character: There is no ; in font nullfont!"
+        },
+        {
+          "file": null,
+          "line": null,
+          "severity": "warning",
+          "message": "Missing character: There is no ; in font nullfont!"
+        }
+      ],
+      "dependency_sha256": {},
+      "dependencies_count": 176,
+      "dependency_hashes_verified": true,
+      "recorder": {
+        "status": "PASS",
+        "sha256": "617b2cd4a1429e6e6857208afbe7c2eddd1b8e1fe244f71b0729fba5b121f923",
+        "job": "_tz_driver.fls",
+        "job_directory": "c:\\users\\admin\\documents\\tikzarium-qa\\native-d2743e0-2d98a6e8\\native-l4p-sv-ceil-b\\run-20270102t083012477z-25576\\webview-profile\\recorder-temp\\.tmpiscxc7\\out",
+        "pdfEvidence": "same-job-pdf-header",
+        "projectInputs": [
+          "SV-006_CEIL_B_BASELINE.tex"
+        ]
+      }
+    },
+    "SV-006_CEIL_B_CEIL_LINE": {
+      "status": "PASS",
+      "figure_id": "SV-006",
+      "alias": "SV-006_CEIL_B_CEIL_LINE",
+      "mode": "variant",
+      "r4_source_path": "fixtures/SR/SV-006/figure.tex",
+      "canonical_source_sha256": "ccded037c530b5c5e83569194da9473cce4ba9bfab3994325886f717a12e57ef",
+      "artifacts_prefix": "evidence/SV-006_CEIL_B_CEIL_LINE-variant",
+      "open_method": "staged-picker-path-only",
+      "open": {
+        "method": "staged-picker-path-only",
+        "pickerCommand": "plugin:dialog|open",
+        "stagedPath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4p-sv-ceil-b\\run-20270102T083012477Z-25576\\projects\\SV-006_CEIL_B_CEIL_LINE\\SV-006_CEIL_B_CEIL_LINE.tex",
+        "injectedPickerResults": 1,
+        "observedNativeOpens": 1,
+        "studioPid": 10568,
+        "nativeOpen": {
+          "command": "tz_open_document",
+          "responseStatus": 200,
+          "responseKind": "ok",
+          "requestedPath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4p-sv-ceil-b\\run-20270102T083012477Z-25576\\projects\\SV-006_CEIL_B_CEIL_LINE\\SV-006_CEIL_B_CEIL_LINE.tex",
+          "requestedDocId": "native-1798878666616",
+          "responsePath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4p-sv-ceil-b\\run-20270102T083012477Z-25576\\projects\\SV-006_CEIL_B_CEIL_LINE\\SV-006_CEIL_B_CEIL_LINE.tex",
+          "sourceSha256": "e0ff090f074c618ff1ae432c7881ab774195fafb5c132f2d1e4f56db3d93aace",
+          "responseDocId": "native-1798878666616",
+          "filename": "SV-006_CEIL_B_CEIL_LINE.tex",
+          "lineEnding": "LF"
+        },
+        "error": null
+      },
+      "build_retries": [],
+      "source_sha256": "e0ff090f074c618ff1ae432c7881ab774195fafb5c132f2d1e4f56db3d93aace",
+      "pdf_sha256": "34d25603475a3a1b5ed95f607a688f1c15bbedc5362ebe1d9d5d272fb66e2420",
+      "raster_sha256": "a7e699d8eb746775746b59283335e2d9e5a8611a6163409ed7069046038c2ead",
+      "revision": 1,
+      "raster_dimensions": [
+        531,
+        248
+      ],
+      "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #1",
+      "build_ordinal": 2,
+      "engine": "Точный нативный XeLaTeX (MiKTeX-XeTeX 4.18 (MiKTeX 26.5))",
+      "diagnostics": [
+        {
+          "file": null,
+          "line": null,
+          "severity": "warning",
+          "message": "Package shellesc Warning: Shell escape disabled on input line 73."
+        },
+        {
+          "file": null,
+          "line": null,
+          "severity": "warning",
+          "message": "Package inputenc Warning: inputenc package ignored with utf8 based engines."
+        },
+        {
+          "file": null,
+          "line": null,
+          "severity": "warning",
+          "message": "Missing character: There is no ; in font nullfont!"
+        },
+        {
+          "file": null,
+          "line": null,
+          "severity": "warning",
+          "message": "Missing character: There is no ; in font nullfont!"
+        }
+      ],
+      "dependency_sha256": {},
+      "dependencies_count": 176,
+      "dependency_hashes_verified": true,
+      "recorder": {
+        "status": "PASS",
+        "sha256": "d3a8c236785e6a83cfcae4cd433f8cbfb2821b3f8e5160e56b0954ea3be85474",
+        "job": "_tz_driver.fls",
+        "job_directory": "c:\\users\\admin\\documents\\tikzarium-qa\\native-d2743e0-2d98a6e8\\native-l4p-sv-ceil-b\\run-20270102t083012477z-25576\\webview-profile\\recorder-temp\\.tmpqizcri\\out",
+        "pdfEvidence": "same-job-pdf-header",
+        "projectInputs": [
+          "SV-006_CEIL_B_CEIL_LINE.tex"
+        ]
+      }
+    },
+    "SV-006_CEIL_B_CURVE_B": {
+      "status": "PASS",
+      "figure_id": "SV-006",
+      "alias": "SV-006_CEIL_B_CURVE_B",
+      "mode": "variant",
+      "r4_source_path": "fixtures/SR/SV-006/figure.tex",
+      "canonical_source_sha256": "ccded037c530b5c5e83569194da9473cce4ba9bfab3994325886f717a12e57ef",
+      "artifacts_prefix": "evidence/SV-006_CEIL_B_CURVE_B-variant",
+      "open_method": "staged-picker-path-only",
+      "open": {
+        "method": "staged-picker-path-only",
+        "pickerCommand": "plugin:dialog|open",
+        "stagedPath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4p-sv-ceil-b\\run-20270102T083012477Z-25576\\projects\\SV-006_CEIL_B_CURVE_B\\SV-006_CEIL_B_CURVE_B.tex",
+        "injectedPickerResults": 1,
+        "observedNativeOpens": 1,
+        "studioPid": 10568,
+        "nativeOpen": {
+          "command": "tz_open_document",
+          "responseStatus": 200,
+          "responseKind": "ok",
+          "requestedPath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4p-sv-ceil-b\\run-20270102T083012477Z-25576\\projects\\SV-006_CEIL_B_CURVE_B\\SV-006_CEIL_B_CURVE_B.tex",
+          "requestedDocId": "native-1798878681067",
+          "responsePath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4p-sv-ceil-b\\run-20270102T083012477Z-25576\\projects\\SV-006_CEIL_B_CURVE_B\\SV-006_CEIL_B_CURVE_B.tex",
+          "sourceSha256": "daa03eae7919e155f515061523f6701e669c89c83328b29dc59446773afd4318",
+          "responseDocId": "native-1798878681067",
+          "filename": "SV-006_CEIL_B_CURVE_B.tex",
+          "lineEnding": "LF"
+        },
+        "error": null
+      },
+      "build_retries": [],
+      "source_sha256": "daa03eae7919e155f515061523f6701e669c89c83328b29dc59446773afd4318",
+      "pdf_sha256": "c3f7acae98f7ac298520240a60b3b3eb4b9d89ecdeea2b838d71a07015d9f715",
+      "raster_sha256": "4e5c82e45c713bc1da2a36709418e006f1f95f76255b5865b2d2bcda37d93f64",
+      "revision": 1,
+      "raster_dimensions": [
+        531,
+        248
+      ],
+      "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #1",
+      "build_ordinal": 3,
+      "engine": "Точный нативный XeLaTeX (MiKTeX-XeTeX 4.18 (MiKTeX 26.5))",
+      "diagnostics": [
+        {
+          "file": null,
+          "line": null,
+          "severity": "warning",
+          "message": "Package shellesc Warning: Shell escape disabled on input line 73."
+        },
+        {
+          "file": null,
+          "line": null,
+          "severity": "warning",
+          "message": "Package inputenc Warning: inputenc package ignored with utf8 based engines."
+        },
+        {
+          "file": null,
+          "line": null,
+          "severity": "warning",
+          "message": "Missing character: There is no ; in font nullfont!"
+        },
+        {
+          "file": null,
+          "line": null,
+          "severity": "warning",
+          "message": "Missing character: There is no ; in font nullfont!"
+        }
+      ],
+      "dependency_sha256": {},
+      "dependencies_count": 176,
+      "dependency_hashes_verified": true,
+      "recorder": {
+        "status": "PASS",
+        "sha256": "7ca7d8026abc9a2403bbc1fb1117c887a3f950f230ad895366550a011f6a2ec2",
+        "job": "_tz_driver.fls",
+        "job_directory": "c:\\users\\admin\\documents\\tikzarium-qa\\native-d2743e0-2d98a6e8\\native-l4p-sv-ceil-b\\run-20270102t083012477z-25576\\webview-profile\\recorder-temp\\.tmpz2ybau\\out",
+        "pdfEvidence": "same-job-pdf-header",
+        "projectInputs": [
+          "SV-006_CEIL_B_CURVE_B.tex"
+        ]
+      }
+    },
+    "SV-027_XAXIS_S_BASELINE": {
+      "status": "PASS",
+      "figure_id": "SV-027",
+      "alias": "SV-027_XAXIS_S_BASELINE",
+      "mode": "variant",
+      "r4_source_path": "fixtures/SR/SV-027/figure.tex",
+      "canonical_source_sha256": "da6a5712ab4cdd6949b55ac0cb05571e96418c47fca4398208b931921c3ac608",
+      "artifacts_prefix": "evidence/SV-027_XAXIS_S_BASELINE-variant",
+      "open_method": "staged-picker-path-only",
+      "open": {
+        "method": "staged-picker-path-only",
+        "pickerCommand": "plugin:dialog|open",
+        "stagedPath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4p-sv-xaxis-s\\run-20270102T083207776Z-160\\projects\\SV-027_XAXIS_S_BASELINE\\SV-027_XAXIS_S_BASELINE.tex",
+        "injectedPickerResults": 1,
+        "observedNativeOpens": 1,
+        "studioPid": 8632,
+        "nativeOpen": {
+          "command": "tz_open_document",
+          "responseStatus": 200,
+          "responseKind": "ok",
+          "requestedPath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4p-sv-xaxis-s\\run-20270102T083207776Z-160\\projects\\SV-027_XAXIS_S_BASELINE\\SV-027_XAXIS_S_BASELINE.tex",
+          "requestedDocId": "native-1798878739395",
+          "responsePath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4p-sv-xaxis-s\\run-20270102T083207776Z-160\\projects\\SV-027_XAXIS_S_BASELINE\\SV-027_XAXIS_S_BASELINE.tex",
+          "sourceSha256": "b483b7b241fc89181234d18a1871831280287809dfd11a19a144a92bedcf1e5e",
+          "responseDocId": "native-1798878739395",
+          "filename": "SV-027_XAXIS_S_BASELINE.tex",
+          "lineEnding": "LF"
+        },
+        "error": null
+      },
+      "build_retries": [],
+      "source_sha256": "b483b7b241fc89181234d18a1871831280287809dfd11a19a144a92bedcf1e5e",
+      "pdf_sha256": "90fd8f81ed69b55f8c463eea21c04c301b5b916fa1d49fe258c0b66007796053",
+      "raster_sha256": "7a65a79131dfe4e8a5db1bcb1b3acb065047839862777b569c70e7b3afc885d8",
+      "revision": 1,
+      "raster_dimensions": [
+        508,
+        237
+      ],
+      "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #1",
+      "build_ordinal": 1,
+      "engine": "Точный нативный XeLaTeX (MiKTeX-XeTeX 4.18 (MiKTeX 26.5))",
+      "diagnostics": [
+        {
+          "file": null,
+          "line": null,
+          "severity": "warning",
+          "message": "Package shellesc Warning: Shell escape disabled on input line 73."
+        },
+        {
+          "file": null,
+          "line": null,
+          "severity": "warning",
+          "message": "Package inputenc Warning: inputenc package ignored with utf8 based engines."
+        },
+        {
+          "file": null,
+          "line": null,
+          "severity": "warning",
+          "message": "Missing character: There is no ; in font nullfont!"
+        },
+        {
+          "file": null,
+          "line": null,
+          "severity": "warning",
+          "message": "Missing character: There is no ; in font nullfont!"
+        },
+        {
+          "file": null,
+          "line": null,
+          "severity": "warning",
+          "message": "Missing character: There is no ; in font nullfont!"
+        },
+        {
+          "file": null,
+          "line": null,
+          "severity": "warning",
+          "message": "Missing character: There is no ; in font nullfont!"
+        },
+        {
+          "file": null,
+          "line": null,
+          "severity": "warning",
+          "message": "Missing character: There is no ; in font nullfont!"
+        },
+        {
+          "file": null,
+          "line": null,
+          "severity": "warning",
+          "message": "Missing character: There is no ; in font nullfont!"
+        },
+        {
+          "file": null,
+          "line": null,
+          "severity": "warning",
+          "message": "Missing character: There is no ; in font nullfont!"
+        }
+      ],
+      "dependency_sha256": {},
+      "dependencies_count": 176,
+      "dependency_hashes_verified": true,
+      "recorder": {
+        "status": "PASS",
+        "sha256": "dc8e04383c91e3ce98ce7a058ead4b9a16204f943aa7b8d4ab75e5a52babbf4e",
+        "job": "_tz_driver.fls",
+        "job_directory": "c:\\users\\admin\\documents\\tikzarium-qa\\native-d2743e0-2d98a6e8\\native-l4p-sv-xaxis-s\\run-20270102t083207776z-160\\webview-profile\\recorder-temp\\.tmp1uhugn\\out",
+        "pdfEvidence": "same-job-pdf-header",
+        "projectInputs": [
+          "SV-027_XAXIS_S_BASELINE.tex"
+        ]
+      }
+    },
+    "SV-027_XAXIS_S_XAXIS": {
+      "status": "PASS",
+      "figure_id": "SV-027",
+      "alias": "SV-027_XAXIS_S_XAXIS",
+      "mode": "variant",
+      "r4_source_path": "fixtures/SR/SV-027/figure.tex",
+      "canonical_source_sha256": "da6a5712ab4cdd6949b55ac0cb05571e96418c47fca4398208b931921c3ac608",
+      "artifacts_prefix": "evidence/SV-027_XAXIS_S_XAXIS-variant",
+      "open_method": "staged-picker-path-only",
+      "open": {
+        "method": "staged-picker-path-only",
+        "pickerCommand": "plugin:dialog|open",
+        "stagedPath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4p-sv-xaxis-s\\run-20270102T083207776Z-160\\projects\\SV-027_XAXIS_S_XAXIS\\SV-027_XAXIS_S_XAXIS.tex",
+        "injectedPickerResults": 1,
+        "observedNativeOpens": 1,
+        "studioPid": 8632,
+        "nativeOpen": {
+          "command": "tz_open_document",
+          "responseStatus": 200,
+          "responseKind": "ok",
+          "requestedPath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4p-sv-xaxis-s\\run-20270102T083207776Z-160\\projects\\SV-027_XAXIS_S_XAXIS\\SV-027_XAXIS_S_XAXIS.tex",
+          "requestedDocId": "native-1798878762376",
+          "responsePath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4p-sv-xaxis-s\\run-20270102T083207776Z-160\\projects\\SV-027_XAXIS_S_XAXIS\\SV-027_XAXIS_S_XAXIS.tex",
+          "sourceSha256": "ca37778541ec6b215161b533f460fc72b9fa7d066d080778894275bfe7e989ca",
+          "responseDocId": "native-1798878762376",
+          "filename": "SV-027_XAXIS_S_XAXIS.tex",
+          "lineEnding": "LF"
+        },
+        "error": null
+      },
+      "build_retries": [],
+      "source_sha256": "ca37778541ec6b215161b533f460fc72b9fa7d066d080778894275bfe7e989ca",
+      "pdf_sha256": "3274897a49fdda605071305aff0bcac30e682d0a79e2f7e368943e3c2704d529",
+      "raster_sha256": "f9c7d9e71b4a8c84e85e2752d67cdab1b398d5dd0aebd5035b36215c39ee0bf5",
+      "revision": 1,
+      "raster_dimensions": [
+        508,
+        237
+      ],
+      "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #1",
+      "build_ordinal": 2,
+      "engine": "Точный нативный XeLaTeX (MiKTeX-XeTeX 4.18 (MiKTeX 26.5))",
+      "diagnostics": [
+        {
+          "file": null,
+          "line": null,
+          "severity": "warning",
+          "message": "Package shellesc Warning: Shell escape disabled on input line 73."
+        },
+        {
+          "file": null,
+          "line": null,
+          "severity": "warning",
+          "message": "Package inputenc Warning: inputenc package ignored with utf8 based engines."
+        },
+        {
+          "file": null,
+          "line": null,
+          "severity": "warning",
+          "message": "Missing character: There is no ; in font nullfont!"
+        },
+        {
+          "file": null,
+          "line": null,
+          "severity": "warning",
+          "message": "Missing character: There is no ; in font nullfont!"
+        },
+        {
+          "file": null,
+          "line": null,
+          "severity": "warning",
+          "message": "Missing character: There is no ; in font nullfont!"
+        },
+        {
+          "file": null,
+          "line": null,
+          "severity": "warning",
+          "message": "Missing character: There is no ; in font nullfont!"
+        },
+        {
+          "file": null,
+          "line": null,
+          "severity": "warning",
+          "message": "Missing character: There is no ; in font nullfont!"
+        },
+        {
+          "file": null,
+          "line": null,
+          "severity": "warning",
+          "message": "Missing character: There is no ; in font nullfont!"
+        },
+        {
+          "file": null,
+          "line": null,
+          "severity": "warning",
+          "message": "Missing character: There is no ; in font nullfont!"
+        }
+      ],
+      "dependency_sha256": {},
+      "dependencies_count": 176,
+      "dependency_hashes_verified": true,
+      "recorder": {
+        "status": "PASS",
+        "sha256": "d3cabb8d95c35362be8e794d44375e6c16e33c6cf484a4b93bc28c9fddf8b100",
+        "job": "_tz_driver.fls",
+        "job_directory": "c:\\users\\admin\\documents\\tikzarium-qa\\native-d2743e0-2d98a6e8\\native-l4p-sv-xaxis-s\\run-20270102t083207776z-160\\webview-profile\\recorder-temp\\.tmpizsc2g\\out",
+        "pdfEvidence": "same-job-pdf-header",
+        "projectInputs": [
+          "SV-027_XAXIS_S_XAXIS.tex"
+        ]
+      }
+    },
+    "SV-027_XAXIS_S_CURVE_S": {
+      "status": "PASS",
+      "figure_id": "SV-027",
+      "alias": "SV-027_XAXIS_S_CURVE_S",
+      "mode": "variant",
+      "r4_source_path": "fixtures/SR/SV-027/figure.tex",
+      "canonical_source_sha256": "da6a5712ab4cdd6949b55ac0cb05571e96418c47fca4398208b931921c3ac608",
+      "artifacts_prefix": "evidence/SV-027_XAXIS_S_CURVE_S-variant",
+      "open_method": "staged-picker-path-only",
+      "open": {
+        "method": "staged-picker-path-only",
+        "pickerCommand": "plugin:dialog|open",
+        "stagedPath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4p-sv-xaxis-s\\run-20270102T083207776Z-160\\projects\\SV-027_XAXIS_S_CURVE_S\\SV-027_XAXIS_S_CURVE_S.tex",
+        "injectedPickerResults": 1,
+        "observedNativeOpens": 1,
+        "studioPid": 8632,
+        "nativeOpen": {
+          "command": "tz_open_document",
+          "responseStatus": 200,
+          "responseKind": "ok",
+          "requestedPath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4p-sv-xaxis-s\\run-20270102T083207776Z-160\\projects\\SV-027_XAXIS_S_CURVE_S\\SV-027_XAXIS_S_CURVE_S.tex",
+          "requestedDocId": "native-1798878775333",
+          "responsePath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4p-sv-xaxis-s\\run-20270102T083207776Z-160\\projects\\SV-027_XAXIS_S_CURVE_S\\SV-027_XAXIS_S_CURVE_S.tex",
+          "sourceSha256": "8da4804f0a0a4963ffba6b2bf00d8e121845f29eb20cc971b19983b94f1c976c",
+          "responseDocId": "native-1798878775333",
+          "filename": "SV-027_XAXIS_S_CURVE_S.tex",
+          "lineEnding": "LF"
+        },
+        "error": null
+      },
+      "build_retries": [],
+      "source_sha256": "8da4804f0a0a4963ffba6b2bf00d8e121845f29eb20cc971b19983b94f1c976c",
+      "pdf_sha256": "93ecc7e8a9db7ba4003feaa3752f2aac8d734bba67c62f218fd46618af4b4aa6",
+      "raster_sha256": "cbf27930d922ef57ad32fb4dea15147ea424c385085ff96dfca0b7b332513d1d",
+      "revision": 1,
+      "raster_dimensions": [
+        508,
+        237
+      ],
+      "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #1",
+      "build_ordinal": 3,
+      "engine": "Точный нативный XeLaTeX (MiKTeX-XeTeX 4.18 (MiKTeX 26.5))",
+      "diagnostics": [
+        {
+          "file": null,
+          "line": null,
+          "severity": "warning",
+          "message": "Package shellesc Warning: Shell escape disabled on input line 73."
+        },
+        {
+          "file": null,
+          "line": null,
+          "severity": "warning",
+          "message": "Package inputenc Warning: inputenc package ignored with utf8 based engines."
+        },
+        {
+          "file": null,
+          "line": null,
+          "severity": "warning",
+          "message": "Missing character: There is no ; in font nullfont!"
+        },
+        {
+          "file": null,
+          "line": null,
+          "severity": "warning",
+          "message": "Missing character: There is no ; in font nullfont!"
+        },
+        {
+          "file": null,
+          "line": null,
+          "severity": "warning",
+          "message": "Missing character: There is no ; in font nullfont!"
+        },
+        {
+          "file": null,
+          "line": null,
+          "severity": "warning",
+          "message": "Missing character: There is no ; in font nullfont!"
+        },
+        {
+          "file": null,
+          "line": null,
+          "severity": "warning",
+          "message": "Missing character: There is no ; in font nullfont!"
+        },
+        {
+          "file": null,
+          "line": null,
+          "severity": "warning",
+          "message": "Missing character: There is no ; in font nullfont!"
+        },
+        {
+          "file": null,
+          "line": null,
+          "severity": "warning",
+          "message": "Missing character: There is no ; in font nullfont!"
+        }
+      ],
+      "dependency_sha256": {},
+      "dependencies_count": 176,
+      "dependency_hashes_verified": true,
+      "recorder": {
+        "status": "PASS",
+        "sha256": "ddbca53b77b2602716e24f57f46580246930dd086015971bcd22f4fdb458cb71",
+        "job": "_tz_driver.fls",
+        "job_directory": "c:\\users\\admin\\documents\\tikzarium-qa\\native-d2743e0-2d98a6e8\\native-l4p-sv-xaxis-s\\run-20270102t083207776z-160\\webview-profile\\recorder-temp\\.tmpw0t2w4\\out",
+        "pdfEvidence": "same-job-pdf-header",
+        "projectInputs": [
+          "SV-027_XAXIS_S_CURVE_S.tex"
+        ]
+      }
+    },
+    "AK-F15_9_N": {
+      "status": "PASS",
+      "figure_id": "AK-F15_9",
+      "alias": "AK-F15_9_N",
+      "mode": "variant",
+      "r4_source_path": "fixtures/AK/F15_9/figure.tex",
+      "canonical_source_sha256": "6a01d08d1d13d572a811b67e569abee6e8a4ca5fa5faeb5a9711ec0810ac5b2c",
+      "artifacts_prefix": "evidence/AK-F15_9_N-variant",
+      "open_method": "staged-picker-path-only",
+      "open": {
+        "method": "staged-picker-path-only",
+        "pickerCommand": "plugin:dialog|open",
+        "stagedPath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4p-ak-affine\\run-20270102T083342732Z-23408\\projects\\AK-F15_9_N\\AK-F15_9_N.tex",
+        "injectedPickerResults": 1,
+        "observedNativeOpens": 1,
+        "studioPid": 25536,
+        "nativeOpen": {
+          "command": "tz_open_document",
+          "responseStatus": 200,
+          "responseKind": "ok",
+          "requestedPath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4p-ak-affine\\run-20270102T083342732Z-23408\\projects\\AK-F15_9_N\\AK-F15_9_N.tex",
+          "requestedDocId": "native-1798878835004",
+          "responsePath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4p-ak-affine\\run-20270102T083342732Z-23408\\projects\\AK-F15_9_N\\AK-F15_9_N.tex",
+          "sourceSha256": "a98ecca2f69e695c92ff8bb04c2ec187ceda17d2ae53b4b5484907e1bf8d0864",
+          "responseDocId": "native-1798878835004",
+          "filename": "AK-F15_9_N.tex",
+          "lineEnding": "LF"
+        },
+        "error": null
+      },
+      "build_retries": [],
+      "source_sha256": "a98ecca2f69e695c92ff8bb04c2ec187ceda17d2ae53b4b5484907e1bf8d0864",
+      "pdf_sha256": "c7757e1b768b18d13f259c8e7f444ecbe74fef5b2b459edfac213b5cdb62f866",
+      "raster_sha256": "24d7da4c9e8c345fa018390455d2f8f97bb82469fa23d2d80cd39f067fbc98a7",
+      "revision": 1,
+      "raster_dimensions": [
+        1027,
+        485
+      ],
+      "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #1",
+      "build_ordinal": 1,
+      "engine": "Точный нативный XeLaTeX (-no-shell-escape)",
+      "diagnostics": [
+        {
+          "file": null,
+          "line": null,
+          "severity": "warning",
+          "message": "Package shellesc Warning: Shell escape disabled on input line 73."
+        }
+      ],
+      "dependency_sha256": {},
+      "dependencies_count": 124,
+      "dependency_hashes_verified": true,
+      "recorder": {
+        "status": "PASS",
+        "sha256": "495b3f1b206d8c7bb5e9f58c431bcef2bdc127232c0810d6f56cfed49cd87702",
+        "job": "_tz_driver.fls",
+        "job_directory": "c:\\users\\admin\\documents\\tikzarium-qa\\native-d2743e0-2d98a6e8\\native-l4p-ak-affine\\run-20270102t083342732z-23408\\webview-profile\\recorder-temp\\.tmps5rf8g\\out",
+        "pdfEvidence": "same-job-pdf-header",
+        "projectInputs": [
+          "AK-F15_9_N.tex"
+        ]
+      }
+    },
+    "AK-F15_9_M": {
+      "status": "PASS",
+      "figure_id": "AK-F15_9",
+      "alias": "AK-F15_9_M",
+      "mode": "variant",
+      "r4_source_path": "fixtures/AK/F15_9/figure.tex",
+      "canonical_source_sha256": "6a01d08d1d13d572a811b67e569abee6e8a4ca5fa5faeb5a9711ec0810ac5b2c",
+      "artifacts_prefix": "evidence/AK-F15_9_M-variant",
+      "open_method": "staged-picker-path-only",
+      "open": {
+        "method": "staged-picker-path-only",
+        "pickerCommand": "plugin:dialog|open",
+        "stagedPath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4p-ak-affine\\run-20270102T083342732Z-23408\\projects\\AK-F15_9_M\\AK-F15_9_M.tex",
+        "injectedPickerResults": 1,
+        "observedNativeOpens": 1,
+        "studioPid": 25536,
+        "nativeOpen": {
+          "command": "tz_open_document",
+          "responseStatus": 200,
+          "responseKind": "ok",
+          "requestedPath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4p-ak-affine\\run-20270102T083342732Z-23408\\projects\\AK-F15_9_M\\AK-F15_9_M.tex",
+          "requestedDocId": "native-1798878863916",
+          "responsePath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-d2743e0-2d98a6e8\\native-l4p-ak-affine\\run-20270102T083342732Z-23408\\projects\\AK-F15_9_M\\AK-F15_9_M.tex",
+          "sourceSha256": "3ffae71a62a642cdb10bb2e1602cc49c41c8dcf37534bfd02f6cf31e0c365390",
+          "responseDocId": "native-1798878863916",
+          "filename": "AK-F15_9_M.tex",
+          "lineEnding": "LF"
+        },
+        "error": null
+      },
+      "build_retries": [],
+      "source_sha256": "3ffae71a62a642cdb10bb2e1602cc49c41c8dcf37534bfd02f6cf31e0c365390",
+      "pdf_sha256": "b1ec94021d891f75e25c3dac956c2de952f93a8b692a27ac9269d48ceb5de119",
+      "raster_sha256": "a7ecf136e7d66831a858b2706f06d33651edcf7f36e078a8508a504a257ec0fe",
+      "revision": 1,
+      "raster_dimensions": [
+        1027,
+        485
+      ],
+      "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #1",
+      "build_ordinal": 2,
+      "engine": "Точный нативный XeLaTeX (MiKTeX-XeTeX 4.18 (MiKTeX 26.5))",
+      "diagnostics": [
+        {
+          "file": null,
+          "line": null,
+          "severity": "warning",
+          "message": "Package shellesc Warning: Shell escape disabled on input line 73."
+        }
+      ],
+      "dependency_sha256": {},
+      "dependencies_count": 124,
+      "dependency_hashes_verified": true,
+      "recorder": {
+        "status": "PASS",
+        "sha256": "d7856ddb2fa2b68692fc33023ab3609e9b1a4e66705ee3d44209ea22b6c330a6",
+        "job": "_tz_driver.fls",
+        "job_directory": "c:\\users\\admin\\documents\\tikzarium-qa\\native-d2743e0-2d98a6e8\\native-l4p-ak-affine\\run-20270102t083342732z-23408\\webview-profile\\recorder-temp\\.tmpbaotmg\\out",
+        "pdfEvidence": "same-job-pdf-header",
+        "projectInputs": [
+          "AK-F15_9_M.tex"
+        ]
+      }
+    }
+  }
+}

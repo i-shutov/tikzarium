@@ -1,0 +1,112 @@
+{
+  "status": "PASS",
+  "scope": "EXACT_NATIVE_PDF_L4_REPLAY",
+  "cases": {
+    "SV-040": {
+      "status": "PASS",
+      "source_sha256": "a87af487a06729c3e0195f0d42ed25368338225bc9a033677e537228b4a1fc75",
+      "pdf_sha256": "907f7a7f5ec7aa4a555f132b40b3f9352c3c5212aa56132a9f041019861ba197",
+      "source_rule": {
+        "id": "SV-040",
+        "level": "L4",
+        "source_sha256": "a87af487a06729c3e0195f0d42ed25368338225bc9a033677e537228b4a1fc75",
+        "status": "PASS",
+        "checks": {
+          "one_native_pgf_math_plot": true,
+          "no_external_plot_backend": true,
+          "original_gaussian_exponent": true,
+          "plotted_domain_contains_peak": true
+        },
+        "native_plot_count": 1,
+        "external_plot_count": 0,
+        "plot_domain": [
+          "-8/5",
+          "8/5"
+        ]
+      },
+      "measured_pdf_rule": {
+        "native_pgf_plot_count_in_source": 1,
+        "vector_curve_count": 1,
+        "sampled_path_segments": 49,
+        "vector_peak": [
+          -0.0003432815604739719,
+          1.0000134179327222
+        ],
+        "visible_domain": [
+          -1.6000050237443713,
+          1.5993184269799128
+        ],
+        "sampled_model_max_error": 0.00024988388512869886,
+        "external_process_provenance_requires_trace": true
+      },
+      "original_native_receipts": {
+        "phase": "SV-040-canonical",
+        "build_ordinal": 1,
+        "revision": "1",
+        "open_method": "staged_picker_path_genuine_rust_open",
+        "displayed_png_sha256": "f9e1dfa854042bf3bc5d0fd9192aa3ec107926309d709e3f226b268fd61aefc6",
+        "fls_sha256": "0e64daf503bf7f14ab33f7888430f1cbf84a7a4c9d1dd43eb91c4e206f42e2e3",
+        "engine": "Точный нативный XeLaTeX (MiKTeX-XeTeX 4.18 (MiKTeX 26.5))"
+      },
+      "runtime_external_plot_process": {
+        "status": "PASS",
+        "owned_process_count": 76,
+        "reused_pids": [
+          19188
+        ],
+        "studio_engine_starts": [
+          {
+            "name": "xelatex.exe",
+            "pid": 26928
+          },
+          {
+            "name": "xelatex.exe",
+            "pid": 13096
+          },
+          {
+            "name": "xelatex.exe",
+            "pid": 2800
+          },
+          {
+            "name": "xelatex.exe",
+            "pid": 26008
+          },
+          {
+            "name": "xelatex.exe",
+            "pid": 22336
+          }
+        ],
+        "studio_pdf_drivers": [
+          {
+            "name": "miktex-dvipdfmx.exe",
+            "pid": 23832,
+            "parent_pid": 22336,
+            "xelatex_ancestor_pid": 22336
+          }
+        ],
+        "observer": "elevated_ssh_session_0",
+        "observer_pid_bound_in_launch": true,
+        "gnuplot_seen": false,
+        "window_start_utc": "2027-01-02T08:20:41.6695722Z",
+        "window_end_utc": "2027-01-02T08:22:38.4298057Z"
+      }
+    }
+  },
+  "archives": [
+    {
+      "archive": "SV-040-external-process-trace-original.zip",
+      "sha256": "2b05e493bbf41055163327a691aab20588263873b9ca97e0f4f481887f5c7f73",
+      "native_build": {
+        "source_sha": "d2743e0298677745f8f65a0da2a830d44c2aa830",
+        "source_archive_sha256": "b1b42c0793a8ab6e865e2be26ce1e5907f76c5c87e6a2a28c80f42dacd270ce3",
+        "frontend_sha256": "d1b2330112fee4677ada7d3b0ce741940bfa5f1b758aadc11edfcf41c667b67f",
+        "app_sha256": "368106fbf8385d01b994dc019552b6a6b9ac8c7e1e2b18381be62fb1ee3d5c9f",
+        "os_build": "26200",
+        "webview": "Edg/159.0.4402.78"
+      }
+    }
+  ],
+  "affine_sensitivity": {},
+  "errors": {},
+  "blocked_checks": {}
+}

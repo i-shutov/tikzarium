@@ -1,0 +1,37 @@
+{
+  "status": "PASS",
+  "provenance": "read-only checks on mutations of in-memory records, original preserved",
+  "original_trace_status": "PASS",
+  "negative_controls": [
+    {
+      "test": "wrong observer match",
+      "outcome": "REJECTED",
+      "reason": "Elevated SV-040 observer is not separate from the exact limited process lineage"
+    },
+    {
+      "test": "duplicate start",
+      "outcome": "REJECTED",
+      "reason": "Invalid or duplicate owned process start in SV-040 trace"
+    },
+    {
+      "test": "root reused",
+      "outcome": "REJECTED",
+      "reason": "Missing or repeated SV-040 process root under the original launcher"
+    },
+    {
+      "test": "fake driver outside compiler lineage",
+      "outcome": "REJECTED",
+      "reason": "SV-040 trace does not prove Studio-owned XeLaTeX/PDF driver with no observed Gnuplot process"
+    },
+    {
+      "test": "foreign trace link",
+      "outcome": "REJECTED",
+      "reason": "SV-040 trace does not belong to this exact app process and desktop session"
+    },
+    {
+      "test": "Gnuplot proc contradicts claimed flags",
+      "outcome": "REJECTED",
+      "reason": "SV-040 trace does not prove Studio-owned XeLaTeX/PDF driver with no observed Gnuplot process"
+    }
+  ]
+}

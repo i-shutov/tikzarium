@@ -1,0 +1,359 @@
+{
+  "AK-F6_4": {
+    "errors": {
+      "normal_thickness_pt": 0.0004986110541729261,
+      "snell": 6.241822868890967e-05,
+      "horizontal_incident_pt": 0.0,
+      "horizontal_outgoing_pt": 0.0,
+      "face_A_direction_pt": 0.0,
+      "face_A_intersection_pt": 1.0830054185007043e-05,
+      "face_B_direction_pt": 1.0830054190336114e-05,
+      "face_B_intersection_pt": 0.0003357316799998955,
+      "face_A_length_pt": 0.0011543099838604576,
+      "face_B_length_pt": 0.0011434799285865438,
+      "face_spacing_pt": 0.0001737094283580376,
+      "snell_exit": 6.241822868913172e-05,
+      "front_reflection": 3.1401849173675503e-16,
+      "rear_reflection": 3.1401849173675503e-16
+    },
+    "reflection_scope": "shown_reflected_branches",
+    "ray_count": 9,
+    "arrow_directions": [
+      "+",
+      "",
+      "+",
+      "+",
+      "-+",
+      "-+",
+      "-+",
+      "",
+      "+"
+    ],
+    "visible_samples_216_dpi": 33,
+    "entry_relative_to_laser_pt": [
+      71.98584973335267,
+      0.0
+    ],
+    "exit_relative_to_entry_pt": [
+      9.261805381774877,
+      -2.808971462249751
+    ],
+    "archive": "proof-native-d2743e0-2d98a6e8-l4rr-ak-base-c.zip",
+    "pdf_sha256": "8d76f38f3c22459150b2ae7622e9bfb6408fb3e707fd5f3638a9867072c13620",
+    "fls_sha256": "0709946535beb0f694a9751aacf3778046a0c00f852aee9ad81a7bf8ee9f95a0",
+    "source_sha256": "bbb44f4d9a9a1d94ab6829dfe783b3f60fd63c709cabcb51b5f9c62333e90f33",
+    "parameters": [
+      45.0,
+      0.3,
+      1.5
+    ]
+  },
+  "AK-F6_5": {
+    "errors": {
+      "normal_thickness_pt": 0.0004986110541480571,
+      "snell": 6.241822868924274e-05,
+      "horizontal_incident_pt": 0.0,
+      "horizontal_outgoing_pt": 0.0,
+      "face_A_direction_pt": 1.0830054190336114e-05,
+      "face_A_intersection_pt": 1.0830054190336114e-05,
+      "face_B_direction_pt": 5.415027096944414e-06,
+      "face_B_intersection_pt": 0.00031948659869662777,
+      "face_A_length_pt": 0.0007655006191242819,
+      "face_B_length_pt": 0.0007492555387784705,
+      "face_spacing_pt": 0.000168294397720814,
+      "snell_exit": 6.256113906699667e-05,
+      "front_reflection": 4.641940443139827e-07,
+      "mirror_intersection_pt": 5.415025293942222e-06,
+      "mirror_reflection": 6.677865452831372e-07,
+      "combiner_reflection": 2.320969414437728e-07,
+      "mirror_length_pt": 0.0004651548504739367
+    },
+    "reflection_scope": "shown_reflected_branches",
+    "ray_count": 8,
+    "arrow_directions": [
+      "+",
+      "",
+      "+",
+      "+",
+      "+",
+      "+",
+      "+",
+      "+"
+    ],
+    "visible_samples_216_dpi": 33,
+    "entry_relative_to_laser_pt": [
+      42.67913265228272,
+      0.0
+    ],
+    "exit_relative_to_entry_pt": [
+      9.261805381774906,
+      -2.808971462249758
+    ],
+    "archive": "proof-native-d2743e0-2d98a6e8-l4rr-ak-base-c.zip",
+    "pdf_sha256": "ca620293d83ed3c1d93f0ee2421ccea4e54edd5441d02822fb033f368a22373e",
+    "fls_sha256": "16a4185eb213b8b46c6e4786821632ac5b656b90b44d2f27cf0925ab6adbe589",
+    "source_sha256": "d6beb75c26e1ed17a9630b78c3e3c81463c9bc55c38454572fbec8235670887c",
+    "parameters": [
+      45.0,
+      0.3,
+      1.5
+    ]
+  },
+  "AK-F6_4_THICK": {
+    "errors": {
+      "normal_thickness_pt": 0.0004489642293759033,
+      "snell": 1.9063494411053483e-05,
+      "horizontal_incident_pt": 0.0,
+      "horizontal_outgoing_pt": 0.0,
+      "face_A_direction_pt": 0.0,
+      "face_A_intersection_pt": 1.0830054185007043e-05,
+      "face_B_direction_pt": 1.0830054204546968e-05,
+      "face_B_intersection_pt": 0.0003249016258060067,
+      "face_A_length_pt": 0.0011543099838604576,
+      "face_B_length_pt": 0.00114347992860786,
+      "face_spacing_pt": 0.00013489265775668002,
+      "snell_exit": 1.9063494411164505e-05,
+      "front_reflection": 3.1401849173675503e-16,
+      "rear_reflection": 3.1401849173675503e-16
+    },
+    "reflection_scope": "shown_reflected_branches",
+    "ray_count": 9,
+    "arrow_directions": [
+      "+",
+      "",
+      "+",
+      "+",
+      "-+",
+      "-+",
+      "-+",
+      "",
+      "+"
+    ],
+    "visible_samples_216_dpi": 33,
+    "entry_relative_to_laser_pt": [
+      71.98584973335267,
+      0.0
+    ],
+    "exit_relative_to_entry_pt": [
+      12.96644176483153,
+      -3.9329980850219712
+    ],
+    "archive": "proof-native-d2743e0-2d98a6e8-l4v2-ak-optics-64.zip",
+    "pdf_sha256": "bdbfc0b59bae64bd4271258208b35f82621e767208425b9a919e41458732f19f",
+    "fls_sha256": "9fc037028ba97b8f6987b23f80fc1953f28d814d1090d0358fb332c3139b806e",
+    "source_sha256": "28627bf2e6a71b439dd4eaea48e86e1701e319a3a1e41d014b4df29375049028",
+    "parameters": [
+      45.0,
+      0.42,
+      1.5
+    ],
+    "entry_displacement_pt": 0.0,
+    "exit_displacement_pt": 3.8714036962538274
+  },
+  "AK-F6_4_INDEX": {
+    "errors": {
+      "normal_thickness_pt": 0.0011050940889951733,
+      "snell": 4.022928712799079e-05,
+      "horizontal_incident_pt": 0.0,
+      "horizontal_outgoing_pt": 0.0,
+      "face_A_direction_pt": 0.0,
+      "face_A_intersection_pt": 1.0830054185007043e-05,
+      "face_B_direction_pt": 1.0830054190336114e-05,
+      "face_B_intersection_pt": 0.0009422147148221427,
+      "face_A_length_pt": 0.0011543099838604576,
+      "face_B_length_pt": 0.0011434799285865438,
+      "face_spacing_pt": 0.0001737094283580376,
+      "snell_exit": 4.022928712821283e-05,
+      "front_reflection": 3.1401849173675503e-16,
+      "rear_reflection": 3.1401849173675503e-16
+    },
+    "reflection_scope": "shown_reflected_branches",
+    "ray_count": 9,
+    "arrow_directions": [
+      "+",
+      "",
+      "+",
+      "+",
+      "-+",
+      "-+",
+      "-+",
+      "",
+      "+"
+    ],
+    "visible_samples_216_dpi": 33,
+    "entry_relative_to_laser_pt": [
+      71.98584973335267,
+      0.0
+    ],
+    "exit_relative_to_entry_pt": [
+      8.795095939636212,
+      -3.2748232078552206
+    ],
+    "archive": "proof-native-d2743e0-2d98a6e8-l4v2-ak-optics-64.zip",
+    "pdf_sha256": "ee484662ee509ac9d9af409778d0763eae0df8c0cd89501a06da95bf629072ba",
+    "fls_sha256": "9c24827b32599161ed1dd9e34ad03103353cac6f38d22cff4d7cfdc5a3ecb41c",
+    "source_sha256": "8777d11d1f4803f8bdd62b7dfb7e87ac05e78796bfb050732e27f3f743d09681",
+    "parameters": [
+      45.0,
+      0.3,
+      1.7
+    ],
+    "entry_displacement_pt": 0.0,
+    "exit_displacement_pt": 0.6594206186229296
+  },
+  "AK-F6_4_TILT": {
+    "errors": {
+      "normal_thickness_pt": 0.000926729477880528,
+      "snell": 8.031237905126165e-05,
+      "horizontal_incident_pt": 0.0,
+      "horizontal_outgoing_pt": 0.0,
+      "face_A_direction_pt": 0.000173797373847151,
+      "face_A_intersection_pt": 8.228998459891557e-05,
+      "face_B_direction_pt": 0.00015536256462311826,
+      "face_B_intersection_pt": 0.0010182566556107275,
+      "face_A_length_pt": 0.0005752572811061896,
+      "face_B_length_pt": 0.0005997211553960824,
+      "face_spacing_pt": 9.237538074913232e-06,
+      "snell_exit": 7.846280959455942e-05
+    },
+    "reflection_scope": "excluded_fixed_vertical_branches_in_tilt_probe",
+    "ray_count": 9,
+    "arrow_directions": [
+      "+",
+      "",
+      "+",
+      "+",
+      "-+",
+      "-+",
+      "-+",
+      "",
+      "+"
+    ],
+    "visible_samples_216_dpi": 33,
+    "entry_relative_to_laser_pt": [
+      71.98584973335267,
+      0.0
+    ],
+    "exit_relative_to_entry_pt": [
+      9.066434364318837,
+      -2.1503677368164062
+    ],
+    "archive": "proof-native-d2743e0-2d98a6e8-l4v2-ak-optics-64.zip",
+    "pdf_sha256": "4214380a936fb087b68d1f4a5f8ea06e123f5bc3b53c21f842c26700cca2f298",
+    "fls_sha256": "4cb3d97e548613ad758c7d4ab10bf419ba2503e7cf608df149c4a694601725c0",
+    "source_sha256": "4234ecc1d27ed01b401b0fe897accf5397a2955c63c77d1042fd5737acbc9928",
+    "parameters": [
+      53.0,
+      0.3,
+      1.5
+    ],
+    "entry_displacement_pt": 0.0,
+    "exit_displacement_pt": 0.6869706701282733
+  },
+  "AK-F6_5_THICK": {
+    "errors": {
+      "normal_thickness_pt": 0.0004489642293723506,
+      "snell": 1.906349441049837e-05,
+      "horizontal_incident_pt": 0.0,
+      "horizontal_outgoing_pt": 0.0,
+      "face_A_direction_pt": 1.0830054190336114e-05,
+      "face_A_intersection_pt": 1.0830054190336114e-05,
+      "face_B_direction_pt": 1.0830054200994255e-05,
+      "face_B_intersection_pt": 0.00029241146322966927,
+      "face_A_length_pt": 0.0007655006191242819,
+      "face_B_length_pt": 0.0007763306733110653,
+      "face_spacing_pt": 0.00014572271478918708,
+      "snell_exit": 1.920641016728286e-05,
+      "front_reflection": 4.641940443139827e-07,
+      "mirror_intersection_pt": 2.7075122126518636e-06,
+      "mirror_reflection": 3.3389321663080306e-07,
+      "combiner_reflection": 4.6419415233868306e-07,
+      "mirror_length_pt": 0.00045973982471991803
+    },
+    "reflection_scope": "shown_reflected_branches",
+    "ray_count": 8,
+    "arrow_directions": [
+      "+",
+      "",
+      "+",
+      "+",
+      "+",
+      "+",
+      "+",
+      "+"
+    ],
+    "visible_samples_216_dpi": 33,
+    "entry_relative_to_laser_pt": [
+      42.67913265228272,
+      0.0
+    ],
+    "exit_relative_to_entry_pt": [
+      12.96644176483153,
+      -3.9329980850219783
+    ],
+    "archive": "proof-native-d2743e0-2d98a6e8-l4p-ak-optics-65.zip",
+    "pdf_sha256": "9fbcca5145bcfda915ed1f0620544391bba04be9ed007960a923fa87d4e6cea0",
+    "fls_sha256": "a1d52a98a9c0ba5cad5d7cc8ff2867ab6935017d5b6b85b198dfd60a257883f4",
+    "source_sha256": "bd507ab74c671f15d8c8ebc9cf2b0803892d9fd20345e96bbbb1e03e61a8c12f",
+    "parameters": [
+      45.0,
+      0.42,
+      1.5
+    ],
+    "entry_displacement_pt": 0.0,
+    "exit_displacement_pt": 3.8714036962538
+  },
+  "AK-F6_5_INDEX": {
+    "errors": {
+      "normal_thickness_pt": 0.0011159241431659694,
+      "snell": 4.1109666781280474e-05,
+      "horizontal_incident_pt": 0.0,
+      "horizontal_outgoing_pt": 0.0,
+      "face_A_direction_pt": 1.0830054190336114e-05,
+      "face_A_intersection_pt": 1.0830054190336114e-05,
+      "face_B_direction_pt": 5.415027096944414e-06,
+      "face_B_intersection_pt": 0.0009367996877145401,
+      "face_A_length_pt": 0.0007655006191242819,
+      "face_B_length_pt": 0.0007492555387784705,
+      "face_spacing_pt": 0.000168294397720814,
+      "snell_exit": 4.0914966506822026e-05,
+      "front_reflection": 4.641940443139827e-07,
+      "mirror_intersection_pt": 1.0830054195665184e-05,
+      "mirror_reflection": 3.1401849173675503e-16,
+      "combiner_reflection": 2.320969414437728e-07,
+      "mirror_length_pt": 0.00045432479807061554
+    },
+    "reflection_scope": "shown_reflected_branches",
+    "ray_count": 8,
+    "arrow_directions": [
+      "+",
+      "",
+      "+",
+      "+",
+      "+",
+      "+",
+      "+",
+      "+"
+    ],
+    "visible_samples_216_dpi": 33,
+    "entry_relative_to_laser_pt": [
+      42.67913265228272,
+      0.0
+    ],
+    "exit_relative_to_entry_pt": [
+      8.795080623626717,
+      -3.2748232078552277
+    ],
+    "archive": "proof-native-d2743e0-2d98a6e8-l4p-ak-optics-65.zip",
+    "pdf_sha256": "86224d8f736f6b38a72beae7534954b376d381a7f9714b42c120cda0bc99533b",
+    "fls_sha256": "669a8942e3b3bb19c21a4e8c419b7d5719a7c668f4d71b94d9c0afee7c1cb282",
+    "source_sha256": "9f27e02dd56d4d96c9f24ce62b0b16f29d63f5b531cd9ab82f9a2de32f9b48ee",
+    "parameters": [
+      45.0,
+      0.3,
+      1.7
+    ],
+    "entry_displacement_pt": 0.0,
+    "exit_displacement_pt": 0.6594314587219422
+  }
+}
