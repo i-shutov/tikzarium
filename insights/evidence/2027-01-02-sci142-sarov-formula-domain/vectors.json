@@ -1,0 +1,273 @@
+{
+  "status": "PASS",
+  "scope": "NATIVE_WIN11_VECTOR_AND_BUILD_VERIFIED",
+  "build": {
+    "source_sha": "cf1472fcb2d9ed77cc093b058adf961e99a850cf",
+    "source_archive_sha256": "6b4301443f59cfae0fa4523c50e039fe28a02d12ac9b98822f1bc32be68a0e59",
+    "frontend_sha256": "f5eeafb4a448a1a5e7e9b8c4be2be5b17dd8e346f1cacd59706227ad3d3c4ef1",
+    "exe_sha256": "98f5e31d0e3c123f8a989a9d8b5bb2993db99545c6c18e32995f8bf4c221dafe"
+  },
+  "proof_sha256": {
+    "Win11-cf1472f-SCI142-sarov-formula-domain.zip:proofs/run-1.zip": "2095b4f49050b1f62605eae07b6072af15be771b3ab61d08b6460821ab12c119"
+  },
+  "plot_only_oracle_sha256": "03ab5c58b134521d1acc741cff051eddb66f8969aad340046f3fee73c8faec81",
+  "cases": {
+    "SV-031": {
+      "producer": "MiKTeX-dvipdfmx (20260404)",
+      "samples": 50,
+      "unchanged_paths": 7,
+      "unchanged_axis_strokes_and_arrowheads": 4,
+      "unchanged_text_labels": [
+        "Z=0",
+        "Z",
+        "I(Z)",
+        "I1",
+        "Z=L1",
+        "\u223cZ2",
+        "\u223cZ"
+      ],
+      "neighboring_cosine": null,
+      "left_endpoint_pdf_bp": [
+        37.599998,
+        183.366013
+      ],
+      "last_sample_pdf_bp": {
+        "before": [
+          250.155487,
+          40.813309
+        ],
+        "edited": [
+          233.179047,
+          68.917976
+        ],
+        "undo": [
+          250.155487,
+          40.813309
+        ]
+      },
+      "edited_minus_before_x_y_up_bp": [
+        -16.97644,
+        -28.104667
+      ],
+      "expected_plot_only_x_y_up_bp": [
+        -16.97644,
+        -28.10466
+      ],
+      "inferred_last_formula_x": {
+        "before": 2.499495,
+        "edited": 2.299865
+      },
+      "max_sample_grid_error_bp": 8e-06,
+      "undo_vectors_text_and_raster_identical": true,
+      "pymupdf_raster_sha256": {
+        "before": "b2a310705b5aabc8018f4b9f9c9e8921b4017469165acbdbd986b32a2b3f4284",
+        "edited": "e20dd29666279a6f2d9c4146fce16fc790314a0966540b41369e414727a1b3f4",
+        "undo": "b2a310705b5aabc8018f4b9f9c9e8921b4017469165acbdbd986b32a2b3f4284"
+      },
+      "phases": {
+        "before": {
+          "source_sha256": "5273a15286aca5351f68b8480b79c9f3d3c4282b2542148d9cb99a51bfaeb065",
+          "pdf_sha256": "58d7a79d56721b687cf7d9ba22601d1fa97b064811978c4522a0accabf1e9566",
+          "raster_sha256": "5c78720a5b106f2f820bb5bbd69bea0f0ed74eff62a680d130542e39ab375ef8",
+          "revision": 1,
+          "raster_dimensions": [
+            610,
+            407
+          ],
+          "recorder": {
+            "status": "PASS",
+            "sha256": "8e184178f066c587f4749c08293d9abfef7084bc33f5a160ffcb71aa42f966e1",
+            "job": "_tz_driver.fls",
+            "pdfEvidence": "same-job-pdf-header",
+            "projectInputs": [
+              "SV-031.tex"
+            ]
+          },
+          "build_ordinal": 1,
+          "engine": "\u0422\u043e\u0447\u043d\u044b\u0439 \u043d\u0430\u0442\u0438\u0432\u043d\u044b\u0439 XeLaTeX (MiKTeX-XeTeX 4.18 (MiKTeX 26.5))"
+        },
+        "edited": {
+          "source_sha256": "c0348a88bf8186998c50a52113419037fa1ee354ba109456d31a1f8ad98d3c2c",
+          "pdf_sha256": "d7b29e570a33d6aec12b2315dc531e48aea80a1056148a33cc94a3c1aa602da1",
+          "raster_sha256": "cdfe8dd83eff8d2f7feb86529a26fa559b1bf0563a860be5f226a57371d1064a",
+          "revision": 2,
+          "raster_dimensions": [
+            610,
+            407
+          ],
+          "recorder": {
+            "status": "PASS",
+            "sha256": "bb0b1cd0bd6e8639e216aa3a6fb7affd4f81aec48cc6912faa618e4e88580292",
+            "job": "_tz_driver.fls",
+            "pdfEvidence": "same-job-pdf-header",
+            "projectInputs": [
+              "SV-031.tex"
+            ]
+          },
+          "changed_pixels": 310,
+          "build_ordinal": 2,
+          "engine": "\u0422\u043e\u0447\u043d\u044b\u0439 \u043d\u0430\u0442\u0438\u0432\u043d\u044b\u0439 XeLaTeX (MiKTeX-XeTeX 4.18 (MiKTeX 26.5))"
+        },
+        "undo": {
+          "source_sha256": "5273a15286aca5351f68b8480b79c9f3d3c4282b2542148d9cb99a51bfaeb065",
+          "pdf_sha256": "846474961f8eb059327e161946d7de89f3995af391af923327b5ac223bf09e4a",
+          "raster_sha256": "5c78720a5b106f2f820bb5bbd69bea0f0ed74eff62a680d130542e39ab375ef8",
+          "revision": 1,
+          "raster_dimensions": [
+            610,
+            407
+          ],
+          "recorder": {
+            "status": "PASS",
+            "sha256": "306b7aef915a45355146a5c2cfb4635174697d4c2ec9ca8a7705e53b38fcf612",
+            "job": "_tz_driver.fls",
+            "pdfEvidence": "same-job-pdf-header",
+            "projectInputs": [
+              "SV-031.tex"
+            ]
+          },
+          "changed_pixels": 0,
+          "build_ordinal": 3,
+          "engine": "\u0422\u043e\u0447\u043d\u044b\u0439 \u043d\u0430\u0442\u0438\u0432\u043d\u044b\u0439 XeLaTeX (MiKTeX-XeTeX 4.18 (MiKTeX 26.5))"
+        }
+      },
+      "proof": "Win11-cf1472f-SCI142-sarov-formula-domain.zip:proofs/run-1.zip",
+      "platform": {
+        "os": "Microsoft Windows 11 Pro",
+        "build": "26200",
+        "webview": "Edg/159.0.4402.78",
+        "pid": 7588
+      }
+    },
+    "SV-034": {
+      "producer": "MiKTeX-dvipdfmx (20260404)",
+      "samples": 150,
+      "unchanged_paths": 6,
+      "unchanged_axis_strokes_and_arrowheads": 4,
+      "unchanged_text_labels": [
+        "x",
+        "O",
+        "y",
+        "y=cos(x)"
+      ],
+      "neighboring_cosine": {
+        "unchanged": true,
+        "vertices": 150,
+        "label": "y=cos(x)",
+        "stroke_seqno": 9,
+        "label_seqno": 10
+      },
+      "left_endpoint_pdf_bp": [
+        90.418999,
+        60.57
+      ],
+      "last_sample_pdf_bp": {
+        "before": [
+          175.392792,
+          23.812981
+        ],
+        "edited": [
+          160.505463,
+          26.228428
+        ],
+        "undo": [
+          175.392792,
+          23.812981
+        ]
+      },
+      "edited_minus_before_x_y_up_bp": [
+        -14.887329,
+        -2.415447
+      ],
+      "expected_plot_only_x_y_up_bp": [
+        -14.88734,
+        -2.41545
+      ],
+      "inferred_last_formula_x": {
+        "before": 1.998458,
+        "edited": 1.64833
+      },
+      "max_sample_grid_error_bp": 9e-06,
+      "undo_vectors_text_and_raster_identical": true,
+      "pymupdf_raster_sha256": {
+        "before": "be51bda955ead0538a071dbc9084eeb9624a8a3e7c3cceaf5e9e6208073d4d7e",
+        "edited": "831d800402848ee3d988356377e17b0fe22396e57d5875d301c5a0791ea01fa1",
+        "undo": "be51bda955ead0538a071dbc9084eeb9624a8a3e7c3cceaf5e9e6208073d4d7e"
+      },
+      "phases": {
+        "before": {
+          "source_sha256": "6f87609298fb9f875c50e96e68e1d2ed06ddfbdb2c658f60589e39f0fc6f8f44",
+          "pdf_sha256": "92a0a4fd74af946917cbe2fde8fc98a019c374c79469f198b973e591b8cea778",
+          "raster_sha256": "c4fa55401ff7d790384f6bfb1a5da5da45414bf9b1b5334e989dbfda0a063c74",
+          "revision": 1,
+          "raster_dimensions": [
+            466,
+            217
+          ],
+          "recorder": {
+            "status": "PASS",
+            "sha256": "8e9d980ad41db712500667ce69a29a428cb0df360bdcbce44ee75f88738eb9fa",
+            "job": "_tz_driver.fls",
+            "pdfEvidence": "same-job-pdf-header",
+            "projectInputs": [
+              "SV-034.tex"
+            ]
+          },
+          "build_ordinal": 4,
+          "engine": "\u0422\u043e\u0447\u043d\u044b\u0439 \u043d\u0430\u0442\u0438\u0432\u043d\u044b\u0439 XeLaTeX (MiKTeX-XeTeX 4.18 (MiKTeX 26.5))"
+        },
+        "edited": {
+          "source_sha256": "bbe6f39aae35e81e6c37cb7ed8ab192360b3c553888c248dcef104719e8fa055",
+          "pdf_sha256": "201d2043d4a02ddf764df000feb1eb302c687035bbde32c2d5019dba452ce473",
+          "raster_sha256": "cf402102afa0631278daff89248a7592c46b12e615cde397e0fad30f2bc7fe21",
+          "revision": 2,
+          "raster_dimensions": [
+            466,
+            217
+          ],
+          "recorder": {
+            "status": "PASS",
+            "sha256": "8379907000d15d6d426449a5de7cc7baed7e735cd14c3082f87d53c1cabea424",
+            "job": "_tz_driver.fls",
+            "pdfEvidence": "same-job-pdf-header",
+            "projectInputs": [
+              "SV-034.tex"
+            ]
+          },
+          "changed_pixels": 95,
+          "build_ordinal": 5,
+          "engine": "\u0422\u043e\u0447\u043d\u044b\u0439 \u043d\u0430\u0442\u0438\u0432\u043d\u044b\u0439 XeLaTeX (MiKTeX-XeTeX 4.18 (MiKTeX 26.5))"
+        },
+        "undo": {
+          "source_sha256": "6f87609298fb9f875c50e96e68e1d2ed06ddfbdb2c658f60589e39f0fc6f8f44",
+          "pdf_sha256": "ad3040a4ef3a92a822b48a6b2a3a2b94f761a502887e4d17d005af95962d3929",
+          "raster_sha256": "c4fa55401ff7d790384f6bfb1a5da5da45414bf9b1b5334e989dbfda0a063c74",
+          "revision": 1,
+          "raster_dimensions": [
+            466,
+            217
+          ],
+          "recorder": {
+            "status": "PASS",
+            "sha256": "74b0074e6b2727fb6a5c9e015492c9c90c973902a6b1b0e7c031e5caddeb964d",
+            "job": "_tz_driver.fls",
+            "pdfEvidence": "same-job-pdf-header",
+            "projectInputs": [
+              "SV-034.tex"
+            ]
+          },
+          "changed_pixels": 0,
+          "build_ordinal": 6,
+          "engine": "\u0422\u043e\u0447\u043d\u044b\u0439 \u043d\u0430\u0442\u0438\u0432\u043d\u044b\u0439 XeLaTeX (MiKTeX-XeTeX 4.18 (MiKTeX 26.5))"
+        }
+      },
+      "proof": "Win11-cf1472f-SCI142-sarov-formula-domain.zip:proofs/run-1.zip",
+      "platform": {
+        "os": "Microsoft Windows 11 Pro",
+        "build": "26200",
+        "webview": "Edg/159.0.4402.78",
+        "pid": 7588
+      }
+    }
+  }
+}

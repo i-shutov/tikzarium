@@ -1,0 +1,761 @@
+{
+  "status": "PASS",
+  "scope": "EIGHT_EXACT_AND_ONE_FONT_ALIAS_DIAGNOSTIC",
+  "local_exact_blockers": {
+    "SV-020": "fontspec: Charis SIL missing; local diagnostic uses Noto Serif"
+  },
+  "manifest_sha256": "52f4deddd630086c7be46f9bd46f60128c18644d7c73cba5979b6a0975889e47",
+  "cases": {
+    "AK-F9_11": {
+      "moved_glyphs": "ρnn",
+      "moved_glyph_count": 3,
+      "occurrence": null,
+      "delta_xy_bp": [
+        0.0,
+        -5.66901
+      ],
+      "target_relative_glyphs": [
+        [
+          "STIXTwoMath-Regular",
+          9.4146,
+          "𝑛",
+          [
+            188.64587,
+            -90.36199
+          ]
+        ],
+        [
+          "STIXTwoMath-Regular",
+          9.4146,
+          "𝑛",
+          [
+            193.96512,
+            -90.36199
+          ]
+        ],
+        [
+          "STIXTwoMath-Regular",
+          13.4496,
+          "𝜌",
+          [
+            181.62488,
+            -93.18599
+          ]
+        ]
+      ],
+      "unchanged_vectors": 19,
+      "unchanged_other_glyphs": 48,
+      "page_frames_bp": [
+        [
+          0.0,
+          0.0,
+          374.70001220703125,
+          151.66000366210938
+        ],
+        [
+          0.0,
+          0.0,
+          374.70001220703125,
+          157.3300018310547
+        ],
+        [
+          0.0,
+          0.0,
+          374.70001220703125,
+          151.66000366210938
+        ]
+      ],
+      "normalization_shift_bp": [
+        0.0,
+        -5.67
+      ],
+      "undo_exact_geometry_text_raster": true,
+      "phases": {
+        "before": {
+          "source_sha256": "d9b525d3fb5b3404a9447bb68d9cd205eea2e93907c78783b4a670c25953c198",
+          "pdf_sha256": "b4b19f00eb0d265cb3a095e23d8a0df53e3c01e58750f5b21132f677ba6a7ba3",
+          "fls_sha256": "085b8863ddab45d739fee336e138c4dec7089be57deef32b88e93f7c59bf83ee"
+        },
+        "edited": {
+          "source_sha256": "2fde65dd45fed073e14772d1b59453900b0c3e2d954e913495e77d3c86a2de89",
+          "pdf_sha256": "75f4d1184397b0675d9f31c9d895e6503203c7de6aeaace7754ab037025086d3",
+          "fls_sha256": "cbf83590507bef0c91e278af88530704b6954899521c3fcfb5ed23e4ac6db44b"
+        },
+        "undo": {
+          "source_sha256": "d9b525d3fb5b3404a9447bb68d9cd205eea2e93907c78783b4a670c25953c198",
+          "pdf_sha256": "d2790b951fdcaf916ee7d2ab264a5d97dc19d8519f64f794af61a43f568ca29c",
+          "fls_sha256": "653749b4e5328eb82bc1243d3a049b93d73f20fd664e2688a39f2f8fd074c23d"
+        }
+      },
+      "scope": "EXACT_LOCAL_XELATEX"
+    },
+    "AK-F15_8": {
+      "moved_glyphs": "v3",
+      "moved_glyph_count": 2,
+      "occurrence": {
+        "symbol": "v",
+        "occurrences": 4,
+        "rank_from_left": 1
+      },
+      "delta_xy_bp": [
+        0.0,
+        -4.25198
+      ],
+      "target_relative_glyphs": [
+        [
+          "STIXTwoMath-Regular",
+          9.066,
+          "3",
+          [
+            37.25497,
+            154.07283
+          ]
+        ],
+        [
+          "STIXTwoMath-Regular",
+          12.9514,
+          "𝑣",
+          [
+            30.32597,
+            151.35182
+          ]
+        ]
+      ],
+      "unchanged_vectors": 79,
+      "unchanged_other_glyphs": 8,
+      "page_frames_bp": [
+        [
+          0.0,
+          0.0,
+          387.7699890136719,
+          207.07000732421875
+        ],
+        [
+          0.0,
+          0.0,
+          387.7699890136719,
+          202.80999755859375
+        ],
+        [
+          0.0,
+          0.0,
+          387.7699890136719,
+          207.07000732421875
+        ]
+      ],
+      "normalization_shift_bp": [
+        0.0,
+        0.00803
+      ],
+      "undo_exact_geometry_text_raster": true,
+      "phases": {
+        "before": {
+          "source_sha256": "d0ead1fd2344afa49b14234422550485f2a810f1fcaf7d3f725a3e77c35905c3",
+          "pdf_sha256": "bbd3a4e5a16713d21a64ae1829f925882e68e829af67ab17f9a4440d10210fff",
+          "fls_sha256": "83ea75e621446289558ddb4058584c01de7a80464e010e356b77c7f26b5af96c"
+        },
+        "edited": {
+          "source_sha256": "0911fe7bb5a662ea57a348d350abbf500deb45d40aa76f09dc1e405c1c12da3d",
+          "pdf_sha256": "0ddbe4008daea6d9746ffeecf2511e98a6124da05c6f257fec13ad7148685aef",
+          "fls_sha256": "70b19966a08fd1baabb6253385ed0879170aedecca10cfcace739fc1703cebdb"
+        },
+        "undo": {
+          "source_sha256": "d0ead1fd2344afa49b14234422550485f2a810f1fcaf7d3f725a3e77c35905c3",
+          "pdf_sha256": "ce55adae5a14f3aad0cae84e0bc7e1a47317eeae848e4937f419c3d87313f483",
+          "fls_sha256": "5d3535d8942aa1a26806f5abdc024376ba3fa62b07c92432f1332301fda517ba"
+        }
+      },
+      "scope": "EXACT_LOCAL_XELATEX"
+    },
+    "AK-F15_11": {
+      "moved_glyphs": "J=0",
+      "moved_glyph_count": 3,
+      "occurrence": null,
+      "delta_xy_bp": [
+        0.0,
+        3.96899
+      ],
+      "target_relative_glyphs": [
+        [
+          "STIXTwoMath-Regular",
+          11.1582,
+          "0",
+          [
+            15.40719,
+            11.535
+          ]
+        ],
+        [
+          "STIXTwoMath-Regular",
+          11.1582,
+          "=",
+          [
+            4.27131,
+            11.535
+          ]
+        ],
+        [
+          "STIXTwoMath-Regular",
+          11.1582,
+          "𝐽",
+          [
+            -3.92997,
+            11.535
+          ]
+        ]
+      ],
+      "unchanged_vectors": 70,
+      "unchanged_other_glyphs": 27,
+      "page_frames_bp": [
+        [
+          0.0,
+          0.0,
+          280.4200134277344,
+          252.75999450683594
+        ],
+        [
+          0.0,
+          0.0,
+          280.4200134277344,
+          256.7300109863281
+        ],
+        [
+          0.0,
+          0.0,
+          280.4200134277344,
+          252.75999450683594
+        ]
+      ],
+      "normalization_shift_bp": [
+        0.0,
+        -0.00201
+      ],
+      "undo_exact_geometry_text_raster": true,
+      "phases": {
+        "before": {
+          "source_sha256": "2b197a27423127b2287a74cd12d3d95e9e7233c9b7da5d1f08f53d2cc9678c06",
+          "pdf_sha256": "42d019852de87e53b5885884a8b1449a93458bd94311fb00c422dee79c31c207",
+          "fls_sha256": "73ab16727650153777517a3acf5d907f15f39738a6d6d87b6865c6bfa8971d66"
+        },
+        "edited": {
+          "source_sha256": "99e3c6db43552cd1f5eae127f99b206d2cc51090993c320af89c16c1d8afdccf",
+          "pdf_sha256": "68629facd6b334422e1011d30ccac47d6020973bcb7f4b4fe860718f7f4a41d7",
+          "fls_sha256": "b727c0ff3bcf8c960c494ff6a74c667d723948cdae27ff084e782d46408b02ff"
+        },
+        "undo": {
+          "source_sha256": "2b197a27423127b2287a74cd12d3d95e9e7233c9b7da5d1f08f53d2cc9678c06",
+          "pdf_sha256": "c327f5ec5c16dd74bb04f2d57716eadd312d0e5a42e7f432990108f2fa7d5790",
+          "fls_sha256": "18e617ba0e6d2d987ba6c13344f3dc470e5431e604ab7d397d586cdfd1cd7b18"
+        }
+      },
+      "scope": "EXACT_LOCAL_XELATEX"
+    },
+    "AK-F16_4": {
+      "moved_glyphs": "ωгарм",
+      "moved_glyph_count": 5,
+      "occurrence": {
+        "symbol": "ω",
+        "occurrences": 3,
+        "rank_from_left": 1
+      },
+      "delta_xy_bp": [
+        0.0,
+        4.25301
+      ],
+      "target_relative_glyphs": [
+        [
+          "NotoSerif-Regular",
+          8.0199,
+          "а",
+          [
+            148.37823,
+            12.01562
+          ]
+        ],
+        [
+          "NotoSerif-Regular",
+          8.0199,
+          "г",
+          [
+            144.56878,
+            12.01562
+          ]
+        ],
+        [
+          "NotoSerif-Regular",
+          8.0199,
+          "м",
+          [
+            158.05023,
+            12.01562
+          ]
+        ],
+        [
+          "NotoSerif-Regular",
+          8.0199,
+          "р",
+          [
+            152.94958,
+            12.01562
+          ]
+        ],
+        [
+          "STIXTwoMath-Regular",
+          11.457,
+          "𝜔",
+          [
+            137.00778,
+            9.60963
+          ]
+        ]
+      ],
+      "unchanged_vectors": 22,
+      "unchanged_other_glyphs": 12,
+      "page_frames_bp": [
+        [
+          0.0,
+          0.0,
+          397.4700012207031,
+          167.86000061035156
+        ],
+        [
+          0.0,
+          0.0,
+          397.4700012207031,
+          167.86000061035156
+        ],
+        [
+          0.0,
+          0.0,
+          397.4700012207031,
+          167.86000061035156
+        ]
+      ],
+      "normalization_shift_bp": [
+        0.0,
+        0.0
+      ],
+      "undo_exact_geometry_text_raster": true,
+      "phases": {
+        "before": {
+          "source_sha256": "1952573265e37cd47cb988ac753883f63b56e1661d28922552c195452ca8b487",
+          "pdf_sha256": "99ed9db08e38f628e1d19fbcc894c39d9e083a69c3ace06fd890e87e8fddd120",
+          "fls_sha256": "6e6eec29f761563e505555d78dac13bd526a0892390d10426f8a3198af115f2b"
+        },
+        "edited": {
+          "source_sha256": "cbe73c0a7c59d3131544e36492469fc725cb853c4a537f2640aca17b9cd53643",
+          "pdf_sha256": "d8a4ba23b1ff28e5977bfc35e10915d7a8511f238b0ef6a57a56a1c49ba96a5c",
+          "fls_sha256": "c70052c6adca4b4b149bc614458968955986f57114ad3c65b5423a009d941742"
+        },
+        "undo": {
+          "source_sha256": "1952573265e37cd47cb988ac753883f63b56e1661d28922552c195452ca8b487",
+          "pdf_sha256": "52fb7be5ede815829dd2cbdafab19a28c2135edbc703c4c1edd65860f1eb3595",
+          "fls_sha256": "24f29bc46d9e68723889041975ea8e701a5e153d90cb26eb326d9cca642ee61f"
+        }
+      },
+      "embedded_font": {
+        "family": "NotoSerif-Regular",
+        "version": "2.015",
+        "subset_sha256": "ebdb286333bbe2bf2326b8e1daf6ac661d5bee9a432cef4106cd528e65acba5d"
+      },
+      "scope": "EXACT_LOCAL_XELATEX"
+    },
+    "AK-F17_7": {
+      "moved_glyphs": "946",
+      "moved_glyph_count": 3,
+      "occurrence": {
+        "symbol": "9",
+        "occurrences": 3,
+        "rank_from_left": 2
+      },
+      "delta_xy_bp": [
+        0.0,
+        4.252
+      ],
+      "target_relative_glyphs": [
+        [
+          "STIXTwoMath-Regular",
+          11.9552,
+          "4",
+          [
+            74.42683,
+            11.401
+          ]
+        ],
+        [
+          "STIXTwoMath-Regular",
+          11.9552,
+          "6",
+          [
+            80.34465,
+            11.401
+          ]
+        ],
+        [
+          "STIXTwoMath-Regular",
+          11.9552,
+          "9",
+          [
+            68.509,
+            11.401
+          ]
+        ]
+      ],
+      "unchanged_vectors": 11,
+      "unchanged_other_glyphs": 19,
+      "page_frames_bp": [
+        [
+          0.0,
+          0.0,
+          247.1999969482422,
+          188.61000061035156
+        ],
+        [
+          0.0,
+          0.0,
+          247.1999969482422,
+          188.61000061035156
+        ],
+        [
+          0.0,
+          0.0,
+          247.1999969482422,
+          188.61000061035156
+        ]
+      ],
+      "normalization_shift_bp": [
+        0.0,
+        0.0
+      ],
+      "undo_exact_geometry_text_raster": true,
+      "phases": {
+        "before": {
+          "source_sha256": "bbaf51a62098f34b7848ed2df104507eaa78bc320076ba5fa5886c5c06eb2bc1",
+          "pdf_sha256": "ae325565d664018cc487f7dbc52f7e99e5b27c0e546613667c283644651c283b",
+          "fls_sha256": "54e493a3f7d7f6ef00d39c9094bac0dac02799ccf41967b21c3b54978bff26bd"
+        },
+        "edited": {
+          "source_sha256": "aa4938de267210c202fc557a5da976d9afff4f34f1d70e33672b0a478904aac5",
+          "pdf_sha256": "91191673289cc22f251c62bb65f4b6fcb6ed0493ae5d6be155d232ed0b5694b1",
+          "fls_sha256": "4b7b63f59ed289b5a67d1d569ce33bdcc86ed2c1a6406284b124f97d8a94a4c0"
+        },
+        "undo": {
+          "source_sha256": "bbaf51a62098f34b7848ed2df104507eaa78bc320076ba5fa5886c5c06eb2bc1",
+          "pdf_sha256": "8e265eacc7ac522ed12b63088c91c79cb7bc0c759d40a351c8fdb7cbcf7d2812",
+          "fls_sha256": "676129cab13f61a264e33d695508a9d76aca7a64f7c494801ce7b46769275561"
+        }
+      },
+      "scope": "EXACT_LOCAL_XELATEX"
+    },
+    "AK-F19_1": {
+      "moved_glyphs": "а",
+      "moved_glyph_count": 1,
+      "occurrence": {
+        "symbol": "а",
+        "occurrences": 1,
+        "rank_from_left": 1
+      },
+      "delta_xy_bp": [
+        0.0,
+        4.25301
+      ],
+      "target_relative_glyphs": [
+        [
+          "NotoSerif-Italic",
+          12.9514,
+          "а",
+          [
+            71.42701,
+            15.37599
+          ]
+        ]
+      ],
+      "unchanged_vectors": 29,
+      "unchanged_other_glyphs": 5,
+      "page_frames_bp": [
+        [
+          0.0,
+          0.0,
+          335.4100036621094,
+          248.22999572753906
+        ],
+        [
+          0.0,
+          0.0,
+          335.4100036621094,
+          251.02999877929688
+        ],
+        [
+          0.0,
+          0.0,
+          335.4100036621094,
+          248.22999572753906
+        ]
+      ],
+      "normalization_shift_bp": [
+        0.0,
+        0.00099
+      ],
+      "undo_exact_geometry_text_raster": true,
+      "phases": {
+        "before": {
+          "source_sha256": "934578db12854853e5b8c8b5da46adb5ae8e4b6651d0d6f172295cae43bf2bda",
+          "pdf_sha256": "fc725d885ba473119643c660837c149ab3967bd9a29f7b676ba0e3f8a3e87aa9",
+          "fls_sha256": "67bcca0e0612b14e77aa5437106f7f82e246d38a9a4892e288f41a02329b2a4b"
+        },
+        "edited": {
+          "source_sha256": "f2f5d4782eae019273e4cc66943c96b23b17314144a9875b7a780ef1799c4899",
+          "pdf_sha256": "40558c8c39d469fa30b9434b60a2ed0d4e8bb3f811e417f006e00b06d1b6c6b0",
+          "fls_sha256": "74b798e0e68814b2c3e499e84d96da8db33a3bc6a2ab776e59f3868c41266425"
+        },
+        "undo": {
+          "source_sha256": "934578db12854853e5b8c8b5da46adb5ae8e4b6651d0d6f172295cae43bf2bda",
+          "pdf_sha256": "507372afcbb2141c24e6a8819657f1a00ab74e5468e8378a182ba59b4ffaf47c",
+          "fls_sha256": "b232eb2beffb57185edccab7e0e8c297451f02c52951b3a78ae8a3a53631dc74"
+        }
+      },
+      "embedded_font": {
+        "family": "NotoSerif-Italic",
+        "version": "2.013",
+        "subset_sha256": "e876ca4dbd4485ada0c6af8597863d28b5c6e3418c0bcb8fc5eae18092f60e42"
+      },
+      "scope": "EXACT_LOCAL_XELATEX"
+    },
+    "AK-F19_3": {
+      "path_index": 3,
+      "control_point_1_before": [
+        42.128299713134766,
+        117.00993347167969
+      ],
+      "control_point_1_edited": [
+        42.128299713134766,
+        112.47439575195312
+      ],
+      "control_y_delta_bp": -4.53554,
+      "start_control2_and_end_unchanged": true,
+      "unchanged_vectors": 33,
+      "unchanged_other_glyphs": 11,
+      "page_frames_bp": [
+        [
+          0.0,
+          0.0,
+          213.22999572753906,
+          279.8900146484375
+        ],
+        [
+          0.0,
+          0.0,
+          213.22999572753906,
+          279.8900146484375
+        ],
+        [
+          0.0,
+          0.0,
+          213.22999572753906,
+          279.8900146484375
+        ]
+      ],
+      "normalization_shift_bp": [
+        0.0,
+        0.0
+      ],
+      "undo_exact_geometry_text_raster": true,
+      "phases": {
+        "before": {
+          "source_sha256": "0e6359a7eae87b8dc3c1a7ee1b18e7f47ed3a32f2e1a33241ad5d51f3f217f55",
+          "pdf_sha256": "178ac09e59279478595e285d89ce2824b3fdbddc1d5a2c051615d65951d11b49",
+          "fls_sha256": "f03acc2638ab5282c4f0935d0c31bd3e3e8a2b2f26b86e2ec7bd8f33817c1fdd"
+        },
+        "edited": {
+          "source_sha256": "2f622e8e68c227e719c632998e7ba0b12e6929f1321cc7094a5df613af5a1b4e",
+          "pdf_sha256": "4b38a2791f8c95db218b799decc4b369abd94b864ded76c0f357d6ff778fb1cc",
+          "fls_sha256": "9dc892413ef52c3904d09761c405cbe82aad1916c863d8aac3cd4397531abfda"
+        },
+        "undo": {
+          "source_sha256": "0e6359a7eae87b8dc3c1a7ee1b18e7f47ed3a32f2e1a33241ad5d51f3f217f55",
+          "pdf_sha256": "ed03e36c06961fbea9ee7d29bbb6adb8bddcc8d84fd2565d5c83a8924374d12d",
+          "fls_sha256": "b5d69b0fbb07aa439ec5fae9be3cce56627181e6cd29f4b92574d0afe519c8ad"
+        }
+      },
+      "scope": "EXACT_LOCAL_XELATEX"
+    },
+    "AK-F20_5": {
+      "moved_glyphs": "|1,1,0⟩",
+      "moved_glyph_count": 7,
+      "occurrence": null,
+      "delta_xy_bp": [
+        0.0,
+        -4.252
+      ],
+      "target_relative_glyphs": [
+        [
+          "STIXTwoMath-Regular",
+          11.9552,
+          ",",
+          [
+            1.32748,
+            -120.237
+          ]
+        ],
+        [
+          "STIXTwoMath-Regular",
+          11.9552,
+          ",",
+          [
+            12.15891,
+            -120.237
+          ]
+        ],
+        [
+          "STIXTwoMath-Regular",
+          11.9552,
+          "0",
+          [
+            17.08444,
+            -120.237
+          ]
+        ],
+        [
+          "STIXTwoMath-Regular",
+          11.9552,
+          "1",
+          [
+            -4.59034,
+            -120.237
+          ]
+        ],
+        [
+          "STIXTwoMath-Regular",
+          11.9552,
+          "1",
+          [
+            6.24107,
+            -120.237
+          ]
+        ],
+        [
+          "STIXTwoMath-Regular",
+          11.9552,
+          "|",
+          [
+            -7.78238,
+            -120.237
+          ]
+        ],
+        [
+          "STIXTwoMath-Regular",
+          11.9552,
+          "⟩",
+          [
+            23.00227,
+            -120.237
+          ]
+        ]
+      ],
+      "unchanged_vectors": 34,
+      "unchanged_other_glyphs": 92,
+      "page_frames_bp": [
+        [
+          0.0,
+          0.0,
+          382.4100036621094,
+          278.8599853515625
+        ],
+        [
+          0.0,
+          0.0,
+          382.4100036621094,
+          283.1199951171875
+        ],
+        [
+          0.0,
+          0.0,
+          382.4100036621094,
+          278.8599853515625
+        ]
+      ],
+      "normalization_shift_bp": [
+        0.0,
+        -4.26001
+      ],
+      "undo_exact_geometry_text_raster": true,
+      "phases": {
+        "before": {
+          "source_sha256": "f0898c25c4354d53e74cfeeaacead980c7f51c548888a773b19629907aa8388f",
+          "pdf_sha256": "b91501054be4fbc78cdb68766df957f8a94be3aa7d6dc4eda4521bf1a7183e33",
+          "fls_sha256": "6d4f1151223c9999c09d1fb56796c511b08d0bfd324584f8f4cc33510d0d443d"
+        },
+        "edited": {
+          "source_sha256": "393cdb49e506114eef580639c65542cdbcdeb1d0cba5fa1d3a5d9fff71a1983c",
+          "pdf_sha256": "29bc834777ec23480bafb0e5e60ae29ab21bb93c6729e81dfccd212eea13e83e",
+          "fls_sha256": "f357f24862ff2e79a4519be877b651e8ada8898e8a7ea124e63752752384b716"
+        },
+        "undo": {
+          "source_sha256": "f0898c25c4354d53e74cfeeaacead980c7f51c548888a773b19629907aa8388f",
+          "pdf_sha256": "c1a93b5d8a99d19981bf4ce3e3aea50eeeb7a544a35ebc353e202f3b9fd19e15",
+          "fls_sha256": "d0f148d0d78d8785c015322ecd16d6ce22b1861c2fea4b0ee670762b61294a96"
+        }
+      },
+      "scope": "EXACT_LOCAL_XELATEX"
+    },
+    "SV-020": {
+      "path_index": 4,
+      "left_bp": 61.873451232910156,
+      "top_bottom_bp": [
+        25.870332717895508,
+        41.17767333984375
+      ],
+      "right_before_bp": 132.7395477294922,
+      "right_edited_bp": 141.24356079101562,
+      "right_edge_delta_bp": 8.50401,
+      "unchanged_vectors": 4,
+      "unchanged_other_glyphs": 11,
+      "page_frames_bp": [
+        [
+          0.0,
+          0.0,
+          215.66000366210938,
+          80.5
+        ],
+        [
+          0.0,
+          0.0,
+          215.66000366210938,
+          80.5
+        ],
+        [
+          0.0,
+          0.0,
+          215.66000366210938,
+          80.5
+        ]
+      ],
+      "normalization_shift_bp": [
+        0.0,
+        0.0
+      ],
+      "undo_exact_geometry_text_raster": true,
+      "phases": {
+        "before": {
+          "source_sha256": "7f60c9b35870e41fbf7386b3db3707d14d2f5261f849ab6066b0f0f6fa6fd990",
+          "pdf_sha256": "19428ee50a5e5dab3b27fcf5c4f6c93cb23919b6854b8cf13966867fcdca4f75",
+          "fls_sha256": "53ea94769586473a3d0bf8949ff4ca4850b7a22d02ef5ab836a7ca9ab50db7d4",
+          "diagnostic_compiled_source_sha256": "ada2bde711d1beb9866e8a31033569de1ab656b08e94a37fce002132ccac9216"
+        },
+        "edited": {
+          "source_sha256": "06be6753ce5e8ac24b1a941d72a92d18d25b5f41019cd0d35f0c977aacffa34c",
+          "pdf_sha256": "f97d031754d2be66be6c25553fba74a54c07b62c294589e28026f5e06726240f",
+          "fls_sha256": "f2b6e689dd75d79330e1ad0d5e4425f69f614194b3b1679b7ed7e3c89bdc3793",
+          "diagnostic_compiled_source_sha256": "19970e55a8b3abb475d2b10a901e2eef3b92e726873ba0cbc2c515c3276b4f7d"
+        },
+        "undo": {
+          "source_sha256": "7f60c9b35870e41fbf7386b3db3707d14d2f5261f849ab6066b0f0f6fa6fd990",
+          "pdf_sha256": "2d2386a0f7094dc2d0093eb698819b2a890a127a729c36805c280e92d109ebc0",
+          "fls_sha256": "477c9e8ef708de47030531df2f0ddf841ccaab45e092b4c67d800a6c1143f866",
+          "diagnostic_compiled_source_sha256": "ada2bde711d1beb9866e8a31033569de1ab656b08e94a37fce002132ccac9216"
+        }
+      },
+      "scope": "FONT_ALIAS_DIAGNOSTIC_ONLY"
+    }
+  }
+}

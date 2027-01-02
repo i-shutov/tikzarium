@@ -1,0 +1,878 @@
+{
+  "scope": "NATIVE_PDF_GEOMETRY",
+  "status": "PASS",
+  "archives": [
+    {
+      "proof": "Win11-cf1472f-SCI142-literal-geometry.zip:proofs/run-1.zip",
+      "native_build": {
+        "source_sha": "cf1472fcb2d9ed77cc093b058adf961e99a850cf",
+        "source_archive_sha256": "6b4301443f59cfae0fa4523c50e039fe28a02d12ac9b98822f1bc32be68a0e59",
+        "frontend_sha256": "f5eeafb4a448a1a5e7e9b8c4be2be5b17dd8e346f1cacd59706227ad3d3c4ef1",
+        "app_sha256": "98f5e31d0e3c123f8a989a9d8b5bb2993db99545c6c18e32995f8bf4c221dafe",
+        "profile": "dev/custom-protocol",
+        "cargo_exit": 0,
+        "exe_sha256": "98f5e31d0e3c123f8a989a9d8b5bb2993db99545c6c18e32995f8bf4c221dafe",
+        "os": "Microsoft Windows 11 Pro",
+        "build": "26200",
+        "webview": "Edg/159.0.4402.78"
+      },
+      "sha256": "eb3b73e359384e2c997391d87be88dc6222f095b44ef76b93d5a4d688a73d89a"
+    },
+    {
+      "proof": "Win11-cf1472f-SCI142-literal-geometry.zip:proofs/run-2.zip",
+      "native_build": {
+        "source_sha": "cf1472fcb2d9ed77cc093b058adf961e99a850cf",
+        "source_archive_sha256": "6b4301443f59cfae0fa4523c50e039fe28a02d12ac9b98822f1bc32be68a0e59",
+        "frontend_sha256": "f5eeafb4a448a1a5e7e9b8c4be2be5b17dd8e346f1cacd59706227ad3d3c4ef1",
+        "app_sha256": "98f5e31d0e3c123f8a989a9d8b5bb2993db99545c6c18e32995f8bf4c221dafe",
+        "profile": "dev/custom-protocol",
+        "cargo_exit": 0,
+        "exe_sha256": "98f5e31d0e3c123f8a989a9d8b5bb2993db99545c6c18e32995f8bf4c221dafe",
+        "os": "Microsoft Windows 11 Pro",
+        "build": "26200",
+        "webview": "Edg/159.0.4402.78"
+      },
+      "sha256": "eb3b73e359384e2c997391d87be88dc6222f095b44ef76b93d5a4d688a73d89a"
+    }
+  ],
+  "cases": {
+    "AK-F9_11": {
+      "moved_glyphs": "ρnn",
+      "moved_glyph_count": 3,
+      "occurrence": null,
+      "delta_xy_bp": [
+        0.0,
+        -5.66901
+      ],
+      "target_relative_glyphs": [
+        [
+          "STIXTwoMath-Regular",
+          9.4146,
+          "𝑛",
+          [
+            188.64587,
+            -90.36199
+          ]
+        ],
+        [
+          "STIXTwoMath-Regular",
+          9.4146,
+          "𝑛",
+          [
+            193.96512,
+            -90.36199
+          ]
+        ],
+        [
+          "STIXTwoMath-Regular",
+          13.4496,
+          "𝜌",
+          [
+            181.62488,
+            -93.18599
+          ]
+        ]
+      ],
+      "unchanged_vectors": 19,
+      "unchanged_other_glyphs": 48,
+      "page_frames_bp": [
+        [
+          0.0,
+          0.0,
+          374.70001220703125,
+          151.66000366210938
+        ],
+        [
+          0.0,
+          0.0,
+          374.70001220703125,
+          157.3300018310547
+        ],
+        [
+          0.0,
+          0.0,
+          374.70001220703125,
+          151.66000366210938
+        ]
+      ],
+      "normalization_shift_bp": [
+        0.0,
+        -5.67
+      ],
+      "undo_exact_geometry_text_raster": true,
+      "phases": {
+        "before": {
+          "source_sha256": "d9b525d3fb5b3404a9447bb68d9cd205eea2e93907c78783b4a670c25953c198",
+          "pdf_sha256": "fef41b365aaaa5159c1c86549a935ccb75a458cf45e69b51b2ff7ecab0ec4e03",
+          "fls_sha256": "ee6f31b0c7359d008cd61710c06fc8a396b72299fe9d604e36e6e46652f6845c"
+        },
+        "edited": {
+          "source_sha256": "2fde65dd45fed073e14772d1b59453900b0c3e2d954e913495e77d3c86a2de89",
+          "pdf_sha256": "b73864109a95557f3452508596b7e9c23a7d44add3b60dde4febd17045355e02",
+          "fls_sha256": "8b14c4e0de5d9dd68790f5d2a7b5e0fb648dc9d628383ac609500f7df743fcdf"
+        },
+        "undo": {
+          "source_sha256": "d9b525d3fb5b3404a9447bb68d9cd205eea2e93907c78783b4a670c25953c198",
+          "pdf_sha256": "e8a7637619054aaa28212d766ea21d5571feb847f2786685cd5ffe20cc58bec2",
+          "fls_sha256": "656158165b37ab2402a62693507c8a032d4196e30a7eeff085b83fad67177430"
+        }
+      },
+      "local_oracle": {
+        "comparison": "equal selected scientific label/shape in the local and native vector geometry"
+      },
+      "actual_engine": {
+        "format": "C:\\Users\\Admin\\AppData\\Local\\MiKTeX\\miktex\\data\\le\\xetex\\xelatex.fmt",
+        "producer": "MiKTeX-dvipdfmx (20260404)"
+      }
+    },
+    "AK-F15_8": {
+      "moved_glyphs": "v3",
+      "moved_glyph_count": 2,
+      "occurrence": {
+        "symbol": "v",
+        "occurrences": 4,
+        "rank_from_left": 1
+      },
+      "delta_xy_bp": [
+        0.0,
+        -4.25198
+      ],
+      "target_relative_glyphs": [
+        [
+          "STIXTwoMath-Regular",
+          9.066,
+          "3",
+          [
+            37.25497,
+            154.07283
+          ]
+        ],
+        [
+          "STIXTwoMath-Regular",
+          12.9514,
+          "𝑣",
+          [
+            30.32597,
+            151.35182
+          ]
+        ]
+      ],
+      "unchanged_vectors": 79,
+      "unchanged_other_glyphs": 8,
+      "page_frames_bp": [
+        [
+          0.0,
+          0.0,
+          387.7699890136719,
+          207.07000732421875
+        ],
+        [
+          0.0,
+          0.0,
+          387.7699890136719,
+          202.80999755859375
+        ],
+        [
+          0.0,
+          0.0,
+          387.7699890136719,
+          207.07000732421875
+        ]
+      ],
+      "normalization_shift_bp": [
+        0.0,
+        0.00803
+      ],
+      "undo_exact_geometry_text_raster": true,
+      "phases": {
+        "before": {
+          "source_sha256": "d0ead1fd2344afa49b14234422550485f2a810f1fcaf7d3f725a3e77c35905c3",
+          "pdf_sha256": "b6c772c6a55c0710dd2f91a1cfd71bebf5f8f668169d54073cdc46d4a277a5b0",
+          "fls_sha256": "1d047dcdd60e02212c83c8efe9207d57af2956bbf456813df895cfb65d22304a"
+        },
+        "edited": {
+          "source_sha256": "0911fe7bb5a662ea57a348d350abbf500deb45d40aa76f09dc1e405c1c12da3d",
+          "pdf_sha256": "f850d5fe1f0b751de3637999ce488bd1d56a6ea01b1ec9dd93580210a41eaf76",
+          "fls_sha256": "57a85bbf67bd3f7cd3159368f5d6b34306e51e2f499b7ff55b2e1423205068ba"
+        },
+        "undo": {
+          "source_sha256": "d0ead1fd2344afa49b14234422550485f2a810f1fcaf7d3f725a3e77c35905c3",
+          "pdf_sha256": "5c3a36972a2c10c33ebe9d8152926fae419df526037e06bc7ce2ff6199a3d611",
+          "fls_sha256": "fb78ef04cec0b9a7fe77d7f659e242c16d5768ce4ef06fdbd09c635629e25034"
+        }
+      },
+      "local_oracle": {
+        "comparison": "equal selected scientific label/shape in the local and native vector geometry"
+      },
+      "actual_engine": {
+        "format": "C:\\Users\\Admin\\AppData\\Local\\MiKTeX\\miktex\\data\\le\\xetex\\xelatex.fmt",
+        "producer": "MiKTeX-dvipdfmx (20260404)"
+      }
+    },
+    "AK-F15_11": {
+      "moved_glyphs": "J=0",
+      "moved_glyph_count": 3,
+      "occurrence": null,
+      "delta_xy_bp": [
+        0.0,
+        3.96899
+      ],
+      "target_relative_glyphs": [
+        [
+          "STIXTwoMath-Regular",
+          11.1582,
+          "0",
+          [
+            15.40719,
+            11.535
+          ]
+        ],
+        [
+          "STIXTwoMath-Regular",
+          11.1582,
+          "=",
+          [
+            4.27131,
+            11.535
+          ]
+        ],
+        [
+          "STIXTwoMath-Regular",
+          11.1582,
+          "𝐽",
+          [
+            -3.92997,
+            11.535
+          ]
+        ]
+      ],
+      "unchanged_vectors": 70,
+      "unchanged_other_glyphs": 27,
+      "page_frames_bp": [
+        [
+          0.0,
+          0.0,
+          280.4200134277344,
+          252.75999450683594
+        ],
+        [
+          0.0,
+          0.0,
+          280.4200134277344,
+          256.7300109863281
+        ],
+        [
+          0.0,
+          0.0,
+          280.4200134277344,
+          252.75999450683594
+        ]
+      ],
+      "normalization_shift_bp": [
+        0.0,
+        -0.00201
+      ],
+      "undo_exact_geometry_text_raster": true,
+      "phases": {
+        "before": {
+          "source_sha256": "2b197a27423127b2287a74cd12d3d95e9e7233c9b7da5d1f08f53d2cc9678c06",
+          "pdf_sha256": "0c531b987616514573fafb55550561a1e95375c4d7e9291140e591ba6416bac9",
+          "fls_sha256": "cce20cb3219ffea585c3b23c246fc34d850e22e0c871654ac3ab59a09d883024"
+        },
+        "edited": {
+          "source_sha256": "99e3c6db43552cd1f5eae127f99b206d2cc51090993c320af89c16c1d8afdccf",
+          "pdf_sha256": "9cd6d441e0eb2dd1d8718bff1775e6be17677c918c4ac46ed93f399b04440bac",
+          "fls_sha256": "3e6dd64e15ee8e7043b12d755617fb9cac612af4693f5a2d04febd83090457be"
+        },
+        "undo": {
+          "source_sha256": "2b197a27423127b2287a74cd12d3d95e9e7233c9b7da5d1f08f53d2cc9678c06",
+          "pdf_sha256": "4e1d02e03d24fa8de7f30d9babfad0afe36a5f4c8547851641630b7591d4df7f",
+          "fls_sha256": "342e6f15367edd5219e921e0a54142a05c8c5f60d75a76898282bddb644ce192"
+        }
+      },
+      "local_oracle": {
+        "comparison": "equal selected scientific label/shape in the local and native vector geometry"
+      },
+      "actual_engine": {
+        "format": "C:\\Users\\Admin\\AppData\\Local\\MiKTeX\\miktex\\data\\le\\xetex\\xelatex.fmt",
+        "producer": "MiKTeX-dvipdfmx (20260404)"
+      }
+    },
+    "AK-F16_4": {
+      "moved_glyphs": "ωгарм",
+      "moved_glyph_count": 5,
+      "occurrence": {
+        "symbol": "ω",
+        "occurrences": 3,
+        "rank_from_left": 1
+      },
+      "delta_xy_bp": [
+        0.0,
+        4.25301
+      ],
+      "target_relative_glyphs": [
+        [
+          "NotoSerif-Regular",
+          8.0199,
+          "а",
+          [
+            148.5789,
+            12.01562
+          ]
+        ],
+        [
+          "NotoSerif-Regular",
+          8.0199,
+          "г",
+          [
+            144.90579,
+            12.01562
+          ]
+        ],
+        [
+          "NotoSerif-Regular",
+          8.0199,
+          "м",
+          [
+            158.01832,
+            12.01562
+          ]
+        ],
+        [
+          "NotoSerif-Regular",
+          8.0199,
+          "р",
+          [
+            153.09411,
+            12.01562
+          ]
+        ],
+        [
+          "STIXTwoMath-Regular",
+          11.457,
+          "𝜔",
+          [
+            137.34479,
+            9.60963
+          ]
+        ]
+      ],
+      "unchanged_vectors": 22,
+      "unchanged_other_glyphs": 12,
+      "page_frames_bp": [
+        [
+          0.0,
+          0.0,
+          397.4700012207031,
+          167.86000061035156
+        ],
+        [
+          0.0,
+          0.0,
+          397.4700012207031,
+          167.86000061035156
+        ],
+        [
+          0.0,
+          0.0,
+          397.4700012207031,
+          167.86000061035156
+        ]
+      ],
+      "normalization_shift_bp": [
+        0.0,
+        0.0
+      ],
+      "undo_exact_geometry_text_raster": true,
+      "phases": {
+        "before": {
+          "source_sha256": "1952573265e37cd47cb988ac753883f63b56e1661d28922552c195452ca8b487",
+          "pdf_sha256": "5aab089de9bbace6aff1bb86a4b0e6a64ff43a93e7ee8570b86ce093ab3c65f3",
+          "fls_sha256": "36d53ceefd1f2ebf1630dfe8659de821fdffe42fe8e79229dc01d49323c594b0"
+        },
+        "edited": {
+          "source_sha256": "cbe73c0a7c59d3131544e36492469fc725cb853c4a537f2640aca17b9cd53643",
+          "pdf_sha256": "7bda675093ebf65ed18011f31b19d19424f7e6a69214598fce3239ede5858eca",
+          "fls_sha256": "26e807a00562a1ae0e7ff025606c30c180d7e544bb2289c5f462f63ea78e067c"
+        },
+        "undo": {
+          "source_sha256": "1952573265e37cd47cb988ac753883f63b56e1661d28922552c195452ca8b487",
+          "pdf_sha256": "a2bd7312ea5d04870542c6c70c6fe2a2136b5280d0c476dbd5b13c9640f933c7",
+          "fls_sha256": "e0afa83fb008bab3fa833bc9e5b5afb2c83ca539e727ed2f129be4bb0d60326c"
+        }
+      },
+      "embedded_font": {
+        "family": "NotoSerif-Regular",
+        "version": "2.007",
+        "subset_sha256": "41ac700d87a8e80a0d4c9a95c176f693b7526b4499c35d5960062e5ef15b5573"
+      },
+      "local_oracle": {
+        "comparison": "version-calibrated horizontal glyph origins with equal y",
+        "font_family": "NotoSerif-Regular",
+        "native_version": "2.007",
+        "local_version": "2.015",
+        "tolerance_bp": 0.015,
+        "native_minus_local_xy_bp": {
+          "а": [
+            0.20067,
+            0.0
+          ],
+          "г": [
+            0.33701,
+            0.0
+          ],
+          "м": [
+            -0.03191,
+            0.0
+          ],
+          "р": [
+            0.14453,
+            0.0
+          ],
+          "ω": [
+            0.33701,
+            0.0
+          ]
+        }
+      },
+      "actual_engine": {
+        "format": "C:\\Users\\Admin\\AppData\\Local\\MiKTeX\\miktex\\data\\le\\xetex\\xelatex.fmt",
+        "producer": "MiKTeX-dvipdfmx (20260404)"
+      }
+    },
+    "AK-F17_7": {
+      "moved_glyphs": "946",
+      "moved_glyph_count": 3,
+      "occurrence": {
+        "symbol": "9",
+        "occurrences": 3,
+        "rank_from_left": 2
+      },
+      "delta_xy_bp": [
+        0.0,
+        4.252
+      ],
+      "target_relative_glyphs": [
+        [
+          "STIXTwoMath-Regular",
+          11.9552,
+          "4",
+          [
+            74.42683,
+            11.401
+          ]
+        ],
+        [
+          "STIXTwoMath-Regular",
+          11.9552,
+          "6",
+          [
+            80.34465,
+            11.401
+          ]
+        ],
+        [
+          "STIXTwoMath-Regular",
+          11.9552,
+          "9",
+          [
+            68.509,
+            11.401
+          ]
+        ]
+      ],
+      "unchanged_vectors": 11,
+      "unchanged_other_glyphs": 19,
+      "page_frames_bp": [
+        [
+          0.0,
+          0.0,
+          247.1999969482422,
+          188.61000061035156
+        ],
+        [
+          0.0,
+          0.0,
+          247.1999969482422,
+          188.61000061035156
+        ],
+        [
+          0.0,
+          0.0,
+          247.1999969482422,
+          188.61000061035156
+        ]
+      ],
+      "normalization_shift_bp": [
+        0.0,
+        0.0
+      ],
+      "undo_exact_geometry_text_raster": true,
+      "phases": {
+        "before": {
+          "source_sha256": "bbaf51a62098f34b7848ed2df104507eaa78bc320076ba5fa5886c5c06eb2bc1",
+          "pdf_sha256": "19419b172688fb0cbbc104af416bafbd6a3ea20cb3de24ebecc0d14509a9cc78",
+          "fls_sha256": "8465df6599150ff6512d7fcc5a239a8f217dbb3225d85a8c5d04751f7bb35fcf"
+        },
+        "edited": {
+          "source_sha256": "aa4938de267210c202fc557a5da976d9afff4f34f1d70e33672b0a478904aac5",
+          "pdf_sha256": "063eca18d056923d6bd36e24968075b64e22c295c61dd1eb7dada9e855f96c1c",
+          "fls_sha256": "35028f579001965a7c14929e6796edf0b293799d7bebee2672c9a862eaedaa0e"
+        },
+        "undo": {
+          "source_sha256": "bbaf51a62098f34b7848ed2df104507eaa78bc320076ba5fa5886c5c06eb2bc1",
+          "pdf_sha256": "2b7fbee9c5310fe5044268d2f57e1377a15c68b6e66bb91f10de56738e2302b6",
+          "fls_sha256": "264ff5595f436b43541b3895c022c11501efbc0781dfa780a78e67a96cb0607d"
+        }
+      },
+      "local_oracle": {
+        "comparison": "equal selected scientific label/shape in the local and native vector geometry"
+      },
+      "actual_engine": {
+        "format": "C:\\Users\\Admin\\AppData\\Local\\MiKTeX\\miktex\\data\\le\\xetex\\xelatex.fmt",
+        "producer": "MiKTeX-dvipdfmx (20260404)"
+      }
+    },
+    "AK-F19_1": {
+      "moved_glyphs": "а",
+      "moved_glyph_count": 1,
+      "occurrence": {
+        "symbol": "а",
+        "occurrences": 1,
+        "rank_from_left": 1
+      },
+      "delta_xy_bp": [
+        0.0,
+        4.25299
+      ],
+      "target_relative_glyphs": [
+        [
+          "NotoSerif-Italic",
+          12.9514,
+          "а",
+          [
+            71.368,
+            15.37601
+          ]
+        ]
+      ],
+      "unchanged_vectors": 29,
+      "unchanged_other_glyphs": 5,
+      "page_frames_bp": [
+        [
+          0.0,
+          0.0,
+          335.4100036621094,
+          248.22000122070312
+        ],
+        [
+          0.0,
+          0.0,
+          335.4100036621094,
+          251.02999877929688
+        ],
+        [
+          0.0,
+          0.0,
+          335.4100036621094,
+          248.22000122070312
+        ]
+      ],
+      "normalization_shift_bp": [
+        0.0,
+        0.004
+      ],
+      "undo_exact_geometry_text_raster": true,
+      "phases": {
+        "before": {
+          "source_sha256": "934578db12854853e5b8c8b5da46adb5ae8e4b6651d0d6f172295cae43bf2bda",
+          "pdf_sha256": "766d3817c91a5b2db44504ace4584fab1b5326d09a26baf9a8d1d65cc37ff702",
+          "fls_sha256": "412f09381ce123b8d2a09d74d425e415646cb2b33ab4367d5d9c03a2ec8b2fb0"
+        },
+        "edited": {
+          "source_sha256": "f2f5d4782eae019273e4cc66943c96b23b17314144a9875b7a780ef1799c4899",
+          "pdf_sha256": "7faca2710cde89be588c19a6d34c17b080f356ceba5bc93a8a5c59d05df81c17",
+          "fls_sha256": "73580025dfb4a1b5ba7051309fdd11f20ea27ff03617128dadc4fcf5292dbdb1"
+        },
+        "undo": {
+          "source_sha256": "934578db12854853e5b8c8b5da46adb5ae8e4b6651d0d6f172295cae43bf2bda",
+          "pdf_sha256": "c87fb48c91f78ae03be4354f07a67a0c6a5a68c7bc4134882861b33cef82f6d2",
+          "fls_sha256": "b2961823754d4bc31de46b8798c2839c9af334a8fada5ab6d06637567b4b4837"
+        }
+      },
+      "embedded_font": {
+        "family": "NotoSerif-Italic",
+        "version": "2.007",
+        "subset_sha256": "d11ec17c515ba506735ffe6c28899488a3f6f92a2eea040b345d135d7e03c8fe"
+      },
+      "local_oracle": {
+        "comparison": "version-calibrated horizontal glyph origins with equal y",
+        "font_family": "NotoSerif-Italic",
+        "native_version": "2.007",
+        "local_version": "2.013",
+        "tolerance_bp": 0.015,
+        "native_minus_local_xy_bp": {
+          "а": [
+            -0.05901,
+            2e-05
+          ]
+        }
+      },
+      "actual_engine": {
+        "format": "C:\\Users\\Admin\\AppData\\Local\\MiKTeX\\miktex\\data\\le\\xetex\\xelatex.fmt",
+        "producer": "MiKTeX-dvipdfmx (20260404)"
+      }
+    },
+    "AK-F19_3": {
+      "path_index": 3,
+      "control_point_1_before": [
+        42.128299713134766,
+        117.00993347167969
+      ],
+      "control_point_1_edited": [
+        42.128299713134766,
+        112.47439575195312
+      ],
+      "control_y_delta_bp": -4.53554,
+      "start_control2_and_end_unchanged": true,
+      "unchanged_vectors": 33,
+      "unchanged_other_glyphs": 11,
+      "page_frames_bp": [
+        [
+          0.0,
+          0.0,
+          213.22999572753906,
+          279.8900146484375
+        ],
+        [
+          0.0,
+          0.0,
+          213.22999572753906,
+          279.8900146484375
+        ],
+        [
+          0.0,
+          0.0,
+          213.22999572753906,
+          279.8900146484375
+        ]
+      ],
+      "normalization_shift_bp": [
+        0.0,
+        0.0
+      ],
+      "undo_exact_geometry_text_raster": true,
+      "phases": {
+        "before": {
+          "source_sha256": "0e6359a7eae87b8dc3c1a7ee1b18e7f47ed3a32f2e1a33241ad5d51f3f217f55",
+          "pdf_sha256": "e7f04d315b58a807db739e0e883973ef6119234a4ca44a04de63f937ae366b5b",
+          "fls_sha256": "e00063ccce25d197ddcfa96c593ebccfc163bff7e2bc68aeb73a208d2e269190"
+        },
+        "edited": {
+          "source_sha256": "2f622e8e68c227e719c632998e7ba0b12e6929f1321cc7094a5df613af5a1b4e",
+          "pdf_sha256": "052d02de1e2e0e388391dde01074bd4eb7edaa3a6f8185f24dae64819cc124d4",
+          "fls_sha256": "59e41fd3ced773d515f9193d1484241a5801673a1c5107f24208fc87dd4f0f61"
+        },
+        "undo": {
+          "source_sha256": "0e6359a7eae87b8dc3c1a7ee1b18e7f47ed3a32f2e1a33241ad5d51f3f217f55",
+          "pdf_sha256": "96a9c473de7533977c2250a7d77c2b3591dfa9e5f93daf51c3ad0d9fddf55ae7",
+          "fls_sha256": "39174433ffc4e4d56e53e77c276463089e15f833f06c251bf4301d3bc40563d3"
+        }
+      },
+      "local_oracle": {
+        "comparison": "equal selected scientific label/shape in the local and native vector geometry"
+      },
+      "actual_engine": {
+        "format": "C:\\Users\\Admin\\AppData\\Local\\MiKTeX\\miktex\\data\\le\\xetex\\xelatex.fmt",
+        "producer": "MiKTeX-dvipdfmx (20260404)"
+      }
+    },
+    "AK-F20_5": {
+      "moved_glyphs": "|1,1,0⟩",
+      "moved_glyph_count": 7,
+      "occurrence": null,
+      "delta_xy_bp": [
+        0.0,
+        -4.252
+      ],
+      "target_relative_glyphs": [
+        [
+          "STIXTwoMath-Regular",
+          11.9552,
+          ",",
+          [
+            1.32748,
+            -120.237
+          ]
+        ],
+        [
+          "STIXTwoMath-Regular",
+          11.9552,
+          ",",
+          [
+            12.15891,
+            -120.237
+          ]
+        ],
+        [
+          "STIXTwoMath-Regular",
+          11.9552,
+          "0",
+          [
+            17.08444,
+            -120.237
+          ]
+        ],
+        [
+          "STIXTwoMath-Regular",
+          11.9552,
+          "1",
+          [
+            -4.59034,
+            -120.237
+          ]
+        ],
+        [
+          "STIXTwoMath-Regular",
+          11.9552,
+          "1",
+          [
+            6.24107,
+            -120.237
+          ]
+        ],
+        [
+          "STIXTwoMath-Regular",
+          11.9552,
+          "|",
+          [
+            -7.78238,
+            -120.237
+          ]
+        ],
+        [
+          "STIXTwoMath-Regular",
+          11.9552,
+          "⟩",
+          [
+            23.00227,
+            -120.237
+          ]
+        ]
+      ],
+      "unchanged_vectors": 34,
+      "unchanged_other_glyphs": 92,
+      "page_frames_bp": [
+        [
+          0.0,
+          0.0,
+          382.4100036621094,
+          278.8599853515625
+        ],
+        [
+          0.0,
+          0.0,
+          382.4100036621094,
+          283.1199951171875
+        ],
+        [
+          0.0,
+          0.0,
+          382.4100036621094,
+          278.8599853515625
+        ]
+      ],
+      "normalization_shift_bp": [
+        0.0,
+        -4.26001
+      ],
+      "undo_exact_geometry_text_raster": true,
+      "phases": {
+        "before": {
+          "source_sha256": "f0898c25c4354d53e74cfeeaacead980c7f51c548888a773b19629907aa8388f",
+          "pdf_sha256": "df61f21715d56ebd53506fd543d0a495131cb7771be87d90fc799152ba8447a3",
+          "fls_sha256": "c9d5b83ba074067d860f52a8a91d9b34b7bebc2fea2b1eec5cc3a619a09a35ad"
+        },
+        "edited": {
+          "source_sha256": "393cdb49e506114eef580639c65542cdbcdeb1d0cba5fa1d3a5d9fff71a1983c",
+          "pdf_sha256": "1cb5c966fb70d159c7239af521ac64923b5df5d840954de90caad20684caef6b",
+          "fls_sha256": "49e8c78284ccbfddad969971b9e94496dbef1f30238def0be1207614d7b0d28d"
+        },
+        "undo": {
+          "source_sha256": "f0898c25c4354d53e74cfeeaacead980c7f51c548888a773b19629907aa8388f",
+          "pdf_sha256": "515b09c2d7be08ab3313ec60253ccf8237a928ec234802dd4e00ce25c94cc322",
+          "fls_sha256": "9531b4d220f5ab742302c57f8731766618c522692427c5303e5e2906f8b244f3"
+        }
+      },
+      "local_oracle": {
+        "comparison": "equal selected scientific label/shape in the local and native vector geometry"
+      },
+      "actual_engine": {
+        "format": "C:\\Users\\Admin\\AppData\\Local\\MiKTeX\\miktex\\data\\le\\xetex\\xelatex.fmt",
+        "producer": "MiKTeX-dvipdfmx (20260404)"
+      }
+    },
+    "SV-020": {
+      "path_index": 4,
+      "left_bp": 61.873451232910156,
+      "top_bottom_bp": [
+        25.870332717895508,
+        41.17767333984375
+      ],
+      "right_before_bp": 132.7395477294922,
+      "right_edited_bp": 141.24356079101562,
+      "right_edge_delta_bp": 8.50401,
+      "unchanged_vectors": 4,
+      "unchanged_other_glyphs": 11,
+      "page_frames_bp": [
+        [
+          0.0,
+          0.0,
+          215.66000366210938,
+          80.5
+        ],
+        [
+          0.0,
+          0.0,
+          215.66000366210938,
+          80.5
+        ],
+        [
+          0.0,
+          0.0,
+          215.66000366210938,
+          80.5
+        ]
+      ],
+      "normalization_shift_bp": [
+        0.0,
+        0.0
+      ],
+      "undo_exact_geometry_text_raster": true,
+      "phases": {
+        "before": {
+          "source_sha256": "7f60c9b35870e41fbf7386b3db3707d14d2f5261f849ab6066b0f0f6fa6fd990",
+          "pdf_sha256": "e68de91d3cff6ffc88d0c1b05c259d24211a9e2d598ec3c3c7e5e3cf156baf29",
+          "fls_sha256": "55bc4f31025af612e02babf6a9c170bdbb500b3ddad02ce50a68716ac0f34540"
+        },
+        "edited": {
+          "source_sha256": "06be6753ce5e8ac24b1a941d72a92d18d25b5f41019cd0d35f0c977aacffa34c",
+          "pdf_sha256": "1b460f77bb58fbfc188eca8c7cc1723b10a6b0abb44c9f90855387b5acf16cf6",
+          "fls_sha256": "fc5a94d05a85834ae099a0843585512869351f444a324a331fab3eebe8a02dd8"
+        },
+        "undo": {
+          "source_sha256": "7f60c9b35870e41fbf7386b3db3707d14d2f5261f849ab6066b0f0f6fa6fd990",
+          "pdf_sha256": "7db522eef91bb79c026cffdbaf9315fe9f76ef7e759b6e8d3730c2c83d025537",
+          "fls_sha256": "d7f751b1b914ee8f981b2890fd71b1d7bde10b7a036d552094bc43ef6dd21a42"
+        }
+      },
+      "local_oracle": {
+        "comparison": "equal selected scientific label/shape in the local and native vector geometry"
+      },
+      "actual_engine": {
+        "format": "C:\\Users\\Admin\\AppData\\Local\\MiKTeX\\miktex\\data\\le\\xetex\\xelatex.fmt",
+        "producer": "MiKTeX-dvipdfmx (20260404)"
+      }
+    }
+  }
+}

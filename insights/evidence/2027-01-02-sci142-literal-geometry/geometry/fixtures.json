@@ -1,0 +1,200 @@
+[
+  {
+    "key": "AK-F9_11",
+    "fixtureCommit": "070fc1fd8b77e02b9bc8eda7a00a0a81cc7bed97",
+    "line": 37,
+    "editLine": 37,
+    "statementId": "stmt-2",
+    "tool": "node",
+    "heading": "Подпись TikZ",
+    "fieldKey": "y",
+    "initialValue": "3.35",
+    "finalValue": "3.55",
+    "pairText": "(.13,3.35)",
+    "pairIndex": 1,
+    "sourceByteSpan": [
+      1951,
+      1955
+    ],
+    "fromText": "\\node[lab,anchor=west] at (.13,3.35) {$\\rho_{nn}$};",
+    "toText": "\\node[lab,anchor=west] at (.13,3.55) {$\\rho_{nn}$};",
+    "sha256": "d9b525d3fb5b3404a9447bb68d9cd205eea2e93907c78783b4a670c25953c198",
+    "editedSha256": "2fde65dd45fed073e14772d1b59453900b0c3e2d954e913495e77d3c86a2de89"
+  },
+  {
+    "key": "AK-F15_8",
+    "fixtureCommit": "070fc1fd8b77e02b9bc8eda7a00a0a81cc7bed97",
+    "line": 50,
+    "editLine": 50,
+    "statementId": "stmt-29",
+    "tool": "node",
+    "heading": "Подпись TikZ",
+    "fieldKey": "y",
+    "initialValue": "-0.030000",
+    "finalValue": "0.12",
+    "pairText": "(1.580000,-0.030000)",
+    "pairIndex": 1,
+    "sourceByteSpan": [
+      3055,
+      3064
+    ],
+    "fromText": "\\node[lab] at (1.580000,-0.030000) {$v_3$};",
+    "toText": "\\node[lab] at (1.580000,0.12) {$v_3$};",
+    "sha256": "d0ead1fd2344afa49b14234422550485f2a810f1fcaf7d3f725a3e77c35905c3",
+    "editedSha256": "0911fe7bb5a662ea57a348d350abbf500deb45d40aa76f09dc1e405c1c12da3d"
+  },
+  {
+    "key": "AK-F15_11",
+    "fixtureCommit": "070fc1fd8b77e02b9bc8eda7a00a0a81cc7bed97",
+    "line": 22,
+    "editLine": 22,
+    "statementId": "stmt-1",
+    "tool": "node",
+    "heading": "Подпись TikZ",
+    "fieldKey": "y",
+    "initialValue": "-0.280000",
+    "finalValue": "-0.42",
+    "pairText": "(0.000000,-0.280000)",
+    "pairIndex": 1,
+    "sourceByteSpan": [
+      1307,
+      1316
+    ],
+    "fromText": "\\node[small] at (0.000000,-0.280000) {$J=0$};",
+    "toText": "\\node[small] at (0.000000,-0.42) {$J=0$};",
+    "sha256": "2b197a27423127b2287a74cd12d3d95e9e7233c9b7da5d1f08f53d2cc9678c06",
+    "editedSha256": "99e3c6db43552cd1f5eae127f99b206d2cc51090993c320af89c16c1d8afdccf"
+  },
+  {
+    "key": "AK-F16_4",
+    "fixtureCommit": "070fc1fd8b77e02b9bc8eda7a00a0a81cc7bed97",
+    "line": 19,
+    "editLine": 19,
+    "statementId": "stmt-3",
+    "tool": "node",
+    "heading": "Подпись TikZ",
+    "fieldKey": "y",
+    "initialValue": ".46",
+    "finalValue": ".31",
+    "pairText": "(5.83,.46)",
+    "pairIndex": 1,
+    "sourceByteSpan": [
+      1007,
+      1010
+    ],
+    "fromText": "\\node[label,anchor=north] at (5.83,.46) {$\\omega_{\\mathrm{гарм}}$};\\node[label,anchor=north west] at (6.58,.46) {$\\omega$};",
+    "toText": "\\node[label,anchor=north] at (5.83,.31) {$\\omega_{\\mathrm{гарм}}$};\\node[label,anchor=north west] at (6.58,.46) {$\\omega$};",
+    "sha256": "1952573265e37cd47cb988ac753883f63b56e1661d28922552c195452ca8b487",
+    "editedSha256": "cbe73c0a7c59d3131544e36492469fc725cb853c4a537f2640aca17b9cd53643"
+  },
+  {
+    "key": "AK-F17_7",
+    "fixtureCommit": "070fc1fd8b77e02b9bc8eda7a00a0a81cc7bed97",
+    "line": 23,
+    "editLine": 23,
+    "statementId": "stmt-5",
+    "tool": "node",
+    "heading": "Подпись TikZ",
+    "fieldKey": "y",
+    "initialValue": "-.07",
+    "finalValue": "-.22",
+    "pairText": "(2.73000,-.07)",
+    "pairIndex": 1,
+    "sourceByteSpan": [
+      1449,
+      1453
+    ],
+    "fromText": "\\draw[fine] (2.73000,0)--++(0,.12);\\node[lab,below] at (2.73000,-.07) {$ 946 $};",
+    "toText": "\\draw[fine] (2.73000,0)--++(0,.12);\\node[lab,below] at (2.73000,-.22) {$ 946 $};",
+    "sha256": "bbaf51a62098f34b7848ed2df104507eaa78bc320076ba5fa5886c5c06eb2bc1",
+    "editedSha256": "aa4938de267210c202fc557a5da976d9afff4f34f1d70e33672b0a478904aac5"
+  },
+  {
+    "key": "AK-F19_1",
+    "fixtureCommit": "070fc1fd8b77e02b9bc8eda7a00a0a81cc7bed97",
+    "line": 61,
+    "editLine": 61,
+    "statementId": "stmt-12",
+    "tool": "node",
+    "heading": "Подпись TikZ",
+    "fieldKey": "y",
+    "initialValue": "-.42",
+    "finalValue": "-.57",
+    "pairText": "(2.65,-.42)",
+    "pairIndex": 1,
+    "sourceByteSpan": [
+      3490,
+      3494
+    ],
+    "fromText": "\\node[panel] at (2.65,-.42) {а};",
+    "toText": "\\node[panel] at (2.65,-.57) {а};",
+    "sha256": "934578db12854853e5b8c8b5da46adb5ae8e4b6651d0d6f172295cae43bf2bda",
+    "editedSha256": "f2f5d4782eae019273e4cc66943c96b23b17314144a9875b7a780ef1799c4899"
+  },
+  {
+    "key": "AK-F19_3",
+    "fixtureCommit": "070fc1fd8b77e02b9bc8eda7a00a0a81cc7bed97",
+    "line": 42,
+    "editLine": 43,
+    "statementId": "stmt-10",
+    "tool": "cubic",
+    "heading": "Кривая Безье TikZ",
+    "fieldKey": "control1_y",
+    "initialValue": "4.59",
+    "finalValue": "4.75",
+    "pairText": "(1.17,4.59)",
+    "pairIndex": 1,
+    "sourceByteSpan": [
+      2169,
+      2173
+    ],
+    "fromText": " .. controls (1.17,4.59) and (1.69,4.56) .. (2.10,4.52);",
+    "toText": " .. controls (1.17,4.75) and (1.69,4.56) .. (2.10,4.52);",
+    "sha256": "0e6359a7eae87b8dc3c1a7ee1b18e7f47ed3a32f2e1a33241ad5d51f3f217f55",
+    "editedSha256": "2f622e8e68c227e719c632998e7ba0b12e6929f1321cc7094a5df613af5a1b4e"
+  },
+  {
+    "key": "AK-F20_5",
+    "fixtureCommit": "070fc1fd8b77e02b9bc8eda7a00a0a81cc7bed97",
+    "line": 23,
+    "editLine": 23,
+    "statementId": "stmt-5",
+    "tool": "node",
+    "heading": "Подпись TikZ",
+    "fieldKey": "y",
+    "initialValue": "3.80800",
+    "finalValue": "3.95800",
+    "pairText": "(1.60000,3.80800)",
+    "pairIndex": 1,
+    "sourceByteSpan": [
+      1444,
+      1451
+    ],
+    "fromText": "\\node[lab,above,yshift=8pt] at (1.60000,3.80800) {$|1,1,0\\rangle$};",
+    "toText": "\\node[lab,above,yshift=8pt] at (1.60000,3.95800) {$|1,1,0\\rangle$};",
+    "sha256": "f0898c25c4354d53e74cfeeaacead980c7f51c548888a773b19629907aa8388f",
+    "editedSha256": "393cdb49e506114eef580639c65542cdbcdeb1d0cba5fa1d3a5d9fff71a1983c"
+  },
+  {
+    "key": "SV-020",
+    "fixtureCommit": "070fc1fd8b77e02b9bc8eda7a00a0a81cc7bed97",
+    "line": 52,
+    "editLine": 52,
+    "statementId": "stmt-7",
+    "tool": "rectangle",
+    "heading": "Прямоугольник TikZ",
+    "fieldKey": "end_x",
+    "initialValue": "3.5",
+    "finalValue": "3.8",
+    "pairText": "(3.5,0.27)",
+    "pairIndex": 0,
+    "sourceByteSpan": [
+      1973,
+      1976
+    ],
+    "fromText": "\\draw (1,-0.27) rectangle (3.5,0.27);",
+    "toText": "\\draw (1,-0.27) rectangle (3.8,0.27);",
+    "sha256": "7f60c9b35870e41fbf7386b3db3707d14d2f5261f849ab6066b0f0f6fa6fd990",
+    "editedSha256": "06be6753ce5e8ac24b1a941d72a92d18d25b5f41019cd0d35f0c977aacffa34c"
+  }
+]
