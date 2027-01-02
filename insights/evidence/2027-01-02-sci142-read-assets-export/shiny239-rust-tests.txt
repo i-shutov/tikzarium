@@ -1,0 +1,45 @@
+source=ba3a059a0346c7beba5373448652f4f3defc97bc
+source.tar.gz: OK
+   Compiling tikzarium-core v1.1.0 (/ext/ruser/sandbox/workspace/tikzarium-read-assets-ba3a059/crates/tikzarium-core)
+   Compiling tikzarium-studio-tauri v1.1.0 (/ext/ruser/sandbox/workspace/tikzarium-read-assets-ba3a059/apps/tikzarium-studio-tauri/src-tauri)
+   Compiling tikzarium-extensions v1.1.0 (/ext/ruser/sandbox/workspace/tikzarium-read-assets-ba3a059/crates/tikzarium-extensions)
+    Finished `test` profile [unoptimized] target(s) in 10.32s
+     Running unittests src/lib.rs (/ext/ruser/sandbox/cache/cargo-target/tikzarium/debug/build/tikzarium-studio-tauri/3fbd60d193e72975/out/tikzarium_studio_tauri_lib-3fbd60d193e72975)
+
+running 2 tests
+test commands::export_and_manuals::pdf_export_refuses_changed_or_missing_recorded_data ... ok
+test commands::export_and_manuals::pdf_export_receipt_binds_pdf_and_revalidates_each_recorded_input ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 63 filtered out; finished in 0.01s
+
+    Finished `test` profile [unoptimized] target(s) in 0.28s
+     Running unittests src/lib.rs (/ext/ruser/sandbox/cache/cargo-target/tikzarium/debug/build/tikzarium-studio-tauri/3fbd60d193e72975/out/tikzarium_studio_tauri_lib-3fbd60d193e72975)
+
+running 7 tests
+test commands::tex_underlay::tests::snapshot_baseline_allows_curdir_and_internal_parentdir_without_symlinks ... ok
+test commands::tex_underlay::tests::snapshot_baseline_verifies_unchanged_source_and_dat_dep ... ok
+test commands::tex_underlay::tests::snapshot_baseline_rejects_intraproject_symlink ... ok
+test commands::tex_underlay::tests::snapshot_baseline_rejects_symlink_escape_from_project_root ... ok
+test commands::tex_underlay::tests::snapshot_baseline_rejects_project_input_pointing_into_the_build_directory ... ok
+test commands::tex_underlay::tests::snapshot_baseline_rejects_mutated_dependency_after_capture ... ok
+test commands::tex_underlay::tests::snapshot_baseline_rejects_mutated_dat_and_missing_source_dep ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 58 filtered out; finished in 0.00s
+
+   Compiling tikzarium-core v1.1.0 (/ext/ruser/sandbox/workspace/tikzarium-read-assets-ba3a059/crates/tikzarium-core)
+    Finished `test` profile [unoptimized] target(s) in 1.62s
+     Running tests/scientific_142_one_figure_session.rs (/ext/ruser/sandbox/cache/cargo-target/tikzarium/debug/build/tikzarium-core/fd5597ae07ad0664/out/scientific_142_one_figure_session-fd5597ae07ad0664)
+
+running 8 tests
+test native_build_artifact_bytes_are_preserved_without_export_or_second_renderer ... ok
+test one_source_utf8_selection_undo_revisions_and_disk_bytes ... ok
+test unsaved_source_cannot_claim_a_current_pdf_from_an_old_fls ... ok
+test save_as_keeps_original_source_and_marks_old_pdf_stale ... ok
+test unrelated_source_or_changed_recorder_input_never_qualifies_a_pdf ... ok
+test delayed_build_outcome_and_tampered_pdf_never_masquerade_as_current ... ok
+test missing_or_invalid_pdf_preserves_last_good_as_failed_not_current ... ok
+test recorded_data_change_and_failure_never_claim_fresh_pdf ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+{"status": "ok", "dry_run": false, "target_dir": "/ext/ruser/sandbox/cache/cargo-target/tikzarium", "kept_unit_dirs": 98, "deleted_unit_dirs": 3, "deleted_legacy_files": 0, "deleted_incremental_dirs": 0, "freed_bytes": 36162267, "freed_mib": 34.49, "profiles": [{"profile": "debug", "status": "ok", "kept_unit_dirs": 92, "deleted_unit_dirs": 3, "deleted_legacy_files": 0, "deleted_incremental_dirs": 0, "freed_bytes": 36162267}, {"profile": "release", "status": "ok", "kept_unit_dirs": 6, "deleted_unit_dirs": 0, "deleted_legacy_files": 0, "deleted_incremental_dirs": 0, "freed_bytes": 0}]}

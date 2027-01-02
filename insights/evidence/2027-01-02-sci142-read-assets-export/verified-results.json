@@ -1,0 +1,896 @@
+{
+  "status": "PASS",
+  "source_commit": "ba3a059a0346c7beba5373448652f4f3defc97bc",
+  "archive_sha256": "699ffa5b07173ac81c60d10a037078f5d6dac7e72dd2807be9bb87d94dd6891d",
+  "platform": {
+    "os": "Microsoft Windows 11 Pro",
+    "build": "26200",
+    "webview": "Edg/159.0.4402.78"
+  },
+  "builds": {
+    "before": {
+      "receipt": {
+        "id": "tex-1",
+        "sourceSha256": "77211215205fa4aa985187cd14db5cbca0d13ebafcda367ca8456aa44323aa6e",
+        "pdfSha256": "fa0e71d1420d1e05183dd1be2b20d6d8609a037050e465bbb63ecefc6fd8efeb",
+        "revision": 1,
+        "engine": "xelatex",
+        "engineExecutable": "C:\\DevTools\\MiKTeX\\install\\miktex\\bin\\x64\\xelatex.exe",
+        "engineVersion": "MiKTeX-XeTeX 4.18 (MiKTeX 26.5)",
+        "sourcePath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-ba3a059-f73dccfb\\native-read-assets-ba3a059\\run-20270102T185323682Z-22584\\projects\\SV-READ_ASSETS\\SV-READ_ASSETS.tex",
+        "projectRoot": "\\\\?\\C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-ba3a059-f73dccfb\\native-read-assets-ba3a059\\run-20270102T185323682Z-22584\\projects\\SV-READ_ASSETS",
+        "texinputsDir": "\\\\?\\C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-ba3a059-f73dccfb\\native-read-assets-ba3a059\\run-20270102T185323682Z-22584\\projects\\SV-READ_ASSETS",
+        "telemetryDriver": true,
+        "shellEscape": false,
+        "dpi": 144,
+        "inputs": [
+          {
+            "path": "SV-READ_ASSETS.tex",
+            "sha256": "77211215205fa4aa985187cd14db5cbca0d13ebafcda367ca8456aa44323aa6e"
+          },
+          {
+            "path": "chip.png",
+            "sha256": "3fd6e6be528c182d768563a63b65ac5a70d022149a01eeeaaa30396d75f426e0"
+          },
+          {
+            "path": "curve.dat",
+            "sha256": "60f3fff334f43e268124fcc9afb6642a52648c7b4a7581935fc90b72a3851c8b"
+          },
+          {
+            "path": "label.tex",
+            "sha256": "6e0b12614baf5ba5cf77866e1d25ecbdb9b4057d9a9bf71339847aa7ff7725cb"
+          }
+        ]
+      },
+      "recorder": {
+        "status": "PASS",
+        "sha256": "d7bab5f8e70daeac07d9f84a0a4d2ad8b86a2a0772cafd45727f41af7a0bc236",
+        "job": "_tz_driver.fls",
+        "job_directory": "c:\\users\\admin\\documents\\tikzarium-qa\\native-ba3a059-f73dccfb\\native-read-assets-ba3a059\\run-20270102t185323682z-22584\\webview-profile\\recorder-temp\\.tmpqyxkbe\\out",
+        "pdfEvidence": "same-job-pdf-header",
+        "projectInputs": [
+          "SV-READ_ASSETS.tex",
+          "chip.png",
+          "curve.dat",
+          "label.tex"
+        ]
+      },
+      "retries": [],
+      "revision": "1",
+      "pdf_sha256": "fa0e71d1420d1e05183dd1be2b20d6d8609a037050e465bbb63ecefc6fd8efeb",
+      "raster_sha256": "fb77242f86dfb07424d4aa8bbb9e7dc66e374addd5f522c99f4d64a921606dcf"
+    },
+    "tex": {
+      "receipt": {
+        "id": "tex-2",
+        "sourceSha256": "77211215205fa4aa985187cd14db5cbca0d13ebafcda367ca8456aa44323aa6e",
+        "pdfSha256": "d173c421a9db77d825bd9780713de847b76b1e93a9f97c0bf8534eb6f30592c7",
+        "revision": 1,
+        "engine": "xelatex",
+        "engineExecutable": "C:\\DevTools\\MiKTeX\\install\\miktex\\bin\\x64\\xelatex.exe",
+        "engineVersion": "MiKTeX-XeTeX 4.18 (MiKTeX 26.5)",
+        "sourcePath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-ba3a059-f73dccfb\\native-read-assets-ba3a059\\run-20270102T185323682Z-22584\\projects\\SV-READ_ASSETS\\SV-READ_ASSETS.tex",
+        "projectRoot": "\\\\?\\C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-ba3a059-f73dccfb\\native-read-assets-ba3a059\\run-20270102T185323682Z-22584\\projects\\SV-READ_ASSETS",
+        "texinputsDir": "\\\\?\\C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-ba3a059-f73dccfb\\native-read-assets-ba3a059\\run-20270102T185323682Z-22584\\projects\\SV-READ_ASSETS",
+        "telemetryDriver": true,
+        "shellEscape": false,
+        "dpi": 144,
+        "inputs": [
+          {
+            "path": "SV-READ_ASSETS.tex",
+            "sha256": "77211215205fa4aa985187cd14db5cbca0d13ebafcda367ca8456aa44323aa6e"
+          },
+          {
+            "path": "chip.png",
+            "sha256": "3fd6e6be528c182d768563a63b65ac5a70d022149a01eeeaaa30396d75f426e0"
+          },
+          {
+            "path": "curve.dat",
+            "sha256": "60f3fff334f43e268124fcc9afb6642a52648c7b4a7581935fc90b72a3851c8b"
+          },
+          {
+            "path": "label.tex",
+            "sha256": "c015fc7731bcf9eb0d00f412ec5803043baa82eff65d58b8c8cacd472b52b5ea"
+          }
+        ]
+      },
+      "recorder": {
+        "status": "PASS",
+        "sha256": "a9843315c0a50eb0b90b0a08ef33746e8483b71fa367d926d52ae2b0e33af4cd",
+        "job": "_tz_driver.fls",
+        "job_directory": "c:\\users\\admin\\documents\\tikzarium-qa\\native-ba3a059-f73dccfb\\native-read-assets-ba3a059\\run-20270102t185323682z-22584\\webview-profile\\recorder-temp\\.tmpakmcbw\\out",
+        "pdfEvidence": "same-job-pdf-header",
+        "projectInputs": [
+          "SV-READ_ASSETS.tex",
+          "chip.png",
+          "curve.dat",
+          "label.tex"
+        ]
+      },
+      "retries": [],
+      "revision": "1",
+      "pdf_sha256": "d173c421a9db77d825bd9780713de847b76b1e93a9f97c0bf8534eb6f30592c7",
+      "raster_sha256": "58a134b380ff387b64e2ab1afa6fe9a5e2f451ff3d8d9538d29e984bb381e6e5"
+    },
+    "dat": {
+      "receipt": {
+        "id": "tex-3",
+        "sourceSha256": "77211215205fa4aa985187cd14db5cbca0d13ebafcda367ca8456aa44323aa6e",
+        "pdfSha256": "db3af0f91832e0683e83978c2c5853a4f877af1f0da1a1556f59382ce064869a",
+        "revision": 1,
+        "engine": "xelatex",
+        "engineExecutable": "C:\\DevTools\\MiKTeX\\install\\miktex\\bin\\x64\\xelatex.exe",
+        "engineVersion": "MiKTeX-XeTeX 4.18 (MiKTeX 26.5)",
+        "sourcePath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-ba3a059-f73dccfb\\native-read-assets-ba3a059\\run-20270102T185323682Z-22584\\projects\\SV-READ_ASSETS\\SV-READ_ASSETS.tex",
+        "projectRoot": "\\\\?\\C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-ba3a059-f73dccfb\\native-read-assets-ba3a059\\run-20270102T185323682Z-22584\\projects\\SV-READ_ASSETS",
+        "texinputsDir": "\\\\?\\C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-ba3a059-f73dccfb\\native-read-assets-ba3a059\\run-20270102T185323682Z-22584\\projects\\SV-READ_ASSETS",
+        "telemetryDriver": true,
+        "shellEscape": false,
+        "dpi": 144,
+        "inputs": [
+          {
+            "path": "SV-READ_ASSETS.tex",
+            "sha256": "77211215205fa4aa985187cd14db5cbca0d13ebafcda367ca8456aa44323aa6e"
+          },
+          {
+            "path": "chip.png",
+            "sha256": "3fd6e6be528c182d768563a63b65ac5a70d022149a01eeeaaa30396d75f426e0"
+          },
+          {
+            "path": "curve.dat",
+            "sha256": "57fb98c94393ebfa7bc0bd5755870b21e8e5f4f1dc5ff694aca805bcf388f55e"
+          },
+          {
+            "path": "label.tex",
+            "sha256": "c015fc7731bcf9eb0d00f412ec5803043baa82eff65d58b8c8cacd472b52b5ea"
+          }
+        ]
+      },
+      "recorder": {
+        "status": "PASS",
+        "sha256": "b71c9d574f8a94e486fb0742d3c8ed7e55b6770197c41ca3fc2066e3d0ce8ce2",
+        "job": "_tz_driver.fls",
+        "job_directory": "c:\\users\\admin\\documents\\tikzarium-qa\\native-ba3a059-f73dccfb\\native-read-assets-ba3a059\\run-20270102t185323682z-22584\\webview-profile\\recorder-temp\\.tmpakfaz3\\out",
+        "pdfEvidence": "same-job-pdf-header",
+        "projectInputs": [
+          "SV-READ_ASSETS.tex",
+          "chip.png",
+          "curve.dat",
+          "label.tex"
+        ]
+      },
+      "retries": [],
+      "revision": "1",
+      "pdf_sha256": "db3af0f91832e0683e83978c2c5853a4f877af1f0da1a1556f59382ce064869a",
+      "raster_sha256": "9acac309b01d9cfd4da40f6271b9bc626a635760dbba61518420d2d682318e60"
+    },
+    "png": {
+      "receipt": {
+        "id": "tex-4",
+        "sourceSha256": "77211215205fa4aa985187cd14db5cbca0d13ebafcda367ca8456aa44323aa6e",
+        "pdfSha256": "3051d6e280e7534a133edc8813a8b84758a2cc2f37c5ece91f2e6a3e2b191463",
+        "revision": 1,
+        "engine": "xelatex",
+        "engineExecutable": "C:\\DevTools\\MiKTeX\\install\\miktex\\bin\\x64\\xelatex.exe",
+        "engineVersion": "MiKTeX-XeTeX 4.18 (MiKTeX 26.5)",
+        "sourcePath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-ba3a059-f73dccfb\\native-read-assets-ba3a059\\run-20270102T185323682Z-22584\\projects\\SV-READ_ASSETS\\SV-READ_ASSETS.tex",
+        "projectRoot": "\\\\?\\C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-ba3a059-f73dccfb\\native-read-assets-ba3a059\\run-20270102T185323682Z-22584\\projects\\SV-READ_ASSETS",
+        "texinputsDir": "\\\\?\\C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-ba3a059-f73dccfb\\native-read-assets-ba3a059\\run-20270102T185323682Z-22584\\projects\\SV-READ_ASSETS",
+        "telemetryDriver": true,
+        "shellEscape": false,
+        "dpi": 144,
+        "inputs": [
+          {
+            "path": "SV-READ_ASSETS.tex",
+            "sha256": "77211215205fa4aa985187cd14db5cbca0d13ebafcda367ca8456aa44323aa6e"
+          },
+          {
+            "path": "chip.png",
+            "sha256": "70ca7dc822c13a30fd9d30e414061a870261161d9cabc771a9308179a33afc26"
+          },
+          {
+            "path": "curve.dat",
+            "sha256": "57fb98c94393ebfa7bc0bd5755870b21e8e5f4f1dc5ff694aca805bcf388f55e"
+          },
+          {
+            "path": "label.tex",
+            "sha256": "c015fc7731bcf9eb0d00f412ec5803043baa82eff65d58b8c8cacd472b52b5ea"
+          }
+        ]
+      },
+      "recorder": {
+        "status": "PASS",
+        "sha256": "d9cd3f4f2e96172d3206080c86f7ce092048c8102e5a2f69938297139b8da86d",
+        "job": "_tz_driver.fls",
+        "job_directory": "c:\\users\\admin\\documents\\tikzarium-qa\\native-ba3a059-f73dccfb\\native-read-assets-ba3a059\\run-20270102t185323682z-22584\\webview-profile\\recorder-temp\\.tmpuvehwh\\out",
+        "pdfEvidence": "same-job-pdf-header",
+        "projectInputs": [
+          "SV-READ_ASSETS.tex",
+          "chip.png",
+          "curve.dat",
+          "label.tex"
+        ]
+      },
+      "retries": [],
+      "revision": "1",
+      "pdf_sha256": "3051d6e280e7534a133edc8813a8b84758a2cc2f37c5ece91f2e6a3e2b191463",
+      "raster_sha256": "973152e85e7a373a4b6358c386ef657b92e2de8e9235849e20adea69dc85f330"
+    }
+  },
+  "exports": {
+    "unread-control": {
+      "press": {
+        "trusted": true,
+        "button": 0,
+        "pointerType": "mouse",
+        "x": 918,
+        "y": 377,
+        "owned": true
+      },
+      "receipt": {
+        "kind": "unread-control",
+        "destination": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-ba3a059-f73dccfb\\native-read-assets-ba3a059\\run-20270102T185323682Z-22584\\export\\unread-control.pdf",
+        "picked": 1,
+        "exported": 1,
+        "request": {
+          "command": "tz_export_pdf",
+          "destinationPath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-ba3a059-f73dccfb\\native-read-assets-ba3a059\\run-20270102T185323682Z-22584\\export\\unread-control.pdf",
+          "expectedSourceSha256": "77211215205fa4aa985187cd14db5cbca0d13ebafcda367ca8456aa44323aa6e",
+          "builtSourceSha256": "77211215205fa4aa985187cd14db5cbca0d13ebafcda367ca8456aa44323aa6e",
+          "pdfEncodedLength": 8364,
+          "fieldNames": [
+            "buildReceiptId",
+            "builtSourceSha256",
+            "destinationPath",
+            "expectedSourceSha256",
+            "pdfBase64"
+          ],
+          "closureFields": {
+            "buildReceiptId": "tex-1"
+          },
+          "captureIndex": 0
+        },
+        "response": {
+          "status": 200,
+          "kind": "ok",
+          "value": {
+            "ok": true,
+            "path": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-ba3a059-f73dccfb\\native-read-assets-ba3a059\\run-20270102T185323682Z-22584\\export\\unread-control.pdf",
+            "bytes": 6271,
+            "pdfSha256": "fa0e71d1420d1e05183dd1be2b20d6d8609a037050e465bbb63ecefc6fd8efeb"
+          }
+        },
+        "error": null,
+        "pickerOptions": {
+          "defaultPath": "SV-READ_ASSETS.pdf",
+          "title": "Экспортировать актуальный PDF",
+          "filters": [
+            {
+              "name": "Документ PDF",
+              "extensions": [
+                "pdf"
+              ]
+            }
+          ]
+        }
+      },
+      "destination": {
+        "beforeSha256": "3ee46c8f19a2388a8d80ea4142fea0bb2d383c43a0185b8bf798b58bf06bfa18",
+        "afterSha256": "fa0e71d1420d1e05183dd1be2b20d6d8609a037050e465bbb63ecefc6fd8efeb",
+        "byteCount": 6271
+      }
+    },
+    "tex": {
+      "refused": {
+        "press": {
+          "trusted": true,
+          "button": 0,
+          "pointerType": "mouse",
+          "x": 918,
+          "y": 377,
+          "owned": true
+        },
+        "receipt": {
+          "kind": "stale-tex",
+          "destination": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-ba3a059-f73dccfb\\native-read-assets-ba3a059\\run-20270102T185323682Z-22584\\export\\tex-current.pdf",
+          "picked": 1,
+          "exported": 1,
+          "request": {
+            "command": "tz_export_pdf",
+            "destinationPath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-ba3a059-f73dccfb\\native-read-assets-ba3a059\\run-20270102T185323682Z-22584\\export\\tex-current.pdf",
+            "expectedSourceSha256": "77211215205fa4aa985187cd14db5cbca0d13ebafcda367ca8456aa44323aa6e",
+            "builtSourceSha256": "77211215205fa4aa985187cd14db5cbca0d13ebafcda367ca8456aa44323aa6e",
+            "pdfEncodedLength": 8364,
+            "fieldNames": [
+              "buildReceiptId",
+              "builtSourceSha256",
+              "destinationPath",
+              "expectedSourceSha256",
+              "pdfBase64"
+            ],
+            "closureFields": {
+              "buildReceiptId": "tex-1"
+            },
+            "captureIndex": 0
+          },
+          "response": {
+            "status": 200,
+            "kind": "error",
+            "value": "Экспорт PDF отклонён: вход сборки `label.tex` изменился или недоступен. Пересоберите рисунок."
+          },
+          "error": null,
+          "pickerOptions": {
+            "defaultPath": "SV-READ_ASSETS.pdf",
+            "title": "Экспортировать актуальный PDF",
+            "filters": [
+              {
+                "name": "Документ PDF",
+                "extensions": [
+                  "pdf"
+                ]
+              }
+            ]
+          }
+        },
+        "destination": {
+          "beforeSha256": "3ee46c8f19a2388a8d80ea4142fea0bb2d383c43a0185b8bf798b58bf06bfa18",
+          "afterSha256": "3ee46c8f19a2388a8d80ea4142fea0bb2d383c43a0185b8bf798b58bf06bfa18",
+          "byteCount": 72,
+          "mtimeMsBefore": 1798916052718.3997,
+          "mtimeMsAfter": 1798916052718.3997
+        },
+        "visiblePreview": {
+          "staleNotice": "Показан предыдущий PDF",
+          "previousRasterRetained": true
+        }
+      },
+      "rebuilt": {
+        "press": {
+          "trusted": true,
+          "button": 0,
+          "pointerType": "mouse",
+          "x": 918,
+          "y": 377,
+          "owned": true
+        },
+        "receipt": {
+          "kind": "rebuilt-tex",
+          "destination": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-ba3a059-f73dccfb\\native-read-assets-ba3a059\\run-20270102T185323682Z-22584\\export\\tex-current.pdf",
+          "picked": 1,
+          "exported": 1,
+          "request": {
+            "command": "tz_export_pdf",
+            "destinationPath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-ba3a059-f73dccfb\\native-read-assets-ba3a059\\run-20270102T185323682Z-22584\\export\\tex-current.pdf",
+            "expectedSourceSha256": "77211215205fa4aa985187cd14db5cbca0d13ebafcda367ca8456aa44323aa6e",
+            "builtSourceSha256": "77211215205fa4aa985187cd14db5cbca0d13ebafcda367ca8456aa44323aa6e",
+            "pdfEncodedLength": 8472,
+            "fieldNames": [
+              "buildReceiptId",
+              "builtSourceSha256",
+              "destinationPath",
+              "expectedSourceSha256",
+              "pdfBase64"
+            ],
+            "closureFields": {
+              "buildReceiptId": "tex-2"
+            },
+            "captureIndex": 1
+          },
+          "response": {
+            "status": 200,
+            "kind": "ok",
+            "value": {
+              "ok": true,
+              "path": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-ba3a059-f73dccfb\\native-read-assets-ba3a059\\run-20270102T185323682Z-22584\\export\\tex-current.pdf",
+              "bytes": 6353,
+              "pdfSha256": "d173c421a9db77d825bd9780713de847b76b1e93a9f97c0bf8534eb6f30592c7"
+            }
+          },
+          "error": null,
+          "pickerOptions": {
+            "defaultPath": "SV-READ_ASSETS.pdf",
+            "title": "Экспортировать актуальный PDF",
+            "filters": [
+              {
+                "name": "Документ PDF",
+                "extensions": [
+                  "pdf"
+                ]
+              }
+            ]
+          }
+        },
+        "destination": {
+          "beforeSha256": "3ee46c8f19a2388a8d80ea4142fea0bb2d383c43a0185b8bf798b58bf06bfa18",
+          "afterSha256": "d173c421a9db77d825bd9780713de847b76b1e93a9f97c0bf8534eb6f30592c7",
+          "byteCount": 6353
+        }
+      }
+    },
+    "dat": {
+      "refused": {
+        "press": {
+          "trusted": true,
+          "button": 0,
+          "pointerType": "mouse",
+          "x": 918,
+          "y": 377,
+          "owned": true
+        },
+        "receipt": {
+          "kind": "stale-dat",
+          "destination": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-ba3a059-f73dccfb\\native-read-assets-ba3a059\\run-20270102T185323682Z-22584\\export\\dat-current.pdf",
+          "picked": 1,
+          "exported": 1,
+          "request": {
+            "command": "tz_export_pdf",
+            "destinationPath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-ba3a059-f73dccfb\\native-read-assets-ba3a059\\run-20270102T185323682Z-22584\\export\\dat-current.pdf",
+            "expectedSourceSha256": "77211215205fa4aa985187cd14db5cbca0d13ebafcda367ca8456aa44323aa6e",
+            "builtSourceSha256": "77211215205fa4aa985187cd14db5cbca0d13ebafcda367ca8456aa44323aa6e",
+            "pdfEncodedLength": 8472,
+            "fieldNames": [
+              "buildReceiptId",
+              "builtSourceSha256",
+              "destinationPath",
+              "expectedSourceSha256",
+              "pdfBase64"
+            ],
+            "closureFields": {
+              "buildReceiptId": "tex-2"
+            },
+            "captureIndex": 1
+          },
+          "response": {
+            "status": 200,
+            "kind": "error",
+            "value": "Экспорт PDF отклонён: вход сборки `curve.dat` изменился или недоступен. Пересоберите рисунок."
+          },
+          "error": null,
+          "pickerOptions": {
+            "defaultPath": "SV-READ_ASSETS.pdf",
+            "title": "Экспортировать актуальный PDF",
+            "filters": [
+              {
+                "name": "Документ PDF",
+                "extensions": [
+                  "pdf"
+                ]
+              }
+            ]
+          }
+        },
+        "destination": {
+          "beforeSha256": "3ee46c8f19a2388a8d80ea4142fea0bb2d383c43a0185b8bf798b58bf06bfa18",
+          "afterSha256": "3ee46c8f19a2388a8d80ea4142fea0bb2d383c43a0185b8bf798b58bf06bfa18",
+          "byteCount": 72,
+          "mtimeMsBefore": 1798916067069.21,
+          "mtimeMsAfter": 1798916067069.21
+        },
+        "visiblePreview": {
+          "staleNotice": "Показан предыдущий PDF",
+          "previousRasterRetained": true
+        }
+      },
+      "rebuilt": {
+        "press": {
+          "trusted": true,
+          "button": 0,
+          "pointerType": "mouse",
+          "x": 918,
+          "y": 377,
+          "owned": true
+        },
+        "receipt": {
+          "kind": "rebuilt-dat",
+          "destination": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-ba3a059-f73dccfb\\native-read-assets-ba3a059\\run-20270102T185323682Z-22584\\export\\dat-current.pdf",
+          "picked": 1,
+          "exported": 1,
+          "request": {
+            "command": "tz_export_pdf",
+            "destinationPath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-ba3a059-f73dccfb\\native-read-assets-ba3a059\\run-20270102T185323682Z-22584\\export\\dat-current.pdf",
+            "expectedSourceSha256": "77211215205fa4aa985187cd14db5cbca0d13ebafcda367ca8456aa44323aa6e",
+            "builtSourceSha256": "77211215205fa4aa985187cd14db5cbca0d13ebafcda367ca8456aa44323aa6e",
+            "pdfEncodedLength": 8464,
+            "fieldNames": [
+              "buildReceiptId",
+              "builtSourceSha256",
+              "destinationPath",
+              "expectedSourceSha256",
+              "pdfBase64"
+            ],
+            "closureFields": {
+              "buildReceiptId": "tex-3"
+            },
+            "captureIndex": 2
+          },
+          "response": {
+            "status": 200,
+            "kind": "ok",
+            "value": {
+              "ok": true,
+              "path": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-ba3a059-f73dccfb\\native-read-assets-ba3a059\\run-20270102T185323682Z-22584\\export\\dat-current.pdf",
+              "bytes": 6348,
+              "pdfSha256": "db3af0f91832e0683e83978c2c5853a4f877af1f0da1a1556f59382ce064869a"
+            }
+          },
+          "error": null,
+          "pickerOptions": {
+            "defaultPath": "SV-READ_ASSETS.pdf",
+            "title": "Экспортировать актуальный PDF",
+            "filters": [
+              {
+                "name": "Документ PDF",
+                "extensions": [
+                  "pdf"
+                ]
+              }
+            ]
+          }
+        },
+        "destination": {
+          "beforeSha256": "3ee46c8f19a2388a8d80ea4142fea0bb2d383c43a0185b8bf798b58bf06bfa18",
+          "afterSha256": "db3af0f91832e0683e83978c2c5853a4f877af1f0da1a1556f59382ce064869a",
+          "byteCount": 6348
+        }
+      }
+    },
+    "png": {
+      "refused": {
+        "press": {
+          "trusted": true,
+          "button": 0,
+          "pointerType": "mouse",
+          "x": 918,
+          "y": 377,
+          "owned": true
+        },
+        "receipt": {
+          "kind": "stale-png",
+          "destination": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-ba3a059-f73dccfb\\native-read-assets-ba3a059\\run-20270102T185323682Z-22584\\export\\png-current.pdf",
+          "picked": 1,
+          "exported": 1,
+          "request": {
+            "command": "tz_export_pdf",
+            "destinationPath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-ba3a059-f73dccfb\\native-read-assets-ba3a059\\run-20270102T185323682Z-22584\\export\\png-current.pdf",
+            "expectedSourceSha256": "77211215205fa4aa985187cd14db5cbca0d13ebafcda367ca8456aa44323aa6e",
+            "builtSourceSha256": "77211215205fa4aa985187cd14db5cbca0d13ebafcda367ca8456aa44323aa6e",
+            "pdfEncodedLength": 8464,
+            "fieldNames": [
+              "buildReceiptId",
+              "builtSourceSha256",
+              "destinationPath",
+              "expectedSourceSha256",
+              "pdfBase64"
+            ],
+            "closureFields": {
+              "buildReceiptId": "tex-3"
+            },
+            "captureIndex": 2
+          },
+          "response": {
+            "status": 200,
+            "kind": "error",
+            "value": "Экспорт PDF отклонён: вход сборки `chip.png` изменился или недоступен. Пересоберите рисунок."
+          },
+          "error": null,
+          "pickerOptions": {
+            "defaultPath": "SV-READ_ASSETS.pdf",
+            "title": "Экспортировать актуальный PDF",
+            "filters": [
+              {
+                "name": "Документ PDF",
+                "extensions": [
+                  "pdf"
+                ]
+              }
+            ]
+          }
+        },
+        "destination": {
+          "beforeSha256": "3ee46c8f19a2388a8d80ea4142fea0bb2d383c43a0185b8bf798b58bf06bfa18",
+          "afterSha256": "3ee46c8f19a2388a8d80ea4142fea0bb2d383c43a0185b8bf798b58bf06bfa18",
+          "byteCount": 72,
+          "mtimeMsBefore": 1798916080612.8171,
+          "mtimeMsAfter": 1798916080612.8171
+        },
+        "visiblePreview": {
+          "staleNotice": "Показан предыдущий PDF",
+          "previousRasterRetained": true
+        }
+      },
+      "rebuilt": {
+        "press": {
+          "trusted": true,
+          "button": 0,
+          "pointerType": "mouse",
+          "x": 918,
+          "y": 377,
+          "owned": true
+        },
+        "receipt": {
+          "kind": "rebuilt-png",
+          "destination": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-ba3a059-f73dccfb\\native-read-assets-ba3a059\\run-20270102T185323682Z-22584\\export\\png-current.pdf",
+          "picked": 1,
+          "exported": 1,
+          "request": {
+            "command": "tz_export_pdf",
+            "destinationPath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-ba3a059-f73dccfb\\native-read-assets-ba3a059\\run-20270102T185323682Z-22584\\export\\png-current.pdf",
+            "expectedSourceSha256": "77211215205fa4aa985187cd14db5cbca0d13ebafcda367ca8456aa44323aa6e",
+            "builtSourceSha256": "77211215205fa4aa985187cd14db5cbca0d13ebafcda367ca8456aa44323aa6e",
+            "pdfEncodedLength": 8468,
+            "fieldNames": [
+              "buildReceiptId",
+              "builtSourceSha256",
+              "destinationPath",
+              "expectedSourceSha256",
+              "pdfBase64"
+            ],
+            "closureFields": {
+              "buildReceiptId": "tex-4"
+            },
+            "captureIndex": 3
+          },
+          "response": {
+            "status": 200,
+            "kind": "ok",
+            "value": {
+              "ok": true,
+              "path": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-ba3a059-f73dccfb\\native-read-assets-ba3a059\\run-20270102T185323682Z-22584\\export\\png-current.pdf",
+              "bytes": 6351,
+              "pdfSha256": "3051d6e280e7534a133edc8813a8b84758a2cc2f37c5ece91f2e6a3e2b191463"
+            }
+          },
+          "error": null,
+          "pickerOptions": {
+            "defaultPath": "SV-READ_ASSETS.pdf",
+            "title": "Экспортировать актуальный PDF",
+            "filters": [
+              {
+                "name": "Документ PDF",
+                "extensions": [
+                  "pdf"
+                ]
+              }
+            ]
+          }
+        },
+        "destination": {
+          "beforeSha256": "3ee46c8f19a2388a8d80ea4142fea0bb2d383c43a0185b8bf798b58bf06bfa18",
+          "afterSha256": "3051d6e280e7534a133edc8813a8b84758a2cc2f37c5ece91f2e6a3e2b191463",
+          "byteCount": 6351
+        }
+      }
+    }
+  },
+  "visible_pdf_geometry": {
+    "phases": {
+      "before": {
+        "page_bp": [
+          0.0,
+          0.0,
+          376.4700012207031,
+          206.39999389648438
+        ],
+        "text_label": "HeaderAlpha",
+        "axis_labels": [
+          "0",
+          "0.5",
+          "1",
+          "1.5",
+          "2",
+          "2.5",
+          "3",
+          "0",
+          "2",
+          "4"
+        ],
+        "blue_plot_bp": [
+          [
+            32.33100128173828,
+            160.50247192382812
+          ],
+          [
+            92.97700500488281,
+            129.49325561523438
+          ],
+          [
+            153.62298583984375,
+            146.93594360351562
+          ],
+          [
+            214.26898193359375,
+            113.98866271972656
+          ]
+        ],
+        "maximum_table_vector_error_bp": 1.4386124298417558e-05,
+        "image_color": [
+          255,
+          0,
+          0
+        ],
+        "image_rect_bp": [
+          287.64801025390625,
+          102.95767974853516,
+          344.3873291015625,
+          159.69699096679688
+        ],
+        "raster_shape": [
+          753,
+          413
+        ]
+      },
+      "tex": {
+        "page_bp": [
+          0.0,
+          0.0,
+          376.4700012207031,
+          206.39999389648438
+        ],
+        "text_label": "HeaderOmega",
+        "axis_labels": [
+          "0",
+          "0.5",
+          "1",
+          "1.5",
+          "2",
+          "2.5",
+          "3",
+          "0",
+          "2",
+          "4"
+        ],
+        "blue_plot_bp": [
+          [
+            32.33100128173828,
+            160.50247192382812
+          ],
+          [
+            92.97700500488281,
+            129.49325561523438
+          ],
+          [
+            153.62298583984375,
+            146.93594360351562
+          ],
+          [
+            214.26898193359375,
+            113.98866271972656
+          ]
+        ],
+        "maximum_table_vector_error_bp": 1.4386124298417558e-05,
+        "image_color": [
+          255,
+          0,
+          0
+        ],
+        "image_rect_bp": [
+          287.64801025390625,
+          102.95767974853516,
+          344.3873291015625,
+          159.69699096679688
+        ],
+        "raster_shape": [
+          753,
+          413
+        ]
+      },
+      "dat": {
+        "page_bp": [
+          0.0,
+          0.0,
+          376.4700012207031,
+          206.39999389648438
+        ],
+        "text_label": "HeaderOmega",
+        "axis_labels": [
+          "0",
+          "0.5",
+          "1",
+          "1.5",
+          "2",
+          "2.5",
+          "3",
+          "0",
+          "2",
+          "4"
+        ],
+        "blue_plot_bp": [
+          [
+            32.33100128173828,
+            160.50247192382812
+          ],
+          [
+            92.97700500488281,
+            90.73175048828125
+          ],
+          [
+            153.62298583984375,
+            146.93594360351562
+          ],
+          [
+            214.26898193359375,
+            113.98866271972656
+          ]
+        ],
+        "maximum_table_vector_error_bp": 1.2715657553030723e-05,
+        "image_color": [
+          255,
+          0,
+          0
+        ],
+        "image_rect_bp": [
+          287.64801025390625,
+          102.95767974853516,
+          344.3873291015625,
+          159.69699096679688
+        ],
+        "raster_shape": [
+          753,
+          413
+        ]
+      },
+      "png": {
+        "page_bp": [
+          0.0,
+          0.0,
+          376.4700012207031,
+          206.39999389648438
+        ],
+        "text_label": "HeaderOmega",
+        "axis_labels": [
+          "0",
+          "0.5",
+          "1",
+          "1.5",
+          "2",
+          "2.5",
+          "3",
+          "0",
+          "2",
+          "4"
+        ],
+        "blue_plot_bp": [
+          [
+            32.33100128173828,
+            160.50247192382812
+          ],
+          [
+            92.97700500488281,
+            90.73175048828125
+          ],
+          [
+            153.62298583984375,
+            146.93594360351562
+          ],
+          [
+            214.26898193359375,
+            113.98866271972656
+          ]
+        ],
+        "maximum_table_vector_error_bp": 1.2715657553030723e-05,
+        "image_color": [
+          0,
+          0,
+          255
+        ],
+        "image_rect_bp": [
+          287.64801025390625,
+          102.95767974853516,
+          344.3873291015625,
+          159.69699096679688
+        ],
+        "raster_shape": [
+          753,
+          413
+        ]
+      }
+    },
+    "absolute_table_point_y_change_bp": -38.761505126953125,
+    "raster_dpi": 144,
+    "changed_pixels": {
+      "tex": 985,
+      "dat": 1727,
+      "png": 13110
+    }
+  }
+}
