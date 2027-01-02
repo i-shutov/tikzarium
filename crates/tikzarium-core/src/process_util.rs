@@ -53,16 +53,29 @@ pub(crate) fn kill_child_process_tree(child: &mut Child) {
     }
     #[cfg(windows)]
     {
-        use std::os::windows::process::CommandExt;
+        use std::{
+            os::windows::process::CommandExt,
+            thread,
+            time::{Duration, Instant},
+        };
         let pid = child.id();
-        if pid > 0 {
-            let _ = Command::new("taskkill")
+        if pid > 0
+            && let Ok(mut taskkill) = Command::new("taskkill")
                 .args(["/PID", &pid.to_string(), "/T", "/F"])
                 .creation_flags(0x0800_0000)
                 .stdin(Stdio::null())
                 .stdout(Stdio::null())
                 .stderr(Stdio::null())
-                .status();
+                .spawn()
+        {
+            let deadline = Instant::now() + Duration::from_secs(3);
+            while matches!(taskkill.try_wait(), Ok(None)) && Instant::now() < deadline {
+                thread::sleep(Duration::from_millis(20));
+            }
+            if !matches!(taskkill.try_wait(), Ok(Some(_))) {
+                let _ = taskkill.kill();
+                let _ = taskkill.wait();
+            }
         }
     }
     #[cfg(unix)]
