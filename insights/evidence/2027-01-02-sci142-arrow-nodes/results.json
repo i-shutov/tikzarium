@@ -1,0 +1,983 @@
+{
+  "status": "PASS",
+  "scope": "NATIVE_WIN11_WEBVIEW2_SC_GEO_010",
+  "archive_sha256": "707d3ca5393260bb3a320e1fa08e8c7bde2f964ba823e444e01c4e11999e7df7",
+  "source_commit": "8e6da924561b37bc2fc34debf15ebbf31afd4c19",
+  "platform": {
+    "os": "Microsoft Windows 11 Pro",
+    "build": "26200",
+    "webview": "Edg/159.0.4402.78"
+  },
+  "open": {
+    "method": "staged-picker-path-only",
+    "pickerCommand": "plugin:dialog|open",
+    "stagedPath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-8e6da92-3413d31e\\native-geo010-8e6da92-v2\\run-20270102T132336376Z-22320\\projects\\SC-GEO-010\\SC-GEO-010.tex",
+    "injectedPickerResults": 1,
+    "observedNativeOpens": 1,
+    "studioPid": 24500,
+    "nativeOpen": {
+      "command": "tz_open_document",
+      "responseStatus": 200,
+      "responseKind": "ok",
+      "requestedPath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-8e6da92-3413d31e\\native-geo010-8e6da92-v2\\run-20270102T132336376Z-22320\\projects\\SC-GEO-010\\SC-GEO-010.tex",
+      "requestedDocId": "native-1798896232685",
+      "responsePath": "C:\\Users\\Admin\\Documents\\TikZarium-QA\\native-8e6da92-3413d31e\\native-geo010-8e6da92-v2\\run-20270102T132336376Z-22320\\projects\\SC-GEO-010\\SC-GEO-010.tex",
+      "sourceSha256": "b93fcfbffbd9ddb604324295a845a758201d5e5c8335786528f80b86de748043",
+      "responseDocId": "native-1798896232685",
+      "filename": "SC-GEO-010.tex",
+      "lineEnding": "CRLF"
+    },
+    "error": null
+  },
+  "builds": {
+    "before": {
+      "source_sha256": "b93fcfbffbd9ddb604324295a845a758201d5e5c8335786528f80b86de748043",
+      "pdf_sha256": "fbd401750f7fd0dfed66d69cacedde379f1346ecb73d721382b788ea44c29c34",
+      "raster_sha256": "f3db45b6811f2f11fdc7379e0793e743cd88f8f5e3275a799a5576360377599b",
+      "revision": 1,
+      "raster_dimensions": [
+        795,
+        455
+      ],
+      "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #1",
+      "build_ordinal": 1,
+      "engine": "Точный нативный XeLaTeX (MiKTeX-XeTeX 4.18 (MiKTeX 26.5))",
+      "diagnostics": [
+        {
+          "file": null,
+          "line": null,
+          "severity": "warning",
+          "message": "Package shellesc Warning: Shell escape disabled on input line 73."
+        }
+      ],
+      "recorder": {
+        "status": "PASS",
+        "sha256": "6a11dd0f958707192e89634426bdc9704fc3e522974d7eb6d16e6c4940c1f430",
+        "job": "_tz_driver.fls",
+        "job_directory": "c:\\users\\admin\\documents\\tikzarium-qa\\native-8e6da92-3413d31e\\native-geo010-8e6da92-v2\\run-20270102t132336376z-22320\\webview-profile\\recorder-temp\\.tmp8xwhlp\\out",
+        "pdfEvidence": "same-job-pdf-header",
+        "projectInputs": [
+          "SC-GEO-010.tex"
+        ]
+      },
+      "artifacts_prefix": "evidence/SC-GEO-010-before",
+      "build_retries": []
+    },
+    "edited": {
+      "source_sha256": "fdd3074fecf091012320bee746a322e54206f42beac70712ae2d005d01da8a96",
+      "pdf_sha256": "f310d6bb9e62a12611e92ee6a61ccca61f63ab1b0ceb881a5b03d4da2d27ff81",
+      "raster_sha256": "69f8014ecf157b7bd3316bf852e1e0821f4cd5b46db85113bcbd49fae7a38bd3",
+      "revision": 3,
+      "raster_dimensions": [
+        795,
+        455
+      ],
+      "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #3",
+      "build_ordinal": 2,
+      "engine": "Точный нативный XeLaTeX (MiKTeX-XeTeX 4.18 (MiKTeX 26.5))",
+      "diagnostics": [
+        {
+          "file": null,
+          "line": null,
+          "severity": "warning",
+          "message": "Package shellesc Warning: Shell escape disabled on input line 73."
+        }
+      ],
+      "recorder": {
+        "status": "PASS",
+        "sha256": "95ffea217c206c7a0396cfc70a51684257c9c675dcf8adcf2a7028d5cf54f627",
+        "job": "_tz_driver.fls",
+        "job_directory": "c:\\users\\admin\\documents\\tikzarium-qa\\native-8e6da92-3413d31e\\native-geo010-8e6da92-v2\\run-20270102t132336376z-22320\\webview-profile\\recorder-temp\\.tmpnkyl3w\\out",
+        "pdfEvidence": "same-job-pdf-header",
+        "projectInputs": [
+          "SC-GEO-010.tex"
+        ]
+      },
+      "artifacts_prefix": "evidence/SC-GEO-010-edited",
+      "build_retries": []
+    },
+    "undo": {
+      "source_sha256": "b93fcfbffbd9ddb604324295a845a758201d5e5c8335786528f80b86de748043",
+      "pdf_sha256": "6d639cbc920ffb6ce6966b735c39cfe354a64d85adbf6a2614810306e811ac62",
+      "raster_sha256": "f3db45b6811f2f11fdc7379e0793e743cd88f8f5e3275a799a5576360377599b",
+      "revision": 1,
+      "raster_dimensions": [
+        795,
+        455
+      ],
+      "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #1",
+      "build_ordinal": 3,
+      "engine": "Точный нативный XeLaTeX (MiKTeX-XeTeX 4.18 (MiKTeX 26.5))",
+      "diagnostics": [
+        {
+          "file": null,
+          "line": null,
+          "severity": "warning",
+          "message": "Package shellesc Warning: Shell escape disabled on input line 73."
+        }
+      ],
+      "recorder": {
+        "status": "PASS",
+        "sha256": "c4b65e448cfaa3a837a09bc1b1e719d82d76279108aa8a32356a915a29df9c1e",
+        "job": "_tz_driver.fls",
+        "job_directory": "c:\\users\\admin\\documents\\tikzarium-qa\\native-8e6da92-3413d31e\\native-geo010-8e6da92-v2\\run-20270102t132336376z-22320\\webview-profile\\recorder-temp\\.tmpvnkhxf\\out",
+        "pdfEvidence": "same-job-pdf-header",
+        "projectInputs": [
+          "SC-GEO-010.tex"
+        ]
+      },
+      "artifacts_prefix": "evidence/SC-GEO-010-undo",
+      "build_retries": []
+    }
+  },
+  "source_revisions": [
+    1,
+    3,
+    1
+  ],
+  "native_drag": [
+    {
+      "shape": "double arrow",
+      "line": 7,
+      "statementId": "stmt-1",
+      "expectedDeltaCm": [
+        1,
+        0.5
+      ],
+      "previousSourceSha256": "b93fcfbffbd9ddb604324295a845a758201d5e5c8335786528f80b86de748043",
+      "nextSourceSha256": "d5f35cbdb774670a90c7464a8f8c5bf0e17921d90f510daac3754c13c33dae18",
+      "pick": {
+        "fromClient": [
+          215.0687517519109,
+          496.6437484829684
+        ],
+        "toClient": null,
+        "events": [
+          {
+            "type": "pointerdown",
+            "trusted": true,
+            "pointerId": 1,
+            "pointerType": "mouse",
+            "x": 215.06875610351562,
+            "y": 496.6437683105469,
+            "buttons": 1,
+            "hitExpectedPolygon": true,
+            "targetStatementId": "stmt-1"
+          },
+          {
+            "type": "pointerup",
+            "trusted": true,
+            "pointerId": 1,
+            "pointerType": "mouse",
+            "x": 215.06875610351562,
+            "y": 496.6437683105469,
+            "buttons": 0,
+            "hitExpectedPolygon": false,
+            "targetStatementId": null
+          }
+        ],
+        "selection": {
+          "shape": "double arrow",
+          "statementId": "stmt-1",
+          "line": 7,
+          "inspectorLineButton": "Стр. 7",
+          "selectedStroke": "var(--tz-link)"
+        }
+      },
+      "gesture": {
+        "fromClient": [
+          215.0687517519109,
+          496.6437484829684
+        ],
+        "toClient": [
+          248.66250225249678,
+          479.8468732326755
+        ],
+        "events": [
+          {
+            "type": "pointerdown",
+            "trusted": true,
+            "pointerId": 1,
+            "pointerType": "mouse",
+            "x": 215.06875610351562,
+            "y": 496.6437683105469,
+            "buttons": 1,
+            "hitExpectedPolygon": true,
+            "targetStatementId": "stmt-1"
+          },
+          {
+            "type": "pointermove",
+            "trusted": true,
+            "pointerId": 1,
+            "pointerType": "mouse",
+            "x": 219.26797485351562,
+            "y": 494.5441589355469,
+            "buttons": 1,
+            "hitExpectedPolygon": false,
+            "targetStatementId": null
+          },
+          {
+            "type": "pointermove",
+            "trusted": true,
+            "pointerId": 1,
+            "pointerType": "mouse",
+            "x": 223.46719360351562,
+            "y": 492.4445495605469,
+            "buttons": 1,
+            "hitExpectedPolygon": false,
+            "targetStatementId": null
+          },
+          {
+            "type": "pointermove",
+            "trusted": true,
+            "pointerId": 1,
+            "pointerType": "mouse",
+            "x": 227.66641235351562,
+            "y": 490.3449401855469,
+            "buttons": 1,
+            "hitExpectedPolygon": false,
+            "targetStatementId": null
+          },
+          {
+            "type": "pointermove",
+            "trusted": true,
+            "pointerId": 1,
+            "pointerType": "mouse",
+            "x": 231.86563110351562,
+            "y": 488.2453308105469,
+            "buttons": 1,
+            "hitExpectedPolygon": false,
+            "targetStatementId": null
+          },
+          {
+            "type": "pointermove",
+            "trusted": true,
+            "pointerId": 1,
+            "pointerType": "mouse",
+            "x": 236.06484985351562,
+            "y": 486.1457214355469,
+            "buttons": 1,
+            "hitExpectedPolygon": false,
+            "targetStatementId": null
+          },
+          {
+            "type": "pointermove",
+            "trusted": true,
+            "pointerId": 1,
+            "pointerType": "mouse",
+            "x": 240.26406860351562,
+            "y": 484.0461120605469,
+            "buttons": 1,
+            "hitExpectedPolygon": false,
+            "targetStatementId": null
+          },
+          {
+            "type": "pointermove",
+            "trusted": true,
+            "pointerId": 1,
+            "pointerType": "mouse",
+            "x": 244.46328735351562,
+            "y": 481.9465026855469,
+            "buttons": 1,
+            "hitExpectedPolygon": false,
+            "targetStatementId": null
+          },
+          {
+            "type": "pointermove",
+            "trusted": true,
+            "pointerId": 1,
+            "pointerType": "mouse",
+            "x": 248.66250610351562,
+            "y": 479.8468933105469,
+            "buttons": 1,
+            "hitExpectedPolygon": false,
+            "targetStatementId": null
+          },
+          {
+            "type": "pointerup",
+            "trusted": true,
+            "pointerId": 1,
+            "pointerType": "mouse",
+            "x": 248.66250610351562,
+            "y": 479.8468933105469,
+            "buttons": 0,
+            "hitExpectedPolygon": false,
+            "targetStatementId": null
+          }
+        ],
+        "selection": {
+          "shape": "double arrow",
+          "statementId": "stmt-1",
+          "line": 7,
+          "inspectorLineButton": "Стр. 7",
+          "selectedStroke": "var(--tz-link)"
+        }
+      }
+    },
+    {
+      "shape": "arrow box",
+      "line": 8,
+      "statementId": "stmt-2",
+      "expectedDeltaCm": [
+        -1,
+        1
+      ],
+      "previousSourceSha256": "d5f35cbdb774670a90c7464a8f8c5bf0e17921d90f510daac3754c13c33dae18",
+      "nextSourceSha256": "fdd3074fecf091012320bee746a322e54206f42beac70712ae2d005d01da8a96",
+      "pick": {
+        "fromClient": [
+          416.6312547554262,
+          479.48749773744476
+        ],
+        "toClient": null,
+        "events": [
+          {
+            "type": "pointerdown",
+            "trusted": true,
+            "pointerId": 1,
+            "pointerType": "mouse",
+            "x": 416.6312561035156,
+            "y": 479.4875183105469,
+            "buttons": 1,
+            "hitExpectedPolygon": true,
+            "targetStatementId": "stmt-2"
+          },
+          {
+            "type": "pointerup",
+            "trusted": true,
+            "pointerId": 1,
+            "pointerType": "mouse",
+            "x": 416.6312561035156,
+            "y": 479.4875183105469,
+            "buttons": 0,
+            "hitExpectedPolygon": false,
+            "targetStatementId": null
+          }
+        ],
+        "selection": {
+          "shape": "arrow box",
+          "statementId": "stmt-2",
+          "line": 8,
+          "inspectorLineButton": "Стр. 8",
+          "selectedStroke": "var(--tz-link)"
+        }
+      },
+      "gesture": {
+        "fromClient": [
+          416.6312547554262,
+          479.48749773744476
+        ],
+        "toClient": [
+          383.0375042548403,
+          445.89374723685887
+        ],
+        "events": [
+          {
+            "type": "pointerdown",
+            "trusted": true,
+            "pointerId": 1,
+            "pointerType": "mouse",
+            "x": 416.6312561035156,
+            "y": 479.4875183105469,
+            "buttons": 1,
+            "hitExpectedPolygon": true,
+            "targetStatementId": "stmt-2"
+          },
+          {
+            "type": "pointermove",
+            "trusted": true,
+            "pointerId": 1,
+            "pointerType": "mouse",
+            "x": 412.4320373535156,
+            "y": 475.2882995605469,
+            "buttons": 1,
+            "hitExpectedPolygon": false,
+            "targetStatementId": null
+          },
+          {
+            "type": "pointermove",
+            "trusted": true,
+            "pointerId": 1,
+            "pointerType": "mouse",
+            "x": 408.2328186035156,
+            "y": 471.0890808105469,
+            "buttons": 1,
+            "hitExpectedPolygon": false,
+            "targetStatementId": null
+          },
+          {
+            "type": "pointermove",
+            "trusted": true,
+            "pointerId": 1,
+            "pointerType": "mouse",
+            "x": 404.0335998535156,
+            "y": 466.8898620605469,
+            "buttons": 1,
+            "hitExpectedPolygon": false,
+            "targetStatementId": null
+          },
+          {
+            "type": "pointermove",
+            "trusted": true,
+            "pointerId": 1,
+            "pointerType": "mouse",
+            "x": 399.8343811035156,
+            "y": 462.6906433105469,
+            "buttons": 1,
+            "hitExpectedPolygon": false,
+            "targetStatementId": null
+          },
+          {
+            "type": "pointermove",
+            "trusted": true,
+            "pointerId": 1,
+            "pointerType": "mouse",
+            "x": 395.6351623535156,
+            "y": 458.4914245605469,
+            "buttons": 1,
+            "hitExpectedPolygon": false,
+            "targetStatementId": null
+          },
+          {
+            "type": "pointermove",
+            "trusted": true,
+            "pointerId": 1,
+            "pointerType": "mouse",
+            "x": 391.4359436035156,
+            "y": 454.2922058105469,
+            "buttons": 1,
+            "hitExpectedPolygon": false,
+            "targetStatementId": null
+          },
+          {
+            "type": "pointermove",
+            "trusted": true,
+            "pointerId": 1,
+            "pointerType": "mouse",
+            "x": 387.2367248535156,
+            "y": 450.0929870605469,
+            "buttons": 1,
+            "hitExpectedPolygon": false,
+            "targetStatementId": null
+          },
+          {
+            "type": "pointermove",
+            "trusted": true,
+            "pointerId": 1,
+            "pointerType": "mouse",
+            "x": 383.0375061035156,
+            "y": 445.8937683105469,
+            "buttons": 1,
+            "hitExpectedPolygon": false,
+            "targetStatementId": null
+          },
+          {
+            "type": "pointerup",
+            "trusted": true,
+            "pointerId": 1,
+            "pointerType": "mouse",
+            "x": 383.0375061035156,
+            "y": 445.8937683105469,
+            "buttons": 0,
+            "hitExpectedPolygon": false,
+            "targetStatementId": null
+          }
+        ],
+        "selection": {
+          "shape": "arrow box",
+          "statementId": "stmt-2",
+          "line": 8,
+          "inspectorLineButton": "Стр. 8",
+          "selectedStroke": "var(--tz-link)"
+        }
+      }
+    }
+  ],
+  "native_undo": [
+    {
+      "ordinal": 1,
+      "shape": "arrow box",
+      "state": "after-double",
+      "sha256": "d5f35cbdb774670a90c7464a8f8c5bf0e17921d90f510daac3754c13c33dae18",
+      "snapshot": "SC-GEO-010-undo-box.tex"
+    },
+    {
+      "ordinal": 2,
+      "shape": "double arrow",
+      "state": "before",
+      "sha256": "b93fcfbffbd9ddb604324295a845a758201d5e5c8335786528f80b86de748043",
+      "snapshot": "SC-GEO-010-undo-double.tex"
+    }
+  ],
+  "vectors": {
+    "tolerance_bp": 0.02,
+    "raster_dpi": 144,
+    "pdf": {
+      "before": {
+        "vertices_cm": {
+          "double arrow": [
+            [
+              6.000001076592853,
+              3.000000067287049
+            ],
+            [
+              5.5429551128067445,
+              3.457025006760666
+            ],
+            [
+              5.5429551128067445,
+              3.2070261674622573
+            ],
+            [
+              2.4570459637861077,
+              3.2070261674622573
+            ],
+            [
+              2.4570459637861077,
+              3.457025006760666
+            ],
+            [
+              2.0000001345741065,
+              3.000000067287049
+            ],
+            [
+              2.4570459637861077,
+              2.542974589517041
+            ],
+            [
+              2.4570459637861077,
+              2.79297396711184
+            ],
+            [
+              5.5429551128067445,
+              2.79297396711184
+            ],
+            [
+              5.5429551128067445,
+              2.542974589517041
+            ]
+          ],
+          "arrow box": [
+            [
+              10.500000942018746,
+              4.499999831782378
+            ],
+            [
+              10.500000942018746,
+              4.062499440676407
+            ],
+            [
+              11.312492648889426,
+              4.062499440676407
+            ],
+            [
+              11.312492648889426,
+              4.187499667770196
+            ],
+            [
+              11.500000672870533,
+              4.000000269148195
+            ],
+            [
+              11.312492648889426,
+              3.8125008705261934
+            ],
+            [
+              11.312492648889426,
+              3.9375005593235928
+            ],
+            [
+              10.500000942018746,
+              3.9375005593235928
+            ],
+            [
+              10.500000942018746,
+              3.500000437365817
+            ],
+            [
+              9.500001211166959,
+              3.500000437365817
+            ],
+            [
+              9.500001211166959,
+              4.499999831782378
+            ]
+          ]
+        },
+        "stroke_width_bp": {
+          "double arrow": 0.39851000905036926,
+          "arrow box": 0.39851000905036926
+        },
+        "frame_bp": [
+          0.1490020751953125,
+          0.149444580078125,
+          396.99920654296875,
+          226.92100524902344
+        ],
+        "raster_size": [
+          795,
+          455
+        ],
+        "raster_sha256": "a0c23db487f70e10cfc2c53dcfe5544c7a726a56dda9e02aae693c2085e8c094",
+        "contour_max_error_bp": {
+          "double arrow": 0.0004984053008612419,
+          "arrow box": 0.00020981392728943856
+        }
+      },
+      "edited": {
+        "vertices_cm": {
+          "double arrow": [
+            [
+              7.000003498926771,
+              3.500001513958597
+            ],
+            [
+              6.542956996844238,
+              3.957026991728605
+            ],
+            [
+              6.542956996844238,
+              3.707027344985611
+            ],
+            [
+              3.4570478478236004,
+              3.707027344985611
+            ],
+            [
+              3.4570478478236004,
+              3.957026991728605
+            ],
+            [
+              3.0000018840374922,
+              3.500001513958597
+            ],
+            [
+              3.4570478478236004,
+              3.04297603618859
+            ],
+            [
+              3.4570478478236004,
+              3.2929754137833886
+            ],
+            [
+              6.542956996844238,
+              3.2929754137833886
+            ],
+            [
+              6.542956996844238,
+              3.04297603618859
+            ]
+          ],
+          "arrow box": [
+            [
+              9.500003364352665,
+              5.50000191768089
+            ],
+            [
+              9.500003364352665,
+              5.0625020648713095
+            ],
+            [
+              10.312497224409052,
+              5.0625020648713095
+            ],
+            [
+              10.312497224409052,
+              5.187501484520514
+            ],
+            [
+              10.500005248390158,
+              5.000002085898512
+            ],
+            [
+              10.312497224409052,
+              4.8125032255729
+            ],
+            [
+              10.312497224409052,
+              4.9375026452221045
+            ],
+            [
+              9.500003364352665,
+              4.9375026452221045
+            ],
+            [
+              9.500003364352665,
+              4.500002792412524
+            ],
+            [
+              8.50000471009373,
+              4.500002792412524
+            ],
+            [
+              8.50000471009373,
+              5.50000191768089
+            ]
+          ]
+        },
+        "stroke_width_bp": {
+          "double arrow": 0.39851000905036926,
+          "arrow box": 0.39851000905036926
+        },
+        "frame_bp": [
+          0.1490020751953125,
+          0.149444580078125,
+          396.99920654296875,
+          226.92100524902344
+        ],
+        "raster_size": [
+          795,
+          455
+        ],
+        "raster_sha256": "48642f552f8ba840e416444498f5e8ff96b1eae17f6cde81157911bd61f4dda7",
+        "contour_max_error_bp": {
+          "double arrow": 0.0005530997848084427,
+          "arrow box": 0.00015710324583799126
+        }
+      },
+      "undo": {
+        "vertices_cm": {
+          "double arrow": [
+            [
+              6.000001076592853,
+              3.000000067287049
+            ],
+            [
+              5.5429551128067445,
+              3.457025006760666
+            ],
+            [
+              5.5429551128067445,
+              3.2070261674622573
+            ],
+            [
+              2.4570459637861077,
+              3.2070261674622573
+            ],
+            [
+              2.4570459637861077,
+              3.457025006760666
+            ],
+            [
+              2.0000001345741065,
+              3.000000067287049
+            ],
+            [
+              2.4570459637861077,
+              2.542974589517041
+            ],
+            [
+              2.4570459637861077,
+              2.79297396711184
+            ],
+            [
+              5.5429551128067445,
+              2.79297396711184
+            ],
+            [
+              5.5429551128067445,
+              2.542974589517041
+            ]
+          ],
+          "arrow box": [
+            [
+              10.500000942018746,
+              4.499999831782378
+            ],
+            [
+              10.500000942018746,
+              4.062499440676407
+            ],
+            [
+              11.312492648889426,
+              4.062499440676407
+            ],
+            [
+              11.312492648889426,
+              4.187499667770196
+            ],
+            [
+              11.500000672870533,
+              4.000000269148195
+            ],
+            [
+              11.312492648889426,
+              3.8125008705261934
+            ],
+            [
+              11.312492648889426,
+              3.9375005593235928
+            ],
+            [
+              10.500000942018746,
+              3.9375005593235928
+            ],
+            [
+              10.500000942018746,
+              3.500000437365817
+            ],
+            [
+              9.500001211166959,
+              3.500000437365817
+            ],
+            [
+              9.500001211166959,
+              4.499999831782378
+            ]
+          ]
+        },
+        "stroke_width_bp": {
+          "double arrow": 0.39851000905036926,
+          "arrow box": 0.39851000905036926
+        },
+        "frame_bp": [
+          0.1490020751953125,
+          0.149444580078125,
+          396.99920654296875,
+          226.92100524902344
+        ],
+        "raster_size": [
+          795,
+          455
+        ],
+        "raster_sha256": "a0c23db487f70e10cfc2c53dcfe5544c7a726a56dda9e02aae693c2085e8c094",
+        "contour_max_error_bp": {
+          "double arrow": 0.0004984053008612419,
+          "arrow box": 0.00020983394924811377
+        }
+      }
+    },
+    "sketch_motion": {
+      "before": {
+        "double arrow": {
+          "delta_cm": [
+            0,
+            0
+          ],
+          "max_error_bp": 0.0
+        },
+        "arrow box": {
+          "delta_cm": [
+            0,
+            0
+          ],
+          "max_error_bp": 0.0
+        }
+      },
+      "after-double": {
+        "double arrow": {
+          "delta_cm": [
+            1,
+            0.5
+          ],
+          "max_error_bp": 3.4602608249589305e-05
+        },
+        "arrow box": {
+          "delta_cm": [
+            0,
+            0
+          ],
+          "max_error_bp": 1.7301304124794652e-05
+        }
+      },
+      "edited": {
+        "double arrow": {
+          "delta_cm": [
+            1,
+            0.5
+          ],
+          "max_error_bp": 3.4602608249589305e-05
+        },
+        "arrow box": {
+          "delta_cm": [
+            -1,
+            1
+          ],
+          "max_error_bp": 8.65065204980897e-06
+        }
+      },
+      "undo-box": {
+        "double arrow": {
+          "delta_cm": [
+            1,
+            0.5
+          ],
+          "max_error_bp": 3.4602608249589305e-05
+        },
+        "arrow box": {
+          "delta_cm": [
+            0,
+            0
+          ],
+          "max_error_bp": 1.7301304124794652e-05
+        }
+      },
+      "undo": {
+        "double arrow": {
+          "delta_cm": [
+            0,
+            0
+          ],
+          "max_error_bp": 1.7301304124794652e-05
+        },
+        "arrow box": {
+          "delta_cm": [
+            0,
+            0
+          ],
+          "max_error_bp": 1.7301304124794652e-05
+        }
+      }
+    },
+    "pdf_motion": {
+      "before": {
+        "double arrow": {
+          "delta_cm": [
+            0,
+            0
+          ],
+          "max_error_bp": 0.0
+        },
+        "arrow box": {
+          "delta_cm": [
+            0,
+            0
+          ],
+          "max_error_bp": 0.0
+        }
+      },
+      "edited": {
+        "double arrow": {
+          "delta_cm": [
+            1,
+            0.5
+          ],
+          "max_error_bp": 7.997801016126262e-05
+        },
+        "arrow box": {
+          "delta_cm": [
+            -1,
+            1
+          ],
+          "max_error_bp": 0.00014951722427186795
+        }
+      },
+      "undo": {
+        "double arrow": {
+          "delta_cm": [
+            0,
+            0
+          ],
+          "max_error_bp": 0.0
+        },
+        "arrow box": {
+          "delta_cm": [
+            0,
+            0
+          ],
+          "max_error_bp": 0.0
+        }
+      }
+    }
+  }
+}
