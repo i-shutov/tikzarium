@@ -1,0 +1,154 @@
+{
+  "status": "PASS",
+  "fixture": "SV-001",
+  "archive_sha256": "d74e09d5e08c138b84abde4daa9d7dec240a7527d7833db4307008478ed01a1f",
+  "source_commit": "ae70ffe8e3562e75a283ec6952c176ab7d3f9e15",
+  "platform": {
+    "os": "Microsoft Windows 11 Pro",
+    "build": "26200",
+    "webview": "Edg/159.0.4402.78"
+  },
+  "phase_revisions": [
+    1,
+    2,
+    1
+  ],
+  "builds": {
+    "before": {
+      "source_sha256": "d6f5f8ea1a5876b6ef191b07c8f7b35177fbe56ef152ed1ce564fbff66959301",
+      "pdf_sha256": "73e6d3239dc8feb244f4e1b7bfd1da763a5c8f7eb47f8fe09a5453df2c136e4f",
+      "raster_sha256": "5f860b7d35a4625f047424f04be0e884eeb7b483405e8e6fc436d41c0627a284",
+      "revision": 1,
+      "raster_dimensions": [
+        672,
+        426
+      ],
+      "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #1",
+      "build_ordinal": 1,
+      "engine": "Точный нативный XeLaTeX (MiKTeX-XeTeX 4.18 (MiKTeX 26.5))",
+      "diagnostics": [
+        {
+          "file": null,
+          "line": null,
+          "severity": "warning",
+          "message": "Package shellesc Warning: Shell escape disabled on input line 73."
+        },
+        {
+          "file": null,
+          "line": null,
+          "severity": "warning",
+          "message": "Package inputenc Warning: inputenc package ignored with utf8 based engines."
+        }
+      ],
+      "recorder": {
+        "status": "PASS",
+        "sha256": "a19a349a630c6b002f0fb7de193c5259e6e852df647c523cee8d5209d9023d07",
+        "job": "_tz_driver.fls",
+        "job_directory": "c:\\users\\admin\\documents\\tikzarium-qa\\native-ae70ffe-48cbe213\\native-axis-corpus-sv001\\run-20270102t121300269z-25656\\webview-profile\\recorder-temp\\.tmp2opq2n\\out",
+        "pdfEvidence": "same-job-pdf-header",
+        "projectInputs": [
+          "SV-001.tex"
+        ]
+      },
+      "artifacts_prefix": "evidence/SV-001-before"
+    },
+    "edited": {
+      "source_sha256": "7cbb20ce0b52dbdc9d2b07757cd1db0a0b64e9f924248b518508f44713b4e108",
+      "pdf_sha256": "01130eef22a48d3571ac4cf03c3bbd0a27b9d4b0ef55d5344ff2c5b0dfa1c105",
+      "raster_sha256": "e9048fd7476cf38cc686255aca7ffd8c65b1cf2eca1b3eb79a1132bc240c38e2",
+      "revision": 2,
+      "raster_dimensions": [
+        672,
+        447
+      ],
+      "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #2",
+      "build_ordinal": 2,
+      "engine": "Точный нативный XeLaTeX (MiKTeX-XeTeX 4.18 (MiKTeX 26.5))",
+      "diagnostics": [
+        {
+          "file": null,
+          "line": null,
+          "severity": "warning",
+          "message": "Package shellesc Warning: Shell escape disabled on input line 73."
+        },
+        {
+          "file": null,
+          "line": null,
+          "severity": "warning",
+          "message": "Package inputenc Warning: inputenc package ignored with utf8 based engines."
+        }
+      ],
+      "recorder": {
+        "status": "PASS",
+        "sha256": "96a1456c75ddd91b600305a1a699fdb02638e5ba943a525cce9d4f90b4eb947e",
+        "job": "_tz_driver.fls",
+        "job_directory": "c:\\users\\admin\\documents\\tikzarium-qa\\native-ae70ffe-48cbe213\\native-axis-corpus-sv001\\run-20270102t121300269z-25656\\webview-profile\\recorder-temp\\.tmpx7rouf\\out",
+        "pdfEvidence": "same-job-pdf-header",
+        "projectInputs": [
+          "SV-001.tex"
+        ]
+      },
+      "artifacts_prefix": "evidence/SV-001-edited"
+    },
+    "undo": {
+      "source_sha256": "d6f5f8ea1a5876b6ef191b07c8f7b35177fbe56ef152ed1ce564fbff66959301",
+      "pdf_sha256": "48692b764abb38942eeda2c2793f24522ddb934c89a222e7240ad563bcc73d99",
+      "raster_sha256": "5f860b7d35a4625f047424f04be0e884eeb7b483405e8e6fc436d41c0627a284",
+      "revision": 1,
+      "raster_dimensions": [
+        672,
+        426
+      ],
+      "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #1",
+      "build_ordinal": 3,
+      "engine": "Точный нативный XeLaTeX (MiKTeX-XeTeX 4.18 (MiKTeX 26.5))",
+      "diagnostics": [
+        {
+          "file": null,
+          "line": null,
+          "severity": "warning",
+          "message": "Package shellesc Warning: Shell escape disabled on input line 73."
+        },
+        {
+          "file": null,
+          "line": null,
+          "severity": "warning",
+          "message": "Package inputenc Warning: inputenc package ignored with utf8 based engines."
+        }
+      ],
+      "recorder": {
+        "status": "PASS",
+        "sha256": "a3551c8ca6b561548431058c067eb5f246f5d1a8f3325832b5e2d286b44fb0ed",
+        "job": "_tz_driver.fls",
+        "job_directory": "c:\\users\\admin\\documents\\tikzarium-qa\\native-ae70ffe-48cbe213\\native-axis-corpus-sv001\\run-20270102t121300269z-25656\\webview-profile\\recorder-temp\\.tmpswya9i\\out",
+        "pdfEvidence": "same-job-pdf-header",
+        "projectInputs": [
+          "SV-001.tex"
+        ]
+      },
+      "artifacts_prefix": "evidence/SV-001-undo"
+    }
+  },
+  "edit": "axis x line",
+  "pdf_effect": {
+    "horizontal_axis_y_bp": [
+      178.718017578125,
+      21.202224731445312
+    ]
+  },
+  "curve_count": 1,
+  "relative_curve_max_drift_bp": 0,
+  "undo_144dpi_pixel_delta": 0,
+  "studio_rasters": {
+    "edited": {
+      "width": 672,
+      "height": 447,
+      "changedPixels": 22210
+    },
+    "undo": {
+      "width": 672,
+      "height": 426,
+      "changedPixels": 0
+    }
+  }
+}

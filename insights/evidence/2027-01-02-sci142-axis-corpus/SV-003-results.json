@@ -1,0 +1,187 @@
+{
+  "status": "PASS",
+  "fixture": "SV-003",
+  "archive_sha256": "1dbb2707c8f7fd147ee05cd97ab33a1a3d74cba3bf2c5dba239a0586f88d6916",
+  "source_commit": "ae70ffe8e3562e75a283ec6952c176ab7d3f9e15",
+  "platform": {
+    "os": "Microsoft Windows 11 Pro",
+    "build": "26200",
+    "webview": "Edg/159.0.4402.78"
+  },
+  "phase_revisions": [
+    1,
+    2,
+    1
+  ],
+  "builds": {
+    "before": {
+      "source_sha256": "5f4c1533dbcc96ef9d59a10c433e43f0b20bb46b742826f8eae4736c08bfd586",
+      "pdf_sha256": "3ba2d06eef7605a02adacb5d4eaca8481477c0c12958a6b3b7a056cb7fae6055",
+      "raster_sha256": "0bad0b42892f0fb10cb88a591c73e57cc4163584dd91743efe5009de096c5d4d",
+      "revision": 1,
+      "raster_dimensions": [
+        484,
+        344
+      ],
+      "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #1",
+      "build_ordinal": 1,
+      "engine": "Точный нативный XeLaTeX (MiKTeX-XeTeX 4.18 (MiKTeX 26.5))",
+      "diagnostics": [
+        {
+          "file": null,
+          "line": null,
+          "severity": "warning",
+          "message": "Package shellesc Warning: Shell escape disabled on input line 73."
+        },
+        {
+          "file": null,
+          "line": null,
+          "severity": "warning",
+          "message": "Package inputenc Warning: inputenc package ignored with utf8 based engines."
+        },
+        {
+          "file": null,
+          "line": null,
+          "severity": "warning",
+          "message": "Missing character: There is no ; in font nullfont!"
+        },
+        {
+          "file": null,
+          "line": null,
+          "severity": "warning",
+          "message": "Missing character: There is no ; in font nullfont!"
+        }
+      ],
+      "recorder": {
+        "status": "PASS",
+        "sha256": "6d344d4b5e2b0d58261619533ab084b89a758155bf82cc691dfb4f5bb3e3eaf5",
+        "job": "_tz_driver.fls",
+        "job_directory": "c:\\users\\admin\\documents\\tikzarium-qa\\native-ae70ffe-48cbe213\\native-axis-corpus-sv003\\run-20270102t121527026z-21512\\webview-profile\\recorder-temp\\.tmphwzl7t\\out",
+        "pdfEvidence": "same-job-pdf-header",
+        "projectInputs": [
+          "SV-003.tex"
+        ]
+      },
+      "artifacts_prefix": "evidence/SV-003-before"
+    },
+    "edited": {
+      "source_sha256": "2c66a5ac1d2bcc499cd250e74a76b265b70cd10c5c31a9d4839d75a6a43525de",
+      "pdf_sha256": "686cf7ff0f8612a5212e3f70d4c93f41d661c69b1f74627cb932b8a6b913f85a",
+      "raster_sha256": "c6a3db1a113f3a2804e2cb139f33bc169ca76469e4c14af768d8fee5736c9197",
+      "revision": 2,
+      "raster_dimensions": [
+        517,
+        344
+      ],
+      "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #2",
+      "build_ordinal": 2,
+      "engine": "Точный нативный XeLaTeX (MiKTeX-XeTeX 4.18 (MiKTeX 26.5))",
+      "diagnostics": [
+        {
+          "file": null,
+          "line": null,
+          "severity": "warning",
+          "message": "Package shellesc Warning: Shell escape disabled on input line 73."
+        },
+        {
+          "file": null,
+          "line": null,
+          "severity": "warning",
+          "message": "Package inputenc Warning: inputenc package ignored with utf8 based engines."
+        },
+        {
+          "file": null,
+          "line": null,
+          "severity": "warning",
+          "message": "Missing character: There is no ; in font nullfont!"
+        },
+        {
+          "file": null,
+          "line": null,
+          "severity": "warning",
+          "message": "Missing character: There is no ; in font nullfont!"
+        }
+      ],
+      "recorder": {
+        "status": "PASS",
+        "sha256": "6f7356b4b93ddfbaa3e8d4adca255f6109919435e2c60e201caec57bf80785a5",
+        "job": "_tz_driver.fls",
+        "job_directory": "c:\\users\\admin\\documents\\tikzarium-qa\\native-ae70ffe-48cbe213\\native-axis-corpus-sv003\\run-20270102t121527026z-21512\\webview-profile\\recorder-temp\\.tmpibbh3z\\out",
+        "pdfEvidence": "same-job-pdf-header",
+        "projectInputs": [
+          "SV-003.tex"
+        ]
+      },
+      "artifacts_prefix": "evidence/SV-003-edited"
+    },
+    "undo": {
+      "source_sha256": "5f4c1533dbcc96ef9d59a10c433e43f0b20bb46b742826f8eae4736c08bfd586",
+      "pdf_sha256": "5a5825b604ce256ab140393b13acc325bc140e4a1bb940f3377ca07ce8c11b84",
+      "raster_sha256": "0bad0b42892f0fb10cb88a591c73e57cc4163584dd91743efe5009de096c5d4d",
+      "revision": 1,
+      "raster_dimensions": [
+        484,
+        344
+      ],
+      "freshness": "Предпросмотр PDF (XeLaTeX)·Актуален · ревизия #1",
+      "build_ordinal": 3,
+      "engine": "Точный нативный XeLaTeX (MiKTeX-XeTeX 4.18 (MiKTeX 26.5))",
+      "diagnostics": [
+        {
+          "file": null,
+          "line": null,
+          "severity": "warning",
+          "message": "Package shellesc Warning: Shell escape disabled on input line 73."
+        },
+        {
+          "file": null,
+          "line": null,
+          "severity": "warning",
+          "message": "Package inputenc Warning: inputenc package ignored with utf8 based engines."
+        },
+        {
+          "file": null,
+          "line": null,
+          "severity": "warning",
+          "message": "Missing character: There is no ; in font nullfont!"
+        },
+        {
+          "file": null,
+          "line": null,
+          "severity": "warning",
+          "message": "Missing character: There is no ; in font nullfont!"
+        }
+      ],
+      "recorder": {
+        "status": "PASS",
+        "sha256": "662e05e295751392939bb8af971216b552c288bbdbd3ebe80b125e169a036ca3",
+        "job": "_tz_driver.fls",
+        "job_directory": "c:\\users\\admin\\documents\\tikzarium-qa\\native-ae70ffe-48cbe213\\native-axis-corpus-sv003\\run-20270102t121527026z-21512\\webview-profile\\recorder-temp\\.tmpktwimd\\out",
+        "pdfEvidence": "same-job-pdf-header",
+        "projectInputs": [
+          "SV-003.tex"
+        ]
+      },
+      "artifacts_prefix": "evidence/SV-003-undo"
+    }
+  },
+  "edit": "ylabel",
+  "pdf_effect": {
+    "added_text": "Population"
+  },
+  "curve_count": 4,
+  "relative_curve_max_drift_bp": 1.1444091796875e-05,
+  "undo_144dpi_pixel_delta": 0,
+  "studio_rasters": {
+    "edited": {
+      "width": 517,
+      "height": 344,
+      "changedPixels": 29272
+    },
+    "undo": {
+      "width": 484,
+      "height": 344,
+      "changedPixels": 0
+    }
+  }
+}
