@@ -1,11 +1,13 @@
 import { useState } from 'react';
 import { getEditableDrawCalcInterpolations } from '../../domain/tikz-cst/drawLineEdits';
+import { planPatchNodeCalcFactor, scanEditableNodeCalcInterpolations } from '../../domain/tikz-cst/nodeCalcEdits';
 import { parseLiteralCalcInterpolation, planPatchPathSegmentCoord } from '../../domain/tikz-cst/pathActionGraph';
 import { computeSourceDigest } from '../../domain/sourceDigest';
 import { isImeComposingEvent } from '../StudioModalShell';
 import type { CheckedInspectorSourceEdit } from './checkedInspectorSourceEdit';
 
-type Interpolation = ReturnType<typeof getEditableDrawCalcInterpolations>[number];
+type Interpolation = ReturnType<typeof getEditableDrawCalcInterpolations>[number]
+  | ReturnType<typeof scanEditableNodeCalcInterpolations>[number];
 
 interface InspectorCalcInterpolationProps {
   source: string;
@@ -33,18 +35,24 @@ export function InspectorCalcInterpolation({ source, statementId, targets, apply
   };
   const applyEdit = () => {
     if (!changed) return;
-    const coordinate = target.prefix + value.trim() + target.suffix;
-    const interpolated = parseLiteralCalcInterpolation(coordinate);
-    if (!interpolated || interpolated.factor !== value.trim()) {
-      setErrorRu('Введите числовой коэффициент с десятичной точкой, например 0.5.');
-      return;
+    const digest = computeSourceDigest(source);
+    const factor = value.trim();
+    let result;
+    if ('segmentIndex' in target) {
+      const coordinate = target.prefix + factor + target.suffix;
+      if (parseLiteralCalcInterpolation(coordinate)?.factor !== factor) {
+        setErrorRu('Введите числовой коэффициент с десятичной точкой, например 0.5.');
+        return;
+      }
+      result = planPatchPathSegmentCoord(source, statementId, target.segmentIndex, coordinate, digest);
+    } else {
+      result = planPatchNodeCalcFactor(source, statementId, factor, digest);
     }
 
-    const result = planPatchPathSegmentCoord(source, statementId, target.segmentIndex, coordinate, computeSourceDigest(source));
     if (!result.ok) {
       setErrorRu(result.errorRu ?? 'Не удалось изменить коэффициент calc.');
     } else if (!apply(result.nextSource, 'Коэффициент интерполяции TikZ')) {
-      setErrorRu('Исходник изменился. Выберите путь снова и повторите правку.');
+      setErrorRu('Исходник изменился. Выберите элемент снова и повторите правку.');
     } else {
       reset();
     }
@@ -64,8 +72,8 @@ export function InspectorCalcInterpolation({ source, statementId, targets, apply
             reset();
           }}
         >
-          {targets.map(({ segmentIndex }, optionIndex) => (
-            <option key={segmentIndex} value={optionIndex}>{describePoint(segmentIndex)}</option>
+          {targets.map((point, optionIndex) => 'segmentIndex' in point && (
+            <option key={point.segmentIndex} value={optionIndex}>{describePoint(point.segmentIndex)}</option>
           ))}
         </select>
       )}

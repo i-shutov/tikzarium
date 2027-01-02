@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { getEditableDrawCalcInterpolations, readDrawLineCoordinates } from './tikz-cst/drawLineEdits';
+import { planPatchNodeCalcFactor, scanEditableNodeCalcInterpolations } from './tikz-cst/nodeCalcEdits';
 import { getEditableRelativeLineEnds } from '../components/inspector/InspectorRelativeLineEnd';
 import { parseTikzCst, planPatchPathSegmentCoord } from './tikz-cst';
 import { computeSourceDigest } from './sourceDigest';
@@ -61,5 +63,52 @@ test('calc Inspector leaves formulas, comments and unparsed path operations in t
     const source = document(raw);
     const coordinates = readDrawLineCoordinates(source, statement(source)) ?? [];
     assert.deepEqual(getEditableDrawCalcInterpolations(coordinates), [], raw);
+  }
+});
+
+test('calc Inspector edits only the chosen AK-F9_3 label factor and restores the original with one Undo', () => {
+  const fixture = new URL('../../../../roadmap/Tikzarium_Scientific_142_R4/fixtures/AK/F9_3/figure.tex', import.meta.url);
+  const source = readFileSync(fixture, 'utf8');
+  const candidates = scanEditableNodeCalcInterpolations(source);
+  assert.deepEqual(candidates.map(({ factor }) => factor), ['.5', '.5', '.5']);
+  const { statementId } = candidates[1];
+  const digest = computeSourceDigest(source);
+  const patch = planPatchNodeCalcFactor(source, statementId, '.75', digest);
+  assert.ok(patch.ok, patch.errorRu);
+  assert.equal(patch.nextSource, source.replace('(D2b)!.5!(D2s)+(.16,0)', '(D2b)!.75!(D2s)+(.16,0)'));
+  assert.equal(patch.appliedCount, 1);
+  const edited = commitSourceChange(createSourceTransactionState(source), patch.nextSource, 'calc');
+  assert.equal(getActiveSourceEntry(undoSourceTransaction(edited.state)).source, source);
+  assert.equal(planPatchNodeCalcFactor(source + '% новая ревизия', statementId, '.75', digest).ok, false);
+});
+
+test('calc label refuses ambiguous positions, opaque offsets and non-literal factors', () => {
+  for (const raw of [
+    '\\node at ($(A)!1/2!(B)+(.16,0)$) {Квант};',
+    '\\node at ($(A)!.5!(B)+(\\shift,0)$) {Квант};',
+    '\\node at ($(A)!.5!(B)+(.16,0)$) at ($(A)!.5!(B)$) {Квант};',
+    '\\node at ($(A)!.5!(B)+(.16,0)$) \\authorLabel {Квант};',
+    '\\node at ($(A)!.5!(B)+(.16,0)+(1,0)$) {Квант};',
+    '\\node[at={(0,0)}] at ($(A)!.5!(B)+(.16,0)$) {Квант};',
+  ]) {
+    const source = document(raw);
+    const node = parseTikzCst(source).pictures[0].statements[0];
+    assert.deepEqual(scanEditableNodeCalcInterpolations(source), [], raw);
+    assert.equal(planPatchNodeCalcFactor(source, node.id, '.75', computeSourceDigest(source)).ok, false, raw);
+  }
+  const source = document('\\node at ($(A) ! .5 ! (B) - (.16,0) $) {Квант 🌿};');
+  const node = parseTikzCst(source).pictures[0].statements[0];
+  const digest = computeSourceDigest(source);
+  const edited = planPatchNodeCalcFactor(source, node.id, '.75', digest);
+  assert.ok(edited.ok, edited.errorRu);
+  assert.equal(edited.nextSource, source.replace(' ! .5 ! ', ' ! .75 ! '));
+  for (const input of ['.75\n', '1/2', '\\macro', '', '1.0001', '-.01', '1000000']) {
+    assert.equal(planPatchNodeCalcFactor(source, node.id, input, digest).ok, false);
+  }
+  for (const inactive of [`\\iffalse\n${source}\n\\fi`, `\\end{document}\n${source}`, `\\def\\node#1;{}\n${source}`]) {
+    assert.deepEqual(scanEditableNodeCalcInterpolations(inactive), []);
+    const inactiveNode = parseTikzCst(inactive).pictures[0].statements.find(({ head }) => head === '\\node');
+    assert.ok(inactiveNode);
+    assert.equal(planPatchNodeCalcFactor(inactive, inactiveNode.id, '.75', computeSourceDigest(inactive)).ok, false);
   }
 });

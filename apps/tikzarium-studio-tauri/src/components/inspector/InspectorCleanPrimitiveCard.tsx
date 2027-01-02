@@ -9,6 +9,7 @@ import { scanEditableFormulaPlotDomains } from '../../domain/tikz-cst/formulaPlo
 import { scanLocalFillPatterns } from '../../domain/tikz-cst/localFillPattern';
 import { patchLiteralGeometry, scanLiteralGeometry } from '../../domain/tikz-cst/literalGeometryEdits';
 import { getEditableDrawCalcInterpolations, readDrawLineCoordinates } from '../../domain/tikz-cst/drawLineEdits';
+import { scanEditableNodeCalcInterpolations } from '../../domain/tikz-cst/nodeCalcEdits';
 import { readEditablePathCurves } from '../../domain/tikz-cst/pathCurveEdits';
 import { readPathStrokeWidthPreset, TIKZ_STROKE_WIDTH_PRESETS } from '../../domain/tikz-cst/cleanPrimitiveBridge';
 import { InspectorCalcInterpolation } from './InspectorCalcInterpolation';
@@ -295,9 +296,18 @@ export const InspectorCleanPrimitiveCard: React.FC<InspectorCleanPrimitiveCardPr
     commitField(key, labelRu);
   };
 
+  const nodeCalc = checkedSourceEdit && cstStatement?.head === '\\node'
+    ? scanEditableNodeCalcInterpolations(source, cstStatement.id)[0]
+    : undefined;
+  const nodeCalcEditor = nodeCalc && checkedSourceEdit && (
+    <InspectorCalcInterpolation key={`calc-node:${checkedSourceEdit.revisionKey}:${nodeCalc.statementId}`}
+      source={source} statementId={nodeCalc.statementId} targets={[nodeCalc]} apply={checkedSourceEdit.apply} />
+  );
+
   if (cleanPrimitive) {
     const isMathNode = cleanPrimitive.tool === 'node' && cleanPrimitive.values.mode === 'math';
-    const geoFields = getGeometryFields(cleanPrimitive.tool, isMathNode);
+    const geoFields = getGeometryFields(cleanPrimitive.tool, isMathNode)
+      .filter(({ key }) => !nodeCalc || (key !== 'x' && key !== 'y'));
     const currentWidth = draft.stroke_width ?? '';
     const currentLineStyle = draft.line_style ?? 'solid';
     const currentTip = draft.tip ?? '';
@@ -548,6 +558,7 @@ export const InspectorCleanPrimitiveCard: React.FC<InspectorCleanPrimitiveCardPr
           </label>
         </div>
 
+        {nodeCalcEditor}
         {localStyleEditor}
         {dataPlotEditor}
         {fillPatternEditor}
@@ -571,7 +582,7 @@ export const InspectorCleanPrimitiveCard: React.FC<InspectorCleanPrimitiveCardPr
   const calcInterpolations = drawCoordinates ? getEditableDrawCalcInterpolations(drawCoordinates) : [];
   const pathCurves = checkedSourceEdit && !drawCoordinates ? readEditablePathCurves(source, stmt) : [];
   const strokeWidth = checkedSourceEdit && !dataPlot ? readPathStrokeWidthPreset(source, stmt) : null;
-  const hasEditableFields = relativeLineEnds.length > 0 || calcInterpolations.length > 0 ||
+  const hasEditableFields = Boolean(nodeCalc) || relativeLineEnds.length > 0 || calcInterpolations.length > 0 ||
     pathCurves.length > 0 || strokeWidth !== null || styleFields.length > 0 || Boolean(selectedLoop || selectedRange || dataPlot || formulaPlot);
   const rawSnippet = source.slice(stmt.span.start, stmt.span.end).trim();
   const previewText = rawSnippet.length > 420 ? `${rawSnippet.slice(0, 420)}…` : rawSnippet;
@@ -658,6 +669,7 @@ export const InspectorCleanPrimitiveCard: React.FC<InspectorCleanPrimitiveCardPr
           apply={checkedSourceEdit.apply}
         />
       )}
+      {nodeCalcEditor}
       {calcInterpolations.length > 0 && checkedSourceEdit && (
         <InspectorCalcInterpolation
           key={`calc:${checkedSourceEdit.revisionKey}:${stmt.id}`}

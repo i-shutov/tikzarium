@@ -94,6 +94,7 @@ import { scanEditableDataPlotStyles } from '../domain/tikz-cst/dataPlotStyleEdit
 import { scanEditableFormulaPlotDomains } from '../domain/tikz-cst/formulaPlotDomainEdits';
 import { scanLocalFillPatterns } from '../domain/tikz-cst/localFillPattern';
 import { scanLiteralGeometry } from '../domain/tikz-cst/literalGeometryEdits';
+import { scanEditableNodeCalcInterpolations } from '../domain/tikz-cst/nodeCalcEdits';
 import { scanEditableForeachTargets } from '../domain/tikz-cst/foreachLiteralEdits';
 import {
   extractPgfLayersAndClips,
@@ -865,7 +866,10 @@ export const InspectorAndHelpPane: React.FC<InspectorAndHelpPaneProps> = ({
     const geometry = scanLiteralGeometry(indexedSource).map(({ statementId, lineNumber, title }) => ({
       statementId, line: lineNumber, title,
     }));
-    const rows = geometry.concat(listLocalTikzStyleCommands(indexedSource), loops, rangeRows, plots, formulas, fillPatterns);
+    const nodeCalcs = scanEditableNodeCalcInterpolations(indexedSource).map(({ statementId, lineNumber, factor }) => ({
+      statementId, line: lineNumber, title: `Положение узла · calc ${factor}`,
+    }));
+    const rows = geometry.concat(listLocalTikzStyleCommands(indexedSource), loops, rangeRows, plots, formulas, fillPatterns, nodeCalcs);
     const unique = new Map(rows.map((row) => [row.statementId, row]));
     return [...unique.values()]
       .map(({ statementId, line, title }): FigureExplorerItem => ({

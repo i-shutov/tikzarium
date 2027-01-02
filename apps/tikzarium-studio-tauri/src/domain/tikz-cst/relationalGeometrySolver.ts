@@ -131,6 +131,7 @@ export interface CleanNodeSpec {
   kind: 'node' | 'coordinate' | 'pic';
   name?: string;
   atRaw?: string;
+  atSpan?: { start: number; end: number };
   optionsRaw?: string;
   optionsStart?: number;
   optionsEnd?: number;
@@ -854,6 +855,7 @@ export function parseCleanNodeSpec(stmtSrc: string, baseOffset = 0): CleanNodeSp
   // Extract optional `(name)` and `at (coord)` in either TikZ order.
   let name: string | undefined;
   let atRaw: string | undefined;
+  let atSpan: CleanNodeSpec['atSpan'];
   for (let pass = 0; pass < 3; pass++) {
     p = skipWsAndComments(stmtSrc, p, len);
     if (p >= len) break;
@@ -872,6 +874,7 @@ export function parseCleanNodeSpec(stmtSrc: string, baseOffset = 0): CleanNodeSp
         if (coordStart < len && stmtSrc.charCodeAt(coordStart) === CC_LPAREN) {
           const close = findMatchingParen(stmtSrc, coordStart, len);
           if (close !== -1) {
+            atSpan = atRaw === undefined ? { start: baseOffset + coordStart, end: baseOffset + close } : undefined;
             atRaw = stmtSrc.slice(coordStart, close).trim();
             p = close;
             continue;
@@ -976,6 +979,7 @@ export function parseCleanNodeSpec(stmtSrc: string, baseOffset = 0): CleanNodeSp
     kind,
     name,
     atRaw,
+    atSpan,
     optionsRaw,
     optionsStart,
     optionsEnd,
